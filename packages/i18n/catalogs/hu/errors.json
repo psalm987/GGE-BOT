@@ -107,5 +107,8 @@
   "DISCORD_CODE_TRIES": "Túl sok hibás próbálkozás. Kérj új kódot.",
   "DISCORD_CODE_LIMIT": "Az elmúlt órában 3 kódot kértél. Próbáld újra később.",
   "DISCORD_POST_FAILED": "A bot nem tudott írni abba a csatornába. Ellenőrizd az azonosítót, és hogy a bot látja a csatornát és írhat bele.",
-  "DISCORD_BOT_SLOW": "A bot nem válaszolt időben. Próbáld újra egy perc múlva."
+  "DISCORD_BOT_SLOW": "A bot nem válaszolt időben. Próbáld újra egy perc múlva.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Ez a csatorna 5 kódot kapott az elmúlt órában. Próbáld újra később.",
+  "DISCORD_NOT_CONFIGURED": "A Discord nincs beállítva ezen az oldalon, ezért a bot nem tud kódot küldeni. Szólj az oldal adminisztrátorának.",
+  "PLUGIN_OPTION_CHANNEL": "{{where}}: a(z) {{channel}} csatorna még nincs megerősítve. Erősítsd meg ott, aztán ments."
 }

@@ -122,5 +122,8 @@
   "DISCORD_CODE_TRIES": "An iomarca iarrachtaí mícheart. Iarr cód nua.",
   "DISCORD_CODE_LIMIT": "D'iarr tú 3 chód san uair an chloig seo caite. Bain triail eile as níos déanaí.",
   "DISCORD_POST_FAILED": "Níorbh fhéidir leis an mbot postáil sa chainéal sin. Seiceáil an ID agus go bhfeiceann an bot an cainéal agus gur féidir leis scríobh ann.",
-  "DISCORD_BOT_SLOW": "Níor fhreagair an bot in am. Bain triail eile as i gceann nóiméid."
+  "DISCORD_BOT_SLOW": "Níor fhreagair an bot in am. Bain triail eile as i gceann nóiméid.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Fuair an cainéal sin 5 chód san uair an chloig seo caite. Bain triail eile as níos déanaí.",
+  "DISCORD_NOT_CONFIGURED": "Níl Discord socraithe ar an suíomh seo, mar sin ní féidir leis an mbota cód a phostáil. Inis do riarthóir an tsuímh.",
+  "PLUGIN_OPTION_CHANNEL": "Níl cainéal {{channel}} in {{where}} fíoraithe fós. Fíoraigh ansin é, ansin sábháil."
 }

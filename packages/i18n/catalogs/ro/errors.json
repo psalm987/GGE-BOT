@@ -112,5 +112,8 @@
   "DISCORD_CODE_TRIES": "Prea multe încercări greșite. Cere un cod nou.",
   "DISCORD_CODE_LIMIT": "Ai cerut 3 coduri în ultima oră. Încearcă din nou mai târziu.",
   "DISCORD_POST_FAILED": "Botul nu a putut posta în acel canal. Verifică ID-ul și dacă botul vede canalul și poate scrie în el.",
-  "DISCORD_BOT_SLOW": "Botul nu a răspuns la timp. Încearcă din nou peste un minut."
+  "DISCORD_BOT_SLOW": "Botul nu a răspuns la timp. Încearcă din nou peste un minut.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Canalul acela a primit 5 coduri în ultima oră. Încearcă din nou mai târziu.",
+  "DISCORD_NOT_CONFIGURED": "Discord nu este configurat pe acest site, așa că botul nu poate posta un cod. Anunță administratorul site-ului.",
+  "PLUGIN_OPTION_CHANNEL": "Canalul {{channel}} din {{where}} nu este încă verificat. Verifică-l acolo, apoi salvează."
 }

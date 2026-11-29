@@ -96,7 +96,6 @@
   "discordStatus.title": "Discordi olekukanal",
   "discordStatus.intro": "Katkenud ühendused, uuesti ühendamised, sisselogimise ootamised, mängu hooldus ja peatatud botid kõigi sinu kontode kohta postitatakse sellesse ühte Discordi kanalisse. Jäta väli tühjaks, kui sa teateid ei soovi.",
   "discordStatus.help": "Lülita Discordi seadetes sisse arendajarežiim, tee kanalil paremklõps ja vali Kopeeri kanali ID. Bot peab seal kirjutada saama.",
-  "discordStatus.invalid": "Kanali ID on 17–20-kohaline number.",
   "discordStatus.save": "Salvesta",
   "discordStatus.saved": "Olekukanal on salvestatud.",
   "discordStatus.cleared": "Olekukanal on eemaldatud. Midagi ei postitata.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Kood kanalist",
   "discordVerify.confirm": "Kinnita",
   "discordVerify.verified": "Kinnitatud",
-  "discordVerify.unverified": "Pole veel kinnitatud. Kinnita see kanal enne salvestamist."
+  "discordVerify.unverified": "Pole veel kinnitatud. Kinnita see kanal enne salvestamist.",
+  "discordVerify.invalid": "See ei ole kanali ID. Kanali ID on 17–20-kohaline number. Võid kleepida ka kanali lingi.",
+  "discordVerify.resend": "Saada uus kood",
+  "discordVerify.listFailed": "Ei õnnestunud kontrollida, milliseid kanaleid oled kinnitanud. Laadi leht uuesti, et uuesti proovida."
 }

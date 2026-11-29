@@ -546,6 +546,16 @@ export function normalizePluginSettings(catalog: PluginCatalogEntry[], settings:
     return out
 }
 
+/** Every non-empty Channel option in these settings, named the way plugin option refusals name them. */
+export function channelChoices(catalog: PluginCatalogEntry[], settings: PluginSettings) {
+    const keys = new Map(catalog.map(entry => [entry.key, entry.options.filter(def => def.type === "Channel").map(def => def.key)]))
+    return Object.entries(settings).flatMap(([pluginKey, setting]) =>
+        (keys.get(pluginKey) ?? []).flatMap(key => {
+            const value = setting.options[key]
+            return typeof value === "string" && value !== "" ? [{ where: `${pluginKey}.${key}`, channel: value }] : []
+        }))
+}
+
 /**
  * What a bot worker reads as botConfig.plugins: every enabled plugin (force
  * plugins always) with option defaults under the saved values. Settings for

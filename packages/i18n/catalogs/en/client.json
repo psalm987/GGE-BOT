@@ -96,7 +96,6 @@
   "discordStatus.title": "Discord status channel",
   "discordStatus.intro": "Lost connections, reconnects, login waits, game maintenance and stopped bots, for all your accounts, are posted to this one Discord channel. Leave it empty to get no messages.",
   "discordStatus.help": "In Discord, turn on Developer Mode in your settings, right-click the channel and choose Copy Channel ID. The bot must be able to post there.",
-  "discordStatus.invalid": "A channel ID is a number with 17 to 20 digits.",
   "discordStatus.save": "Save",
   "discordStatus.saved": "Status channel saved.",
   "discordStatus.cleared": "Status channel removed. Nothing will be posted.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Code from the channel",
   "discordVerify.confirm": "Confirm",
   "discordVerify.verified": "Verified",
-  "discordVerify.unverified": "Not verified yet. Verify this channel before you save."
+  "discordVerify.unverified": "Not verified yet. Verify this channel before you save.",
+  "discordVerify.invalid": "This isn't a channel ID. A channel ID is a number with 17 to 20 digits. You can also paste the channel's link.",
+  "discordVerify.resend": "Send a new code",
+  "discordVerify.listFailed": "Couldn't check which channels you've verified. Reload the page to try again."
 }

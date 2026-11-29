@@ -105,7 +105,6 @@
   "discordStatus.title": "Kanal tal-istatus ta' Discord",
   "discordStatus.intro": "Il-konnessjonijiet mitlufa, ir-riconnessjonijiet, it-tamient għal-login, il-manutenzjoni tal-logħba u l-bots li waqfu għall-kontijiet kollha tiegħek jiġu ppubblikati f'dan il-kanal wieħed ta' Discord. Ħallih vojt jekk ma tridx messaġġi.",
   "discordStatus.help": "F'Discord, ixgħel il-Modalità tal-Iżviluppatur fis-settings tiegħek, ikklikkja bil-lemin fuq il-kanal u agħżel Copy Channel ID. Il-bot irid ikun jista' jikteb hemmhekk.",
-  "discordStatus.invalid": "ID ta' kanal huwa numru b'17 sa 20 ċifra.",
   "discordStatus.save": "Issejvja",
   "discordStatus.saved": "Il-kanal tal-istatus tqiegħed.",
   "discordStatus.cleared": "Il-kanal tal-istatus tneħħa. Ma jiġi ppubblikat xejn.",
@@ -1161,5 +1160,8 @@
   "discordVerify.codeLabel": "Kodiċi mill-kanal",
   "discordVerify.confirm": "Ikkonferma",
   "discordVerify.verified": "Ivverifikat",
-  "discordVerify.unverified": "Għadu mhux ivverifikat. Ivverifika dan il-kanal qabel tissejvja."
+  "discordVerify.unverified": "Għadu mhux ivverifikat. Ivverifika dan il-kanal qabel tissejvja.",
+  "discordVerify.invalid": "Dan mhuwiex ID ta' kanal. ID ta' kanal huwa numru b'17 sa 20 ċifra. Tista' wkoll twaħħal il-link tal-kanal.",
+  "discordVerify.resend": "Ibgħat kodiċi ġdid",
+  "discordVerify.listFailed": "Ma stajniex niċċekkjaw liema kanali vverifikajt. Erġa' tella' l-paġna biex terġa' tipprova."
 }

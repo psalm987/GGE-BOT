@@ -79,7 +79,9 @@ export const ERRORS = {
     DISCORD_CODE_EXPIRED: [],
     DISCORD_CODE_TRIES: [],
     DISCORD_CODE_LIMIT: [],
+    DISCORD_CHANNEL_CODE_LIMIT: [],
     DISCORD_POST_FAILED: [],
+    DISCORD_NOT_CONFIGURED: [],
     DISCORD_BOT_SLOW: [],
     PLUGIN_UNKNOWN: ["plugin"],
     PLUGIN_OPTION_UNKNOWN: ["plugin", "option"],
@@ -95,6 +97,7 @@ export const ERRORS = {
     PLUGIN_OPTION_CASTLE: ["where"],
     PLUGIN_OPTION_ITEM: ["where"],
     PLUGIN_OPTION_ARMY: ["where"],
+    PLUGIN_OPTION_CHANNEL: ["where", "channel"],
     PLUGIN_ATTACK_CAP: ["count"],
 } as const satisfies Record<string, readonly string[]>
 

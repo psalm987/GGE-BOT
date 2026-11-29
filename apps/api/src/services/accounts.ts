@@ -5,14 +5,14 @@ import {
 } from "@gge/db"
 import { sealFor } from "@gge/crypto"
 import {
-    NO_PLAN, PLAN_LIMIT, PluginSettingsError, TRIAL_GAME_ACCOUNT_USED, attackPluginLimit, countedAccounts, entitledAccountIds, normalizePluginSettings, planRunsMessage, scheduleState,
+    NO_PLAN, PLAN_LIMIT, PluginSettingsError, TRIAL_GAME_ACCOUNT_USED, attackPluginLimit, channelChoices, countedAccounts, entitledAccountIds, normalizePluginSettings, planRunsMessage, scheduleState,
     storedSchedule, twinMainIds, userChannel,
     type GameItem, type GameItemKind, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
 } from "@gge/contracts"
 import { isUniqueViolation } from "../context.ts"
 import { claimTrialAccounts } from "./trial-guard.ts"
 import { fail } from "../errors.ts"
-import { assertVerified, channelsIn } from "./discord-channels.ts"
+import { assertChoicesVerified } from "./discord-channels.ts"
 
 export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
     const rows = await db.select().from(pluginCatalog).orderBy(asc(pluginCatalog.key))
@@ -52,13 +52,21 @@ async function validSettings(db: Db, ownerId: string, accountId: string | null, 
     try {
         const valid = normalizePluginSettings(catalog, settings, await attackLimitFor(db, ownerId))
         await keepOwnPresets(db, catalog, accountId, valid)
-        await assertVerified(db, ownerId, channelsIn(catalog, valid))
+        await assertChoicesVerified(db, ownerId, await newChannelChoices(db, catalog, accountId, valid))
         return valid
     } catch (error) {
         if (error instanceof PluginSettingsError)
             throw fail("BAD_REQUEST", error.problem.code, error.problem.params as never)
         throw error
     }
+}
+
+/** The Channel options that differ from what the account has stored. One already saved is checked where it is used, not on every save. */
+async function newChannelChoices(db: Db, catalog: PluginCatalogEntry[], accountId: string | null, settings: PluginSettings) {
+    const rows = accountId === null ? [] : await db.select().from(pluginSettings).where(eq(pluginSettings.accountId, accountId))
+    const stored = Object.fromEntries(rows.map(row => [row.pluginKey, { enabled: row.enabled, options: row.options as PluginSettings[string]["options"] }]))
+    const kept = new Set(channelChoices(catalog, stored).map(choice => `${choice.where}=${choice.channel}`))
+    return channelChoices(catalog, settings).filter(choice => !kept.has(`${choice.where}=${choice.channel}`))
 }
 
 /** A Waves option may name a virtual preset only if it belongs to this same account. */

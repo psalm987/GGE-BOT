@@ -107,5 +107,8 @@
   "DISCORD_CODE_TRIES": "Liiga palju valesid katseid. Küsi uus kood.",
   "DISCORD_CODE_LIMIT": "Küsisid viimase tunni jooksul 3 koodi. Proovi hiljem uuesti.",
   "DISCORD_POST_FAILED": "Bot ei saanud sellesse kanalisse postitada. Kontrolli ID-d ja seda, et bot näeb kanalit ning saab sinna kirjutada.",
-  "DISCORD_BOT_SLOW": "Bot ei vastanud õigel ajal. Proovi minuti pärast uuesti."
+  "DISCORD_BOT_SLOW": "Bot ei vastanud õigel ajal. Proovi minuti pärast uuesti.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "See kanal on viimase tunni jooksul saanud 5 koodi. Proovi hiljem uuesti.",
+  "DISCORD_NOT_CONFIGURED": "Discord ei ole sellel saidil seadistatud, seega ei saa bot koodi postitada. Anna saidi administraatorile teada.",
+  "PLUGIN_OPTION_CHANNEL": "Kanal {{channel}} kohas {{where}} ei ole veel kinnitatud. Kinnita see seal ja salvesta siis."
 }

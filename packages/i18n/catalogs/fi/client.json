@@ -96,7 +96,6 @@
   "discordStatus.title": "Discordin tilakanava",
   "discordStatus.intro": "Katkenneet yhteydet, uudelleenyhdistämiset, kirjautumisen odotukset, pelin huolto ja pysähtyneet botit kaikilta tileiltäsi julkaistaan tällä yhdellä Discord-kanavalla. Jätä kenttä tyhjäksi, jos et halua viestejä.",
   "discordStatus.help": "Ota Discordissa asetuksistasi käyttöön kehittäjätila, napsauta kanavaa hiiren oikealla painikkeella ja valitse Kopioi kanavan tunnus. Botin täytyy voida kirjoittaa sinne.",
-  "discordStatus.invalid": "Kanavan tunnus on luku, jossa on 17–20 numeroa.",
   "discordStatus.save": "Tallenna",
   "discordStatus.saved": "Tilakanava tallennettu.",
   "discordStatus.cleared": "Tilakanava poistettu. Mitään ei julkaista.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Kanavan koodi",
   "discordVerify.confirm": "Vahvista",
   "discordVerify.verified": "Vahvistettu",
-  "discordVerify.unverified": "Ei vielä vahvistettu. Vahvista tämä kanava ennen tallennusta."
+  "discordVerify.unverified": "Ei vielä vahvistettu. Vahvista tämä kanava ennen tallennusta.",
+  "discordVerify.invalid": "Tämä ei ole kanavan tunnus. Kanavan tunnus on luku, jossa on 17–20 numeroa. Voit myös liittää kanavan linkin.",
+  "discordVerify.resend": "Lähetä uusi koodi",
+  "discordVerify.listFailed": "Vahvistamiesi kanavien tarkistaminen epäonnistui. Lataa sivu uudelleen ja yritä uudelleen."
 }

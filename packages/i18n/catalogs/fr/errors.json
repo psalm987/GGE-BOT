@@ -112,5 +112,8 @@
   "DISCORD_CODE_TRIES": "Trop d'essais erronés. Demandez un nouveau code.",
   "DISCORD_CODE_LIMIT": "Vous avez demandé 3 codes durant la dernière heure. Réessayez plus tard.",
   "DISCORD_POST_FAILED": "Le bot n'a pas pu écrire dans ce salon. Vérifiez l'identifiant, et que le bot peut voir le salon et y écrire.",
-  "DISCORD_BOT_SLOW": "Le bot n'a pas répondu à temps. Réessayez dans une minute."
+  "DISCORD_BOT_SLOW": "Le bot n'a pas répondu à temps. Réessayez dans une minute.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Ce salon a reçu 5 codes durant la dernière heure. Réessayez plus tard.",
+  "DISCORD_NOT_CONFIGURED": "Discord n'est pas configuré sur ce site, le bot ne peut donc pas publier de code. Prévenez l'administrateur du site.",
+  "PLUGIN_OPTION_CHANNEL": "Le salon {{channel}} dans {{where}} n'est pas encore vérifié. Vérifiez-le à cet endroit, puis enregistrez."
 }

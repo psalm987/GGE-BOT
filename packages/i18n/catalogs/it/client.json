@@ -99,7 +99,6 @@
   "discordStatus.title": "Canale di stato su Discord",
   "discordStatus.intro": "Le connessioni perse, le riconnessioni, le attese di accesso, la manutenzione del gioco e i bot fermati di tutti i tuoi account vengono pubblicati in questo unico canale Discord. Lascialo vuoto se non vuoi messaggi.",
   "discordStatus.help": "In Discord attiva la modalità sviluppatore nelle impostazioni, fai clic destro sul canale e scegli Copia ID canale. Il bot deve poter scrivere lì.",
-  "discordStatus.invalid": "L'ID di un canale è un numero di 17-20 cifre.",
   "discordStatus.save": "Salva",
   "discordStatus.saved": "Canale di stato salvato.",
   "discordStatus.cleared": "Canale di stato rimosso. Non verrà pubblicato nulla.",
@@ -1101,5 +1100,8 @@
   "discordVerify.codeLabel": "Codice dal canale",
   "discordVerify.confirm": "Conferma",
   "discordVerify.verified": "Verificato",
-  "discordVerify.unverified": "Non ancora verificato. Verifica questo canale prima di salvare."
+  "discordVerify.unverified": "Non ancora verificato. Verifica questo canale prima di salvare.",
+  "discordVerify.invalid": "Questo non è un ID di canale. L'ID di un canale è un numero di 17-20 cifre. Puoi anche incollare il link del canale.",
+  "discordVerify.resend": "Invia un nuovo codice",
+  "discordVerify.listFailed": "Impossibile controllare quali canali hai verificato. Ricarica la pagina per riprovare."
 }

@@ -96,7 +96,6 @@
   "discordStatus.title": "Statuskanal på Discord",
   "discordStatus.intro": "Mistede tilkoblinger, gjenkoblinger, ventetid på innlogging, vedlikehold av spillet og stoppede boter for alle kontoene dine blir lagt ut i denne ene kanalen på Discord. La feltet stå tomt hvis du ikke vil ha meldinger.",
   "discordStatus.help": "Slå på utviklermodus i innstillingene i Discord, høyreklikk på kanalen og velg Kopier kanal-ID. Boten må kunne skrive der.",
-  "discordStatus.invalid": "En kanal-ID er et tall med 17 til 20 sifre.",
   "discordStatus.save": "Lagre",
   "discordStatus.saved": "Statuskanalen er lagret.",
   "discordStatus.cleared": "Statuskanalen er fjernet. Ingenting blir lagt ut.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Kode fra kanalen",
   "discordVerify.confirm": "Bekreft",
   "discordVerify.verified": "Bekreftet",
-  "discordVerify.unverified": "Ikke bekreftet ennå. Bekreft denne kanalen før du lagrer."
+  "discordVerify.unverified": "Ikke bekreftet ennå. Bekreft denne kanalen før du lagrer.",
+  "discordVerify.invalid": "Dette er ikke en kanal-ID. En kanal-ID er et tall med 17 til 20 sifre. Du kan også lime inn lenken til kanalen.",
+  "discordVerify.resend": "Send en ny kode",
+  "discordVerify.listFailed": "Kunne ikke sjekke hvilke kanaler du har bekreftet. Last inn siden på nytt for å prøve igjen."
 }

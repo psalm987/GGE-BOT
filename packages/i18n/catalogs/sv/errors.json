@@ -107,5 +107,8 @@
   "DISCORD_CODE_TRIES": "För många felaktiga försök. Begär en ny kod.",
   "DISCORD_CODE_LIMIT": "Du har begärt 3 koder den senaste timmen. Försök igen senare.",
   "DISCORD_POST_FAILED": "Boten kunde inte skriva i den kanalen. Kontrollera ID:t och att boten kan se kanalen och skriva i den.",
-  "DISCORD_BOT_SLOW": "Boten svarade inte i tid. Försök igen om en minut."
+  "DISCORD_BOT_SLOW": "Boten svarade inte i tid. Försök igen om en minut.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Den kanalen har fått 5 koder den senaste timmen. Försök igen senare.",
+  "DISCORD_NOT_CONFIGURED": "Discord är inte konfigurerat på den här webbplatsen, så boten kan inte posta en kod. Säg till webbplatsens administratör.",
+  "PLUGIN_OPTION_CHANNEL": "Kanalen {{channel}} i {{where}} är inte verifierad än. Verifiera den där och spara sedan."
 }

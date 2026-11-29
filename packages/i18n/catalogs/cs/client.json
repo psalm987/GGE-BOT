@@ -102,7 +102,6 @@
   "discordStatus.title": "Stavový kanál na Discordu",
   "discordStatus.intro": "Ztracená spojení, opětovná připojení, čekání na přihlášení, údržba hry a zastavení boti u všech tvých účtů se zveřejňují v tomto jediném kanálu na Discordu. Nech ho prázdný, pokud nechceš žádné zprávy.",
   "discordStatus.help": "Na Discordu zapni v nastavení vývojářský režim, klikni na kanál pravým tlačítkem a vyber Kopírovat ID kanálu. Bot tam musí mít právo psát.",
-  "discordStatus.invalid": "ID kanálu je číslo o 17 až 20 číslicích.",
   "discordStatus.save": "Uložit",
   "discordStatus.saved": "Stavový kanál je uložen.",
   "discordStatus.cleared": "Stavový kanál byl odebrán. Nic se nebude zveřejňovat.",
@@ -1131,5 +1130,8 @@
   "discordVerify.codeLabel": "Kód z kanálu",
   "discordVerify.confirm": "Potvrdit",
   "discordVerify.verified": "Ověřeno",
-  "discordVerify.unverified": "Zatím neověřeno. Před uložením tento kanál ověřte."
+  "discordVerify.unverified": "Zatím neověřeno. Před uložením tento kanál ověřte.",
+  "discordVerify.invalid": "Toto není ID kanálu. ID kanálu je číslo o 17 až 20 číslicích. Můžete také vložit odkaz na kanál.",
+  "discordVerify.resend": "Poslat nový kód",
+  "discordVerify.listFailed": "Nepodařilo se zjistit, které kanály máte ověřené. Načtěte stránku znovu a zkuste to znovu."
 }

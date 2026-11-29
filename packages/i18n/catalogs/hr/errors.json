@@ -112,5 +112,8 @@
   "DISCORD_CODE_TRIES": "Previše pogrešnih pokušaja. Zatražite novi kod.",
   "DISCORD_CODE_LIMIT": "Zatražili ste 3 koda u posljednjih sat vremena. Pokušajte ponovno kasnije.",
   "DISCORD_POST_FAILED": "Bot nije mogao objaviti u tom kanalu. Provjerite ID i može li bot vidjeti kanal i pisati u njemu.",
-  "DISCORD_BOT_SLOW": "Bot nije odgovorio na vrijeme. Pokušajte ponovno za minutu."
+  "DISCORD_BOT_SLOW": "Bot nije odgovorio na vrijeme. Pokušajte ponovno za minutu.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Taj je kanal u posljednjih sat vremena dobio 5 kodova. Pokušajte ponovno kasnije.",
+  "DISCORD_NOT_CONFIGURED": "Discord nije postavljen na ovoj stranici, pa bot ne može objaviti kod. Javite administratoru stranice.",
+  "PLUGIN_OPTION_CHANNEL": "Kanal {{channel}} u {{where}} još nije potvrđen. Potvrdite ga ondje, a zatim spremite."
 }

@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto"
 import { setTimeout as sleep } from "node:timers/promises"
-import { and, desc, eq, gt, sql } from "drizzle-orm"
-import { CHANNEL_CODE, type PluginCatalogEntry, type PluginSettings } from "@gge/contracts"
+import { and, desc, eq, gt, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm"
+import { CHANNEL_CODE, CODE_NOT_CONFIGURED } from "@gge/contracts"
 import { discordChannelCodes, discordVerifiedChannels, users, type Db } from "@gge/db"
 import { fail } from "../errors.ts"
 
@@ -14,33 +14,46 @@ export async function verifiedChannelIds(db: Reader, userId: string) {
     return rows.map(row => row.channelId).sort()
 }
 
-export async function assertVerified(db: Reader, userId: string, channelIds: string[]) {
-    if (!channelIds.length)
-        return
-    const verified = new Set(await verifiedChannelIds(db, userId))
-    const unverified = channelIds.find(id => !verified.has(id))
-    if (unverified)
-        throw fail("BAD_REQUEST", "DISCORD_CHANNEL_UNVERIFIED", { channel: unverified })
+export async function verifiedDiscordChannels(db: Reader, userId: string) {
+    const [channelIds, pending] = await Promise.all([
+        verifiedChannelIds(db, userId),
+        db.select({ channelId: discordChannelCodes.channelId }).from(discordChannelCodes).where(and(
+            eq(discordChannelCodes.userId, userId), isNotNull(discordChannelCodes.postedAt), isNull(discordChannelCodes.usedAt),
+            gt(discordChannelCodes.expiresAt, sql`now()`), lt(discordChannelCodes.wrongTries, CHANNEL_CODE.wrongTries))),
+    ])
+    return { channelIds, pendingChannelIds: [...new Set(pending.map(row => row.channelId))].filter(id => !channelIds.includes(id)).sort() }
 }
 
-export function channelsIn(catalog: PluginCatalogEntry[], settings: PluginSettings) {
-    const keys = new Map(catalog.map(entry => [entry.key, entry.options.filter(def => def.type === "Channel").map(def => def.key)]))
-    return Object.entries(settings).flatMap(([pluginKey, setting]) =>
-        (keys.get(pluginKey) ?? []).flatMap(key => {
-            const value = setting.options[key]
-            return typeof value === "string" && value !== "" ? [value] : []
-        }))
+export async function assertVerified(db: Reader, userId: string, channelId: string) {
+    if (!(await verifiedChannelIds(db, userId)).includes(channelId))
+        throw fail("BAD_REQUEST", "DISCORD_CHANNEL_UNVERIFIED", { channel: channelId })
 }
+
+export async function assertChoicesVerified(db: Reader, userId: string, choices: { where: string; channel: string }[]) {
+    if (!choices.length)
+        return
+    const verified = new Set(await verifiedChannelIds(db, userId))
+    const unverified = choices.find(choice => !verified.has(choice.channel))
+    if (unverified)
+        throw fail("BAD_REQUEST", "PLUGIN_OPTION_CHANNEL", unverified)
+}
+
+/** This last hour's codes the bot posted or may still post. One that failed to post, or expired unposted, counts toward no limit. */
+const countCodes = async (db: Reader, who: SQL) =>
+    (await db.select({ count: sql<number>`count(*)::int` }).from(discordChannelCodes).where(and(who,
+        gt(discordChannelCodes.createdAt, sql`now() - interval '1 hour'`),
+        or(isNotNull(discordChannelCodes.postedAt), and(isNull(discordChannelCodes.postError), gt(discordChannelCodes.expiresAt, sql`now()`))))))[0]!.count
 
 export async function requestChannelCode(db: Db, userId: string, channelId: string, wait = POST_WAIT) {
     const queued = await db.transaction(async tx => {
         await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('discord_channel_codes'), hashtext(${channelId}))`)
         if ((await verifiedChannelIds(tx, userId)).includes(channelId))
             return undefined
-        const [{ recent }] = await tx.select({ recent: sql<number>`count(*)::int` }).from(discordChannelCodes)
-            .where(and(eq(discordChannelCodes.userId, userId), gt(discordChannelCodes.createdAt, sql`now() - interval '1 hour'`))) as [{ recent: number }]
-        if (recent >= CHANNEL_CODE.perHour)
+        if (await countCodes(tx, eq(discordChannelCodes.userId, userId)) >= CHANNEL_CODE.perHour)
             throw fail("TOO_MANY_REQUESTS", "DISCORD_CODE_LIMIT")
+        if (await countCodes(tx, eq(discordChannelCodes.channelId, channelId)) >= CHANNEL_CODE.perChannelPerHour)
+            throw fail("TOO_MANY_REQUESTS", "DISCORD_CHANNEL_CODE_LIMIT")
         const code = String(randomInt(10 ** CHANNEL_CODE.digits)).padStart(CHANNEL_CODE.digits, "0")
         const [row] = await tx.insert(discordChannelCodes)
             .values({ userId, channelId, code, expiresAt: new Date(Date.now() + CHANNEL_CODE.lifetimeMs) })
@@ -57,6 +70,8 @@ async function waitForPost(db: Reader, id: string, { pollMs, timeoutMs }: typeof
         const [row] = await db.select({ postedAt: discordChannelCodes.postedAt, postError: discordChannelCodes.postError }).from(discordChannelCodes).where(eq(discordChannelCodes.id, id))
         if (row?.postedAt)
             return
+        if (row?.postError === CODE_NOT_CONFIGURED)
+            throw fail("SERVICE_UNAVAILABLE", "DISCORD_NOT_CONFIGURED")
         if (row?.postError)
             throw fail("BAD_REQUEST", "DISCORD_POST_FAILED")
         await sleep(pollMs)
@@ -67,9 +82,9 @@ async function waitForPost(db: Reader, id: string, { pollMs, timeoutMs }: typeof
 export async function confirmChannelCode(db: Db, userId: string, { channelId, code }: { channelId: string; code: string }) {
     const refusal = await db.transaction(async tx => {
         const [row] = await tx.select().from(discordChannelCodes)
-            .where(and(eq(discordChannelCodes.userId, userId), eq(discordChannelCodes.channelId, channelId)))
+            .where(and(eq(discordChannelCodes.userId, userId), eq(discordChannelCodes.channelId, channelId), isNotNull(discordChannelCodes.postedAt)))
             .orderBy(desc(discordChannelCodes.createdAt)).limit(1).for("update")
-        if (!row?.postedAt || row.usedAt)
+        if (!row || row.usedAt)
             return fail("BAD_REQUEST", "DISCORD_CODE_NONE")
         if (row.expiresAt.getTime() <= Date.now())
             return fail("BAD_REQUEST", "DISCORD_CODE_EXPIRED")

@@ -82,7 +82,7 @@ export const clientContract = {
         /** Refused unless the channel is verified for the caller. */
         setDiscordStatusChannel: oc.input(DiscordStatusChannel).output(z.void()),
         verifiedDiscordChannels: oc.output(VerifiedDiscordChannels),
-        /** The bot posts a code in the channel. At most 3 an hour per player; nothing is posted past that. */
+        /** The bot posts a code in the channel. At most 3 posted an hour per player and 5 per channel; nothing is posted past that. */
         requestDiscordChannelCode: oc.input(z.object({ channelId: DiscordChannelId })).output(z.void()),
         /** The code expires after 10 minutes and allows 5 wrong tries. */
         confirmDiscordChannelCode: oc.input(DiscordChannelVerification).output(z.void()),

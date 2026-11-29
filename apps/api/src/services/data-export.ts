@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm"
 import { notificationPrefs, type DataExport } from "@gge/contracts"
 import {
-    auditLog, botLogs, botProblems, botRuns, botStatus, gameAccounts, licenseCodes, notifications, packages, planPeriods, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
+    auditLog, botLogs, botProblems, botRuns, botStatus, discordVerifiedChannels, gameAccounts, licenseCodes, notifications, packages, planPeriods, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
     toNotification, users, virtualPresets,
 } from "@gge/db"
 import type { Ctx } from "../context.ts"
@@ -35,7 +35,7 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
     const ids = accounts.map(account => account.id)
     const ofAccounts = <T>(query: () => Promise<T[]>) => ids.length ? query() : Promise.resolve([])
 
-    const [settings, memory, problems, presets, runs, logs, notified, audit, periods, bought, codesBought, codesRedeemed, points] = await Promise.all([
+    const [settings, memory, problems, presets, runs, logs, notified, audit, periods, bought, codesBought, codesRedeemed, points, channels] = await Promise.all([
         ofAccounts(() => db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)).orderBy(asc(pluginSettings.accountId), asc(pluginSettings.pluginKey))),
         ofAccounts(() => db.select().from(pluginMemory).where(inArray(pluginMemory.accountId, ids)).orderBy(asc(pluginMemory.accountId), asc(pluginMemory.plugin))),
         ofAccounts(() => db.select({ accountId: botProblems.accountId, plugin: botProblems.plugin, command: botProblems.command, error: botProblems.error, count: botProblems.count, firstAt: botProblems.firstAt, lastAt: botProblems.lastAt })
@@ -56,12 +56,15 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
             .from(licenseCodes).where(eq(licenseCodes.redeemedBy, userId)).orderBy(asc(licenseCodes.redeemedAt)),
         db.select({ id: pointsLedger.id, delta: pointsLedger.delta, reason: pointsLedger.reason, createdAt: pointsLedger.createdAt })
             .from(pointsLedger).where(eq(pointsLedger.userId, userId)).orderBy(asc(pointsLedger.id)),
+        db.select({ channelId: discordVerifiedChannels.channelId, source: discordVerifiedChannels.source, verifiedAt: discordVerifiedChannels.verifiedAt })
+            .from(discordVerifiedChannels).where(eq(discordVerifiedChannels.userId, userId)).orderBy(asc(discordVerifiedChannels.verifiedAt), asc(discordVerifiedChannels.channelId)),
     ])
     return {
         exportedAt: new Date(),
         profile: { ...profile, emailVerified: profile.emailVerifiedAt !== null, notificationPrefs: notificationPrefs(profile.notificationPrefs) },
         accounts: accounts.map(({ status, ...account }) => ({ ...account, status: status ? publicStatus(status) : null })),
         pluginSettings: settings,
+        verifiedDiscordChannels: channels,
         pluginMemory: memory,
         problems,
         virtualPresets: presets.map(toVirtualPreset),

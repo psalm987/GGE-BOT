@@ -107,5 +107,8 @@
   "DISCORD_CODE_TRIES": "Zu viele falsche Versuche. Fordert einen neuen Code an.",
   "DISCORD_CODE_LIMIT": "Ihr habt in der letzten Stunde 3 Codes angefordert. Versucht es später noch einmal.",
   "DISCORD_POST_FAILED": "Der Bot konnte in diesem Kanal nichts posten. Prüft die ID und ob der Bot den Kanal sehen und darin schreiben darf.",
-  "DISCORD_BOT_SLOW": "Der Bot hat nicht rechtzeitig geantwortet. Versucht es in einer Minute noch einmal."
+  "DISCORD_BOT_SLOW": "Der Bot hat nicht rechtzeitig geantwortet. Versucht es in einer Minute noch einmal.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Dieser Kanal hat in der letzten Stunde 5 Codes bekommen. Versucht es später noch einmal.",
+  "DISCORD_NOT_CONFIGURED": "Discord ist auf dieser Seite nicht eingerichtet, daher kann der Bot keinen Code posten. Sagt dem Admin der Seite Bescheid.",
+  "PLUGIN_OPTION_CHANNEL": "Der Kanal {{channel}} in {{where}} ist noch nicht bestätigt. Bestätigt ihn dort und speichert dann."
 }

@@ -99,7 +99,6 @@
   "discordStatus.title": "Salon d'état sur Discord",
   "discordStatus.intro": "Les connexions perdues, les reconnexions, les attentes de connexion, la maintenance du jeu et les bots arrêtés de tous vos comptes sont publiés dans ce seul salon Discord. Laissez le champ vide si vous ne voulez aucun message.",
   "discordStatus.help": "Dans Discord, activez le mode développeur dans vos paramètres, faites un clic droit sur le salon et choisissez Copier l'identifiant du salon. Le bot doit pouvoir y écrire.",
-  "discordStatus.invalid": "L'ID d'un salon est un nombre de 17 à 20 chiffres.",
   "discordStatus.save": "Enregistrer",
   "discordStatus.saved": "Salon d'état enregistré.",
   "discordStatus.cleared": "Salon d'état retiré. Rien ne sera publié.",
@@ -1101,5 +1100,8 @@
   "discordVerify.codeLabel": "Code du salon",
   "discordVerify.confirm": "Confirmer",
   "discordVerify.verified": "Vérifié",
-  "discordVerify.unverified": "Pas encore vérifié. Vérifiez ce salon avant d'enregistrer."
+  "discordVerify.unverified": "Pas encore vérifié. Vérifiez ce salon avant d'enregistrer.",
+  "discordVerify.invalid": "Ce n'est pas un ID de salon. L'ID d'un salon est un nombre de 17 à 20 chiffres. Vous pouvez aussi coller le lien du salon.",
+  "discordVerify.resend": "Envoyer un nouveau code",
+  "discordVerify.listFailed": "Impossible de vérifier quels salons vous avez vérifiés. Rechargez la page pour réessayer."
 }

@@ -96,7 +96,6 @@
   "discordStatus.title": "Statuskanal på Discord",
   "discordStatus.intro": "Mistede forbindelser, genforbindelser, ventetid på login, vedligeholdelse af spillet og stoppede bots for alle dine konti bliver skrevet i denne ene kanal på Discord. Lad feltet være tomt, hvis du ikke vil have beskeder.",
   "discordStatus.help": "Slå udviklertilstand til i dine indstillinger på Discord, højreklik på kanalen og vælg Kopiér kanal-ID. Botten skal kunne skrive der.",
-  "discordStatus.invalid": "Et kanal-ID er et tal med 17 til 20 cifre.",
   "discordStatus.save": "Gem",
   "discordStatus.saved": "Statuskanalen er gemt.",
   "discordStatus.cleared": "Statuskanalen er fjernet. Der bliver ikke skrevet noget.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Kode fra kanalen",
   "discordVerify.confirm": "Bekræft",
   "discordVerify.verified": "Bekræftet",
-  "discordVerify.unverified": "Ikke bekræftet endnu. Bekræft denne kanal, før du gemmer."
+  "discordVerify.unverified": "Ikke bekræftet endnu. Bekræft denne kanal, før du gemmer.",
+  "discordVerify.invalid": "Det er ikke et kanal-ID. Et kanal-ID er et tal med 17 til 20 cifre. Du kan også indsætte kanalens link.",
+  "discordVerify.resend": "Send en ny kode",
+  "discordVerify.listFailed": "Kunne ikke tjekke, hvilke kanaler du har bekræftet. Genindlæs siden for at prøve igen."
 }

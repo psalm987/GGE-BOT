@@ -102,7 +102,6 @@
   "discordStatus.title": "Kanał statusu na Discordzie",
   "discordStatus.intro": "Utracone połączenia, ponowne łączenia, oczekiwanie na logowanie, konserwacja gry i zatrzymane boty dla wszystkich Twoich kont trafiają na ten jeden kanał na Discordzie. Zostaw pole puste, jeśli nie chcesz wiadomości.",
   "discordStatus.help": "Na Discordzie włącz tryb programisty w ustawieniach, kliknij kanał prawym przyciskiem myszy i wybierz Kopiuj ID kanału. Bot musi mieć tam prawo pisania.",
-  "discordStatus.invalid": "ID kanału to liczba składająca się z 17 do 20 cyfr.",
   "discordStatus.save": "Zapisz",
   "discordStatus.saved": "Kanał statusu zapisany.",
   "discordStatus.cleared": "Kanał statusu usunięty. Nic nie będzie publikowane.",
@@ -1131,5 +1130,8 @@
   "discordVerify.codeLabel": "Kod z kanału",
   "discordVerify.confirm": "Potwierdź",
   "discordVerify.verified": "Zweryfikowano",
-  "discordVerify.unverified": "Jeszcze niezweryfikowany. Zweryfikuj ten kanał przed zapisaniem."
+  "discordVerify.unverified": "Jeszcze niezweryfikowany. Zweryfikuj ten kanał przed zapisaniem.",
+  "discordVerify.invalid": "To nie jest ID kanału. ID kanału to liczba składająca się z 17 do 20 cyfr. Możesz też wkleić link do kanału.",
+  "discordVerify.resend": "Wyślij nowy kod",
+  "discordVerify.listFailed": "Nie udało się sprawdzić, które kanały są zweryfikowane. Odśwież stronę, aby spróbować ponownie."
 }

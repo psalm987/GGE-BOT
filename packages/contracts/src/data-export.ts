@@ -35,6 +35,8 @@ export const DataExport = z.object({
     })),
     /** These three name their account by `accountId`. */
     pluginSettings: z.array(z.object({ accountId: z.uuid(), pluginKey: z.string(), enabled: z.boolean(), options: z.unknown() })),
+    /** The Discord channels the player proved they control, or that were trusted when verification began. */
+    verifiedDiscordChannels: z.array(z.object({ channelId: z.string(), source: z.enum(["code", "migration"]), verifiedAt: z.date() })),
     runs: z.array(Run.extend({ accountId: z.uuid() })),
     /** Whatever the log retention still holds. */
     logs: z.array(z.object({ accountId: z.uuid(), ts: z.date(), level: z.number().int(), message: z.string() })),

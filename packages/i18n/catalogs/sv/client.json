@@ -96,7 +96,6 @@
   "discordStatus.title": "Statuskanal på Discord",
   "discordStatus.intro": "Tappade anslutningar, återanslutningar, väntetider vid inloggning, underhåll av spelet och stoppade botar för alla dina konton läggs ut i den här enda kanalen på Discord. Lämna fältet tomt om du inte vill ha några meddelanden.",
   "discordStatus.help": "Slå på utvecklarläget i inställningarna i Discord, högerklicka på kanalen och välj Kopiera kanal-ID. Boten måste kunna skriva där.",
-  "discordStatus.invalid": "Ett kanal-ID är ett tal med 17 till 20 siffror.",
   "discordStatus.save": "Spara",
   "discordStatus.saved": "Statuskanalen är sparad.",
   "discordStatus.cleared": "Statuskanalen är borttagen. Inget kommer att läggas ut.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Kod från kanalen",
   "discordVerify.confirm": "Bekräfta",
   "discordVerify.verified": "Verifierad",
-  "discordVerify.unverified": "Inte verifierad än. Verifiera den här kanalen innan du sparar."
+  "discordVerify.unverified": "Inte verifierad än. Verifiera den här kanalen innan du sparar.",
+  "discordVerify.invalid": "Det här är inte ett kanal-ID. Ett kanal-ID är ett tal med 17 till 20 siffror. Du kan också klistra in kanalens länk.",
+  "discordVerify.resend": "Skicka en ny kod",
+  "discordVerify.listFailed": "Det gick inte att kontrollera vilka kanaler du har verifierat. Ladda om sidan för att försöka igen."
 }

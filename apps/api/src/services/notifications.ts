@@ -41,6 +41,6 @@ export async function getDiscordStatusChannel(db: Db, userId: string): Promise<D
 
 export async function setDiscordStatusChannel(db: Db, userId: string, { channelId }: DiscordStatusChannel) {
     if (channelId)
-        await assertVerified(db, userId, [channelId])
+        await assertVerified(db, userId, channelId)
     await db.update(users).set({ discordStatusChannel: channelId, updatedAt: new Date() }).where(eq(users.id, userId))
 }

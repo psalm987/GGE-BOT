@@ -96,7 +96,6 @@
   "discordStatus.title": "Status-Kanal auf Discord",
   "discordStatus.intro": "Verbindungsabbrüche, Neuverbindungen, Wartezeiten beim Login, Spielwartungen und gestoppte Bots für alle Eure Konten werden in diesem einen Discord-Kanal gemeldet. Lasst das Feld leer, wenn Ihr keine Nachrichten wollt.",
   "discordStatus.help": "Schaltet in Discord in Euren Einstellungen den Entwicklermodus ein, klickt mit der rechten Maustaste auf den Kanal und wählt Kanal-ID kopieren. Der Bot muss dort schreiben dürfen.",
-  "discordStatus.invalid": "Eine Kanal-ID ist eine Zahl mit 17 bis 20 Ziffern.",
   "discordStatus.save": "Speichern",
   "discordStatus.saved": "Status-Kanal gespeichert.",
   "discordStatus.cleared": "Status-Kanal entfernt. Es wird nichts gemeldet.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Code aus dem Kanal",
   "discordVerify.confirm": "Bestätigen",
   "discordVerify.verified": "Bestätigt",
-  "discordVerify.unverified": "Noch nicht bestätigt. Bestätigt diesen Kanal, bevor Ihr speichert."
+  "discordVerify.unverified": "Noch nicht bestätigt. Bestätigt diesen Kanal, bevor Ihr speichert.",
+  "discordVerify.invalid": "Das ist keine Kanal-ID. Eine Kanal-ID ist eine Zahl mit 17 bis 20 Ziffern. Ihr könnt auch den Link des Kanals einfügen.",
+  "discordVerify.resend": "Neuen Code senden",
+  "discordVerify.listFailed": "Wir konnten nicht prüfen, welche Kanäle Ihr bestätigt habt. Ladet die Seite neu, um es noch einmal zu versuchen."
 }

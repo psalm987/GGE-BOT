@@ -96,7 +96,6 @@
   "discordStatus.title": "Discord durum kanalı",
   "discordStatus.intro": "Tüm hesaplarının kopan bağlantıları, yeniden bağlanmaları, giriş beklemeleri, oyun bakımı ve durmuş botları bu tek Discord kanalına gönderilir. Mesaj istemiyorsan boş bırak.",
   "discordStatus.help": "Discord'da ayarlarından Geliştirici Modu'nu aç, kanala sağ tıkla ve Kanal Kimliğini Kopyala'yı seç. Botun orada yazabilmesi gerekir.",
-  "discordStatus.invalid": "Kanal kimliği 17 ila 20 haneli bir sayıdır.",
   "discordStatus.save": "Kaydet",
   "discordStatus.saved": "Durum kanalı kaydedildi.",
   "discordStatus.cleared": "Durum kanalı kaldırıldı. Hiçbir şey gönderilmeyecek.",
@@ -1071,5 +1070,8 @@
   "discordVerify.codeLabel": "Kanaldaki kod",
   "discordVerify.confirm": "Onayla",
   "discordVerify.verified": "Doğrulandı",
-  "discordVerify.unverified": "Henüz doğrulanmadı. Kaydetmeden önce bu kanalı doğrulayın."
+  "discordVerify.unverified": "Henüz doğrulanmadı. Kaydetmeden önce bu kanalı doğrulayın.",
+  "discordVerify.invalid": "Bu bir kanal kimliği değil. Kanal kimliği 17 ila 20 haneli bir sayıdır. Kanalın bağlantısını da yapıştırabilirsiniz.",
+  "discordVerify.resend": "Yeni kod gönder",
+  "discordVerify.listFailed": "Hangi kanalları doğruladığınız kontrol edilemedi. Tekrar denemek için sayfayı yenileyin."
 }

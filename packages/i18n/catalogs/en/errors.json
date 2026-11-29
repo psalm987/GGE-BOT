@@ -107,5 +107,8 @@
   "DISCORD_CODE_TRIES": "Too many wrong tries. Ask for a new code.",
   "DISCORD_CODE_LIMIT": "You asked for 3 codes in the last hour. Try again later.",
   "DISCORD_POST_FAILED": "The bot couldn't post in that channel. Check the ID, and that the bot can see and write in it.",
-  "DISCORD_BOT_SLOW": "The bot didn't answer in time. Try again in a minute."
+  "DISCORD_BOT_SLOW": "The bot didn't answer in time. Try again in a minute.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "That channel got 5 codes in the last hour. Try again later.",
+  "DISCORD_NOT_CONFIGURED": "Discord isn't set up on this site, so the bot can't post a code. Tell the site's admin.",
+  "PLUGIN_OPTION_CHANNEL": "Channel {{channel}} in {{where}} isn't verified yet. Verify it there, then save."
 }
