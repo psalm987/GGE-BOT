@@ -85,9 +85,9 @@ export function DiscordStatusCard() {
             {save.error && <Alert type="error" showIcon title={messageOf(save.error)} style={{ marginBottom: 16 }} role="alert" />}
             <Form layout="vertical" requiredMark={false} disabled={save.isPending || !saved.data}
                 onFinish={() => save.mutate({ channelId: shown === "" ? null : shown })}>
-                <Form.Item label={t("plugins.channelId")} extra={t("discordStatus.help")}
+                <Form.Item label={t("plugins.channelId")} htmlFor="discord-status-channel" extra={t("discordStatus.help")}
                     validateStatus={valid ? undefined : "error"} help={valid ? undefined : t("discordStatus.invalid")}>
-                    <Input value={shown} onChange={event => setDraft(event.target.value.trim())} inputMode="numeric" autoComplete="off" maxLength={20} placeholder="123456789012345678" />
+                    <Input id="discord-status-channel" aria-invalid={!valid} value={shown} onChange={event => setDraft(event.target.value.trim())} inputMode="numeric" autoComplete="off" maxLength={20} placeholder="123456789012345678" />
                 </Form.Item>
                 <Button type="primary" htmlType="submit" disabled={!valid || shown === current} loading={save.isPending} className="gge-press">{t("discordStatus.save")}</Button>
             </Form>
