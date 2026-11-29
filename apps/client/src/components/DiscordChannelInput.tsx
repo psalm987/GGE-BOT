@@ -7,7 +7,6 @@ import { CHANNEL_CODE, DiscordChannelId } from "@gge/contracts"
 import { messageOf, palette } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 
-/** Whether the player has proved they control this channel. False until the list loads, and for anything that isn't a channel ID. */
 export function useChannelVerified(channelId: string | undefined) {
     const verified = useQuery(orpc.account.verifiedDiscordChannels.queryOptions())
     return Boolean(channelId && verified.data?.channelIds.includes(channelId))
@@ -15,10 +14,6 @@ export function useChannelVerified(channelId: string | undefined) {
 
 type Props = { id?: string; value?: string; onChange?: (value: string) => void; placeholder?: string }
 
-/**
- * A Discord channel ID field. Once the ID is a channel ID that isn't verified yet it offers Verify: the bot posts a
- * code in that channel and the player types it back. A verified channel says so.
- */
 export function DiscordChannelInput({ id, value = "", onChange, placeholder }: Props) {
     const { t } = useTranslation("client")
     const [asked, setAsked] = useState<string>()

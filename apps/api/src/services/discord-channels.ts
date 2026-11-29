@@ -7,7 +7,6 @@ import { fail } from "../errors.ts"
 
 type Reader = Pick<Db, "select">
 
-/** How long a request for a code waits for the runner's bot to post it. */
 const POST_WAIT = { pollMs: 200, timeoutMs: 8000 }
 
 export async function verifiedChannelIds(db: Reader, userId: string) {
@@ -15,7 +14,6 @@ export async function verifiedChannelIds(db: Reader, userId: string) {
     return rows.map(row => row.channelId).sort()
 }
 
-/** Refuses the first of these channels the player has not proved they control. */
 export async function assertVerified(db: Reader, userId: string, channelIds: string[]) {
     if (!channelIds.length)
         return
@@ -25,7 +23,6 @@ export async function assertVerified(db: Reader, userId: string, channelIds: str
         throw fail("BAD_REQUEST", "DISCORD_CHANNEL_UNVERIFIED", { channel: unverified })
 }
 
-/** The channel IDs a plugin settings object holds in its Channel options; an empty one holds none. */
 export function channelsIn(catalog: PluginCatalogEntry[], settings: PluginSettings) {
     const keys = new Map(catalog.map(entry => [entry.key, entry.options.filter(def => def.type === "Channel").map(def => def.key)]))
     return Object.entries(settings).flatMap(([pluginKey, setting]) =>
@@ -35,10 +32,8 @@ export function channelsIn(catalog: PluginCatalogEntry[], settings: PluginSettin
         }))
 }
 
-/** Queues a code for the runner's bot to post in the channel, and waits until it has. */
 export async function requestChannelCode(db: Db, userId: string, channelId: string, wait = POST_WAIT) {
     const queued = await db.transaction(async tx => {
-        // Takes turns with this player's other requests, so the hourly limit can't be passed by asking at once.
         await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
         if ((await verifiedChannelIds(tx, userId)).includes(channelId))
             return undefined
@@ -69,7 +64,6 @@ async function waitForPost(db: Reader, id: string, { pollMs, timeoutMs }: typeof
     throw fail("SERVICE_UNAVAILABLE", "DISCORD_BOT_SLOW")
 }
 
-/** Checks the newest code the bot posted for this player and channel. Wrong tries are kept even though the call fails. */
 export async function confirmChannelCode(db: Db, userId: string, { channelId, code }: { channelId: string; code: string }) {
     const refusal = await db.transaction(async tx => {
         const [row] = await tx.select().from(discordChannelCodes)

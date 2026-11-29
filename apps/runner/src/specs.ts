@@ -15,7 +15,6 @@ export type WorkerPlugins = Record<string, Record<string, OptionValue> & { state
 /** Everything needed to run one account, as the database wants it right now. */
 export type BotSpec = {
     accountId: string
-    /** The player the account belongs to; Discord channels are theirs once verified. */
     ownerId: string
     name: string
     serverId: number

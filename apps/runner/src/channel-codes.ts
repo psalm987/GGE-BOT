@@ -2,7 +2,6 @@ import { and, eq, gt, isNull } from "drizzle-orm"
 import { discordChannelCodes, type Db } from "@gge/db"
 import { CHANNEL_CODE } from "@gge/contracts"
 
-/** The message that carries a code. It says what happened and mentions nobody. */
 export const codeMessage = (code: string) =>
     `A code was asked for to link this channel to a GGE Bot account. The code is \`${code}\`. It works for ${CHANNEL_CODE.lifetimeMs / 60_000} minutes. If nobody here asked, ignore this message.`
 
@@ -12,7 +11,6 @@ export type CodePosterOptions = {
     logger?: Pick<Console, "warn">
 }
 
-/** Posts the codes the API queued, one message each, and records for each whether the bot could post it. */
 export class ChannelCodePoster {
     private readonly options: CodePosterOptions
     private busy = false

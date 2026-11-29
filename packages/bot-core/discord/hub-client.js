@@ -52,8 +52,8 @@ async function toFile(file, index) {
 async function toPayload(payload) {
     if (typeof payload == "string")
         return { content: payload }
-    const { content, flags, files } = payload
-    return { content, flags, files: files && await Promise.all(files.map(toFile)) }
+    const { content, flags, files, mentions } = payload
+    return { content, flags, mentions, files: files && await Promise.all(files.map(toFile)) }
 }
 
 function toMessage(summary) {

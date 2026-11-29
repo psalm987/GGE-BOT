@@ -12,7 +12,6 @@ const refusal = (promise: Promise<unknown>) => promise.then(() => "ok", (e: { co
 
 let api: Api
 let runner: NodeJS.Timeout | undefined
-/** What the runner does with a code the API queued: posts it, or fails to. */
 let botCanPost = true
 
 const startRunner = () => setInterval(() => {

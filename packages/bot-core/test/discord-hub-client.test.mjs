@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { EventEmitter } from "node:events"
 import { Readable } from "node:stream"
@@ -193,6 +194,23 @@ describe("incoming attack alerts", () => {
         expect(content).toMatch(/^<@7> ```ansi\nRaider \(Wolf Den\) from Wolves is attacking Ada \(Ada's Keep\) incoming in .*greatEmpire.* 5 clicks```<t:\d+:R>$/)
         expect(hub.contents("1")).toHaveLength(1)
         expect(hub.sent("channelSend")[0].payload.files).toBeUndefined()
+        expect(hub.sent("channelSend")[0].payload.mentions).toEqual({ users: ["7"], everyone: false })
+    })
+
+    test("@everyone is allowed only when the player turned the option on, and a missing member pings nobody", async () => {
+        const on = fakeDiscordHub()
+        loadAttackPlugin("incomingAttacks", on, { channelID: "1", mentionEveryone: true }).movementEvents.emit("outgoing", attack())
+        const off = fakeDiscordHub()
+        loadAttackPlugin("incomingAttacks", off, { channelID: "1" }).movementEvents.emit("outgoing", attack())
+        await settle()
+
+        expect(on.sent("channelSend")[0].payload.mentions).toEqual({ users: [], everyone: true })
+        expect(off.sent("channelSend")[0].payload.mentions).toEqual({ users: [], everyone: false })
+    })
+
+    test("game chat relayed by the chat bridge asks for no mentions", async () => {
+        const source = readFileSync(new URL("../plugins/discord/chat.js", import.meta.url), "utf8")
+        expect(source).not.toMatch(/mentions|allowedMentions/)
     })
 
     test("an attack read from the game's movement list is posted as the same card", async () => {

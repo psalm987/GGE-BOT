@@ -357,4 +357,17 @@ describe("mentions", () => {
         expect(log.map(m => m.content)).toEqual([text, text, text])
         expect(log.map(m => m.allowedMentions)).toEqual([{ parse: [] }, { parse: [] }, { parse: [] }])
     })
+
+    test("a payload that names users or asks for @everyone allows exactly those, and text alone never does", async () => {
+        const client = start()
+        client.channel("1")
+        const a = worker(hub)
+
+        await a.ask("channelSend", { channelId: "1", payload: { content: "<@7> hi", mentions: { users: ["7"] } } })
+        await a.ask("channelSend", { channelId: "1", payload: { content: "@everyone", mentions: { everyone: true } } })
+        await a.ask("channelSend", { channelId: "1", payload: { content: "@everyone <@7>", allowedMentions: { parse: ["everyone", "users"] } } })
+        await a.ask("channelSend", { channelId: "1", payload: { content: "x", mentions: { users: ["not an id"] } } })
+
+        expect(client.channel("1").log.map(m => m.allowedMentions)).toEqual([{ parse: [], users: ["7"] }, { parse: ["everyone"] }, { parse: [] }])
+    })
 })

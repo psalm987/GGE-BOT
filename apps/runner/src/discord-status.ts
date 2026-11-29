@@ -94,7 +94,6 @@ type Pending = { ownerId: string; channelId: string; lines: string[]; timer?: No
 
 export class StatusPoster {
     private readonly options: StatusPosterOptions
-    /** By owner and channel, so two players naming one channel keep their own lines and their own verification. */
     private readonly channels = new Map<string, Pending>()
     private readonly windowMs: number
     private readonly settleMs: number

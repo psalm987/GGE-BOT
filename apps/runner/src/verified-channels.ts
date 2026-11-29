@@ -7,10 +7,6 @@ type Entry = { loadedAt: number; ids: Promise<ReadonlySet<string>> }
 export const loadVerifiedChannels = (db: Db) => async (ownerId: string): Promise<ReadonlySet<string>> =>
     new Set((await db.select({ channelId: discordVerifiedChannels.channelId }).from(discordVerifiedChannels).where(eq(discordVerifiedChannels.userId, ownerId))).map(row => row.channelId))
 
-/**
- * A player's verified channels, read from the database at most once a minute each. A channel that is not in the
- * list gets a fresh read once the list is `recheckMs` old, so a channel verified a moment ago works without a minute's wait.
- */
 export class VerifiedChannels implements ChannelOwnership {
     private readonly entries = new Map<string, Entry>()
     private readonly load: (ownerId: string) => Promise<ReadonlySet<string>>
@@ -40,7 +36,6 @@ export class VerifiedChannels implements ChannelOwnership {
         const ids = this.load(ownerId)
         const entry = { loadedAt: this.now(), ids }
         this.entries.set(ownerId, entry)
-        // A failed read isn't kept, so the next request tries again.
         ids.catch(() => { if (this.entries.get(ownerId) === entry) this.entries.delete(ownerId) })
         return entry
     }

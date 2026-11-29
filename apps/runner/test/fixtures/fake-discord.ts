@@ -1,7 +1,6 @@
 import { EventEmitter } from "node:events"
 import type { ChannelOwnership, DiscordClientLike, DiscordMemberLike, DiscordMessageLike } from "../../src/discord-hub.ts"
 
-/** For tests that are not about verification: every channel belongs to every owner. */
 export const verifiedEverywhere: ChannelOwnership = { has: async () => true }
 
 type Sent = { content?: string; allowedMentions?: { parse?: string[] }; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }

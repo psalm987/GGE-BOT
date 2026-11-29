@@ -50,9 +50,10 @@ export interface DiscordPort {
     postMessage(message: unknown): void
 }
 
-type OutgoingMessage = { content?: string; allowedMentions: { parse: never[] }; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+type AllowedMentions = { parse: "everyone"[]; users?: string[] }
 
-/** Which channels a player has proved they control. */
+type OutgoingMessage = { content?: string; allowedMentions: AllowedMentions; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+
 export interface ChannelOwnership {
     has(ownerId: string, channelId: string): Promise<boolean>
 }
@@ -83,18 +84,25 @@ const Snowflake = z.string().regex(/^\d{1,20}$/)
 const Payload = z.object({
     content: z.string().max(2000).optional(),
     flags: z.union([z.number().int(), z.array(z.number().int())]).optional(),
+    mentions: z.object({ users: z.array(Snowflake).max(10).optional(), everyone: z.boolean().optional() }).optional(),
     files: z.array(z.object({ name: z.string().min(1).max(200), data: z.instanceof(Uint8Array) })).max(10).optional(),
 })
 
-/** Every message goes out with mentions off, so text from the game or a player can't ping anyone. */
-const outgoing = ({ files, ...rest }: z.infer<typeof Payload>): OutgoingMessage => ({
+const NO_MENTIONS: AllowedMentions = { parse: [] }
+
+/** Nobody is pinged unless the payload names the users, or asks for @everyone. Text alone, whoever wrote it, pings no one. */
+const allowedMentions = (mentions: z.infer<typeof Payload>["mentions"]): AllowedMentions => ({
+    parse: mentions?.everyone ? ["everyone"] : [],
+    ...(mentions?.users?.length && { users: mentions.users }),
+})
+
+const outgoing = ({ files, mentions, ...rest }: z.infer<typeof Payload>): OutgoingMessage => ({
     ...rest,
-    allowedMentions: { parse: [] },
+    allowedMentions: allowedMentions(mentions),
     ...(files && { files: files.map(file => ({ name: file.name, attachment: Buffer.from(file.data.buffer, file.data.byteOffset, file.data.byteLength) })) }),
 })
 
 type Context = {
-    /** The text channel, once it is known to be verified for the account's owner. */
     channel(channelId: string): ReturnType<typeof textChannel>
     botUserId(): string
     subscribe(channelIds: string[]): Promise<void>
@@ -142,7 +150,6 @@ export type DiscordHubOptions = {
     /** Without a token the hub never logs in and every request fails. */
     token?: string | undefined
     createClient: () => DiscordClientLike
-    /** Decides which channels a worker may use: only those verified for the account's owner. */
     ownership: ChannelOwnership
     /** How long a request waits for the first login before it fails. */
     readyTimeoutMs?: number
@@ -234,19 +241,17 @@ export class DiscordHub {
         await this.client?.destroy()
     }
 
-    /** Posts to a channel that is verified for `ownerId`. */
     async send(ownerId: string, channelId: string, content: string) {
         await this.requireVerified(ownerId, channelId)
         await this.post(channelId, content)
     }
 
-    /** Posts the code that proves a channel. The one place a channel that is not verified yet gets a message. */
     async sendVerificationCode(channelId: string, content: string) {
         await this.post(channelId, content)
     }
 
     private async post(channelId: string, content: string) {
-        await (await textChannel(await this.whenReady(), Snowflake.parse(channelId))).send({ content, allowedMentions: { parse: [] } })
+        await (await textChannel(await this.whenReady(), Snowflake.parse(channelId))).send({ content, allowedMentions: NO_MENTIONS })
     }
 
     private async requireVerified(ownerId: string, channelId: string) {
@@ -254,7 +259,7 @@ export class DiscordHub {
             throw new DiscordHubError("not_verified", `Channel ${channelId} isn't verified for this account's owner`)
     }
 
-    /** Takes one Action.Discord payload from a worker, an account of `ownerId`. Every well-formed request gets exactly one reply. */
+    /** Takes one Action.Discord payload from a worker. Every well-formed request gets exactly one reply. */
     request(port: DiscordPort, ownerId: string, raw: unknown) {
         const parsed = Request.safeParse(raw)
         if (!parsed.success)
