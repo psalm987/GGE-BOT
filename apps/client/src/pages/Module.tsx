@@ -42,7 +42,7 @@ export function Module() {
         <AppLayout activeKey={moduleKey(module.id)} title={title}>
             {module.page === "virtualPresets" ? <VirtualPresets module={module} />
                 : module.page === "liveView" ? <LiveView module={module} />
-                : module.status === "live" ? <LiveModule key={module.id} module={module} /> : <ComingSoon module={module} />}
+                : module.status === "live" ? <LiveModule key={module.id} module={module} /> : <ComingSoon key={module.id} module={module} />}
         </AppLayout>
     )
 }

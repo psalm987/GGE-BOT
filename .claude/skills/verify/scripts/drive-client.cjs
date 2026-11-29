@@ -1392,6 +1392,12 @@ async function driveSidebar(page) {
         previews += 1
         await page.screenshot({ path: `${out}/63-preview-${name.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
     }
+    await sidebar(page, "Castle manager")
+    await page.getByText("Repairs", { exact: true }).waitFor()
+    await sidebar(page, "Asset monitor")
+    await page.getByText("Check every", { exact: true }).waitFor()
+    assert(await page.getByLabel("Check every").inputValue() === "5" && await page.getByLabel(/^Log only/).isChecked(),
+        "moving from one preview to another shows the new form's own defaults: Check every 5 and Log only checked")
     await sidebar(page, "Rift raid")
     await page.locator(".gge-content form").waitFor({ state: "detached" })
     await page.getByRole("link", { name: "Ask for it" }).waitFor()

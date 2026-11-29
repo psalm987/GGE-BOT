@@ -18,6 +18,7 @@ export const influenceFarming: PluginCatalogEntry = {
         pick("capitalPlan", ["farmAllDay", "slowdownAtReset", "burstAfterReset"]),
         count("burstMinutes", 5, 1440, { value: 5, unit: "minutes" }),
         count("rubyFloor", 0, 100_000_000, { value: 50_000, step: 10_000, unit: "rubies", labelKey: "previews.shared.rubyFloor" }),
+        count("dailyRubies", 0, 1_000_000, { value: 5000, step: 500, unit: "rubies" }),
         heading("vipTitle"),
         count("vipPerDay", 0, 300),
         check("buyVip"),

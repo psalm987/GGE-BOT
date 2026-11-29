@@ -1,7 +1,7 @@
 import type { PluginCatalogEntry } from "@gge/contracts"
 import { check, count, heading, kingdomChecks } from "./fields.ts"
 
-/** The MP builder's settings: the kingdoms to build in, dwellings, relic levels for four buildings, and outposts. */
+/** The MP builder's settings: the kingdoms to build in, dwellings, relic levels for four buildings, outposts and the ruby limits. */
 export const mpBuilder: PluginCatalogEntry = {
     key: "mpBuilder",
     force: false,
@@ -26,5 +26,8 @@ export const mpBuilder: PluginCatalogEntry = {
         count("quarryFrom", 1, 20, { value: 1, labelKey: "previews.mpBuilder.relicFrom" }),
         count("quarryTo", 0, 20, { value: 0, labelKey: "previews.mpBuilder.relicTo" }),
         check("includeOutposts", true),
+        heading("rubiesTitle"),
+        count("dailyRubies", 0, 1_000_000, { value: 5000, step: 500, unit: "rubies" }),
+        count("keepRubies", 0, 100_000_000, { value: 50_000, step: 1000, unit: "rubies", labelKey: "previews.shared.rubyFloor" }),
     ],
 }
