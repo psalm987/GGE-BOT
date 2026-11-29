@@ -109,5 +109,13 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Tokio šablono nėra",
   "VIRTUAL_PRESET_DUPLICATE": "Ši paskyra jau turi šabloną tokiu pavadinimu",
   "VIRTUAL_PRESET_IN_USE": "Šios paskyros modulis vis dar siunčia šį šabloną. Pirmiausia ten pasirinkite kitą planą.",
-  "VIRTUAL_PRESET_LIMIT": "Šablonų riba paskyroje: {{max}}. Ištrinkite vieną, kad pridėtumėte kitą."
+  "VIRTUAL_PRESET_LIMIT": "Šablonų riba paskyroje: {{max}}. Ištrinkite vieną, kad pridėtumėte kitą.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanalas {{channel}} dar nepatvirtintas. Pirmiausia jį patvirtinkite, tada išsaugokite.",
+  "DISCORD_CODE_NONE": "Šiam kanalui kodas nebuvo prašytas. Pirmiausia paprašykite.",
+  "DISCORD_CODE_WRONG": "Šis kodas netinkamas.",
+  "DISCORD_CODE_EXPIRED": "Šio kodo galiojimas baigėsi. Paprašykite naujo.",
+  "DISCORD_CODE_TRIES": "Per daug klaidingų bandymų. Paprašykite naujo kodo.",
+  "DISCORD_CODE_LIMIT": "Per paskutinę valandą paprašėte 3 kodų. Bandykite vėliau.",
+  "DISCORD_POST_FAILED": "Botas negalėjo parašyti tame kanale. Patikrinkite ID ir ar botas mato kanalą bei gali jame rašyti.",
+  "DISCORD_BOT_SLOW": "Botas neatsakė laiku. Bandykite dar kartą po minutės."
 }

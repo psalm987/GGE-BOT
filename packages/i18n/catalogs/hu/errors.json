@@ -99,5 +99,13 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Ez az előbeállítás nem létezik",
   "VIRTUAL_PRESET_DUPLICATE": "Ennek a fióknak már van ilyen nevű előbeállítása",
   "VIRTUAL_PRESET_IN_USE": "A fiók egyik modulja még küldi ezt az előbeállítást. Előbb válassz ott másik tervet.",
-  "VIRTUAL_PRESET_LIMIT": "Egy fiók legfeljebb {{max}} előbeállítást tárolhat. Újabbhoz törölj egyet."
+  "VIRTUAL_PRESET_LIMIT": "Egy fiók legfeljebb {{max}} előbeállítást tárolhat. Újabbhoz törölj egyet.",
+  "DISCORD_CHANNEL_UNVERIFIED": "A(z) {{channel}} csatorna még nincs megerősítve. Előbb erősítsd meg, aztán mentsd.",
+  "DISCORD_CODE_NONE": "Ehhez a csatornához nem kértek kódot. Előbb kérj egyet.",
+  "DISCORD_CODE_WRONG": "Ez a kód nem helyes.",
+  "DISCORD_CODE_EXPIRED": "Ez a kód lejárt. Kérj újat.",
+  "DISCORD_CODE_TRIES": "Túl sok hibás próbálkozás. Kérj új kódot.",
+  "DISCORD_CODE_LIMIT": "Az elmúlt órában 3 kódot kértél. Próbáld újra később.",
+  "DISCORD_POST_FAILED": "A bot nem tudott írni abba a csatornába. Ellenőrizd az azonosítót, és hogy a bot látja a csatornát és írhat bele.",
+  "DISCORD_BOT_SLOW": "A bot nem válaszolt időben. Próbáld újra egy perc múlva."
 }

@@ -12,6 +12,7 @@ import {
 import { isUniqueViolation } from "../context.ts"
 import { claimTrialAccounts } from "./trial-guard.ts"
 import { fail } from "../errors.ts"
+import { assertVerified, channelsIn } from "./discord-channels.ts"
 
 export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
     const rows = await db.select().from(pluginCatalog).orderBy(asc(pluginCatalog.key))
@@ -51,6 +52,7 @@ async function validSettings(db: Db, ownerId: string, accountId: string | null, 
     try {
         const valid = normalizePluginSettings(catalog, settings, await attackLimitFor(db, ownerId))
         await keepOwnPresets(db, catalog, accountId, valid)
+        await assertVerified(db, ownerId, channelsIn(catalog, valid))
         return valid
     } catch (error) {
         if (error instanceof PluginSettingsError)

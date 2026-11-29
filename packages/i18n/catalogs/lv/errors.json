@@ -104,5 +104,13 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Šī sagatave nepastāv",
   "VIRTUAL_PRESET_DUPLICATE": "Šim kontam jau ir sagatave ar šādu nosaukumu",
   "VIRTUAL_PRESET_IN_USE": "Kāds šī konta modulis joprojām sūta šo sagatavi. Vispirms izvēlies tur citu plānu.",
-  "VIRTUAL_PRESET_LIMIT": "Sagatavju maksimums vienā kontā: {{max}}. Izdzēs kādu, lai pievienotu citu."
+  "VIRTUAL_PRESET_LIMIT": "Sagatavju maksimums vienā kontā: {{max}}. Izdzēs kādu, lai pievienotu citu.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanāls {{channel}} vēl nav apstiprināts. Vispirms apstipriniet to, tad saglabājiet.",
+  "DISCORD_CODE_NONE": "Šim kanālam nav pieprasīts kods. Vispirms pieprasiet to.",
+  "DISCORD_CODE_WRONG": "Šis kods nav pareizs.",
+  "DISCORD_CODE_EXPIRED": "Šī koda derīguma termiņš ir beidzies. Pieprasiet jaunu.",
+  "DISCORD_CODE_TRIES": "Pārāk daudz nepareizu mēģinājumu. Pieprasiet jaunu kodu.",
+  "DISCORD_CODE_LIMIT": "Pēdējā stundā pieprasījāt 3 kodus. Mēģiniet vēlāk vēlreiz.",
+  "DISCORD_POST_FAILED": "Bots nevarēja ierakstīt šajā kanālā. Pārbaudiet ID un to, vai bots redz kanālu un var tajā rakstīt.",
+  "DISCORD_BOT_SLOW": "Bots laikus neatbildēja. Mēģiniet vēlreiz pēc minūtes."
 }

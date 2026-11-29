@@ -99,5 +99,13 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Forudindstillingen findes ikke",
   "VIRTUAL_PRESET_DUPLICATE": "Kontoen har allerede en forudindstilling med det navn",
   "VIRTUAL_PRESET_IN_USE": "Et modul på kontoen sender stadig denne forudindstilling. Vælg først en anden plan der.",
-  "VIRTUAL_PRESET_LIMIT": "En konto kan have op til {{max}} forudindstillinger. Slet en for at tilføje en ny."
+  "VIRTUAL_PRESET_LIMIT": "En konto kan have op til {{max}} forudindstillinger. Slet en for at tilføje en ny.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanalen {{channel}} er ikke bekræftet endnu. Bekræft den først, og gem derefter.",
+  "DISCORD_CODE_NONE": "Der er ikke bedt om nogen kode til denne kanal. Bed om en først.",
+  "DISCORD_CODE_WRONG": "Den kode er ikke rigtig.",
+  "DISCORD_CODE_EXPIRED": "Den kode er udløbet. Bed om en ny.",
+  "DISCORD_CODE_TRIES": "For mange forkerte forsøg. Bed om en ny kode.",
+  "DISCORD_CODE_LIMIT": "Du har bedt om 3 koder den seneste time. Prøv igen senere.",
+  "DISCORD_POST_FAILED": "Botten kunne ikke skrive i den kanal. Tjek ID'et, og at botten kan se kanalen og skrive i den.",
+  "DISCORD_BOT_SLOW": "Botten svarede ikke i tide. Prøv igen om et minut."
 }

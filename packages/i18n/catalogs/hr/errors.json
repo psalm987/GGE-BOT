@@ -104,5 +104,13 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Ovaj predložak ne postoji",
   "VIRTUAL_PRESET_DUPLICATE": "Ovaj račun već ima predložak s tim imenom",
   "VIRTUAL_PRESET_IN_USE": "Jedan modul ovog računa još šalje ovaj predložak. Ondje prvo odaberi drugi plan.",
-  "VIRTUAL_PRESET_LIMIT": "Najviše predložaka po računu: {{max}}. Izbriši jedan da dodaš drugi."
+  "VIRTUAL_PRESET_LIMIT": "Najviše predložaka po računu: {{max}}. Izbriši jedan da dodaš drugi.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanal {{channel}} još nije potvrđen. Prvo ga potvrdite, a zatim spremite.",
+  "DISCORD_CODE_NONE": "Za ovaj kanal nije zatražen nijedan kod. Prvo zatražite jedan.",
+  "DISCORD_CODE_WRONG": "Taj kod nije točan.",
+  "DISCORD_CODE_EXPIRED": "Taj kod je istekao. Zatražite novi.",
+  "DISCORD_CODE_TRIES": "Previše pogrešnih pokušaja. Zatražite novi kod.",
+  "DISCORD_CODE_LIMIT": "Zatražili ste 3 koda u posljednjih sat vremena. Pokušajte ponovno kasnije.",
+  "DISCORD_POST_FAILED": "Bot nije mogao objaviti u tom kanalu. Provjerite ID i može li bot vidjeti kanal i pisati u njemu.",
+  "DISCORD_BOT_SLOW": "Bot nije odgovorio na vrijeme. Pokušajte ponovno za minutu."
 }

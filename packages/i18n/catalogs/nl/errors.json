@@ -99,5 +99,13 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Deze preset bestaat niet",
   "VIRTUAL_PRESET_DUPLICATE": "Dit account heeft al een preset met die naam",
   "VIRTUAL_PRESET_IN_USE": "Een module van dit account stuurt deze preset nog. Kies daar eerst een ander plan.",
-  "VIRTUAL_PRESET_LIMIT": "Een account kan maximaal {{max}} presets bewaren. Verwijder er een om een nieuwe toe te voegen."
+  "VIRTUAL_PRESET_LIMIT": "Een account kan maximaal {{max}} presets bewaren. Verwijder er een om een nieuwe toe te voegen.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanaal {{channel}} is nog niet geverifieerd. Verifieer het eerst en sla dan op.",
+  "DISCORD_CODE_NONE": "Voor dit kanaal is geen code aangevraagd. Vraag er eerst een aan.",
+  "DISCORD_CODE_WRONG": "Die code klopt niet.",
+  "DISCORD_CODE_EXPIRED": "Die code is verlopen. Vraag een nieuwe aan.",
+  "DISCORD_CODE_TRIES": "Te veel foute pogingen. Vraag een nieuwe code aan.",
+  "DISCORD_CODE_LIMIT": "Je hebt in het afgelopen uur 3 codes aangevraagd. Probeer het later opnieuw.",
+  "DISCORD_POST_FAILED": "De bot kon niet in dat kanaal posten. Controleer de ID en of de bot het kanaal kan zien en erin kan schrijven.",
+  "DISCORD_BOT_SLOW": "De bot antwoordde niet op tijd. Probeer het over een minuut opnieuw."
 }

@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm"
 import { notificationPrefs, userChannel, type DiscordStatusChannel, type NotificationPrefs, type UserEvent } from "@gge/contracts"
+import { assertVerified } from "./discord-channels.ts"
 import { notifications, publish, toNotification, users, type Db } from "@gge/db"
 
 export async function listNotifications(db: Db, userId: string, { before, limit }: { before?: number; limit: number }) {
@@ -39,5 +40,7 @@ export async function getDiscordStatusChannel(db: Db, userId: string): Promise<D
 }
 
 export async function setDiscordStatusChannel(db: Db, userId: string, { channelId }: DiscordStatusChannel) {
+    if (channelId)
+        await assertVerified(db, userId, [channelId])
     await db.update(users).set({ discordStatusChannel: channelId, updatedAt: new Date() }).where(eq(users.id, userId))
 }

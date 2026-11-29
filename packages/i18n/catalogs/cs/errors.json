@@ -109,5 +109,13 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Tato předvolba neexistuje",
   "VIRTUAL_PRESET_DUPLICATE": "Tento účet už má předvolbu s tímto názvem",
   "VIRTUAL_PRESET_IN_USE": "Modul tohoto účtu stále posílá tuto předvolbu. Nejprve tam vyberte jiný plán.",
-  "VIRTUAL_PRESET_LIMIT": "Účet může mít nejvýše tolik předvoleb: {{max}}. Smažte jednu, abyste mohli přidat další."
+  "VIRTUAL_PRESET_LIMIT": "Účet může mít nejvýše tolik předvoleb: {{max}}. Smažte jednu, abyste mohli přidat další.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanál {{channel}} ještě není ověřen. Nejdřív ho ověřte, pak uložte.",
+  "DISCORD_CODE_NONE": "Pro tento kanál nebyl vyžádán žádný kód. Nejdřív si ho vyžádejte.",
+  "DISCORD_CODE_WRONG": "Tento kód není správný.",
+  "DISCORD_CODE_EXPIRED": "Tento kód vypršel. Vyžádejte si nový.",
+  "DISCORD_CODE_TRIES": "Příliš mnoho špatných pokusů. Vyžádejte si nový kód.",
+  "DISCORD_CODE_LIMIT": "Za poslední hodinu jste si vyžádali 3 kódy. Zkuste to později.",
+  "DISCORD_POST_FAILED": "Bot do tohoto kanálu nemohl napsat. Zkontrolujte ID a že bot kanál vidí a může do něj psát.",
+  "DISCORD_BOT_SLOW": "Bot neodpověděl včas. Zkuste to znovu za minutu."
 }
