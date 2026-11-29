@@ -457,3 +457,36 @@ describe("email preferences", () => {
         expect(await codeOf(api.client().api.account.setNotificationPrefs({ ...DEFAULT_PREFS, shutoff: true }))).toBe("UNAUTHORIZED")
     })
 })
+
+describe("Discord status channel", () => {
+    const CHANNEL = "123456789012345678"
+
+    test("a new player has none", async () => {
+        const alice = await player()
+        expect(await alice.api.account.discordStatusChannel()).toEqual({ channelId: null })
+    })
+
+    test("the channel is saved for that player only, and null removes it", async () => {
+        const alice = await player()
+        const bob = await player()
+
+        await alice.api.account.setDiscordStatusChannel({ channelId: CHANNEL })
+        expect(await alice.api.account.discordStatusChannel()).toEqual({ channelId: CHANNEL })
+        expect(await bob.api.account.discordStatusChannel()).toEqual({ channelId: null })
+        expect((await api.db.select({ channel: users.discordStatusChannel }).from(users).where(eq(users.id, alice.id)))[0]!.channel).toBe(CHANNEL)
+
+        await alice.api.account.setDiscordStatusChannel({ channelId: null })
+        expect(await alice.api.account.discordStatusChannel()).toEqual({ channelId: null })
+    })
+
+    test.each(["", "abc", "1234", "123456789012345678901", "12345678901234567 ", "<#123456789012345678>"])("%j is not a channel id", async channelId => {
+        const alice = await player()
+        expect(await codeOf(alice.api.account.setDiscordStatusChannel({ channelId }))).toBe("BAD_REQUEST")
+        expect(await alice.api.account.discordStatusChannel()).toEqual({ channelId: null })
+    })
+
+    test("a visitor has no channel to read or set", async () => {
+        expect(await codeOf(api.client().api.account.discordStatusChannel())).toBe("UNAUTHORIZED")
+        expect(await codeOf(api.client().api.account.setDiscordStatusChannel({ channelId: CHANNEL }))).toBe("UNAUTHORIZED")
+    })
+})

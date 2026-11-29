@@ -6,6 +6,7 @@ import { openSealed } from "@gge/crypto"
 import { readPluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { publishCatalog } from "./catalog.ts"
 import { createDiscordClient, DiscordHub } from "./discord-hub.ts"
+import { StatusPoster } from "./discord-status.ts"
 import { humanizeFor, parseEnv, workerConfig } from "./env.ts"
 import { fetchClientBuild, readServers, refreshGameData } from "./game-data.ts"
 import { gameMaintenance } from "./gameMaintenance.ts"
@@ -32,6 +33,7 @@ const ggeConfig = workerConfig(env)
 
 const discord = new DiscordHub({ token: env.DISCORD_TOKEN, createClient: createDiscordClient })
 discord.start()
+const status = new StatusPoster({ send: (channelId, content) => discord.send(channelId, content) })
 
 let applyMetrics: (batch: MetricBatch) => void = () => {}
 /** Each server's zoneId, which names it in the game's maintenance file. Filled from 1.xml below, before any bot starts. */
@@ -42,6 +44,7 @@ const maintenanceEndsAt = gameMaintenance()
 const supervisor = new Supervisor({
     maintenanceEndsAt: spec => maintenanceEndsAt(zoneIds.get(spec.serverId)),
     discord,
+    status,
     ggeTracker: new GgeTracker({ serverNames: id => serverNames.get(id) }),
     spawn: workerData => new Worker(ggeBotPath, { workerData, resourceLimits: { maxOldGenerationSizeMb: env.WORKER_MAX_OLD_MB } }),
     onMetrics: (batch: MetricBatch) => applyMetrics(batch),
@@ -148,6 +151,8 @@ for (const signal of ["SIGTERM", "SIGINT"] as const)
         clearTimeout(edgeTimer)
         metricsServer.close()
         await supervisor.stopAll("deploy")
+        await status.flush()
+        status.stop()
         await discord.stop().catch(error => console.error("stopping Discord failed", error))
         await store.flush()
         await lock.release()

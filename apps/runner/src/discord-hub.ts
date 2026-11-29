@@ -50,7 +50,7 @@ export interface DiscordPort {
     postMessage(message: unknown): void
 }
 
-type OutgoingMessage = { content?: string; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+type OutgoingMessage = { content?: string; allowedMentions?: { parse: never[] }; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
 
 export type MessageSummary = ReturnType<typeof summarise>
 
@@ -218,6 +218,10 @@ export class DiscordHub {
         this.workers.clear()
         this.settle.reject(new DiscordHubError("unavailable", "Discord is shutting down"))
         await this.client?.destroy()
+    }
+
+    async send(channelId: string, content: string) {
+        await (await textChannel(await this.whenReady(), Snowflake.parse(channelId))).send({ content, allowedMentions: { parse: [] } })
     }
 
     /** Takes one Action.Discord payload from a worker. Every well-formed request gets exactly one reply. */

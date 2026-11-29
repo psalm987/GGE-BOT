@@ -5,6 +5,7 @@ import type { AccountEnding, EndNotice, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { GgeTracker } from "./gge-tracker.ts"
+import type { StatusEvent } from "./discord-status.ts"
 
 const require = createRequire(import.meta.url)
 const Action = require("@gge/bot-core/actions.json") as Record<string, number>
@@ -80,6 +81,8 @@ export const WAITS = {
 }
 
 type Reconnect = { at: number; blame: Blame }
+
+type StatusDetail<E = StatusEvent> = E extends unknown ? Omit<E, "account" | "server"> : never
 
 /** How the runner answers one class of failure. */
 type RetryPolicy = {
@@ -209,6 +212,7 @@ export type SupervisorDeps = {
         request(port: Pick<WorkerLike, "postMessage">, payload: unknown): void
         release(port: Pick<WorkerLike, "postMessage">): void
     }
+    status?: { post(channelId: string | null, event: StatusEvent): void }
     /** The shared gge-tracker.com timetables: answers each worker's Action.GgeTracker requests for its account. */
     ggeTracker?: Pick<GgeTracker, "answer">
 }
@@ -428,6 +432,10 @@ export class Supervisor {
             .catch(error => this.log.error("store write failed", error))
             .finally(() => this.inFlight.delete(tracked))
         this.inFlight.add(tracked)
+    }
+
+    private say(bot: Bot, event: StatusDetail) {
+        this.deps.status?.post(bot.spec.statusChannel, { account: bot.spec.name, server: bot.spec.serverLabel, ...event } as StatusEvent)
     }
 
     private enqueue(id: string) {
@@ -656,6 +664,7 @@ export class Supervisor {
     /** Stops the account for good and tells its owner why, as one write. */
     private end(bot: Bot, status: Omit<AccountEnding, "notification">, notice: EndNotice) {
         const { runId } = bot
+        this.say(bot, { kind: "stopped", reason: status.lastError ?? (notice.kind === "shutoff" ? "The shutoff timer stopped the bot" : "The bot stopped") })
         this.track((async () => this.deps.store.endAccount(bot.spec.accountId, { ...status, notification: { ...notice, runId: await runId } }))())
     }
 
@@ -686,7 +695,9 @@ export class Supervisor {
         } else {
             this.lastEarlyEnd.set(bot.spec.accountId, now)
         }
-        await this.failed(bot, failure?.message ?? CRASHED)
+        const why = failure?.message ?? CRASHED
+        this.say(bot, { kind: "connectionLost", reason: why })
+        await this.failed(bot, why)
     }
 
     /** A start or run failed: retry it, unless this account has now failed often enough to give up on. */
@@ -721,6 +732,7 @@ export class Supervisor {
             return this.giveUpOn(bot, counted + 1, why, `Stopped after ${counted + 1} failures within an hour: ${why}`)
         const delayMs = policy.delayMs(recent)
         recent.push({ at: now, blame })
+        this.say(bot, { kind: "reconnecting", attempt: recent.length, delayS: Math.ceil(delayMs / 1000) })
         await this.retryIn(bot, delayMs, policy.status(why, delayMs))
     }
 
@@ -742,9 +754,11 @@ export class Supervisor {
         if (end) {
             // What failed during it doesn't count against the account.
             bot.reconnects = []
-            if (bot.maintenance?.end !== end)
-                bot.maintenance = { end, loginAt: end + afterMaintenance() }
             const until = new Date(end).toISOString().slice(11, 16)
+            if (bot.maintenance?.end !== end) {
+                bot.maintenance = { end, loginAt: end + afterMaintenance() }
+                this.say(bot, { kind: "maintenance", until: `${until} UTC` })
+            }
             return {
                 ms: Math.min(bot.maintenance.loginAt - now, this.waits.maintenanceRecheckMs),
                 status: { actualState: "starting", lastError: `Game maintenance until ${until} UTC; logging in a few minutes after it` },
@@ -760,6 +774,7 @@ export class Supervisor {
         const sinceLogin = now - (this.lastLogin.get(bot.spec.accountId) ?? -Infinity)
         if (sinceLogin < this.waits.loginGapMs) {
             const ms = this.waits.loginGapMs - sinceLogin
+            this.say(bot, { kind: "loginCooldown", waitS: Math.ceil(ms / 1000) })
             return { ms, status: { actualState: "starting", lastError: `Logging in in ${Math.ceil(ms / 1000)}s; logins of one account are at least a minute apart` } }
         }
         return undefined

@@ -13,6 +13,7 @@ import { GgeTracker } from "../src/gge-tracker.ts"
 import { humanizeFor, parseEnv, workerConfig } from "../src/env.ts"
 import { edgeDelayMs, loadSpecs } from "../src/specs.ts"
 import { createStore } from "../src/store.ts"
+import type { StatusEvent } from "../src/discord-status.ts"
 import { Supervisor, type WorkerLike } from "../src/supervisor.ts"
 import { FakeDiscord } from "./fixtures/fake-discord.ts"
 
@@ -1447,5 +1448,117 @@ describe("run windows", () => {
         const awake = await loadSpecs(db, registry, inside)
         expect(awake.sleeping.size).toBe(0)
         expect([...awake.specs.keys()].sort()).toEqual([main, twin].sort())
+    })
+})
+
+describe("status lines for the owner's Discord channel", () => {
+    const CHANNEL = "123456789012345678"
+    let posted: { channelId: string | null; event: StatusEvent }[]
+    const withStatus = (overrides: Partial<ConstructorParameters<typeof Supervisor>[0]> = {}) => {
+        posted = []
+        supervisor = makeSupervisor({ status: { post: (channelId, event) => posted.push({ channelId, event }) }, ...overrides })
+    }
+    const setChannel = (channelId: string | null) => db.update(users).set({ discordStatusChannel: channelId }).where(eq(users.id, ownerId))
+    const kinds = () => posted.map(p => p.event.kind)
+
+    test("a dropped connection posts the loss and then the reconnect, naming account, server, reason, attempt and wait", async () => {
+        await setChannel(CHANNEL)
+        withStatus()
+        await addAccount("netfail-lines")
+        await reconcile()
+        await until(() => posted.length >= 2)
+
+        expect(posted.slice(0, 2)).toEqual([
+            { channelId: CHANNEL, event: { kind: "connectionLost", account: "netfail-lines", server: "India 1", reason: "SOCKET_ERROR:1006" } },
+            { channelId: CHANNEL, event: { kind: "reconnecting", account: "netfail-lines", server: "India 1", attempt: 1, delayS: expect.any(Number) } },
+        ])
+    })
+
+    test("each reconnect counts its attempt", async () => {
+        await setChannel(CHANNEL)
+        withStatus()
+        await addAccount("netfail-attempts")
+        await reconcile()
+        await until(() => posted.filter(p => p.event.kind === "reconnecting").length >= 3)
+        expect(posted.flatMap(p => p.event.kind === "reconnecting" ? [p.event.attempt] : []).slice(0, 3)).toEqual([1, 2, 3])
+    })
+
+    test("an account with no channel reports to nobody", async () => {
+        withStatus()
+        await addAccount("netfail-none")
+        await reconcile()
+        await until(() => posted.length >= 2)
+        expect(new Set(posted.map(p => p.channelId))).toEqual(new Set([null]))
+    })
+
+    test("changing the channel takes effect without restarting the bot", async () => {
+        withStatus()
+        const id = await addAccount("login-channel")
+        await reconcile()
+        await until(async () => (await status(id))?.actualState === "starting")
+        await setChannel(CHANNEL)
+        await reconcile()
+        expect(supervisor.bots.get(id)!.spec.statusChannel).toBe(CHANNEL)
+        expect(spawned).toHaveLength(1)
+    })
+
+    test("a login too soon after the last says how long it waits", async () => {
+        await setChannel(CHANNEL)
+        withStatus({ waits: { loginGapMs: 2000 } })
+        await addAccount("netfail-cooldown")
+        await reconcile()
+        await until(() => kinds().includes("loginCooldown"))
+        const cooldown = posted.find(p => p.event.kind === "loginCooldown")!.event
+        expect(cooldown).toMatchObject({ account: "netfail-cooldown", server: "India 1", waitS: expect.any(Number) })
+        expect((cooldown as { waitS: number }).waitS).toBeGreaterThan(0)
+        expect((cooldown as { waitS: number }).waitS).toBeLessThanOrEqual(2)
+    })
+
+    test("giving up on an account posts that the bot stopped, with the reason", async () => {
+        await setChannel(CHANNEL)
+        withStatus({ backoff: { baseMs: 20, maxMs: 40 }, giveUp: { failures: 3, minAgeMs: 0 } })
+        await addAccount("crash-lines")
+        await reconcile()
+        await until(() => kinds().includes("stopped"))
+        expect(posted.find(p => p.event.kind === "stopped")).toEqual({
+            channelId: CHANNEL,
+            event: { kind: "stopped", account: "crash-lines", server: "India 1", reason: "Stopped after 3 failed starts in a row: The bot stopped unexpectedly" },
+        })
+        expect(kinds().filter(k => k === "stopped")).toHaveLength(1)
+    })
+
+    test("the player's own stop posts nothing", async () => {
+        await setChannel(CHANNEL)
+        withStatus()
+        const id = await addAccount("login-stop")
+        await reconcile()
+        await until(async () => (await status(id))?.actualState === "starting")
+        await db.update(gameAccounts).set({ desiredState: "stopped" }).where(eq(gameAccounts.id, id))
+        await reconcile()
+        await until(async () => (await status(id))?.actualState === "stopped")
+        expect(posted).toEqual([])
+    })
+
+    test("a maintenance wait is posted once, however often the account rechecks it", async () => {
+        await setChannel(CHANNEL)
+        const end = Date.now() + 600
+        withStatus({ waits: { afterMaintenanceMs: [50, 100], maintenanceRecheckMs: 100 }, maintenanceEndsAt: async () => Date.now() < end ? end : undefined })
+        const id = await addAccount("ok-maint-lines")
+        await reconcile()
+        await until(async () => (await status(id))?.actualState === "running")
+        expect(posted).toEqual([{
+            channelId: CHANNEL,
+            event: { kind: "maintenance", account: "ok-maint-lines", server: "India 1", until: expect.stringMatching(/^\d\d:\d\d UTC$/) },
+        }])
+    })
+
+    test("two accounts sharing a channel each name themselves", async () => {
+        await setChannel(CHANNEL)
+        withStatus()
+        await addAccount("netfail-a")
+        await addAccount("netfail-b")
+        await reconcile()
+        await until(() => new Set(posted.map(p => p.event.account)).size === 2)
+        expect(new Set(posted.map(p => p.channelId))).toEqual(new Set([CHANNEL]))
     })
 })
