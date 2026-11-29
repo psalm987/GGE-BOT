@@ -15,9 +15,9 @@ This page says "commander" for the first and "General" for the second.
 
 ## The attack screen on a player's castle
 
-`aci` is `C2SGetAttackCastleInfosVO`. The bot sends it today only for area type 17 (`openAttackScreen` in `plugins/attack/attack.js`) and sends `adi` for every other type. The class name says "castle", so the client most likely sends `aci` for a player's main castle (1), outpost (4) and kingdom castle (12). That is an inference from the name. Landmarks have their own screens ([assets.md](assets.md#the-attack-and-conquer-screens)).
+`aci` is `C2SGetAttackCastleInfosVO`. The bot sends it today only for area type 17. `screenCommand` in `plugins/attack/attack.js` sends `abi` for type 11, no screen for type 24, and `adi` for every other type, which includes types 1, 3, 4, 12 and 22. The class name says "castle", so the client most likely sends `aci` for a player's main castle (1), outpost (4) and kingdom castle (12). That is an inference from the name. Landmarks have their own screens ([assets.md](assets.md#the-attack-and-conquer-screens)).
 
-The request is captured:
+The request below is the capture of a kingdom 10 tower request. Its values are examples:
 
 ```json
 {"TX": 450, "TY": 1003, "SX": 412, "SY": 977, "KID": 0}
@@ -116,4 +116,4 @@ The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-t
 | What request does the client send when the player assigns a General to a commander, with which fields, and what is the reply? Is it `gla`? | P10's only new write. |
 | Does the assignment last, or does it have to be sent before each attack? Does the attack screen show the assigned General in `gli`? | Decides whether P10 assigns once or per attack. |
 | What do `GASAIDS`, `L` and `ST` hold for a General with abilities? | Confirms the roster fields. |
-| What are the fields of `eeq` when the player equips one item, and its reply? | Recognising the command in a trace. The bot never sends it. |
+| What are the fields of `eeq` and its reply? Low priority. Read them from the client code, because the trace does not equip an item. | Recognising the command in a trace. The bot never sends it. |

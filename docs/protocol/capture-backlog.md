@@ -171,11 +171,10 @@ This trace answers the questions at the end of [assets.md](assets.md#questions-f
 4. Open the attack screen on another player's main castle without sending, so `aci` and its reply are recorded for a player target.
 5. Open the Generals roster, then one General's attack abilities, without changing anything, so `gie` and any ability read are recorded.
 6. Assign one General to one free commander, so the assign request and its reply are recorded.
-7. Equip one item on one commander, so `eeq` is recorded.
-8. Open each King's Market tab that sells a P13 service, without buying, so `boi` and any price read are recorded.
-9. Costs rubies, and needs the owner's approval and a budget. Hire or extend one overseer, so `ovs` and the new `boi` state are recorded.
-10. Open the Nomad shop, the Samurai shop and the shop the module calls the Master Blacksmith while each runs, without buying, so the opening requests are recorded.
-11. Station one cheap unit at an alliance member's castle with `WT` 1, then recall it, so `cds`, `gam` and `mcm` are recorded.
-12. If a player's attack lands on the account during the session, keep its `sne` entry and open the report, so `bls` is recorded for a defence. Never provoke an attack for this step.
+7. Open each King's Market tab that sells a P13 service, without buying, so `boi` and any price read are recorded.
+8. Costs rubies, and needs the owner's approval and a budget. Hire or extend one overseer, so `ovs` and the new `boi` state are recorded.
+9. Open the Nomad shop, the Samurai shop and the Master Blacksmith (event 92, `apprenticeSmith`) while each runs, without buying, so the opening requests are recorded.
+10. Only if the account has no beginner or peace protection, station one cheap unit at an alliance member's castle with `WT` 1, then recall it, so `cds`, `gam` and `mcm` are recorded. Supporting while protected removes the account's own protection ([stationing.md](stationing.md#supporting-drops-your-own-protection)).
+11. If a player's attack lands on the account during the session, keep its `sne` entry and open the report, so `bls` is recorded for a defence. Never provoke an attack for this step.
 
 When the account cannot do a step, such as step 2 without a capital, write "skipped" in its marker. Steps 1 and 2 show an occupation only while another player occupies an asset the account owns. Without one, the occupation question stays open after this trace.

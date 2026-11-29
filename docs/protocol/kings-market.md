@@ -27,7 +27,7 @@ The client read of 2026-11-21 gives `ovs {T, PO}` ([capture-backlog.md](capture-
 | Field | Type | Meaning | Confidence |
 |---|---|---|---|
 | `T` | number | The overseer's type | high for the field. Its values are not known. |
-| `PO` | number | Not known. `eup` and `rbu` send `PO` -1 by default ([capture-backlog.md](capture-backlog.md#repairs)). | low |
+| `PO` | number | Not known. Only `rbu` is documented with `PO` -1 by default ([capture-backlog.md](capture-backlog.md#repairs)). | low |
 
 The fields of `bms`, `bis` and the bribe request are not known.
 
@@ -41,7 +41,7 @@ The client's renew dialogs reuse the hire action: "Do you want to extend the dur
 
 ### Prices
 
-Prices are not in the game data, and P13 must read them from the game. The King's Market showed these on 2026-11-21 ([capture-backlog.md](capture-backlog.md#overseers-boosters)): a production overseer 625 rubies for 7 days, the marauder 990, the drill instructor 347 on a 65% sale and the tax collector bribe 750. `levelBoosters` has a `boosterType` 11 whose level 1 costs 80 rubies for 7, which fits the merchant's "+7 barrows for 80". That match is an inference.
+Overseer prices are not in the game data, and P13 must read them from the game. The King's Market showed these on 2026-11-21 ([capture-backlog.md](capture-backlog.md#overseers-boosters)): a production overseer 625 rubies for 7 days, the marauder 990, the drill instructor 347 on a 65% sale and the tax collector bribe 750. `levelBoosters` has a `boosterType` 11 whose level 1 costs 80 rubies for 7, which fits the merchant's "+7 barrows for 80". That match is an inference.
 
 `kingsMarkets` lists two King's Market tabs with packages: `VIPPoints` (packages 167, 168 and 169) and `VIPTime` (170, 171 and 172). Neither is an overseer.
 
@@ -68,10 +68,10 @@ Code 440 reads as the server asking for a ruby confirmation before it spends. If
 | Native village | 3 | -1 | `gbc {CID, KID}` | `plugins/nativeVillage.js` |
 | Storm Islands shop | 3 | -1 | none | `plugins/attack/attackStormForts.js` |
 
-A guessed request for package 1388 of the Nomad hunter's camp (event 49, which lists it in `packageIDs`), by analogy with the Armourer:
+A guessed request for package 3307 of the Samurai invasion shop (event 80, which lists it in `packageIDs`), by analogy with the Armourer. The package costs 100 `costSamuraiToken` and has a stock of 15:
 
 ```json
-{"PID": 1388, "BT": 0, "TID": 49, "AMT": 1, "KID": 0, "AID": -1, "PC2": -1, "BA": 0, "PWR": 0, "_PO": -1}
+{"PID": 3307, "BT": 0, "TID": 80, "AMT": 1, "KID": 0, "AID": -1, "PC2": -1, "BA": 0, "PWR": 0, "_PO": -1}
 ```
 
 | Field | Type | Meaning |
@@ -101,7 +101,7 @@ These `events` rows are package shops. The event id is what `sei`, `eventStart` 
 | 138 | `RaidbossShopEvent` | ARE |
 | 101 | `EquipmentMerchant` | Equipment trader |
 
-No `events` row and no client string is named "Master Blacksmith". Which event the module's Master Blacksmith tab means is a question for the trace.
+The client names the Master Blacksmith: `eventBuilding_apprenticeSmith` is "Master Blacksmith", and the `currency_description_*Token` strings say tokens are exchanged "at the Master Blacksmith". The module's Master Blacksmith tab is therefore event 92, `apprenticeSmith`. Its `events` row has no `packageIDs` and its `comment1` is "compensation shop", so its packages are not known.
 
 Other shop commands in `cmd-names.json`: `gbc` (`C2SGetPackageBuyCountVO`) reads how many of each package the player bought, `spl` (`C2SShowPackageListVO`) shows a package list, `gpp` (`S2C_GET_PACKAGE_PRICE`) is a price push, and `vsh` (`C2SVisitedShopVO`, no reply) marks a shop as visited.
 
@@ -130,5 +130,6 @@ The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-t
 | What are the requests and fields for the marauder, the drill instructor and the tax collector bribe? | Three of P13's nine rows. |
 | Is a renew the same request as a hire, and does the reply give the new time left? | P13's renew rule. |
 | Do the King's Market pages send a price read before the hire, and does the client confirm rubies with a second request (code 440)? | P13 must read live prices and copy every step. |
-| Which `BT` and `TID` does `sbp` send in the Nomad shop, the Samurai shop and the Master Blacksmith, and what does the client send when it opens each shop (`gbc`, `vsh`, `spl`)? | P15 opens each shop the way the client does. |
-| Which event is the Master Blacksmith? | P15's first tab. |
+| Which `BT` and `TID` does `sbp` send in the Nomad shop, the Samurai shop and the Master Blacksmith (event 92), and what does the client send when it opens each shop (`gbc`, `vsh`, `spl`)? | P15 opens each shop the way the client does. |
+| Where does an event shop get its live prices, its stock and the balance of its event currency: the shop-open reply, `gbc`, a `gpp` push or `gcu`? | P15 must read the price and the balance before each buy. |
+| Does the King's Market offer more than one duration for a service, and which field picks it (perhaps `PO`)? | P13 renews for the duration it chooses. |

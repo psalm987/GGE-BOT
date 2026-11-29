@@ -23,9 +23,9 @@ The world map, the castle list and every movement give an area as `[type, x, y, 
 | Type | Area | In `areaTypes.js` | Evidence | Confidence |
 |---|---|---|---|---|
 | 3 | Capital | `capital` | Five level 1 buildings with `comment1` "Capital", the Palace (`wodID` 224) among them, have `onlyInAreaTypes` 3. `emptyAreas` has an unowned type 3 area in kingdoms 0, 1, 2 and 3. | high |
-| 22 | Trading metropolis | missing | Three level 1 buildings with `comment1` "Metropolis", the Emporium (`wodID` 486) among them, have `onlyInAreaTypes` 22. `emptyAreas` has an unowned type 22 area in kingdom 0 only. | high |
-| 23 | Royal tower | missing | `emptyAreas` has type 23 with `lordID` -211. Alliance effects such as `allianceTravelMarketBoost` list 22, 23, 26 and 28 together. The game data never names it. | medium |
-| 26 | Monument | missing | The same as 23 | medium |
+| 22 | Trading metropolis | missing | Level 1 buildings with `onlyInAreaTypes` 22 include the Emporium (`wodID` 486) and the Metropolstorage (491), both with `comment1` "Metropolis", and building 1874, whose `comment1` is "Metropolis booster building". `emptyAreas` has an unowned type 22 area in kingdom 0 only. | high |
+| 23 | Royal tower | missing | `emptyAreas` has type 23 with `lordID` -211. Alliance effects such as `allianceTravelMarketBoost` list 22, 23, 26 and 28 together. The game data never names it, so the name is inferred. | medium |
+| 26 | Monument | missing | The same as 23, and the name is inferred too | medium |
 | 28 | Laboratory | missing | `emptyAreas` has type 28 in kingdoms 0 to 3, and `laboratories` has a `kID`. The game data never names it. | medium |
 
 To check the two high rows again, download the client data with `tools/protocol/fetch.sh` and run this from `tools/protocol/dl/items`:
@@ -49,14 +49,14 @@ A capital or metropolis is not lost to the first winning attack. The attacker ha
 - To the attacker: "You must now occupy this capital for {0} to make it yours for good." (`dialog_battleLog_youSiege24h_capital`)
 - To the owner: "Your capital has been seized! The enemy who captured it will become the new owner if they can hold it for {0}." (`dialog_battleLog_youLostCapital`)
 - A message header: "New occupying forces!" (`dialog_messageHeader_outpostNewConquering`)
-- When the owner wins: "Your occupation has failed! ..." (`dialog_siegeMessage_yourFriendWasConquered`)
+- To the attacker, when the owner wins: "Your occupation has failed! ..." (`dialog_siegeMessage_yourFriendWasConquered`)
 
 The client calls the held state a siege. `css` is `S2C_CREATE_SIEGE_MOVEMENT`, a push with no request class, which reads as the server announcing an occupying army. Errors 282 `IS_OCCUPYING` and 296 `IS_OCCUPIED` refuse actions on an area under occupation.
 
 Where the bot can read the occupation is not known. The candidates, none of them seen:
 
 1. A `css` push that names the area.
-2. A `gam` movement of a type that is not 1 (station), 4 (market) or 18 (the Berimond attack in our capture).
+2. A `gam` movement of a type that is not 0, 1 (station), 4 (market), 18 (the Berimond attack in our capture), 20 or 21 ([nomad-khan.md](nomad-khan.md)).
 3. A field in the `gcl` or `dcl` entry, or in the map's owner info for the area.
 4. A battle report (`sne`, type 6) for the defence that was lost. Its header format is in [battle-reports.md](battle-reports.md).
 
@@ -97,7 +97,7 @@ Every screen we captured takes the same five fields: the source castle, the targ
 
 ### Reply
 
-Our `aci` reply on a tower holds `KID`, `HAWL`, `TX`, `TY`, `SCID`, `gaa`, `B`, `S`, `AS` and `gui`. [attacks.md](attacks.md#the-attack-screen) and [berimond-kingdom.md](berimond-kingdom.md#reading-the-defence-aci) describe them. `B` is the defender's commander: `{DLID, GID, GEM, AE, GASAIDS, SIDS}`. `GID` 114 in the capture is a game-controlled general from `generals`. A conquer screen's reply is not known. It may add the occupation time.
+Our `aci` reply on a tower holds `KID`, `HAWL`, `TX`, `TY`, `SCID`, `gaa`, `B`, `S`, `AS`, `O`, `gli` and `gui`. [attacks.md](attacks.md#the-attack-screen) and [berimond-kingdom.md](berimond-kingdom.md#reading-the-defence-aci) describe them. `B` is the defender's commander: `{DLID, GID, GEM, AE, GASAIDS, SIDS}`. `GID` 114 in the capture is a game-controlled general from `generals`. A conquer screen's reply is not known. It may add the occupation time.
 
 ## The clearing attack
 
