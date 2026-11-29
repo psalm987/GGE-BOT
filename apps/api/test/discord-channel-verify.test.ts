@@ -12,12 +12,12 @@ const refusal = (promise: Promise<unknown>) => promise.then(() => "ok", (e: { co
 
 let api: Api
 let runner: NodeJS.Timeout | undefined
-let botCanPost = true
+let botPost: "posts" | "unknown_channel" | "not_configured" = "posts"
 
 const startRunner = () => setInterval(() => {
     void (async () => {
         await api.db.update(discordChannelCodes)
-            .set(botCanPost ? { postedAt: new Date() } : { postError: "unknown_channel" })
+            .set(botPost === "posts" ? { postedAt: new Date() } : { postError: botPost })
             .where(and(isNull(discordChannelCodes.postedAt), isNull(discordChannelCodes.postError)))
     })()
 }, 20)
@@ -31,7 +31,10 @@ afterAll(() => {
     clearInterval(runner)
     return api.close()
 })
-afterEach(() => { botCanPost = true })
+afterEach(async () => {
+    botPost = "posts"
+    await api.db.delete(discordChannelCodes)
+})
 
 async function player() {
     const p = await api.player()
@@ -132,15 +135,56 @@ describe("proving a channel", () => {
         expect(await api.db.$count(discordChannelCodes, eq(discordChannelCodes.userId, p.id))).toBe(1)
     })
 
-    test("a channel the bot can't post in is refused with a reason and still counts toward the hour", async () => {
+    test("codes the bot couldn't post don't count toward the hour", async () => {
         const p = await player()
-        botCanPost = false
+        botPost = "unknown_channel"
+        for (let i = 0; i < 4; i++)
+            expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: CHANNEL }))).toBe("BAD_REQUEST DISCORD_POST_FAILED")
 
-        expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: CHANNEL }))).toBe("BAD_REQUEST DISCORD_POST_FAILED")
-        expect(await api.db.$count(discordChannelCodes, eq(discordChannelCodes.userId, p.id))).toBe(1)
+        botPost = "posts"
+        expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: CHANNEL }))).toBe("ok")
     })
 
-    test("a runner that doesn't answer in time is reported as such", async () => {
+    test("a Discord the site hasn't set up is told apart from a channel the bot can't post in", async () => {
+        const p = await player()
+        botPost = "not_configured"
+
+        expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: CHANNEL }))).toBe("SERVICE_UNAVAILABLE DISCORD_NOT_CONFIGURED")
+    })
+
+    test("a failed request for a new code leaves the code already posted working", async () => {
+        const p = await player()
+        await p.api.account.requestDiscordChannelCode({ channelId: CHANNEL })
+        const { code } = await latestCode(p.id)
+        botPost = "unknown_channel"
+        expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: CHANNEL }))).toBe("BAD_REQUEST DISCORD_POST_FAILED")
+
+        await p.api.account.confirmDiscordChannelCode({ channelId: CHANNEL, code })
+        expect((await p.api.account.verifiedDiscordChannels()).channelIds).toEqual([CHANNEL])
+    })
+
+    test("a posted code that is still good is listed as waiting until it is used, so a reload keeps the code box", async () => {
+        const p = await player()
+        expect(await p.api.account.verifiedDiscordChannels()).toEqual({ channelIds: [], pendingChannelIds: [] })
+
+        await p.api.account.requestDiscordChannelCode({ channelId: CHANNEL })
+        expect(await p.api.account.verifiedDiscordChannels()).toEqual({ channelIds: [], pendingChannelIds: [CHANNEL] })
+
+        await p.api.account.confirmDiscordChannelCode({ channelId: CHANNEL, code: (await latestCode(p.id)).code })
+        expect(await p.api.account.verifiedDiscordChannels()).toEqual({ channelIds: [CHANNEL], pendingChannelIds: [] })
+    })
+
+    test("one channel gets at most 5 codes an hour, whoever asks", async () => {
+        const channelId = "555555555555555555"
+        for (let i = 0; i < 5; i++)
+            await (await player()).api.account.requestDiscordChannelCode({ channelId })
+        const late = await player()
+
+        expect(await refusal(late.api.account.requestDiscordChannelCode({ channelId }))).toBe("TOO_MANY_REQUESTS DISCORD_CHANNEL_CODE_LIMIT")
+        expect(await api.db.$count(discordChannelCodes, eq(discordChannelCodes.userId, late.id))).toBe(0)
+    })
+
+    test("a runner that doesn't answer in time is reported as such, and the code it posts later can still be typed", async () => {
         const p = await player()
         clearInterval(runner)
         try {
@@ -148,6 +192,7 @@ describe("proving a channel", () => {
         } finally {
             runner = startRunner()
         }
+        await expect.poll(async () => (await p.api.account.verifiedDiscordChannels()).pendingChannelIds).toEqual([CHANNEL])
     }, 30_000)
 })
 
@@ -171,18 +216,30 @@ describe("saving a channel", () => {
         await verify(owner)
 
         expect(await refusal(stranger.api.account.setDiscordStatusChannel({ channelId: CHANNEL }))).toBe("BAD_REQUEST DISCORD_CHANNEL_UNVERIFIED")
-        expect(await refusal(stranger.api.accounts.create(newAccount(chat({ channelID: CHANNEL }))))).toBe("BAD_REQUEST DISCORD_CHANNEL_UNVERIFIED")
+        expect(await refusal(stranger.api.accounts.create(newAccount(chat({ channelID: CHANNEL }))))).toBe("BAD_REQUEST PLUGIN_OPTION_CHANNEL")
     })
 
-    test("every Channel option is checked when an account is created or updated", async () => {
+    test("every Channel option is checked when an account is created, and every new or changed one when it is updated", async () => {
         const p = await player()
         await verify(p)
-        expect(await refusal(p.api.accounts.create(newAccount(chat({ channelID: CHANNEL, stormChannelID: OTHER }))))).toBe("BAD_REQUEST DISCORD_CHANNEL_UNVERIFIED")
+        expect(await refusal(p.api.accounts.create(newAccount(chat({ channelID: CHANNEL, stormChannelID: OTHER }))))).toBe("BAD_REQUEST PLUGIN_OPTION_CHANNEL")
 
         const { id } = await p.api.accounts.create(newAccount(chat({ channelID: CHANNEL, stormChannelID: "" })))
-        expect(await refusal(p.api.accounts.update({ id, plugins: chat({ channelID: OTHER }) } as never))).toBe("BAD_REQUEST DISCORD_CHANNEL_UNVERIFIED")
+        expect(await refusal(p.api.accounts.update({ id, plugins: chat({ channelID: OTHER }) } as never))).toBe("BAD_REQUEST PLUGIN_OPTION_CHANNEL")
         await verify(p, OTHER)
         expect(await refusal(p.api.accounts.update({ id, plugins: chat({ channelID: OTHER }) } as never))).toBe("ok")
+    })
+
+    test("a value saved before verification began never blocks a save, and a refusal names the plugin and option", async () => {
+        const p = await player()
+        const { id } = await p.api.accounts.create(newAccount())
+        await api.db.insert(pluginSettings).values({ accountId: id, pluginKey: "chat", enabled: true, options: { channelID: "general", stormChannelID: "#alerts" } })
+
+        expect(await refusal(p.api.accounts.update({ id, name: `renamed-${Math.random().toString(36).slice(2, 8)}`, plugins: chat({ channelID: "general", stormChannelID: "#alerts" }) } as never))).toBe("ok")
+        const error = await p.api.accounts.update({ id, plugins: chat({ channelID: "general", stormChannelID: OTHER }) } as never).catch((e: { message: string; data: unknown }) => e)
+
+        expect(error).toMatchObject({ data: { code: "PLUGIN_OPTION_CHANNEL", params: { where: "chat.stormChannelID", channel: OTHER } } })
+        expect((error as { message: string }).message).toContain("chat.stormChannelID")
     })
 
     test("an empty channel option needs no verification", async () => {

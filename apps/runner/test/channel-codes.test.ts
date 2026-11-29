@@ -65,3 +65,26 @@ test("a code that expired before the runner got to it is not posted", async () =
 
     expect(sent).toEqual([])
 })
+
+test("Discord the site hasn't set up is recorded as such, so the player is told so", async () => {
+    const poster = new ChannelCodePoster({ db, logger: { warn() {} }, send: async () => { throw new DiscordHubError("not_configured", "Discord isn't configured") } })
+    const { id } = await queue("111111111111111111", "424242")
+
+    await poster.tick()
+
+    expect(await row(id)).toMatchObject({ postedAt: null, postError: "not_configured" })
+})
+
+test("a code typed back refreshes its owner's channels once", async () => {
+    const refreshed: string[] = []
+    const poster = new ChannelCodePoster({ db, send: async () => {}, onConfirmed: owner => refreshed.push(owner) })
+    const { id } = await queue("111111111111111111", "424242")
+    await poster.tick()
+    expect(refreshed).toEqual([])
+
+    await db.update(discordChannelCodes).set({ usedAt: new Date() }).where(eq(discordChannelCodes.id, id))
+    await poster.tick()
+    await poster.tick()
+
+    expect(refreshed).toEqual([userId])
+})
