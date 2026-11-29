@@ -178,6 +178,8 @@
     "incomingTroops": "Vojnici u dvorcu",
     "incomingUnknown": "Nepoznato",
     "incomingCancelled": "Napad otkazan",
+    "incomingOn": "Dolazni napad na:",
+    "incomingTroopsRead": "zadnje očitano",
     "toolsmith": "Alatničar",
     "attackBloodcrows": "Napadaj Krvave gavrane",
     "attackForeign": "Napadaj Strane gospodare",

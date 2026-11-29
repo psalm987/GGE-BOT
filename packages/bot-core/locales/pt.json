@@ -178,6 +178,8 @@
     "incomingTroops": "Tropas no castelo",
     "incomingUnknown": "Desconhecido",
     "incomingCancelled": "Ataque cancelado",
+    "incomingOn": "Ataque a chegar a:",
+    "incomingTroopsRead": "última leitura",
     "toolsmith": "Ferreiro",
     "attackBloodcrows": "Atacar Corvos Sangrentos",
     "attackForeign": "Atacar Senhores estrangeiros",

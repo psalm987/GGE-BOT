@@ -178,6 +178,8 @@
     "incomingTroops": "Truppe nel castello",
     "incomingUnknown": "Sconosciuto",
     "incomingCancelled": "Attacco annullato",
+    "incomingOn": "Attacco in arrivo su:",
+    "incomingTroopsRead": "ultima lettura",
     "toolsmith": "Bottega dell'attrezzista",
     "attackBloodcrows": "Attacca i corvicremisi",
     "attackForeign": "Attacca i Signori stranieri",

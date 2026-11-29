@@ -5,7 +5,7 @@ const { Discord: ACTION } = require("../../actions.json")
  * Action.Discord requests from channels held in memory. `requests` is every
  * request received, in order.
  */
-function fakeDiscordHub({ userId = "999", channelIds = ["1"], members = [], notReadyTimes = 0 } = {}) {
+function fakeDiscordHub({ userId = "999", channelIds = ["1"], members = [], notReadyTimes = 0, refuseSends = null } = {}) {
     const listeners = []
     const requests = []
     const channels = new Map(channelIds.map(id => [id, []]))
@@ -25,7 +25,7 @@ function fakeDiscordHub({ userId = "999", channelIds = ["1"], members = [], notR
     const ops = {
         whoAmI: () => notReadyTimes-- > 0 ? fail("not_ready", "Discord isn't connected yet") : { userId },
         channelFetch: ({ channelId }) => (messagesOf(channelId), { id: channelId }),
-        channelSend: ({ channelId, payload }) => add(channelId, { id: userId, name: "bot", bot: true }, payload),
+        channelSend: ({ channelId, payload }) => refuseSends ? fail("50035", refuseSends) : add(channelId, { id: userId, name: "bot", bot: true }, payload),
         messageEdit({ channelId, messageId, payload }) {
             const message = messagesOf(channelId).find(m => m.id == messageId) ?? fail("10008", "Unknown Message")
             if (payload.content !== undefined)

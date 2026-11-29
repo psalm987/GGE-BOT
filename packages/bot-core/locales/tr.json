@@ -178,6 +178,8 @@
     "incomingTroops": "Kaledeki Birlikler",
     "incomingUnknown": "Bilinmiyor",
     "incomingCancelled": "Saldırı iptal edildi",
+    "incomingOn": "Gelen saldırı hedefi:",
+    "incomingTroopsRead": "son okunan",
     "toolsmith": "Aletçi",
     "attackBloodcrows": "Kan Kargalarına saldır",
     "attackForeign": "Yabancı lortlara saldır",

@@ -178,6 +178,8 @@
     "incomingTroops": "Joukot linnassa",
     "incomingUnknown": "Tuntematon",
     "incomingCancelled": "Hyökkäys peruttu",
+    "incomingOn": "Saapuva hyökkäys kohteeseen:",
+    "incomingTroopsRead": "viimeksi luettu",
     "toolsmith": "Työkaluseppä",
     "attackBloodcrows": "Hyökkää verikorppeja vastaan",
     "attackForeign": "Hyökkää muukalaisia vastaan",

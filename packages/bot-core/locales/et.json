@@ -178,6 +178,8 @@
     "incomingTroops": "Väed losis",
     "incomingUnknown": "Teadmata",
     "incomingCancelled": "Rünnak tühistatud",
+    "incomingOn": "Saabuv rünnak linnusele:",
+    "incomingTroopsRead": "viimati loetud",
     "toolsmith": "Tööriistasepp",
     "attackBloodcrows": "Ründa verevaresi",
     "attackForeign": "Ründa võõraid isandaid",

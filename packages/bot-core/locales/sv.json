@@ -178,6 +178,8 @@
     "incomingTroops": "Trupper i slottet",
     "incomingUnknown": "Okänt",
     "incomingCancelled": "Anfall avbrutet",
+    "incomingOn": "Inkommande attack mot:",
+    "incomingTroopsRead": "senast avläst",
     "toolsmith": "Verktygssmed",
     "attackBloodcrows": "Anfall mot blodkorpar",
     "attackForeign": "Anfall mot främmande slottsherrar",

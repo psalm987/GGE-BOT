@@ -178,6 +178,8 @@
     "incomingTroops": "القوات داخل القلعة",
     "incomingUnknown": "غير معروف",
     "incomingCancelled": "أُلغي الهجوم",
+    "incomingOn": "هجوم وارد على:",
+    "incomingTroopsRead": "آخر قراءة",
     "toolsmith": "الحدّاد",
     "attackBloodcrows": "مهاجمة غراب الدم",
     "attackForeign": "مهاجمة أمراء القلاع الأجانب",

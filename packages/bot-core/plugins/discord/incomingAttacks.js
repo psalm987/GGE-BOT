@@ -32,25 +32,38 @@ const pictureName = "attack.png"
 const unknownFigure = () => i18n.__("incomingUnknown")
 const countSoldiers = units => units.reduce((total, unit) => unit.unitInfo?.role ? total + unit.amount : total, 0)
 
+/** A Discord field refuses an empty value, so an empty name reads as its fallback. */
+const textOr = (value, fallback) => String(value ?? "").trim() || fallback
+const escapeMarkdown = text => text.replace(/[\\*_~|`>[\]()]/g, "\\$&")
+const castleName = ({ targetCastle }) => textOr(targetCastle.extraData[7], `${targetCastle.x}:${targetCastle.y}`)
+
 function troopsInside({ kingdom, defender, targetCastle }) {
     if (defender.ownerID != playerInfo.playerID)
         return unknownFigure()
     const castle = ownCastles.find(castle => castle.kingdomID == kingdom && castle.id == targetCastle.extraData[0])
-    return castle?.unitInventory ? String(countSoldiers(castle.unitInventory)) : unknownFigure()
+    if (!castle?.unitInventory)
+        return unknownFigure()
+    const count = String(countSoldiers(castle.unitInventory))
+    return Number.isFinite(castle.unitsSyncedAt)
+        ? `${count} (${i18n.__("incomingTroopsRead")} <t:${Math.round(castle.unitsSyncedAt / 1000)}:R>)`
+        : count
 }
 
-const defenderName = defender => botConfig.externalEvent ? defender.name.replace(/_[^_]+$/, '') : defender.name
+const defenderName = ({ name = "" }) => botConfig.externalEvent ? String(name).replace(/_[^_]+$/, '') : name
 
 function incomingEmbed(/** @type {import("../incoming.js").IncomingAttack} */ attack, { cancelled = false } = {}) {
     const { attacker, defender, targetCastle } = attack
     const field = (key, value) => ({ name: i18n.__(key), value: String(value), inline: false })
+    const name = value => escapeMarkdown(textOr(value, unknownFigure()))
+    const alliance = textOr(attacker.allianceName, "")
+    const attackerName = alliance ? `${name(attacker.name)} (${escapeMarkdown(alliance)})` : name(attacker.name)
     return {
         title: i18n.__(cancelled ? "incomingCancelled" : "incomingEmbedTitle"),
         color: cancelled ? cancelledGrey : attackRed,
         fields: [
-            field("incomingDefender", defenderName(defender)),
-            field("incomingAttacker", attacker.allianceName ? `${attacker.name} (${attacker.allianceName})` : attacker.name),
-            field("incomingLocation", targetCastle.extraData[7]),
+            field("incomingDefender", name(defenderName(defender))),
+            field("incomingAttacker", attackerName),
+            field("incomingLocation", escapeMarkdown(castleName(attack))),
             field("incomingKingdom", i18n.__(KingdomID[attack.kingdom])),
             field("incomingCoordinates", `${targetCastle.x}:${targetCastle.y}`),
             ...cancelled ? [] : [field("incomingRemaining", `<t:${Math.round(attack.arrivesAt / 1000)}:R>`)],
@@ -132,15 +145,18 @@ events.on("incoming:new", async (/** @type {import("../incoming.js").IncomingAtt
     const targetName = defenderName(attack.defender)
     const member = channelAlert && await findMember(channelAlert, targetName)
     const mention = member?.displayName ? `<@${member.id}> ` : ``
+    const summary = `${i18n.__("incomingOn")} ${escapeMarkdown(castleName(attack))}`
     const data = {
-        content: mention + (pluginOptions.mentionEveryone ? " @everyone" : ""),
+        content: [summary, mention + (pluginOptions.mentionEveryone ? " @everyone" : "")].filter(Boolean).join("\n"),
         embeds: [incomingEmbed(attack)]
     }
 
     if (attack.waves)
         data.files = [layoutFile(attack.waves)]
 
-    const post = channel.send(data)
+    const post = channel.send(data).catch(e => {
+        console.warn(`The incoming attack alert was not posted: ${e?.message ?? e}`)
+    })
     posts.set(attack.movementId, post)
     await post
 

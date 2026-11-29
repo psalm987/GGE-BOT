@@ -178,6 +178,8 @@
     "incomingTroops": "Csapatok a várban",
     "incomingUnknown": "Ismeretlen",
     "incomingCancelled": "Támadás visszavonva",
+    "incomingOn": "Bejövő támadás ide:",
+    "incomingTroopsRead": "utoljára beolvasva",
     "toolsmith": "Eszközkovács",
     "attackBloodcrows": "Vérvarjak támadása",
     "attackForeign": "Idegen nagyurak támadása",

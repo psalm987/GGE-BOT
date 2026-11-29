@@ -178,6 +178,8 @@
     "incomingTroops": "Truppen in der Burg",
     "incomingUnknown": "Unbekannt",
     "incomingCancelled": "Angriff abgebrochen",
+    "incomingOn": "Eingehender Angriff auf:",
+    "incomingTroopsRead": "zuletzt gelesen",
     "toolsmith": "Werkzeugschmied",
     "attackBloodcrows": "Blutkrähen angreifen",
     "attackForeign": "Fremde Burgherren angreifen",
