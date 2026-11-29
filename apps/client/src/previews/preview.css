@@ -1,0 +1,2 @@
+/* A disabled field's own text is exempt from contrast rules, but its unit sits in a plain div that is not. */
+.gge-preview .ant-input-number-suffix { color: var(--gge-muted); }

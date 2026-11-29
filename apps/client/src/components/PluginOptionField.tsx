@@ -397,9 +397,11 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
         return hidden ? null : <Col xs={0} sm={12} />
     if ((entry.checks ?? []).some(check => check.option === def.key || check.vip === def.key))
         return null
-    const label = t(def.key, { defaultValue: def.key })
+    // A module that is still "soon" has no bot text yet, so its previewed options carry theirs in the client's catalog.
+    const previewKey = `previews.${plugin}.${def.key}`
+    const label = t(def.key, { defaultValue: tc(previewKey, { defaultValue: def.key }) })
     const helpKey = `${plugin}.${def.key}.help`
-    const help = def.type !== "Label" && i18n.exists(helpKey, { ns: "bot" }) ? t(helpKey) : undefined
+    const help = def.type === "Label" ? undefined : i18n.exists(helpKey, { ns: "bot" }) ? t(helpKey) : i18n.exists(`${previewKey}.help`, { ns: "client" }) ? tc(`${previewKey}.help`) : undefined
     // antd gives every column a display, which beats the `hidden` attribute.
     const style = hidden ? { display: "none" } : undefined
     const half = { xs: 24, sm: 12, style }
