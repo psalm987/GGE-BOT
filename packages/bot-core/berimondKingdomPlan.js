@@ -125,7 +125,7 @@ const ATTACK_OUTCOMES = Object.freeze({
     // The tower isn't ready: another hit is landing or it is cooling down. It waits at the back of the list, as the other
     // attack plugins hold a target that isn't ready, and is no refusal. A tower that fell is dropped by its next look.
     ATTACK_SCREEN_REFUSED: "cooling", COOLING_DOWN: "cooling",
-    MISSING_UNITS: "retry", LORD_IS_USED: "retry", TIMED_OUT: "retry", CASTLE_LOCKED: "retry", CANT_START_NEW_ARMIES: "retry",
+    MISSING_UNITS: "retry", LORD_IS_USED: "retry", TIMED_OUT: "retry", CASTLE_LOCKED: "retry", LORD_TAKEN: "retry", CANT_START_NEW_ARMIES: "retry",
     ATTACK_TOO_MANY_UNITS: "tooMany",
     WONT_REACH_IN_TIME: "eventOver", EVENT_ALREADY_ENDED: "eventOver",
     NOT_ENOUGH_CURRENCY1: "coins",

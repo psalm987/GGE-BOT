@@ -399,6 +399,7 @@ events.once("load", async () => {
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
                 case "CASTLE_LOCKED":
+                case "LORD_TAKEN":
                 case "CANT_START_NEW_ARMIES":
                     return true
                 case "ATTACK_LIMIT_REACHED":

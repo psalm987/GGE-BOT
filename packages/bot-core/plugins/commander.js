@@ -9,6 +9,7 @@ const { xtHandler, playerInfo, waitForResult, botConfig, events } = require('../
 const metrics = require('../metrics.js')
 const { ClassTypes : { Lord }, movementEvents, movements, syncMovements } = require('../protocols.js')
 const { statusReporter } = require('../pluginStatus.js')
+const { suspended, sending, commitSend } = require('../commanderSends.js')
 
 const event = new EventTarget()
 /** @type {Array<Number>} */
@@ -37,9 +38,32 @@ const busySince = new Map()
 const homeBy = new Map()
 /** lordID -> until when it stays busy after the game refused it as busy (LORD_IS_USED). */
 const refusedUntil = new Map()
+/** Commanders a defence holds for a castle under attack. Only `releaseClaim`, its march or a refusal ends the claim. */
+const claimed = new Set()
 
+/** A plugin gives up the commander it was handed. A plugin the defence took it from gives up nothing. */
 function freeCommander(lordID) {
+    if (!suspended.delete(lordID))
+        release(lordID)
+}
+
+/**
+ * A commander is home with no army. The plugin a defence took it from holds it again if it never found out, and
+ * otherwise it goes to whoever waits.
+ */
+function commanderHome(lordID) {
+    if (!suspended.delete(lordID))
+        return release(lordID)
+    claimed.delete(lordID)
+    homeBy.delete(lordID)
+    refusedUntil.delete(lordID)
+    handOut(lordID)
+}
+
+function release(lordID) {
     held.delete(lordID)
+    sending.delete(lordID)
+    claimed.delete(lordID)
     homeBy.delete(lordID)
     refusedUntil.delete(lordID)
     busySince.delete(lordID)
@@ -98,7 +122,7 @@ setInterval(() => {
             continue
         console.debug("commanderReclaimed", lordID)
         metrics.count("bot_commanders_reclaimed_total", {})
-        freeCommander(lordID)
+        commanderHome(lordID)
     }
 }, SAFETY_NET_EVERY_MS).unref?.()
 
@@ -124,6 +148,8 @@ function resyncMovements() {
 function commanderRefused(lordID) {
     useCommander(lordID)
     held.delete(lordID)
+    sending.delete(lordID)
+    claimed.delete(lordID)
     refusedUntil.set(lordID, Date.now() + REFUSED_BUSY_MS)
     resyncMovements()
 }
@@ -136,6 +162,8 @@ movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.M
 
     useCommander(lordID)
     held.delete(lordID)
+    sending.delete(lordID)
+    claimed.delete(lordID)
     refusedUntil.delete(lordID)
     // A march home ends when it arrives; an attack's army is home after travelling as far again.
     if (Number.isFinite(movement.endsAt))
@@ -146,9 +174,7 @@ movementEvents.on("return", (/** @type {import("../protocols.js").ClassTypes.Mov
     if (movement.targetOwner.ownerID != playerInfo.playerID)
         return
 
-    // console.log(`freeing: ${movement.lord.lordID}`)
-
-    freeCommander(movement.lord.lordID)
+    commanderHome(movement.lord.lordID)
 })
 /** No account has more commanders than this, so a longer range picks no more. */
 const MAX_COMMANDER_POSITION = 500
@@ -274,26 +300,47 @@ function freeCommanderCount(commanderWhitelist, plugin) {
     return commanders.filter(e => allows(e) && !usedCommanders.includes(e.lordID)).length
 }
 
-const isHeld = lordID => held.has(lordID)
+const isClaimed = lordID => claimed.has(lordID)
 
 /**
- * The commander a defence takes: a free one, else one a plugin holds but has not sent, else the first to come home,
- * ahead of every waiting attack. A marching army is never touched. `isOurs` names the defence's own commanders, which stay put.
- * The plugin that lost its commander still believes it holds it, so the defence checks `isHeld` before it relies on one.
- * Returns what calls the claim off while none is held yet.
+ * The commander a defence would take now: a free one first, else with `takeHeld` one a plugin holds and has not sent.
+ * Never one a defence holds already, and never one whose army or attack is on its way.
  */
-function claimFirst(commanderWhitelist, plugin, isOurs, onHeld) {
-    const draw = drawFor(commanderWhitelist, plugin)
-    const takeable = commanders.filter(e => draw.allows(e) && !isOurs(e.lordID) && (held.has(e.lordID) || !usedCommanders.includes(e.lordID)))
+function claimable(draw, takeHeld) {
     const isFree = lord => !usedCommanders.includes(lord.lordID)
+    const takeable = commanders.filter(e => draw.allows(e) && (isFree(e) || (takeHeld && held.has(e.lordID) && !claimed.has(e.lordID) && !sending.has(e.lordID))))
     takeable.sort((a, b) => isFree(b) - isFree(a) || (draw.rank ? draw.rank(a) - draw.rank(b) : 0) || byPosition(a, b))
-    const lord = takeable[0]
-    if (lord) {
-        handOut(lord.lordID)
+    return takeable[0]
+}
+
+/** The commander `claimFirst` would take with `held`, which stays where it is. For a dry run. */
+const wouldClaim = (commanderWhitelist, plugin) => claimable(drawFor(commanderWhitelist, plugin), true)
+
+/**
+ * A defence claims a commander: a free one, else with `held` one a plugin holds but has not sent, else the first to
+ * come home, ahead of every waiting attack. A marching army is never recalled. The plugin a commander is taken from
+ * is not told: `commitSend` refuses its send and `freeCommander` ignores its free. The defence ends its claim with
+ * `releaseClaim` or by sending the commander. Returns what calls the claim off while none is held yet.
+ */
+function claimFirst(commanderWhitelist, plugin, onHeld, { held: takeHeld = false } = {}) {
+    const draw = drawFor(commanderWhitelist, plugin)
+    const claim = lord => {
+        claimed.add(handOut(lord.lordID))
         onHeld(lord)
-        return () => {}
     }
-    return claimNextFreed({ ...draw, tier: "reserved" }, undefined, lordID => onHeld(commanders.find(e => e.lordID == lordID)))
+    const lord = claimable(draw, takeHeld)
+    if (!lord)
+        return claimNextFreed({ ...draw, tier: "reserved" }, undefined, lordID => claim(commanders.find(e => e.lordID == lordID)))
+    if (held.has(lord.lordID))
+        suspended.add(lord.lordID)
+    claim(lord)
+    return () => {}
+}
+
+/** The defence lets go of a commander it claimed and did not send. A plugin it was taken from holds it again. */
+function releaseClaim(lordID) {
+    if (claimed.delete(lordID) && !suspended.delete(lordID))
+        release(lordID)
 }
 
 /**
@@ -380,12 +427,16 @@ module.exports = {
     waitForCommanderAvailable,
     takeFreeCommander,
     claimFirst,
-    isHeld,
+    wouldClaim,
+    releaseClaim,
+    isClaimed,
+    commitSend,
     mayUse,
     freeCommanderCount,
     mappedOut,
     parseWhitelist,
     useCommander,
     commanderRefused,
+    commanderHome,
     freeCommander
 }

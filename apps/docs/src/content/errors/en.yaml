@@ -104,6 +104,8 @@ TOO_MANY_ATTACK_PLUGINS:
   fix: "Open the account's plugins and turn some attack plugins off, then start the bot again. Your limit is shown in the settings."
 CASTLE_LOCKED:
   fix: "Wait. Auto Station is moving the castle's troops out of the way of an incoming attack, and attacks resume by themselves when it finishes."
+LORD_TAKEN:
+  fix: "Nothing to do. Auto Station needed that commander to move troops out of a castle under attack. The attack goes out with the next free commander."
 IS_BANNED:
   fix: "Check the game. The ban is the game's decision and we cannot lift it. The bot stays stopped until you start it again after the ban ends."
 FAILED_TO_SET_CASTLE:

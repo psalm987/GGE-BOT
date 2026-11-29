@@ -1,5 +1,6 @@
 import { createRequire } from "node:module"
 import path from "node:path"
+import { EventEmitter } from "node:events"
 import { afterEach, expect, test, vi } from "vitest"
 
 const require = createRequire(import.meta.url)
@@ -91,7 +92,9 @@ test("a timed-out attack resyncs before the queue moves on", async () => {
 test("an attack whose commander Auto Station took sends nothing, and the next attack in the queue goes at once", async () => {
     vi.useFakeTimers()
     const { waitToAttack, sendAttack, bot, log } = serverBot(50)
-    const pool = require(path.join(repo, "plugins/commander.js"))
+    // The pool as the bot runs it beside attack.js: both ask the one commanderSends.js.
+    const protocols = { ClassTypes: { Lord: class { constructor(e) { this.lordID = e.ID; this.lordPosition = e.VIS } } }, movementEvents: new EventEmitter() }
+    const { mod: pool } = loadModule("plugins/commander.js", { bot, extra: { "protocols.js": protocols, "commanderSends.js": require(path.join(repo, "commanderSends.js")) } })
     bot.xtHandler.emit("gli", { C: [{ ID: 1, VIS: 0 }] }, 0)
     const commander = await pool.waitForCommanderAvailable()
     pool.claimFirst(undefined, "/plugins/autoStation.js", () => {}, { held: true })

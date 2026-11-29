@@ -76,9 +76,13 @@ The bot never opens the gates in {% term id="berimond" %}Berimond{% /term %}. It
 
 Pick the commanders in the {% ui key="client:plugins.commanderPicker.title" /%} card on the module page. The bot sends them in the order you pick them. With none picked, it may use any of your commanders.
 
-Defence comes first. When the bot sees an attack, it takes a commander before any of its attack modules can. It takes a free one. If none is free, it takes one an attack module is holding but has not sent yet, and that module waits for the next. If every commander is out on a march, it takes the first one that comes home. It never calls an army back to free a commander.
+Defence comes first, but only when it is needed. Until 5 minutes before the troops must leave, every commander stays with your attack modules, so an attack that is hours away does not slow them down. From then on, the bot keeps one commander for the troops. It takes a free one. If none is free, it takes the first one that comes home, before any attack module can.
 
-**Most commanders away on stations at once** stops the bot from tying up all your commanders. The default is 0, which means every free commander, so each castle under attack gets one. If no commander from your list is free, the bot can't station the troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
+If the bot still has no commander when the troops leave, it takes one that an attack module is holding but has not sent yet. That module sends nothing with it ([LORD_TAKEN](/errors/#lord-taken)) and goes on with the next free commander. The bot never calls an army back to free a commander.
+
+A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for one castle.
+
+**Most commanders away on stations at once** stops the bot from tying up all your commanders. The default is 0, which means no limit, so each castle under attack gets a commander of its own. If no commander from your list can go, the bot can't station the troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
 
 The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not use VIP commanders yet.
 
@@ -88,7 +92,7 @@ The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not u
 
 ## Test with a dry run {% #dry-run %}
 
-Turn on **Log only: write the station, recall and gate commands to the log instead of sending them**. The bot then writes each move to your log and sends nothing to the game. You still get the alert when an attack comes, but no second alert about the troops.
+Turn on **Log only: write the station, recall and gate commands to the log instead of sending them**. The bot then writes each move to your log and sends nothing to the game. It names the commander it would send and takes none, so your attacks go on as usual. You still get the alert when an attack comes, but no second alert about the troops.
 
 ## Alerts and emails {% #alerts %}
 

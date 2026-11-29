@@ -615,6 +615,7 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
                 case "MISSING_UNITS":
                 case "ATTACK_TOO_MANY_UNITS":
                 case "CASTLE_LOCKED":
+                case "LORD_TAKEN":
                     return true
                 case "ATTACK_LIMIT_REACHED":
                     // The loop's own look at the limits reports it and waits.

@@ -25,7 +25,7 @@ export function createMetrics({ db, heapSizes, log = console }: { db: Db; heapSi
         bot_gaa_cache_total: new client.Counter({ name: "bot_gaa_cache_total", help: "Map area lookups served from cache (hit) or the server (miss)", labelNames: ["result"], registers }),
         bot_daily_bonus_total: new client.Counter({ name: "bot_daily_bonus_total", help: "Daily login bonus claims by what the game answered", labelNames: ["result"], registers }),
         bot_tax_collect_total: new client.Counter({ name: "bot_tax_collect_total", help: "Tax collections by what the game answered", labelNames: ["result"], registers }),
-        bot_attacks_total: new client.Counter({ name: "bot_attacks_total", help: "Attacks by outcome (sent, refused, timed_out, castle_locked, limit_reached) and kingdom", labelNames: ["result", "kingdom"], registers }),
+        bot_attacks_total: new client.Counter({ name: "bot_attacks_total", help: "Attacks by outcome (sent, refused, timed_out, castle_locked, lord_taken, limit_reached) and kingdom", labelNames: ["result", "kingdom"], registers }),
         bot_attack_refusals_total: new client.Counter({ name: "bot_attack_refusals_total", help: "Attacks the game refused, by error name", labelNames: ["reason"], registers }),
         bot_attack_pauses_total: new client.Counter({ name: "bot_attack_pauses_total", help: "Times the attack queue stopped to re-read the castles after refusals, by trigger", labelNames: ["reason"], registers }),
         bot_attack_idle_seconds_total: new client.Counter({ name: "bot_attack_idle_seconds_total", help: "Seconds attacking waited, by cause (no_free_commander, daily_cap, refusal_pause)", labelNames: ["cause"], registers }),

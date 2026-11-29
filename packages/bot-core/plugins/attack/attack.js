@@ -31,6 +31,7 @@ const { RateLimiter } = require('limiter')
 const { resources, ClassTypes, movementEvents, lookTurn } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
 const { isCastleLocked } = require("../../castleLock.js")
+const { commitSend } = require("../../commanderSends.js")
 const { loadItem } = require("../../paths.js")
 const stables = loadItem("horses")
 /** The items file's units, for the defence tools a spy report names. */
@@ -355,7 +356,7 @@ const err = require("../../err.json")
  */
 const REPEATED_ERROR_WAITS_MS = [30, 60, 120, 300].map(seconds => seconds * 1000)
 /** Thrown before anything is sent to the game, so they need neither a gap nor a wait. */
-const LOCAL_ERRORS = new Set(["NO_MORE_TROOPS", "NOT_ENOUGH_TOOLS", "CASTLE_LOCKED"])
+const LOCAL_ERRORS = new Set(["NO_MORE_TROOPS", "NOT_ENOUGH_TOOLS", "CASTLE_LOCKED", "LORD_TAKEN"])
 /** Plugin -> its last error, how often it came in a row, and when the plugin may attack again. */
 const pluginErrors = new Map()
 
@@ -746,6 +747,10 @@ let reportCleanup
  * Throws "CASTLE_LOCKED", sending nothing, while Auto Station is moving the
  * source castle's troops out (castleLock.js).
  *
+ * Throws "LORD_TAKEN", sending nothing, when Auto Station took the attack's
+ * commander for a castle under attack. The caller frees it as after any error
+ * and asks for another.
+ *
  * With `context.deleteReports` the plugin's own report of this attack is deleted when it comes in won (reportCleanup.js).
  */
 async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, ...context } = {}) {
@@ -760,6 +765,10 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
     }
     if (humanize.attack_dialog)
         await openAttackDialog()
+    if (!commitSend(attackInfo.LID)) {
+        metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })
+        throw "LORD_TAKEN"
+    }
     await sendXT("cra", JSON.stringify(attackInfo))
     let obj, result
     try {
