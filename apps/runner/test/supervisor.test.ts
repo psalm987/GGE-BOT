@@ -1072,7 +1072,7 @@ describe("external events", () => {
             await db.update(gameAccounts).set({ passwordSealed: sealFor(keys.publicKey, "pw-changed") }).where(eq(gameAccounts.id, id))
             await reconcile()
         }
-        const waiting = (id: string) => until(async () => /^The game asked to wait/.test((await status(id))?.lastError ?? ""))
+        const waiting = (id: string) => until(async () => ((await status(id))?.lastError ?? "").startsWith("The game asked to wait"))
 
         test.each([
             ["a settings change while the probe waits for the game's answer", (id: string) => newPassword(id)],
