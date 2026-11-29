@@ -179,7 +179,7 @@ describe("downloading your data", () => {
         const { player, userId, account } = await playerWithHistory("lena", "LenaKeep")
         const [stored] = await api.db.select().from(gameAccounts).where(eq(gameAccounts.id, account.id))
         const row = (await userRow("lena"))!
-        await player.api.account.setDiscordStatusChannel({ channelId: "123456789012345678" })
+        await api.db.update(users).set({ discordStatusChannel: "123456789012345678" }).where(eq(users.id, userId))
 
         const data = await player.api.account.exportData()
 

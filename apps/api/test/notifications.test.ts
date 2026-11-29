@@ -1,7 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { UserEvent, userChannel, type NotificationContent } from "@gge/contracts"
-import { centrifugoOutbox, notifications, users } from "@gge/db"
+import { centrifugoOutbox, discordVerifiedChannels, notifications, users } from "@gge/db"
 import { CLIENT_ORIGIN, startApi, type Api } from "./harness.ts"
 import { serverT } from "@gge/i18n/server"
 
@@ -469,6 +469,7 @@ describe("Discord status channel", () => {
     test("the channel is saved for that player only, and null removes it", async () => {
         const alice = await player()
         const bob = await player()
+        await api.db.insert(discordVerifiedChannels).values({ userId: alice.id, channelId: CHANNEL, source: "code" })
 
         await alice.api.account.setDiscordStatusChannel({ channelId: CHANNEL })
         expect(await alice.api.account.discordStatusChannel()).toEqual({ channelId: CHANNEL })
