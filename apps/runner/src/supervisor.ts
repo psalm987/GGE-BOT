@@ -90,7 +90,6 @@ type RetryPolicy = {
     /** `recent` is this account's reconnects within the window, oldest first. */
     delayMs(recent: Reconnect[]): number
     status(why: string, delayMs: number): StatusPatch
-    /** The line for the owner's status channel. `attempt` counts this one. */
     line(attempt: number, delayMs: number): StatusDetail
 }
 
@@ -279,11 +278,7 @@ export class Supervisor {
     private readonly waits: typeof WAITS
     private readonly policies: Record<Blame, RetryPolicy>
     private lastLivenessCheck: number | undefined
-    /**
-     * When each account may log in next, kept across stops so a quick stop and start still waits: the runner's own gap
-     * after its last login, or the game's login cooldown, which `game` marks.
-     */
-    private readonly nextLogin = new Map<string, { at: number; game: boolean }>()
+    private readonly nextLogin = new Map<string, { at: number; by: "gap" | "game" }>()
     /** When each account last started and last ended early, to tell one broken account from a fleet outage. */
     private readonly lastStart = new Map<string, number>()
     private readonly lastEarlyEnd = new Map<string, number>()
@@ -318,7 +313,6 @@ export class Supervisor {
                 status: (why, delayMs) => ({ actualState: "error", lastError: `${why}; paused in the game, reconnecting in ${minutes(delayMs)} min` }),
                 line: reconnecting,
             },
-            // The wait itself is the account's login hold, which the game's cooldown set.
             cooldown: { counts: true, delayMs: () => 0, status: (_, delayMs) => waitingForGame(delayMs), line: (_, delayMs) => ({ kind: "loginCooldown", waitS: seconds(delayMs) }) },
         }
     }
@@ -506,7 +500,7 @@ export class Supervisor {
 
     private async start(id: string) {
         const bot = this.bots.get(id)
-        if (!bot || bot.worker)
+        if (!bot || bot.worker || bot.retryTimer)
             return
         const wait = await this.loginWait(bot)
         if (this.bots.get(id) !== bot || bot.worker)
@@ -514,11 +508,9 @@ export class Supervisor {
         if (wait)
             return this.retryIn(bot, wait.ms, wait.status)
         const spec = bot.spec
-        // A settings change from here on reaches the worker through bot.spec. One that needs a new login restarts the bot,
-        // which queues the start that replaces this one, as a stop or another start would.
         const superseded = () => this.bots.get(id) !== bot || bot.worker !== undefined || bot.spec.restartKey !== spec.restartKey
         // Before the event server probe, which logs the account in too.
-        this.nextLogin.set(id, { at: this.now() + this.waits.loginGapMs, game: false })
+        this.nextLogin.set(id, { at: this.now() + this.waits.loginGapMs, by: "gap" })
         const { openSealed } = this.deps
         let workerData: Record<string, unknown> = workerDataFor(spec, openSealed(spec.passwordSealed), { ...this.deps.ggeConfig, humanize: this.deps.humanizeFor?.(spec.accountId) ?? {} }, spec.proxy ? openSealed(spec.proxy.urlSealed) : undefined)
         bot.proxyId = spec.proxy?.id
@@ -526,11 +518,10 @@ export class Supervisor {
             let lookupError: unknown
             const target = await this.findEventServer(bot, workerData).catch(error => {
                 lookupError = error
+                if (error instanceof ProbeCooldown)
+                    this.holdForGame(id, error.waitS)
                 return null
             })
-            // Held even when the account stopped or restarted meanwhile: its next login must still wait for the game.
-            if (lookupError instanceof ProbeCooldown)
-                this.holdForGame(id, lookupError.waitS)
             if (superseded())
                 return
             if (lookupError instanceof ProbeCooldown)
@@ -817,21 +808,19 @@ export class Supervisor {
         const ms = this.untilNextLogin(bot.spec.accountId)
         if (!ms)
             return undefined
-        if (this.nextLogin.get(bot.spec.accountId)!.game)
+        if (this.nextLogin.get(bot.spec.accountId)!.by === "game")
             return { ms, status: waitingForGame(ms) }
         return { ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } }
     }
 
-    /** How long until this account may log in again. */
     private untilNextLogin(id: string) {
         return Math.max(0, (this.nextLogin.get(id)?.at ?? -Infinity) - this.now())
     }
 
-    /** The game told this account to wait `waitS` before it logs in again. */
     private holdForGame(id: string, waitS: number) {
         const at = this.now() + waitS * 1000
         if (at > (this.nextLogin.get(id)?.at ?? -Infinity))
-            this.nextLogin.set(id, { at, game: true })
+            this.nextLogin.set(id, { at, by: "game" })
     }
 
     private fleetOutage(now: number) {
