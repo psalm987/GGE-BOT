@@ -5,7 +5,6 @@ export const assetMonitor: PluginCatalogEntry = {
     key: "assetMonitor",
     force: false,
     hidden: false,
-    breaksPeace: true,
     options: [
         { type: "Checkbox", key: "dryRun", default: true },
         { type: "Checkbox", key: "protect", default: true },
