@@ -39,6 +39,49 @@ While a glory run is active, each report on the plugin's area type in the Great 
 
 Spy reports, and which reports the cleanup never deletes, are in [attacks.md](attacks.md#spy-reports).
 
+## Reports of an attack on the player's castle
+
+Autostation's recall (P7) waits for the report of the attack on the castle it emptied, then sends `mcm`. This section is the offline read for that. Nothing in it comes from a player's attack.
+
+The defender gets a type 6 `sne` entry too. Our Khan capture has one for a defended taunt ([nomad-khan.md](nomad-khan.md#battle-report)). Here the player id and the castle name are masked:
+
+```
+[324182170, 6, "1+2+1#0+2000001+<castle>", "", -1, 0, 0, 0, 0]
+```
+
+| Part | Value | Meaning |
+|---|---|---|
+| `areaType` | 1 | The attacked castle's area type, the main castle |
+| `subtypeAttack` | 2 | `SUBTYPE_ATTACK_NPC` |
+| `subtypeResult` | 1 | `DEFENDER_SUCCESS`. 3 is `DEFENDER_FAILED`. |
+| `kingdomID` | 0 | The Great Empire |
+| `ownerID` | 2000001 | The player |
+| `areaName` | `<castle>` | The castle's name |
+
+The header names the castle by area type, kingdom and name. It has no castle id and no position. The `bls` reply's `AI` carries `X`, `Y` and `K` of the area the battle was at, so reading the log gives the castle's position. For a defence that is an inference: the one `bls` we captured was our own attack.
+
+A player's attack gives a `subtypeAttack` other than 2. Its value is not known. Our own glory attacks gave 0.
+
+The client has more message commands, from `cmd-names.json`. None of them is needed to read a report.
+
+| Command | Client class or reply |
+|---|---|
+| `nmg` | `S2C_NEW_MESSAGE`, a push |
+| `blm`, `bld` | `C2SBattleLogMiddleVO`, `C2SBattleLogDetailVO` |
+| `rms` | `C2SReadMessagesVO` |
+| `mmr` | `C2SMarkMessageReadVO`, no reply |
+| `dms` | `C2SDeleteMessagesVO` |
+| `ams` | `C2SArchiveMessageVO` |
+
+### Questions for the live trace
+
+| Question | Why it matters |
+|---|---|
+| What header does the defender's report of a player's attack carry: `subtypeAttack`, `subtypeResult` and `areaName`? | P7 must tell that report from an NPC's and from another castle's. |
+| Does the `bls` of a defence report give the defended castle's `X` and `Y` in `AI`? | P7 can then match the report to the castle by position, not by name. |
+| Does one landed attack give one report, whatever its number of waves, and how long after the movement's arrival does it come? | P7 counts reports against the attacks it expects. |
+| Does the report come as `sne` or as `nmg` while the player is online? | P7 listens to the right push. |
+
 ## Evidence and confidence
 
 | Fact | Confidence | Confirm with |

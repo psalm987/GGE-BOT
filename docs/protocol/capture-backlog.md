@@ -67,6 +67,7 @@ Each entry names the cheapest safe action that would capture it. Actions marked 
 - **Commands**: `ovs {T, PO}` starts an overseer (`C2SOverseerStartVO`). `boi {}` reads the boosters (`C2SBoosterInfoVO`).
 - **Prices seen in the King's Market**: production overseers +25% for 7 days at 625 rubies each, marauder 990, drill instructor 347 (on sale at -65%), tax collector bribe 750, maps 50, transport +7 barrows 80.
 - **Capture**: `boi` alone is free and shows what runs. A purchase costs rubies and needs the owner's approval and a ruby budget.
+- **Offline read**: the other King's Market services and their commands are in [kings-market.md](kings-market.md).
 
 ### Offers
 
@@ -159,3 +160,22 @@ Record on the second test account with the recorder, add a marker before each st
 14. Pick troops on a login bonus day that offers them.
 15. Spin the classic Wheel of Fortune once while it runs, outside Pro mode.
 16. During a Nomad Invasion only: open the event ranking window, then defend one Khan taunt after the profile and the mystery box window have been opened once, so the pushes under "Pushes no feature reads yet" have totals to compare with.
+
+## Checklist for the asset, PvP and King's Market trace
+
+This trace answers the questions at the end of [assets.md](assets.md#questions-for-the-live-trace), [pvp.md](pvp.md#questions-for-the-live-trace), [kings-market.md](kings-market.md#questions-for-the-live-trace) and [battle-reports.md](battle-reports.md#questions-for-the-live-trace). Record on the second test account with every `BOT_HUMANIZE` flag on, at a normal hour. Add a marker before each step, and stop after the last one. The plan caps the session at 30 minutes, with no command sent more than 3 times in a minute. Every step is free unless it is marked.
+
+1. Open the castle list, so `gcl` and `dcl` are recorded with every owned castle.
+2. If the account owns a capital or a metropolis, open it, then open its attack screen from another castle without sending. If it owns neither, open the attack screen of any capital and any metropolis on the map without sending, and say so in the marker.
+3. On the same capital, pick **Capture** and close the screen without sending, so the conquer screen request (`cci` or `cti`) is recorded.
+4. Open the attack screen on another player's main castle without sending, so `aci` and its reply are recorded for a player target.
+5. Open the Generals roster, then one General's attack abilities, without changing anything, so `gie` and any ability read are recorded.
+6. Assign one General to one free commander, so the assign request and its reply are recorded.
+7. Equip one item on one commander, so `eeq` is recorded.
+8. Open each King's Market tab that sells a P13 service, without buying, so `boi` and any price read are recorded.
+9. Costs rubies, and needs the owner's approval and a budget. Hire or extend one overseer, so `ovs` and the new `boi` state are recorded.
+10. Open the Nomad shop, the Samurai shop and the shop the module calls the Master Blacksmith while each runs, without buying, so the opening requests are recorded.
+11. Station one cheap unit at an alliance member's castle with `WT` 1, then recall it, so `cds`, `gam` and `mcm` are recorded.
+12. If a player's attack lands on the account during the session, keep its `sne` entry and open the report, so `bls` is recorded for a defence. Never provoke an attack for this step.
+
+When the account cannot do a step, such as step 2 without a capital, write "skipped" in its marker. Steps 1 and 2 show an occupation only while another player occupies an asset the account owns. Without one, the occupation question stays open after this trace.
