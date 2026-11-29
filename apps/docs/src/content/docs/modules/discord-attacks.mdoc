@@ -19,16 +19,21 @@ sources:
 
 ## Incoming attacks {% #incoming %}
 
-The bot posts a message when a player attacks one of your castles. It also posts when a player outside your alliance attacks a member of your alliance.
+The bot posts a red card titled Incoming Attack when a player attacks one of your castles. It also posts when a player outside your alliance attacks a member of your alliance.
 
-Each message names:
+The card shows:
 
-- The attacker, their castle and their alliance.
-- The player under attack and their castle.
-- The {% term id="kingdom" %}kingdom{% /term %} and the distance between the two castles, in {% term id="click" %}clicks{% /term %}.
-- A live countdown to the moment the attack lands.
+- **Defender**, the player under attack.
+- **Attacker**, with their alliance.
+- **Location**, the name of the castle under attack.
+- **Kingdom** and **Coordinates** of that castle.
+- **Remaining Time**, a live countdown to the moment the attack lands.
+- **Attack Size**, the number of soldiers in the attack. It says Unknown until the game shows the attacking army.
+- **Troops inside castle**, the soldiers in the castle the last time the bot read it. It says Unknown for a castle that is not yours, because the game does not tell the bot what is inside.
 
-When the game shows the attacking army, the bot adds a picture of the army's layout to the message.
+When the game shows the attacking army, the bot adds a picture of the army's layout to the card.
+
+If the game calls the attack off before it lands, the card turns grey and says Attack cancelled. The bot stops its reminders.
 
 ### Mentions {% #mentions %}
 

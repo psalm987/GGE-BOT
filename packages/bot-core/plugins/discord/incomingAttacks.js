@@ -4,11 +4,11 @@ if (require('node:worker_threads').isMainThread)
             {
                 type: "Channel",
                 key: "channelID"
-            }, 
+            },
             {
                 type: "Channel",
                 key: "stormChannelID"
-            }, 
+            },
             {
                 type: "Checkbox",
                 key: "mentionEveryone"
@@ -16,28 +16,57 @@ if (require('node:worker_threads').isMainThread)
         ]
     }
 
-const { botConfig, i18n, events } = require("../../ggeBot.js")
-const { KingdomID } = require("../../protocols.js")
+const { botConfig, i18n, events, playerInfo } = require("../../ggeBot.js")
+const { KingdomID, castles: ownCastles } = require("../../protocols.js")
 const { createLayout } = require("../../imageGen.js")
 const { clientReady, client, findMember } = require("./discord.js")
 require("../incoming.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 
-const kingdomName = [
-    `\u001b[2;32m${i18n.__(KingdomID[0])}\u001b[0m`,
-    `\u001b[2;33m${i18n.__(KingdomID[1])}\u001b[0m`,
-    `\u001b[2;34m${i18n.__(KingdomID[2])}\u001b[0m`,
-    `\u001b[2;31m${i18n.__(KingdomID[3])}\u001b[0m`,
-    `\u001b[2;36m${i18n.__(KingdomID[4])}\u001b[0m`
-]
+const alertedKingdoms = [0, 1, 2, 3, 4]
+const attackRed = 0xed4245
+const cancelledGrey = 0x95a5a6
+const pictureName = "attack.png"
+
+const unknownFigure = () => i18n.__("incomingUnknown")
+const countSoldiers = units => units.reduce((total, unit) => unit.unitInfo?.role ? total + unit.amount : total, 0)
+
+function troopsInside({ kingdom, defender, targetCastle }) {
+    if (defender.ownerID != playerInfo.playerID)
+        return unknownFigure()
+    const castle = ownCastles.find(castle => castle.kingdomID == kingdom && castle.id == targetCastle.extraData[0])
+    return castle?.unitInventory ? String(countSoldiers(castle.unitInventory)) : unknownFigure()
+}
+
+const defenderName = defender => botConfig.externalEvent ? defender.name.replace(/_[^_]+$/, '') : defender.name
+
+function incomingEmbed(/** @type {import("../incoming.js").IncomingAttack} */ attack, { cancelled = false } = {}) {
+    const { attacker, defender, targetCastle } = attack
+    const field = (key, value) => ({ name: i18n.__(key), value: String(value), inline: false })
+    return {
+        title: i18n.__(cancelled ? "incomingCancelled" : "incomingEmbedTitle"),
+        color: cancelled ? cancelledGrey : attackRed,
+        fields: [
+            field("incomingDefender", defenderName(defender)),
+            field("incomingAttacker", attacker.allianceName ? `${attacker.name} (${attacker.allianceName})` : attacker.name),
+            field("incomingLocation", targetCastle.extraData[7]),
+            field("incomingKingdom", i18n.__(KingdomID[attack.kingdom])),
+            field("incomingCoordinates", `${targetCastle.x}:${targetCastle.y}`),
+            ...cancelled ? [] : [field("incomingRemaining", `<t:${Math.round(attack.arrivesAt / 1000)}:R>`)],
+            field("incomingAttackSize", attack.army ?? unknownFigure()),
+            field("incomingTroops", troopsInside(attack)),
+        ],
+        ...attack.waves && { image: { url: `attachment://${pictureName}` } },
+    }
+}
 
 /** The post for each attack, by movement id, so a later sighting of its army can add the picture. */
 const posts = new Map()
 
 const layoutFile = ({ left, middle, right, courtyard }) => ({
     attachment: createLayout(left, middle, right, courtyard),
-    name: "attack.png"
+    name: pictureName
 })
 /** The pending reminder timers for each attack, by movement id. */
 const reminders = new Map()
@@ -54,6 +83,7 @@ events.on("incoming:updated", async (/** @type {import("../incoming.js").Incomin
         return
     posts.set(attack.movementId, message.edit({
         content: message.content,
+        embeds: [incomingEmbed(attack)],
         files: [layoutFile(attack.waves)]
     }).catch(e => (console.warn(e), message)))
 })
@@ -63,7 +93,8 @@ events.on("incoming:cancelled", async (/** @type {import("../incoming.js").Incom
     if (!message)
         return
     await message.edit({
-        content: `**${i18n.__("incomingCancelled")}**\n${message.content.replace(/<t:\d+:R>$/, "")}`.trimEnd()
+        content: message.content,
+        embeds: [incomingEmbed(attack, { cancelled: true })]
     }).catch(console.warn)
 })
 events.on("incoming:cleared", (/** @type {import("../incoming.js").IncomingAttack} */ attack) => {
@@ -74,7 +105,7 @@ events.on("incoming:cleared", (/** @type {import("../incoming.js").IncomingAttac
 events.on("incoming:new", async (/** @type {import("../incoming.js").IncomingAttack} */ attack) => {
     await clientReady
 
-    if (kingdomName[attack.kingdom] == undefined)
+    if (!alertedKingdoms.includes(attack.kingdom))
         return
 
     const timeLeft = (attack.arrivesAt - Date.now()) / 1000
@@ -94,27 +125,21 @@ events.on("incoming:new", async (/** @type {import("../incoming.js").IncomingAtt
     }
 
     const channel = attack.kingdom == KingdomID.stormIslands && pluginOptions.stormChannelID ? channelAquaAlert : channelAlert
-    
+
     if (channel == undefined)
         return
 
-    const { attacker, sourceCastle, defender, targetCastle } = attack
-    const clicks = Math.round(Math.sqrt(Math.pow(sourceCastle.x - targetCastle.x, 2) + Math.pow(sourceCastle.y - targetCastle.y, 2)) * 10) / 10
-    const targetName = botConfig.externalEvent ? defender.name.replace(/_[^_]+$/, '') : defender.name
+    const targetName = defenderName(attack.defender)
     const member = channelAlert && await findMember(channelAlert, targetName)
     const mention = member?.displayName ? `<@${member.id}> ` : ``
     const data = {
-        content : `${mention}` +  (pluginOptions.mentionEveryone ? " @everyone" : "") +
-        "```ansi\n" +
-        `${attacker.name} (${sourceCastle.extraData[7]})${i18n.__("incomingFrom")}${attacker.allianceName}` +
-        `${i18n.__("incomingIsAttacking")}${defender.name} (${targetCastle.extraData[7]})${i18n.__("incomingIn")}${kingdomName[attack.kingdom]} ${clicks}${i18n.__("incomingClicks")}` +
-        "```" +
-        `<t:${Math.round(attack.arrivesAt / 1000)}:R>`
+        content: mention + (pluginOptions.mentionEveryone ? " @everyone" : ""),
+        embeds: [incomingEmbed(attack)]
     }
 
     if (attack.waves)
         data.files = [layoutFile(attack.waves)]
-    
+
     const post = channel.send(data)
     posts.set(attack.movementId, post)
     await post

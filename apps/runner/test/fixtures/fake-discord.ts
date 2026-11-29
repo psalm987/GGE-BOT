@@ -1,13 +1,13 @@
 import { EventEmitter } from "node:events"
 import type { DiscordClientLike, DiscordMemberLike, DiscordMessageLike } from "../../src/discord-hub.ts"
 
-type Sent = { content?: string; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+type Sent = { content?: string; flags?: number | number[]; embeds?: unknown[]; files?: { name: string; attachment: Buffer }[] }
 
 export class FakeChannel {
     readonly id: string
     readonly members = new Map<string, DiscordMemberLike>()
     /** Every message in the channel, oldest first. */
-    readonly log: (DiscordMessageLike & { files: Sent["files"] })[] = []
+    readonly log: (DiscordMessageLike & { files: Sent["files"]; embeds: unknown[] })[] = []
     /** While set, send() doesn't finish until it resolves. */
     gate: Promise<void> | undefined
     sending = 0
@@ -30,6 +30,7 @@ export class FakeChannel {
             member: null,
             attachments: new Map(files.map((file, i) => [String(i), { name: file.name, url: `https://cdn.test/${file.name}`, proxyURL: `https://proxy.test/${file.name}` }])),
             files,
+            embeds: payload.embeds ?? [],
             ...extra,
         }
         this.log.push(message)
@@ -54,6 +55,8 @@ export class FakeChannel {
                 throw Object.assign(new Error("Unknown Message"), { code: 10008 })
             if (payload.content !== undefined)
                 message.content = payload.content
+            if (payload.embeds)
+                message.embeds = payload.embeds
             if (payload.files) {
                 message.files = payload.files
                 message.attachments = new Map(payload.files.map((file, i) => [String(i), { name: file.name }]))
