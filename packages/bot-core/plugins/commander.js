@@ -274,20 +274,17 @@ function freeCommanderCount(commanderWhitelist, plugin) {
     return commanders.filter(e => allows(e) && !usedCommanders.includes(e.lordID)).length
 }
 
-/** Whether a plugin holds `lordID`: handed out, and neither sent nor freed yet. */
 const isHeld = lordID => held.has(lordID)
 
 /**
- * The commander a defence takes: a free one now, else one another plugin holds but has not sent, else the first to come
- * home, which goes to the defence before every waiting attack. An army already marching is never touched, and neither
- * is a commander in `skip`, as those are the defence's own. A plugin that held the commander it lost may still send it
- * or free it, so the defence checks with `isHeld` before it relies on the commander. `onHeld` gets the commander once
- * it is the defence's. Returns what calls the claim off while no commander is held yet.
- * @param {(lordID: number) => boolean} skip
+ * The commander a defence takes: a free one, else one a plugin holds but has not sent, else the first to come home,
+ * ahead of every waiting attack. A marching army is never touched. `isOurs` names the defence's own commanders, which stay put.
+ * The plugin that lost its commander still believes it holds it, so the defence checks `isHeld` before it relies on one.
+ * Returns what calls the claim off while none is held yet.
  */
-function claimFirst(commanderWhitelist, plugin, skip, onHeld) {
+function claimFirst(commanderWhitelist, plugin, isOurs, onHeld) {
     const draw = drawFor(commanderWhitelist, plugin)
-    const takeable = commanders.filter(e => draw.allows(e) && !skip(e.lordID) && (held.has(e.lordID) || !usedCommanders.includes(e.lordID)))
+    const takeable = commanders.filter(e => draw.allows(e) && !isOurs(e.lordID) && (held.has(e.lordID) || !usedCommanders.includes(e.lordID)))
     const isFree = lord => !usedCommanders.includes(lord.lordID)
     takeable.sort((a, b) => isFree(b) - isFree(a) || (draw.rank ? draw.rank(a) - draw.rank(b) : 0) || byPosition(a, b))
     const lord = takeable[0]

@@ -583,7 +583,6 @@ describe("its status line", () => {
 })
 
 describe("first claim on commanders", () => {
-    /** An army of ours leaving or coming home, as commander.js sees the game's movements. */
     const marchOut = (run, lordID) => run.commander.movementEvents.emit("outgoing", { lord: { lordID }, owner: { ownerID: ME }, targetOwner: { ownerID: -1 } })
     const marchHome = (run, lordID) => run.commander.movementEvents.emit("return", { lord: { lordID }, owner: { ownerID: ME }, targetOwner: { ownerID: ME } })
 

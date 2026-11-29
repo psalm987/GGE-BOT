@@ -139,24 +139,19 @@ const freeWhenStationEnds = lordID => later(Number(setting("stationHours")) * 36
 /** Evacuations run one at a time, so each `cds` reply belongs to the one evacuation waiting for it. */
 let evacuations = Promise.resolve()
 
-/** Whether the threat may claim a commander: it has none, held or reserved, and the threats together are under the limit, 0 being no limit. */
 function mayClaim(threat) {
     const claimed = [...threats.values()].filter(t => t.commander || t.cancelReservation).length
     return !threat.commander && !threat.cancelReservation && claimed < (Number(setting("stationMaxCommanders")) || Infinity)
 }
 
-/**
- * Gives the threat a commander ahead of every attack plugin: a free one, else one an attack holds but has not sent, else
- * the first to come home. Runs again while the threat waits, as a plugin that lost its commander may have sent or freed
- * it, which leaves the threat's commander lost.
- */
+/** The plugin an attack took the commander from may still send or free it, so a commander no longer held is dropped and claimed again. */
 function claim(threat) {
     if (threat.commander && !isHeld(threat.commander.lordID))
         threat.commander = undefined
     if (!mayClaim(threat))
         return
-    const ours = lordID => [...threats.values()].some(t => t.commander?.lordID == lordID)
-    const cancel = claimFirst(setting("commanderWhiteList"), __filename, ours, commander => {
+    const isOurs = lordID => [...threats.values()].some(t => t.commander?.lordID == lordID)
+    const cancel = claimFirst(setting("commanderWhiteList"), __filename, isOurs,commander => {
         threat.commander = commander
         threat.cancelReservation = undefined
         console.log("stationCommanderReserved", threat.name)
@@ -170,7 +165,6 @@ function cancelReservation(threat) {
     threat.cancelReservation = undefined
 }
 
-/** Hands the threat's commander back to the pool, unless a plugin took it from the threat and sent it since. */
 function giveBack(threat) {
     if (threat.commander && isHeld(threat.commander.lordID))
         freeCommander(threat.commander.lordID)
