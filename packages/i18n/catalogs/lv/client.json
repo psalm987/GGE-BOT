@@ -523,7 +523,6 @@
   "plugins.commanderMap.from": "No",
   "plugins.commanderMap.to": "Līdz",
   "plugins.commanderMap.apply": "Lietot",
-  "plugins.commanderMap.clear": "Notīrīt visu",
   "plugins.commanderMap.tiles": "Komandieri no 1 līdz 50",
   "plugins.commanderMap.tilesHelp": "Vai noklikšķini uz komandiera, lai to atdotu augstāk izvēlētajam īpašniekam ({{owner}}). Noklikšķini vēlreiz, lai to atņemtu. Komandieri ar īpašnieku ir pasvītroti.",
   "plugins.commanderMap.tile": "Komandieris {{position}}: {{owner}}",

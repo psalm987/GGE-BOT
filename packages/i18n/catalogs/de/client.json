@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Von",
   "plugins.commanderMap.to": "Bis",
   "plugins.commanderMap.apply": "Anwenden",
-  "plugins.commanderMap.clear": "Alle entfernen",
   "plugins.commanderMap.tiles": "Feldherren 1 bis 50",
   "plugins.commanderMap.tilesHelp": "Oder klickt einen Feldherrn an, um ihn dem oben gewählten Besitzer ({{owner}}) zu geben. Klickt ihn erneut an, um ihn wieder wegzunehmen. Feldherren mit Besitzer sind unterstrichen.",
   "plugins.commanderMap.tile": "Feldherr {{position}}: {{owner}}",

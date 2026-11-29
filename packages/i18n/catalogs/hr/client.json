@@ -523,7 +523,6 @@
   "plugins.commanderMap.from": "Od",
   "plugins.commanderMap.to": "Do",
   "plugins.commanderMap.apply": "Primijeni",
-  "plugins.commanderMap.clear": "Očisti sve",
   "plugins.commanderMap.tiles": "Zapovjednici od 1 do 50",
   "plugins.commanderMap.tilesHelp": "Ili klikni zapovjednika da ga daš vlasniku odabranom gore ({{owner}}). Klikni ponovno da ga oduzmeš. Zapovjednici s vlasnikom su podcrtani.",
   "plugins.commanderMap.tile": "Zapovjednik {{position}}: {{owner}}",

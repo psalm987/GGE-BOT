@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Alates",
   "plugins.commanderMap.to": "Kuni",
   "plugins.commanderMap.apply": "Rakenda",
-  "plugins.commanderMap.clear": "Tühjenda kõik",
   "plugins.commanderMap.tiles": "Komandörid 1 kuni 50",
   "plugins.commanderMap.tilesHelp": "Või klõpsa komandöril, et anda ta ülal valitud omanikule ({{owner}}). Klõpsa uuesti, et ta ära võtta. Omanikuga komandörid on alla joonitud.",
   "plugins.commanderMap.tile": "Komandör {{position}}: {{owner}}",

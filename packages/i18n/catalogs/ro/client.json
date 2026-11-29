@@ -523,7 +523,6 @@
   "plugins.commanderMap.from": "De la",
   "plugins.commanderMap.to": "Până la",
   "plugins.commanderMap.apply": "Aplică",
-  "plugins.commanderMap.clear": "Golește tot",
   "plugins.commanderMap.tiles": "Comandanții de la 1 la 50",
   "plugins.commanderMap.tilesHelp": "Sau dă clic pe un comandant ca să-l dai proprietarului ales mai sus ({{owner}}). Dă din nou clic ca să-l iei înapoi. Comandanții cu proprietar sunt subliniați.",
   "plugins.commanderMap.tile": "Comandantul {{position}}: {{owner}}",

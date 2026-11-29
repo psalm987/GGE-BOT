@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Από",
   "plugins.commanderMap.to": "Έως",
   "plugins.commanderMap.apply": "Εφαρμογή",
-  "plugins.commanderMap.clear": "Καθαρισμός όλων",
   "plugins.commanderMap.tiles": "Διοικητές 1 έως 50",
   "plugins.commanderMap.tilesHelp": "Ή κάντε κλικ σε έναν διοικητή για να τον δώσετε στον κάτοχο που επιλέξατε παραπάνω ({{owner}}). Κάντε ξανά κλικ για να τον αφαιρέσετε. Οι διοικητές με κάτοχο είναι υπογραμμισμένοι.",
   "plugins.commanderMap.tile": "Διοικητής {{position}}: {{owner}}",

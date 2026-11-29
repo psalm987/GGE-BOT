@@ -550,7 +550,6 @@
   "plugins.commanderMap.from": "Nuo",
   "plugins.commanderMap.to": "Iki",
   "plugins.commanderMap.apply": "Taikyti",
-  "plugins.commanderMap.clear": "Išvalyti viską",
   "plugins.commanderMap.tiles": "Vadai nuo 1 iki 50",
   "plugins.commanderMap.tilesHelp": "Arba spustelėkite vadą, kad atiduotumėte jį aukščiau pasirinktam savininkui ({{owner}}). Spustelėkite dar kartą, kad jį atimtumėte. Vadai su savininku yra pabraukti.",
   "plugins.commanderMap.tile": "Vadas {{position}}: {{owner}}",

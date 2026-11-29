@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "От",
   "plugins.commanderMap.to": "До",
   "plugins.commanderMap.apply": "Прилагане",
-  "plugins.commanderMap.clear": "Изчистване на всички",
   "plugins.commanderMap.tiles": "Командири от 1 до 50",
   "plugins.commanderMap.tilesHelp": "Или щракнете върху командир, за да го дадете на избрания по-горе собственик ({{owner}}). Щракнете отново, за да го махнете. Командирите със собственик са подчертани.",
   "plugins.commanderMap.tile": "Командир {{position}}: {{owner}}",

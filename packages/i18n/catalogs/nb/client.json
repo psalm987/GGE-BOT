@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Fra",
   "plugins.commanderMap.to": "Til",
   "plugins.commanderMap.apply": "Bruk",
-  "plugins.commanderMap.clear": "Tøm alle",
   "plugins.commanderMap.tiles": "Kommandør 1 til 50",
   "plugins.commanderMap.tilesHelp": "Eller klikk på en kommandør for å gi den til eieren som er valgt over ({{owner}}). Klikk igjen for å ta den bort. Kommandører med eier er understreket.",
   "plugins.commanderMap.tile": "Kommandør {{position}}: {{owner}}",

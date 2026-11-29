@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Van",
   "plugins.commanderMap.to": "Tot",
   "plugins.commanderMap.apply": "Toepassen",
-  "plugins.commanderMap.clear": "Alles wissen",
   "plugins.commanderMap.tiles": "Commandanten 1 tot 50",
   "plugins.commanderMap.tilesHelp": "Of klik op een commandant om hem aan de hierboven gekozen eigenaar ({{owner}}) te geven. Klik nogmaals om hem weer weg te nemen. Commandanten met een eigenaar zijn onderstreept.",
   "plugins.commanderMap.tile": "Commandant {{position}}: {{owner}}",

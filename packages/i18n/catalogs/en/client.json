@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "From",
   "plugins.commanderMap.to": "To",
   "plugins.commanderMap.apply": "Apply",
-  "plugins.commanderMap.clear": "Clear all",
   "plugins.commanderMap.tiles": "Commanders 1 to 50",
   "plugins.commanderMap.tilesHelp": "Or click a commander to give it to the owner picked above ({{owner}}). Click it again to take it away. Commanders with an owner are underlined.",
   "plugins.commanderMap.tile": "Commander {{position}}: {{owner}}",

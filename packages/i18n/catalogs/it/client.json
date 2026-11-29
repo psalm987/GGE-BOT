@@ -523,7 +523,6 @@
   "plugins.commanderMap.from": "Da",
   "plugins.commanderMap.to": "A",
   "plugins.commanderMap.apply": "Applica",
-  "plugins.commanderMap.clear": "Svuota tutto",
   "plugins.commanderMap.tiles": "Comandanti da 1 a 50",
   "plugins.commanderMap.tilesHelp": "Oppure fai clic su un comandante per darlo al proprietario scelto sopra ({{owner}}). Fai di nuovo clic per toglierlo. I comandanti con un proprietario sono sottolineati.",
   "plugins.commanderMap.tile": "Comandante {{position}}: {{owner}}",

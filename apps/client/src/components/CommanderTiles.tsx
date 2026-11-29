@@ -4,7 +4,7 @@ import { MAX_COMMANDERS } from "@gge/contracts"
 import "./commanders.css"
 
 /** The commanders the bot last counted on the account, never above the game's limit. */
-export function useRoster(commanders: number | null) {
+function useRoster(commanders: number | null) {
     const { t } = useTranslation("client")
     if (commanders === null)
         return t("plugins.commanders.unknown")

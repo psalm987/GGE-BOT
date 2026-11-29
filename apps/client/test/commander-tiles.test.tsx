@@ -40,9 +40,12 @@ test("the map shows the picker's Select all and Clear buttons", () => {
     expect(html).toContain("plugins.commanderPicker.clear")
 })
 
-test("the shared tiles disable every tile, the extra one included, with the disabled flag", () => {
+test("the shared tiles disable every tile with the disabled flag and leave the extra slot to its caller", () => {
     const html = renderToStaticMarkup(
         <CommanderTiles groupLabel="g" commanders={null} disabled onPick={() => {}} status={null}
-            tiles={[{ position: 1, label: "one", pressed: false, beyond: false }]} extra={<button className="gge-commander-tile" disabled>vip</button>} />)
-    expect(tileButtons(html).every(tile => tile.includes("disabled"))).toBe(true)
+            tiles={[1, 2, 3].map(position => ({ position, label: `c${position}`, pressed: false, beyond: false }))}
+            extra={<button className="gge-commander-tile" data-extra>vip</button>} />)
+    const tiles = tileButtons(html)
+    expect(tiles.filter(tile => !tile.includes("data-extra")).every(tile => tile.includes("disabled"))).toBe(true)
+    expect(tiles.find(tile => tile.includes("data-extra"))).not.toContain("disabled")
 })

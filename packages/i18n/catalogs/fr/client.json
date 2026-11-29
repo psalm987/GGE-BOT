@@ -523,7 +523,6 @@
   "plugins.commanderMap.from": "De",
   "plugins.commanderMap.to": "À",
   "plugins.commanderMap.apply": "Appliquer",
-  "plugins.commanderMap.clear": "Tout effacer",
   "plugins.commanderMap.tiles": "Commandants 1 à 50",
   "plugins.commanderMap.tilesHelp": "Ou cliquez sur un commandant pour le donner au propriétaire choisi ci-dessus ({{owner}}). Cliquez à nouveau dessus pour le retirer. Les commandants qui ont un propriétaire sont soulignés.",
   "plugins.commanderMap.tile": "Commandant {{position}} : {{owner}}",
