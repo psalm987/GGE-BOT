@@ -1028,6 +1028,7 @@ describe("external events", () => {
         await reconcile()
         await until(() => spawned.length === 1)
         await reconcile()
+        expect(spawned, "the reconcile landed during the probe").toHaveLength(1)
 
         await until(async () => (await status(id))?.actualState === "running")
         expect(spawned).toHaveLength(2)
@@ -1040,11 +1041,26 @@ describe("external events", () => {
         await until(() => spawned.length === 1)
         await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: {} })
         await reconcile()
+        expect(spawned, "the reconcile landed during the probe").toHaveLength(1)
 
         await until(async () => (await status(id))?.actualState === "running")
         await new Promise(r => setTimeout(r, 400))
         expect(spawned).toHaveLength(2)
         expect(Object.keys(spawned[1]!.plugins as object)).toContain("feast")
+    })
+
+    test("a plugin turned on during a probe that fails leaves one retry, not two", async () => {
+        supervisor = makeSupervisor({ backoff: { baseMs: 4000, maxMs: 4000 } })
+        const id = await addAccount("slowfail-toggled", { externalEvent: true })
+        await reconcile()
+        await until(() => spawned.length === 1)
+        await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: {} })
+        await reconcile()
+        expect(spawned, "the reconcile landed during the probe").toHaveLength(1)
+
+        await until(async () => /^Couldn't find the event server; retrying in \d+s$/.test((await status(id))?.lastError ?? ""))
+        await new Promise(r => setTimeout(r, 1000))
+        expect(spawned).toHaveLength(1)
     })
 
     describe("the game's login cooldown on the probe", () => {
@@ -1077,8 +1093,9 @@ describe("external events", () => {
             await change(id)
 
             await until(() => spawned.length === 2, 3000)
-            // The probe hears of the 1 s cooldown 300 ms after it logs in.
-            expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(1290)
+            const probeHearsAfterMs = 300
+            const cooldownMs = 1000
+            expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(probeHearsAfterMs + cooldownMs - 10)
         })
     })
 })
