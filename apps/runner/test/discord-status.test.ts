@@ -81,7 +81,7 @@ describe("grouping", () => {
         expect(sent).toEqual([])
         await vi.advanceTimersByTimeAsync(1000)
         expect(sent).toHaveLength(1)
-        expect(sent[0]![1].split("\n").map(l => l.match(/\*\*(.*?)\*\*/)![1])).toEqual(["Connection lost", "Reconnecting in 180s"])
+        expect(sent[0]![1].split("\n").map(l => l.match(/\*\*(.*?)\*\*/)![1])).toEqual(["Connection lost", "Reconnecting in 3 min"])
     })
 
     test("six reconnects inside a minute are one message", async () => {

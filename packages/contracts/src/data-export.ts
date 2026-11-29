@@ -21,6 +21,7 @@ export const DataExport = z.object({
         notificationPrefs: NotificationPrefs,
         locale: LocaleCode.nullable(),
         detectedLocale: LocaleCode.nullable(),
+        discordStatusChannel: z.string().nullable(),
     }),
     accounts: z.array(z.object({
         id: z.uuid(),

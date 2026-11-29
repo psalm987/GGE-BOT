@@ -1,21 +1,60 @@
+import { NO_PROXY_FREE, TOO_MANY_ATTACK_PLUGINS } from "@gge/contracts"
 import { DiscordHubError } from "./discord-hub.ts"
+
+/** The reasons the runner gives itself for a run ending. */
+export const CRASHED = "The bot stopped unexpectedly"
+export const STOPPED_RESPONDING = "The bot stopped responding"
+export const OUT_OF_MEMORY = "The bot ran out of memory"
+export const EVENT_SERVER_NOT_FOUND = "Couldn't find the event server"
+export const SHUTOFF = "SHUTOFF"
+
+/** What each reason a worker or the runner can give says to the player. */
+const REASONS = new Map([
+    // ggeBot.js sends this only for the game's "opened on another device" error.
+    ["KICKED", "The account was signed in somewhere else"],
+    ["IS_BANNED", "The game has banned this account"],
+    ["INVALID_PASSWORD", "The game rejected the password"],
+    ["INVALID_LOGIN_TOKEN", "The game kept rejecting the login"],
+    ["LOGIN_TIMEOUT", "The game didn't finish the login in time"],
+    ["CONNECTION_STALE", "The game stopped sending anything"],
+    ["TOO_MANY_TIMEOUTS", "The game stopped answering requests"],
+    ["CLIENT_VERSION_REJECTED", "The game refused the bot's version, which usually follows a game update"],
+    ["tooManyImportantErrors", "The game refused too many attacks"],
+    ["MOVEMENT_HAS_NO_UNITS", "The game refused an army with no troops"],
+    ["CANT_START_NEW_ARMIES", "The game won't let this account send more armies right now"],
+    ["PROXY_AUTH", "The proxy rejected its username or password"],
+    ["PROXY_TIMEOUT", "The proxy didn't answer"],
+    [NO_PROXY_FREE, "No proxy is free for this account"],
+    [TOO_MANY_ATTACK_PLUGINS, "Too many attack plugins are on. Turn some off, then start the bot"],
+    [SHUTOFF, "The shutoff timer stopped the bot"],
+    ...[CRASHED, STOPPED_RESPONDING, OUT_OF_MEMORY, EVENT_SERVER_NOT_FOUND].map(sentence => [sentence, sentence] as const),
+])
+
+/** Reasons that end in a socket's or a proxy's own error code. */
+const REASON_PREFIXES = [["SOCKET_ERROR:", "The connection to the game dropped"], ["PROXY_", "Couldn't connect through the proxy"]] as const
+
+const inWords = (reason: string) =>
+    REASONS.get(reason) ?? REASON_PREFIXES.find(([prefix]) => reason.startsWith(prefix))?.[1] ?? `Something went wrong (${reason})`
+
+const duration = (seconds: number) => seconds < 90 ? `${seconds}s` : `${Math.round(seconds / 60)} min`
 
 export type StatusEvent = { account: string; server: string } & (
     | { kind: "connectionLost"; reason: string }
     | { kind: "reconnecting"; attempt: number; delayS: number }
     | { kind: "loginCooldown"; waitS: number }
     | { kind: "maintenance"; until: string }
-    | { kind: "stopped"; reason: string }
+    /** `after` says how many failures led to giving up. */
+    | { kind: "stopped"; reason: string; after?: string }
 )
 
 type Kind = StatusEvent["kind"]
 
 const LINES: { [K in Kind]: { icon: string; title: (event: Extract<StatusEvent, { kind: K }>) => string; detail: (event: Extract<StatusEvent, { kind: K }>) => string } } = {
-    connectionLost: { icon: "\u{1F50C}", title: () => "Connection lost", detail: e => e.reason },
-    reconnecting: { icon: "\u{1F504}", title: e => `Reconnecting in ${e.delayS}s`, detail: e => `attempt ${e.attempt}` },
-    loginCooldown: { icon: "\u{23F3}", title: () => "Login cooldown", detail: e => `logging in again in ${e.waitS}s` },
+    connectionLost: { icon: "\u{1F50C}", title: () => "Connection lost", detail: e => inWords(e.reason) },
+    reconnecting: { icon: "\u{1F504}", title: e => `Reconnecting in ${duration(e.delayS)}`, detail: e => `attempt ${e.attempt}` },
+    loginCooldown: { icon: "\u{23F3}", title: () => "Login cooldown", detail: e => `logging in again in ${duration(e.waitS)}` },
     maintenance: { icon: "\u{1F6E0}\u{FE0F}", title: () => "Game maintenance", detail: e => `until ${e.until}, logging in a few minutes after it` },
-    stopped: { icon: "\u{23F9}\u{FE0F}", title: () => "Bot stopped", detail: e => e.reason },
+    stopped: { icon: "\u{23F9}\u{FE0F}", title: () => "Bot stopped", detail: e => e.after ? `After ${e.after}. ${inWords(e.reason)}` : inWords(e.reason) },
 }
 
 const plain = (text: string) => text.replace(/[`*\n]/g, "'")
@@ -83,8 +122,14 @@ export class StatusPoster {
         }
     }
 
-    async flush() {
-        await Promise.all([...this.channels].map(([id, pending]) => this.flushChannel(id, pending)))
+    /** Sends what is waiting. Gives up after `withinMs`, so a Discord that doesn't answer can't hold up a shutdown. */
+    async flush(withinMs = 5000) {
+        let timer: NodeJS.Timeout | undefined
+        await Promise.race([
+            Promise.all([...this.channels].map(([id, pending]) => this.flushChannel(id, pending))),
+            new Promise(resolve => { timer = setTimeout(resolve, withinMs) }),
+        ])
+        clearTimeout(timer)
     }
 
     stop() {

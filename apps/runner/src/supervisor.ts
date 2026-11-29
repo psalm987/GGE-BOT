@@ -1,11 +1,11 @@
 import { createRequire } from "node:module"
-import { BotNotice, GameRefusal, PluginFinished, PluginMemoryWrite, PluginState, type PluginFinishReason, type PluginMemory } from "@gge/contracts"
+import { BotNotice, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type PluginFinishReason, type PluginMemory } from "@gge/contracts"
 import type { BotSpec, Wanted } from "./specs.ts"
 import type { AccountEnding, EndNotice, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { GgeTracker } from "./gge-tracker.ts"
-import type { StatusEvent } from "./discord-status.ts"
+import { CRASHED, EVENT_SERVER_NOT_FOUND, OUT_OF_MEMORY, SHUTOFF, STOPPED_RESPONDING, type StatusEvent } from "./discord-status.ts"
 
 const require = createRequire(import.meta.url)
 const Action = require("@gge/bot-core/actions.json") as Record<string, number>
@@ -35,10 +35,6 @@ type Terminal = { state: "banned" | "auth_failed"; reason: string; bannedUntil?:
 
 /** Why a run is ending on its own, learned before the worker's exit is handled. */
 type Failure = { endReason: "error" | "stale"; message: string }
-
-const CRASHED = "The bot stopped unexpectedly"
-const STOPPED_RESPONDING = "The bot stopped responding"
-const EVENT_SERVER_NOT_FOUND = "Couldn't find the event server"
 
 /**
  * Whose doing an unexpected end is, which decides how long to wait and whether it counts toward giving up on the account.
@@ -83,6 +79,7 @@ export const WAITS = {
 type Reconnect = { at: number; blame: Blame }
 
 type StatusDetail<E = StatusEvent> = E extends unknown ? Omit<E, "account" | "server"> : never
+type Stopped = Omit<Extract<StatusDetail, { kind: "stopped" }>, "kind">
 
 /** How the runner answers one class of failure. */
 type RetryPolicy = {
@@ -102,6 +99,15 @@ class ProbeFailed extends Error {
     constructor(reason: string) {
         super(`the event server probe stopped: ${reason}`)
         this.reason = reason
+    }
+}
+
+/** The short-lived worker that looks up the event server was told by the game to wait before it logs in. */
+class ProbeCooldown extends Error {
+    readonly waitS: number
+    constructor(waitS: number) {
+        super(`the event server probe has to wait ${waitS}s to log in`)
+        this.waitS = waitS
     }
 }
 
@@ -339,6 +345,8 @@ export class Supervisor {
                 const reason = spec.refusal
                 if (running) {
                     this.bots.delete(spec.accountId)
+                    running.spec = spec
+                    this.say(running, { kind: "stopped", reason })
                     // Stopping writes "stopped"; the refusal goes on top of it.
                     this.track(this.stop(running, "stopped").then(() => this.tellRefused(spec.accountId, reason)))
                 } else {
@@ -495,16 +503,19 @@ export class Supervisor {
         let workerData: Record<string, unknown> = workerDataFor(spec, openSealed(spec.passwordSealed), { ...this.deps.ggeConfig, humanize: this.deps.humanizeFor?.(spec.accountId) ?? {} }, spec.proxy ? openSealed(spec.proxy.urlSealed) : undefined)
         bot.proxyId = spec.proxy?.id
         if (spec.externalEvent) {
-            let lookupFailure: string | undefined
+            let lookupError: unknown
             const target = await this.findEventServer(bot, workerData).catch(error => {
-                this.log.warn("event server lookup failed", error)
-                lookupFailure = error instanceof ProbeFailed ? error.reason : undefined
+                lookupError = error
                 return null
             })
             if (this.bots.get(id) !== bot || bot.spec !== spec)
                 return
+            if (lookupError instanceof ProbeCooldown)
+                return this.coolDown(bot, lookupError.waitS)
+            if (lookupError)
+                this.log.warn("event server lookup failed", lookupError)
             if (!target)
-                return this.failed(bot, lookupFailure?.startsWith(PROXY_FAILURE) ? lookupFailure : EVENT_SERVER_NOT_FOUND)
+                return this.failed(bot, lookupError instanceof ProbeFailed && lookupError.reason.startsWith(PROXY_FAILURE) ? lookupError.reason : EVENT_SERVER_NOT_FOUND)
             workerData = { ...workerData, gameURL: target.host, gameServer: target.zone, tempServerData: target.data }
         }
         if (this.bots.get(id) !== bot || bot.worker)
@@ -551,7 +562,7 @@ export class Supervisor {
         worker.on("error", error => {
             // Emitted before "exit", so onExit records it as the run's error.
             if ((error as NodeJS.ErrnoException).code === "ERR_WORKER_OUT_OF_MEMORY")
-                bot.failure = { endReason: "error", message: "The bot ran out of memory" }
+                bot.failure = { endReason: "error", message: OUT_OF_MEMORY }
             this.log.error(`worker ${spec.name} failed`, error)
         })
         bot.exited = new Promise(resolve => worker.once("exit", () =>
@@ -614,6 +625,14 @@ export class Supervisor {
                     this.log.warn("dropped a PluginFinished from a plugin that isn't event-only", id)
                 break
             }
+            case Action.LoginCooldown: {
+                const cooldown = LoginCooldown.safeParse(payload)
+                if (!cooldown.success)
+                    this.log.warn("dropped an invalid login cooldown", id)
+                else if (this.bots.get(id) === bot)
+                    this.say(bot, { kind: "loginCooldown", waitS: cooldown.data.waitS })
+                break
+            }
             case Action.GameRefusal: {
                 const refusal = GameRefusal.safeParse(payload)
                 if (refusal.success)
@@ -642,7 +661,7 @@ export class Supervisor {
                     const bannedUntil = state.bannedUntil ? new Date(state.bannedUntil) : null
                     this.end(bot, { actualState: state.state, lastError: state.reason, bannedUntil }, state.state === "banned"
                         ? { kind: "banned", bannedUntil: bannedUntil?.toISOString() ?? null }
-                        : { kind: "auth_failed", lastError: state.reason })
+                        : { kind: "auth_failed", lastError: state.reason }, { reason: state.reason })
                     this.forget(bot, state.state)
                 } else {
                     bot.failure = { endReason: "error", message: state.reason }
@@ -654,7 +673,7 @@ export class Supervisor {
                 // Sent after a BotState, or alone by the shutoff timer plugin.
                 if (!bot.terminal) {
                     // No status here: the worker's exit writes "stopped".
-                    this.end(bot, {}, { kind: "shutoff" })
+                    this.end(bot, {}, { kind: "shutoff" }, { reason: SHUTOFF })
                     this.forget(bot, "shutoff")
                 }
                 break
@@ -662,9 +681,9 @@ export class Supervisor {
     }
 
     /** Stops the account for good and tells its owner why, as one write. */
-    private end(bot: Bot, status: Omit<AccountEnding, "notification">, notice: EndNotice) {
+    private end(bot: Bot, status: Omit<AccountEnding, "notification">, notice: EndNotice, said: Stopped) {
         const { runId } = bot
-        this.say(bot, { kind: "stopped", reason: status.lastError ?? (notice.kind === "shutoff" ? "The shutoff timer stopped the bot" : "The bot stopped") })
+        this.say(bot, { kind: "stopped", ...said })
         this.track((async () => this.deps.store.endAccount(bot.spec.accountId, { ...status, notification: { ...notice, runId: await runId } }))())
     }
 
@@ -724,13 +743,13 @@ export class Supervisor {
                 this.streaks.set(accountId, streak = { count: 0, since: now, restartKey })
             streak.count++
             if (streak.count >= this.giveUp.failures && now - streak.since >= this.giveUp.minAgeMs && !this.fleetOutage(now))
-                return this.giveUpOn(bot, streak.count, why, `Stopped after ${streak.count} failed starts in a row: ${why}`)
+                return this.giveUpOn(bot, streak.count, why, `${streak.count} failed starts in a row`)
         }
         const recent = bot.reconnects = bot.reconnects.filter(r => now - r.at < this.waits.reconnectWindowMs)
         const counted = recent.filter(r => this.policies[r.blame].counts).length
         if (policy.counts && counted >= this.waits.reconnectsPerWindow && !this.fleetOutage(now))
-            return this.giveUpOn(bot, counted + 1, why, `Stopped after ${counted + 1} failures within an hour: ${why}`)
-        const delayMs = policy.delayMs(recent)
+            return this.giveUpOn(bot, counted + 1, why, `${counted + 1} failures within an hour`)
+        const delayMs = Math.max(policy.delayMs(recent), this.loginGapLeft(accountId))
         recent.push({ at: now, blame })
         this.say(bot, { kind: "reconnecting", attempt: recent.length, delayS: Math.ceil(delayMs / 1000) })
         await this.retryIn(bot, delayMs, policy.status(why, delayMs))
@@ -771,13 +790,23 @@ export class Supervisor {
                 return { ms: loginAt - now, status: { actualState: "starting", lastError: "Game maintenance is over; logging in in a few minutes" } }
             bot.maintenance = undefined
         }
-        const sinceLogin = now - (this.lastLogin.get(bot.spec.accountId) ?? -Infinity)
-        if (sinceLogin < this.waits.loginGapMs) {
-            const ms = this.waits.loginGapMs - sinceLogin
-            this.say(bot, { kind: "loginCooldown", waitS: Math.ceil(ms / 1000) })
+        const ms = this.loginGapLeft(bot.spec.accountId)
+        if (ms)
             return { ms, status: { actualState: "starting", lastError: `Logging in in ${Math.ceil(ms / 1000)}s; logins of one account are at least a minute apart` } }
-        }
         return undefined
+    }
+
+    /** How long until the runner's own gap between two logins of this account has passed. */
+    private loginGapLeft(id: string) {
+        return Math.max(0, (this.lastLogin.get(id) ?? -Infinity) + this.waits.loginGapMs - this.now())
+    }
+
+    /** Waits out the game's login cooldown, which ended the event server probe that was told of it. */
+    private async coolDown(bot: Bot, waitS: number) {
+        const ms = Math.max(waitS * 1000, this.loginGapLeft(bot.spec.accountId))
+        const seconds = Math.ceil(ms / 1000)
+        this.say(bot, { kind: "loginCooldown", waitS: seconds })
+        await this.retryIn(bot, ms, { actualState: "starting", lastError: `The game asked to wait before logging in; trying again in ${seconds}s` })
     }
 
     private fleetOutage(now: number) {
@@ -792,10 +821,10 @@ export class Supervisor {
         return endedEarly >= outageMinBots && endedEarly >= outageShare * recent(this.lastStart)
     }
 
-    private giveUpOn(bot: Bot, failures: number, why: string, lastError: string) {
+    private giveUpOn(bot: Bot, failures: number, why: string, after: string) {
         this.bots.delete(bot.spec.accountId)
         this.streaks.delete(bot.spec.accountId)
-        this.end(bot, { actualState: "crash_loop", lastError }, { kind: "crash_loop", failures, lastError: why })
+        this.end(bot, { actualState: "crash_loop", lastError: `Stopped after ${after}: ${why}` }, { kind: "crash_loop", failures, lastError: why }, { reason: why, after })
     }
 
     /** Tells the player why the account is waiting, and starts it again after `delayMs`. */
@@ -841,6 +870,15 @@ export class Supervisor {
             const onMessage = ([type, payload]: unknown[]) => {
                 if (type === Action.Started)
                     worker.postMessage([Action.GetExternalEvent])
+                // Waiting it out here would hold up every start queued behind this one, often past the probe's timeout.
+                if (waitForLogin && type === Action.LoginCooldown) {
+                    const cooldown = LoginCooldown.safeParse(payload)
+                    if (cooldown.success) {
+                        clearTimeout(timer)
+                        worker.off("message", onMessage)
+                        reject(new ProbeCooldown(cooldown.data.waitS))
+                    }
+                }
                 // A probe that reports why it is stopping will never answer.
                 if (waitForLogin && type === Action.BotState) {
                     clearTimeout(timer)
