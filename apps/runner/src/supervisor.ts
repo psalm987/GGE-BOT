@@ -564,6 +564,8 @@ export class Supervisor {
         const { plugins } = bot.spec
         workerData = { ...workerData, plugins, ...(attackHistory && { attackHistory }), ...(wheelSpins !== undefined && { wheelSpins }), ...(pluginMemory && { pluginMemory }) }
 
+        // Again, as the event bot logs in seconds after its probe did.
+        this.nextLogin.set(id, { at: this.now() + this.waits.loginGapMs, by: "gap" })
         const worker = this.deps.spawn(workerData)
         bot.worker = worker
         bot.loaded = new Set(Object.keys(plugins))
@@ -642,10 +644,13 @@ export class Supervisor {
             }
             case Action.LoginCooldown: {
                 const cooldown = LoginCooldown.safeParse(payload)
-                if (!cooldown.success)
+                if (cooldown.success) {
+                    // The worker waits it out itself; this holds the next worker to it if the player restarts or this one dies.
+                    this.holdForGame(id, cooldown.data.waitS)
+                    if (this.bots.get(id) === bot)
+                        this.say(bot, { kind: "loginCooldown", waitS: cooldown.data.waitS })
+                } else
                     this.log.warn("dropped an invalid login cooldown", id)
-                else if (this.bots.get(id) === bot)
-                    this.say(bot, { kind: "loginCooldown", waitS: cooldown.data.waitS })
                 break
             }
             case Action.GameRefusal: {
