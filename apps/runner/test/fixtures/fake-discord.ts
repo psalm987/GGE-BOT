@@ -1,13 +1,16 @@
 import { EventEmitter } from "node:events"
-import type { DiscordClientLike, DiscordMemberLike, DiscordMessageLike } from "../../src/discord-hub.ts"
+import type { ChannelOwnership, DiscordClientLike, DiscordMemberLike, DiscordMessageLike } from "../../src/discord-hub.ts"
 
-type Sent = { content?: string; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+/** For tests that are not about verification: every channel belongs to every owner. */
+export const verifiedEverywhere: ChannelOwnership = { has: async () => true }
+
+type Sent = { content?: string; allowedMentions?: { parse?: string[] }; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
 
 export class FakeChannel {
     readonly id: string
     readonly members = new Map<string, DiscordMemberLike>()
     /** Every message in the channel, oldest first. */
-    readonly log: (DiscordMessageLike & { files: Sent["files"] })[] = []
+    readonly log: (DiscordMessageLike & { files: Sent["files"]; allowedMentions: Sent["allowedMentions"] })[] = []
     /** While set, send() doesn't finish until it resolves. */
     gate: Promise<void> | undefined
     sending = 0
@@ -30,6 +33,7 @@ export class FakeChannel {
             member: null,
             attachments: new Map(files.map((file, i) => [String(i), { name: file.name, url: `https://cdn.test/${file.name}`, proxyURL: `https://proxy.test/${file.name}` }])),
             files,
+            allowedMentions: payload.allowedMentions,
             ...extra,
         }
         this.log.push(message)
@@ -52,6 +56,7 @@ export class FakeChannel {
             const message = this.log.find(m => m.id === messageId)
             if (!message)
                 throw Object.assign(new Error("Unknown Message"), { code: 10008 })
+            message.allowedMentions = payload.allowedMentions
             if (payload.content !== undefined)
                 message.content = payload.content
             if (payload.files) {

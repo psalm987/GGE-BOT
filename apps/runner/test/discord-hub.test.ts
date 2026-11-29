@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { DiscordHub, type DiscordHubOptions } from "../src/discord-hub.ts"
-import { FakeDiscord } from "./fixtures/fake-discord.ts"
+import { FakeDiscord, verifiedEverywhere } from "./fixtures/fake-discord.ts"
 
 const DISCORD = 23
+const OWNER = "owner-1"
 const quiet = { log() {}, warn() {}, error() {} }
 
 type Reply = { id: number; ok: boolean; result?: any; error?: { code: string; message: string } }
 
 /** One worker's side of the conversation. */
-function worker(hub: DiscordHub) {
+function worker(hub: DiscordHub, ownerId = OWNER) {
     const replies: Reply[] = []
     const events: { event: string; message: any }[] = []
     let nextId = 1
@@ -25,7 +26,7 @@ function worker(hub: DiscordHub) {
         port, replies, events,
         send(op: string, args: unknown = {}) {
             const id = nextId++
-            hub.request(port, { id, op, args })
+            hub.request(port, ownerId, { id, op, args })
             return id
         },
         async ask(op: string, args: unknown = {}) {
@@ -43,7 +44,7 @@ let hub: DiscordHub
 
 function start(options: Partial<DiscordHubOptions> & { client?: FakeDiscord } = {}) {
     const client = options.client ?? new FakeDiscord()
-    hub = new DiscordHub({ token: "token", createClient: () => client, logger: quiet, ...options })
+    hub = new DiscordHub({ ownership: verifiedEverywhere, token: "token", createClient: () => client, logger: quiet, ...options })
     hub.start()
     return client
 }
@@ -172,7 +173,7 @@ describe("before the login finishes", () => {
     test("a login that fails for a passing reason is tried again with a new client", async () => {
         const clients = [new FakeDiscord({ loginError: new Error("getaddrinfo ENOTFOUND discord.com") }), new FakeDiscord()]
         const made: FakeDiscord[] = []
-        hub = new DiscordHub({ token: "token", createClient: () => (made.push(clients[made.length]!), made.at(-1)!), retry: { baseMs: 10, maxMs: 10 }, logger: quiet })
+        hub = new DiscordHub({ ownership: verifiedEverywhere, token: "token", createClient: () => (made.push(clients[made.length]!), made.at(-1)!), retry: { baseMs: 10, maxMs: 10 }, logger: quiet })
         hub.start()
         const a = worker(hub)
 
@@ -184,7 +185,7 @@ describe("before the login finishes", () => {
     test("a rejected token is not tried again, and requests fail at once", async () => {
         const made: FakeDiscord[] = []
         const error = Object.assign(new Error("An invalid token was provided."), { code: "TokenInvalid" })
-        hub = new DiscordHub({ token: "bad", createClient: () => (made.push(new FakeDiscord({ loginError: error })), made.at(-1)!), retry: { baseMs: 5, maxMs: 5 }, logger: quiet })
+        hub = new DiscordHub({ ownership: verifiedEverywhere, token: "bad", createClient: () => (made.push(new FakeDiscord({ loginError: error })), made.at(-1)!), retry: { baseMs: 5, maxMs: 5 }, logger: quiet })
         hub.start()
         const a = worker(hub)
 
@@ -197,7 +198,7 @@ describe("before the login finishes", () => {
 describe("without a token", () => {
     test("nothing logs in and every request says Discord isn't configured", async () => {
         const createClient = vi.fn(() => new FakeDiscord())
-        hub = new DiscordHub({ token: undefined, createClient, logger: quiet })
+        hub = new DiscordHub({ ownership: verifiedEverywhere, token: undefined, createClient, logger: quiet })
         hub.start()
         const a = worker(hub)
 
@@ -271,5 +272,89 @@ describe("fairness between workers", () => {
         await vi.waitFor(() => expect(greedy.replies).toHaveLength(7))
         expect(channel.mostSendingAtOnce).toBe(2)
         expect(channel.log.map(m => m.content)).toEqual(["m1", "m2", "m3", "m4", "m5", "m6"])
+    })
+})
+
+describe("channels a player has not verified", () => {
+    const owning = (rows: Record<string, string[]>) => ({ has: async (owner: string, channel: string) => rows[owner]?.includes(channel) ?? false })
+    const UNVERIFIED = { ok: false, error: { code: "not_verified" } }
+
+    test("nothing is sent, edited, read, looked up or listened for there", async () => {
+        const client = start({ ownership: owning({ [OWNER]: ["1"] }) })
+        client.channel("1")
+        client.channel("2").receive("older")
+        const a = worker(hub)
+        const { result: mine } = await a.ask("channelSend", { channelId: "1", payload: { content: "mine" } })
+
+        expect(await a.ask("channelSend", { channelId: "2", payload: { content: "x" } })).toMatchObject(UNVERIFIED)
+        expect(await a.ask("messageEdit", { channelId: "2", messageId: "1000", payload: { content: "x" } })).toMatchObject(UNVERIFIED)
+        expect(await a.ask("messagesFetch", { channelId: "2", limit: 5 })).toMatchObject(UNVERIFIED)
+        expect(await a.ask("memberFind", { channelId: "2", displayName: "Ada" })).toMatchObject(UNVERIFIED)
+        expect(await a.ask("channelFetch", { channelId: "2" })).toMatchObject(UNVERIFIED)
+        expect(await a.ask("subscribe", { channelIds: ["2"] })).toMatchObject(UNVERIFIED)
+        expect(await a.ask("messageEdit", { channelId: "1", messageId: mine.id, payload: { content: "mine, edited" } })).toMatchObject({ ok: true })
+
+        client.channel("2").receive("heard?")
+        expect(a.events).toEqual([])
+        expect(client.channel("2").log.map(m => m.content)).toEqual(["older", "heard?"])
+    })
+
+    test("a channel verified for one player is no use to another", async () => {
+        const client = start({ ownership: owning({ alice: ["1"] }) })
+        client.channel("1")
+
+        expect(await worker(hub, "alice").ask("channelSend", { channelId: "1", payload: { content: "hi" } })).toMatchObject({ ok: true })
+        expect(await worker(hub, "bob").ask("channelSend", { channelId: "1", payload: { content: "hi" } })).toMatchObject(UNVERIFIED)
+        expect(client.channel("1").log.map(m => m.content)).toEqual(["hi"])
+    })
+
+    test("a subscription that names one unverified channel listens to none of them", async () => {
+        const client = start({ ownership: owning({ [OWNER]: ["1"] }) })
+        client.channel("1")
+        const a = worker(hub)
+
+        expect(await a.ask("subscribe", { channelIds: ["1", "2"] })).toMatchObject(UNVERIFIED)
+        client.channel("1").receive("hello")
+
+        expect(a.events).toEqual([])
+    })
+
+    test("the runner's own posts to a player's channel are refused the same way", async () => {
+        const client = start({ ownership: owning({ alice: ["1"] }) })
+        client.channel("1")
+        client.channel("2")
+
+        await hub.send("alice", "1", "status")
+        await expect(hub.send("alice", "2", "status")).rejects.toMatchObject({ code: "not_verified" })
+        await expect(hub.send("bob", "1", "status")).rejects.toMatchObject({ code: "not_verified" })
+        expect(client.channel("1").log.map(m => m.content)).toEqual(["status"])
+        expect(client.channel("2").log).toEqual([])
+    })
+
+    test("a verification code is the one message an unverified channel gets", async () => {
+        const client = start({ ownership: owning({}) })
+        client.channel("1")
+
+        await hub.sendVerificationCode("1", "code 123456")
+
+        expect(client.channel("1").log.map(m => m.content)).toEqual(["code 123456"])
+    })
+})
+
+describe("mentions", () => {
+    test("every message a worker sends or edits, and every one the runner posts, carries no allowed mentions", async () => {
+        const client = start()
+        client.channel("1")
+        const a = worker(hub)
+        const text = "@everyone <@501> wake up"
+
+        const { result: sent } = await a.ask("channelSend", { channelId: "1", payload: { content: text, allowedMentions: { parse: ["everyone"] } } })
+        await a.ask("messageEdit", { channelId: "1", messageId: sent.id, payload: { content: text } })
+        await hub.send(OWNER, "1", text)
+        await hub.sendVerificationCode("1", text)
+
+        const log = client.channel("1").log
+        expect(log.map(m => m.content)).toEqual([text, text, text])
+        expect(log.map(m => m.allowedMentions)).toEqual([{ parse: [] }, { parse: [] }, { parse: [] }])
     })
 })

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { DiscordHub } from "../src/discord-hub.ts"
 import { groupedMessage, StatusPoster, statusLine, type StatusEvent } from "../src/discord-status.ts"
-import { FakeDiscord } from "./fixtures/fake-discord.ts"
+import { FakeDiscord, verifiedEverywhere } from "./fixtures/fake-discord.ts"
 
 const who = { account: "Ada", server: "India 1" }
 const CHANNEL = "123456789012345678"
+const OWNER = "owner-1"
 const quiet = { log() {}, warn() {}, error() {} }
 
 describe("each event's line", () => {
@@ -68,7 +69,7 @@ describe("grouping", () => {
         vi.setSystemTime(0)
         sent = []
         warn.mockReset()
-        poster = new StatusPoster({ send: async (channelId, content) => { sent.push([channelId, content]) }, logger: { warn } })
+        poster = new StatusPoster({ send: async (_owner, channelId, content) => { sent.push([channelId, content]) }, logger: { warn } })
     })
     afterEach(() => {
         poster.stop()
@@ -76,8 +77,8 @@ describe("grouping", () => {
     })
 
     test("a loss and its reconnect go out together once they have settled", async () => {
-        poster.post(CHANNEL, lost("Ada"))
-        poster.post(CHANNEL, reconnecting("Ada"))
+        poster.post(OWNER, CHANNEL, lost("Ada"))
+        poster.post(OWNER, CHANNEL, reconnecting("Ada"))
         expect(sent).toEqual([])
         await vi.advanceTimersByTimeAsync(1000)
         expect(sent).toHaveLength(1)
@@ -86,7 +87,7 @@ describe("grouping", () => {
 
     test("six reconnects inside a minute are one message", async () => {
         for (let attempt = 1; attempt <= 6; attempt++) {
-            poster.post(CHANNEL, reconnecting("Ada", attempt))
+            poster.post(OWNER, CHANNEL, reconnecting("Ada", attempt))
             await vi.advanceTimersByTimeAsync(100)
         }
         await vi.advanceTimersByTimeAsync(1000)
@@ -95,10 +96,10 @@ describe("grouping", () => {
     })
 
     test("lines that arrive while a message is cooling down share the next one, a minute after the last", async () => {
-        poster.post(CHANNEL, lost("Ada"))
+        poster.post(OWNER, CHANNEL, lost("Ada"))
         await vi.advanceTimersByTimeAsync(1000)
         for (let attempt = 1; attempt <= 6; attempt++) {
-            poster.post(CHANNEL, reconnecting("Ada", attempt))
+            poster.post(OWNER, CHANNEL, reconnecting("Ada", attempt))
             await vi.advanceTimersByTimeAsync(8000)
         }
         expect(sent).toHaveLength(1)
@@ -109,10 +110,10 @@ describe("grouping", () => {
 
     test("a channel gets at most one message a minute, however long the storm lasts", async () => {
         for (let minute = 0; minute < 20; minute++) {
-            poster.post(CHANNEL, lost("Ada"))
-            poster.post(CHANNEL, reconnecting("Ada", minute + 1))
+            poster.post(OWNER, CHANNEL, lost("Ada"))
+            poster.post(OWNER, CHANNEL, reconnecting("Ada", minute + 1))
             await vi.advanceTimersByTimeAsync(30_000)
-            poster.post(CHANNEL, lost("Ada"))
+            poster.post(OWNER, CHANNEL, lost("Ada"))
             await vi.advanceTimersByTimeAsync(30_000)
         }
         await vi.advanceTimersByTimeAsync(60_000)
@@ -121,8 +122,8 @@ describe("grouping", () => {
     })
 
     test("accounts sharing a channel share its messages and each line names its own account", async () => {
-        poster.post(CHANNEL, lost("Ada"))
-        poster.post(CHANNEL, lost("Bea"))
+        poster.post(OWNER, CHANNEL, lost("Ada"))
+        poster.post(OWNER, CHANNEL, lost("Bea"))
         await vi.advanceTimersByTimeAsync(1000)
         expect(sent).toHaveLength(1)
         expect(sent[0]![1]).toContain("`Ada`")
@@ -130,28 +131,28 @@ describe("grouping", () => {
     })
 
     test("two channels never share a message", async () => {
-        poster.post(CHANNEL, lost("Ada"))
-        poster.post("223456789012345678", lost("Bea"))
+        poster.post(OWNER, CHANNEL, lost("Ada"))
+        poster.post(OWNER, "223456789012345678", lost("Bea"))
         await vi.advanceTimersByTimeAsync(1000)
         expect(sent.map(([channel]) => channel).sort()).toEqual([CHANNEL, "223456789012345678"])
     })
 
     test.each([null, undefined, ""])("no channel (%j) posts nothing", async channel => {
-        poster.post(channel, lost("Ada"))
+        poster.post(OWNER, channel, lost("Ada"))
         await vi.advanceTimersByTimeAsync(120_000)
         await poster.flush()
         expect(sent).toEqual([])
     })
 
     test("a flush at shutdown sends what is waiting", async () => {
-        poster.post(CHANNEL, lost("Ada"))
+        poster.post(OWNER, CHANNEL, lost("Ada"))
         await poster.flush()
         expect(sent).toHaveLength(1)
     })
 
     test("a flush gives up after a few seconds when Discord doesn't answer, so shutdown goes on", async () => {
         const hanging = new StatusPoster({ send: () => new Promise(() => {}), logger: { warn } })
-        hanging.post(CHANNEL, lost("Ada"))
+        hanging.post(OWNER, CHANNEL, lost("Ada"))
         let flushed = false
         void hanging.flush().then(() => { flushed = true })
         await vi.advanceTimersByTimeAsync(5000)
@@ -161,7 +162,7 @@ describe("grouping", () => {
 
     test("a failed post is logged and does not throw", async () => {
         const failing = new StatusPoster({ send: async () => { throw new Error("Missing Access") }, logger: { warn } })
-        failing.post(CHANNEL, lost("Ada"))
+        failing.post(OWNER, CHANNEL, lost("Ada"))
         await failing.flush()
         expect(warn).toHaveBeenCalledOnce()
         expect(warn.mock.calls[0]![0]).toContain("Missing Access")
@@ -169,11 +170,11 @@ describe("grouping", () => {
     })
 
     test("a missing Discord token is logged once, however many lines follow", async () => {
-        const hub = new DiscordHub({ createClient: () => new FakeDiscord(), logger: quiet })
+        const hub = new DiscordHub({ ownership: verifiedEverywhere, createClient: () => new FakeDiscord(), logger: quiet })
         hub.start()
-        const unconfigured = new StatusPoster({ send: (channel, content) => hub.send(channel, content), windowMs: 0, settleMs: 0, logger: { warn } })
+        const unconfigured = new StatusPoster({ send: (owner, channel, content) => hub.send(owner, channel, content), windowMs: 0, settleMs: 0, logger: { warn } })
         for (let i = 0; i < 3; i++) {
-            unconfigured.post(CHANNEL, lost("Ada"))
+            unconfigured.post(OWNER, CHANNEL, lost("Ada"))
             await unconfigured.flush()
         }
         expect(warn).toHaveBeenCalledOnce()
@@ -208,11 +209,11 @@ describe("through the Discord hub", () => {
     test("the line lands in the player's channel", async () => {
         const client = new FakeDiscord()
         client.channel(CHANNEL)
-        const hub = new DiscordHub({ token: "t", createClient: () => client, logger: quiet })
+        const hub = new DiscordHub({ ownership: verifiedEverywhere, token: "t", createClient: () => client, logger: quiet })
         hub.start()
-        const poster = new StatusPoster({ send: (channel, content) => hub.send(channel, content), settleMs: 0 })
+        const poster = new StatusPoster({ send: (owner, channel, content) => hub.send(owner, channel, content), settleMs: 0 })
         const event: StatusEvent = { kind: "stopped", account: "Ada", server: "India 1", reason: "SHUTOFF" }
-        poster.post(CHANNEL, event)
+        poster.post(OWNER, CHANNEL, event)
         await poster.flush()
         expect(client.channel(CHANNEL).log.map(m => m.content)).toEqual([statusLine(event)])
         poster.stop()

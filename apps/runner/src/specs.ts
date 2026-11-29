@@ -15,6 +15,8 @@ export type WorkerPlugins = Record<string, Record<string, OptionValue> & { state
 /** Everything needed to run one account, as the database wants it right now. */
 export type BotSpec = {
     accountId: string
+    /** The player the account belongs to; Discord channels are theirs once verified. */
+    ownerId: string
     name: string
     serverId: number
     serverLabel: string
@@ -108,6 +110,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
         const proxy = proxyOf.get(proxyHolder(account.id)) ?? null
         specs.set(account.id, {
             accountId: account.id,
+            ownerId: account.ownerId,
             name: account.name,
             serverId: server.id,
             serverLabel: server.label,

@@ -1,0 +1,67 @@
+import { randomUUID } from "node:crypto"
+import { eq } from "drizzle-orm"
+import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest"
+import { createDb, discordChannelCodes, users, type Db } from "@gge/db"
+import { ChannelCodePoster, codeMessage } from "../src/channel-codes.ts"
+import { DiscordHubError } from "../src/discord-hub.ts"
+
+let db: Db
+let userId: string
+
+beforeAll(() => { db = createDb(inject("databaseUrl")) })
+afterAll(() => db.$pool.end())
+beforeEach(async () => {
+    const [user] = await db.insert(users).values({ username: `codes-${randomUUID()}`, passwordHash: "x" }).returning()
+    userId = user!.id
+})
+afterEach(() => db.delete(users).where(eq(users.id, userId)))
+
+const queue = async (channelId: string, code: string, expiresInMs = 600_000) =>
+    (await db.insert(discordChannelCodes).values({ userId, channelId, code, expiresAt: new Date(Date.now() + expiresInMs) }).returning())[0]!
+const row = async (id: string) => (await db.select().from(discordChannelCodes).where(eq(discordChannelCodes.id, id)))[0]!
+
+test("a queued code is posted once in its channel and marked posted", async () => {
+    const sent: [string, string][] = []
+    const poster = new ChannelCodePoster({ db, send: async (channel, content) => { sent.push([channel, content]) } })
+    const { id } = await queue("111111111111111111", "424242")
+
+    await poster.tick()
+    await poster.tick()
+
+    expect(sent).toEqual([["111111111111111111", codeMessage("424242")]])
+    expect((await row(id)).postedAt).not.toBeNull()
+    expect((await row(id)).postError).toBeNull()
+})
+
+test("the message says a code was asked for and contains nothing that pings", async () => {
+    const message = codeMessage("424242")
+
+    expect(message).toContain("424242")
+    expect(message).toContain("asked for")
+    expect(message).not.toMatch(/@|<[@#&]/)
+})
+
+test("a channel the bot can't post in is recorded with the reason and not tried again", async () => {
+    let tries = 0
+    const poster = new ChannelCodePoster({
+        db, logger: { warn() {} },
+        send: async () => { tries++; throw new DiscordHubError("50001", "Missing Access") },
+    })
+    const { id } = await queue("111111111111111111", "424242")
+
+    await poster.tick()
+    await poster.tick()
+
+    expect(tries).toBe(1)
+    expect(await row(id)).toMatchObject({ postedAt: null, postError: "50001" })
+})
+
+test("a code that expired before the runner got to it is not posted", async () => {
+    const sent: string[] = []
+    const poster = new ChannelCodePoster({ db, send: async (channel) => { sent.push(channel) } })
+    await queue("111111111111111111", "424242", -1000)
+
+    await poster.tick()
+
+    expect(sent).toEqual([])
+})

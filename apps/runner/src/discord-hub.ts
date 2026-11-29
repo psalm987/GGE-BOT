@@ -50,7 +50,12 @@ export interface DiscordPort {
     postMessage(message: unknown): void
 }
 
-type OutgoingMessage = { content?: string; allowedMentions?: { parse: never[] }; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+type OutgoingMessage = { content?: string; allowedMentions: { parse: never[] }; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+
+/** Which channels a player has proved they control. */
+export interface ChannelOwnership {
+    has(ownerId: string, channelId: string): Promise<boolean>
+}
 
 export type MessageSummary = ReturnType<typeof summarise>
 
@@ -81,12 +86,19 @@ const Payload = z.object({
     files: z.array(z.object({ name: z.string().min(1).max(200), data: z.instanceof(Uint8Array) })).max(10).optional(),
 })
 
+/** Every message goes out with mentions off, so text from the game or a player can't ping anyone. */
 const outgoing = ({ files, ...rest }: z.infer<typeof Payload>): OutgoingMessage => ({
     ...rest,
+    allowedMentions: { parse: [] },
     ...(files && { files: files.map(file => ({ name: file.name, attachment: Buffer.from(file.data.buffer, file.data.byteOffset, file.data.byteLength) })) }),
 })
 
-type Context = { client: DiscordClientLike; subscribe(channelIds: string[]): void }
+type Context = {
+    /** The text channel, once it is known to be verified for the account's owner. */
+    channel(channelId: string): ReturnType<typeof textChannel>
+    botUserId(): string
+    subscribe(channelIds: string[]): Promise<void>
+}
 
 async function textChannel(client: DiscordClientLike, channelId: string) {
     const channel = await client.channels.fetch(channelId)
@@ -99,24 +111,24 @@ const op = <S extends z.ZodType>(args: S, run: (context: Context, args: z.infer<
 
 /** Everything a worker can ask the shared client to do. */
 export const OPS = {
-    whoAmI: op(z.object({}), async ({ client }) => ({ userId: client.user!.id })),
-    channelFetch: op(z.object({ channelId: Snowflake }), async ({ client }, { channelId }) =>
-        ({ id: (await textChannel(client, channelId)).id })),
-    channelSend: op(z.object({ channelId: Snowflake, payload: Payload }), async ({ client }, { channelId, payload }) =>
-        summarise(await (await textChannel(client, channelId)).send(outgoing(payload)))),
-    messageEdit: op(z.object({ channelId: Snowflake, messageId: Snowflake, payload: Payload }), async ({ client }, { channelId, messageId, payload }) =>
-        summarise(await (await textChannel(client, channelId)).messages.edit(messageId, outgoing(payload)))),
-    messagesFetch: op(z.object({ channelId: Snowflake, limit: z.number().int().min(1).max(100).default(50) }), async ({ client }, { channelId, limit }) =>
-        [...(await (await textChannel(client, channelId)).messages.fetch({ limit })).values()].map(summarise)),
-    memberFind: op(z.object({ channelId: Snowflake, displayName: z.string() }), async ({ client }, { channelId, displayName }) => {
-        const channel = await textChannel(client, channelId)
+    whoAmI: op(z.object({}), async context => ({ userId: context.botUserId() })),
+    channelFetch: op(z.object({ channelId: Snowflake }), async (context, { channelId }) =>
+        ({ id: (await context.channel(channelId)).id })),
+    channelSend: op(z.object({ channelId: Snowflake, payload: Payload }), async (context, { channelId, payload }) =>
+        summarise(await (await context.channel(channelId)).send(outgoing(payload)))),
+    messageEdit: op(z.object({ channelId: Snowflake, messageId: Snowflake, payload: Payload }), async (context, { channelId, messageId, payload }) =>
+        summarise(await (await context.channel(channelId)).messages.edit(messageId, outgoing(payload)))),
+    messagesFetch: op(z.object({ channelId: Snowflake, limit: z.number().int().min(1).max(100).default(50) }), async (context, { channelId, limit }) =>
+        [...(await (await context.channel(channelId)).messages.fetch({ limit })).values()].map(summarise)),
+    memberFind: op(z.object({ channelId: Snowflake, displayName: z.string() }), async (context, { channelId, displayName }) => {
+        const channel = await context.channel(channelId)
         for (const member of channel.members?.values() ?? [])
             if (member.displayName === displayName)
                 return { id: member.id, displayName: member.displayName, presenceStatus: member.presence?.status ?? null }
         return null
     }),
-    subscribe: op(z.object({ channelIds: z.array(Snowflake).max(50) }), async ({ subscribe }, { channelIds }) => {
-        subscribe(channelIds)
+    subscribe: op(z.object({ channelIds: z.array(Snowflake).max(50) }), async (context, { channelIds }) => {
+        await context.subscribe(channelIds)
         return {}
     }),
 } as const
@@ -124,12 +136,14 @@ export const OPS = {
 const Request = z.object({ id: z.number().int(), op: z.string(), args: z.unknown() })
 type Request = z.infer<typeof Request>
 
-type WorkerState = { inFlight: number; queue: Request[]; channels: Set<string> }
+type WorkerState = { ownerId: string; inFlight: number; queue: Request[]; channels: Set<string> }
 
 export type DiscordHubOptions = {
     /** Without a token the hub never logs in and every request fails. */
     token?: string | undefined
     createClient: () => DiscordClientLike
+    /** Decides which channels a worker may use: only those verified for the account's owner. */
+    ownership: ChannelOwnership
     /** How long a request waits for the first login before it fails. */
     readyTimeoutMs?: number
     /** Requests one worker may have running at once; the rest of its requests queue behind them. */
@@ -220,18 +234,34 @@ export class DiscordHub {
         await this.client?.destroy()
     }
 
-    async send(channelId: string, content: string) {
+    /** Posts to a channel that is verified for `ownerId`. */
+    async send(ownerId: string, channelId: string, content: string) {
+        await this.requireVerified(ownerId, channelId)
+        await this.post(channelId, content)
+    }
+
+    /** Posts the code that proves a channel. The one place a channel that is not verified yet gets a message. */
+    async sendVerificationCode(channelId: string, content: string) {
+        await this.post(channelId, content)
+    }
+
+    private async post(channelId: string, content: string) {
         await (await textChannel(await this.whenReady(), Snowflake.parse(channelId))).send({ content, allowedMentions: { parse: [] } })
     }
 
-    /** Takes one Action.Discord payload from a worker. Every well-formed request gets exactly one reply. */
-    request(port: DiscordPort, raw: unknown) {
+    private async requireVerified(ownerId: string, channelId: string) {
+        if (!await this.options.ownership.has(ownerId, channelId))
+            throw new DiscordHubError("not_verified", `Channel ${channelId} isn't verified for this account's owner`)
+    }
+
+    /** Takes one Action.Discord payload from a worker, an account of `ownerId`. Every well-formed request gets exactly one reply. */
+    request(port: DiscordPort, ownerId: string, raw: unknown) {
         const parsed = Request.safeParse(raw)
         if (!parsed.success)
             return this.log.warn("Ignored a malformed Discord request", raw)
         let worker = this.workers.get(port)
         if (!worker)
-            this.workers.set(port, worker = { inFlight: 0, queue: [], channels: new Set() })
+            this.workers.set(port, worker = { ownerId, inFlight: 0, queue: [], channels: new Set() })
         if (worker.queue.length >= (this.options.perWorkerQueue ?? 100))
             return port.postMessage([Action.Discord, { id: parsed.data.id, ok: false, error: { code: "busy", message: "Too many Discord requests are waiting" } }])
         worker.queue.push(parsed.data)
@@ -265,9 +295,18 @@ export class DiscordHub {
             if (!handler)
                 throw new DiscordHubError("unknown_op", `Unknown Discord operation ${request.op}`)
             const args = handler.args.parse(request.args)
+            const client = await this.whenReady()
             const context: Context = {
-                client: await this.whenReady(),
-                subscribe: channelIds => channelIds.forEach(id => worker.channels.add(id)),
+                channel: async channelId => {
+                    await this.requireVerified(worker.ownerId, channelId)
+                    return textChannel(client, channelId)
+                },
+                botUserId: () => client.user!.id,
+                subscribe: async channelIds => {
+                    for (const id of channelIds)
+                        await this.requireVerified(worker.ownerId, id)
+                    channelIds.forEach(id => worker.channels.add(id))
+                },
             }
             return { ok: true, result: await (handler.run as (context: Context, args: unknown) => Promise<unknown>)(context, args) }
         } catch (error) {

@@ -2,7 +2,7 @@ import { createRequire } from "node:module"
 import { MessageChannel, Worker } from "node:worker_threads"
 import { afterEach, expect, test, vi } from "vitest"
 import { DiscordHub } from "../src/discord-hub.ts"
-import { FakeDiscord } from "./fixtures/fake-discord.ts"
+import { FakeDiscord, verifiedEverywhere } from "./fixtures/fake-discord.ts"
 
 const require = createRequire(import.meta.url)
 const pluginWorker = require.resolve("@gge/bot-core/test/harness/discord-worker.cjs")
@@ -20,7 +20,7 @@ test("a bot's chat plugin bridges game chat and a Discord channel through the ru
     const client = new FakeDiscord()
     const channel = client.channel("1")
     const created = vi.fn(() => client)
-    hub = new DiscordHub({ token: "token", createClient: created, logger: { log() {}, warn() {}, error() {} } })
+    hub = new DiscordHub({ ownership: verifiedEverywhere, token: "token", createClient: created, logger: { log() {}, warn() {}, error() {} } })
     hub.start()
 
     const { port1: control, port2 } = new MessageChannel()
@@ -32,7 +32,7 @@ test("a bot's chat plugin bridges game chat and a Discord channel through the ru
     })
     bot.on("message", ([type, payload]: [number, unknown]) => {
         if (type === Action.Discord)
-            hub!.request(bot, payload)
+            hub!.request(bot, "owner-1", payload)
     })
 
     // The plugin listens to the game only once it has the channel, so the line is repeated until it lands.
