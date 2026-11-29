@@ -325,6 +325,32 @@ export const discordLinks = pgTable("discord_links", {
     guildId: text("guild_id"),
 })
 
+/** A Discord channel a player has proved they can read. Only these may be saved as a channel option or used by their bots. */
+export const discordVerifiedChannels = pgTable("discord_verified_channels", {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    channelId: text("channel_id").notNull(),
+    /** "migration" marks a channel that was already saved when verification began and was trusted once. */
+    source: text("source", { enum: ["code", "migration"] }).notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.userId, t.channelId] })])
+
+/**
+ * A code the bot is asked to post in a channel. The API writes it; the runner posts it and sets `postedAt`, or `postError`.
+ * Rows stay for a day so the hourly limit can count them.
+ */
+export const discordChannelCodes = pgTable("discord_channel_codes", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    channelId: text("channel_id").notNull(),
+    code: text("code").notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    wrongTries: integer("wrong_tries").notNull().default(0),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
+    postError: text("post_error"),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+}, t => [index("discord_channel_codes_user").on(t.userId, t.createdAt), index("discord_channel_codes_unposted").on(t.createdAt).where(sql`${t.postedAt} is null and ${t.postError} is null`)])
+
 export const auditLog = pgTable("audit_log", {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
