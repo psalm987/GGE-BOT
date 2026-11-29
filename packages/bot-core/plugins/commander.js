@@ -274,19 +274,29 @@ function freeCommanderCount(commanderWhitelist, plugin) {
     return commanders.filter(e => allows(e) && !usedCommanders.includes(e.lordID)).length
 }
 
+/** Whether a plugin holds `lordID`: handed out, and neither sent nor freed yet. */
+const isHeld = lordID => held.has(lordID)
+
 /**
- * Holds a commander for `plugin` ahead of need: a free one now, else the first to come home, before any attack
- * waiting for it. `onHeld` gets the commander once it is held, and the caller frees it with `freeCommander`. Returns
- * what calls the reservation off while no commander is held yet.
+ * The commander a defence takes: a free one now, else one another plugin holds but has not sent, else the first to come
+ * home, which goes to the defence before every waiting attack. An army already marching is never touched, and neither
+ * is a commander in `skip`, as those are the defence's own. A plugin that held the commander it lost may still send it
+ * or free it, so the defence checks with `isHeld` before it relies on the commander. `onHeld` gets the commander once
+ * it is the defence's. Returns what calls the claim off while no commander is held yet.
+ * @param {(lordID: number) => boolean} skip
  */
-function reserveCommander(commanderWhitelist, plugin, onHeld) {
-    const lord = takeFreeCommander(commanderWhitelist, plugin)
+function claimFirst(commanderWhitelist, plugin, skip, onHeld) {
+    const draw = drawFor(commanderWhitelist, plugin)
+    const takeable = commanders.filter(e => draw.allows(e) && !skip(e.lordID) && (held.has(e.lordID) || !usedCommanders.includes(e.lordID)))
+    const isFree = lord => !usedCommanders.includes(lord.lordID)
+    takeable.sort((a, b) => isFree(b) - isFree(a) || (draw.rank ? draw.rank(a) - draw.rank(b) : 0) || byPosition(a, b))
+    const lord = takeable[0]
     if (lord) {
+        handOut(lord.lordID)
         onHeld(lord)
         return () => {}
     }
-    const draw = { ...drawFor(commanderWhitelist, plugin), tier: "reserved" }
-    return claimNextFreed(draw, undefined, lordID => onHeld(commanders.find(e => e.lordID == lordID)))
+    return claimNextFreed({ ...draw, tier: "reserved" }, undefined, lordID => onHeld(commanders.find(e => e.lordID == lordID)))
 }
 
 /**
@@ -372,7 +382,8 @@ module.exports = {
     movementEvents,
     waitForCommanderAvailable,
     takeFreeCommander,
-    reserveCommander,
+    claimFirst,
+    isHeld,
     mayUse,
     freeCommanderCount,
     mappedOut,

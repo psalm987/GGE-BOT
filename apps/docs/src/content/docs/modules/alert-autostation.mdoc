@@ -76,7 +76,9 @@ The bot never opens the gates in {% term id="berimond" %}Berimond{% /term %}. It
 
 Pick the commanders in the {% ui key="client:plugins.commanderPicker.title" /%} card on the module page. The bot sends them in the order you pick them. With none picked, it may use any of your commanders.
 
-**Most commanders away on stations at once** stops the bot from tying up all your commanders. The default is 2. If no commander from your list is free, the bot can't station the troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
+Defence comes first. When the bot sees an attack, it takes a commander before any of its attack modules can. It takes a free one. If none is free, it takes one an attack module is holding but has not sent yet, and that module waits for the next. If every commander is out on a march, it takes the first one that comes home. It never calls an army back to free a commander.
+
+**Most commanders away on stations at once** stops the bot from tying up all your commanders. The default is 0, which means every free commander, so each castle under attack gets one. If no commander from your list is free, the bot can't station the troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
 
 The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not use VIP commanders yet.
 

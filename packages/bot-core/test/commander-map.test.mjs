@@ -23,14 +23,18 @@ function mapOf(owners) {
 /** The real pool on an account with `owned` commanders (lord ids 101 on), under the commander map `owners`. */
 function pool(owners = {}, { owned = 20 } = {}) {
     const bot = fakeBot()
+    bot.playerInfo.playerID = 7
     bot.botConfig.plugins.commander = { state: true, commanderMap: mapOf(owners) }
     const reports = []
     const parentPort = { postMessage: ([action, payload]) => action == PluginStatus && reports.push(payload), on() {} }
-    const { mod } = loadModule("plugins/commander.js", { bot, parentPort, extra: { "protocols.js": { ClassTypes: { Lord }, movementEvents: new EventEmitter() } } })
+    const movementEvents = new EventEmitter()
+    const { mod } = loadModule("plugins/commander.js", { bot, parentPort, extra: { "protocols.js": { ClassTypes: { Lord }, movementEvents } } })
     bot.xtHandler.emit("gli", { C: Array.from({ length: owned }, (_, i) => ({ ID: 101 + i, VIS: i })) }, 0)
     const number = lord => lord && lord.lordPosition + 1
     return {
         ...mod, reports, number,
+        send: lordID => movementEvents.emit("outgoing", { lord: { lordID }, owner: { ownerID: 7 }, targetOwner: { ownerID: -1 } }),
+        home: lordID => movementEvents.emit("return", { lord: { lordID }, owner: { ownerID: 7 }, targetOwner: { ownerID: 7 } }),
         status: plugin => reports.findLast(report => report.plugin == plugin),
         /** Saves a new map the way a settings change reaches a running bot. */
         remap(next) {
@@ -150,50 +154,81 @@ describe("with a commander map", () => {
     })
 })
 
-describe("a reserved commander", () => {
+describe("a commander claimed first", () => {
     const AUTO_STATION = "/plugins/autoStation.js"
+    const claim = (pool, held, skip = () => false) => pool.claimFirst("1-50", AUTO_STATION, skip, lord => held.push(lord.lordID))
 
     test("is a free one when there is one", () => {
-        const { reserveCommander, takeFreeCommander } = pool({}, { owned: 1 })
+        const p = pool({}, { owned: 1 })
         const held = []
-        reserveCommander("1-50", AUTO_STATION, lord => held.push(lord.lordID))
+        claim(p, held)
         expect(held).toEqual([101])
-        expect(takeFreeCommander("1-50")).toBeUndefined()
+        expect(p.takeFreeCommander("1-50")).toBeUndefined()
     })
 
-    test("is the first to come home, ahead of an attack that was waiting for it", async () => {
-        const { reserveCommander, wait, freeCommander } = pool({}, { owned: 1 })
-        expect(await wait("attackKhan")).toBe(1)
-        const attack = wait("attackKhan")
+    test("is one an attack holds but has not sent, taken from it at once", async () => {
+        const p = pool({}, { owned: 1 })
+        expect(await p.wait("attackKhan")).toBe(1)
+        const attack = p.wait("attackKhan")
         const held = []
-        reserveCommander("1-50", AUTO_STATION, lord => held.push(lord.lordID))
-        freeCommander(101)
+        claim(p, held)
         expect(held).toEqual([101])
         expect(await settled(attack), "the attack keeps waiting").toBe("pending")
+        p.freeCommander(101)
+        expect(await settled(attack), "once the defence lets go, the attack gets it").toBe(1)
+    })
 
-        freeCommander(101)
-        expect(await settled(attack), "once the reservation lets go, the attack gets it").toBe(1)
+    test("is never one with an army marching, and is the first to come home, ahead of an attack that was waiting for it", async () => {
+        const p = pool({}, { owned: 1 })
+        expect(await p.wait("attackKhan")).toBe(1)
+        p.send(101)
+        const attack = p.wait("attackKhan")
+        const held = []
+        claim(p, held)
+        expect(held, "the army is not recalled").toEqual([])
+        p.home(101)
+        expect(held).toEqual([101])
+        expect(await settled(attack), "the attack keeps waiting").toBe("pending")
+    })
+
+    test("leaves the commanders in `skip` alone", async () => {
+        const p = pool({}, { owned: 2 })
+        expect([await p.wait("attackKhan"), await p.wait("attackKhan")]).toEqual([1, 2])
+        const held = []
+        claim(p, held, lordID => lordID == 101)
+        expect(held).toEqual([102])
     })
 
     test("called off before a commander comes home, takes none", async () => {
-        const { reserveCommander, wait, freeCommander } = pool({}, { owned: 1 })
-        expect(await wait("attackKhan")).toBe(1)
+        const p = pool({}, { owned: 1 })
+        expect(await p.wait("attackKhan")).toBe(1)
+        p.send(101)
         const held = []
-        const cancel = reserveCommander("1-50", AUTO_STATION, lord => held.push(lord.lordID))
+        const cancel = claim(p, held)
         cancel()
-        freeCommander(101)
+        p.home(101)
         expect(held).toEqual([])
-        expect(await wait("attackKhan")).toBe(1)
+        expect(await p.wait("attackKhan")).toBe(1)
     })
 
     test("comes only from the commanders the map gives the plugin", async () => {
-        const { reserveCommander, wait, freeCommander } = pool({ attackKhan: [1], autoStation: [2] }, { owned: 2 })
-        expect([await wait("attackKhan"), await wait("autoStation")]).toEqual([1, 2])
+        const p = pool({ attackKhan: [1], autoStation: [2] }, { owned: 2 })
+        expect([await p.wait("attackKhan"), await p.wait("autoStation")]).toEqual([1, 2])
+        p.send(101)
+        p.send(102)
         const held = []
-        reserveCommander("1-50", AUTO_STATION, lord => held.push(lord.lordID))
-        freeCommander(101)
+        claim(p, held)
+        p.home(101)
         expect(held, "Khan's commander is not Auto Station's").toEqual([])
-        freeCommander(102)
+        p.home(102)
+        expect(held).toEqual([102])
+    })
+
+    test("with Auto Station unmapped, still takes from its own commander list, a free commander first", async () => {
+        const p = pool({ attackKhan: [1] }, { owned: 2 })
+        expect(await p.wait("attackKhan")).toBe(1)
+        const held = []
+        claim(p, held)
         expect(held).toEqual([102])
     })
 })

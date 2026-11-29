@@ -27,8 +27,7 @@ const optionDefs = [
     { type: "Number", key: "stationGateMaxRubies", min: 0, max: 60_000, step: 10, unit: "rubies", default: 700 },
     { type: "Number", key: "stationMinArmy", min: 0, max: 10_000_000, step: 1, unit: "troops", default: 0 },
     { type: "Checkbox", key: "stationAllowOutposts", default: false },
-    { type: "Number", key: "stationMaxCommanders", min: 1, max: 20, step: 1, default: 2 },
-    { type: "Number", key: "stationReserveMinutes", min: 0, max: 120, step: 1, unit: "minutes", default: 0 },
+    { type: "Number", key: "stationMaxCommanders", min: 0, max: 20, step: 1, default: 0 },
     { type: "Number", key: "stationHours", min: 1, max: 12, step: 1, unit: "hours", default: 12 },
     { type: "Checkbox", key: "stationScopeMain", default: true },
     { type: "Checkbox", key: "stationScopeOutposts", default: true },
@@ -42,7 +41,7 @@ if (require("node:worker_threads").isMainThread)
 require("./incoming.js")
 const err = require("../err.json")
 const { castles, movements, AreaType, KingdomID, ClientCommands } = require("../protocols.js")
-const { takeFreeCommander, reserveCommander, freeCommander, mappedOut } = require("./commander.js")
+const { claimFirst, isHeld, freeCommander, mappedOut } = require("./commander.js")
 const { lockCastle, unlockCastle } = require("../castleLock.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../ggeBot.js")
 const { statusReporter, notifyOwner } = require("../pluginStatus.js")
@@ -140,25 +139,24 @@ const freeWhenStationEnds = lordID => later(Number(setting("stationHours")) * 36
 /** Evacuations run one at a time, so each `cds` reply belongs to the one evacuation waiting for it. */
 let evacuations = Promise.resolve()
 
-/** Whether the threat may claim a commander: it has none, held or reserved, and the threats together are under the limit. */
+/** Whether the threat may claim a commander: it has none, held or reserved, and the threats together are under the limit, 0 being no limit. */
 function mayClaim(threat) {
     const claimed = [...threats.values()].filter(t => t.commander || t.cancelReservation).length
-    return !threat.commander && !threat.cancelReservation && claimed < Number(setting("stationMaxCommanders"))
-}
-
-function holdCommander(threat) {
-    if (mayClaim(threat))
-        threat.commander = takeFreeCommander(setting("commanderWhiteList"), __filename)
+    return !threat.commander && !threat.cancelReservation && claimed < (Number(setting("stationMaxCommanders")) || Infinity)
 }
 
 /**
- * Reserves the threat's commander ahead of the evacuation: a free one now, else the first to come home, which then
- * goes to no attack. Only a commander Auto Station may send counts.
+ * Gives the threat a commander ahead of every attack plugin: a free one, else one an attack holds but has not sent, else
+ * the first to come home. Runs again while the threat waits, as a plugin that lost its commander may have sent or freed
+ * it, which leaves the threat's commander lost.
  */
-function reserveAhead(threat) {
+function claim(threat) {
+    if (threat.commander && !isHeld(threat.commander.lordID))
+        threat.commander = undefined
     if (!mayClaim(threat))
         return
-    const cancel = reserveCommander(setting("commanderWhiteList"), __filename, commander => {
+    const ours = lordID => [...threats.values()].some(t => t.commander?.lordID == lordID)
+    const cancel = claimFirst(setting("commanderWhiteList"), __filename, ours, commander => {
         threat.commander = commander
         threat.cancelReservation = undefined
         console.log("stationCommanderReserved", threat.name)
@@ -172,12 +170,19 @@ function cancelReservation(threat) {
     threat.cancelReservation = undefined
 }
 
+/** Hands the threat's commander back to the pool, unless a plugin took it from the threat and sent it since. */
+function giveBack(threat) {
+    if (threat.commander && isHeld(threat.commander.lordID))
+        freeCommander(threat.commander.lordID)
+    threat.commander = undefined
+}
+
 function lock(threat) {
     if (threat.locked)
         return
     threat.locked = true
     lockCastle(threat.castle.kingdomID, threat.castle.areaInfo.x, threat.castle.areaInfo.y)
-    holdCommander(threat)
+    claim(threat)
 }
 
 /** Ends the threat: the castle opens for attacks again, and a commander that never left goes back to the pool. */
@@ -187,8 +192,8 @@ function end(threat, { commanderLeft = false } = {}) {
     threats.delete(keyOf(threat.castle))
     if (threat.locked)
         unlockCastle(threat.castle.kingdomID, threat.castle.areaInfo.x, threat.castle.areaInfo.y)
-    if (threat.commander && !commanderLeft)
-        freeCommander(threat.commander.lordID)
+    if (!commanderLeft)
+        giveBack(threat)
     report()
 }
 
@@ -199,15 +204,12 @@ function plan(threat) {
     if (threat.phase == "threatened") {
         if (threat.attacks.size == 0)
             return end(threat)
-        const reserveMs = Number(setting("stationReserveMinutes")) * 60_000
-        const untilReserve = reserveMs > 0 ? Math.min(...[...threat.attacks.values()].map(attack => attack.arrivesAt)) - reserveMs - Date.now() : Infinity
-        if (untilReserve <= 0)
-            reserveAhead(threat)
+        claim(threat)
         const untilLock = threat.evacuateAt - LOCK_LEAD_MS - Date.now()
         if (untilLock <= 0)
             lock(threat)
         threat.timer = untilLock > 0
-            ? later(untilReserve > 0 ? Math.min(untilLock, untilReserve) : untilLock, () => plan(threat))
+            ? later(untilLock, () => plan(threat))
             : later(threat.evacuateAt - Date.now(), () => {
                 threat.phase = "evacuating"
                 report()
@@ -406,7 +408,8 @@ async function evacuate(/** @type {Threat} */ threat) {
     if (army.length == 0)
         console.log("stationNothingToMove", name)
     else {
-        holdCommander(threat)
+        cancelReservation(threat)
+        claim(threat)
         if (!threat.commander)
             console.warn("stationNoCommander", name)
         const destinations = threat.commander ? (await destinationsFor(castle)).slice(0, MAX_DESTINATIONS_TRIED) : []
@@ -445,10 +448,8 @@ async function evacuate(/** @type {Threat} */ threat) {
             `${keyOf(castle)}:${threat.evacuateAt}`)
     threat.phase = { stationed: "stationed", gates_opened: "gated", unprotected: "unprotected" }[outcome] ?? "empty"
     cancelReservation(threat)
-    if (!destination && threat.commander) {
-        freeCommander(threat.commander.lordID)
-        threat.commander = undefined
-    }
+    if (!destination)
+        giveBack(threat)
     // Unprotected or gated, nothing waits for the troops: attacks may leave the castle again.
     if (threat.phase != "stationed" && threat.locked) {
         threat.locked = false
