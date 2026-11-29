@@ -119,20 +119,9 @@ describe("the Blacksmith and event shops preview", () => {
 
     test("names a tab for each shop and draws only the first one's settings until another is opened", () => {
         const html = page("blacksmith-event-shops")
-        expect(tabs).toHaveLength(6)
+        expect(tabs.map(tab => tab.key)).toEqual(["masterBlacksmith", "nomadKhan", "samurai"])
         for (const tab of tabs) expect(html).toContain(text(previewKey(key, tab)))
         expect(fields(html)).toBe(settings(tabs[0]!.options))
-    })
-
-    test("says nothing about events on a village's tab, as a village is always open", () => {
-        const villages = tabs.filter(tab => tab.key.startsWith("village"))
-        expect(villages).toHaveLength(3)
-        for (const def of villages.flatMap(tab => tab.options)) {
-            const base = previewKey(key, def)
-            const choices = def.type === "Select" ? def.selection.map(choice => `${base}.${choice}`) : []
-            const shown = [base, `${base}.help`, ...choices].flatMap(name => text(name) ?? [])
-            expect(shown.filter(words => /event/i.test(words)), base).toEqual([])
-        }
     })
 })
 
