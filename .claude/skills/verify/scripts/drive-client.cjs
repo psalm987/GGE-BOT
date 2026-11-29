@@ -1378,20 +1378,31 @@ async function driveSidebar(page) {
     assert(calls.every(path => !path.includes("/plugins/") && !path.includes("virtualPresets") && !path.includes("accounts/update")), `the preview page calls no plugin, preset or save endpoint (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
     await page.screenshot({ path: `${out}/62-asset-preview-1440.png` })
-    const previewed = ["Castle manager", "Offer buyer", "Overseers", "Food manager", "Leveller", "Blacksmith and event shops", "Coin farmer", "BTH blacksmith",
-        "Influence farming", "Recruiter", "Equipment manager", "Outer realms storms", "MP builder"]
+    const { PREVIEWS } = await import(path.join(__dirname, "../../../../apps/client/src/previews/index.ts"))
+    const english = require("../../../../packages/i18n/catalogs/en/client.json")
     let previews = 0
-    for (const name of previewed) {
+    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => id !== "asset-monitor")) {
+        const name = english[`modules.${id}.name`]
         await sidebar(page, name)
-        await page.locator(".gge-content form").first().waitFor()
-        const all = page.locator(".gge-content form").locator("input, button, textarea, select")
-        const live = await all.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
-        const raw = await page.locator(".gge-content").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
-        assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && await all.count() >= 4 && live.length === 0 && !raw && await page.locator(".gge-savebar").count() === 0 && await page.getByRole("switch").count() === 0,
-            `${name} is a preview: Coming soon once, ${await all.count()} controls all disabled (enabled: ${live.join(", ") || "none"}), no raw key, no save bar`)
+        // The page before also has a form, so only this module's own text says the new page is up.
+        await page.locator(".gge-module-intro", { hasText: english[`modules.${id}.description`] }).waitFor()
+        for (const tab of preview.tabs ?? [preview]) {
+            const label = preview.tabs ? `${name}, ${english[`previews.${preview.key}.${tab.key}`]}` : name
+            if (preview.tabs) await page.getByRole("tab", { name: english[`previews.${preview.key}.${tab.key}`], exact: true }).click()
+            const form = preview.tabs ? page.getByRole("tabpanel").locator("form") : page.locator(".gge-content form")
+            const settings = tab.options.filter(def => def.type !== "Label" && def.type !== "").length
+            await form.waitFor()
+            const own = await form.getAttribute("id") === preview.key ? await form.locator(".ant-form-item").count() : 0
+            const all = form.locator("input, button, textarea, select")
+            const live = await all.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
+            const raw = await page.locator(".gge-content").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
+            assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && own === settings && live.length === 0 && !raw && await page.locator(".gge-savebar").count() === 0 && await page.getByRole("switch").count() === 0,
+                `${label} is a preview: Coming soon once, its own ${own} of ${settings} settings, ${await all.count()} controls all disabled (enabled: ${live.join(", ") || "none"}), no raw key, no save bar`)
+            await page.screenshot({ path: `${out}/63-preview-${label.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
+        }
         previews += 1
-        await page.screenshot({ path: `${out}/63-preview-${name.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
     }
+    assert(previews === 13, `the sweep opened the 13 other previews (${previews})`)
     await sidebar(page, "Castle manager")
     await page.getByText("Repairs", { exact: true }).waitFor()
     await sidebar(page, "Asset monitor")

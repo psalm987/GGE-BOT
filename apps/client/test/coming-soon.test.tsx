@@ -14,6 +14,16 @@ import { PREVIEWS } from "../src/previews/index.ts"
 import { previewKey } from "../src/previews/keys.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
+// Tabs draw only the open pane. A static render cannot click, so a test that reads every tab has them all drawn.
+const panes = vi.hoisted(() => ({ all: false }))
+vi.mock("antd", async original => {
+    const antd = await original<typeof import("antd")>()
+    const { createElement } = await import("react")
+    return {
+        ...antd,
+        Tabs: (props: Parameters<typeof antd.Tabs>[0]) => createElement(antd.Tabs, { ...props, items: props.items?.map(item => ({ ...item, forceRender: panes.all || item.forceRender })) }),
+    }
+})
 
 const i18n = createServerI18n({ en: { client, common, bot } })
 
@@ -24,7 +34,14 @@ const page = (id: string) => renderToStaticMarkup(
         </QueryClientProvider>
     </I18nextProvider>,
 )
-const controls = (html: string) => html.match(/<(?:input|button|select|textarea)\b[^>]*>/g) ?? []
+const everyTab = (id: string) => {
+    panes.all = true
+    try { return page(id) } finally { panes.all = false }
+}
+/** Every control a setting is made of. The button that lists the tabs that don't fit is navigation, not a setting. */
+const controls = (html: string) => (html.match(/<(?:input|button|select|textarea)\b[^>]*>/g) ?? []).filter(tag => !tag.includes("ant-tabs-nav-more"))
+const fields = (html: string) => html.match(/class="ant-form-item[ "]/g)?.length ?? 0
+const settings = (options: { type: string }[]) => options.filter(def => def.type !== "Label" && def.type !== "").length
 
 describe("a coming-soon module with a preview", () => {
     test("says it is coming soon before it shows the form", () => {
@@ -72,9 +89,10 @@ describe.each(Object.keys(PREVIEWS))("the preview of %s", id => {
     const module = MODULES.find(m => m.id === id)!
     const entry = PREVIEWS[id]!
 
-    test("renders every control disabled, with no save bar and no raw key", () => {
-        const html = page(id)
+    test("renders every setting of every tab disabled, with no save bar and no raw key", () => {
+        const html = everyTab(id)
         expect(html).toContain(client["module.soon.preview"])
+        expect(fields(html)).toBe(settings(entry.options))
         expect(controls(html).filter(tag => !/\sdisabled(?=[\s=>])/.test(tag))).toEqual([])
         expect(html).not.toContain("gge-savebar")
         expect(html).not.toMatch(/previews\.|breaksPeace|plugins\.castle\.none/)
@@ -90,7 +108,31 @@ describe.each(Object.keys(PREVIEWS))("the preview of %s", id => {
             return [...(label ? [] : [def.key]), ...choices.map(choice => `${def.key}.${choice}`)]
         })
         expect(unnamed, `${id} in ${locale}`).toEqual([])
+        expect((entry.tabs ?? []).filter(tab => !client[previewKey(entry.key, tab)]), `${id} tabs in ${locale}`).toEqual([])
         expect(client[`modules.${module.id}.description`], `${id} description in ${locale}`).toBeTruthy()
+    })
+})
+
+describe("the Blacksmith and event shops preview", () => {
+    const { key, tabs = [] } = PREVIEWS["blacksmith-event-shops"]!
+    const text = (name: string) => client[name as keyof typeof client]
+
+    test("names a tab for each shop and draws only the first one's settings until another is opened", () => {
+        const html = page("blacksmith-event-shops")
+        expect(tabs).toHaveLength(6)
+        for (const tab of tabs) expect(html).toContain(text(previewKey(key, tab)))
+        expect(fields(html)).toBe(settings(tabs[0]!.options))
+    })
+
+    test("says nothing about events on a village's tab, as a village is always open", () => {
+        const villages = tabs.filter(tab => tab.key.startsWith("village"))
+        expect(villages).toHaveLength(3)
+        for (const def of villages.flatMap(tab => tab.options)) {
+            const base = previewKey(key, def)
+            const choices = def.type === "Select" ? def.selection.map(choice => `${base}.${choice}`) : []
+            const shown = [base, `${base}.help`, ...choices].flatMap(name => text(name) ?? [])
+            expect(shown.filter(words => /event/i.test(words)), base).toEqual([])
+        }
     })
 })
 

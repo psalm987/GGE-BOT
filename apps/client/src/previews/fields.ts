@@ -1,4 +1,10 @@
-import type { NumberUnit, PluginOptionDef } from "@gge/contracts"
+import type { NumberUnit, PluginCatalogEntry, PluginOptionDef } from "@gge/contracts"
+
+/**
+ * The settings form a coming-soon module will have. With `tabs`, a tab's options are drawn only once it is opened, and
+ * `options` holds every tab's. A tab's label is the client catalog's `previews.<plugin>.<key>`.
+ */
+export type Preview = PluginCatalogEntry & { tabs?: readonly { key: string; options: PluginOptionDef[] }[] }
 
 type Own = { labelKey?: string }
 

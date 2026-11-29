@@ -7,6 +7,7 @@ export const castleManager: PluginCatalogEntry = {
     force: false,
     hidden: false,
     options: [
+        check("everyCastle", true),
         heading("repairsTitle"),
         check("repairFirst", true),
         check("repairWithHelp", true),
@@ -28,6 +29,5 @@ export const castleManager: PluginCatalogEntry = {
         heading("materialsTitle"),
         check("moveMaterials"),
         count("moveAbove", 0, 100_000_000, { value: 100_000, step: 10_000 }),
-        check("everyCastle", true),
     ],
 }

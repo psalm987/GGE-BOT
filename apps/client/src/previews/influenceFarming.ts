@@ -7,7 +7,6 @@ export const influenceFarming: PluginCatalogEntry = {
     force: false,
     hidden: false,
     options: [
-        heading("armyTitle"),
         army(),
         count("minSoldiers", 1, 100_000, { value: 32, unit: "troops" }),
         heading("playersTitle"),
