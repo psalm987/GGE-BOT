@@ -1022,6 +1022,65 @@ describe("external events", () => {
         expect(spawned[1]).toMatchObject({ gameURL: "in1.test", externalEvent: false, plugins: {} })
         expect(spawned[2]).toMatchObject({ gameURL: "event-host.test", externalEvent: true })
     })
+
+    test("a reconcile while the probe looks up the event server still starts the event bot after it", async () => {
+        const id = await addAccount("slowevent-reconciled", { externalEvent: true })
+        await reconcile()
+        await until(() => spawned.length === 1)
+        await reconcile()
+
+        await until(async () => (await status(id))?.actualState === "running")
+        expect(spawned).toHaveLength(2)
+        expect(spawned[1]).toMatchObject({ gameURL: "event-host.test", externalEvent: true })
+    })
+
+    test("a plugin turned on during the probe is in the event bot, with no second probe login", async () => {
+        const id = await addAccount("slowevent-toggled", { externalEvent: true })
+        await reconcile()
+        await until(() => spawned.length === 1)
+        await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: {} })
+        await reconcile()
+
+        await until(async () => (await status(id))?.actualState === "running")
+        await new Promise(r => setTimeout(r, 400))
+        expect(spawned).toHaveLength(2)
+        expect(Object.keys(spawned[1]!.plugins as object)).toContain("feast")
+    })
+
+    describe("the game's login cooldown on the probe", () => {
+        const want = async (id: string, desiredState: "running" | "stopped") => {
+            await db.update(gameAccounts).set({ desiredState }).where(eq(gameAccounts.id, id))
+            await reconcile()
+        }
+        const newPassword = async (id: string) => {
+            await db.update(gameAccounts).set({ passwordSealed: sealFor(keys.publicKey, "pw-changed") }).where(eq(gameAccounts.id, id))
+            await reconcile()
+        }
+        const waiting = (id: string) => until(async () => /^The game asked to wait/.test((await status(id))?.lastError ?? ""))
+
+        test.each([
+            ["a settings change while the probe waits for the game's answer", (id: string) => newPassword(id)],
+            ["a settings change while the account waits", async (id: string) => {
+                await waiting(id)
+                await newPassword(id)
+            }],
+            ["a stop and start while the account waits", async (id: string) => {
+                await waiting(id)
+                await want(id, "stopped")
+                await until(async () => (await status(id))?.actualState === "stopped")
+                await want(id, "running")
+            }],
+        ])("%s still waits out the game's cooldown", async (_, change) => {
+            const id = await addAccount("coolprobe-changed", { externalEvent: true })
+            await reconcile()
+            await until(() => spawned.length === 1)
+            await change(id)
+
+            await until(() => spawned.length === 2, 3000)
+            // The probe hears of the 1 s cooldown 300 ms after it logs in.
+            expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(1290)
+        })
+    })
 })
 
 describe("attack plugin cap", () => {
@@ -1523,6 +1582,22 @@ describe("status lines for the owner's Discord channel", () => {
         expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(990)
         expect(posted[0]).toEqual({ channelId: CHANNEL, event: { kind: "loginCooldown", account: "coolprobe-event", server: "India 1", waitS: 1 } })
         expect(new Set(kinds())).toEqual(new Set(["loginCooldown"]))
+    })
+
+    test("an event server probe the game keeps asking to wait is given up on, saying why", async () => {
+        const why = "The game asked the account to wait before logging in"
+        await setChannel(CHANNEL)
+        withStatus({ giveUp: { failures: 3, minAgeMs: 0 } })
+        const id = await addAccount("coolprobe-giveup", { externalEvent: true })
+        await reconcile()
+
+        await until(async () => (await status(id))?.actualState === "crash_loop", 10_000)
+        expect((await status(id))?.lastError).toBe(`Stopped after 3 failed starts in a row: ${why}`)
+        expect(await desired(id)).toBe("stopped")
+        expect(kinds()).toEqual(["loginCooldown", "loginCooldown", "stopped"])
+        expect(posted.at(-1)!.event).toEqual({ kind: "stopped", account: "coolprobe-giveup", server: "India 1", reason: why, after: "3 failed starts in a row" })
+        await new Promise(r => setTimeout(r, 1500))
+        expect(spawned).toHaveLength(3)
     })
 
     test("a reconnect held back by the gap between logins says the real wait and posts no cooldown", async () => {

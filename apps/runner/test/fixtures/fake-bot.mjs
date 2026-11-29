@@ -45,7 +45,12 @@ switch (mode) {
         post([30, { waitS: -1 }])
         break
     case "coolprobe":
-        later(10, () => post([30, { waitS: 1 }]))
+        // Late enough for a test to change the account's settings while the probe still waits for the game.
+        later(300, () => post([30, { waitS: 1 }]))
+        break
+    case "slowevent":
+        later(300, () => post([14]))
+        beat("running")
         break
     case "proxyfail":
         // Fails only through a proxy; connected directly it runs.
