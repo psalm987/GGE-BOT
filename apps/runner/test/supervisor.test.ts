@@ -553,6 +553,26 @@ describe("settings changes", () => {
         expect(spawned[1]!.plugins).toHaveProperty("feast")
         await until(async () => (await runs(id)).length === 2 && (await runs(id))[0]!.endReason === "restart")
     })
+
+    test("a new password while the start reads the account's data starts the bot with the new password only", async () => {
+        let reads = 0
+        const slowStore = Object.assign(Object.create(store), {
+            session: async (accountId: string) => {
+                reads++
+                await new Promise(r => setTimeout(r, 300))
+                return store.session(accountId)
+            },
+        })
+        supervisor = makeSupervisor({ store: slowStore })
+        const id = await addAccount("ok-repassworded")
+        await reconcile()
+        await until(() => reads === 1)
+        await db.update(gameAccounts).set({ passwordSealed: sealFor(keys.publicKey, "pw-changed") }).where(eq(gameAccounts.id, id))
+        await reconcile()
+
+        await until(async () => (await status(id))?.actualState === "running")
+        expect(spawned.map(data => data.pass)).toEqual(["pw-changed"])
+    })
 })
 
 describe("when a bot ends on its own", () => {
@@ -953,7 +973,10 @@ describe("account safety", () => {
         ["the worker dying", async (id: string) => void supervisor.bots.get(id)!.worker!.terminate()],
     ])("%s while a running bot waits out the game's login cooldown still waits it out", async (_, change) => {
         let heardAt: number | undefined
-        supervisor = makeSupervisor({ status: { post: (_, event) => void (event.kind === "loginCooldown" && (heardAt ??= Date.now())) } })
+        supervisor = makeSupervisor({ status: { post: (_, event) => {
+            if (event.kind === "loginCooldown")
+                heardAt ??= Date.now()
+        } } })
         const id = await addAccount("coolprobe-running")
         await reconcile()
         await until(() => heardAt)
@@ -977,6 +1000,25 @@ describe("account safety", () => {
             await until(() => spawned.length === 1, 3000)
             expect(spawnedAt[0]).toBeGreaterThanOrEqual(end + 100)
             await until(async () => (await status(id))?.actualState === "running")
+        })
+
+        test("a reconcile while the start checks for maintenance still starts the bot", async () => {
+            let checks = 0
+            supervisor = makeSupervisor({
+                maintenanceEndsAt: async () => {
+                    checks++
+                    await new Promise(r => setTimeout(r, 300))
+                    return undefined
+                },
+            })
+            const id = await addAccount("ok-maint-reconciled")
+            await reconcile()
+            await until(() => checks === 1)
+            await reconcile()
+            expect(spawned, "the reconcile landed during the check").toHaveLength(0)
+
+            await until(async () => (await status(id))?.actualState === "running")
+            expect(spawned).toHaveLength(1)
         })
 
         test("a drop during maintenance never counts against the account", async () => {
