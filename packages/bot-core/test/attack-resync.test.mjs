@@ -88,6 +88,22 @@ test("a timed-out attack resyncs before the queue moves on", async () => {
     expect(log).toContain("send dcl")
 })
 
+test("an attack whose commander Auto Station took sends nothing, and the next attack in the queue goes at once", async () => {
+    vi.useFakeTimers()
+    const { waitToAttack, sendAttack, bot, log } = serverBot(50)
+    const pool = require(path.join(repo, "plugins/commander.js"))
+    bot.xtHandler.emit("gli", { C: [{ ID: 1, VIS: 0 }] }, 0)
+    const commander = await pool.waitForCommanderAvailable()
+    pool.claimFirst(undefined, "/plugins/autoStation.js", () => {}, { held: true })
+
+    const taken = waitToAttack(() => sendAttack({ amount: 10, x: 1, y: 2, LID: commander.lordID }, 0, 1, 2)).catch(e => e)
+    const next = waitToAttack(() => sendAttack({ amount: 10, x: 1, y: 2 }, 0, 1, 2))
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await taken).toBe("LORD_TAKEN")
+    await expect(next).resolves.toBeTruthy()
+    expect(log).toEqual(["send cra", "reply cra 0"])
+})
+
 test("units from a returning march are not added on top of a newer castle list", () => {
     const { mod, bot } = loadModule("protocols.js")
     bot.xtHandler.emit("dcl", { C: [{ KID: 0, AI: [{ AID: 1, gpa: {} }] }] }, 0)

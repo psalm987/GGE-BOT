@@ -585,46 +585,113 @@ describe("its status line", () => {
 describe("first claim on commanders", () => {
     const marchOut = (run, lordID) => run.commander.movementEvents.emit("outgoing", { lord: { lordID }, owner: { ownerID: ME }, targetOwner: { ownerID: -1 } })
     const marchHome = (run, lordID) => run.commander.movementEvents.emit("return", { lord: { lordID }, owner: { ownerID: ME }, targetOwner: { ownerID: ME } })
+    const free = (run, list = "1") => run.commander.freeCommanderCount(list)
+    /** An attack plugin's wait for a commander, and what it got. */
+    const waiter = run => {
+        const got = {}
+        run.commander.waitForCommanderAvailable("1").then(lord => (got.lord = lord))
+        return got
+    }
 
-    test("takes a commander an attack plugin holds but has not sent, before any waiting attack gets it", async () => {
+    test("takes a commander an attack plugin holds but has not sent when the troops leave, and that attack is refused the send", async () => {
         const run = autoStation()
-        const held = await run.commander.waitForCommanderAvailable("1")
-        let waitingGot
-        run.commander.waitForCommanderAvailable("1").then(lord => (waitingGot = lord))
-        expect(held.lordID).toBe(1)
+        expect((await run.commander.waitForCommanderAvailable("1")).lordID).toBe(1)
+        const waiting = waiter(run)
 
         run.attack({ lands: 600 })
-        expect(run.keys()).toContain("stationCommanderReserved")
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(539 * S)
+        expect(run.commander.isClaimed(1), "the attack keeps its commander until the troops must leave").toBe(false)
+        await vi.advanceTimersByTimeAsync(2 * S)
         expect(run.sent("cds").map(p => p.LID)).toEqual([1])
-        expect(waitingGot, "the attack that was waiting is still waiting").toBeUndefined()
+        expect(run.commander.commitSend(1), "the attack that held it sends nothing with it").toBe(false)
+        expect(waiting.lord, "the attack that was waiting is still waiting").toBeUndefined()
         expect(run.notices.at(-1).data.outcome).toBe("stationed")
+    })
+
+    test("the attack that lost its commander has it again once the troops are home, if it never noticed", async () => {
+        const run = autoStation()
+        await run.commander.waitForCommanderAvailable("1")
+        const waiting = waiter(run)
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(800 * S)
+        expect(run.commander.commitSend(1)).toBe(true)
+        expect(waiting.lord).toBeUndefined()
     })
 
     test("the attack plugins send again once the troops are home", async () => {
         const run = autoStation()
         await run.commander.waitForCommanderAvailable("1")
-        let waitingGot
-        run.commander.waitForCommanderAvailable("1").then(lord => (waitingGot = lord))
+        const waiting = waiter(run)
         run.attack({ lands: 600 })
-        await vi.advanceTimersByTimeAsync(800 * S)
-        expect(waitingGot?.lordID).toBe(1)
+        await vi.advanceTimersByTimeAsync(541 * S)
+        run.commander.freeCommander(1)
+        expect(waiting.lord, "the commander is out with the troops").toBeUndefined()
+        await vi.advanceTimersByTimeAsync(259 * S)
+        expect(waiting.lord?.lordID).toBe(1)
     })
 
-    test("a commander already marching is left alone, and goes to the station, not the waiting attack, once home", async () => {
+    test("a commander the attack plugin frees while Auto Station is using it still leads the troops out", async () => {
+        const run = autoStation()
+        await run.commander.waitForCommanderAvailable("1")
+        const waiting = waiter(run)
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(540 * S)
+        expect(run.commander.isClaimed(1)).toBe(true)
+        expect(run.sent("cds"), "the alliance's castles are still being read").toEqual([])
+        run.commander.freeCommander(1)
+        await vi.advanceTimersByTimeAsync(S)
+        expect(run.sent("cds").map(p => p.LID)).toEqual([1])
+        expect(waiting.lord).toBeUndefined()
+    })
+
+    test("a commander whose attack is being sent is left alone, and another one held but not sent is taken", async () => {
+        const commanders = [{ ID: 1, VIS: 0 }, { ID: 2, VIS: 1 }]
+        const run = autoStation({ commanders })
+        await run.commander.waitForCommanderAvailable("1-2")
+        await run.commander.waitForCommanderAvailable("1-2")
+        expect(run.commander.commitSend(1)).toBe(true)
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(541 * S)
+        expect(run.sent("cds").map(p => p.LID)).toEqual([2])
+    })
+
+    test("an attack hours away holds no commander until 5 minutes before the troops leave", async () => {
+        const run = autoStation()
+        run.attack({ lands: 3 * 3600 })
+        expect(free(run)).toBe(1)
+        await vi.advanceTimersByTimeAsync((3 * 3600 - 60 - 301) * S)
+        expect(free(run)).toBe(1)
+        expect(run.keys()).not.toContain("stationCommanderReserved")
+        await vi.advanceTimersByTimeAsync(2 * S)
+        expect(free(run)).toBe(0)
+        expect(run.keys()).toContain("stationCommanderReserved")
+    })
+
+    test("a commander that comes home before those 5 minutes goes to the waiting attack", async () => {
         const run = autoStation()
         await run.commander.waitForCommanderAvailable("1")
         marchOut(run, 1)
-        let waitingGot
-        run.commander.waitForCommanderAvailable("1").then(lord => (waitingGot = lord))
+        const waiting = waiter(run)
+        run.attack({ lands: 3 * 3600 })
+        await vi.advanceTimersByTimeAsync(100 * S)
+        marchHome(run, 1)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(waiting.lord?.lordID).toBe(1)
+    })
+
+    test("a commander already marching is left alone, and inside those 5 minutes goes to the station, not the waiting attack, once home", async () => {
+        const run = autoStation()
+        await run.commander.waitForCommanderAvailable("1")
+        marchOut(run, 1)
+        const waiting = waiter(run)
 
         run.attack({ lands: 600 })
-        await vi.advanceTimersByTimeAsync(100 * S)
+        await vi.advanceTimersByTimeAsync(300 * S)
         expect(run.keys(), "nothing was taken").not.toContain("stationCommanderReserved")
         marchHome(run, 1)
         expect(run.keys()).toContain("stationCommanderReserved")
-        expect(waitingGot).toBeUndefined()
-        await vi.advanceTimersByTimeAsync(441 * S)
+        expect(waiting.lord).toBeUndefined()
+        await vi.advanceTimersByTimeAsync(241 * S)
         expect(run.sent("cds").map(p => p.LID)).toEqual([1])
     })
 
@@ -632,8 +699,7 @@ describe("first claim on commanders", () => {
         const run = autoStation()
         await run.commander.waitForCommanderAvailable("1")
         marchOut(run, 1)
-        let waitingGot
-        run.commander.waitForCommanderAvailable("1").then(lord => (waitingGot = lord))
+        const waiting = waiter(run)
         run.attack({ lands: 600 })
         await vi.advanceTimersByTimeAsync(541 * S)
         expect(run.keys()).toContain("stationNoCommander")
@@ -641,10 +707,10 @@ describe("first claim on commanders", () => {
         expect(run.notices.at(-1).data.outcome).toBe("unprotected")
         marchHome(run, 1)
         await vi.advanceTimersByTimeAsync(0)
-        expect(waitingGot?.lordID, "no reservation is left holding it").toBe(1)
+        expect(waiting.lord?.lordID, "no reservation is left holding it").toBe(1)
     })
 
-    test("every castle under attack gets a commander when the limit is all, which is the default", async () => {
+    test("every castle under attack gets a commander of its own when the limit is all, which is the default", async () => {
         const { mod } = loadModule("plugins/autoStation.js", { mainThread: true })
         expect(mod.pluginOptions.find(o => o.key == "stationMaxCommanders")).toMatchObject({ type: "Number", default: 0, min: 0 })
 
@@ -655,7 +721,6 @@ describe("first claim on commanders", () => {
         run.attack({ id: 1, castle: 0 })
         run.attack({ id: 2, castle: 1 })
         run.attack({ id: 3, castle: 2 })
-        expect(run.keys().filter(key => key == "stationCommanderReserved"), "one each, before any troops move").toHaveLength(3)
         await vi.advanceTimersByTimeAsync(700 * S)
         expect(run.sent("cds").map(p => p.SID)).toEqual([KEEP, 2001])
         expect(new Set(run.sent("cds").map(p => p.LID)).size).toBe(2)
@@ -673,49 +738,92 @@ describe("first claim on commanders", () => {
         expect(run.keys()).toContain("stationNoCommander")
     })
 
-    test("a commander the attack plugin frees after Auto Station took it is still used for the troops", async () => {
-        const run = autoStation()
-        await run.commander.waitForCommanderAvailable("1")
-        run.attack({ lands: 600 })
-        run.commander.freeCommander(1)
-        await vi.advanceTimersByTimeAsync(541 * S)
-        expect(run.sent("cds").map(p => p.LID)).toEqual([1])
-    })
-
-    test("a commander the attack plugin sent anyway is replaced by another one held but not sent", async () => {
-        const commanders = [{ ID: 1, VIS: 0 }, { ID: 2, VIS: 1 }]
-        const run = autoStation({ commanders })
-        await run.commander.waitForCommanderAvailable("1-2")
-        await run.commander.waitForCommanderAvailable("1-2")
-        run.attack({ lands: 600 })
-        marchOut(run, 1)
-        await vi.advanceTimersByTimeAsync(541 * S)
-        expect(run.sent("cds").map(p => p.LID)).toEqual([2])
-    })
-
     test("an attack called off gives the commander back, and ends a reservation that was still waiting", async () => {
         const held = autoStation()
         held.attack({ lands: 600 })
-        expect(held.commander.takeFreeCommander("1"), "held for the troops from the first sighting").toBeUndefined()
+        await vi.advanceTimersByTimeAsync(300 * S)
+        expect(free(held), "held for the troops").toBe(0)
         held.bot.xtHandler.emit("mrm", { MID: 42 }, 0)
-        expect(held.commander.takeFreeCommander("1")?.lordID).toBe(1)
+        expect(free(held)).toBe(1)
 
         const waiting = autoStation()
         await waiting.commander.waitForCommanderAvailable("1")
         marchOut(waiting, 1)
         waiting.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(300 * S)
         waiting.bot.xtHandler.emit("mrm", { MID: 42 }, 0)
         marchHome(waiting, 1)
-        expect(waiting.commander.takeFreeCommander("1")?.lordID, "home and free, not held for an attack that is over").toBe(1)
+        expect(free(waiting), "home and free, not held for an attack that is over").toBe(1)
     })
 
-    test("a dry run names the commander it holds and sends nothing", async () => {
+    test("an army that proves too small gives the commander back", async () => {
+        const run = autoStation({ options: { stationMinArmy: 100 } })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(300 * S)
+        expect(free(run)).toBe(0)
+        run.attack({ lands: 300, army: { L: [[ARCHER, 20]], M: [], R: [], RW: [] } })
+        expect(free(run)).toBe(1)
+    })
+
+    test("a castle with nothing to move never holds a commander", async () => {
+        const run = autoStation({ inventory: { [RAM]: 50 } })
+        run.attack({ lands: 600 })
+        for (const seconds of [300, 220, 21]) {
+            await vi.advanceTimersByTimeAsync(seconds * S)
+            expect(free(run)).toBe(1)
+        }
+        expect(run.keys()).toContain("stationNothingToMove")
+    })
+
+    test("a dry run names the commander it would take and never holds one", async () => {
+        const free1 = autoStation({ options: { stationDryRun: true } })
+        free1.attack({ lands: 600 })
+        for (const seconds of [300, 220, 21]) {
+            await vi.advanceTimersByTimeAsync(seconds * S)
+            expect(free(free1)).toBe(1)
+        }
+        expect(JSON.parse(free1.logs.find(([key]) => key == "dryRunCds")[1]).LID).toBe(1)
+
         const run = autoStation({ options: { stationDryRun: true } })
         await run.commander.waitForCommanderAvailable("1")
         run.attack({ lands: 600 })
         await vi.advanceTimersByTimeAsync(541 * S)
         expect(run.sent("cds")).toEqual([])
         expect(JSON.parse(run.logs.find(([key]) => key == "dryRunCds")[1]).LID).toBe(1)
+        expect([run.commander.isClaimed(1), run.commander.commitSend(1)], "the attack that holds it sends with it all the same").toEqual([false, true])
+    })
+})
+
+describe("a commander the game refuses as busy (LORD_IS_USED)", () => {
+    const LORD_IS_USED = 256
+    const FAR = member(11, "Far", 10 * 3600, [[0, 601, 400, 400, 1]])
+    const MID = member(16, "Mid", 7200, [[0, 606, 200, 250, 12]])
+
+    test("is not tried on the next castle: one refusal, and the troops stay when no other commander can go", async () => {
+        const run = autoStation({ members: [ALLY, FAR, MID], replies: { cds: () => LORD_IS_USED } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.sent("cds").map(p => p.LID)).toEqual([1])
+        expect(run.notices.at(-1).data.outcome).toBe("unprotected")
+        expect(run.commander.freeCommanderCount("1"), "it stays busy, as after an attack's refusal").toBe(0)
+    })
+
+    test("is replaced by another commander, which goes to the same castle", async () => {
+        const commanders = [{ ID: 1, VIS: 0 }, { ID: 2, VIS: 1 }]
+        const run = autoStation({ commanders, members: [ALLY, FAR], replies: { cds: p => p.LID == 1 ? LORD_IS_USED : 0 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.sent("cds").map(p => [p.LID, p.TX, p.TY])).toEqual([[1, ALLY_X, ALLY_Y], [2, ALLY_X, ALLY_Y]])
+        expect(run.notices.at(-1).data.outcome).toBe("stationed")
+        expect(run.commander.freeCommanderCount("1-2")).toBe(0)
+    })
+
+    test("never costs more than 3 refusals for one castle", async () => {
+        const commanders = [1, 2, 3, 4, 5].map(ID => ({ ID, VIS: ID - 1 }))
+        const run = autoStation({ commanders, replies: { cds: () => LORD_IS_USED } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.sent("cds").map(p => p.LID)).toEqual([1, 2, 3])
     })
 })
 
