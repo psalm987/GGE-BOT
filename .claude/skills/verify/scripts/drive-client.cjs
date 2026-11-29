@@ -1350,10 +1350,10 @@ async function driveSidebar(page) {
     await axe(page, "sidebar and module page 1440")
     await page.screenshot({ path: `${out}/60-sidebar-1440.png` })
 
-    await sidebar(page, "Castle manager")
+    await sidebar(page, "Rift raid")
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
     await page.getByText("Coming soon", { exact: true }).waitFor()
-    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-content form").count() === 0, "a coming-soon page has no form and no switches")
+    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-content form").count() === 0, "a coming-soon page with no preview has no form and no switches")
     assert(await page.getByRole("link", { name: "Ask for it" }).count() === 1 && (await page.getByRole("link", { name: "Ask for it" }).getAttribute("href")).endsWith("/contact/"), "a coming-soon page links to the docs Contact page")
     await axe(page, "coming soon page 1440")
     await page.screenshot({ path: `${out}/61-coming-soon-1440.png` })
@@ -1378,10 +1378,25 @@ async function driveSidebar(page) {
     assert(calls.every(path => !path.includes("/plugins/") && !path.includes("virtualPresets") && !path.includes("accounts/update")), `the preview page calls no plugin, preset or save endpoint (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
     await page.screenshot({ path: `${out}/62-asset-preview-1440.png` })
+    const previewed = ["Castle manager", "Offer buyer", "Overseers", "Food manager", "Leveller", "Blacksmith and event shops", "Coin farmer", "BTH blacksmith",
+        "Influence farming", "Recruiter", "Equipment manager", "Outer realms storms", "MP builder"]
+    let previews = 0
+    for (const name of previewed) {
+        await sidebar(page, name)
+        await page.locator(".gge-content form").first().waitFor()
+        const all = page.locator(".gge-content form").locator("input, button, textarea, select")
+        const live = await all.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
+        const raw = await page.locator(".gge-content").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
+        assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && await all.count() >= 4 && live.length === 0 && !raw && await page.locator(".gge-savebar").count() === 0 && await page.getByRole("switch").count() === 0,
+            `${name} is a preview: Coming soon once, ${await all.count()} controls all disabled (enabled: ${live.join(", ") || "none"}), no raw key, no save bar`)
+        previews += 1
+        await page.screenshot({ path: `${out}/63-preview-${name.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
+    }
     await sidebar(page, "Rift raid")
     await page.locator(".gge-content form").waitFor({ state: "detached" })
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
     assert(await page.locator(".gge-content form").count() === 0, "a coming-soon page with no preview, Rift Raid, keeps the plain card")
+    console.log(`ok: sweep: ${previews} previews and 1 card`)
 
     await page.goto(`${CLIENT_URL}/?account=${ironhold.id}&plugin=attackKhan`)
     await page.waitForURL(url => url.pathname === "/m/khan")

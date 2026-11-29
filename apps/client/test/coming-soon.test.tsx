@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { readFileSync, readdirSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { I18nextProvider } from "react-i18next"
 import { describe, expect, test, vi } from "vitest"
@@ -8,7 +9,9 @@ import client from "../../../packages/i18n/catalogs/en/client.json"
 import common from "../../../packages/i18n/catalogs/en/common.json"
 import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 import { ComingSoon } from "../src/pages/ComingSoon.tsx"
+import { LiveViewSoon } from "../src/pages/LiveViewSoon.tsx"
 import { PREVIEWS } from "../src/previews/index.ts"
+import { previewKey } from "../src/previews/keys.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 
@@ -56,6 +59,53 @@ describe("a coming-soon module with a preview", () => {
             expect(module?.status, id).toBe("soon")
             expect(module?.plugins, id).toEqual([])
         }
+    })
+})
+
+const CATALOGS = "../../../packages/i18n/catalogs"
+const read = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8")) as Record<string, string>
+const LOCALES = readdirSync(new URL(CATALOGS, import.meta.url)).map(locale => ({
+    locale, client: read(`${CATALOGS}/${locale}/client.json`), bot: read(`../../../packages/bot-core/locales/${locale}.json`),
+}))
+
+describe.each(Object.keys(PREVIEWS))("the preview of %s", id => {
+    const module = MODULES.find(m => m.id === id)!
+    const entry = PREVIEWS[id]!
+
+    test("renders every control disabled, with no save bar and no raw key", () => {
+        const html = page(id)
+        expect(html).toContain(client["module.soon.preview"])
+        expect(controls(html).filter(tag => !/\sdisabled(?=[\s=>])/.test(tag))).toEqual([])
+        expect(html).not.toContain("gge-savebar")
+        expect(html).not.toMatch(/previews\.|breaksPeace|plugins\.castle\.none/)
+        expect(html).not.toContain(client["plugins.breaksPeace"])
+    })
+
+    test.each(LOCALES)("names every option in $locale", ({ locale, client, bot }) => {
+        const unnamed = entry.options.flatMap(def => {
+            if (def.type === "" || def.key === undefined) return []
+            const base = previewKey(entry.key, def)
+            const label = bot[def.key] ?? client[base]
+            const choices = def.type === "Select" ? def.selection.filter(choice => !(bot[choice] ?? client[`${base}.${choice}`])) : []
+            return [...(label ? [] : [def.key]), ...choices.map(choice => `${def.key}.${choice}`)]
+        })
+        expect(unnamed, `${id} in ${locale}`).toEqual([])
+        expect(client[`modules.${module.id}.description`], `${id} description in ${locale}`).toBeTruthy()
+    })
+})
+
+describe("the live view's coming-soon panels", () => {
+    const html = renderToStaticMarkup(<I18nextProvider i18n={i18n}><LiveViewSoon /></I18nextProvider>)
+
+    test("are switched off", () => {
+        expect(html).toContain("<fieldset disabled")
+        expect(controls(html).filter(tag => !/\sdisabled(?=[\s=>])/.test(tag))).toEqual([])
+    })
+
+    test("show no figure that could pass for real data", () => {
+        expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\d/)
+        for (const panel of ["inCastle", "travelling", "wounded"])
+            expect(html).toContain(client[`liveView.soon.${panel}` as keyof typeof client])
     })
 })
 
