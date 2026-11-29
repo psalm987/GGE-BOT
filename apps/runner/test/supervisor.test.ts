@@ -942,6 +942,27 @@ describe("account safety", () => {
         expect(gaps()[0]).toBeGreaterThanOrEqual(795)
     })
 
+    test.each([
+        ["a stop and start", async (id: string) => {
+            await db.update(gameAccounts).set({ desiredState: "stopped" }).where(eq(gameAccounts.id, id))
+            await reconcile()
+            await until(async () => (await status(id))?.actualState === "stopped")
+            await db.update(gameAccounts).set({ desiredState: "running" }).where(eq(gameAccounts.id, id))
+            await reconcile()
+        }],
+        ["the worker dying", async (id: string) => void supervisor.bots.get(id)!.worker!.terminate()],
+    ])("%s while a running bot waits out the game's login cooldown still waits it out", async (_, change) => {
+        let heardAt: number | undefined
+        supervisor = makeSupervisor({ status: { post: (_, event) => void (event.kind === "loginCooldown" && (heardAt ??= Date.now())) } })
+        const id = await addAccount("coolprobe-running")
+        await reconcile()
+        await until(() => heardAt)
+        await change(id)
+
+        await until(() => spawned.length === 2, 3000)
+        expect(spawnedAt[1]! - heardAt!).toBeGreaterThanOrEqual(990)
+    })
+
     describe("game maintenance", () => {
         const soon = { afterMaintenanceMs: [100, 200] as [number, number], maintenanceRecheckMs: 100 }
 
@@ -997,6 +1018,16 @@ describe("external events", () => {
         expect(spawned[0]).toMatchObject({ externalEvent: false, plugins: {} })
         expect(spawned[1]).toMatchObject({ gameURL: "event-host.test", gameServer: "EmpireEx_99", externalEvent: true })
         expect(spawned[1]!.tempServerData).toMatchObject({ glt: { TSZ: "EmpireEx_99" } })
+    })
+
+    test("an event bot that drops right after it logs in reconnects no sooner than the login gap after its own login", async () => {
+        supervisor = makeSupervisor({ waits: { loginGapMs: 800 } })
+        await addAccount("crash-event-gapped", { externalEvent: true })
+        await reconcile()
+
+        await until(() => spawned.length === 3, 5000)
+        expect(spawned[1], "the event bot").toMatchObject({ externalEvent: true })
+        expect(spawnedAt[2]! - spawnedAt[1]!).toBeGreaterThanOrEqual(795)
     })
 
     test("with its twin running, the twin answers and no probe is spawned", async () => {
