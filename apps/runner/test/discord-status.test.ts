@@ -9,13 +9,51 @@ const quiet = { log() {}, warn() {}, error() {} }
 
 describe("each event's line", () => {
     const lines: [StatusEvent, string][] = [
-        [{ ...who, kind: "connectionLost", reason: "Connection closed by the server" }, "\u{1F50C} **Connection lost** · `Ada` @ `India 1` · *Connection closed by the server*"],
-        [{ ...who, kind: "reconnecting", attempt: 2, delayS: 180 }, "\u{1F504} **Reconnecting in 180s** · `Ada` @ `India 1` · *attempt 2*"],
+        [{ ...who, kind: "connectionLost", reason: "SOCKET_ERROR:1006" }, "\u{1F50C} **Connection lost** · `Ada` @ `India 1` · *The connection to the game dropped*"],
+        [{ ...who, kind: "reconnecting", attempt: 2, delayS: 56 }, "\u{1F504} **Reconnecting in 56s** · `Ada` @ `India 1` · *attempt 2*"],
+        [{ ...who, kind: "reconnecting", attempt: 3, delayS: 1959 }, "\u{1F504} **Reconnecting in 33 min** · `Ada` @ `India 1` · *attempt 3*"],
         [{ ...who, kind: "loginCooldown", waitS: 45 }, "⏳ **Login cooldown** · `Ada` @ `India 1` · *logging in again in 45s*"],
+        [{ ...who, kind: "loginCooldown", waitS: 90 }, "⏳ **Login cooldown** · `Ada` @ `India 1` · *logging in again in 2 min*"],
         [{ ...who, kind: "maintenance", until: "14:30 UTC" }, "\u{1F6E0}\u{FE0F} **Game maintenance** · `Ada` @ `India 1` · *until 14:30 UTC, logging in a few minutes after it*"],
-        [{ ...who, kind: "stopped", reason: "Stopped after 6 failures within an hour: SOCKET_ERROR:1006" }, "⏹\u{FE0F} **Bot stopped** · `Ada` @ `India 1` · *Stopped after 6 failures within an hour: SOCKET_ERROR:1006*"],
+        [{ ...who, kind: "stopped", reason: "SOCKET_ERROR:1006", after: "6 failures within an hour" }, "⏹\u{FE0F} **Bot stopped** · `Ada` @ `India 1` · *After 6 failures within an hour. The connection to the game dropped*"],
     ]
     test.each(lines)("%j", (event, line) => expect(statusLine(event)).toBe(line))
+})
+
+describe("why, in plain words", () => {
+    const sentence = (reason: string) => statusLine({ ...who, kind: "stopped", reason }).match(/\*([^*]+)\*$/)![1]
+
+    test.each([
+        ["KICKED", "The account was signed in somewhere else"],
+        ["IS_BANNED", "The game has banned this account"],
+        ["INVALID_PASSWORD", "The game rejected the password"],
+        ["INVALID_LOGIN_TOKEN", "The game kept rejecting the login"],
+        ["LOGIN_TIMEOUT", "The game didn't finish the login in time"],
+        ["CONNECTION_STALE", "The game stopped sending anything"],
+        ["TOO_MANY_TIMEOUTS", "The game stopped answering requests"],
+        ["CLIENT_VERSION_REJECTED", "The game refused the bot's version, which usually follows a game update"],
+        ["tooManyImportantErrors", "The game refused too many attacks"],
+        ["MOVEMENT_HAS_NO_UNITS", "The game refused an army with no troops"],
+        ["CANT_START_NEW_ARMIES", "The game won't let this account send more armies right now"],
+        ["SOCKET_ERROR:1006", "The connection to the game dropped"],
+        ["SOCKET_ERROR:1000", "The connection to the game dropped"],
+        ["SOCKET_ERROR:ECONNREFUSED", "The connection to the game dropped"],
+        ["SOCKET_ERROR:Unexpected server response: 503", "The connection to the game dropped"],
+        ["PROXY_AUTH", "The proxy rejected its username or password"],
+        ["PROXY_TIMEOUT", "The proxy didn't answer"],
+        ["PROXY_ECONNREFUSED", "Couldn't connect through the proxy"],
+        ["PROXY_FAILED", "Couldn't connect through the proxy"],
+        ["No proxy is free", "No proxy is free for this account"],
+        ["TOO_MANY_ATTACK_PLUGINS", "Too many attack plugins are on. Turn some off, then start the bot"],
+        ["SHUTOFF", "The shutoff timer stopped the bot"],
+        ["The bot stopped unexpectedly", "The bot stopped unexpectedly"],
+        ["The bot stopped responding", "The bot stopped responding"],
+        ["The bot ran out of memory", "The bot ran out of memory"],
+        ["Couldn't find the event server", "Couldn't find the event server"],
+    ])("%s", (code, words) => expect(sentence(code)).toBe(words))
+
+    test.each(["SOMETHING_NEW", "10005", "toString", "__proto__"])("an unknown code (%s) is said plainly, with the code in brackets", code =>
+        expect(sentence(code)).toBe(`Something went wrong (${code})`))
 })
 
 describe("grouping", () => {
@@ -111,6 +149,16 @@ describe("grouping", () => {
         expect(sent).toHaveLength(1)
     })
 
+    test("a flush gives up after a few seconds when Discord doesn't answer, so shutdown goes on", async () => {
+        const hanging = new StatusPoster({ send: () => new Promise(() => {}), logger: { warn } })
+        hanging.post(CHANNEL, lost("Ada"))
+        let flushed = false
+        void hanging.flush().then(() => { flushed = true })
+        await vi.advanceTimersByTimeAsync(5000)
+        expect(flushed).toBe(true)
+        hanging.stop()
+    })
+
     test("a failed post is logged and does not throw", async () => {
         const failing = new StatusPoster({ send: async () => { throw new Error("Missing Access") }, logger: { warn } })
         failing.post(CHANNEL, lost("Ada"))
@@ -136,7 +184,7 @@ describe("grouping", () => {
 
 describe("one message that fits Discord", () => {
     test("lines over the limit are cut with a count of what was left out", () => {
-        const lines = Array.from({ length: 60 }, (_, i) => statusLine({ kind: "connectionLost", account: `account-${i}`, server: "India 1", reason: "Connection closed by the server" }))
+        const lines = Array.from({ length: 60 }, (_, i) => statusLine({ kind: "connectionLost", account: `account-${i}`, server: "India 1", reason: "SOCKET_ERROR:1006" }))
         const message = groupedMessage(lines)
         expect(message.length).toBeLessThanOrEqual(2000)
         const shown = message.split("\n").filter(l => l.startsWith("\u{1F50C}")).length
@@ -152,7 +200,7 @@ describe("one message that fits Discord", () => {
 
     test("an account name can't break out of its code span or format the line", () => {
         const line = statusLine({ kind: "connectionLost", account: "a`b*@everyone", server: "India 1", reason: "x\n*y*" })
-        expect(line).toBe("\u{1F50C} **Connection lost** · `a'b'@everyone` @ `India 1` · *x''y'*")
+        expect(line).toBe("\u{1F50C} **Connection lost** · `a'b'@everyone` @ `India 1` · *Something went wrong (x''y')*")
     })
 })
 
@@ -163,7 +211,7 @@ describe("through the Discord hub", () => {
         const hub = new DiscordHub({ token: "t", createClient: () => client, logger: quiet })
         hub.start()
         const poster = new StatusPoster({ send: (channel, content) => hub.send(channel, content), settleMs: 0 })
-        const event: StatusEvent = { kind: "stopped", account: "Ada", server: "India 1", reason: "Account stopped" }
+        const event: StatusEvent = { kind: "stopped", account: "Ada", server: "India 1", reason: "SHUTOFF" }
         poster.post(CHANNEL, event)
         await poster.flush()
         expect(client.channel(CHANNEL).log.map(m => m.content)).toEqual([statusLine(event)])

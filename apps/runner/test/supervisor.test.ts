@@ -1502,16 +1502,95 @@ describe("status lines for the owner's Discord channel", () => {
         expect(spawned).toHaveLength(1)
     })
 
-    test("a login too soon after the last says how long it waits", async () => {
+    test("the game's login cooldown posts the wait the bot reports", async () => {
+        await setChannel(CHANNEL)
+        const warnings: unknown[][] = []
+        withStatus({ logger: { warn: (...args) => void warnings.push(args), error() {} } })
+        const id = await addAccount("cooldown-lines")
+        await reconcile()
+        await until(() => posted.length >= 1 && warnings.length >= 1)
+        expect(posted).toEqual([{ channelId: CHANNEL, event: { kind: "loginCooldown", account: "cooldown-lines", server: "India 1", waitS: 1959 } }])
+        expect(warnings).toEqual([["dropped an invalid login cooldown", id]])
+    })
+
+    test("an event server probe that hits the game's cooldown says so and logs in again after it", async () => {
+        await setChannel(CHANNEL)
+        withStatus()
+        const id = await addAccount("coolprobe-event", { externalEvent: true })
+        await reconcile()
+        await until(async () => (await status(id))?.lastError === "The game asked to wait before logging in; trying again in 1s")
+        await until(() => spawned.length >= 2)
+        expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(990)
+        expect(posted[0]).toEqual({ channelId: CHANNEL, event: { kind: "loginCooldown", account: "coolprobe-event", server: "India 1", waitS: 1 } })
+        expect(new Set(kinds())).toEqual(new Set(["loginCooldown"]))
+    })
+
+    test("a reconnect held back by the gap between logins says the real wait and posts no cooldown", async () => {
         await setChannel(CHANNEL)
         withStatus({ waits: { loginGapMs: 2000 } })
-        await addAccount("netfail-cooldown")
+        await addAccount("netfail-gap")
         await reconcile()
-        await until(() => kinds().includes("loginCooldown"))
-        const cooldown = posted.find(p => p.event.kind === "loginCooldown")!.event
-        expect(cooldown).toMatchObject({ account: "netfail-cooldown", server: "India 1", waitS: expect.any(Number) })
-        expect((cooldown as { waitS: number }).waitS).toBeGreaterThan(0)
-        expect((cooldown as { waitS: number }).waitS).toBeLessThanOrEqual(2)
+        await until(() => spawned.length >= 2)
+        expect(posted.find(p => p.event.kind === "reconnecting")!.event).toMatchObject({ delayS: 2 })
+        expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(1900)
+        expect(kinds()).not.toContain("loginCooldown")
+    })
+
+    test("stopping and starting again right away posts nothing, nor does turning on a plugin", async () => {
+        await setChannel(CHANNEL)
+        withStatus({ waits: { loginGapMs: 500 } })
+        const id = await addAccount("ok-stop-start")
+        const running = () => until(async () => (await status(id))?.actualState === "running")
+        const want = async (desiredState: "running" | "stopped") => {
+            await db.update(gameAccounts).set({ desiredState }).where(eq(gameAccounts.id, id))
+            await reconcile()
+        }
+        await reconcile()
+        await running()
+        await want("stopped")
+        await until(async () => (await status(id))?.actualState === "stopped")
+        await want("running")
+        await until(() => spawned.length === 2)
+        await running()
+        await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: {} })
+        await reconcile()
+        await until(() => spawned.length === 3)
+        await running()
+        expect(posted).toEqual([])
+    })
+
+    test.each([
+        ["banned-lines", "IS_BANNED"],
+        ["authfail-lines", "INVALID_PASSWORD"],
+        ["shutoff-lines", "SHUTOFF"],
+    ])("%s posts once that the bot stopped", async (name, reason) => {
+        await setChannel(CHANNEL)
+        withStatus()
+        const id = await addAccount(name)
+        await reconcile()
+        await until(async () => (await desired(id)) === "stopped")
+        await until(async () => (await runs(id))[0]?.endedAt)
+        expect(posted).toEqual([{ channelId: CHANNEL, event: { kind: "stopped", account: name, server: "India 1", reason } }])
+    })
+
+    test.each([
+        ["no proxy is free", "No proxy is free"],
+        ["it is over the plugin cap", "TOO_MANY_ATTACK_PLUGINS"],
+    ])("a running bot stopped because %s posts it once", async (_, reason) => {
+        await setChannel(CHANNEL)
+        withStatus()
+        const id = await addAccount("ok-refused")
+        await reconcile()
+        await until(async () => (await status(id))?.actualState === "running")
+        const refused = async () => {
+            const wanted = await loadSpecs(db, registry)
+            wanted.specs.get(id)!.refusal = reason
+            supervisor.reconcile(wanted)
+        }
+        await refused()
+        await until(async () => (await status(id))?.lastError === reason)
+        await refused()
+        expect(posted).toEqual([{ channelId: CHANNEL, event: { kind: "stopped", account: "ok-refused", server: "India 1", reason } }])
     })
 
     test("giving up on an account posts that the bot stopped, with the reason", async () => {
@@ -1522,7 +1601,7 @@ describe("status lines for the owner's Discord channel", () => {
         await until(() => kinds().includes("stopped"))
         expect(posted.find(p => p.event.kind === "stopped")).toEqual({
             channelId: CHANNEL,
-            event: { kind: "stopped", account: "crash-lines", server: "India 1", reason: "Stopped after 3 failed starts in a row: The bot stopped unexpectedly" },
+            event: { kind: "stopped", account: "crash-lines", server: "India 1", reason: "The bot stopped unexpectedly", after: "3 failed starts in a row" },
         })
         expect(kinds().filter(k => k === "stopped")).toHaveLength(1)
     })
