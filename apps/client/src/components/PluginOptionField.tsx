@@ -435,7 +435,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
             const listed = def.kingdom === undefined ? castles : castles.filter(c => c.kingdom === def.kingdom)
             return (
                 <Col {...half}>
-                    <Form.Item name={name} label={label} extra={extraOf(castles.length ? undefined : tc("plugins.castle.none"), help)}>
+                    <Form.Item name={name} label={label} extra={extraOf(castles.length || accountId === undefined ? undefined : tc("plugins.castle.none"), help)}>
                         <CastleSelect castles={listed} placeholder={def.kingdom === undefined ? undefined : tc("plugins.castle.main")} />
                     </Form.Item>
                 </Col>

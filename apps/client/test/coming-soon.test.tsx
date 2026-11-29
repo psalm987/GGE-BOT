@@ -46,6 +46,10 @@ describe("a coming-soon module with a preview", () => {
         expect(html).not.toMatch(/previews\.assetMonitor|>dryRun<|>sourceCastle</)
     })
 
+    test("does not ask for a bot start to list castles, as there is no account", () => {
+        expect(page("asset-monitor")).not.toContain(client["plugins.castle.none"])
+    })
+
     test("stays a module with no plugins, so the runner has nothing to run", () => {
         for (const id of Object.keys(PREVIEWS)) {
             const module = MODULES.find(m => m.id === id)

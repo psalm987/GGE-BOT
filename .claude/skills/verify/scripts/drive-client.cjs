@@ -1359,7 +1359,8 @@ async function driveSidebar(page) {
     await page.screenshot({ path: `${out}/61-coming-soon-1440.png` })
 
     const calls = []
-    page.on("request", request => { if (request.url().includes("/rpc/")) calls.push(new URL(request.url()).pathname) })
+    const onRequest = request => { if (request.url().includes("/rpc/")) calls.push(new URL(request.url()).pathname) }
+    page.on("request", onRequest)
     await sidebar(page, "Asset monitor")
     await page.getByText("Check every", { exact: true }).waitFor()
     assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && await page.locator(".gge-content form").count() === 1, "a coming-soon page with a preview shows its Coming soon banner and a form")
@@ -1373,6 +1374,7 @@ async function driveSidebar(page) {
     await page.keyboard.type("9")
     assert(await interval.inputValue() === intervalBefore, `typing at a preview field leaves its value at ${intervalBefore}`)
     assert(await page.locator(".gge-savebar").count() === 0, "typing at a preview control raises no save bar")
+    page.off("request", onRequest)
     assert(calls.every(path => !path.includes("/plugins/") && !path.includes("virtualPresets") && !path.includes("accounts/update")), `the preview page calls no plugin, preset or save endpoint (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
     await page.screenshot({ path: `${out}/62-asset-preview-1440.png` })
