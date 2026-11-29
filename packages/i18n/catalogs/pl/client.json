@@ -1125,5 +1125,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "żądanie nie zgadzało się już ze stanem gry",
   "problems.reason.GENERAL_ERROR": "gra nie podała powodu",
   "problems.reason.TIMED_OUT": "gra nie odpowiedziała na czas",
-  "problems.reason.other": "gra odpowiedziała {{error}}"
+  "problems.reason.other": "gra odpowiedziała {{error}}",
+  "discordVerify.button": "Zweryfikuj",
+  "discordVerify.sent": "Bot opublikował na tym kanale 6-cyfrowy kod. Wpisz go tutaj w ciągu 10 minut.",
+  "discordVerify.codeLabel": "Kod z kanału",
+  "discordVerify.confirm": "Potwierdź",
+  "discordVerify.verified": "Zweryfikowano",
+  "discordVerify.unverified": "Jeszcze niezweryfikowany. Zweryfikuj ten kanał przed zapisaniem."
 }

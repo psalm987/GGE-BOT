@@ -1125,5 +1125,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "це вже не відповідало тому, що є в грі",
   "problems.reason.GENERAL_ERROR": "гра не сказала чому",
   "problems.reason.TIMED_OUT": "гра не відповіла вчасно",
-  "problems.reason.other": "гра відповіла {{error}}"
+  "problems.reason.other": "гра відповіла {{error}}",
+  "discordVerify.button": "Підтвердити",
+  "discordVerify.sent": "Бот опублікував у цьому каналі 6-значний код. Введіть його тут протягом 10 хвилин.",
+  "discordVerify.codeLabel": "Код із каналу",
+  "discordVerify.confirm": "Підтвердити",
+  "discordVerify.verified": "Підтверджено",
+  "discordVerify.unverified": "Ще не підтверджено. Підтвердьте цей канал перед збереженням."
 }

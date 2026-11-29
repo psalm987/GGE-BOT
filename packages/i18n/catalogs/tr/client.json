@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "artık oyundakiyle uyuşmuyordu",
   "problems.reason.GENERAL_ERROR": "oyun nedenini söylemedi",
   "problems.reason.TIMED_OUT": "oyun zamanında yanıt vermedi",
-  "problems.reason.other": "oyun {{error}} yanıtını verdi"
+  "problems.reason.other": "oyun {{error}} yanıtını verdi",
+  "discordVerify.button": "Doğrula",
+  "discordVerify.sent": "Bot o kanala 6 haneli bir kod yazdı. Kodu 10 dakika içinde buraya yazın.",
+  "discordVerify.codeLabel": "Kanaldaki kod",
+  "discordVerify.confirm": "Onayla",
+  "discordVerify.verified": "Doğrulandı",
+  "discordVerify.unverified": "Henüz doğrulanmadı. Kaydetmeden önce bu kanalı doğrulayın."
 }

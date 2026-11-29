@@ -7,6 +7,7 @@ import { useNavigate } from "react-router"
 import { DiscordChannelId, type DataExport, type PublicUser } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
+import { DiscordChannelInput, useChannelVerified } from "./DiscordChannelInput.tsx"
 
 const card = { maxWidth: 480, marginBottom: 16 }
 
@@ -72,6 +73,7 @@ export function DiscordStatusCard() {
     const current = saved.data?.channelId ?? ""
     const shown = draft ?? current
     const valid = shown === "" || DiscordChannelId.safeParse(shown).success
+    const verified = useChannelVerified(shown)
     const save = useMutation(orpc.account.setDiscordStatusChannel.mutationOptions({
         onSuccess: async (_, { channelId }) => {
             await queryClient.invalidateQueries({ queryKey: orpc.account.discordStatusChannel.queryKey() })
@@ -87,9 +89,9 @@ export function DiscordStatusCard() {
                 onFinish={() => save.mutate({ channelId: shown === "" ? null : shown })}>
                 <Form.Item label={t("plugins.channelId")} htmlFor="discord-status-channel" extra={t("discordStatus.help")}
                     validateStatus={valid ? undefined : "error"} help={valid ? undefined : t("discordStatus.invalid")}>
-                    <Input id="discord-status-channel" aria-invalid={!valid} value={shown} onChange={event => setDraft(event.target.value.trim())} inputMode="numeric" autoComplete="off" maxLength={20} placeholder="123456789012345678" />
+                    <DiscordChannelInput id="discord-status-channel" value={shown} onChange={setDraft} />
                 </Form.Item>
-                <Button type="primary" htmlType="submit" disabled={!valid || shown === current} loading={save.isPending} className="gge-press">{t("discordStatus.save")}</Button>
+                <Button type="primary" htmlType="submit" disabled={!valid || shown === current || (shown !== "" && !verified)} loading={save.isPending} className="gge-press">{t("discordStatus.save")}</Button>
             </Form>
         </ParchmentCard>
     )

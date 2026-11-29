@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "δεν ταίριαζε πια με αυτό που υπάρχει στο παιχνίδι",
   "problems.reason.GENERAL_ERROR": "το παιχνίδι δεν είπε γιατί",
   "problems.reason.TIMED_OUT": "το παιχνίδι δεν απάντησε εγκαίρως",
-  "problems.reason.other": "το παιχνίδι απάντησε {{error}}"
+  "problems.reason.other": "το παιχνίδι απάντησε {{error}}",
+  "discordVerify.button": "Επαλήθευση",
+  "discordVerify.sent": "Το bot δημοσίευσε έναν εξαψήφιο κωδικό σε αυτό το κανάλι. Πληκτρολογήστε τον εδώ μέσα σε 10 λεπτά.",
+  "discordVerify.codeLabel": "Κωδικός από το κανάλι",
+  "discordVerify.confirm": "Επιβεβαίωση",
+  "discordVerify.verified": "Επαληθεύτηκε",
+  "discordVerify.unverified": "Δεν έχει επαληθευτεί ακόμη. Επαληθεύστε αυτό το κανάλι πριν αποθηκεύσετε."
 }

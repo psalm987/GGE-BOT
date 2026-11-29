@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "заявката вече не отговаряше на състоянието в играта",
   "problems.reason.GENERAL_ERROR": "играта не каза защо",
   "problems.reason.TIMED_OUT": "играта не отговори навреме",
-  "problems.reason.other": "играта отговори {{error}}"
+  "problems.reason.other": "играта отговори {{error}}",
+  "discordVerify.button": "Потвърждаване",
+  "discordVerify.sent": "Ботът публикува 6-цифрен код в този канал. Въведете го тук в рамките на 10 минути.",
+  "discordVerify.codeLabel": "Код от канала",
+  "discordVerify.confirm": "Потвърди",
+  "discordVerify.verified": "Потвърден",
+  "discordVerify.unverified": "Още не е потвърден. Потвърдете този канал, преди да запазите."
 }

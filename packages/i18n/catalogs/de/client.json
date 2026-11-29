@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "die Anfrage nicht mehr zum Stand im Spiel passte",
   "problems.reason.GENERAL_ERROR": "das Spiel keinen Grund nannte",
   "problems.reason.TIMED_OUT": "das Spiel nicht rechtzeitig antwortete",
-  "problems.reason.other": "das Spiel mit {{error}} antwortete"
+  "problems.reason.other": "das Spiel mit {{error}} antwortete",
+  "discordVerify.button": "Bestätigen",
+  "discordVerify.sent": "Der Bot hat einen 6-stelligen Code in diesem Kanal gepostet. Gebt ihn hier innerhalb von 10 Minuten ein.",
+  "discordVerify.codeLabel": "Code aus dem Kanal",
+  "discordVerify.confirm": "Bestätigen",
+  "discordVerify.verified": "Bestätigt",
+  "discordVerify.unverified": "Noch nicht bestätigt. Bestätigt diesen Kanal, bevor Ihr speichert."
 }

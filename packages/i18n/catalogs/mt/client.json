@@ -1155,5 +1155,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "ma kienx għadu jaqbel ma' dak li hemm fil-logħba",
   "problems.reason.GENERAL_ERROR": "il-logħba ma qalitx għaliex",
   "problems.reason.TIMED_OUT": "il-logħba ma weġbitx fil-ħin",
-  "problems.reason.other": "il-logħba weġbet {{error}}"
+  "problems.reason.other": "il-logħba weġbet {{error}}",
+  "discordVerify.button": "Ivverifika",
+  "discordVerify.sent": "Il-bot ippubblika kodiċi ta' 6 ċifri f'dak il-kanal. Iktebu hawn fi żmien 10 minuti.",
+  "discordVerify.codeLabel": "Kodiċi mill-kanal",
+  "discordVerify.confirm": "Ikkonferma",
+  "discordVerify.verified": "Ivverifikat",
+  "discordVerify.unverified": "Għadu mhux ivverifikat. Ivverifika dan il-kanal qabel tissejvja."
 }

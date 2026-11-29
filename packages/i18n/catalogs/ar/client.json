@@ -1185,5 +1185,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "الطلب لم يعد يطابق ما في اللعبة",
   "problems.reason.GENERAL_ERROR": "اللعبة لم توضّح ذلك",
   "problems.reason.TIMED_OUT": "اللعبة لم تردّ في الوقت المناسب",
-  "problems.reason.other": "ردّت اللعبة بـ {{error}}"
+  "problems.reason.other": "ردّت اللعبة بـ {{error}}",
+  "discordVerify.button": "تحقق",
+  "discordVerify.sent": "نشر البوت رمزًا من 6 أرقام في تلك القناة. اكتبه هنا خلال 10 دقائق.",
+  "discordVerify.codeLabel": "الرمز من القناة",
+  "discordVerify.confirm": "تأكيد",
+  "discordVerify.verified": "تم التحقق",
+  "discordVerify.unverified": "لم يتم التحقق بعد. تحقق من هذه القناة قبل الحفظ."
 }

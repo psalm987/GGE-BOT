@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "see ei vastanud enam sellele, mis mängus on",
   "problems.reason.GENERAL_ERROR": "mäng ei öelnud, miks",
   "problems.reason.TIMED_OUT": "mäng ei vastanud õigel ajal",
-  "problems.reason.other": "mäng vastas {{error}}"
+  "problems.reason.other": "mäng vastas {{error}}",
+  "discordVerify.button": "Kinnita",
+  "discordVerify.sent": "Bot postitas sellesse kanalisse 6-kohalise koodi. Sisesta see siia 10 minuti jooksul.",
+  "discordVerify.codeLabel": "Kood kanalist",
+  "discordVerify.confirm": "Kinnita",
+  "discordVerify.verified": "Kinnitatud",
+  "discordVerify.unverified": "Pole veel kinnitatud. Kinnita see kanal enne salvestamist."
 }

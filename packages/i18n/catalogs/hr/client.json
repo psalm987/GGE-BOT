@@ -1095,5 +1095,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "više se nije podudaralo sa stanjem u igri",
   "problems.reason.GENERAL_ERROR": "igra nije rekla zašto",
   "problems.reason.TIMED_OUT": "igra nije odgovorila na vrijeme",
-  "problems.reason.other": "igra je odgovorila {{error}}"
+  "problems.reason.other": "igra je odgovorila {{error}}",
+  "discordVerify.button": "Potvrdi",
+  "discordVerify.sent": "Bot je u tom kanalu objavio šesteroznamenkasti kod. Upišite ga ovdje unutar 10 minuta.",
+  "discordVerify.codeLabel": "Kod iz kanala",
+  "discordVerify.confirm": "Potvrdi",
+  "discordVerify.verified": "Potvrđeno",
+  "discordVerify.unverified": "Još nije potvrđeno. Potvrdite ovaj kanal prije spremanja."
 }

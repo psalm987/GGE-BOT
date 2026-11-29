@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "már nem egyezett azzal, ami a játékban van",
   "problems.reason.GENERAL_ERROR": "a játék nem mondta meg, miért",
   "problems.reason.TIMED_OUT": "a játék nem válaszolt időben",
-  "problems.reason.other": "a játék ezt válaszolta: {{error}}"
+  "problems.reason.other": "a játék ezt válaszolta: {{error}}",
+  "discordVerify.button": "Megerősítés",
+  "discordVerify.sent": "A bot 6 jegyű kódot küldött abba a csatornába. Írd be ide 10 percen belül.",
+  "discordVerify.codeLabel": "Kód a csatornából",
+  "discordVerify.confirm": "Megerősít",
+  "discordVerify.verified": "Megerősítve",
+  "discordVerify.unverified": "Még nincs megerősítve. Mentés előtt erősítsd meg ezt a csatornát."
 }

@@ -1095,5 +1095,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "la demande ne correspondait plus à ce qu'il y a dans le jeu",
   "problems.reason.GENERAL_ERROR": "le jeu n'a pas dit pourquoi",
   "problems.reason.TIMED_OUT": "le jeu n'a pas répondu à temps",
-  "problems.reason.other": "le jeu a répondu {{error}}"
+  "problems.reason.other": "le jeu a répondu {{error}}",
+  "discordVerify.button": "Vérifier",
+  "discordVerify.sent": "Le bot a publié un code à 6 chiffres dans ce salon. Saisissez-le ici dans les 10 minutes.",
+  "discordVerify.codeLabel": "Code du salon",
+  "discordVerify.confirm": "Confirmer",
+  "discordVerify.verified": "Vérifié",
+  "discordVerify.unverified": "Pas encore vérifié. Vérifiez ce salon avant d'enregistrer."
 }

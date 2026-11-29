@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "förfrågan inte längre stämde med det som finns i spelet",
   "problems.reason.GENERAL_ERROR": "spelet inte sa varför",
   "problems.reason.TIMED_OUT": "spelet inte svarade i tid",
-  "problems.reason.other": "spelet svarade {{error}}"
+  "problems.reason.other": "spelet svarade {{error}}",
+  "discordVerify.button": "Verifiera",
+  "discordVerify.sent": "Boten skrev en kod på 6 siffror i den kanalen. Skriv in den här inom 10 minuter.",
+  "discordVerify.codeLabel": "Kod från kanalen",
+  "discordVerify.confirm": "Bekräfta",
+  "discordVerify.verified": "Verifierad",
+  "discordVerify.unverified": "Inte verifierad än. Verifiera den här kanalen innan du sparar."
 }

@@ -1125,5 +1125,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "už to neodpovídalo stavu ve hře",
   "problems.reason.GENERAL_ERROR": "neuvedla důvod",
   "problems.reason.TIMED_OUT": "neodpověděla včas",
-  "problems.reason.other": "odpověděla {{error}}"
+  "problems.reason.other": "odpověděla {{error}}",
+  "discordVerify.button": "Ověřit",
+  "discordVerify.sent": "Bot do tohoto kanálu napsal 6místný kód. Zadejte ho sem do 10 minut.",
+  "discordVerify.codeLabel": "Kód z kanálu",
+  "discordVerify.confirm": "Potvrdit",
+  "discordVerify.verified": "Ověřeno",
+  "discordVerify.unverified": "Zatím neověřeno. Před uložením tento kanál ověřte."
 }

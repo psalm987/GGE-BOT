@@ -1095,5 +1095,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "nu se mai potrivea cu ce este în joc",
   "problems.reason.GENERAL_ERROR": "jocul nu a spus de ce",
   "problems.reason.TIMED_OUT": "jocul nu a răspuns la timp",
-  "problems.reason.other": "jocul a răspuns {{error}}"
+  "problems.reason.other": "jocul a răspuns {{error}}",
+  "discordVerify.button": "Verifică",
+  "discordVerify.sent": "Botul a postat un cod din 6 cifre în acel canal. Scrie-l aici în 10 minute.",
+  "discordVerify.codeLabel": "Codul din canal",
+  "discordVerify.confirm": "Confirmă",
+  "discordVerify.verified": "Verificat",
+  "discordVerify.unverified": "Încă neverificat. Verifică acest canal înainte să salvezi."
 }

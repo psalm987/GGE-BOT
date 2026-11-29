@@ -1095,5 +1095,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "non corrispondeva più a quello che c'è nel gioco",
   "problems.reason.GENERAL_ERROR": "il gioco non ha detto perché",
   "problems.reason.TIMED_OUT": "il gioco non ha risposto in tempo",
-  "problems.reason.other": "il gioco ha risposto {{error}}"
+  "problems.reason.other": "il gioco ha risposto {{error}}",
+  "discordVerify.button": "Verifica",
+  "discordVerify.sent": "Il bot ha pubblicato un codice di 6 cifre in quel canale. Scrivilo qui entro 10 minuti.",
+  "discordVerify.codeLabel": "Codice dal canale",
+  "discordVerify.confirm": "Conferma",
+  "discordVerify.verified": "Verificato",
+  "discordVerify.unverified": "Non ancora verificato. Verifica questo canale prima di salvare."
 }

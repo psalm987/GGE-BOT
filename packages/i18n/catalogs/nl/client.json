@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "het verzoek niet meer klopte met wat er in het spel is",
   "problems.reason.GENERAL_ERROR": "het spel niet zei waarom",
   "problems.reason.TIMED_OUT": "het spel niet op tijd antwoordde",
-  "problems.reason.other": "het spel {{error}} antwoordde"
+  "problems.reason.other": "het spel {{error}} antwoordde",
+  "discordVerify.button": "Verifiëren",
+  "discordVerify.sent": "De bot heeft een code van 6 cijfers in dat kanaal gepost. Typ die hier binnen 10 minuten.",
+  "discordVerify.codeLabel": "Code uit het kanaal",
+  "discordVerify.confirm": "Bevestigen",
+  "discordVerify.verified": "Geverifieerd",
+  "discordVerify.unverified": "Nog niet geverifieerd. Verifieer dit kanaal voordat je opslaat."
 }

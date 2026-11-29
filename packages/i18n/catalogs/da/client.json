@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "anmodningen ikke længere passede til det, der er i spillet",
   "problems.reason.GENERAL_ERROR": "spillet ikke sagde hvorfor",
   "problems.reason.TIMED_OUT": "spillet ikke svarede i tide",
-  "problems.reason.other": "spillet svarede {{error}}"
+  "problems.reason.other": "spillet svarede {{error}}",
+  "discordVerify.button": "Bekræft",
+  "discordVerify.sent": "Botten har skrevet en kode på 6 cifre i den kanal. Skriv den her inden for 10 minutter.",
+  "discordVerify.codeLabel": "Kode fra kanalen",
+  "discordVerify.confirm": "Bekræft",
+  "discordVerify.verified": "Bekræftet",
+  "discordVerify.unverified": "Ikke bekræftet endnu. Bekræft denne kanal, før du gemmer."
 }

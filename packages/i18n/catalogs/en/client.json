@@ -1065,5 +1065,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "it no longer matched what is in the game",
   "problems.reason.GENERAL_ERROR": "the game didn't say why",
   "problems.reason.TIMED_OUT": "the game didn't answer in time",
-  "problems.reason.other": "the game answered {{error}}"
+  "problems.reason.other": "the game answered {{error}}",
+  "discordVerify.button": "Verify",
+  "discordVerify.sent": "The bot posted a 6-digit code in that channel. Type it here within 10 minutes.",
+  "discordVerify.codeLabel": "Code from the channel",
+  "discordVerify.confirm": "Confirm",
+  "discordVerify.verified": "Verified",
+  "discordVerify.unverified": "Not verified yet. Verify this channel before you save."
 }

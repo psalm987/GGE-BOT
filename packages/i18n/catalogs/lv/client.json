@@ -1095,5 +1095,11 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "tas vairs neatbilda tam, kas ir spēlē",
   "problems.reason.GENERAL_ERROR": "spēle nepateica, kāpēc",
   "problems.reason.TIMED_OUT": "spēle neatbildēja laikā",
-  "problems.reason.other": "spēle atbildēja {{error}}"
+  "problems.reason.other": "spēle atbildēja {{error}}",
+  "discordVerify.button": "Apstiprināt",
+  "discordVerify.sent": "Bots šajā kanālā ierakstīja 6 ciparu kodu. Ievadiet to šeit 10 minūšu laikā.",
+  "discordVerify.codeLabel": "Kods no kanāla",
+  "discordVerify.confirm": "Apstiprināt",
+  "discordVerify.verified": "Apstiprināts",
+  "discordVerify.unverified": "Vēl nav apstiprināts. Pirms saglabāšanas apstipriniet šo kanālu."
 }
