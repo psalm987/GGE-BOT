@@ -145,7 +145,7 @@ events.on("incoming:new", async (/** @type {import("../incoming.js").IncomingAtt
     const targetName = defenderName(attack.defender)
     const member = channelAlert && await findMember(channelAlert, targetName)
     const mention = member?.displayName ? `<@${member.id}> ` : ``
-    const summary = `${i18n.__("incomingOn")} ${escapeMarkdown(castleName(attack))}`
+    const summary = `${i18n.__("incomingOn")}${escapeMarkdown(castleName(attack)).replace(/@/g, "@\u200b")}`
     const data = {
         content: [summary, mention + (pluginOptions.mentionEveryone ? " @everyone" : "")].filter(Boolean).join("\n"),
         embeds: [incomingEmbed(attack)]
@@ -155,7 +155,7 @@ events.on("incoming:new", async (/** @type {import("../incoming.js").IncomingAtt
         data.files = [layoutFile(attack.waves)]
 
     const post = channel.send(data).catch(e => {
-        console.warn(`The incoming attack alert was not posted: ${e?.message ?? e}`)
+        console.warn(e?.message ?? e)
     })
     posts.set(attack.movementId, post)
     await post

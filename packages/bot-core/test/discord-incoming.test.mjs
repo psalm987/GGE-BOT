@@ -114,6 +114,16 @@ describe("an incoming attack post", () => {
         expect(hub.contents("1")).toEqual(["Incoming on: \\> \\`Keep\\` \\*1\\*\n<@7> "])
     })
 
+    test("a castle named like a mention cannot ping from the message text", async () => {
+        const hub = fakeDiscordHub({ members: [{ id: "7", displayName: "Ada", presenceStatus: "online" }] })
+        const { movementEvents } = loadIncoming(hub)
+
+        movementEvents.emit("outgoing", adaAttack({ targetAttack: { x: 3, y: 4, extraData: [77, , , , , , , "@everyone"] } }))
+        await settle()
+
+        expect(hub.contents("1")[0].split("\n")[0]).toBe("Incoming on: @​everyone")
+    })
+
     test("a send Discord refuses is logged once and neither crashes the plugin nor blocks the next alert", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
         const hub = fakeDiscordHub({ refuseSends: "Invalid Form Body" })
