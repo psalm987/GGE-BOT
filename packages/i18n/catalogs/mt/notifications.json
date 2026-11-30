@@ -39,6 +39,8 @@
   "station_result.stationed.title": "It-truppi ħallew {{castle}} fuq {{accountName}} qabel l-attakk",
   "station_result.stationed.body": "Huma stazzjonati f'{{destination}} u jiġu lura d-dar malli jaqa' l-attakk.",
   "station_result.stationed.bodyNoDestination": "Huma stazzjonati f'kastell tal-alleanza u jiġu lura d-dar malli jaqa' l-attakk.",
+  "station_result.partial.title": "Parti biss mit-truppi ħallew {{castle}} fuq {{accountName}} qabel l-attakk",
+  "station_result.partial.body": "Huma stazzjonati f'{{destination}}. Gruppi ta' truppi li baqgħu d-dar: {{left}}. Ir-reġistri jgħidu għaliex.",
   "station_result.gates_opened.title": "Il-bibien infetħu f'{{castle}} fuq {{accountName}}",
   "station_result.gates_opened.body": "Ebda kastell tal-alleanza ma seta' jilqa' t-truppi, mela l-bibien infetħu għal {{rubies}} rubini.",
   "station_result.unprotected.title": "Auto Station ma setax iċaqlaq it-truppi minn {{castle}} fuq {{accountName}}",

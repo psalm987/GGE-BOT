@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Troepen hebben {{castle}} van {{accountName}} voor de aanval verlaten",
   "station_result.stationed.body": "Ze zijn gestationeerd bij {{destination}} en komen thuis zodra de aanval is geweest.",
   "station_result.stationed.bodyNoDestination": "Ze zijn gestationeerd in een bondgenootschapskasteel en komen thuis zodra de aanval is geweest.",
+  "station_result.partial.title": "Slechts een deel van de troepen heeft {{castle}} van {{accountName}} voor de aanval verlaten",
+  "station_result.partial.body": "Ze zijn gestationeerd bij {{destination}}. Groepen troepen die thuis zijn gebleven: {{left}}. In de logboeken staat waarom.",
   "station_result.gates_opened.title": "Poorten van {{castle}} van {{accountName}} geopend",
   "station_result.gates_opened.body": "Geen enkel bondgenootschapskasteel kon de troepen opnemen, dus de poorten zijn geopend voor {{rubies}} robijnen.",
   "station_result.unprotected.title": "Auto-stationering kon de troepen niet uit {{castle}} van {{accountName}} halen",

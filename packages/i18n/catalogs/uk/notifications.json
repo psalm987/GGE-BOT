@@ -35,6 +35,8 @@
   "station_result.stationed.title": "Війська залишили {{castle}} на {{accountName}} до атаки",
   "station_result.stationed.body": "Вони розміщені в {{destination}} і повернуться додому, щойно атака завершиться.",
   "station_result.stationed.bodyNoDestination": "Вони розміщені в замку альянсу й повернуться додому, щойно атака завершиться.",
+  "station_result.partial.title": "Лише частина військ залишила {{castle}} на {{accountName}} до атаки",
+  "station_result.partial.body": "Вони розміщені в {{destination}}. Груп військ, що лишилися вдома: {{left}}. Причину видно в журналах.",
   "station_result.gates_opened.title": "Ворота відчинено в {{castle}} на {{accountName}}",
   "station_result.gates_opened.body": "Жоден замок альянсу не зміг прийняти війська, тож ворота відчинили за {{rubies}} рубінів.",
   "station_result.unprotected.title": "Автодислокація не змогла вивести війська з {{castle}} на {{accountName}}",

@@ -31,6 +31,8 @@
   "station_result.stationed.title": "Las tropas salieron de {{castle}} en {{accountName}} antes del ataque",
   "station_result.stationed.body": "Están estacionadas en {{destination}} y vuelven a casa cuando pasa el ataque.",
   "station_result.stationed.bodyNoDestination": "Están estacionadas en un castillo de la alianza y vuelven a casa cuando pasa el ataque.",
+  "station_result.partial.title": "Solo algunas tropas salieron de {{castle}} en {{accountName}} antes del ataque",
+  "station_result.partial.body": "Están estacionadas en {{destination}}. Grupos de tropas que se quedaron en casa: {{left}}. Los registros explican por qué.",
   "station_result.gates_opened.title": "Puertas abiertas en {{castle}} de {{accountName}}",
   "station_result.gates_opened.body": "Ningún castillo de la alianza pudo acoger a las tropas, así que se abrieron las puertas por {{rubies}} rubíes.",
   "station_result.unprotected.title": "El Estacionamiento auto no pudo sacar las tropas de {{castle}} en {{accountName}}",

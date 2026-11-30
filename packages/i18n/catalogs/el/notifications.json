@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Τα στρατεύματα έφυγαν από το κάστρο {{castle}} του λογαριασμού {{accountName}} πριν από την επίθεση",
   "station_result.stationed.body": "Σταθμεύουν στο {{destination}} και επιστρέφουν μόλις περάσει η επίθεση.",
   "station_result.stationed.bodyNoDestination": "Σταθμεύουν σε κάστρο συμμαχίας και επιστρέφουν μόλις περάσει η επίθεση.",
+  "station_result.partial.title": "Μόνο μέρος των στρατευμάτων έφυγε από το κάστρο {{castle}} του λογαριασμού {{accountName}} πριν από την επίθεση",
+  "station_result.partial.body": "Σταθμεύουν στο {{destination}}. Ομάδες στρατευμάτων που έμειναν πίσω: {{left}}. Οι καταγραφές εξηγούν γιατί.",
   "station_result.gates_opened.title": "Οι πύλες άνοιξαν στο κάστρο {{castle}} του λογαριασμού {{accountName}}",
   "station_result.gates_opened.body": "Κανένα κάστρο συμμαχίας δεν μπορούσε να δεχτεί τα στρατεύματα, οπότε οι πύλες άνοιξαν με {{rubies}} ρουμπίνια.",
   "station_result.unprotected.title": "Το Auto Station δεν μπόρεσε να απομακρύνει τα στρατεύματα από το κάστρο {{castle}} του λογαριασμού {{accountName}}",

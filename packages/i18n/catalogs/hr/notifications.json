@@ -31,6 +31,8 @@
   "station_result.stationed.title": "Trupe su napustile {{castle}} na računu {{accountName}} prije napada",
   "station_result.stationed.body": "Stacionirane su u {{destination}} i vraćaju se kući kad napad prođe.",
   "station_result.stationed.bodyNoDestination": "Stacionirane su u dvorcu saveznika i vraćaju se kući kad napad prođe.",
+  "station_result.partial.title": "Samo dio trupa napustio je {{castle}} na računu {{accountName}} prije napada",
+  "station_result.partial.body": "Stacionirane su u {{destination}}. Skupine trupa koje su ostale kod kuće: {{left}}. Razlog piše u zapisnicima.",
   "station_result.gates_opened.title": "Vrata su otvorena u {{castle}} na računu {{accountName}}",
   "station_result.gates_opened.body": "Nijedan savezni dvorac nije mogao primiti trupe, pa su vrata otvorena za {{rubies}} rubina.",
   "station_result.unprotected.title": "Automatsko stacioniranje nije moglo povući trupe iz {{castle}} na računu {{accountName}}",

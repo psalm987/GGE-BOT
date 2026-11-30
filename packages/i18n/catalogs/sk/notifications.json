@@ -35,6 +35,8 @@
   "station_result.stationed.title": "Vojsko opustilo {{castle}} na účte {{accountName}} pred útokom",
   "station_result.stationed.body": "Je rozmiestnené v lokalite {{destination}} a vráti sa domov po dopade útoku.",
   "station_result.stationed.bodyNoDestination": "Je rozmiestnené v hrade aliancie a vráti sa domov po dopade útoku.",
+  "station_result.partial.title": "Hrad {{castle}} na účte {{accountName}} opustila pred útokom len časť vojska",
+  "station_result.partial.body": "Je rozmiestnené v lokalite {{destination}}. Skupiny vojska, ktoré zostali doma: {{left}}. Prečo, ukazujú záznamy.",
   "station_result.gates_opened.title": "Brány boli otvorené v {{castle}} na účte {{accountName}}",
   "station_result.gates_opened.body": "Žiadny hrad aliancie nemohol vojsko prijať, preto sa brány otvorili za {{rubies}} rubínov.",
   "station_result.unprotected.title": "Auto Station nedokázal odsunúť vojsko z {{castle}} na účte {{accountName}}",
