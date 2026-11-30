@@ -120,3 +120,27 @@ VIRTUAL_PRESET_IN_USE:
   fix: "A module still sends this preset. Open the module the page names, switch its Waves to another preset or to waves written there, save, and then delete the preset."
 VIRTUAL_PRESET_LIMIT:
   fix: "Delete a preset you no longer use on the Virtual presets page, then add the new one."
+DISCORD_CHANNEL_UNVERIFIED:
+  fix: "Verify the channel first. Next to the channel ID, choose Verify, type the 6-digit code the bot posts there, choose Confirm, and then save."
+DISCORD_CODE_NONE:
+  fix: "The bot has no unused code for this channel. Choose Verify to get one, then type the code from the channel."
+DISCORD_CODE_WRONG:
+  fix: "Type the 6-digit code exactly as the bot posted it in the channel. You get 5 wrong tries for each code."
+DISCORD_CODE_EXPIRED:
+  fix: "A code works for 10 minutes. Choose Send a new code, then type the new one."
+DISCORD_CODE_TRIES:
+  fix: "You used all 5 tries for this code. Choose Send a new code and type the new one."
+DISCORD_CODE_LIMIT:
+  fix: "You can ask for 3 codes an hour. Wait until the hour is up, then ask again. Until then, use a code you already have if it has not run out."
+DISCORD_CHANNEL_CODE_LIMIT:
+  fix: "Players already asked for 5 codes in this channel this hour. Try again later, or verify a channel of your own."
+DISCORD_POST_FAILED:
+  fix: "The bot could not post in the channel. Check that the ID is right, that the GGE Command Discord bot is a member of your Discord, and that it can see and post in the channel. Then choose Verify again."
+DISCORD_POST_FAIL_LIMIT:
+  fix: "The bot could not post 10 of your codes this hour. Fix the channel ID and the bot's access to the channel, then try again after the hour is up."
+DISCORD_NOT_CONFIGURED:
+  fix: "This site has no Discord bot set up yet, so it cannot post a code. Nothing you change fixes it. Contact support and tell us you saw this."
+DISCORD_BOT_SLOW:
+  fix: "The bot did not answer in time. Wait a minute and choose Verify again. If it keeps happening, contact support."
+PLUGIN_OPTION_CHANNEL:
+  fix: "Verify the channel the message names. Open that plugin's settings, choose Verify next to the channel ID, type the code the bot posts, choose Confirm, and then save."
