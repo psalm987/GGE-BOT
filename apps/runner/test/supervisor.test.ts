@@ -6,13 +6,13 @@ import { asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
 import { UserEvent, userChannel, type PluginCatalogEntry, type Schedule } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
-import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, notifications, planPeriods, pluginSettings, servers, users, type Db } from "@gge/db"
+import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, planPeriods, pluginSettings, servers, users, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { DiscordHub } from "../src/discord-hub.ts"
 import { GgeTracker } from "../src/gge-tracker.ts"
 import { humanizeFor, parseEnv, workerConfig } from "../src/env.ts"
 import { edgeDelayMs, loadSpecs } from "../src/specs.ts"
-import { createStore } from "../src/store.ts"
+import { createStore, type LoginHold } from "../src/store.ts"
 import type { StatusEvent } from "../src/discord-status.ts"
 import { Supervisor, type WorkerLike } from "../src/supervisor.ts"
 import { FakeDiscord } from "./fixtures/fake-discord.ts"
@@ -1049,6 +1049,96 @@ describe("account safety", () => {
             expect(spawnedAt[0]! - over).toBeGreaterThanOrEqual(100)
             await until(async () => (await status(id))?.actualState === "running")
         })
+    })
+})
+
+describe("a runner restart", () => {
+    const hold = async (id: string) => (await db.select().from(loginHolds).where(eq(loginHolds.accountId, id)))[0]
+    const restart = async (overrides: Parameters<typeof makeSupervisor>[0] = {}) => {
+        await supervisor.stopAll("deploy")
+        supervisor = makeSupervisor(overrides)
+        await reconcile()
+    }
+
+    test("right after a login waits out the login gap before that account logs in again", async () => {
+        supervisor = makeSupervisor({ waits: { loginGapMs: 1500 } })
+        const id = await addAccount("ok-restarted")
+        await reconcile()
+        await until(async () => (await status(id))?.actualState === "running")
+        const loggedInAt = spawnedAt[0]!
+
+        await restart({ waits: { loginGapMs: 1500 } })
+        await until(async () => /at least a minute apart/.test((await status(id))?.lastError ?? ""))
+        await until(() => spawned.length === 1, 3000)
+        expect(spawnedAt[0]! - loggedInAt).toBeGreaterThanOrEqual(1495)
+    })
+
+    test("during the game's login cooldown waits it out", async () => {
+        let heardAt: number | undefined
+        supervisor = makeSupervisor({ status: { post: (_, event) => {
+            if (event.kind === "loginCooldown")
+                heardAt ??= Date.now()
+        } } })
+        const id = await addAccount("coolprobe-restarted")
+        await reconcile()
+        await until(() => heardAt)
+
+        await restart()
+        await until(async () => ((await status(id))?.lastError ?? "").startsWith("The game asked to wait"))
+        await until(() => spawned.length === 1, 3000)
+        expect(spawnedAt[0]! - heardAt!).toBeGreaterThanOrEqual(990)
+    })
+
+    test("a saved time in the past starts the account at once, and its login saves a new one", async () => {
+        const id = await addAccount("ok-stale")
+        await db.insert(loginHolds).values({ accountId: id, nextLoginAt: new Date(Date.now() - 3600_000), setBy: "game" })
+        supervisor = makeSupervisor({ waits: { loginGapMs: 60_000 } })
+        const reconciledAt = Date.now()
+        await reconcile()
+
+        await until(() => spawned.length === 1)
+        expect(spawnedAt[0]! - reconciledAt).toBeLessThan(1000)
+        const saved = await until(async () => (await hold(id))?.setBy === "gap" && hold(id))
+        expect(saved && saved.nextLoginAt.getTime() - spawnedAt[0]!).toBeGreaterThan(59_000)
+    })
+
+    test("a deleted account's saved time goes with it", async () => {
+        const id = await addAccount("ok-deleted")
+        await reconcile()
+        await until(() => hold(id))
+
+        await db.delete(gameAccounts).where(eq(gameAccounts.id, id))
+        expect(await hold(id)).toBeUndefined()
+    })
+
+    test("when the saved times can't be read, every account waits a full gap from the runner's start", async () => {
+        const id = await addAccount("ok-unread")
+        const bornAt = Date.now()
+        supervisor = makeSupervisor({
+            store: Object.assign(Object.create(store), { loginHolds: () => Promise.reject(new Error("the database is down")) }),
+            waits: { loginGapMs: 1000 },
+        })
+        await reconcile()
+
+        await until(async () => /at least a minute apart/.test((await status(id))?.lastError ?? ""))
+        await until(() => spawned.length === 1, 3000)
+        expect(spawnedAt[0]! - bornAt).toBeGreaterThanOrEqual(995)
+    })
+
+    test("each login saves the account's next allowed login once", async () => {
+        const writes: string[] = []
+        supervisor = makeSupervisor({
+            store: Object.assign(Object.create(store), {
+                holdLogin: (id: string, next: LoginHold) => (writes.push(id), store.holdLogin(id, next)),
+            }),
+        })
+        const plain = await addAccount("ok-counted")
+        const event = await addAccount("event-counted", { externalEvent: true })
+        await reconcile()
+        await until(async () => (await status(plain))?.actualState === "running" && (await status(event))?.actualState === "running")
+
+        expect(writes.filter(id => id === plain), "one login").toHaveLength(1)
+        expect(writes.filter(id => id === event), "the probe's login and the event bot's").toHaveLength(2)
     })
 })
 

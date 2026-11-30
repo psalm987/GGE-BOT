@@ -320,6 +320,22 @@ test("plugin memory for an account that was deleted is dropped", async () => {
     expect(await store.rememberForPlugin(accountId, { plugin: "bladeCoast", key: "a", value: 1 })).toBe(false)
 })
 
+test("a saved next login only ever moves later, whichever write lands first", async () => {
+    const now = Date.now()
+    await store.holdLogin(accountId, { at: now + 600_000, by: "game" })
+    await store.holdLogin(accountId, { at: now + 60_000, by: "gap" })
+    expect((await store.loginHolds()).get(accountId)).toEqual({ at: now + 600_000, by: "game" })
+
+    await store.holdLogin(accountId, { at: now + 900_000, by: "gap" })
+    expect((await store.loginHolds()).get(accountId)).toEqual({ at: now + 900_000, by: "gap" })
+})
+
+test("a next login for an account that was deleted is dropped", async () => {
+    await db.delete(gameAccounts).where(eq(gameAccounts.id, accountId))
+    await store.holdLogin(accountId, { at: Date.now(), by: "gap" })
+    expect((await store.loginHolds()).has(accountId)).toBe(false)
+})
+
 const problemsOf = (id: string) => db.select().from(botProblems).where(eq(botProblems.accountId, id)).orderBy(desc(botProblems.lastAt), desc(botProblems.id))
 
 test("the game refusing one plugin's request with one error is kept as one problem with how often, the latest first", async () => {
