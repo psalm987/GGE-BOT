@@ -128,7 +128,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const sent = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const sentAt = cmd => times.filter(([c]) => c == cmd).map(([, at]) => at)
     const keys = () => logs.map(([key]) => key)
-    return { bot, attack, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies }
+    return { bot, attack, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies, castleList }
 }
 
 describe("the catalog entry", () => {
@@ -954,12 +954,27 @@ describe("the game's answer to a station", () => {
         expect(run.sent("mos")).toEqual([])
     })
 
-    test("an unanswered station whose troops the castle list shows at home goes to the next castle", async () => {
-        const run = autoStation({ members: [ALLY, FAR], replies: { cds: p => p.TX == ALLY_X ? "silent" : 0 } })
+    test("an unanswered station whose troops the castle list shows at home is not sent again and opens no gates", async () => {
+        const run = autoStation({ members: [ALLY, FAR], options: { stationGateFallback: 1 }, replies: { cds: p => p.TX == ALLY_X ? "silent" : 0 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(600 * S)
-        expect(run.sent("cds").map(p => p.TX)).toEqual([ALLY_X, 400])
-        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
+        expect(run.sent("cds").map(p => p.TX)).toEqual([ALLY_X])
+        expect(run.sent("mos")).toEqual([])
+    })
+
+    test("a castle list asked for before an unanswered station, and answered after its wait ran out, does not send the troops again", async () => {
+        const run = autoStation({ members: [ALLY, FAR], options: { stationGateFallback: 1 }, replies: { cds: p => p.TX == ALLY_X ? "gone" : 0 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(539.9 * S)
+        const stale = run.castleList()
+        await vi.advanceTimersByTimeAsync(0.2 * S)
+        expect(run.sent("cds")).toHaveLength(1)
+        const [cdsAt] = run.sentAt("cds")
+        await vi.advanceTimersByTimeAsync(cdsAt + 50 * S + 10 - Date.now())
+        run.bot.xtHandler.emit("dcl", stale, 0)
+        await vi.advanceTimersByTimeAsync(30 * S)
+        expect(run.sent("cds").map(p => p.TX), "the troops left with the first station; a second gets MOVEMENT_HAS_NO_UNITS").toEqual([ALLY_X])
+        expect(run.sent("mos")).toEqual([])
     })
 
     test("an unanswered station whose troops left counts as sent: they are never sent again, and the next armies follow", async () => {
