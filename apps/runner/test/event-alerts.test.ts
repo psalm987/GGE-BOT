@@ -4,8 +4,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, t
 import { discordEventAlerts, type DiscordEventAlerts } from "@gge/contracts"
 import { createDb, discordEventAlertsSent, servers, users, type Db } from "@gge/db"
 import { DiscordHub } from "../src/discord-hub.ts"
-import { StatusPoster } from "../src/discord-status.ts"
-import { claimEventStart, endsIn, EventAlerts, eventStartLine, loadEventAlertPrefs } from "../src/event-alerts.ts"
+import { StatusPoster, type StatusPosterOptions } from "../src/discord-status.ts"
+import { claimEventStart, endsIn, EventAlerts, eventStartLine, loadEventAlertPrefs, releaseEventStart } from "../src/event-alerts.ts"
 import { FakeDiscord } from "./fixtures/fake-discord.ts"
 
 const DAY = 86_400_000
@@ -61,6 +61,7 @@ describe("who gets an alert", () => {
     let claims: string[]
     let prefs: DiscordEventAlerts
     let verified: boolean
+    let delivered: boolean
     let alerts: EventAlerts
 
     const start = (overrides: Partial<Parameters<EventAlerts["start"]>[0]> = {}) =>
@@ -71,16 +72,21 @@ describe("who gets an alert", () => {
         claims = []
         prefs = discordEventAlerts({})
         verified = true
+        delivered = true
+        const keyOf = ({ ownerId, serverId, eventId, endsAt }: { ownerId: string; serverId: number; eventId: number; endsAt: number }) => `${ownerId}/${serverId}/${eventId}/${endsAt}`
         alerts = new EventAlerts({
             prefs: async () => prefs,
             ownership: { has: async () => verified },
-            claim: async (ownerId, serverId, eventId, endsAt) => {
-                const key = `${ownerId}/${serverId}/${eventId}/${endsAt}`
-                const seen = claims.includes(key)
-                claims.push(key)
+            claim: async sighting => {
+                const seen = claims.includes(keyOf(sighting))
+                claims.push(keyOf(sighting))
                 return !seen
             },
-            post: (ownerId, channelId, line) => calls.push({ ownerId, channelId, line }),
+            release: async sighting => { claims = claims.filter(key => key !== keyOf(sighting)) },
+            post: async (ownerId, channelId, line) => {
+                calls.push({ ownerId, channelId, line })
+                return delivered
+            },
             now: () => NOW,
             logger: quiet,
         })
@@ -126,13 +132,26 @@ describe("who gets an alert", () => {
         expect(calls).toHaveLength(1)
     })
 
+    test("a line that did not go out gives the claim back, so the next sighting of the run posts", async () => {
+        delivered = false
+        await start()
+        delivered = true
+        await start({ atLogin: true })
+        await start()
+        expect(calls.map(call => call.line)).toEqual([
+            "\u{1F4E3} **Nomad invasion** started on `IN1`, ends in 2.8 days",
+            "\u{1F4E3} **Nomad invasion** is on at `IN1`, ends in 2.8 days",
+        ])
+    })
+
     test("a database that fails is logged and posts nothing", async () => {
         const warn = vi.fn()
         alerts = new EventAlerts({
             prefs: async () => { throw new Error("db down") },
             ownership: { has: async () => true },
             claim: async () => true,
-            post: () => calls.push({ ownerId: "", channelId: "", line: "" }),
+            release: async () => {},
+            post: async () => calls.push({ ownerId: "", channelId: "", line: "" }) > 0,
             logger: { warn },
         })
         await start()
@@ -148,6 +167,7 @@ describe("one message per start, whatever the accounts", () => {
     let alerts: EventAlerts
     let db: Db
     let ownerId: string
+    let clock: number
 
     beforeAll(async () => {
         db = createDb(inject("databaseUrl"))
@@ -165,15 +185,9 @@ describe("one message per start, whatever the accounts", () => {
         client.channel(CHANNEL)
         hub = new DiscordHub({ ownership: { has: async () => true }, token: "t", createClient: () => client, logger: quiet })
         hub.start()
+        clock = NOW
         poster = new StatusPoster({ send: (owner, channel, content) => hub.send(owner, channel, content), settleMs: 20, windowMs: 0 })
-        alerts = new EventAlerts({
-            prefs: loadEventAlertPrefs(db),
-            ownership: { has: async () => true },
-            claim: claimEventStart(db),
-            post: (owner, channel, line) => poster.postLine(owner, channel, line),
-            now: () => NOW,
-            logger: quiet,
-        })
+        alerts = alertsPostingTo(poster)
     })
     afterEach(async () => {
         poster.stop()
@@ -181,7 +195,17 @@ describe("one message per start, whatever the accounts", () => {
         await db.delete(users).where(eq(users.id, ownerId))
     })
 
+    const alertsPostingTo = (to: StatusPoster) => new EventAlerts({
+        prefs: loadEventAlertPrefs(db),
+        ownership: { has: async () => true },
+        claim: claimEventStart(db),
+        release: releaseEventStart(db),
+        post: (owner, channel, line) => to.postLine(owner, channel, line),
+        now: () => clock,
+        logger: quiet,
+    })
     const messages = () => client.channel(CHANNEL).log.map(message => message.content)
+    const lines = () => messages().flatMap(message => message.split("\n"))
     const settle = async () => { await poster.flush() }
     const run = (serverId: number, serverLabel: string, eventId: number, endsAt: number, atLogin = false) =>
         alerts.start({ ownerId, channelId: CHANNEL, serverId, serverLabel, eventId, endsAt, atLogin })
@@ -191,7 +215,7 @@ describe("one message per start, whatever the accounts", () => {
         await Promise.all(Array.from({ length: 5 }, () => run(26, "India 1", 72, endsAt + Math.floor(Math.random() * 3000))))
         await settle()
         expect(messages()).toHaveLength(1)
-        expect(messages()[0]).toContain("**Nomad invasion**")
+        expect(lines()).toEqual(["\u{1F4E3} **Nomad invasion** started on `India 1`, ends in 2.8 days"])
     })
 
     test("accounts on two servers post one line each, in one message", async () => {
@@ -216,25 +240,97 @@ describe("one message per start, whatever the accounts", () => {
         const endsAt = NOW + 2.8 * DAY
         await run(26, "India 1", 72, endsAt)
         await settle()
-        const restarted = new EventAlerts({
-            prefs: loadEventAlertPrefs(db),
-            ownership: { has: async () => true },
-            claim: claimEventStart(db),
-            post: (owner, channel, line) => poster.postLine(owner, channel, line),
-            now: () => NOW,
-            logger: quiet,
-        })
+        const restarted = alertsPostingTo(poster)
         await restarted.start({ ownerId, channelId: CHANNEL, serverId: 26, serverLabel: "India 1", eventId: 72, endsAt: endsAt + 2000, atLogin: true })
         await settle()
-        expect(messages()).toHaveLength(1)
+        expect(lines()).toHaveLength(1)
     })
 
     test("the event ending and coming round again posts a second time", async () => {
         await run(26, "India 1", 72, NOW + 2.8 * DAY)
         await settle()
+        clock = NOW + 7 * DAY
         await run(26, "India 1", 72, NOW + 9.8 * DAY)
         await settle()
-        expect(messages()).toHaveLength(2)
+        expect(lines()).toHaveLength(2)
+    })
+
+    test("a run the game moved hours later, seen again before and after its first end, posts nothing more", async () => {
+        const endsAt = NOW + 2.8 * DAY
+        await run(26, "India 1", 72, endsAt)
+        clock = NOW + DAY
+        await run(26, "India 1", 72, endsAt + 6 * HOUR, true)
+        clock = endsAt + HOUR
+        await run(26, "India 1", 72, endsAt + 6 * HOUR + 2000, true)
+        await settle()
+        expect(lines()).toEqual(["\u{1F4E3} **Nomad invasion** started on `India 1`, ends in 2.8 days"])
+    })
+
+    test("the bot's end-time backstop stopping a run and the next list starting it again posts nothing more", async () => {
+        const endsAt = NOW + 2.8 * DAY
+        await run(26, "India 1", 72, endsAt)
+        clock = endsAt + 40_000
+        await run(26, "India 1", 72, endsAt + 3 * HOUR)
+        await settle()
+        expect(lines()).toEqual(["\u{1F4E3} **Nomad invasion** started on `India 1`, ends in 2.8 days"])
+    })
+
+    type Send = StatusPosterOptions["send"]
+    test.each<[string, () => { send: Send; recover(): void; stop(): Promise<void> }]>([
+        ["Discord refuses the message", () => {
+            let refusing = true
+            return {
+                send: (owner, channel, content) => refusing ? Promise.reject(new Error("Discord is down")) : hub.send(owner, channel, content),
+                recover: () => { refusing = false },
+                stop: async () => {},
+            }
+        }],
+        ["the hub is not connected yet after a restart", () => {
+            const waking = new FakeDiscord({ readyOnLogin: false })
+            waking.channel(CHANNEL)
+            const cold = new DiscordHub({ ownership: { has: async () => true }, token: "t", createClient: () => waking, readyTimeoutMs: 20, logger: quiet })
+            cold.start()
+            client = waking
+            return { send: (owner, channel, content) => cold.send(owner, channel, content), recover: () => waking.becomeReady(), stop: () => cold.stop() }
+        }],
+        ["the runner has no Discord token", () => {
+            let configured = false
+            const unconfigured = new DiscordHub({ ownership: { has: async () => true }, createClient: () => new FakeDiscord(), logger: quiet })
+            unconfigured.start()
+            return {
+                send: (owner, channel, content) => (configured ? hub : unconfigured).send(owner, channel, content),
+                recover: () => { configured = true },
+                stop: () => unconfigured.stop(),
+            }
+        }],
+    ])("when %s, the next sighting of the same run posts the alert", async (_, failing) => {
+        const { send, recover, stop } = failing()
+        const flaky = new StatusPoster({ send, settleMs: 20, windowMs: 0, logger: quiet })
+        const endsAt = NOW + 2.8 * DAY
+        await alertsPostingTo(flaky).start({ ownerId, channelId: CHANNEL, serverId: 26, serverLabel: "India 1", eventId: 72, endsAt, atLogin: false })
+        await flaky.flush()
+        expect(messages()).toEqual([])
+        recover()
+        await alertsPostingTo(flaky).start({ ownerId, channelId: CHANNEL, serverId: 26, serverLabel: "India 1", eventId: 72, endsAt: endsAt + 2000, atLogin: true })
+        await alertsPostingTo(flaky).start({ ownerId, channelId: CHANNEL, serverId: 26, serverLabel: "India 1", eventId: 72, endsAt: endsAt + 1000, atLogin: true })
+        await flaky.flush()
+        expect(messages()).toEqual(["\u{1F4E3} **Nomad invasion** is on at `India 1`, ends in 2.8 days"])
+        flaky.stop()
+        await stop()
+    })
+
+    test("a player's first sightings ever, of every running event on two servers, share one message saying they are on", async () => {
+        const found = [[26, "India 1", 72], [26, "India 1", 80], [26, "India 1", 102], [27, "India 2", 72], [27, "India 2", 85]] as const
+        await Promise.all(found.map(([serverId, label, eventId]) => run(serverId, label, eventId, NOW + 2 * DAY, true)))
+        await settle()
+        expect(messages()).toHaveLength(1)
+        expect(messages()[0]!.split("\n").sort()).toEqual([
+            "\u{1F4E3} **Berimond invasion** is on at `India 2`, ends in 2 days",
+            "\u{1F4E3} **Nomad invasion** is on at `India 1`, ends in 2 days",
+            "\u{1F4E3} **Nomad invasion** is on at `India 2`, ends in 2 days",
+            "\u{1F4E3} **Samurai invasion** is on at `India 1`, ends in 2 days",
+            "\u{1F4E3} **Storm Islands** is on at `India 1`, ends in 2 days",
+        ])
     })
 
     test("a player who ticked an event off hears nothing of it, and the choice is read each time", async () => {
