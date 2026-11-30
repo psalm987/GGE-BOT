@@ -41,7 +41,7 @@ Spy reports, and which reports the cleanup never deletes, are in [attacks.md](at
 
 ## Reports of an attack on the player's castle
 
-Autostation's recall (P7) waits for the report of the attack on the castle it emptied, then sends `mcm`. This section is the offline read for that. Nothing in it comes from a player's attack.
+Autostation's recall (P7) waits for the report of the attack on the castle it emptied, then sends `mcm`. The first version of this section was an offline read. The live trace of 2026-11-30 then opened one defence report. That attack was not a player's: the attacker's id in the report is -1117, a negative id, so it is not a player. Nothing here comes from a player's attack.
 
 The defender gets a type 6 `sne` entry too. Our Khan capture has one for a defended taunt ([nomad-khan.md](nomad-khan.md#battle-report)). Here the player id and the castle name are masked:
 
@@ -58,9 +58,31 @@ The defender gets a type 6 `sne` entry too. Our Khan capture has one for a defen
 | `ownerID` | 2000001 | The player |
 | `areaName` | `<castle>` | The castle's name |
 
-The header names the castle by area type, kingdom and name. It has no castle id and no position. The `bls` reply's `AI` carries `X`, `Y` and `K` of the area the battle was at, so reading the log gives the castle's position. For a defence that is an inference: the one `bls` we captured was our own attack.
+The header names the castle by area type, kingdom and name. It has no castle id and no position. The `bls` reply's `AI` carries `X`, `Y` and `K` of the area the battle was at, so reading the log gives the castle's position. The live defence report confirms it: `AI.X` and `AI.Y` were the position of the defended main castle, the same as the castle's entry in `gcl`, and `AI.DP` was the defender's player id (live, `battle-report-defence-20261130.json`).
 
-A player's attack gives a `subtypeAttack` other than 2. Its value is not known. Our own glory attacks gave 0.
+### A live defence report
+
+The test account held at least four type 6 entries with the header `1+0+3#0+<ownerID>+<castle>` in the `sne` list of its `gbd` at login. The recording opened one of them in the message list. The client sent two requests, 2.3 s apart (live):
+
+| Step | Request | Reply |
+|---|---|---|
+| 1 | `mmr {MID}`, the message id of the report | none, as `cmd-names.json` says |
+| 2 | `bls {MID, IM: 0}` | code 0 and the log below |
+
+The `sne` entry and the log:
+
+| Item | Value | Meaning |
+|---|---|---|
+| `sne` entry | `[MID, 6, "1+0+3#0+<ownerID>+<castle>", "", -1, <age>, 0, 0, 0]` | `<age>` is the seconds since the report, 68,962 here. |
+| Header `areaType`, `subtypeAttack`, `subtypeResult` | 1, 0, 3 | A main castle, attack subtype 0, `DEFENDER_FAILED` |
+| `bls` `MT`, `MS` | 6, `"1+0+3"` | The message type, and the header up to its `#` |
+| `bls` `AI` | `{N, DP, AT: 1, K: 0, X, Y, DL: 70, ...}` | `DP` is the defender's player id. `X` and `Y` are the defended castle. |
+| `bls` `DHC` | the defended castle's id | It matched the main castle's id in `gcl`. |
+| `PBI` rows | `[-1117, 0, ...]` and `[<defender>, 1, ...]` | Side 0 attacked, side 1 defended. The loot was `["ES", 180]` and its negation. |
+
+The client marked the message read (`mmr`) before it asked for the log, which differs from the Bloodcrow flow above, where it did not. The attacker's id -1117 means the attack came from the game, not from a player, so the `subtypeAttack` of a player's attack is still not known. Our own glory attacks gave 0 and this defence gave 0 too, so 0 does not separate a player from the game.
+
+A player's attack gives a `subtypeAttack` that is not known. The Khan defence gave 2, our own glory attacks gave 0, and the live defence against a game attacker gave 0.
 
 The client has more message commands, from `cmd-names.json`. None of them is needed to read a report.
 
@@ -75,12 +97,26 @@ The client has more message commands, from `cmd-names.json`. None of them is nee
 
 ### Questions for the live trace
 
+The trace answered one of the four questions and part of another. The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
+
+#### Answered
+
+| Question | Answer |
+|---|---|
+| Does the `bls` of a defence report give the defended castle's `X` and `Y` in `AI`? | Yes. `AI.X` and `AI.Y` were the defended main castle's position, and `AI.K` its kingdom. See [A live defence report](#a-live-defence-report). |
+
+#### Partly answered
+
+| Question | What is known | What is open |
+|---|---|---|
+| What header does the defender's report of a player's attack carry: `subtypeAttack`, `subtypeResult` and `areaName`? | A defence report against a game attacker (id -1117) reads `1+0+3#0+<ownerID>+<castle>`. The `areaName` is the castle's name. | The `subtypeAttack` of a player's attack. The trace held no player's attack. |
+
+#### Still open
+
 | Question | Why it matters |
 |---|---|
-| What header does the defender's report of a player's attack carry: `subtypeAttack`, `subtypeResult` and `areaName`? | P7 must tell that report from an NPC's and from another castle's. |
-| Does the `bls` of a defence report give the defended castle's `X` and `Y` in `AI`? | P7 can then match the report to the castle by position, not by name. |
-| Does one landed attack give one report, whatever its number of waves, and how long after the movement's arrival does it come? | P7 counts reports against the attacks it expects. |
-| Does the report come as `sne` or as `nmg` while the player is online? | P7 listens to the right push. |
+| Does one landed attack give one report, whatever its number of waves, and how long after the movement's arrival does it come? | P7 counts reports against the attacks it expects. The trace saw reports only at login, from earlier attacks, so it has no arrival time to compare. |
+| Does the report come as `sne` or as `nmg` while the player is online? | P7 listens to the right push. The one `sne` push of the trace held a type 126 entry, and the type 6 reports came only inside `gbd`. |
 
 ## Evidence and confidence
 
@@ -89,7 +125,9 @@ The client has more message commands, from `cmd-names.json`. None of them is nee
 | The `sne` push with type 6 and this header, right after the attack landed | high | One trace, one hit. |
 | `bls {MID, IM: 0}` gets the report, reply code 0 | high | |
 | `PBI[row][5]` is the glory of the hit | high | The player's own glory (`CF`) rose from 1,203,441,119 to 1,212,122,530 across the report, exactly 8,681,411. |
-| `PBI[row][4]` is the loot, the defender's row is its negation | medium | One report. Compare with the castle's resource push. |
-| Side 0 is the attacker, side 1 the defender | medium | One report. |
+| `PBI[row][4]` is the loot, the defender's row is its negation | medium | The live defence report shows the same negation (`ES` 180 and -180). Compare with the castle's resource push. |
+| Side 0 is the attacker, side 1 the defender | high | Our glory attack and the live defence report agree. |
+| `bls` `AI.X` and `AI.Y` give the defended castle, `MT` is 6 and `MS` is the header up to its `#` | high | The live defence report, with the castle's entry in `gcl`. |
+| The `subtypeAttack` of the defence report of a player's attack | unknown | The live report came from a game attacker. Log one player's attack. |
 | Foreign Lords camps give area type 21 in the header | low | Read from the event data, not seen in a header. Log one Foreign Lords report. |
 | Other `PBI` fields | unknown | Not named. |

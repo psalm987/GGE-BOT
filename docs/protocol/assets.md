@@ -1,6 +1,6 @@
 # Capitals and metropolises: area types, occupation and the conquer screens
 
-This page is reference for the game commands the Asset Monitor needs. The Asset Monitor watches the capitals and metropolises a player owns and sends a clearing attack when another player occupies one. Nothing on this page was sent to the game. It is the offline half of P8, written before the operator's trace. Every fact that only the trace can settle ends in [Questions for the live trace](#questions-for-the-live-trace).
+This page is reference for the game commands the Asset Monitor needs. The Asset Monitor watches the capitals and metropolises a player owns and sends a clearing attack when another player occupies one. The first version was the offline half of P8, written before any trace. The live trace of 2026-11-29 and 2026-11-30 on the second test account (client build 1173016) then answered one of the questions below and part of another. The recording holds no `ali`, `cci`, `cti`, `coi`, `adi` or `abi`, and the account owns no capital, metropolis or outpost. [Questions for the live trace](#questions-for-the-live-trace) lists what is answered and what is still open.
 
 ## Sources
 
@@ -13,6 +13,8 @@ The study ran on 2026-11-29 and opened no socket. The client bundle was not on d
 | `lang/en.json` | The client's English strings |
 | `docs/protocol/data/error-codes.tsv` | The server's refusal codes |
 | `packages/bot-core/test/fixtures/protocol/berimond-kingdom.json` | Our capture of 2026-11-26 with `aci` and `cra` |
+| `packages/bot-core/test/fixtures/protocol/attack-screen-player-20261129.json` | The live `aci` and `gas` on a player's main castle, masked |
+| the `gbd` push of the live sessions | The `gcl` and `boi` shapes in this page and in [kings-market.md](kings-market.md). No fixture keeps it, so the shapes are written out in the text. |
 
 Confidence uses the levels in the [README](README.md). The Source column says which of the rows above backs each fact, or "guess".
 
@@ -40,7 +42,17 @@ The game limits ownership. Error 194 `ALREADY_HAS_CAPITAL` and error 252 `ALREAD
 
 ## How an owned capital or metropolis shows
 
-`gcl` and `dcl` list the player's castles by kingdom. Each entry's `AI` is the area, so an owned capital is an entry whose `AI[0]` is 3 and an owned metropolis one whose `AI[0]` is 22. `CastleAreaInfo` in `protocols.js` reads `AI` this way for every owned castle. The bot already treats type 3 as a castle that can take resources (`RECEIVING` in `plugins/sendResources.js`). No capture of ours holds a type 3 or type 22 entry, so this is medium.
+`gcl` and `dcl` list the player's castles by kingdom. Each entry's `AI` is the area, so an owned capital is an entry whose `AI[0]` is 3 and an owned metropolis one whose `AI[0]` is 22. `CastleAreaInfo` in `protocols.js` reads `AI` this way for every owned castle. The bot already treats type 3 as a castle that can take resources (`RECEIVING` in `plugins/sendResources.js`). The live `gbd` of the test account (2026-11-29 and 2026-11-30) confirms the shape for the two types it owns, and it holds no type 3 or type 22 entry, so those two stay medium. Its `gcl` is `{PID, C}` with one element of `C` per kingdom, `{KID, AI: [{AI, AOT, TA}]}`:
+
+```json
+{"PID": 2000001, "C": [
+	{"KID": 0, "AI": [{"AI": [1, 100, 100, 1000001, 2000001, 5, 5, 5, 5, 2, "<castle>", 0, 0, -1, -1, -1, 0, 0, [], 0], "AOT": -1, "TA": -1}]},
+	{"KID": 1, "AI": [{"AI": [12, 101, 101, 1000002, 2000001, 5, 3, 2, 1, 1, "<castle>", 0, 0, -1, -1, -1, 1, 0, [], 0], "AOT": -1, "TA": -1}]},
+	{"KID": 4, "AI": []}
+]}
+```
+
+The values are masked and trimmed to kingdoms 0, 1 and 4. The account has a main castle (type 1) in kingdom 0 and one kingdom castle (type 12, `externalKingdom`) in each of kingdoms 1, 2 and 3. Kingdom 4 has an empty list. Inside `AI`, the first five items are the type, `x`, `y`, the castle id and the owner id, and the name is at index 10. The test account owns no capital (type 3), no metropolis (type 22) and no outpost (type 4).
 
 ## How an occupation shows
 
@@ -66,7 +78,7 @@ The client opens a screen before it sends an army. The bot already sends `adi`, 
 
 | Request | Client class | Reply constant | Area, from the class name |
 |---|---|---|---|
-| `aci` | `C2SGetAttackCastleInfosVO` | `S2C_GET_ATTACK_CASTLE_INFOS` | A castle. Captured on a type 17 tower. |
+| `aci` | `C2SGetAttackCastleInfosVO` | `S2C_GET_ATTACK_CASTLE_INFOS` | A castle. Captured on a type 17 tower and on a player's main castle (type 1, [pvp.md](pvp.md#the-attack-screen-on-a-players-castle)). |
 | `ali` | `C2SAttackInfoLandmarkVO` | `S2C_ATTACK_INFO_LANDMARK` | A landmark |
 | `cci` | `C2SGetConquerCapitalInfosVO` | `S2C_GET_CONQUER_INFO_CAPITAL` | Conquering a capital |
 | `cti` | `C2SGetConquerMetropolInfosVO` | `S2C_GET_CONQUER_INFO_METROPOL` | Conquering a metropolis |
@@ -91,7 +103,7 @@ Every screen we captured takes the same five fields: the source castle, the targ
 
 | Fact | Confidence | Source |
 |---|---|---|
-| `aci` takes `{TX, TY, SX, SY, KID}` | high | capture (`aci_1` in `berimond-kingdom.json`) |
+| `aci` takes `{TX, TY, SX, SY, KID}` | high | capture (`aci_1` in `berimond-kingdom.json` and in `attack-screen-player-20261129.json`) |
 | `adi` and `abi` take the same five fields | medium | Lazy Lord's source ([attacks.md](attacks.md)) |
 | `ali`, `cci` and `cti` take the same five fields | low | guess, by analogy |
 
@@ -141,14 +153,26 @@ The client also has a cool-down string for capitals: "You can't attack this capi
 
 ## Questions for the live trace
 
-Each row is one thing the trace must show. The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
+The trace answered one of the seven questions and part of another. The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
+
+### Answered
+
+| Question | Answer |
+|---|---|
+| Does the test account own a capital or metropolis at all? | No. `gcl` lists a main castle (type 1) and three kingdom castles (type 12), and no type 3, 22 or 4 entry. The asset capture is blocked for this account. See [How an owned capital or metropolis shows](#how-an-owned-capital-or-metropolis-shows). |
+
+### Partly answered
+
+| Question | What is known | What is open |
+|---|---|---|
+| Does `gcl` list an owned capital with `AI[0]` 3 and a metropolis with 22, and what else does that entry hold? | The entry's shape for types 1 and 12: `{AI: [type, x, y, castleId, ownerId, ...], AOT, TA}`. | A type 3 or 22 entry, which the account cannot show. |
+
+### Still open
 
 | Question | Why it matters |
 |---|---|
-| Does `gcl` list an owned capital with `AI[0]` 3 and a metropolis with 22, and what else does that entry hold? | The Asset Monitor finds its castles this way. |
 | Which request does the client send when the player opens the attack screen on a capital, a metropolis and a royal tower: `ali`, `cci`, `cti` or `aci`? And which when the player picks **Capture**? | The wrong screen gets a refusal, which counts toward the ban signals. |
 | What are the fields of `ali`, `cci` and `cti`, and of their replies? | Only `aci` is captured. |
 | How does an occupation of your own capital show: a `css` push, a `gam` movement type, a castle list field, an owner info field or a message? | The Asset Monitor has to see it to act. Without an occupied asset on the test account, record the attacker's side on any capital or outpost instead. |
 | What do `ATT` and `ICA` hold in a `cra` sent from the **Capture** button, and in an attack on an occupied area you own? | They decide whether the clearing attack is a normal attack or a conquer attack. |
 | Does an attack on an area you own refuse with 132 while you have peace, and does it end beginner protection? | `breaksPeace` and the "Don't break while protected" default depend on it. |
-| Does the test account own a capital or metropolis at all? | Appendix C of the plan: without one, the asset capture is blocked. |

@@ -1,6 +1,6 @@
 # King's Market services and event shops
 
-This page is reference for the game commands that Overseers auto-buy (P13) and Blacksmith and event shops (P15) need. Overseers buys and renews the King's Market services with rubies. Event shops buy packages with event currency through `sbp`, the command the Armourer and Native village modules already send. Nothing on this page was sent to the game. The sources and confidence levels are the ones in [assets.md](assets.md#sources).
+This page is reference for the game commands that Overseers auto-buy (P13) and Blacksmith and event shops (P15) need. Overseers buys and renews the King's Market services with rubies. Event shops buy packages with event currency through `sbp`, the command the Armourer and Native village modules already send. The first version of this page was written offline. The live trace of 2026-11-30 on the second test account (client build 1173016) then showed the King's Market's pages and the `boi` state with nothing running. It sent no hire and found no event shop. Facts from it are marked "live". The sources and confidence levels are the ones in [assets.md](assets.md#sources).
 
 ## The King's Market services
 
@@ -37,11 +37,28 @@ The client's renew dialogs reuse the hire action: "Do you want to extend the dur
 
 ### Read the running services
 
-`boi {}` comes at login. The bot already reads one key of its reply, `bfs`, the running feast `{T, RT}` (`plugins/feast.js`). The keys for overseers, the marauder, the drill instructor and the tax collector, and the time left in each, are not known.
+`boi {}` comes at login. The bot already reads one key of its reply, `bfs`, the running feast `{T, RT}` (`plugins/feast.js`). The live `gbd` of the test account holds the same block as `gbd.boi`, with nothing running (all three sessions):
+
+```json
+{"BO": [], "PA": 0, "PT": -1, "SU": [-1, -1, 0, 0, 0], "ST": [-1, -1, 0, 0, 0], "bfs": {"T": -1, "RT": 0}}
+```
+
+| Key | Idle value | Meaning |
+|---|---|---|
+| `BO` | `[]` | The list of running services. It is the likely home of the overseers, the marauder, the drill instructor and the bribe, and its entries are not known. |
+| `PA`, `PT` | 0, -1 | Not known |
+| `SU`, `ST` | `[-1, -1, 0, 0, 0]` | Two five-item lists. Not known. |
+| `bfs` | `{T: -1, RT: 0}` | The running feast. -1 means none. |
+
+The trace never sent a `boi {}` request of its own and never ran a service, so the keys of a running service and the time left in each are still not known.
+
+### The window and its tabs
+
+The client sends nothing when the player switches tabs in the King's Market. The recording holds no request between the window's first tab and its last page, about 20 minutes of recording (live, 2026-11-30). The marker says the hire dialog was opened and cancelled, and the recording holds no request for it either. Opening the window does send reads. About 1.7 s after the click, the client sent `dcl {CD: 0}`, `gpa {}`, `spl {LID: 0}` and `gui {}`, and the server pushed `gkl`, `gml` and `gll`. None of those reads a price by its name or its use. The window then showed its prices, so the client most likely took them from data it already holds. That is an inference.
 
 ### Prices
 
-Overseer prices are not in the game data, and P13 must read them from the game. The King's Market showed these on 2026-11-21 ([capture-backlog.md](capture-backlog.md#overseers-boosters)): a production overseer 625 rubies for 7 days, the marauder 990, the drill instructor 347 on a 65% sale and the tax collector bribe 750. `levelBoosters` has a `boosterType` 11 whose level 1 costs 80 rubies for 7, which fits the merchant's "+7 barrows for 80". That match is an inference.
+Overseer prices are not in the game data, and P13 must read them from the game. The King's Market showed these on 2026-11-21 ([capture-backlog.md](capture-backlog.md#overseers-boosters)): a production overseer 625 rubies for 7 days, the marauder 990, the drill instructor 347 on a 65% sale and the tax collector bribe 750. The same screen on 2026-11-30 showed every service with one duration (the operator's reading of all pages, with the first page checked against its screenshot), 7 days for the overseers and the marauder, and the transport capacity +7 for 80, the marauder 990, a production overseer 625, the food overseer 219 on a 65% sale and the maps 50 (live, from the screen, not from the wire). `levelBoosters` has a `boosterType` 11 whose level 1 costs 80 rubies for 7, which fits the merchant's "+7 barrows for 80". That match is an inference.
 
 `kingsMarkets` lists two King's Market tabs with packages: `VIPPoints` (packages 167, 168 and 169) and `VIPTime` (170, 171 and 172). Neither is an overseer.
 
@@ -121,15 +138,27 @@ Other shop commands in `cmd-names.json`: `gbc` (`C2SGetPackageBuyCountVO`) reads
 
 ## Questions for the live trace
 
-The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
+The trace answered one of the eight questions and part of another. It hired no service (the marker says the hire dialog was cancelled), and it found no event shop to open: the marker for that step reads "no event shop found in time". The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
+
+### Answered
+
+| Question | Answer |
+|---|---|
+| Does the King's Market offer more than one duration for a service, and which field picks it? | No. Every service showed one duration, so no field picks it. See [The window and its tabs](#the-window-and-its-tabs). |
+
+### Partly answered
+
+| Question | What is known | What is open |
+|---|---|---|
+| Do the King's Market pages send a price read before the hire, and does the client confirm rubies with a second request (code 440)? | Opening the window and switching its tabs sent no price read. The prices came from data the client already held (inferred). | The requests after a hire click, and whether code 440 comes up. The trace sent none. |
+
+### Still open
 
 | Question | Why it matters |
 |---|---|
-| What does the `boi` reply hold for each running service: the key, the type and the time left? | P13 reads the active state before and after each buy. |
+| What does the `boi` reply hold for each running service: the key, the type and the time left? | P13 reads the active state before and after each buy. Only the idle `boi` is known. |
 | Which `T` does `ovs` send for each of the six overseers, and what does `PO` hold? | P13 identifies each service by its id, never by its position. |
 | What are the requests and fields for the marauder, the drill instructor and the tax collector bribe? | Three of P13's nine rows. |
 | Is a renew the same request as a hire, and does the reply give the new time left? | P13's renew rule. |
-| Do the King's Market pages send a price read before the hire, and does the client confirm rubies with a second request (code 440)? | P13 must read live prices and copy every step. |
-| Which `BT` and `TID` does `sbp` send in the Nomad shop, the Samurai shop and the Master Blacksmith (event 92), and what does the client send when it opens each shop (`gbc`, `vsh`, `spl`)? | P15 opens each shop the way the client does. |
+| Which `BT` and `TID` does `sbp` send in the Nomad shop, the Samurai shop and the Master Blacksmith (event 92), and what does the client send when it opens each shop (`gbc`, `vsh`, `spl`)? | P15 opens each shop the way the client does. The trace found no shop. |
 | Where does an event shop get its live prices, its stock and the balance of its event currency: the shop-open reply, `gbc`, a `gpp` push or `gcu`? | P15 must read the price and the balance before each buy. |
-| Does the King's Market offer more than one duration for a service, and which field picks it (perhaps `PO`)? | P13 renews for the duration it chooses. |
