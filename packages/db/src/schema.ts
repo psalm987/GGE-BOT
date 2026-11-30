@@ -63,6 +63,7 @@ export const users = pgTable("users", {
     /** Which notification kinds are also emailed. A missing kind takes its default; read it with notificationPrefs() from @gge/contracts. */
     notificationPrefs: jsonb("notification_prefs").notNull().default({}),
     discordStatusChannel: text("discord_status_channel"),
+    discordEventAlerts: jsonb("discord_event_alerts").notNull().default({}),
     /** The language the user picked; null is Automatic. */
     locale: text("locale", { enum: LOCALE_CODES }),
     /** What Automatic last resolved to for this user, so emails can be localised without a request. Never the IP itself. */
@@ -346,6 +347,14 @@ export const discordVerifiedChannels = pgTable("discord_verified_channels", {
     source: text("source", { enum: ["code", "migration"] }).notNull(),
     verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [primaryKey({ columns: [t.userId, t.channelId] })])
+
+export const discordEventAlertsSent = pgTable("discord_event_alerts_sent", {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    serverId: integer("server_id").notNull().references(() => servers.id, { onDelete: "cascade" }),
+    eventId: integer("event_id").notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.userId, t.serverId, t.eventId] })])
 
 export const discordChannelCodes = pgTable("discord_channel_codes", {
     id: uuid("id").primaryKey().defaultRandom(),

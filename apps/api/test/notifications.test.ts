@@ -491,3 +491,41 @@ describe("Discord status channel", () => {
         expect(await codeOf(api.client().api.account.setDiscordStatusChannel({ channelId: CHANNEL }))).toBe("UNAUTHORIZED")
     })
 })
+
+describe("Discord event alerts", () => {
+    const all = (value: boolean) => ({ nomad: value, samurai: value, berimondInvasion: value, berimondKingdom: value, stormIslands: value, bloodcrows: value, foreign: value, bladeCoast: value })
+
+    test("a new player is alerted to every listed event", async () => {
+        const alice = await player()
+        expect(await alice.api.account.discordEventAlerts()).toEqual(all(true))
+    })
+
+    test("the choices are saved for that player only", async () => {
+        const alice = await player()
+        const bob = await player()
+
+        await alice.api.account.setDiscordEventAlerts({ ...all(true), nomad: false })
+
+        expect(await alice.api.account.discordEventAlerts()).toEqual({ ...all(true), nomad: false })
+        expect(await bob.api.account.discordEventAlerts()).toEqual(all(true))
+        expect((await api.db.select({ stored: users.discordEventAlerts }).from(users).where(eq(users.id, alice.id)))[0]!.stored).toEqual({ ...all(true), nomad: false })
+    })
+
+    test("an event added after a player saved takes its default", async () => {
+        const alice = await player()
+        await api.db.update(users).set({ discordEventAlerts: { nomad: false, retired: true } }).where(eq(users.id, alice.id))
+        expect(await alice.api.account.discordEventAlerts()).toEqual({ ...all(true), nomad: false })
+    })
+
+    test("a save that misses an event or holds a non-choice is refused", async () => {
+        const alice = await player()
+        expect(await codeOf(alice.api.account.setDiscordEventAlerts({ nomad: false } as never))).toBe("BAD_REQUEST")
+        expect(await codeOf(alice.api.account.setDiscordEventAlerts({ ...all(true), nomad: "no" } as never))).toBe("BAD_REQUEST")
+        expect(await alice.api.account.discordEventAlerts()).toEqual(all(true))
+    })
+
+    test("a visitor has no choices to read or set", async () => {
+        expect(await codeOf(api.client().api.account.discordEventAlerts())).toBe("UNAUTHORIZED")
+        expect(await codeOf(api.client().api.account.setDiscordEventAlerts(all(false)))).toBe("UNAUTHORIZED")
+    })
+})

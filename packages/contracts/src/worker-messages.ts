@@ -34,6 +34,13 @@ export const LoginCooldown = z.object({ waitS: z.number().int().positive() })
 export type LoginCooldown = z.infer<typeof LoginCooldown>
 
 /**
+ * A worker's EventStarted message: a game event is running that wasn't a moment ago. `endsAt` is when it ends, epoch
+ * milliseconds. `atLogin` is true when the bot found it in the login's event list, so it may have started while the bot was away.
+ */
+export const EventStarted = z.object({ eventId: z.number().int(), endsAt: z.number().int(), atLogin: z.boolean() })
+export type EventStarted = z.infer<typeof EventStarted>
+
+/**
  * A worker's GameRefusal message: the game refused a request the bot sent in the last two minutes. `plugin` is the
  * script that sent it, `error` the game's error name from err.json (or its number when err.json lacks it), and `at` when
  * the refusal came, epoch milliseconds.

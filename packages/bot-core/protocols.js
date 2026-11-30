@@ -517,18 +517,24 @@ const clientActiveQuestList = async () => {
 
 let _activeEventList = {}
 
-let hasStarted = new Promise(r => events.on("load", r))
+let loaded = false
+let hasStarted = new Promise(r => events.on("load", () => {
+    loaded = true
+    r()
+}))
 
 /**
  * Takes in an event list. The list is kept first, so eventStart and eventStop handlers see the event running only
- * between the two.
+ * between the two. eventStart's second argument says `atLogin`: the event is in a list that came before `load`, or in
+ * the first list taken, so the bot found it running rather than saw it begin.
  */
-async function setEvent(obj, result) {
+async function setEvent(obj, result, cameBeforeLoad) {
     if(result != 0)
         return
 
     await hasStarted
 
+    const atLogin = cameBeforeLoad || !_activeEventList.E
     const before = _activeEventList.E ?? []
     const list = Array.from(obj.E ?? [])
     Object.assign(_activeEventList, { ...obj, E: list, result })
@@ -536,7 +542,7 @@ async function setEvent(obj, result) {
 
     for (const e of list.filter(e => !before.some(a => a.EID == e.EID))) {
         console.debug(`Event ${e.EID} has started`)
-        events.emit("eventStart", e)
+        events.emit("eventStart", e, { atLogin })
     }
     for (const e of before.filter(e => !list.some(a => a.EID == e.EID))) {
         console.debug(`Event ${e.EID} has stopped`)
@@ -581,7 +587,8 @@ const activeEvent = eventID => _activeEventList.E?.find(e => e.EID == eventID)
 // and stop the events only the newer one has (Lazy Lord saw this at login).
 let eventLists = Promise.resolve()
 const queueEventList = (obj, result) => {
-    eventLists = eventLists.then(() => setEvent(obj, result)).catch(e => console.debug("eventListFailed", String(e?.message ?? e)))
+    const cameBeforeLoad = !loaded
+    eventLists = eventLists.then(() => setEvent(obj, result, cameBeforeLoad)).catch(e => console.debug("eventListFailed", String(e?.message ?? e)))
     return eventLists
 }
 xtHandler.on("fjf", (obj, result) => queueEventList(obj.sei, result))

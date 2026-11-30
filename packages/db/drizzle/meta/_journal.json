@@ -267,6 +267,13 @@
       "when": 1796041672452,
       "tag": "0037_login_holds",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796053182226,
+      "tag": "0038_discord_event_alerts",
+      "breakpoints": true
     }
   ]
 }

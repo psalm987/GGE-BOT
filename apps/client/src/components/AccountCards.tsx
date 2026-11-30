@@ -1,10 +1,10 @@
 import { DeleteOutlined, DownloadOutlined, LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Alert, App, Button, Form, Input, Modal, Typography } from "antd"
+import { Alert, App, Button, Form, Input, Modal, Switch, Typography } from "antd"
 import { useState } from "react"
 import { Trans, useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
-import { DiscordChannelId, type DataExport, type PublicUser } from "@gge/contracts"
+import { DISCORD_EVENTS, DiscordChannelId, type DataExport, type DiscordEventAlerts, type PublicUser } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { DiscordChannelInput, useChannelVerified } from "./DiscordChannelInput.tsx"
@@ -92,6 +92,41 @@ export function DiscordStatusCard() {
                 </Form.Item>
                 <Button type="primary" htmlType="submit" disabled={!valid || shown === current || (shown !== "" && !verified)} loading={save.isPending} className="gge-press">{t("discordStatus.save")}</Button>
             </Form>
+        </ParchmentCard>
+    )
+}
+
+export function DiscordEventAlertsCard() {
+    const { t } = useTranslation("client")
+    const { message } = App.useApp()
+    const key = orpc.account.discordEventAlerts.queryKey()
+    const alerts = useQuery(orpc.account.discordEventAlerts.queryOptions())
+    const channel = useQuery(orpc.account.discordStatusChannel.queryOptions())
+    const save = useMutation(orpc.account.setDiscordEventAlerts.mutationOptions({
+        onMutate: async next => {
+            await queryClient.cancelQueries({ queryKey: key })
+            const previous = queryClient.getQueryData<DiscordEventAlerts>(key)
+            queryClient.setQueryData<DiscordEventAlerts>(key, next)
+            return { previous }
+        },
+        onError: (error, _next, context) => {
+            queryClient.setQueryData(key, context?.previous)
+            message.error(messageOf(error))
+        },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    }))
+    return (
+        <ParchmentCard title={t("discordEvents.title")} style={card}>
+            <Typography.Paragraph>{t("discordEvents.intro")}</Typography.Paragraph>
+            {channel.data && !channel.data.channelId && <Alert type="info" showIcon role="status" title={t("discordEvents.noChannel")} style={{ marginBottom: 16 }} />}
+            <span id="discord-events-title" hidden>{t("discordEvents.label")}</span>
+            {DISCORD_EVENTS.map(({ key: event }) => (
+                <div key={event} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, minHeight: 44 }}>
+                    <span id={`discord-events-${event}`}>{t(`discordEvents.name.${event}`)}</span>
+                    <Switch aria-labelledby={`discord-events-title discord-events-${event}`} checked={alerts.data?.[event] ?? false} disabled={!alerts.data}
+                        onChange={checked => alerts.data && save.mutate({ ...alerts.data, [event]: checked })} />
+                </div>
+            ))}
         </ParchmentCard>
     )
 }

@@ -183,6 +183,58 @@ describe("grouping", () => {
     })
 })
 
+describe("whether each line went out", () => {
+    const line = (i: number) => `line ${i}`
+
+    test("every line of a message that was sent is reported sent, and they share the message", async () => {
+        const sent: string[] = []
+        const poster = new StatusPoster({ send: async (_owner, _channel, content) => { sent.push(content) }, settleMs: 0 })
+        const results = Promise.all([poster.postLine(OWNER, CHANNEL, line(1)), poster.postLine(OWNER, CHANNEL, line(2))])
+        await poster.flush()
+        expect(await results).toEqual([true, true])
+        expect(sent).toEqual(["line 1\nline 2"])
+        poster.stop()
+    })
+
+    test("every line of a message Discord refused is reported not sent", async () => {
+        const poster = new StatusPoster({ send: async () => { throw new Error("Missing Access") }, settleMs: 0, logger: quiet })
+        const results = Promise.all([poster.postLine(OWNER, CHANNEL, line(1)), poster.postLine(OWNER, CHANNEL, line(2))])
+        await poster.flush()
+        expect(await results).toEqual([false, false])
+        poster.stop()
+    })
+
+    test("a missing Discord token reports the line not sent", async () => {
+        const hub = new DiscordHub({ ownership: verifiedEverywhere, createClient: () => new FakeDiscord(), logger: quiet })
+        hub.start()
+        const poster = new StatusPoster({ send: (owner, channel, content) => hub.send(owner, channel, content), settleMs: 0, logger: quiet })
+        const result = poster.postLine(OWNER, CHANNEL, line(1))
+        await poster.flush()
+        expect(await result).toBe(false)
+        poster.stop()
+        await hub.stop()
+    })
+
+    test("lines the message had no room for are reported not sent, the lines it shows sent", async () => {
+        const sent: string[] = []
+        const poster = new StatusPoster({ send: async (_owner, _channel, content) => { sent.push(content) }, settleMs: 0 })
+        const long = (i: number) => `${i}`.padEnd(300, "x")
+        const results = Promise.all(Array.from({ length: 10 }, (_, i) => poster.postLine(OWNER, CHANNEL, long(i))))
+        await poster.flush()
+        const shown = sent[0]!.split("\n").filter(l => l.endsWith("x"))
+        expect(await results).toEqual(Array.from({ length: 10 }, (_, i) => shown.includes(long(i))))
+        expect(shown.length).toBeLessThan(10)
+        poster.stop()
+    })
+
+    test("a line still waiting when the poster stops is reported not sent", async () => {
+        const poster = new StatusPoster({ send: async () => {}, settleMs: 60_000 })
+        const result = poster.postLine(OWNER, CHANNEL, line(1))
+        poster.stop()
+        expect(await result).toBe(false)
+    })
+})
+
 describe("one message that fits Discord", () => {
     test("lines over the limit are cut with a count of what was left out", () => {
         const lines = Array.from({ length: 60 }, (_, i) => statusLine({ kind: "connectionLost", account: `account-${i}`, server: "India 1", reason: "SOCKET_ERROR:1006" }))

@@ -7,6 +7,7 @@ import {
 } from "./billing.ts"
 import { CreateVirtualPreset, UpdateVirtualPreset, VirtualPreset } from "./army.ts"
 import { DataExport } from "./data-export.ts"
+import { DiscordEventAlerts } from "./discord-events.ts"
 import { DiscordChannelId, DiscordChannelVerification, DiscordStatusChannel, VerifiedDiscordChannels } from "./discord-status.ts"
 import { GameItem, GameItemKind } from "./game-items.ts"
 import { AttackPluginCap, PluginCatalogEntry } from "./plugins.ts"
@@ -25,6 +26,7 @@ export * from "./blade-coast.ts"
 export * from "./codes.ts"
 export * from "./data-export.ts"
 export * from "./discord-status.ts"
+export * from "./discord-events.ts"
 export * from "./entitlement.ts"
 export * from "./game-items.ts"
 export * from "./modules.ts"
@@ -81,6 +83,8 @@ export const clientContract = {
         discordStatusChannel: oc.output(DiscordStatusChannel),
         /** Refused unless the channel is verified for the caller. */
         setDiscordStatusChannel: oc.input(DiscordStatusChannel).output(z.void()),
+        discordEventAlerts: oc.output(DiscordEventAlerts),
+        setDiscordEventAlerts: oc.input(DiscordEventAlerts).output(z.void()),
         verifiedDiscordChannels: oc.output(VerifiedDiscordChannels),
         /** The bot posts a code in the channel. At most 3 posted an hour per player and 5 per channel; nothing is posted past that. */
         requestDiscordChannelCode: oc.input(z.object({ channelId: DiscordChannelId })).output(z.void()),

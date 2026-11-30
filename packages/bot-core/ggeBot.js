@@ -717,3 +717,4 @@ for (const [, val] of Object.entries(botConfig.plugins)) {
 }
 
 require("./eventPlugins.js")
+require("./eventStartAlert.js")

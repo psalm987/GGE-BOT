@@ -26,6 +26,14 @@ The {% ui key="client:emailWhen.title" /%} card has one switch for each kind of 
 
 The card says which address the emails go to. Emails need a confirmed address. See [notifications and emails](/war-room/alerts-and-emails/#emails) for what each kind means.
 
+## Game event alerts {% #event-alerts %}
+
+The {% ui key="client:discordEvents.title" /%} card has one switch for each game event: {% term id="nomad" %}Nomad{% /term %} invasion, {% term id="samurai" %}Samurai{% /term %} invasion, {% term id="berimond-invasion" %}Berimond invasion{% /term %}, {% term id="berimond" %}Berimond{% /term %} {% term id="kingdom" %}Kingdom{% /term %}, {% term id="storm-islands" %}Storm Islands{% /term %}, {% term id="bloodcrow" %}Bloodcrow{% /term %} invasion, Foreign invasion and Blade Coast. All of them start on. Turn a switch off for an event you don't want to hear about.
+
+When an event on your list starts, the bot posts one message in the Discord status channel you set in the {% ui key="client:discordStatus.title" /%} card. The message names the event, the {% term id="server" %}server{% /term %} and how long the event lasts. It says **started on** when the bot saw the event begin, and **is on at** when the bot found the event already running as it signed in.
+
+You get one message each time an event runs on a server, however many of your accounts play there. Events that start together share one message. Signing in again, reconnecting or restarting the bot does not post a run again. The game can move a run's end later, for example over a maintenance. If the bot learns of the new end more than 5 minutes after the old end, it takes the event for a new run and posts it again. If Discord doesn't take a message, the bot posts it the next time one of your accounts sees the event running. With no verified status channel, nothing is posted.
+
 ## Change your email {% #change-email %}
 
 This card shows once your email is confirmed.

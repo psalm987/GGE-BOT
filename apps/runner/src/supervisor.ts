@@ -1,9 +1,10 @@
 import { createRequire } from "node:module"
-import { BotNotice, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type PluginFinishReason, type PluginMemory } from "@gge/contracts"
+import { BotNotice, EventStarted, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type PluginFinishReason, type PluginMemory } from "@gge/contracts"
 import type { BotSpec, Wanted } from "./specs.ts"
 import type { AccountEnding, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
+import type { EventAlerts } from "./event-alerts.ts"
 import type { GgeTracker } from "./gge-tracker.ts"
 import { CRASHED, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN, LOGIN_NOT_SAVED, OUT_OF_MEMORY, SHUTOFF, STOPPED_RESPONDING, type StatusEvent } from "./discord-status.ts"
 
@@ -243,6 +244,7 @@ export type SupervisorDeps = {
         release(port: Pick<WorkerLike, "postMessage">): void
     }
     status?: { post(ownerId: string, channelId: string | null, event: StatusEvent): void }
+    eventAlerts?: Pick<EventAlerts, "start">
     /** The shared gge-tracker.com timetables: answers each worker's Action.GgeTracker requests for its account. */
     ggeTracker?: Pick<GgeTracker, "answer">
 }
@@ -685,6 +687,16 @@ export class Supervisor {
                         this.say(bot, { kind: "loginCooldown", waitS: cooldown.data.waitS })
                 } else
                     this.log.warn("dropped an invalid login cooldown", id)
+                break
+            }
+            case Action.EventStarted: {
+                const started = EventStarted.safeParse(payload)
+                if (started.success)
+                    void this.deps.eventAlerts?.start({
+                        ownerId: bot.spec.ownerId, channelId: bot.spec.statusChannel, serverId: bot.spec.serverId, serverLabel: bot.spec.serverLabel, ...started.data,
+                    })
+                else
+                    this.log.warn("dropped an invalid event start", id)
                 break
             }
             case Action.GameRefusal: {
