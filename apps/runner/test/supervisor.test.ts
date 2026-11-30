@@ -1102,13 +1102,18 @@ describe("a runner restart", () => {
         expect(saved && saved.nextLoginAt.getTime() - spawnedAt[0]!).toBeGreaterThan(59_000)
     })
 
-    test("a deleted account's saved time goes with it", async () => {
-        const id = await addAccount("ok-deleted")
+    test("a deleted account's saved time stays, so its game login added again still waits it out", async () => {
+        supervisor = makeSupervisor({ waits: { loginGapMs: 1500 } })
+        const id = await addAccount("ok-readded")
         await reconcile()
-        await until(() => hold(id))
+        await until(() => spawned.length === 1)
+        const loggedInAt = spawnedAt[0]!
 
         await db.delete(gameAccounts).where(eq(gameAccounts.id, id))
-        expect(await hold(id)).toBeUndefined()
+        await addAccount("ok-Readded")
+        await restart({ waits: { loginGapMs: 1500 } })
+        await until(() => spawned.length === 1, 3000)
+        expect(spawnedAt[0]! - loggedInAt).toBeGreaterThanOrEqual(1495)
     })
 
     test("while the saved times can't be read, no account logs in, and the read is tried again", async () => {
@@ -1210,6 +1215,22 @@ describe("saving the next login", () => {
 })
 
 describe("external events", () => {
+    test("the probe's login holds back the account's other row, which logs in to the same game account", async () => {
+        supervisor = makeSupervisor({ waits: { loginGapMs: 1500 } })
+        const event = await addAccount("event-shared", { externalEvent: true })
+        const plain = await addAccount("event-shared", { running: false })
+        await reconcile()
+        await until(async () => (await status(event))?.actualState === "running")
+        const probeAt = spawnedAt[0]!
+
+        await db.update(gameAccounts).set({ desiredState: "running" }).where(eq(gameAccounts.id, plain))
+        await reconcile()
+        await until(async () => (await status(plain))?.actualState === "running", 4000)
+        expect(spawned).toHaveLength(3)
+        expect(spawned[2]).toMatchObject({ externalEvent: false })
+        expect(spawnedAt[2]! - probeAt).toBeGreaterThanOrEqual(1495)
+    })
+
     test("a probe worker finds the event server, then the event bot plays there", async () => {
         const id = await addAccount("event-hero", { externalEvent: true })
         await reconcile()
