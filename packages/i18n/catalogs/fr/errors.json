@@ -104,5 +104,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Cette présélection n'existe pas",
   "VIRTUAL_PRESET_DUPLICATE": "Ce compte a déjà une présélection portant ce nom",
   "VIRTUAL_PRESET_IN_USE": "Un module de ce compte envoie encore cette présélection. Choisissez-y d'abord un autre plan.",
-  "VIRTUAL_PRESET_LIMIT": "Un compte peut garder au plus {{max}} présélections. Supprimez-en une pour en ajouter une autre."
+  "VIRTUAL_PRESET_LIMIT": "Un compte peut garder au plus {{max}} présélections. Supprimez-en une pour en ajouter une autre.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Le salon {{channel}} n'est pas encore vérifié. Vérifiez-le d'abord, puis enregistrez.",
+  "DISCORD_CODE_NONE": "Aucun code n'a été demandé pour ce salon. Demandez-en un d'abord.",
+  "DISCORD_CODE_WRONG": "Ce code n'est pas le bon.",
+  "DISCORD_CODE_EXPIRED": "Ce code a expiré. Demandez-en un nouveau.",
+  "DISCORD_CODE_TRIES": "Trop d'essais erronés. Demandez un nouveau code.",
+  "DISCORD_CODE_LIMIT": "Vous avez demandé 3 codes durant la dernière heure. Réessayez plus tard.",
+  "DISCORD_POST_FAILED": "Le bot n'a pas pu écrire dans ce salon. Vérifiez l'identifiant, et que le bot peut voir le salon et y écrire.",
+  "DISCORD_POST_FAIL_LIMIT": "Le bot n'a pas pu envoyer 10 de vos codes durant la dernière heure. Vérifiez les identifiants des salons et réessayez plus tard.",
+  "DISCORD_BOT_SLOW": "Le bot n'a pas répondu à temps. Réessayez dans une minute.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Ce salon a reçu 5 codes durant la dernière heure. Réessayez plus tard.",
+  "DISCORD_NOT_CONFIGURED": "Discord n'est pas configuré sur ce site, le bot ne peut donc pas publier de code. Prévenez l'administrateur du site.",
+  "PLUGIN_OPTION_CHANNEL": "Le salon {{channel}} dans {{where}} n'est pas encore vérifié. Vérifiez-le à cet endroit, puis enregistrez."
 }

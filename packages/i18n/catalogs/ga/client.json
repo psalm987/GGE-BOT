@@ -105,7 +105,6 @@
   "discordStatus.title": "Cainéal stádais Discord",
   "discordStatus.intro": "Postáiltear sa chainéal Discord amháin seo na nasc caillte, na hathnascanna, na fanacha logála isteach, cothabháil an chluiche agus na róbónna stoptha do do chuntais go léir. Fág folamh é mura bhfuil teachtaireachtaí uait.",
   "discordStatus.help": "In Discord, cuir an Mód Forbróra air i do shocruithe, deaschliceáil ar an gcainéal agus roghnaigh Cóipeáil ID an Chainéil. Caithfidh an róbó a bheith in ann postáil ann.",
-  "discordStatus.invalid": "Is uimhir le 17 go 20 digit é ID cainéil.",
   "discordStatus.save": "Sábháil",
   "discordStatus.saved": "Sábháladh an cainéal stádais.",
   "discordStatus.cleared": "Baineadh an cainéal stádais. Ní phostálfar aon rud.",
@@ -1159,5 +1158,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "níor mheaitseáil sé an méid atá sa chluiche a thuilleadh",
   "problems.reason.GENERAL_ERROR": "níor dhúirt an cluiche cén fáth",
   "problems.reason.TIMED_OUT": "níor fhreagair an cluiche in am",
-  "problems.reason.other": "d’fhreagair an cluiche {{error}}"
+  "problems.reason.other": "d’fhreagair an cluiche {{error}}",
+  "discordVerify.button": "Fíoraigh",
+  "discordVerify.sent": "Phostáil an bot cód 6 dhigit sa chainéal sin. Clóscríobh anseo é laistigh de 10 nóiméad.",
+  "discordVerify.codeLabel": "Cód ón gcainéal",
+  "discordVerify.confirm": "Deimhnigh",
+  "discordVerify.verified": "Fíoraithe",
+  "discordVerify.unverified": "Níl sé fíoraithe go fóill. Fíoraigh an cainéal seo sula sábhálann tú.",
+  "discordVerify.invalid": "Ní ID cainéil é seo. Is uimhir le 17 go 20 digit é ID cainéil. Is féidir leat nasc an chainéil a ghreamú freisin.",
+  "discordVerify.resend": "Seol cód nua",
+  "discordVerify.listFailed": "Níorbh fhéidir a sheiceáil cé na cainéil atá fíoraithe agat. Athlódáil an leathanach chun triail eile a bhaint as."
 }

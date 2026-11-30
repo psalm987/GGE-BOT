@@ -102,7 +102,6 @@
   "discordStatus.title": "Stavový kanál na Discorde",
   "discordStatus.intro": "Stratené spojenia, opätovné pripojenia, čakanie na prihlásenie, údržba hry a zastavení boti pre všetky tvoje účty sa zverejňujú v tomto jedinom kanáli na Discorde. Nechaj ho prázdny, ak nechceš žiadne správy.",
   "discordStatus.help": "Na Discorde zapni v nastaveniach vývojársky režim, pravým tlačidlom klikni na kanál a vyber Kopírovať ID kanála. Bot tam musí môcť písať.",
-  "discordStatus.invalid": "ID kanála je číslo s 17 až 20 číslicami.",
   "discordStatus.save": "Uložiť",
   "discordStatus.saved": "Stavový kanál je uložený.",
   "discordStatus.cleared": "Stavový kanál bol odstránený. Nič sa nebude zverejňovať.",
@@ -1129,5 +1128,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "už to nezodpovedalo tomu, čo je v hre",
   "problems.reason.GENERAL_ERROR": "hra nepovedala prečo",
   "problems.reason.TIMED_OUT": "hra neodpovedala včas",
-  "problems.reason.other": "hra odpovedala {{error}}"
+  "problems.reason.other": "hra odpovedala {{error}}",
+  "discordVerify.button": "Overiť",
+  "discordVerify.sent": "Bot do tohto kanála napísal 6-miestny kód. Zadajte ho sem do 10 minút.",
+  "discordVerify.codeLabel": "Kód z kanála",
+  "discordVerify.confirm": "Potvrdiť",
+  "discordVerify.verified": "Overené",
+  "discordVerify.unverified": "Zatiaľ neoverené. Pred uložením tento kanál overte.",
+  "discordVerify.invalid": "Toto nie je ID kanála. ID kanála je číslo s 17 až 20 číslicami. Môžete vložiť aj odkaz na kanál.",
+  "discordVerify.resend": "Poslať nový kód",
+  "discordVerify.listFailed": "Nepodarilo sa zistiť, ktoré kanály máte overené. Obnovte stránku a skúste to znova."
 }

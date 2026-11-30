@@ -99,7 +99,6 @@
   "discordStatus.title": "Kanal statusa na Discordu",
   "discordStatus.intro": "Izgubljene veze, ponovna povezivanja, čekanja na prijavu, održavanje igre i zaustavljeni botovi za sve tvoje račune objavljuju se u ovom jednom kanalu na Discordu. Ostavi prazno ako ne želiš poruke.",
   "discordStatus.help": "U Discordu u postavkama uključi razvojni način, desnom tipkom miša klikni kanal i odaberi Kopiraj ID kanala. Bot mora moći pisati u njemu.",
-  "discordStatus.invalid": "ID kanala je broj od 17 do 20 znamenki.",
   "discordStatus.save": "Spremi",
   "discordStatus.saved": "Kanal statusa je spremljen.",
   "discordStatus.cleared": "Kanal statusa je uklonjen. Ništa se neće objavljivati.",
@@ -1099,5 +1098,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "više se nije podudaralo sa stanjem u igri",
   "problems.reason.GENERAL_ERROR": "igra nije rekla zašto",
   "problems.reason.TIMED_OUT": "igra nije odgovorila na vrijeme",
-  "problems.reason.other": "igra je odgovorila {{error}}"
+  "problems.reason.other": "igra je odgovorila {{error}}",
+  "discordVerify.button": "Potvrdi",
+  "discordVerify.sent": "Bot je u tom kanalu objavio šesteroznamenkasti kod. Upišite ga ovdje unutar 10 minuta.",
+  "discordVerify.codeLabel": "Kod iz kanala",
+  "discordVerify.confirm": "Potvrdi",
+  "discordVerify.verified": "Potvrđeno",
+  "discordVerify.unverified": "Još nije potvrđeno. Potvrdite ovaj kanal prije spremanja.",
+  "discordVerify.invalid": "Ovo nije ID kanala. ID kanala je broj od 17 do 20 znamenki. Možete zalijepiti i poveznicu kanala.",
+  "discordVerify.resend": "Pošalji novi kod",
+  "discordVerify.listFailed": "Nije moguće provjeriti koje ste kanale potvrdili. Ponovno učitajte stranicu da biste pokušali ponovno."
 }

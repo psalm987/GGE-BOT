@@ -109,5 +109,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Táto predvoľba neexistuje",
   "VIRTUAL_PRESET_DUPLICATE": "Tento účet už má predvoľbu s týmto názvom",
   "VIRTUAL_PRESET_IN_USE": "Túto predvoľbu ešte posiela modul tohto účtu. Najprv tam vyber iný plán.",
-  "VIRTUAL_PRESET_LIMIT": "Účet môže mať najviac {{max}} predvolieb. Ak chceš pridať ďalšiu, jednu vymaž."
+  "VIRTUAL_PRESET_LIMIT": "Účet môže mať najviac {{max}} predvolieb. Ak chceš pridať ďalšiu, jednu vymaž.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanál {{channel}} ešte nie je overený. Najprv ho overte, potom uložte.",
+  "DISCORD_CODE_NONE": "Pre tento kanál nebol vyžiadaný žiadny kód. Najprv si ho vyžiadajte.",
+  "DISCORD_CODE_WRONG": "Tento kód nie je správny.",
+  "DISCORD_CODE_EXPIRED": "Tento kód vypršal. Vyžiadajte si nový.",
+  "DISCORD_CODE_TRIES": "Príliš veľa nesprávnych pokusov. Vyžiadajte si nový kód.",
+  "DISCORD_CODE_LIMIT": "Za poslednú hodinu ste si vyžiadali 3 kódy. Skúste to neskôr.",
+  "DISCORD_POST_FAILED": "Bot do tohto kanála nemohol napísať. Skontrolujte ID a či bot kanál vidí a môže doň písať.",
+  "DISCORD_POST_FAIL_LIMIT": "Bot za poslednú hodinu nemohol odoslať 10 vašich kódov. Skontrolujte ID kanálov a skúste to neskôr.",
+  "DISCORD_BOT_SLOW": "Bot neodpovedal včas. Skúste to znova o minútu.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Tento kanál dostal za poslednú hodinu 5 kódov. Skúste to neskôr.",
+  "DISCORD_NOT_CONFIGURED": "Discord na tejto stránke nie je nastavený, takže bot nemôže poslať kód. Dajte vedieť správcovi stránky.",
+  "PLUGIN_OPTION_CHANNEL": "Kanál {{channel}} v {{where}} ešte nie je overený. Overte ho tam a potom uložte."
 }

@@ -99,5 +99,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Böyle bir ön ayar yok",
   "VIRTUAL_PRESET_DUPLICATE": "Bu hesabın bu adda bir ön ayarı zaten var",
   "VIRTUAL_PRESET_IN_USE": "Bu hesabın bir modülü hâlâ bu ön ayarı gönderiyor. Önce orada başka bir plan seç.",
-  "VIRTUAL_PRESET_LIMIT": "Bir hesap en çok {{max}} ön ayar tutabilir. Başka bir tane eklemek için birini sil."
+  "VIRTUAL_PRESET_LIMIT": "Bir hesap en çok {{max}} ön ayar tutabilir. Başka bir tane eklemek için birini sil.",
+  "DISCORD_CHANNEL_UNVERIFIED": "{{channel}} kanalı henüz doğrulanmadı. Önce doğrulayın, sonra kaydedin.",
+  "DISCORD_CODE_NONE": "Bu kanal için kod istenmedi. Önce bir kod isteyin.",
+  "DISCORD_CODE_WRONG": "Bu kod doğru değil.",
+  "DISCORD_CODE_EXPIRED": "Bu kodun süresi doldu. Yeni bir kod isteyin.",
+  "DISCORD_CODE_TRIES": "Çok fazla yanlış deneme. Yeni bir kod isteyin.",
+  "DISCORD_CODE_LIMIT": "Son bir saatte 3 kod istediniz. Daha sonra tekrar deneyin.",
+  "DISCORD_POST_FAILED": "Bot o kanala yazamadı. Kimliği ve botun kanalı görüp içine yazabildiğini kontrol edin.",
+  "DISCORD_POST_FAIL_LIMIT": "Bot son bir saatte kodlarınızdan 10 tanesini gönderemedi. Kanal kimliklerini kontrol edin ve daha sonra tekrar deneyin.",
+  "DISCORD_BOT_SLOW": "Bot zamanında yanıt vermedi. Bir dakika sonra tekrar deneyin.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Bu kanal son bir saatte 5 kod aldı. Daha sonra tekrar deneyin.",
+  "DISCORD_NOT_CONFIGURED": "Bu sitede Discord ayarlanmamış, bu yüzden bot kod gönderemiyor. Site yöneticisine haber verin.",
+  "PLUGIN_OPTION_CHANNEL": "{{where}}: {{channel}} kanalı henüz doğrulanmadı. Orada doğrulayın, sonra kaydedin."
 }

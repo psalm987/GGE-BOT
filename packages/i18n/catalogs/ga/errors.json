@@ -114,5 +114,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Níl an réamhshocrú seo ann",
   "VIRTUAL_PRESET_DUPLICATE": "Tá réamhshocrú leis an ainm sin ag an gcuntas seo cheana",
   "VIRTUAL_PRESET_IN_USE": "Seolann modúl den chuntas seo an réamhshocrú seo fós. Roghnaigh plean eile ansin ar dtús.",
-  "VIRTUAL_PRESET_LIMIT": "Líon uasta na réamhshocruithe do chuntas: {{max}}. Scrios ceann chun ceann eile a chur leis."
+  "VIRTUAL_PRESET_LIMIT": "Líon uasta na réamhshocruithe do chuntas: {{max}}. Scrios ceann chun ceann eile a chur leis.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Níl an chainéal {{channel}} fíoraithe go fóill. Fíoraigh é ar dtús, ansin sábháil.",
+  "DISCORD_CODE_NONE": "Níor iarradh cód ar bith don chainéal seo. Iarr ceann ar dtús.",
+  "DISCORD_CODE_WRONG": "Níl an cód sin ceart.",
+  "DISCORD_CODE_EXPIRED": "Tá an cód sin as feidhm. Iarr ceann nua.",
+  "DISCORD_CODE_TRIES": "An iomarca iarrachtaí mícheart. Iarr cód nua.",
+  "DISCORD_CODE_LIMIT": "D'iarr tú 3 chód san uair an chloig seo caite. Bain triail eile as níos déanaí.",
+  "DISCORD_POST_FAILED": "Níorbh fhéidir leis an mbot postáil sa chainéal sin. Seiceáil an ID agus go bhfeiceann an bot an cainéal agus gur féidir leis scríobh ann.",
+  "DISCORD_POST_FAIL_LIMIT": "Níorbh fhéidir leis an mbot 10 gcód de do chuid a phostáil san uair an chloig seo caite. Seiceáil IDanna na gcainéal agus bain triail eile as níos déanaí.",
+  "DISCORD_BOT_SLOW": "Níor fhreagair an bot in am. Bain triail eile as i gceann nóiméid.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Fuair an cainéal sin 5 chód san uair an chloig seo caite. Bain triail eile as níos déanaí.",
+  "DISCORD_NOT_CONFIGURED": "Níl Discord socraithe ar an suíomh seo, mar sin ní féidir leis an mbota cód a phostáil. Inis do riarthóir an tsuímh.",
+  "PLUGIN_OPTION_CHANNEL": "Níl cainéal {{channel}} in {{where}} fíoraithe fós. Fíoraigh ansin é, ansin sábháil."
 }

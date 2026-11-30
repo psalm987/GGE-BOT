@@ -5,6 +5,7 @@ import { CHANNELS, createDb, servers } from "@gge/db"
 import { openSealed } from "@gge/crypto"
 import { readPluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { publishCatalog } from "./catalog.ts"
+import { ChannelCodePoster } from "./channel-codes.ts"
 import { createDiscordClient, DiscordHub } from "./discord-hub.ts"
 import { StatusPoster } from "./discord-status.ts"
 import { humanizeFor, parseEnv, workerConfig } from "./env.ts"
@@ -20,6 +21,7 @@ import { createMetrics, serveMetrics, type MetricBatch } from "./metrics.ts"
 import { edgeDelayMs, loadSpecs } from "./specs.ts"
 import { createStore } from "./store.ts"
 import { LIVENESS, Supervisor } from "./supervisor.ts"
+import { loadVerifiedChannels, VerifiedChannels } from "./verified-channels.ts"
 
 const require = createRequire(import.meta.url)
 const paths = require("@gge/bot-core/paths.js") as { data: string }
@@ -31,9 +33,15 @@ const db = createDb(env.DATABASE_URL)
 const store = createStore(db)
 const ggeConfig = workerConfig(env)
 
-const discord = new DiscordHub({ token: env.DISCORD_TOKEN, createClient: createDiscordClient })
+const verifiedChannels = new VerifiedChannels(loadVerifiedChannels(db))
+const discord = new DiscordHub({ token: env.DISCORD_TOKEN, createClient: createDiscordClient, ownership: verifiedChannels })
 discord.start()
-const status = new StatusPoster({ send: (channelId, content) => discord.send(channelId, content) })
+const status = new StatusPoster({ send: (ownerId, channelId, content) => discord.send(ownerId, channelId, content) })
+const channelCodes = new ChannelCodePoster({
+    db,
+    send: (channelId, content) => discord.sendVerificationCode(channelId, content),
+    onConfirmed: ownerId => verifiedChannels.refresh(ownerId),
+})
 
 let applyMetrics: (batch: MetricBatch) => void = () => {}
 /** Each server's zoneId, which names it in the game's maintenance file. Filled from 1.xml below, before any bot starts. */
@@ -137,6 +145,7 @@ const timers = [
         supervisor.checkLiveness()
         void reconcile()
     }, LIVENESS.intervalMs),
+    setInterval(() => void channelCodes.tick().catch(error => console.error("posting channel codes failed", error)), 2000),
     setInterval(() => void store.beat(startedAt, VERSION, supervisor.running).catch(e => console.error("heartbeat failed", e)), 10_000),
     setInterval(() => void runPrunes(prunes(db, { auditDays: env.AUDIT_RETENTION_DAYS })), 3600_000),
     setInterval(() => void followClientBuild(), 600_000),

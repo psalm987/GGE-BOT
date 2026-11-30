@@ -109,5 +109,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Ten szablon nie istnieje",
   "VIRTUAL_PRESET_DUPLICATE": "To konto ma już szablon o tej nazwie",
   "VIRTUAL_PRESET_IN_USE": "Moduł tego konta nadal wysyła ten szablon. Najpierw wybierz tam inny plan.",
-  "VIRTUAL_PRESET_LIMIT": "Konto może mieć najwyżej tyle szablonów: {{max}}. Usuń jeden, aby dodać kolejny."
+  "VIRTUAL_PRESET_LIMIT": "Konto może mieć najwyżej tyle szablonów: {{max}}. Usuń jeden, aby dodać kolejny.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanał {{channel}} nie jest jeszcze zweryfikowany. Najpierw go zweryfikuj, potem zapisz.",
+  "DISCORD_CODE_NONE": "Dla tego kanału nie poproszono o kod. Najpierw poproś o jeden.",
+  "DISCORD_CODE_WRONG": "Ten kod jest niepoprawny.",
+  "DISCORD_CODE_EXPIRED": "Ten kod wygasł. Poproś o nowy.",
+  "DISCORD_CODE_TRIES": "Za dużo błędnych prób. Poproś o nowy kod.",
+  "DISCORD_CODE_LIMIT": "W ostatniej godzinie poproszono o 3 kody. Spróbuj później.",
+  "DISCORD_POST_FAILED": "Bot nie mógł napisać na tym kanale. Sprawdź ID oraz czy bot widzi kanał i może na nim pisać.",
+  "DISCORD_POST_FAIL_LIMIT": "W ostatniej godzinie bot nie mógł wysłać 10 kodów. Sprawdź ID kanałów i spróbuj później.",
+  "DISCORD_BOT_SLOW": "Bot nie odpowiedział na czas. Spróbuj ponownie za minutę.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Ten kanał dostał 5 kodów w ostatniej godzinie. Spróbuj później.",
+  "DISCORD_NOT_CONFIGURED": "Discord nie jest skonfigurowany na tej stronie, więc bot nie może opublikować kodu. Powiadom administratora strony.",
+  "PLUGIN_OPTION_CHANNEL": "Kanał {{channel}} w {{where}} nie jest jeszcze zweryfikowany. Zweryfikuj go tam, a potem zapisz."
 }

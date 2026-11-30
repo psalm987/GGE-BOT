@@ -99,5 +99,17 @@
   "zod.invalid_key": "This contains an invalid key.",
   "zod.invalid_element": "This contains an invalid item.",
   "zod.custom": "This is not valid.",
-  "VIRTUAL_PRESET_LIMIT": "An account can keep up to {{max}} presets. Delete one to add another."
+  "VIRTUAL_PRESET_LIMIT": "An account can keep up to {{max}} presets. Delete one to add another.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Channel {{channel}} isn't verified yet. Verify it first, then save.",
+  "DISCORD_CODE_NONE": "No code was asked for this channel. Ask for one first.",
+  "DISCORD_CODE_WRONG": "That code isn't right.",
+  "DISCORD_CODE_EXPIRED": "That code ran out. Ask for a new one.",
+  "DISCORD_CODE_TRIES": "Too many wrong tries. Ask for a new code.",
+  "DISCORD_CODE_LIMIT": "You asked for 3 codes in the last hour. Try again later.",
+  "DISCORD_POST_FAILED": "The bot couldn't post in that channel. Check the ID, and that the bot can see and write in it.",
+  "DISCORD_POST_FAIL_LIMIT": "The bot couldn't post 10 of your codes in the last hour. Check the channel IDs, then try again later.",
+  "DISCORD_BOT_SLOW": "The bot didn't answer in time. Try again in a minute.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "That channel got 5 codes in the last hour. Try again later.",
+  "DISCORD_NOT_CONFIGURED": "Discord isn't set up on this site, so the bot can't post a code. Tell the site's admin.",
+  "PLUGIN_OPTION_CHANNEL": "Channel {{channel}} in {{where}} isn't verified yet. Verify it there, then save."
 }

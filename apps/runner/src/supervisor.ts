@@ -224,10 +224,10 @@ export type SupervisorDeps = {
     onMetrics?: (batch: never) => void
     /** The shared Discord connection: takes each worker's Action.Discord requests and answers on its port. */
     discord?: {
-        request(port: Pick<WorkerLike, "postMessage">, payload: unknown): void
+        request(port: Pick<WorkerLike, "postMessage">, ownerId: string, payload: unknown): void
         release(port: Pick<WorkerLike, "postMessage">): void
     }
-    status?: { post(channelId: string | null, event: StatusEvent): void }
+    status?: { post(ownerId: string, channelId: string | null, event: StatusEvent): void }
     /** The shared gge-tracker.com timetables: answers each worker's Action.GgeTracker requests for its account. */
     ggeTracker?: Pick<GgeTracker, "answer">
 }
@@ -454,7 +454,7 @@ export class Supervisor {
     }
 
     private say(bot: Bot, event: StatusDetail) {
-        this.deps.status?.post(bot.spec.statusChannel, { account: bot.spec.name, server: bot.spec.serverLabel, ...event } as StatusEvent)
+        this.deps.status?.post(bot.spec.ownerId, bot.spec.statusChannel, { account: bot.spec.name, server: bot.spec.serverLabel, ...event } as StatusEvent)
     }
 
     private enqueue(id: string) {
@@ -602,7 +602,7 @@ export class Supervisor {
                 this.deps.onMetrics?.(payload as never)
                 break
             case Action.Discord:
-                this.deps.discord?.request(worker, payload)
+                this.deps.discord?.request(worker, bot.spec.ownerId, payload)
                 break
             case Action.GgeTracker:
                 void this.deps.ggeTracker?.answer(bot.spec, payload).then(reply => {

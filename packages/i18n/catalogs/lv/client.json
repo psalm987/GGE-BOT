@@ -99,7 +99,6 @@
   "discordStatus.title": "Discord statusa kanāls",
   "discordStatus.intro": "Zaudētie savienojumi, atkārtotie savienojumi, gaidīšana uz pieteikšanos, spēles apkope un apturētie boti visiem taviem kontiem tiek publicēti šajā vienā Discord kanālā. Atstāj tukšu, ja ziņas nevēlies.",
   "discordStatus.help": "Discord iestatījumos ieslēdz izstrādātāja režīmu, ar peles labo pogu noklikšķini uz kanāla un izvēlies Kopēt kanāla ID. Botam tur jāvar rakstīt.",
-  "discordStatus.invalid": "Kanāla ID ir skaitlis ar 17 līdz 20 cipariem.",
   "discordStatus.save": "Saglabāt",
   "discordStatus.saved": "Statusa kanāls saglabāts.",
   "discordStatus.cleared": "Statusa kanāls noņemts. Nekas netiks publicēts.",
@@ -1099,5 +1098,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "tas vairs neatbilda tam, kas ir spēlē",
   "problems.reason.GENERAL_ERROR": "spēle nepateica, kāpēc",
   "problems.reason.TIMED_OUT": "spēle neatbildēja laikā",
-  "problems.reason.other": "spēle atbildēja {{error}}"
+  "problems.reason.other": "spēle atbildēja {{error}}",
+  "discordVerify.button": "Apstiprināt",
+  "discordVerify.sent": "Bots šajā kanālā ierakstīja 6 ciparu kodu. Ievadiet to šeit 10 minūšu laikā.",
+  "discordVerify.codeLabel": "Kods no kanāla",
+  "discordVerify.confirm": "Apstiprināt",
+  "discordVerify.verified": "Apstiprināts",
+  "discordVerify.unverified": "Vēl nav apstiprināts. Pirms saglabāšanas apstipriniet šo kanālu.",
+  "discordVerify.invalid": "Tas nav kanāla ID. Kanāla ID ir skaitlis ar 17 līdz 20 cipariem. Varat ielīmēt arī kanāla saiti.",
+  "discordVerify.resend": "Sūtīt jaunu kodu",
+  "discordVerify.listFailed": "Neizdevās pārbaudīt, kurus kanālus esat apstiprinājuši. Pārlādējiet lapu, lai mēģinātu vēlreiz."
 }

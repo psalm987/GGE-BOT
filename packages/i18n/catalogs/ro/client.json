@@ -99,7 +99,6 @@
   "discordStatus.title": "Canal de stare pe Discord",
   "discordStatus.intro": "Conexiunile pierdute, reconectările, așteptările la autentificare, mentenanța jocului și boții opriți pentru toate conturile tale sunt postate pe acest singur canal Discord. Lasă câmpul gol dacă nu vrei mesaje.",
   "discordStatus.help": "În Discord, activează modul dezvoltator din setări, dă clic dreapta pe canal și alege Copiază ID-ul canalului. Botul trebuie să poată scrie acolo.",
-  "discordStatus.invalid": "ID-ul unui canal este un număr de 17 până la 20 de cifre.",
   "discordStatus.save": "Salvează",
   "discordStatus.saved": "Canalul de stare a fost salvat.",
   "discordStatus.cleared": "Canalul de stare a fost eliminat. Nu se va posta nimic.",
@@ -1099,5 +1098,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "nu se mai potrivea cu ce este în joc",
   "problems.reason.GENERAL_ERROR": "jocul nu a spus de ce",
   "problems.reason.TIMED_OUT": "jocul nu a răspuns la timp",
-  "problems.reason.other": "jocul a răspuns {{error}}"
+  "problems.reason.other": "jocul a răspuns {{error}}",
+  "discordVerify.button": "Verifică",
+  "discordVerify.sent": "Botul a postat un cod din 6 cifre în acel canal. Scrie-l aici în 10 minute.",
+  "discordVerify.codeLabel": "Codul din canal",
+  "discordVerify.confirm": "Confirmă",
+  "discordVerify.verified": "Verificat",
+  "discordVerify.unverified": "Încă neverificat. Verifică acest canal înainte să salvezi.",
+  "discordVerify.invalid": "Acesta nu este un ID de canal. ID-ul unui canal este un număr de 17 până la 20 de cifre. Poți lipi și linkul canalului.",
+  "discordVerify.resend": "Trimite un cod nou",
+  "discordVerify.listFailed": "Nu am putut verifica ce canale ai verificat. Reîncarcă pagina ca să încerci din nou."
 }

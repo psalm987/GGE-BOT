@@ -108,7 +108,6 @@
   "discordStatus.title": "قناة حالة Discord",
   "discordStatus.intro": "تُنشر في هذه القناة الواحدة على Discord رسائل انقطاع الاتصال وإعادة الاتصال وانتظار تسجيل الدخول وصيانة اللعبة وتوقف البوت لجميع حساباتك. اتركها فارغة إن كنت لا تريد أي رسائل.",
   "discordStatus.help": "في Discord، فعّل وضع المطوّر من إعداداتك، ثم انقر بزر الفأرة الأيمن على القناة واختر نسخ معرّف القناة. يجب أن يكون البوت قادرًا على النشر فيها.",
-  "discordStatus.invalid": "معرّف القناة رقم مكوّن من 17 إلى 20 خانة.",
   "discordStatus.save": "حفظ",
   "discordStatus.saved": "تم حفظ قناة الحالة.",
   "discordStatus.cleared": "تمت إزالة قناة الحالة. لن يُنشر شيء.",
@@ -1189,5 +1188,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "الطلب لم يعد يطابق ما في اللعبة",
   "problems.reason.GENERAL_ERROR": "اللعبة لم توضّح ذلك",
   "problems.reason.TIMED_OUT": "اللعبة لم تردّ في الوقت المناسب",
-  "problems.reason.other": "ردّت اللعبة بـ {{error}}"
+  "problems.reason.other": "ردّت اللعبة بـ {{error}}",
+  "discordVerify.button": "تحقق",
+  "discordVerify.sent": "نشر البوت رمزًا من 6 أرقام في تلك القناة. اكتبه هنا خلال 10 دقائق.",
+  "discordVerify.codeLabel": "الرمز من القناة",
+  "discordVerify.confirm": "تأكيد",
+  "discordVerify.verified": "تم التحقق",
+  "discordVerify.unverified": "لم يتم التحقق بعد. تحقق من هذه القناة قبل الحفظ.",
+  "discordVerify.invalid": "هذا ليس معرّف قناة. معرّف القناة رقم مكوّن من 17 إلى 20 خانة. يمكنك أيضًا لصق رابط القناة.",
+  "discordVerify.resend": "أرسل رمزًا جديدًا",
+  "discordVerify.listFailed": "تعذّر التحقق من القنوات التي تحققت منها. أعد تحميل الصفحة للمحاولة مرة أخرى."
 }

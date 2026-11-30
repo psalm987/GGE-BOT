@@ -57,7 +57,7 @@ Players imported from the legacy bot start with a limit of one bot (`users.max_b
 
 - `ggeConfig.json`: its settings are now environment variables ([env.md](env.md)). `signupToken` is gone; anyone can sign up, and must confirm an email before running bots.
 - Bot logs and in-memory state.
-- Discord guild links move; Discord channel choices move with each account's plugin settings.
+- Discord guild links move; Discord channel choices move with each account's plugin settings. Each imported channel ID counts as verified for the account's owner, so its feed keeps posting without a code.
 
 ## After the move
 

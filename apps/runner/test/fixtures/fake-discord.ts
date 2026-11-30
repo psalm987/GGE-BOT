@@ -1,13 +1,21 @@
 import { EventEmitter } from "node:events"
-import type { DiscordClientLike, DiscordMemberLike, DiscordMessageLike } from "../../src/discord-hub.ts"
+import type { ChannelOwnership, DiscordClientLike, DiscordMemberLike, DiscordMessageLike } from "../../src/discord-hub.ts"
 
-type Sent = { content?: string; allowedMentions?: { parse: string[] }; flags?: number | number[]; embeds?: unknown[]; files?: { name: string; attachment: Buffer }[] }
+export const verifiedEverywhere: ChannelOwnership = { has: async () => true }
+
+type Sent = {
+    content?: string
+    allowedMentions?: { parse?: string[]; users?: string[] }
+    flags?: number | number[]
+    embeds?: unknown[]
+    files?: { name: string; attachment: Buffer }[]
+}
 
 export class FakeChannel {
     readonly id: string
     readonly members = new Map<string, DiscordMemberLike>()
     /** Every message in the channel, oldest first. */
-    readonly log: (DiscordMessageLike & { files: Sent["files"]; embeds: unknown[]; pinged: string[] })[] = []
+    readonly log: (DiscordMessageLike & { files: Sent["files"]; allowedMentions: Sent["allowedMentions"]; embeds: unknown[]; pinged: string[] })[] = []
     /** While set, send() doesn't finish until it resolves. */
     gate: Promise<void> | undefined
     sending = 0
@@ -22,10 +30,12 @@ export class FakeChannel {
     private add(author: DiscordMessageLike["author"], payload: Sent, extra: Partial<DiscordMessageLike> = {}) {
         const files = payload.files ?? []
         const content = payload.content ?? ""
-        // Discord notifies every user mentioned in the text unless allowedMentions leaves users out.
-        const pinged = payload.allowedMentions && !payload.allowedMentions.parse.includes("users")
-            ? []
-            : [...content.matchAll(/<@!?(\d+)>/g)].map(match => match[1]!)
+        // Discord notifies a user mentioned in the text, and everyone for @everyone, only as far as allowedMentions lets it.
+        const allowed = payload.allowedMentions
+        const pinged = [...content.matchAll(/<@!?(\d+)>/g)].map(match => match[1]!)
+            .filter(id => !allowed || allowed.parse?.includes("users") || allowed.users?.includes(id))
+        if (content.includes("@everyone") && (!allowed || allowed.parse?.includes("everyone")))
+            pinged.push("everyone")
         const message = {
             id: String(1000 + this.log.length),
             channelId: this.id,
@@ -35,6 +45,7 @@ export class FakeChannel {
             member: null,
             attachments: new Map(files.map((file, i) => [String(i), { name: file.name, url: `https://cdn.test/${file.name}`, proxyURL: `https://proxy.test/${file.name}` }])),
             files,
+            allowedMentions: payload.allowedMentions,
             embeds: payload.embeds ?? [],
             pinged,
             ...extra,
@@ -59,6 +70,7 @@ export class FakeChannel {
             const message = this.log.find(m => m.id === messageId)
             if (!message)
                 throw Object.assign(new Error("Unknown Message"), { code: 10008 })
+            message.allowedMentions = payload.allowedMentions
             if (payload.content !== undefined)
                 message.content = payload.content
             if (payload.embeds)

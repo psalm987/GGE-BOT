@@ -96,7 +96,6 @@
   "discordStatus.title": "Statuskanaal op Discord",
   "discordStatus.intro": "Verbroken verbindingen, opnieuw verbinden, wachttijden bij het inloggen, onderhoud van het spel en gestopte bots van al je accounts worden in dit ene Discord-kanaal geplaatst. Laat het leeg als je geen berichten wilt.",
   "discordStatus.help": "Zet in Discord in je instellingen de ontwikkelaarsmodus aan, klik met de rechtermuisknop op het kanaal en kies Kanaal-ID kopiëren. De bot moet er kunnen schrijven.",
-  "discordStatus.invalid": "Een kanaal-ID is een getal van 17 tot 20 cijfers.",
   "discordStatus.save": "Opslaan",
   "discordStatus.saved": "Statuskanaal opgeslagen.",
   "discordStatus.cleared": "Statuskanaal verwijderd. Er wordt niets geplaatst.",
@@ -1069,5 +1068,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "het verzoek niet meer klopte met wat er in het spel is",
   "problems.reason.GENERAL_ERROR": "het spel niet zei waarom",
   "problems.reason.TIMED_OUT": "het spel niet op tijd antwoordde",
-  "problems.reason.other": "het spel {{error}} antwoordde"
+  "problems.reason.other": "het spel {{error}} antwoordde",
+  "discordVerify.button": "Verifiëren",
+  "discordVerify.sent": "De bot heeft een code van 6 cijfers in dat kanaal gepost. Typ die hier binnen 10 minuten.",
+  "discordVerify.codeLabel": "Code uit het kanaal",
+  "discordVerify.confirm": "Bevestigen",
+  "discordVerify.verified": "Geverifieerd",
+  "discordVerify.unverified": "Nog niet geverifieerd. Verifieer dit kanaal voordat je opslaat.",
+  "discordVerify.invalid": "Dit is geen kanaal-ID. Een kanaal-ID is een getal van 17 tot 20 cijfers. Je kunt ook de link van het kanaal plakken.",
+  "discordVerify.resend": "Nieuwe code sturen",
+  "discordVerify.listFailed": "Kon niet controleren welke kanalen je hebt geverifieerd. Laad de pagina opnieuw om het nog eens te proberen."
 }

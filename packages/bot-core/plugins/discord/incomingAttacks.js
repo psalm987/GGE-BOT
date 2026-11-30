@@ -151,6 +151,8 @@ events.on("incoming:new", async (/** @type {import("../incoming.js").IncomingAtt
         embeds: [incomingEmbed(attack)]
     }
 
+    data.mentions = { users: member?.displayName ? [member.id] : [], everyone: Boolean(pluginOptions.mentionEveryone) }
+
     if (attack.waves)
         data.files = [layoutFile(attack.waves)]
 
@@ -167,7 +169,7 @@ events.on("incoming:new", async (/** @type {import("../incoming.js").IncomingAtt
         const spreadAlert = async () => {
             const current = await findMember(channelAlert, targetName)
             if (current && isAway(current))
-                await channelAlert.send(`<@${current.id}> `)
+                await channelAlert.send({ content: `<@${current.id}> `, mentions: { users: [current.id] } })
         }
         reminders.set(attack.movementId, [4, 3, 2, 1.5].map(divisor =>
             setTimeout(() => spreadAlert().catch(console.warn), timeLeft * 1000 / divisor).unref()))

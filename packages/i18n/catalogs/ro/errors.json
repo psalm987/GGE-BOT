@@ -104,5 +104,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Această presetare nu există",
   "VIRTUAL_PRESET_DUPLICATE": "Acest cont are deja o presetare cu acest nume",
   "VIRTUAL_PRESET_IN_USE": "Un modul al acestui cont încă trimite această presetare. Alege mai întâi alt plan acolo.",
-  "VIRTUAL_PRESET_LIMIT": "Un cont poate păstra un număr limitat de presetări: {{max}}. Șterge una ca să adaugi alta."
+  "VIRTUAL_PRESET_LIMIT": "Un cont poate păstra un număr limitat de presetări: {{max}}. Șterge una ca să adaugi alta.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Canalul {{channel}} nu este încă verificat. Verifică-l mai întâi, apoi salvează.",
+  "DISCORD_CODE_NONE": "Nu s-a cerut niciun cod pentru acest canal. Cere unul mai întâi.",
+  "DISCORD_CODE_WRONG": "Codul acela nu este corect.",
+  "DISCORD_CODE_EXPIRED": "Codul acela a expirat. Cere unul nou.",
+  "DISCORD_CODE_TRIES": "Prea multe încercări greșite. Cere un cod nou.",
+  "DISCORD_CODE_LIMIT": "Ai cerut 3 coduri în ultima oră. Încearcă din nou mai târziu.",
+  "DISCORD_POST_FAILED": "Botul nu a putut posta în acel canal. Verifică ID-ul și dacă botul vede canalul și poate scrie în el.",
+  "DISCORD_POST_FAIL_LIMIT": "Botul nu a putut posta 10 dintre codurile tale în ultima oră. Verifică ID-urile canalelor și încearcă din nou mai târziu.",
+  "DISCORD_BOT_SLOW": "Botul nu a răspuns la timp. Încearcă din nou peste un minut.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Canalul acela a primit 5 coduri în ultima oră. Încearcă din nou mai târziu.",
+  "DISCORD_NOT_CONFIGURED": "Discord nu este configurat pe acest site, așa că botul nu poate posta un cod. Anunță administratorul site-ului.",
+  "PLUGIN_OPTION_CHANNEL": "Canalul {{channel}} din {{where}} nu este încă verificat. Verifică-l acolo, apoi salvează."
 }

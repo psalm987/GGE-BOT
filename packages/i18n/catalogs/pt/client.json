@@ -99,7 +99,6 @@
   "discordStatus.title": "Canal de status no Discord",
   "discordStatus.intro": "As conexões perdidas, as reconexões, as esperas de login, a manutenção do jogo e os bots parados de todas as suas contas são publicados neste único canal do Discord. Deixe vazio se não quiser mensagens.",
   "discordStatus.help": "No Discord, ative o Modo Desenvolvedor nas suas configurações, clique com o botão direito no canal e escolha Copiar ID do canal. O bot precisa poder postar lá.",
-  "discordStatus.invalid": "O ID de um canal é um número de 17 a 20 dígitos.",
   "discordStatus.save": "Salvar",
   "discordStatus.saved": "Canal de status salvo.",
   "discordStatus.cleared": "Canal de status removido. Nada será publicado.",
@@ -1099,5 +1098,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "não correspondia mais ao que existe no jogo",
   "problems.reason.GENERAL_ERROR": "o jogo não disse por quê",
   "problems.reason.TIMED_OUT": "o jogo não respondeu a tempo",
-  "problems.reason.other": "o jogo respondeu {{error}}"
+  "problems.reason.other": "o jogo respondeu {{error}}",
+  "discordVerify.button": "Verificar",
+  "discordVerify.sent": "O bot publicou um código de 6 dígitos nesse canal. Escreva-o aqui nos próximos 10 minutos.",
+  "discordVerify.codeLabel": "Código do canal",
+  "discordVerify.confirm": "Confirmar",
+  "discordVerify.verified": "Verificado",
+  "discordVerify.unverified": "Ainda não verificado. Verifique este canal antes de guardar.",
+  "discordVerify.invalid": "Isto não é um ID de canal. O ID de um canal é um número de 17 a 20 dígitos. Também pode colar o link do canal.",
+  "discordVerify.resend": "Enviar um novo código",
+  "discordVerify.listFailed": "Não foi possível verificar que canais já verificou. Recarregue a página para tentar novamente."
 }

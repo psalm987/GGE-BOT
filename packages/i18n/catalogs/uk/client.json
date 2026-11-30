@@ -102,7 +102,6 @@
   "discordStatus.title": "Канал статусу в Discord",
   "discordStatus.intro": "Втрачені з'єднання, повторні підключення, очікування входу, технічне обслуговування гри та зупинені боти для всіх твоїх акаунтів публікуються в цьому одному каналі Discord. Залиш поле порожнім, якщо повідомлень не хочеш.",
   "discordStatus.help": "У Discord увімкни режим розробника в налаштуваннях, клацни канал правою кнопкою миші та вибери Копіювати ID каналу. Бот має мати змогу писати там.",
-  "discordStatus.invalid": "ID каналу — це число з 17–20 цифр.",
   "discordStatus.save": "Зберегти",
   "discordStatus.saved": "Канал статусу збережено.",
   "discordStatus.cleared": "Канал статусу вилучено. Нічого не публікуватиметься.",
@@ -1129,5 +1128,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "це вже не відповідало тому, що є в грі",
   "problems.reason.GENERAL_ERROR": "гра не сказала чому",
   "problems.reason.TIMED_OUT": "гра не відповіла вчасно",
-  "problems.reason.other": "гра відповіла {{error}}"
+  "problems.reason.other": "гра відповіла {{error}}",
+  "discordVerify.button": "Підтвердити",
+  "discordVerify.sent": "Бот опублікував у цьому каналі 6-значний код. Введіть його тут протягом 10 хвилин.",
+  "discordVerify.codeLabel": "Код із каналу",
+  "discordVerify.confirm": "Підтвердити",
+  "discordVerify.verified": "Підтверджено",
+  "discordVerify.unverified": "Ще не підтверджено. Підтвердьте цей канал перед збереженням.",
+  "discordVerify.invalid": "Це не ID каналу. ID каналу — це число з 17–20 цифр. Також можна вставити посилання на канал.",
+  "discordVerify.resend": "Надіслати новий код",
+  "discordVerify.listFailed": "Не вдалося перевірити, які канали ви підтвердили. Перезавантажте сторінку, щоб спробувати ще раз."
 }

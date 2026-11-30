@@ -194,6 +194,18 @@ describe("the alliance chat bridge", () => {
         expect(hub.contents("1")).toEqual(["Bob: 50% off\ntoday"])
     })
 
+    test("game chat relayed by the chat bridge asks for no mentions, whatever the message says", async () => {
+        const hub = fakeDiscordHub()
+        const bot = loadChat(hub)
+        await settle()
+
+        bot.xtHandler.emit("acm", { CM: { PN: "Raider", MT: "@everyone <@7> attack now" } }, 0)
+        await settle()
+
+        expect(hub.contents("1")).toEqual(["Raider: @everyone <@7> attack now"])
+        expect(hub.sent("channelSend")[0].payload.mentions).toBeUndefined()
+    })
+
     test("a channel message is sent into the game chat under the author's name", async () => {
         const hub = fakeDiscordHub({ channelIds: ["1", "2"] })
         const bot = loadChat(hub)
