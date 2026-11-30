@@ -898,6 +898,10 @@ export class Supervisor {
         return this.failed(bot, LOGIN_NOT_SAVED)
     }
 
+    /**
+     * Not awaited, as nothing logs this login in before the wait ends anyway. A runner killed before the save lands forgets
+     * the wait, and the game repeats it at the next login; a stop on purpose waits for the save.
+     */
     private holdForGame(login: GameLogin, waitS: number) {
         const hold: LoginHold = { at: this.now() + waitS * 1000, by: "game" }
         if (this.moveNextLogin(login, hold))
