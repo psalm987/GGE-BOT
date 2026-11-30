@@ -1,11 +1,11 @@
 import { createRequire } from "node:module"
-import { and, asc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, gt, gte, inArray, isNull, lt, sql } from "drizzle-orm"
 import {
     PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
     type BotChannelEvent, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
 } from "@gge/contracts"
 import {
-    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, pluginMemory, pluginSettings, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
+    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
 } from "@gge/db"
 import type { StoredSession } from "./farm-session.ts"
 import { logTag } from "./log-render.ts"
@@ -44,7 +44,13 @@ export type AccountEnding = Pick<StatusPatch, "actualState" | "lastError" | "ban
     notification: EndNotice & { runId: number | undefined }
 }
 
-const isMissingAccount = (error: unknown) =>
+/** When a game login may next log in, in ms since the epoch, and whether the runner's own gap or the game's cooldown set it. */
+export type LoginHold = { at: number; by: "gap" | "game" }
+
+/** One login to the game: an account name, in any case, on a game server. An account's row and its event twin's share it. */
+export type GameLogin = { serverId: number; name: string }
+
+const isMissingParent = (error: unknown) =>
     ((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code) === "23503"
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0]
@@ -102,7 +108,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         try {
             await insert(part)
         } catch (error) {
-            if (!isMissingAccount(error))
+            if (!isMissingParent(error))
                 return console.error(`${what} flush failed`, error)
             await insert(part).catch(e => console.error(`${what} flush failed`, e))
         }
@@ -167,7 +173,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
     return {
         async openRun(accountId: string) {
             const [run] = await db.insert(botRuns).values({ accountId }).returning({ id: botRuns.id }).catch(error => {
-                if (isMissingAccount(error)) return [undefined]
+                if (isMissingParent(error)) return [undefined]
                 throw error
             })
             return run?.id
@@ -186,7 +192,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     await publish(tx, userChannel(account!.ownerId), statusEvent(status!))
                 })
             } catch (error) {
-                if (!isMissingAccount(error)) throw error
+                if (!isMissingParent(error)) throw error
             }
         },
 
@@ -254,7 +260,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     return true
                 })
             } catch (error) {
-                if (!isMissingAccount(error)) throw error
+                if (!isMissingParent(error)) throw error
                 return false
             }
         },
@@ -274,7 +280,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     await publish(tx, userChannel(account!.ownerId), statusEvent(status!))
                 })
             } catch (error) {
-                if (!isMissingAccount(error)) throw error
+                if (!isMissingParent(error)) throw error
             }
         },
 
@@ -347,6 +353,27 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     // Only the write that switched it off gets here, so each switch-off is its own event.
                     dedupKey: `plugin_finished:${accountId}:${plugin}:${Date.now()}`,
                 })
+            })
+        },
+
+        /** Every game login's saved next login, recent past ones included. Those a day past are deleted, a deleted account's among them. */
+        async loginHolds(): Promise<(GameLogin & LoginHold)[]> {
+            await db.delete(loginHolds).where(lt(loginHolds.nextLoginAt, sql`now() - interval '1 day'`))
+            const rows = await db.select().from(loginHolds)
+            return rows.map(row => ({ serverId: row.serverId, name: row.accountName, at: row.nextLoginAt.getTime(), by: row.setBy }))
+        },
+
+        /**
+         * Saves the game login's next login, unless a later one is saved already. One for a deleted game server is dropped:
+         * its accounts are deleted first, so the runner is about to stop them.
+         */
+        async holdLogin({ serverId, name }: GameLogin, { at, by }: LoginHold) {
+            await db.insert(loginHolds).values({ serverId, accountName: name.toLowerCase(), nextLoginAt: new Date(at), setBy: by }).onConflictDoUpdate({
+                target: [loginHolds.serverId, loginHolds.accountName],
+                set: { nextLoginAt: sql`excluded.next_login_at`, setBy: sql`excluded.set_by` },
+                setWhere: sql`${loginHolds.nextLoginAt} < excluded.next_login_at`,
+            }).catch(error => {
+                if (!isMissingParent(error)) throw error
             })
         },
 

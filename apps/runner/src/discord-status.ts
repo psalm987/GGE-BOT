@@ -7,6 +7,7 @@ export const STOPPED_RESPONDING = "The bot stopped responding"
 export const OUT_OF_MEMORY = "The bot ran out of memory"
 export const EVENT_SERVER_NOT_FOUND = "Couldn't find the event server"
 export const LOGIN_COOLDOWN = "The game asked the account to wait before logging in"
+export const LOGIN_NOT_SAVED = "Couldn't save when the account may next log in"
 export const SHUTOFF = "SHUTOFF"
 
 /** What each reason a worker or the runner can give says to the player. */
@@ -28,7 +29,7 @@ const REASONS = new Map([
     [NO_PROXY_FREE, "No proxy is free for this account"],
     [TOO_MANY_ATTACK_PLUGINS, "Too many attack plugins are on. Turn some off, then start the bot"],
     [SHUTOFF, "The shutoff timer stopped the bot"],
-    ...[CRASHED, STOPPED_RESPONDING, OUT_OF_MEMORY, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN].map(sentence => [sentence, sentence] as const),
+    ...[CRASHED, STOPPED_RESPONDING, OUT_OF_MEMORY, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN, LOGIN_NOT_SAVED].map(sentence => [sentence, sentence] as const),
 ])
 
 /** Reasons that end in a socket's or a proxy's own error code. */

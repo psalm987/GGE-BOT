@@ -1,11 +1,11 @@
 import { createRequire } from "node:module"
 import { BotNotice, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type PluginFinishReason, type PluginMemory } from "@gge/contracts"
 import type { BotSpec, Wanted } from "./specs.ts"
-import type { AccountEnding, EndNotice, StatusPatch } from "./store.ts"
+import type { AccountEnding, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { GgeTracker } from "./gge-tracker.ts"
-import { CRASHED, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN, OUT_OF_MEMORY, SHUTOFF, STOPPED_RESPONDING, type StatusEvent } from "./discord-status.ts"
+import { CRASHED, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN, LOGIN_NOT_SAVED, OUT_OF_MEMORY, SHUTOFF, STOPPED_RESPONDING, type StatusEvent } from "./discord-status.ts"
 
 const require = createRequire(import.meta.url)
 const Action = require("@gge/bot-core/actions.json") as Record<string, number>
@@ -53,7 +53,7 @@ export type Blame = "account" | "outside" | "player" | "inGame" | "cooldown"
 const PROXY_FAILURE = "PROXY_"
 
 const BLAME = new Map<string, Blame>([
-    ["CLIENT_VERSION_REJECTED", "outside"], [EVENT_SERVER_NOT_FOUND, "outside"], ["CONNECTION_STALE", "outside"], ["LOGIN_TIMEOUT", "outside"], ["TOO_MANY_TIMEOUTS", "outside"],
+    ["CLIENT_VERSION_REJECTED", "outside"], [EVENT_SERVER_NOT_FOUND, "outside"], [LOGIN_NOT_SAVED, "outside"], ["CONNECTION_STALE", "outside"], ["LOGIN_TIMEOUT", "outside"], ["TOO_MANY_TIMEOUTS", "outside"],
     ["KICKED", "player"],
     [LOGIN_COOLDOWN, "cooldown"],
     ["tooManyImportantErrors", "inGame"], ["MOVEMENT_HAS_NO_UNITS", "inGame"], ["CANT_START_NEW_ARMIES", "inGame"],
@@ -70,6 +70,8 @@ export const WAITS = {
     inGameMs: 30 * MINUTE,
     /** No two logins of one account closer than this, however they were started. */
     loginGapMs: MINUTE,
+    /** A read of the saved next logins that takes longer than this failed, and is tried again. */
+    loginReadMs: 15_000,
     /** A counted failure with this many counted reconnects already in the window stops the account. */
     reconnectsPerWindow: 6,
     reconnectWindowMs: 60 * MINUTE,
@@ -102,6 +104,9 @@ const reconnecting: RetryPolicy["line"] = (attempt, delayMs) => ({ kind: "reconn
 const waitingForGame = (delayMs: number): StatusPatch =>
     ({ actualState: "starting", lastError: `The game asked to wait before logging in; trying again in ${seconds(delayMs)}s` })
 
+/** Names match in any case, as game_accounts_server_name compares them. */
+const loginKey = ({ serverId, name }: GameLogin) => `${serverId}:${name.toLowerCase()}`
+
 /** The short-lived worker that looks up the event server stopped, for the reason it reported. */
 class ProbeFailed extends Error {
     readonly reason: string
@@ -117,6 +122,13 @@ class ProbeCooldown extends Error {
     constructor(waitS: number) {
         super(`the event server probe has to wait ${waitS}s to log in`)
         this.waitS = waitS
+    }
+}
+
+/** Saving when the account may next log in failed, so it doesn't log in now. */
+class LoginNotSaved extends Error {
+    constructor(cause: unknown) {
+        super("saving the next login failed", { cause })
     }
 }
 
@@ -199,6 +211,9 @@ export type SupervisorDeps = {
         /** What each plugin kept on the account in earlier runs, which a starting bot is handed. */
         pluginMemory?(accountId: string): Promise<PluginMemory>
         rememberForPlugin(accountId: string, write: PluginMemoryWrite): Promise<boolean>
+        loginHolds(): Promise<(GameLogin & LoginHold)[]>
+        /** Saves the game login's next login, unless a later one is saved already. */
+        holdLogin(login: GameLogin, hold: LoginHold): Promise<void>
     }
     /** Opens a sealed game password or proxy URL. */
     openSealed: (sealed: Buffer) => string
@@ -255,6 +270,11 @@ export class Supervisor {
     readonly bots = new Map<string, Bot>()
     private queue: string[] = []
     private draining: Promise<void> | undefined
+    /**
+     * When the last start from the queue finished, on the timers' clock rather than `now`, which a test may freeze. It
+     * outlives each drain, so starts released by separate retry timers are startGapMs apart as well.
+     */
+    private lastStartDone = -Infinity
     /** Wanted accounts left unstarted for lack of room, told so once. */
     private readonly atCapacity = new Set<string>()
     private readonly refused = new Set<string>()
@@ -278,7 +298,10 @@ export class Supervisor {
     private readonly waits: typeof WAITS
     private readonly policies: Record<Blame, RetryPolicy>
     private lastLivenessCheck: number | undefined
-    private readonly nextLogin = new Map<string, { at: number; by: "gap" | "game" }>()
+    /** By loginKey, so an account's row and its event twin wait for each other's logins. */
+    private readonly nextLogin = new Map<string, LoginHold>()
+    /** While the saved next logins are unread, no account logs in; the first start from retryAt on reads them again. */
+    private unread: { retryAt: number; failures: number } | undefined = { retryAt: 0, failures: 0 }
     /** When each account last started and last ended early, to tell one broken account from a fleet outage. */
     private readonly lastStart = new Map<string, number>()
     private readonly lastEarlyEnd = new Map<string, number>()
@@ -466,9 +489,13 @@ export class Supervisor {
     private drain() {
         this.draining ??= (async () => {
             while (this.queue.length) {
+                const wait = this.lastStartDone + this.deps.startGapMs - performance.now()
+                if (wait > 0) {
+                    await new Promise(r => setTimeout(r, wait))
+                    continue
+                }
                 await this.start(this.queue.shift()!).catch(error => this.log.error("start failed", error))
-                if (this.queue.length)
-                    await new Promise(r => setTimeout(r, this.deps.startGapMs))
+                this.lastStartDone = performance.now()
             }
         })().finally(() => { this.draining = undefined })
         return this.draining
@@ -509,23 +536,23 @@ export class Supervisor {
             return this.retryIn(bot, wait.ms, wait.status)
         const spec = bot.spec
         const superseded = () => this.bots.get(id) !== bot || bot.worker !== undefined || bot.spec.restartKey !== spec.restartKey
-        // Before the event server probe, which logs the account in too.
-        this.nextLogin.set(id, { at: this.now() + this.waits.loginGapMs, by: "gap" })
         const { openSealed } = this.deps
         let workerData: Record<string, unknown> = workerDataFor(spec, openSealed(spec.passwordSealed), { ...this.deps.ggeConfig, humanize: this.deps.humanizeFor?.(spec.accountId) ?? {} }, spec.proxy ? openSealed(spec.proxy.urlSealed) : undefined)
         bot.proxyId = spec.proxy?.id
         if (spec.externalEvent) {
             let lookupError: unknown
-            const target = await this.findEventServer(bot, workerData).catch(error => {
+            const target = await this.findEventServer(bot, workerData, superseded).catch(error => {
                 lookupError = error
                 if (error instanceof ProbeCooldown)
-                    this.holdForGame(id, error.waitS)
+                    this.holdForGame(spec, error.waitS)
                 return null
             })
             if (superseded())
                 return
             if (lookupError instanceof ProbeCooldown)
                 return this.failed(bot, LOGIN_COOLDOWN)
+            if (lookupError instanceof LoginNotSaved)
+                return this.notSaved(bot, lookupError)
             if (lookupError)
                 this.log.warn("event server lookup failed", lookupError)
             if (!target)
@@ -564,9 +591,16 @@ export class Supervisor {
         const { plugins } = bot.spec
         workerData = { ...workerData, plugins, ...(attackHistory && { attackHistory }), ...(wheelSpins !== undefined && { wheelSpins }), ...(pluginMemory && { pluginMemory }) }
 
-        // Again, as the event bot logs in seconds after its probe did.
-        this.nextLogin.set(id, { at: this.now() + this.waits.loginGapMs, by: "gap" })
-        const worker = this.deps.spawn(workerData)
+        let worker: WorkerLike | undefined
+        try {
+            worker = await this.logIn(spec, workerData, superseded)
+        } catch (error) {
+            if (!(error instanceof LoginNotSaved))
+                throw error
+            return superseded() ? undefined : this.notSaved(bot, error)
+        }
+        if (!worker)
+            return
         bot.worker = worker
         bot.loaded = new Set(Object.keys(plugins))
         bot.finished = new Set()
@@ -646,7 +680,7 @@ export class Supervisor {
                 const cooldown = LoginCooldown.safeParse(payload)
                 if (cooldown.success) {
                     // The worker waits it out itself; this holds the next worker to it if the player restarts or this one dies.
-                    this.holdForGame(id, cooldown.data.waitS)
+                    this.holdForGame(bot.spec, cooldown.data.waitS)
                     if (this.bots.get(id) === bot)
                         this.say(bot, { kind: "loginCooldown", waitS: cooldown.data.waitS })
                 } else
@@ -769,7 +803,7 @@ export class Supervisor {
         const counted = recent.filter(r => this.policies[r.blame].counts).length
         if (policy.counts && counted >= this.waits.reconnectsPerWindow && !this.fleetOutage(now))
             return this.giveUpOn(bot, counted + 1, why, `${counted + 1} failures within an hour`)
-        const delayMs = Math.max(policy.delayMs(recent), this.untilNextLogin(accountId))
+        const delayMs = Math.max(policy.delayMs(recent), this.untilNextLogin(bot.spec))
         recent.push({ at: now, blame })
         this.say(bot, policy.line(recent.length, delayMs))
         await this.retryIn(bot, delayMs, policy.status(why, delayMs))
@@ -810,22 +844,78 @@ export class Supervisor {
                 return { ms: loginAt - now, status: { actualState: "starting", lastError: "Game maintenance is over; logging in in a few minutes" } }
             bot.maintenance = undefined
         }
-        const ms = this.untilNextLogin(bot.spec.accountId)
+        await this.readLogins()
+        const gap = (ms: number): { ms: number; status: StatusPatch } => ({ ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } })
+        if (this.unread)
+            return gap(Math.max(0, this.unread.retryAt - this.now()))
+        const ms = this.untilNextLogin(bot.spec)
         if (!ms)
             return undefined
-        if (this.nextLogin.get(bot.spec.accountId)!.by === "game")
+        if (this.nextLogin.get(loginKey(bot.spec))!.by === "game")
             return { ms, status: waitingForGame(ms) }
-        return { ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } }
+        return gap(ms)
     }
 
-    private untilNextLogin(id: string) {
-        return Math.max(0, (this.nextLogin.get(id)?.at ?? -Infinity) - this.now())
+    /** Reads the saved next logins while they are unread and the backoff after the last failed read is over. */
+    private async readLogins() {
+        const unread = this.unread
+        if (!unread || this.now() < unread.retryAt)
+            return
+        let timer: NodeJS.Timeout | undefined
+        const timedOut = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`no answer in ${this.waits.loginReadMs}ms`)), this.waits.loginReadMs)
+        })
+        try {
+            for (const { at, by, ...login } of await Promise.race([this.deps.store.loginHolds(), timedOut]))
+                this.moveNextLogin(login, { at, by })
+            this.unread = undefined
+        } catch (error) {
+            const ms = Math.min(this.backoff.maxMs, this.backoff.baseMs * 2 ** unread.failures)
+            this.unread = { retryAt: this.now() + ms, failures: unread.failures + 1 }
+            this.log.error(`reading the saved login times failed; no account logs in until a read succeeds, the next in ${seconds(ms)}s`, error)
+        } finally {
+            clearTimeout(timer)
+        }
     }
 
-    private holdForGame(id: string, waitS: number) {
-        const at = this.now() + waitS * 1000
-        if (at > (this.nextLogin.get(id)?.at ?? -Infinity))
-            this.nextLogin.set(id, { at, by: "game" })
+    private untilNextLogin(login: GameLogin) {
+        return Math.max(0, (this.nextLogin.get(loginKey(login))?.at ?? -Infinity) - this.now())
+    }
+
+    private moveNextLogin(login: GameLogin, hold: LoginHold) {
+        const key = loginKey(login)
+        if (hold.at <= (this.nextLogin.get(key)?.at ?? -Infinity))
+            return false
+        this.nextLogin.set(key, hold)
+        return true
+    }
+
+    /** Spawns a worker that logs the account in, once its gap is saved. Undefined when the start was superseded meanwhile. */
+    private async logIn(login: GameLogin, workerData: Record<string, unknown>, superseded: () => boolean) {
+        const hold: LoginHold = { at: this.now() + this.waits.loginGapMs, by: "gap" }
+        if (this.moveNextLogin(login, hold))
+            await this.deps.store.holdLogin(login, hold).catch(error => { throw new LoginNotSaved(error) })
+        if (superseded())
+            return undefined
+        // The gap runs from the login, which comes after the save; the saved time stays as it is, one write per login.
+        this.moveNextLogin(login, { at: this.now() + this.waits.loginGapMs, by: "gap" })
+        return this.deps.spawn(workerData)
+    }
+
+    /** The next login moved in memory all the same, so the retry still waits it out. */
+    private notSaved(bot: Bot, error: LoginNotSaved) {
+        this.log.error(`${bot.spec.name} didn't log in`, error)
+        return this.failed(bot, LOGIN_NOT_SAVED)
+    }
+
+    /**
+     * Not awaited, as nothing logs this login in before the wait ends anyway. A runner killed before the save lands forgets
+     * the wait, and the game repeats it at the next login; a stop on purpose waits for the save.
+     */
+    private holdForGame(login: GameLogin, waitS: number) {
+        const hold: LoginHold = { at: this.now() + waitS * 1000, by: "game" }
+        if (this.moveNextLogin(login, hold))
+            this.track(this.deps.store.holdLogin(login, hold))
     }
 
     private fleetOutage(now: number) {
@@ -861,15 +951,15 @@ export class Supervisor {
      * finds which: the account's non-event twin if it is running, otherwise a
      * short-lived worker with no plugins.
      */
-    private async findEventServer(bot: Bot, workerData: Record<string, unknown>) {
-        const twin = [...this.bots.values()].find(b =>
-            b !== bot && !b.spec.externalEvent && b.worker && b.spec.serverId === bot.spec.serverId
-            && b.spec.name.toLowerCase() === bot.spec.name.toLowerCase())
+    private async findEventServer(bot: Bot, workerData: Record<string, unknown>, superseded: () => boolean) {
+        const twin = [...this.bots.values()].find(b => b !== bot && !b.spec.externalEvent && b.worker && loginKey(b.spec) === loginKey(bot.spec))
         let data: EventData
         if (twin?.worker) {
             data = await this.requestEventData(twin.worker, false)
         } else {
-            const probe = this.deps.spawn({ ...workerData, externalEvent: false, plugins: {} })
+            const probe = await this.logIn(bot.spec, { ...workerData, externalEvent: false, plugins: {} }, superseded)
+            if (!probe)
+                return null
             try {
                 data = await this.requestEventData(probe, true)
             } finally {
