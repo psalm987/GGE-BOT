@@ -270,6 +270,11 @@ export class Supervisor {
     readonly bots = new Map<string, Bot>()
     private queue: string[] = []
     private draining: Promise<void> | undefined
+    /**
+     * When the last start from the queue finished, on the timers' clock rather than `now`, which a test may freeze. It
+     * outlives each drain, so starts released by separate retry timers are startGapMs apart as well.
+     */
+    private lastStartDone = -Infinity
     /** Wanted accounts left unstarted for lack of room, told so once. */
     private readonly atCapacity = new Set<string>()
     private readonly refused = new Set<string>()
@@ -484,9 +489,13 @@ export class Supervisor {
     private drain() {
         this.draining ??= (async () => {
             while (this.queue.length) {
+                const wait = this.lastStartDone + this.deps.startGapMs - performance.now()
+                if (wait > 0) {
+                    await new Promise(r => setTimeout(r, wait))
+                    continue
+                }
                 await this.start(this.queue.shift()!).catch(error => this.log.error("start failed", error))
-                if (this.queue.length)
-                    await new Promise(r => setTimeout(r, this.deps.startGapMs))
+                this.lastStartDone = performance.now()
             }
         })().finally(() => { this.draining = undefined })
         return this.draining
@@ -886,7 +895,11 @@ export class Supervisor {
         const hold: LoginHold = { at: this.now() + this.waits.loginGapMs, by: "gap" }
         if (this.moveNextLogin(login, hold))
             await this.deps.store.holdLogin(login, hold).catch(error => { throw new LoginNotSaved(error) })
-        return superseded() ? undefined : this.deps.spawn(workerData)
+        if (superseded())
+            return undefined
+        // The gap runs from the login, which comes after the save; the saved time stays as it is, one write per login.
+        this.moveNextLogin(login, { at: this.now() + this.waits.loginGapMs, by: "gap" })
+        return this.deps.spawn(workerData)
     }
 
     /** The next login moved in memory all the same, so the retry still waits it out. */
