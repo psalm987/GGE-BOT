@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { theme } from "antd"
 import { describe, expect, test } from "vitest"
 import { palettes, type Palette, type ThemeName } from "../src/palette.ts"
+import { campaignTheme } from "../src/theme.ts"
 
 type Rgb = [number, number, number]
 const rgb = (hex: string): Rgb => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as Rgb
@@ -16,6 +17,8 @@ const contrast = (a: string, b: string) => {
 /** `top` drawn at `alpha` over `under`, as the stylesheet's rgba tints are. */
 const over = (top: string, under: string, alpha: number) =>
     "#" + rgb(top).map((c, i) => Math.round(c * alpha + rgb(under)[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("")
+/** antd hands back "#fff" and lowercase hex; the contrast maths want six uppercase digits. */
+const six = (hex: string) => "#" + (hex.length === 4 ? [...hex.slice(1)].map(c => c + c).join("") : hex.slice(1)).toUpperCase()
 const hexOf = (triple: string) => "#" + triple.split(",").map(n => Number(n).toString(16).padStart(2, "0")).join("").toUpperCase()
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8")
@@ -57,11 +60,48 @@ describe.each(THEMES)("%s theme", name => {
         expect(contrast(palette.fresh, palette.surface)).toBeGreaterThanOrEqual(3)
     })
 
-    test("text on filled buttons is readable: on the action green and its pressed shade, and white on danger", () => {
+    test("text on the game's filled buttons is readable: on the action green and its pressed shade, and white on danger", () => {
         for (const fill of [palette.primary, palette.primaryDeep])
             expect(contrast(palette.onPrimary, fill), fill).toBeGreaterThanOrEqual(4.5)
         expect(contrast("#FFFFFF", palette.danger), "danger").toBeGreaterThanOrEqual(4.5)
-        expect(contrast(palette.danger, palette.surface), "danger fill edge").toBeGreaterThanOrEqual(3)
+        for (const ground of [palette.surface, palette.raised])
+            expect(contrast(palette.danger, ground), "danger fill edge").toBeGreaterThanOrEqual(3)
+    })
+
+    // What antd actually paints: the tokens it derives from the seeds, not only the palette's own shades.
+    const config = campaignTheme(name)
+    const token = Object.fromEntries(
+        Object.entries(theme.getDesignToken(config) as unknown as Record<string, unknown>)
+            .filter((entry): entry is [string, string] => typeof entry[1] === "string" && /^#[0-9a-f]{3,6}$/i.test(entry[1]))
+            .map(([key, value]) => [key, six(value)]),
+    ) as Record<string, string>
+    const button = config.components!.Button!
+    const surfaces = { "the page": "colorBgLayout", "a card": "colorBgContainer", "a raised panel": "colorBgElevated" } as const
+
+    test.each([
+        "colorError", "colorErrorText", "colorErrorTextHover", "colorErrorTextActive",
+        "colorSuccess", "colorSuccessText", "colorWarning", "colorWarningText", "colorInfo", "colorInfoText",
+        "colorPrimaryText", "colorPrimaryTextHover", "colorPrimaryTextActive", "colorLink",
+    ])("antd's %s words are readable on every surface", key => {
+        for (const [where, ground] of Object.entries(surfaces))
+            expect(contrast(token[key]!, token[ground]!), `${key} ${token[key]} on ${where}`).toBeGreaterThanOrEqual(4.5)
+    })
+
+    test("antd's action fill reads as a control edge, and its label is readable on it", () => {
+        for (const [where, ground] of Object.entries(surfaces))
+            expect(contrast(token.colorPrimary!, token[ground]!), `colorPrimary on ${where}`).toBeGreaterThanOrEqual(3)
+        for (const fill of ["colorPrimary", "colorPrimaryHover", "colorPrimaryActive"])
+            expect(contrast(six(button.primaryColor!), token[fill]!), `primary label on ${fill}`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(token.colorTextLightSolid!, token.colorPrimary!), "text on a selected cell").toBeGreaterThanOrEqual(4.5)
+        expect(contrast(token.colorTextLightSolid!, token.colorError!), "text on a count badge").toBeGreaterThanOrEqual(4.5)
+    })
+
+    test("a filled danger button keeps its label readable at rest, under the pointer and pressed, and its edge visible", () => {
+        for (const fill of ["colorError", "colorErrorHover", "colorErrorActive"]) {
+            expect(contrast(six(button.dangerColor!), token[fill]!), `danger label on ${fill} ${token[fill]}`).toBeGreaterThanOrEqual(4.5)
+            for (const ground of ["colorBgContainer", "colorBgElevated"])
+                expect(contrast(token[fill]!, token[ground]!), `${fill} edge on ${ground}`).toBeGreaterThanOrEqual(3)
+        }
     })
 
     test.each(Object.entries(grounds))("text and links stay readable on the selected and hovered tint over %s", (_, ground) => {
