@@ -306,6 +306,17 @@ describe("the destination", () => {
         expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
     })
 
+    test("a refused station starts no army, so the next castle is tried with no gap of its own and the third try is in time", async () => {
+        const run = autoStation({ members, options: { stationLeadSeconds: 20, stationAllowOutposts: true }, replies: { cds: p => p.TX == 400 ? 0 : 131 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(579 * S)
+        run.bot.xtHandler.emit("crm", { A: { M: { D: 0 } } }, 0)
+        await vi.advanceTimersByTimeAsync(21 * S)
+        expect(run.sent("cds").map(p => [p.TX, p.TY])).toEqual([[103, 203], [200, 250], [400, 400]])
+        expect(Math.max(...run.sentAt("cds")), "all three within 10 s of the carts, the last army that did start").toBeLessThanOrEqual(START + 589.2 * S)
+        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
+    })
+
     test("fixed coordinates for the kingdom are used in order, the second as a backup", async () => {
         const fixed = [{ stationKingdom: 2, stationX: 9, stationY: 9 }, { stationKingdom: 0, stationX: 310, stationY: 402 }, { stationKingdom: 0, stationX: 320, stationY: 404 }]
         const run = autoStation({ options: { stationDestination: 1, stationFixedDestinations: fixed }, replies: { cds: p => p.TX == 310 ? 131 : 0 } })
@@ -733,6 +744,20 @@ describe("several castles under attack share the commanders", () => {
         expect(run.sent("mos"), "a commander was there for each castle").toEqual([])
     })
 
+    test("a castle that is not leaving yet takes no commander from an attack when another castle leaves", async () => {
+        const run = autoStation({ commanders: commanders(2), options: { commanderWhiteList: "1-50" } })
+        await run.commander.waitForCommanderAvailable("1-2")
+        await run.commander.waitForCommanderAvailable("1-2")
+        run.attack({ id: 1, castle: 1, lands: 600 })
+        await vi.advanceTimersByTimeAsync(300 * S)
+        run.attack({ id: 2, castle: 0, lands: 60 })
+        await vi.advanceTimersByTimeAsync(200 * S)
+        expect(stations(run).map(([, castle, commander]) => [castle, commander])).toEqual([[KEEP, 1]])
+        expect(run.commander.isClaimed(2), "the outpost's troops leave at 540 s, and the attack keeps its commander until then").toBe(false)
+        await vi.advanceTimersByTimeAsync(41 * S)
+        expect(stations(run).map(([, castle, commander]) => [castle, commander])).toEqual([[KEEP, 1], [OUTPOST, 2]])
+    })
+
     test("a commander that comes home goes to the castle that leaves first, whichever asked first", async () => {
         const run = autoStation({ options: { commanderWhiteList: "1-50" } })
         await run.commander.waitForCommanderAvailable("1")
@@ -758,6 +783,20 @@ describe("several castles under attack share the commanders", () => {
         expect(reservedFor(run, "Ada's Outpost")).toBe(1)
         await vi.advanceTimersByTimeAsync(300 * S)
         expect(bySource(run)[OUTPOST]).toHaveLength(1)
+    })
+
+    test("a later army that left the last free commander for another castle takes one that comes home meanwhile", async () => {
+        const run = castlesWith(25, { lords: 4 })
+        await run.commander.waitForCommanderAvailable("4")
+        marchOut(run, 4)
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        run.attack({ id: 2, castle: 0, lands: 3 * 3600 })
+        run.attack({ id: 3, castle: 1, lands: 3600 })
+        await vi.advanceTimersByTimeAsync(560 * S)
+        expect(bySource(run)[KEEP]).toHaveLength(2)
+        marchHome(run, 4)
+        await vi.advanceTimersByTimeAsync(20 * S)
+        expect(bySource(run)[KEEP], "two commanders are free now: one for the Keep's third army, one for the outpost").toHaveLength(3)
     })
 
     test("three castles attacked together all get out with the shortest lead, though an army started just before", async () => {
@@ -794,6 +833,21 @@ describe("several castles under attack share the commanders", () => {
             vi.restoreAllMocks()
             vi.useRealTimers()
         }
+    })
+
+    test("a castle attacked while another castle's later army waits its turn takes that army's commander for its first", async () => {
+        const run = castlesWith(25, { lords: 2 })
+        await run.commander.waitForCommanderAvailable("2")
+        marchOut(run, 2)
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        await vi.advanceTimersByTimeAsync(480.9 * S)
+        run.bot.xtHandler.emit("crm", { A: { M: { D: 0 } } }, 0)
+        marchHome(run, 2)
+        await vi.advanceTimersByTimeAsync(0.5 * S)
+        expect(run.commander.isClaimed(2), "held for the Keep's second army, which waits 5 to 10 s after the carts").toBe(true)
+        run.attack({ id: 2, castle: 1, lands: 20 })
+        await vi.advanceTimersByTimeAsync(19 * S)
+        expect(stations(run).map(([, castle, commander]) => [castle, commander])).toEqual([[KEEP, 1], [OUTPOST, 2]])
     })
 
     test("a first army goes before another castle's later army that waited its turn longer", async () => {
