@@ -301,6 +301,17 @@ function freeCommanderCount(commanderWhitelist, plugin) {
 }
 
 const isClaimed = lordID => claimed.has(lordID)
+/** Whether a defence holds this commander in place of the plugin it took it from, which has not found out. */
+const isSuspended = lordID => suspended.has(lordID)
+
+/** Whether a plugin holds this commander and has not sent it, so a defence whose troops leave now may take it. */
+const heldUnsent = lord => held.has(lord.lordID) && !claimed.has(lord.lordID) && !sending.has(lord.lordID)
+
+/** How many commanders `plugin` may send are held by a plugin that has not sent them. Never takes one. */
+function heldCommanderCount(commanderWhitelist, plugin) {
+    const { allows } = drawFor(commanderWhitelist, plugin)
+    return commanders.filter(e => allows(e) && heldUnsent(e)).length
+}
 
 /**
  * The commander a defence would take now: a free one first, else with `takeHeld` one a plugin holds and has not sent.
@@ -308,8 +319,7 @@ const isClaimed = lordID => claimed.has(lordID)
  */
 function claimable(draw, takeHeld, except = []) {
     const isFree = lord => !usedCommanders.includes(lord.lordID)
-    const takeable = commanders.filter(e => draw.allows(e) && !except.includes(e.lordID)
-        && (isFree(e) || (takeHeld && held.has(e.lordID) && !claimed.has(e.lordID) && !sending.has(e.lordID))))
+    const takeable = commanders.filter(e => draw.allows(e) && !except.includes(e.lordID) && (isFree(e) || (takeHeld && heldUnsent(e))))
     takeable.sort((a, b) => isFree(b) - isFree(a) || (draw.rank ? draw.rank(a) - draw.rank(b) : 0) || byPosition(a, b))
     return takeable[0]
 }
@@ -434,9 +444,11 @@ module.exports = {
     wouldClaim,
     releaseClaim,
     isClaimed,
+    isSuspended,
     commitSend,
     mayUse,
     freeCommanderCount,
+    heldCommanderCount,
     mappedOut,
     parseWhitelist,
     useCommander,

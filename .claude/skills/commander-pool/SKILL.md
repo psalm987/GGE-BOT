@@ -9,7 +9,7 @@ The code and the harness live in `packages/bot-core/`. Paths below are relative 
 
 ## What it checks
 
-Every attack plugin borrows commanders from one pool in `plugins/commander.js`. Auto Station claims one from the same pool for each castle under attack, ahead of every attack, and may take one an attack holds but has not sent. The check proves four rules for every order in which their steps can interleave, within the bounds below:
+Every attack plugin borrows commanders from one pool in `plugins/commander.js`. Auto Station claims one from the same pool for each castle under attack, ahead of every attack, and may take one an attack holds but has not sent. The check proves five rules for every order in which their steps can interleave, within the bounds below:
 
 | Rule | Plain sentence | Harm when broken |
 |---|---|---|
@@ -17,6 +17,7 @@ Every attack plugin borrows commanders from one pool in `plugins/commander.js`. 
 | `NoBusyLordSent` | The bot never sends an attack or a station with a commander that is out on a march. | `LORD_IS_USED`. `checkForIssues` in `ggeBot.js` counts it, and at 8 it pauses the websocket, so the bot stops. |
 | `NoStrandedWaiter` | No loop and no castle waits while a commander sits free. | An attack plugin stalls forever, or troops stay in an attacked castle. |
 | `NoLeakedLord` | Every commander marked in use is out on a march, or a loop or a castle owns it. | That commander is never freed. The pool shrinks until plugins stall. |
+| `TakenOnlyWhenLeaving` | A commander Auto Station took from an attack that has not found out is held only by a castle whose army leaves now or whose `cds` is on its way. | An attack loses its commander minutes before any castle needs it, which breaks a chain of attacks. |
 
 ## Run it
 
@@ -28,24 +29,26 @@ The check needs Java 11+ and Node. The first run downloads `tla2tools.jar` 1.7.4
 
 The script runs two layers and compares each result with the `EXPECTED` table inside it:
 
-1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks 20 facts the model relies on, such as "freeCommander wakes only the first waiter" and "the loop a commander was taken from cannot send with it". If you edit `commander.js`, this layer notices on its own.
+1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks 21 facts the model relies on, such as "freeCommander wakes only the first waiter" and "the loop a commander was taken from cannot send with it". If you edit `commander.js`, this layer notices on its own.
 2. **TLC** checks each rule on four groups of runs:
    - `code-as-is` models the code as it is: one Khan-shaped loop, two sendHit-shaped loops and one castle under attack.
    - `sendHit-loops-only` has no Khan-shaped loop.
    - `two-castles` has two castles under attack at once.
-   - Six `broken:` variants each must fail their rule. They prove the rules can fail.
+   - Seven `broken:` variants each must fail their rule. They prove the rules can fail.
 
    Each group also has a `Deadlock` row: TLC checks that the model always has a next step. A deadlock means every loop is stuck, which usually comes with a `NoStrandedWaiter` or `NoLeakedLord` break.
 
 Exit 0 means every result matches `EXPECTED`. Exit 1 prints a `DIFF` line for each result that changed and saves TLC's output under `verification/commander-pool/out/`, which git ignores.
 
-Read every TLC result, passing or failing, with the pstack `/statechart` skill. On a violation it gives the shortest path to the broken rule in plain words. On a pass it draws how the pool moves between states. Give `/statechart` `verification/commander-pool/CommanderPool.tla` and `CommanderPool.cfg` (that config is the `code-as-is` run with all four rules).
+Read every TLC result, passing or failing, with the pstack `/statechart` skill. On a violation it gives the shortest path to the broken rule in plain words. On a pass it draws how the pool moves between states. Give `/statechart` `verification/commander-pool/CommanderPool.tla` and `CommanderPool.cfg` (that config is the `code-as-is` run with all five rules).
 
 ## Findings
 
 **Fixed: Khan-shaped loops double-booked commanders (`NoDoubleBooking`, `NoBusyLordSent`).** `attackKhan`, `attackNomads`, `attackSamurai` and `attackBerimondInvasion` free a commander and then `continue` back to `waitForCommanderAvailable` in the same synchronous run. `freeCommander` handed that commander to a waiting loop through `resolve()`, but the waiter only marked it used one microtask later, so the same-run re-acquire took it too. The second send got `LORD_IS_USED`, and its handler passed the busy commander on to the next waiter. The listener now calls `useCommander` before `resolve()` (`commander.js:93`). `conformance.js` reports `sameRunReacquireGetsWokenCommander: false`, and TLC finds all four rules hold for `code-as-is`. The `broken:wake-skips-useCommander` run models the old code and must keep failing both rules.
 
 **Fixed: Auto Station's claim left the attack its handle (`NoDoubleBooking`, `NoBusyLordSent`).** `claimFirst` took a commander an attack loop held and recorded nothing. The loop still freed it, so a waiting loop got the commander Auto Station was using, or sent its `cra` with it after Auto Station's `cds`. Plugins name a commander by its id alone, so the pool now keeps two sets. `claimed` holds what Auto Station holds. `suspended` (in `commanderSends.js`) holds what it took from a loop that has not found out. For a suspended commander `freeCommander` frees nothing and `commitSend`, which `sendAttack` asks in the run that sends, refuses the send with the local error `LORD_TAKEN`. The loop holds its commander again when Auto Station lets go (`releaseClaim`) or the station's army comes home (`commanderHome`) before it found out. The `broken:claim-keeps-the-attacks-handle` run models the old code. The `broken:march-ends-the-suspension` run models a design that forgets the suspension once the station's army left. Both must keep failing both rules.
+
+**Fixed: a castle that left minutes later held an attack's commander (`TakenOnlyWhenLeaving`).** A later army that left took a commander an attack held, and the loop at the end of `ask` handed it to a more urgent castle whose first army left 4 minutes later. The attack lost its commander for those minutes. The loop now hands a commander the pool reports as suspended (`isSuspended`) only to the castle whose army is the one leaving. A later army takes one from an attack only while enough stay for the first armies that leave before its own commanders can be home (`mayTakeHeld`, which counts with `heldCommanderCount`). The `broken:hand-over-before-leaving` run models the old loop and must keep failing the rule.
 
 These are findings, not modeling errors. Don't weaken a rule or the model to make them pass.
 
@@ -56,10 +59,10 @@ These files and functions were last confirmed to match the model at sync commit 
 | Code | Model |
 |---|---|
 | `plugins/commander.js`: `release`, `freeCommander`, `commanderHome`, `commanderRefused`, `useCommander`, `handOut`, `claimNextFreed`, `waitForCommanderAvailable`, the `movementEvents` "outgoing"/"return" handlers | `Release`, `PluginFree`, `Home`, `Refused`, `Acquired`, `Resume`, `MarchReturns`, `Outgoing` |
-| `plugins/commander.js`: `claimable`, `claimFirst`, `releaseClaim`, the `claimed` set and the "reserved" tier of `WAKE_TIERS` | `Claimed`, `ClaimAhead`, `ClaimLeaving`, `ReleaseClaim`, `pool.reserved` |
+| `plugins/commander.js`: `claimable`, `heldUnsent`, `heldCommanderCount`, `isSuspended`, `claimFirst`, `releaseClaim`, the `claimed` set and the "reserved" tier of `WAKE_TIERS` | `Claimed`, `ClaimAhead`, `ClaimLeaving`, `ReleaseClaim`, `pool.reserved`, the guard of `StationHandsOver` |
 | `commanderSends.js`: `suspended`, `sending`, `commitSend` | `pool.suspended`, `pool.sending`, the send branch of `Run` |
 | `plugins/attack/attack.js`: `waitToAttack` and `runQueue` (one callback at a time; sleep only after a truthy result; no sleep after a local error), `sendAttack` (`commitSend` in the run that sends `cra`, else `LORD_TAKEN`) | `Run`, `queueSleeping`, `QueueWakes` |
-| `plugins/autoStation.js`: `ask`, `request`, `give`, `mayAsk`, `askFor`, `commanderNow`, `commanderBy`, `giveBack`, the claim timer in `plan`, the send loop in `sendSets`, `station`, `freeIfHome` and the fallback in `recallArmy`. A castle's troops make one army per 10 troop types, and each army has its own claim and its own `cds`, so the model's castles stand for armies. Auto Station asks for an army's commander only once the army before it has left. Only the castle whose army leaves now claims a commander an attack holds. `station` names the commander in the run that sends the `cds`. Which army a commander goes to (`give`, and `ask` handing a less urgent army's commander to a more urgent one) swaps two of the model's castles and changes nothing in the pool | `ClaimAhead`, `ClaimLeaving`, `StationSends`, `StationResponds`, `GiveUp`, `MarchReturns` |
+| `plugins/autoStation.js`: `ask`, `request`, `give`, `mayAsk`, `mayTakeHeld`, `askFor`, `commanderNow`, `commanderBy`, `giveBack`, the claim timer in `plan`, the send loop in `sendSets`, `station`, `freeIfHome` and the fallback in `recallArmy`. A castle's troops make one army per 10 troop types, and each army has its own claim and its own `cds`, so the model's castles stand for armies. Auto Station asks for an army's commander only once the army before it has left. Only the castle whose army leaves now claims a commander an attack holds. `station` names the commander in the run that sends the `cds`. `ask` hands a less urgent army's commander to a more urgent one, and one taken from an attack only to the army that leaves now. Which army a commander that comes home goes to (`give`) changes nothing in the pool | `ClaimAhead`, `Leaves`, `ClaimLeaving`, `StationHandsOver`, `StationSends`, `StationResponds`, `GiveUp`, `MarchReturns` |
 | `attackKhan`, `attackBerimondInvasion`, and `sharedEventCampLogic` and `sharedGloryLogic` for the event camps (loop shape: free, then back to `waitForCommanderAvailable` in the same run; `LORD_TAKEN` handled as a retry) | `LoopPlugins`, the loop branch of `React` |
 | `sharedBarronAttackLogic.js`, `sharedFortressAttackLogic.js`, `attackStormForts.js`, `berimondKingdom.js` (sendHit shape; `LORD_TAKEN` handled as a retry) | the other branches of `React`, `Reacquire` |
 | `sharedBarronAttackLogic.js` `sendHit`: a commander handed to a kingdom with a clearly shorter trip (`baronCoordinator.js` `handOverTo`), freed before any attack is queued | `HandOver` |
@@ -86,16 +89,16 @@ When you change covered code on purpose, mirror the change in `CommanderPool.tla
 
 ## Scope
 
-Verified: two commanders, three attack loops (one Khan-shaped, two sendHit-shaped, plus a run with all three sendHit-shaped) and one castle under attack, plus a run with two castles. Every interleaving of their steps is explored: 7,312 distinct states for `code-as-is`, 7,835 for `sendHit-loops-only` and 26,306 for `two-castles`.
+Verified: two commanders, three attack loops (one Khan-shaped, two sendHit-shaped, plus a run with all three sendHit-shaped) and one castle under attack, plus a run with two castles. Every interleaving of their steps is explored: 7,876 distinct states for `code-as-is`, 8,437 for `sendHit-loops-only` and 29,402 for `two-castles`.
 
 The model assumes, and does not check:
 - **No commander whitelists.** Every loop accepts every commander (`commanderWhiteList` empty, the default). With whitelists, `freeCommander` skips waiters that reject the commander. That isn't modeled.
 - **A woken waiter resumes before any other already-queued job.** In Node it resumes one microtask later, so a job queued before the wake-up could run first. The model doesn't explore that order, so it can miss a double booking that depends on it.
 - **No one else moves commanders.** The player playing by hand or a second bot on the account would cause `LORD_IS_USED` that the model never sees. Auto Station handles that refusal in `evacuate` (`commanderRefused`, then another commander), which the model's `StationResponds` covers only for a commander the model knows is away.
-- **The server answers every `cra` and `cds`.** A reply that comes after `waitForResult`'s timeout (`TIMED_OUT`, then a late success) isn't modeled. After a `cds` with no answer Auto Station keeps its claim until the march is seen or the station time ends.
+- **The server answers every `cra` and `cds`.** A reply that comes after `waitForResult`'s timeout (`TIMED_OUT`, then a late success) isn't modeled. After a `cds` with no sure answer Auto Station reads the castle list. Troops still home are a refusal, which `StationResponds` covers. Troops that left, or a list that does not tell, keep the claim until the march is seen or the station time ends.
 - **Every handle ends once.** A loop frees its commander once, or sends once and then frees or reports it once. A loop that freed the same commander twice could free one Auto Station holds.
 - **The safety net is not modeled.** Its reclaim calls `commanderHome`, as a return does.
-- **Which castle gets a commander is not modeled.** The order is a castle's first army before any later one, then whichever leaves first (`byUrgency` in `plugins/autoStation.js`). It decides which castle is protected, not whether a commander is used twice, so the pool rules hold for any order. `test/auto-station.test.mjs` checks the order ("several castles under attack share the commanders").
+- **Which castle gets a commander is not modeled.** The order is a castle's first army before any later one, then whichever leaves first (`byUrgency` in `plugins/autoStation.js`). `StationHandsOver` lets any castle that waits take any other's commander, so the pool rules hold for any order. The model also has no clock, so `mayTakeHeld` is a castle that takes no step. `test/auto-station.test.mjs` checks the order ("several castles under attack share the commanders").
 - **A dry run is not modeled.** Auto Station's dry run only reads the pool (`wouldClaim`).
 - **Commanders are loaded** (`gli` has arrived), and the commander list doesn't change while plugins run.
 

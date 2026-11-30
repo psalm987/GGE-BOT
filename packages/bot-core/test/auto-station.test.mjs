@@ -319,14 +319,17 @@ describe("the destination", () => {
         expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
     })
 
-    test("a refused station starts no army, so the next castle is tried with no gap of its own and the third try is in time", async () => {
+    test("a refused station starts no army, so the next castle is tried after a short pause, not a gap between armies, and the third try is in time", async () => {
         const run = autoStation({ members, options: { stationLeadSeconds: 20, stationAllowOutposts: true }, replies: { cds: p => p.TX == 400 ? 0 : 131 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(579 * S)
         run.bot.xtHandler.emit("crm", { A: { M: { D: 0 } } }, 0)
         await vi.advanceTimersByTimeAsync(21 * S)
         expect(run.sent("cds").map(p => [p.TX, p.TY])).toEqual([[103, 203], [200, 250], [400, 400]])
-        expect(Math.max(...run.sentAt("cds")), "all three within 10 s of the carts, the last army that did start").toBeLessThanOrEqual(START + 589.2 * S)
+        const at = run.sentAt("cds")
+        expect(at[0], "within 10 s of the carts, the last army that did start").toBeLessThanOrEqual(START + 589.2 * S)
+        for (const ms of gaps(at))
+            expect(ms, "a pause of 1.5 to 3 s before each new try").toBeLessThanOrEqual(3 * S + 100)
         expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
     })
 
@@ -969,6 +972,14 @@ describe("the game's answer to a station", () => {
         expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", left: null })
     })
 
+    test("an attack seen at the last moment still gets its second try in before the last 2 seconds", async () => {
+        const run = autoStation({ members: [ALLY, FAR], replies: { cds: p => p.TX == ALLY_X ? 131 : 0 } })
+        run.attack({ lands: 8 })
+        await vi.advanceTimersByTimeAsync(8 * S)
+        expect(stations(run).map(([at]) => at <= 6)).toEqual([true, true])
+        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
+    })
+
     test("after a refusal the next castle is asked 1.5 to 3 seconds later, never at once", async () => {
         for (const seed of [1, 7, 42, 99, 12345]) {
             seeded(seed)
@@ -985,10 +996,11 @@ describe("the game's answer to a station", () => {
     })
 
     test("a refusal that comes after a station's wait ran out is not taken for the next castle's", async () => {
-        const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { commanderWhiteList: "1-50" }, replies: { cds: p => p.SID == KEEP ? "silent" : 0, cdsAfter: () => 20 * S } })
+        const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { commanderWhiteList: "1-50" }, replies: { cds: p => p.SID == KEEP ? "silent" : 0, cdsAfter: () => 20 * S, dcl: "silent" } })
         run.attack({ id: 1, castle: 0, lands: 600 })
         await vi.advanceTimersByTimeAsync(595 * S)
         expect(run.keys()).toContain("stationTimedOut")
+        run.replies.dcl = undefined
         run.attack({ id: 2, castle: 1, lands: 105 })
         await vi.advanceTimersByTimeAsync(50 * S)
         expect(stations(run).map(([, castle]) => castle)).toEqual([KEEP, OUTPOST])
