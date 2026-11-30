@@ -43,7 +43,9 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
 
 /**
  * Auto Station against a stand-in game. The real incoming-attack detector reads the `gam` frames; the game answers
- * `ain`, `cds`, `mcm` and `mos` after 50 ms, the way `replies` say.
+ * `ain`, `cds`, `mcm`, `dcl` and `mos` after 50 ms, the way `replies` say. Stationed troops leave their castle's list
+ * until they are recalled. A `cds` reply of "silent" is a command the game never got; "gone" moves the troops out and
+ * never says so.
  */
 function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0,
     rubies = 100_000, commanders = [{ ID: 1, VIS: 0, N: "Hal" }], replies = {}, alliance = ALLIANCE, stationMarch = 120, unitList = units, castles = CASTLES } = {}) {
@@ -61,6 +63,9 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     bot.waitForResult = (key, timeout, filter) => Promise.race([wait(key, timeout, filter), new Promise((_, reject) => setTimeout(() => reject("TIMED_OUT"), timeout * 5))])
     let mid = STATIONED_MID
     const stationedAt = [], times = []
+    const stockOf = new Map(castles.map(([, id]) => [id, { ...inventory }]))
+    const marches = new Map()
+    const move = ({ SID, A }, sign) => A.forEach(([wod, n]) => stockOf.get(SID)[wod] += sign * n)
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
         bot.sent.push([cmd, p])
@@ -69,19 +74,27 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
             answer("ain", { A: { AID: p.AID, M: [member(ME, "Ada", 0, castles.map(([k, id, type, x, y]) => [k, id, x, y, type])), ...members] } })
         if (cmd == "cds") {
             const refused = replies.cds?.(p)
-            if (refused == "silent")
+            if (refused == "gone")
+                move(p, -1)
+            if (refused == "silent" || refused == "gone")
                 return
             if (refused)
                 return answer("cds", {}, refused)
             stationedAt.push([p.TX, p.TY])
+            move(p, -1)
+            marches.set(mid, p)
             const [, , , x, y] = castles.find(([, id]) => id == p.SID)
             answer("cds", { gcu: { C1: 0, C2: rubies }, O: [], A: { M: { MID: mid++, T: 1, KID: 0, OID: ME, SID: ME, TID: 3, TT: stationMarch, PT: 0, HBW: -1, TA: [1, p.TX, p.TY, 555], SA: [1, x, y, p.SID] }, UM: { L: { ID: p.LID } } } }, 0, replies.cdsAfter?.(p))
         }
         if (cmd == "mcm" && replies.mcm)
             answer("mcm", {}, replies.mcm)
-        else if (cmd == "mcm")
+        else if (cmd == "mcm") {
+            if (marches.has(p.MID))
+                move(marches.get(p.MID), 1)
+            marches.delete(p.MID)
             answer("mcm", { A: { M: { MID: p.MID, T: 2, KID: 0, OID: ME, SID: 3, TID: ME, TT: 120, PT: 0, HBW: -1, TA: [1, 100, 200, KEEP], SA: [1, ALLY_X, ALLY_Y, 555] } } })
-        if (cmd == "dcl")
+        }
+        if (cmd == "dcl" && replies.dcl != "silent")
             answer("dcl", castleList())
         if (cmd == "mos")
             answer("mos", { gcu: { C1: 0, C2: rubies }, CID: p.CID, KID: p.KID, RPT: p.CD == 0 ? 6 * 3600 : 12 * 3600 }, replies.mos ?? 0)
@@ -95,7 +108,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     loadModule("plugins/autoStation.js", { bot, parentPort, items: { units: unitList }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     const commander = { ...require(path.join(repo, "plugins/commander.js")), ...require(path.join(repo, "castleLock.js")) }
     bot.xtHandler.emit("gcl", { C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, id, type, x, y, name]) => ({ AI: [type, x, y, id, 0, 0, 0, 0, 0, 0, name] })) })) }, 0)
-    const castleList = () => ({ C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, AID]) => ({ AID, ...(openGateCount != null && { OGC: openGateCount }), gpa: {}, AC: Object.entries(inventory).map(([wod, n]) => [Number(wod), n]) })) })) })
+    const castleList = () => ({ C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, AID]) => ({ AID, ...(openGateCount != null && { OGC: openGateCount }), gpa: {}, AC: Object.entries(stockOf.get(AID)).map(([wod, n]) => [Number(wod), n]) })) })) })
     bot.xtHandler.emit("dcl", castleList(), 0)
     bot.xtHandler.emit("gli", { C: commanders }, 0)
     bot.events.emit("load")
@@ -115,7 +128,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const sent = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const sentAt = cmd => times.filter(([c]) => c == cmd).map(([, at]) => at)
     const keys = () => logs.map(([key]) => key)
-    return { bot, attack, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt }
+    return { bot, attack, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies }
 }
 
 describe("the catalog entry", () => {
@@ -758,6 +771,32 @@ describe("several castles under attack share the commanders", () => {
         expect(stations(run).map(([, castle, commander]) => [castle, commander])).toEqual([[KEEP, 1], [OUTPOST, 2]])
     })
 
+    test("a later army that leaves now sends the commander it takes from an attack, and a castle that leaves minutes later never holds it", async () => {
+        const run = castlesWith(15, { lords: 2 })
+        expect((await run.commander.waitForCommanderAvailable("2")).lordID).toBe(2)
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        run.attack({ id: 2, castle: 1, lands: 920 })
+        await vi.advanceTimersByTimeAsync(505 * S)
+        expect(run.commander.isClaimed(2), "the outpost asked at 500 s and leaves at 800 s").toBe(false)
+        await vi.advanceTimersByTimeAsync(60 * S)
+        expect(stations(run).map(([, castle, commander]) => [castle, commander]), "the Keep's second army left by 540 s").toEqual([[KEEP, 1], [KEEP, 2]])
+        await vi.advanceTimersByTimeAsync(400 * S)
+        expect(bySource(run)[OUTPOST], "both commanders were home before the outpost's troops left").toHaveLength(2)
+        expect(results(run)).toMatchObject({ "Ada's Keep": { outcome: "stationed" }, "Ada's Outpost": { outcome: "stationed" } })
+    })
+
+    test("a later army leaves the attack its commander when another castle's first army needs it before the troops are home", async () => {
+        const run = castlesWith(15, { lords: 2 })
+        expect((await run.commander.waitForCommanderAvailable("2")).lordID).toBe(2)
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        run.attack({ id: 2, castle: 1, lands: 800 })
+        await vi.advanceTimersByTimeAsync(679 * S)
+        expect(stations(run).map(([, castle, commander]) => [castle, commander])).toEqual([[KEEP, 1]])
+        expect(run.commander.isClaimed(2), "the outpost's troops leave at 680 s, and the attack keeps its commander until then").toBe(false)
+        await vi.advanceTimersByTimeAsync(2 * S)
+        expect(stations(run).map(([, castle, commander]) => [castle, commander])).toEqual([[KEEP, 1], [OUTPOST, 2]])
+    })
+
     test("a commander that comes home goes to the castle that leaves first, whichever asked first", async () => {
         const run = autoStation({ options: { commanderWhiteList: "1-50" } })
         await run.commander.waitForCommanderAvailable("1")
@@ -890,13 +929,59 @@ describe("the game's answer to a station", () => {
         expect(run.keys()).not.toContain("stationTimedOut")
     })
 
-    test("a refusal that may be another castle's is never answered with the same troops again", async () => {
-        const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { commanderWhiteList: "1-50", stationGateFallback: 1 }, replies: { cds: p => p.SID == KEEP ? "silent" : p.TX == ALLY_X ? 131 : 0 } })
+    test("a refusal that may be another castle's is settled by the castle list: troops that left are sent once, troops still home go to the next castle", async () => {
+        const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { commanderWhiteList: "1-50", stationGateFallback: 1 }, replies: { cds: p => p.SID == KEEP ? "gone" : p.TX == ALLY_X ? 131 : 0 } })
         run.attack({ id: 1, castle: 0, lands: 600 })
-        run.attack({ id: 2, castle: 1, lands: 601 })
+        run.attack({ id: 2, castle: 1, lands: 620 })
         await vi.advanceTimersByTimeAsync(700 * S)
-        expect(stations(run).map(([, castle]) => castle), "the Keep's troops may have left, so they are sent once").toEqual([KEEP, OUTPOST])
+        expect(run.sent("cds").map(p => [p.SID, p.TX]), "the outpost's refusal went to the Keep's station, which was sent first").toEqual([[KEEP, ALLY_X], [OUTPOST, ALLY_X], [OUTPOST, 400]])
+        expect(results(run)).toMatchObject({ "Ada's Keep": { outcome: "stationed" }, "Ada's Outpost": { outcome: "stationed", destination: "Far (400:400)" } })
         expect(run.sent("mos")).toEqual([])
+    })
+
+    test("a castle refused within 5 minutes of another castle's unanswered station is still protected", async () => {
+        const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { commanderWhiteList: "1-50", stationGateFallback: 1 }, replies: { cds: p => p.SID == KEEP ? "silent" : p.TX == ALLY_X ? 131 : 0, dcl: "silent" } })
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        await vi.advanceTimersByTimeAsync(600 * S)
+        run.replies.dcl = undefined
+        run.attack({ id: 2, castle: 1, lands: 120 })
+        await vi.advanceTimersByTimeAsync(200 * S)
+        expect(run.sent("cds").filter(p => p.SID == OUTPOST).map(p => p.TX)).toEqual([ALLY_X, 400])
+        expect(results(run)["Ada's Outpost"]).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
+        expect(run.sent("mos")).toEqual([])
+    })
+
+    test("an unanswered station whose troops the castle list shows at home goes to the next castle", async () => {
+        const run = autoStation({ members: [ALLY, FAR], replies: { cds: p => p.TX == ALLY_X ? "silent" : 0 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(600 * S)
+        expect(run.sent("cds").map(p => p.TX)).toEqual([ALLY_X, 400])
+        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
+    })
+
+    test("an unanswered station whose troops left counts as sent: they are never sent again, and the next armies follow", async () => {
+        let calls = 0
+        const run = evacuation(25, { replies: { cds: () => ++calls == 1 ? "gone" : 0 } })
+        await vi.advanceTimersByTimeAsync(800 * S)
+        const frames = run.sent("cds")
+        expect(frames.map(frame => frame.A.length)).toEqual([10, 10, 5])
+        expect(new Set(frames.flatMap(types)).size).toBe(25)
+        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", left: null })
+    })
+
+    test("after a refusal the next castle is asked 1.5 to 3 seconds later, never at once", async () => {
+        for (const seed of [1, 7, 42, 99, 12345]) {
+            seeded(seed)
+            const run = autoStation({ members: [ALLY, FAR], replies: { cds: p => p.TX == ALLY_X ? 131 : 0 } })
+            run.attack()
+            await vi.advanceTimersByTimeAsync(600 * S)
+            expect(run.sent("cds").map(p => p.TX)).toEqual([ALLY_X, 400])
+            const [gap] = gaps(run.sentAt("cds"))
+            expect(gap, `seed ${seed}`).toBeGreaterThanOrEqual(1.5 * S)
+            expect(gap, `seed ${seed}`).toBeLessThanOrEqual(3 * S + 100)
+            vi.restoreAllMocks()
+            vi.useRealTimers()
+        }
     })
 
     test("a refusal that comes after a station's wait ran out is not taken for the next castle's", async () => {
@@ -1067,10 +1152,10 @@ describe("the gate fallback", () => {
         expect(run.keys()).toContain("stationGateCountUnknown")
     })
 
-    test("a station the game never answers is not retried and opens no gates, and the castle list is read again", async () => {
-        const run = autoStation({ options: { stationGateFallback: 1 }, members: [ALLY, member(11, "Far", 10 * 3600, [[0, 601, 400, 400, 1]])], replies: { cds: () => "silent" } })
+    test("a station the game never answers is not retried and opens no gates when the castle list is not answered either", async () => {
+        const run = autoStation({ options: { stationGateFallback: 1 }, members: [ALLY, member(11, "Far", 10 * 3600, [[0, 601, 400, 400, 1]])], replies: { cds: () => "silent", dcl: "silent" } })
         run.attack()
-        await vi.advanceTimersByTimeAsync(595 * S)
+        await vi.advanceTimersByTimeAsync(645 * S)
         expect(run.sent("cds")).toHaveLength(1)
         expect(run.sent("mos")).toEqual([])
         expect(run.sent("dcl")).toHaveLength(1)
@@ -1304,6 +1389,20 @@ describe("first claim on commanders", () => {
         await vi.advanceTimersByTimeAsync(541 * S)
         expect(run.sent("cds")).toHaveLength(1)
         expect(leftHome(run)).toEqual([["stationSetsLeftHomeCap", "Ada's Outpost", 1]])
+    })
+
+    test("a commander whose station got no sure answer counts toward the limit until its station time is up", async () => {
+        const run = autoStation({ commanders: commanders(2), options: { commanderWhiteList: "1-50", stationMaxCommanders: 1, stationHours: 1 }, replies: { cds: p => p.SID == KEEP ? "silent" : 0, dcl: "silent" } })
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        await vi.advanceTimersByTimeAsync(600 * S)
+        run.attack({ id: 2, castle: 1, lands: 400 })
+        await vi.advanceTimersByTimeAsync(400 * S)
+        expect(stations(run).map(([, castle]) => castle)).toEqual([KEEP])
+        expect(leftHome(run)).toEqual([["stationSetsLeftHomeCap", "Ada's Outpost", 1]])
+        await vi.advanceTimersByTimeAsync(3600 * S)
+        run.attack({ id: 3, castle: 1, lands: 400 })
+        await vi.advanceTimersByTimeAsync(400 * S)
+        expect(stations(run).map(([, castle]) => castle)).toEqual([KEEP, OUTPOST])
     })
 
     test("an attack called off gives the commander back, and ends a reservation that was still waiting", async () => {
