@@ -47,7 +47,7 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
  * until they are recalled. A `cds` reply of "silent" is a command the game never got; "gone" moves the troops out and
  * never says so.
  */
-function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0,
+function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0, openGateSeconds,
     rubies = 100_000, commanders = [{ ID: 1, VIS: 0, N: "Hal" }], replies = {}, alliance = ALLIANCE, stationMarch = 120, unitList = units, castles = CASTLES } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(1_800_000_000_000)
@@ -63,6 +63,8 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     bot.waitForResult = (key, timeout, filter) => Promise.race([wait(key, timeout, filter), new Promise((_, reject) => setTimeout(() => reject("TIMED_OUT"), timeout * 5))])
     let mid = STATIONED_MID
     const stationedAt = [], times = []
+    // What the castle list says about the gates, which a test may change between two lists.
+    const listed = { openGateCount, openGateSeconds }
     const stockOf = new Map(castles.map(([, id]) => [id, { ...inventory }]))
     const marches = new Map()
     const move = ({ SID, A }, sign) => A.forEach(([wod, n]) => stockOf.get(SID)[wod] += sign * n)
@@ -108,7 +110,10 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     loadModule("plugins/autoStation.js", { bot, parentPort, items: { units: unitList }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     const commander = { ...require(path.join(repo, "plugins/commander.js")), ...require(path.join(repo, "castleLock.js")) }
     bot.xtHandler.emit("gcl", { C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, id, type, x, y, name]) => ({ AI: [type, x, y, id, 0, 0, 0, 0, 0, 0, name] })) })) }, 0)
-    const castleList = () => ({ C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, AID]) => ({ AID, ...(openGateCount != null && { OGC: openGateCount }), gpa: {}, AC: Object.entries(stockOf.get(AID)).map(([wod, n]) => [Number(wod), n]) })) })) })
+    const castleList = () => ({ C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, AID]) => ({
+        AID, ...(listed.openGateCount != null && { OGC: listed.openGateCount }), ...(listed.openGateSeconds != null && { OGT: listed.openGateSeconds }),
+        gpa: {}, AC: Object.entries(stockOf.get(AID)).map(([wod, n]) => [Number(wod), n]),
+    })) })) })
     bot.xtHandler.emit("dcl", castleList(), 0)
     bot.xtHandler.emit("gli", { C: commanders }, 0)
     bot.events.emit("load")
@@ -125,10 +130,25 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
             }],
         }, 0)
     }
+    /**
+     * One of our own marches with `soldiers` (wodID to amount), tied to `castle`: an attack out of it on a raider's castle,
+     * or with `home` a march back into it, landing `lands` seconds from now.
+     */
+    const ownMarch = ({ id = 900, castle = 0, lands, home = false, soldiers = { [ARCHER]: 100 } }) => {
+        const [KID, cid, areaType, x, y, name] = castles[castle]
+        const here = [areaType, x, y, cid, 0, 0, 0, 0, 0, 0, name], there = [1, 500, 500, 77]
+        const army = Object.entries(soldiers).map(([wod, n]) => [Number(wod), n])
+        bot.xtHandler.emit("gam", {
+            O: owners,
+            M: [home
+                ? { M: { MID: id, T: 2, KID, OID: ME, SID: RAIDER, TID: ME, TT: lands, PT: 0, HBW: -1, TA: here, SA: there }, A: army }
+                : { M: { MID: id, T: 0, KID, OID: ME, SID: ME, TID: RAIDER, TT: lands, PT: 0, HBW: -1, TA: there, SA: here }, GA: { L: army, M: [], R: [], RW: [] } }],
+        }, 0)
+    }
     const sent = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const sentAt = cmd => times.filter(([c]) => c == cmd).map(([, at]) => at)
     const keys = () => logs.map(([key]) => key)
-    return { bot, attack, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies, castleList }
+    return { bot, attack, ownMarch, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies, castleList, listed, stock: stockOf }
 }
 
 describe("the catalog entry", () => {
@@ -1142,65 +1162,205 @@ describe("coming home", () => {
     })
 })
 
-describe("the gate fallback", () => {
-    const noDestination = { members: [] }
+describe("the gates", () => {
+    // No soldier home, so nothing to station: the castle's troops are out on an attack.
+    const away = { inventory: { [RAM]: 50 } }
+    const sixHours = { stationGateFallback: 1 }
+    /** The castle's attack lands at 600 s, so Auto Station decides at 540 s. */
+    const strandedRun = (setup = {}, march = { lands: 900 }) => {
+        const run = autoStation({ ...away, ...setup, options: { ...sixHours, ...setup.options } })
+        run.ownMarch(march)
+        run.attack({ lands: 600 })
+        return run
+    }
 
-    test("stays shut by default when no alliance castle can take the troops", async () => {
-        const run = autoStation(noDestination)
-        run.attack()
+    test("stay shut by default, even when the troops can't be home in time", async () => {
+        const run = autoStation(away)
+        run.ownMarch({ lands: 900 })
+        run.attack({ lands: 600 })
         await vi.advanceTimersByTimeAsync(700 * S)
         expect(run.sent("mos")).toEqual([])
+    })
+
+    test("stay shut while troops are home, though no alliance castle takes them", async () => {
+        const run = autoStation({ members: [], options: sixHours })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsHome")
         expect(run.notices.at(-1).data.outcome).toBe("unprotected")
     })
 
-    test("opens the gates for 6 hours as the fixture `mos` when the player chose it", async () => {
-        const run = autoStation({ ...noDestination, options: { stationGateFallback: 1 } })
-        run.attack()
+    test("stay shut while troops are home, though every alliance castle refused them", async () => {
+        const run = autoStation({ options: { stationGateFallback: 2, stationGateMaxRubies: 1000 }, replies: { cds: () => 131 } })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+    })
+
+    test("stay shut while troops the reserve keeps are home, and while the castle keeps only defenders", async () => {
+        const reserve = autoStation({ inventory: { [ARCHER]: 5 }, options: { ...sixHours, stationReserve: [{ castle: { kingdom: 0, id: KEEP }, troop: ARCHER, stationKeep: 5 }] } })
+        reserve.ownMarch({ lands: 900 })
+        reserve.attack({ lands: 600 })
+        const defenders = autoStation({ inventory: { [PIKE]: 40 }, options: { ...sixHours, stationTroops: 1 } })
+        defenders.ownMarch({ lands: 900 })
+        defenders.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect([...reserve.sent("mos"), ...defenders.sent("mos")]).toEqual([])
+    })
+
+    test("open for 6 hours as the fixture `mos`, before the landing, when the troops are on an attack that lands after it", async () => {
+        const run = strandedRun()
         await vi.advanceTimersByTimeAsync(541 * S)
         expect(run.sent("mos")).toEqual([{ ...gateFrames.open_6h.payload, CID: KEEP }])
-        expect(run.notices.at(-1).data).toMatchObject({ outcome: "gates_opened", rubies: 450 })
+        expect(run.sentAt("mos")[0]).toBeLessThan(1_800_000_000_000 + 600 * S)
+        expect(run.notices.at(-1).data).toMatchObject({ castle: "Ada's Keep", outcome: "gates_opened", rubies: 450 })
+        expect(run.status()).toMatchObject({ reasonKey: "statusStationGated", params: { castle: "Ada's Keep" } })
         await vi.advanceTimersByTimeAsync(200 * S)
+        expect(run.sent("mos")).toHaveLength(1)
         expect(run.sent("mcm"), "open gates leave nothing to recall").toEqual([])
     })
 
-    test("opens them for 12 hours when stationing is refused everywhere", async () => {
-        const run = autoStation({ options: { stationGateFallback: 2, stationGateMaxRubies: 1000 }, replies: { cds: () => 131 } })
-        run.attack()
+    test("open for 12 hours when the player chose that", async () => {
+        const run = strandedRun({ options: { stationGateFallback: 2, stationGateMaxRubies: 1000 } })
         await vi.advanceTimersByTimeAsync(541 * S)
         expect(run.sent("mos")).toEqual([{ ...gateFrames.open_12h.payload, CID: KEEP }])
     })
 
-    test("charges what the client's formula says for the castle's open-gate count", async () => {
+    test("open when the troops are on their way home and arrive after the landing", async () => {
+        const run = strandedRun({}, { home: true, lands: 601 })
+        await vi.advanceTimersByTimeAsync(541 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+    })
+
+    test("stay shut when the troops on their way home arrive before the landing", async () => {
+        const run = strandedRun({}, { home: true, lands: 599 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsMayBeHome")
+    })
+
+    test("stay shut when the troops' attack lands before the castle's, since the game hasn't said how long their way back takes", async () => {
+        const run = strandedRun({}, { lands: 590 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsMayBeHome")
+    })
+
+    test("stay shut when one army is back too late but another arrives in time", async () => {
+        const run = strandedRun()
+        run.ownMarch({ id: 901, home: true, lands: 300 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+    })
+
+    test("stay shut when the castle has no soldiers home and none away", async () => {
+        const run = autoStation({ ...away, options: sixHours })
+        run.ownMarch({ lands: 900, soldiers: {} })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateNoneAway")
+    })
+
+    test("only another castle's troops being away opens nothing here", async () => {
+        const run = autoStation({ ...away, options: sixHours })
+        run.ownMarch({ castle: 1, lands: 900 })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+    })
+
+    test("read the castle list just before paying, and stay shut when it shows troops home", async () => {
+        const run = strandedRun()
+        await vi.advanceTimersByTimeAsync(539 * S)
+        run.stock.get(KEEP)[ARCHER] = 100
+        await vi.advanceTimersByTimeAsync(2 * S)
+        expect(run.sent("dcl")).toHaveLength(1)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsHome")
+    })
+
+    test("stay shut when that castle list doesn't come", async () => {
+        const run = strandedRun({ replies: { dcl: "silent" } })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateNoCastleList")
+    })
+
+    test("charge what the client's formula says for the open-gate count in that castle list", async () => {
         for (const row of costTables.openGate_before_discounts) {
-            const run = autoStation({ ...noDestination, openGateCount: row.openGateCounter_OGC, options: { stationGateFallback: 1, stationGateMaxRubies: 60_000 } })
-            run.attack()
+            const run = strandedRun({ openGateCount: 0, options: { stationGateMaxRubies: 60_000 } })
+            run.listed.openGateCount = row.openGateCounter_OGC
             await vi.advanceTimersByTimeAsync(541 * S)
             expect(run.notices.at(-1).data.rubies, `OGC ${row.openGateCounter_OGC}`).toBe(row.CD0_6h_rubies)
         }
     })
 
-    test("refuses an opening that costs more than the cap or than the rubies the player has", async () => {
-        const overCap = autoStation({ ...noDestination, openGateCount: 2, options: { stationGateFallback: 1, stationGateMaxRubies: 2000 } })
-        overCap.attack()
-        await vi.advanceTimersByTimeAsync(541 * S)
-        expect(overCap.sent("mos")).toEqual([])
-
-        const poor = autoStation({ ...noDestination, rubies: 449, options: { stationGateFallback: 1 } })
-        poor.attack()
-        await vi.advanceTimersByTimeAsync(541 * S)
-        expect(poor.sent("mos")).toEqual([])
+    test("stay shut when one opening costs more than the cap, and the log names the cost", async () => {
+        const run = strandedRun({ openGateCount: 2, options: { stationGateMaxRubies: 2000 } })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.logs.find(([key]) => key == "stationGateOverCap")).toEqual(["stationGateOverCap", 2090])
     })
 
-    test("keeps them shut when the castle's open-gate count is unknown, since the cost can't be checked", async () => {
-        const run = autoStation({ ...noDestination, openGateCount: null, options: { stationGateFallback: 1 } })
-        run.attack()
-        await vi.advanceTimersByTimeAsync(541 * S)
+    test("stay shut without the rubies to pay", async () => {
+        const run = strandedRun({ rubies: 449 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateNoRubies")
+    })
+
+    test("stay shut when the castle's open-gate count is unknown, since the cost can't be checked", async () => {
+        const run = strandedRun({ openGateCount: null })
+        await vi.advanceTimersByTimeAsync(700 * S)
         expect(run.sent("mos")).toEqual([])
         expect(run.keys()).toContain("stationGateCountUnknown")
     })
 
+    test("are not bought again while the castle list says they are open past the landing", async () => {
+        const run = strandedRun({ openGateSeconds: 3600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateAlreadyOpen")
+
+        const closing = strandedRun({ openGateSeconds: 30 })
+        await vi.advanceTimersByTimeAsync(541 * S)
+        expect(closing.sent("mos"), "gates that shut before the landing are opened again").toHaveLength(1)
+    })
+
+    test("are not bought again for the next attack while the opening paid for still lasts", async () => {
+        const run = strandedRun()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+        run.ownMarch({ id: 902, lands: 3 * 3600 })
+        run.attack({ id: 43, lands: 3600 })
+        await vi.advanceTimersByTimeAsync(3700 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+        expect(run.keys()).toContain("stationGateAlreadyOpen")
+    })
+
+    test("are never opened in the last 5 seconds before the landing", async () => {
+        const run = autoStation({ ...away, options: sixHours })
+        run.ownMarch({ lands: 900 })
+        run.attack({ lands: 9 })
+        await vi.advanceTimersByTimeAsync(20 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTooLate")
+    })
+
+    test("an attack called off while the castle list is read opens no gates", async () => {
+        const run = strandedRun()
+        await vi.advanceTimersByTimeAsync(540.01 * S)
+        expect(run.sent("dcl")).toHaveLength(1)
+        run.bot.xtHandler.emit("mrm", { MID: 42 }, 0)
+        await vi.advanceTimersByTimeAsync(100 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.notices.map(n => n.kind)).toEqual(["incoming_attack"])
+    })
+
     test("a station the game never answers is not retried and opens no gates when the castle list is not answered either", async () => {
-        const run = autoStation({ options: { stationGateFallback: 1 }, members: [ALLY, member(11, "Far", 10 * 3600, [[0, 601, 400, 400, 1]])], replies: { cds: () => "silent", dcl: "silent" } })
+        const run = autoStation({ options: sixHours, members: [ALLY, member(11, "Far", 10 * 3600, [[0, 601, 400, 400, 1]])], replies: { cds: () => "silent", dcl: "silent" } })
         run.attack()
         await vi.advanceTimersByTimeAsync(645 * S)
         expect(run.sent("cds")).toHaveLength(1)
@@ -1210,20 +1370,10 @@ describe("the gate fallback", () => {
         expect(run.commander.takeFreeCommander("1"), "the commander may have left with the troops").toBeUndefined()
     })
 
-    test("an attack called off while the alliance's castles are read opens no gates", async () => {
-        const run = autoStation({ ...noDestination, options: { stationGateFallback: 1 } })
-        run.attack()
-        await vi.advanceTimersByTimeAsync(540.01 * S)
-        expect(run.sent("ain")).toHaveLength(1)
-        run.bot.xtHandler.emit("mrm", { MID: 42 }, 0)
-        await vi.advanceTimersByTimeAsync(100 * S)
-        expect(run.sent("mos")).toEqual([])
-        expect(run.notices.map(n => n.kind)).toEqual(["incoming_attack"])
-    })
-
-    test("never opens the gates in Berimond", async () => {
-        const run = autoStation({ ...noDestination, options: { stationGateFallback: 1 } })
-        run.attack({ castle: 2 })
+    test("are never opened in Berimond", async () => {
+        const run = autoStation({ ...away, options: sixHours })
+        run.ownMarch({ castle: 2, lands: 900 })
+        run.attack({ castle: 2, lands: 600 })
         await vi.advanceTimersByTimeAsync(700 * S)
         expect(run.sent("mos")).toEqual([])
         expect(run.keys()).toContain("stationGateBerimond")
@@ -1241,10 +1391,11 @@ describe("dry run", () => {
         expect(JSON.parse(dry[0][1])).toEqual(stationFrames.station_cds.payload)
         expect(run.commander.takeFreeCommander("1")?.lordID, "a dry run hands its commander back").toBe(1)
 
-        const gates = autoStation({ members: [], options: { stationDryRun: true, stationGateFallback: 1 } })
-        gates.attack()
+        const gates = autoStation({ inventory: { [RAM]: 50 }, options: { stationDryRun: true, stationGateFallback: 1 } })
+        gates.ownMarch({ lands: 900 })
+        gates.attack({ lands: 600 })
         await vi.advanceTimersByTimeAsync(700 * S)
-        expect(gates.sent("mos")).toEqual([])
+        expect([...gates.sent("dcl"), ...gates.sent("mos")], "a dry run asks not even for the castle list").toEqual([])
         expect(gates.logs.find(([key]) => key == "dryRunMos")?.[1]).toBe(JSON.stringify({ ...gateFrames.open_6h.payload, CID: KEEP }))
     })
 })
