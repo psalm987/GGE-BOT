@@ -14,6 +14,18 @@ const facts = [
     "freeUnusedIsNoop",
     "returnFrees",
     "laterReacquireWaits",
+    "claimTakesFreeFirst",
+    "claimAheadLeavesHeld",
+    "claimLeavingTakesHeld",
+    "claimLeavesSending",
+    "takenHandleCannotSend",
+    "takenHandleCannotFree",
+    "takenHandleStaysOutWhileMarching",
+    "releaseRestoresHolder",
+    "homeRestoresHolder",
+    "releaseFreesWhenHolderLetGo",
+    "reservedServedBeforeWaiters",
+    "castlesNeverShare",
 ]
 
 for (const fact of facts)

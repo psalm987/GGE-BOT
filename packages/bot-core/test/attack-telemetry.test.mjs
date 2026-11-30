@@ -88,6 +88,15 @@ test("a locked castle counts as castle_locked and sends nothing", async () => {
     expect(bot.sent).toEqual([])
 })
 
+test("an attack whose commander Auto Station took counts as lord_taken and sends nothing", async () => {
+    vi.useFakeTimers()
+    const { sendAttack, bot, collect } = setup()
+    require(path.join(repo, "commanderSends.js")).suspended.add(9)
+    await expect(sendAttack({ LID: 9, x: 1, y: 2 }, 0, 1, 2)).rejects.toBe("LORD_TAKEN")
+    expect(collect().counters['bot_attacks_total{"result":"lord_taken","kingdom":"0"}']).toBe(1)
+    expect(bot.sent).toEqual([])
+})
+
 test("waiting out the daily cap is counted as daily_cap idle time", async () => {
     vi.useFakeTimers()
     const { waitOutDailyLimit, collect } = setup()

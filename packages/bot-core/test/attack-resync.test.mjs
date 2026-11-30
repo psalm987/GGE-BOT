@@ -1,5 +1,6 @@
 import { createRequire } from "node:module"
 import path from "node:path"
+import { EventEmitter } from "node:events"
 import { afterEach, expect, test, vi } from "vitest"
 
 const require = createRequire(import.meta.url)
@@ -86,6 +87,24 @@ test("a timed-out attack resyncs before the queue moves on", async () => {
     await vi.advanceTimersByTimeAsync(1_000)
     expect(await result).toBe("TIMED_OUT")
     expect(log).toContain("send dcl")
+})
+
+test("an attack whose commander Auto Station took sends nothing, and the next attack in the queue goes at once", async () => {
+    vi.useFakeTimers()
+    const { waitToAttack, sendAttack, bot, log } = serverBot(50)
+    // The pool as the bot runs it beside attack.js: both ask the one commanderSends.js.
+    const protocols = { ClassTypes: { Lord: class { constructor(e) { this.lordID = e.ID; this.lordPosition = e.VIS } } }, movementEvents: new EventEmitter() }
+    const { mod: pool } = loadModule("plugins/commander.js", { bot, extra: { "protocols.js": protocols, "commanderSends.js": require(path.join(repo, "commanderSends.js")) } })
+    bot.xtHandler.emit("gli", { C: [{ ID: 1, VIS: 0 }] }, 0)
+    const commander = await pool.waitForCommanderAvailable()
+    pool.claimFirst(undefined, "/plugins/autoStation.js", () => {}, { held: true })
+
+    const taken = waitToAttack(() => sendAttack({ amount: 10, x: 1, y: 2, LID: commander.lordID }, 0, 1, 2)).catch(e => e)
+    const next = waitToAttack(() => sendAttack({ amount: 10, x: 1, y: 2 }, 0, 1, 2))
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await taken).toBe("LORD_TAKEN")
+    await expect(next).resolves.toBeTruthy()
+    expect(log).toEqual(["send cra", "reply cra 0"])
 })
 
 test("units from a returning march are not added on top of a newer castle list", () => {

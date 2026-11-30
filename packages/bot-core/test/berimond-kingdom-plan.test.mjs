@@ -124,7 +124,7 @@ describe("a tower that isn't ready", () => {
 describe("what a refusal means", () => {
     test.each([
         ["ATTACK_SCREEN_REFUSED", "cooling"], ["COOLING_DOWN", "cooling"], ["FACTION_NPC_OBJECT_IS_PROTECTED", "refused"],
-        ["MISSING_UNITS", "retry"], ["LORD_IS_USED", "retry"], ["TIMED_OUT", "retry"], ["CASTLE_LOCKED", "retry"],
+        ["MISSING_UNITS", "retry"], ["LORD_IS_USED", "retry"], ["TIMED_OUT", "retry"], ["CASTLE_LOCKED", "retry"], ["LORD_TAKEN", "retry"],
         ["ATTACK_TOO_MANY_UNITS", "tooMany"], ["WONT_REACH_IN_TIME", "eventOver"], ["NOT_ENOUGH_CURRENCY1", "coins"],
         ["ATTACK_LIMIT_REACHED", "dailyLimit"], ["NO_MORE_TROOPS", "troops"],
     ])("%s is %s", (error, outcome) => {
