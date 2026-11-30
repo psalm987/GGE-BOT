@@ -192,7 +192,7 @@ async function drivePlayer(browser, lng, dirOut, demoCookie) {
     for (const [id, screen] of [["nom-sam-daimyo", "module nomads"], ["invasion-events", "module invasion events"], ["castle-manager", "module coming soon"]])
         await screens(screen, async () => {
             await page.goto(`${CLIENT_URL}/m/${id}`)
-            await page.locator(".gge-module-plugin-row, .ant-tag").first().waitFor()
+            await page.locator(".gge-module-plugin-row").or(page.getByText(t("module.soon.tag"), { exact: true })).first().waitFor()
             await page.waitForTimeout(200)
             await bothWidths(page, lng, screen, dirOut)
         })

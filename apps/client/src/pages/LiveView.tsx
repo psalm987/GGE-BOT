@@ -17,6 +17,7 @@ import {
 } from "../live-view-model.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { Defence, Rage, UnitChips } from "./LiveViewDefence.tsx"
+import { LiveViewSoon } from "./LiveViewSoon.tsx"
 import { ModuleHead, useAccountChoice } from "./Module.tsx"
 import "./module.css"
 import "./live-view.css"
@@ -63,6 +64,7 @@ export function LiveView({ module }: { module: ModuleDef }) {
                     )} />
             )}
             {account && readBack && <Snapshot key={account.id} account={account} readBack={readBack} />}
+            <LiveViewSoon />
         </div>
     )
 }

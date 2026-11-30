@@ -55,3 +55,11 @@
 .gge-live-units-head { margin: 0 0 4px; color: var(--gge-muted); font-size: 13px; font-weight: 500; }
 .gge-live-gate { margin-inline-end: 6px; padding: 0 4px; border-radius: 4px; background: var(--gge-heading); color: var(--gge-raised); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .gge-live-slots li[data-locked] { font-style: italic; }
+
+.gge-live-soon { display: grid; gap: 16px; }
+.gge-live-soon-panels { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.gge-live-soon-panels legend { padding: 0; margin-bottom: 4px; }
+.gge-live-soon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.gge-live-soon-panel { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--gge-rule); border-radius: 8px; background: var(--gge-raised); }
+.gge-live-soon-panel h3 { margin: 0; }
+.gge-live-soon-empty { margin: 0; color: var(--gge-muted); font-size: 14px; }
