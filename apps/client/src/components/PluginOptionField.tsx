@@ -12,6 +12,7 @@ import { castleKey, castleOptions, toCastle } from "../castle-options.ts"
 import { itemCode, itemLabel, itemOptionFilter, itemOptionLabel } from "../item-names.ts"
 import { ArmyModeField, WavesField } from "./ArmyFields.tsx"
 import { CommanderMapField } from "./CommanderMapField.tsx"
+import { DiscordChannelInput } from "./DiscordChannelInput.tsx"
 
 const KIND: Record<ItemCatalog, GameItemKind> = { banners: "banner", tools: "tool", troops: "troop", supportTools: "supportTool" }
 const COLUMN_KIND = { tool: "tool", troop: "troop" } as const
@@ -478,7 +479,9 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
             return (
                 <Col {...half}>
                     <Form.Item name={name} label={label} extra={extraOf(hint, help)}>
-                        <Input inputMode={bounds ? "decimal" : undefined} placeholder={def.default ? tc("plugins.default", { value: def.default }) : undefined} />
+                        {def.type === "Channel"
+                            ? <DiscordChannelInput placeholder={def.default ? tc("plugins.default", { value: def.default }) : undefined} />
+                            : <Input inputMode={bounds ? "decimal" : undefined} placeholder={def.default ? tc("plugins.default", { value: def.default }) : undefined} />}
                     </Form.Item>
                 </Col>
             )

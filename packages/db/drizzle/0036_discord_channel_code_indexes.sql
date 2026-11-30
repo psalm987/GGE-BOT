@@ -1,0 +1,2 @@
+CREATE INDEX "discord_channel_codes_channel" ON "discord_channel_codes" USING btree ("channel_id","created_at");--> statement-breakpoint
+CREATE INDEX "discord_channel_codes_used" ON "discord_channel_codes" USING btree ("used_at") WHERE "discord_channel_codes"."used_at" is not null;

@@ -574,6 +574,7 @@ function eventCampAttacks(profile, stored, filename) {
                     case "TIMED_OUT":
                     case "MISSING_UNITS":
                     case "CASTLE_LOCKED":
+                    case "LORD_TAKEN":
                     case "CANT_START_NEW_ARMIES":
                         break
                     default:

@@ -104,5 +104,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Esta plantilla no existe",
   "VIRTUAL_PRESET_DUPLICATE": "Esta cuenta ya tiene una plantilla con ese nombre",
   "VIRTUAL_PRESET_IN_USE": "Un módulo de esta cuenta todavía envía esta plantilla. Elige primero otro plan allí.",
-  "VIRTUAL_PRESET_LIMIT": "Una cuenta puede guardar hasta {{max}} plantillas. Elimina una para añadir otra."
+  "VIRTUAL_PRESET_LIMIT": "Una cuenta puede guardar hasta {{max}} plantillas. Elimina una para añadir otra.",
+  "DISCORD_CHANNEL_UNVERIFIED": "El canal {{channel}} aún no está verificado. Verifícalo primero y luego guarda.",
+  "DISCORD_CODE_NONE": "No se ha pedido ningún código para este canal. Pide uno primero.",
+  "DISCORD_CODE_WRONG": "Ese código no es correcto.",
+  "DISCORD_CODE_EXPIRED": "Ese código ha caducado. Pide uno nuevo.",
+  "DISCORD_CODE_TRIES": "Demasiados intentos fallidos. Pide un código nuevo.",
+  "DISCORD_CODE_LIMIT": "Has pedido 3 códigos en la última hora. Inténtalo más tarde.",
+  "DISCORD_POST_FAILED": "El bot no pudo publicar en ese canal. Revisa el ID y que el bot pueda ver el canal y escribir en él.",
+  "DISCORD_POST_FAIL_LIMIT": "El bot no pudo publicar 10 de tus códigos en la última hora. Revisa los ID de los canales e inténtalo más tarde.",
+  "DISCORD_BOT_SLOW": "El bot no respondió a tiempo. Inténtalo de nuevo en un minuto.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Ese canal ha recibido 5 códigos en la última hora. Inténtalo más tarde.",
+  "DISCORD_NOT_CONFIGURED": "Discord no está configurado en este sitio, así que el bot no puede publicar un código. Avisa al administrador del sitio.",
+  "PLUGIN_OPTION_CHANNEL": "El canal {{channel}} en {{where}} aún no está verificado. Verifícalo allí y luego guarda."
 }

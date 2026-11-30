@@ -102,7 +102,6 @@
   "discordStatus.title": "Stavový kanál na Discordu",
   "discordStatus.intro": "Ztracená spojení, opětovná připojení, čekání na přihlášení, údržba hry a zastavení boti u všech tvých účtů se zveřejňují v tomto jediném kanálu na Discordu. Nech ho prázdný, pokud nechceš žádné zprávy.",
   "discordStatus.help": "Na Discordu zapni v nastavení vývojářský režim, klikni na kanál pravým tlačítkem a vyber Kopírovat ID kanálu. Bot tam musí mít právo psát.",
-  "discordStatus.invalid": "ID kanálu je číslo o 17 až 20 číslicích.",
   "discordStatus.save": "Uložit",
   "discordStatus.saved": "Stavový kanál je uložen.",
   "discordStatus.cleared": "Stavový kanál byl odebrán. Nic se nebude zveřejňovat.",
@@ -1129,5 +1128,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "už to neodpovídalo stavu ve hře",
   "problems.reason.GENERAL_ERROR": "neuvedla důvod",
   "problems.reason.TIMED_OUT": "neodpověděla včas",
-  "problems.reason.other": "odpověděla {{error}}"
+  "problems.reason.other": "odpověděla {{error}}",
+  "discordVerify.button": "Ověřit",
+  "discordVerify.sent": "Bot do tohoto kanálu napsal 6místný kód. Zadejte ho sem do 10 minut.",
+  "discordVerify.codeLabel": "Kód z kanálu",
+  "discordVerify.confirm": "Potvrdit",
+  "discordVerify.verified": "Ověřeno",
+  "discordVerify.unverified": "Zatím neověřeno. Před uložením tento kanál ověřte.",
+  "discordVerify.invalid": "Toto není ID kanálu. ID kanálu je číslo o 17 až 20 číslicích. Můžete také vložit odkaz na kanál.",
+  "discordVerify.resend": "Poslat nový kód",
+  "discordVerify.listFailed": "Nepodařilo se zjistit, které kanály máte ověřené. Načtěte stránku znovu a zkuste to znovu."
 }

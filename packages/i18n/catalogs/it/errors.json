@@ -104,5 +104,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Questo set predefinito non esiste",
   "VIRTUAL_PRESET_DUPLICATE": "Questo account ha già un set predefinito con quel nome",
   "VIRTUAL_PRESET_IN_USE": "Un modulo di questo account invia ancora questo set predefinito. Scegli prima lì un'altra configurazione.",
-  "VIRTUAL_PRESET_LIMIT": "Un account può tenere fino a {{max}} set predefiniti. Eliminane uno per aggiungerne un altro."
+  "VIRTUAL_PRESET_LIMIT": "Un account può tenere fino a {{max}} set predefiniti. Eliminane uno per aggiungerne un altro.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Il canale {{channel}} non è ancora verificato. Verificalo prima, poi salva.",
+  "DISCORD_CODE_NONE": "Non è stato richiesto alcun codice per questo canale. Richiedine prima uno.",
+  "DISCORD_CODE_WRONG": "Quel codice non è corretto.",
+  "DISCORD_CODE_EXPIRED": "Quel codice è scaduto. Richiedine uno nuovo.",
+  "DISCORD_CODE_TRIES": "Troppi tentativi errati. Richiedi un nuovo codice.",
+  "DISCORD_CODE_LIMIT": "Hai richiesto 3 codici nell'ultima ora. Riprova più tardi.",
+  "DISCORD_POST_FAILED": "Il bot non è riuscito a scrivere in quel canale. Controlla l'ID e che il bot possa vedere il canale e scriverci.",
+  "DISCORD_POST_FAIL_LIMIT": "Il bot non è riuscito a inviare 10 dei tuoi codici nell'ultima ora. Controlla gli ID dei canali e riprova più tardi.",
+  "DISCORD_BOT_SLOW": "Il bot non ha risposto in tempo. Riprova tra un minuto.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Quel canale ha ricevuto 5 codici nell'ultima ora. Riprova più tardi.",
+  "DISCORD_NOT_CONFIGURED": "Discord non è configurato su questo sito, quindi il bot non può pubblicare un codice. Avvisa l'amministratore del sito.",
+  "PLUGIN_OPTION_CHANNEL": "Il canale {{channel}} in {{where}} non è ancora verificato. Verificalo lì, poi salva."
 }

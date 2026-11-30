@@ -35,6 +35,9 @@ These pages describe the game commands that four planned plugins need: Foreign L
 | [storm-transfer.md](storm-transfer.md) | Goods transfers into the Storm Islands with `kgt` and `msk`, the one-transfer slot that mead, food and Build Supply share, the 10% lost on the way, the arbiter's priority rule and API, and how Build Supply sends wood and stone for Build |
 | [carts.md](carts.md) | Sending resources by market cart with `crm`, reading the markets with `cmi`, the carts' way back, checking the target with `gaa`, and how a cart's load is worked out and learned |
 | [gge-tracker.md](gge-tracker.md) | gge-tracker.com's fortress and Storm fort timetables: the opt-in, the three endpoints the runner reads, what each request sends, the cache windows and how the plugins still check each target in the game |
+| [assets.md](assets.md) | Capitals and metropolises for the Asset Monitor: their area types, how an owned one and an occupation show, the `ali`, `cci` and `cti` screens and what only the trace can confirm |
+| [pvp.md](pvp.md) | Player attacks: the `aci` screen on a player's castle, the Generals roster (`gie`), assigning a General (`gla`), gear (`eeq`) and the two meanings of "general" |
+| [kings-market.md](kings-market.md) | The King's Market services (`ovs`, `bms`, `bis`, `boi`) for Overseers, and the event shops' `sbp` variants for Blacksmith and event shops |
 | [capture-backlog.md](capture-backlog.md) | What the 2026-11-21 trace captured, the features that still need a capture, and a checklist for the next trace |
 
 ## How the findings were obtained

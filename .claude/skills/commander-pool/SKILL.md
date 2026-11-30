@@ -1,6 +1,6 @@
 ---
 name: commander-pool
-description: Formal check (TLA+ model plus a conformance run of the real code) that GGE-BOT's attack plugins never lend one commander to two attacks and never send a commander that is out on a march. Use before and after any change to plugins/commander.js, to waitToAttack in plugins/attack/attack.js, to how an attack plugin borrows or frees a commander (waitForCommanderAvailable, freeCommander, useCommander), or to the movement "outgoing"/"return" events in protocols.js. Also use when debugging LORD_IS_USED errors or a bot that pauses with "tooManyImportantErrors".
+description: Formal check (TLA+ model plus a conformance run of the real code) that GGE-BOT's attack plugins and Auto Station never use one commander twice and never send a commander that is out on a march. Use before and after any change to plugins/commander.js, to commanderSends.js, to waitToAttack or sendAttack in plugins/attack/attack.js, to how an attack plugin borrows or frees a commander (waitForCommanderAvailable, freeCommander, useCommander), to how plugins/autoStation.js claims one (claimFirst, releaseClaim, commanderHome), or to the movement "outgoing"/"return" events in protocols.js. Also use when debugging LORD_IS_USED errors or a bot that pauses with "tooManyImportantErrors".
 ---
 
 # Commander pool verification
@@ -9,14 +9,14 @@ The code and the harness live in `packages/bot-core/`. Paths below are relative 
 
 ## What it checks
 
-Every attack plugin borrows commanders from one pool in `plugins/commander.js`. The check proves four rules for every order in which the plugins' steps can interleave, within the bounds below:
+Every attack plugin borrows commanders from one pool in `plugins/commander.js`. Auto Station claims one from the same pool for each castle under attack, ahead of every attack, and may take one an attack holds but has not sent. The check proves four rules for every order in which their steps can interleave, within the bounds below:
 
 | Rule | Plain sentence | Harm when broken |
 |---|---|---|
-| `NoDoubleBooking` | Two attack loops never hold the same commander at once. | Both send it. The second gets `LORD_IS_USED`. |
-| `NoBusyLordSent` | The bot never sends an attack with a commander that is out on a march. | `LORD_IS_USED`. `ggeBot.js:89-104` counts it, and at 8 it pauses the websocket, so the bot stops. |
-| `NoStrandedWaiter` | No loop waits while a commander sits free. | An attack plugin stalls forever. |
-| `NoLeakedLord` | Every commander marked in use is out on a march or held by a loop. | That commander is never freed. The pool shrinks until plugins stall. |
+| `NoDoubleBooking` | No two of the attack loops and the castles under attack own the same commander at once. | Both send it. The second gets `LORD_IS_USED`. |
+| `NoBusyLordSent` | The bot never sends an attack or a station with a commander that is out on a march. | `LORD_IS_USED`. `checkForIssues` in `ggeBot.js` counts it, and at 8 it pauses the websocket, so the bot stops. |
+| `NoStrandedWaiter` | No loop and no castle waits while a commander sits free. | An attack plugin stalls forever, or troops stay in an attacked castle. |
+| `NoLeakedLord` | Every commander marked in use is out on a march, or a loop or a castle owns it. | That commander is never freed. The pool shrinks until plugins stall. |
 
 ## Run it
 
@@ -24,15 +24,16 @@ Every attack plugin borrows commanders from one pool in `plugins/commander.js`. 
 pnpm test:formal   # from the repo root; runs packages/bot-core/verification/commander-pool/check.sh
 ```
 
-The check needs Java 11+ and Node. The first run downloads `tla2tools.jar` 1.7.4 to `~/.cache/gge-bot-tla/` and checks its SHA-256. The script reads `TLA2TOOLS_JAR` if the jar is somewhere else. A full run takes about 40 s.
+The check needs Java 11+ and Node. The first run downloads `tla2tools.jar` 1.7.4 to `~/.cache/gge-bot-tla/` and checks its SHA-256. The script reads `TLA2TOOLS_JAR` if the jar is somewhere else. A full run takes 2 to 4 minutes.
 
 The script runs two layers and compares each result with the `EXPECTED` table inside it:
 
-1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks seven facts the model relies on, such as "freeCommander wakes only the first waiter". If you edit `commander.js`, this layer notices on its own.
-2. **TLC** checks each rule on three groups of runs:
-   - `code-as-is` models the code as it is: one Khan-shaped loop and two sendHit-shaped loops.
+1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks 19 facts the model relies on, such as "freeCommander wakes only the first waiter" and "the loop a commander was taken from cannot send with it". If you edit `commander.js`, this layer notices on its own.
+2. **TLC** checks each rule on four groups of runs:
+   - `code-as-is` models the code as it is: one Khan-shaped loop, two sendHit-shaped loops and one castle under attack.
    - `sendHit-loops-only` has no Khan-shaped loop.
-   - Four `broken:` variants each must fail their rule. They prove the rules can fail.
+   - `two-castles` has two castles under attack at once.
+   - Six `broken:` variants each must fail their rule. They prove the rules can fail.
 
    Each group also has a `Deadlock` row: TLC checks that the model always has a next step. A deadlock means every loop is stuck, which usually comes with a `NoStrandedWaiter` or `NoLeakedLord` break.
 
@@ -44,30 +45,35 @@ Read every TLC result, passing or failing, with the pstack `/statechart` skill. 
 
 **Fixed: Khan-shaped loops double-booked commanders (`NoDoubleBooking`, `NoBusyLordSent`).** `attackKhan`, `attackNomads`, `attackSamurai` and `attackBerimondInvasion` free a commander and then `continue` back to `waitForCommanderAvailable` in the same synchronous run. `freeCommander` handed that commander to a waiting loop through `resolve()`, but the waiter only marked it used one microtask later, so the same-run re-acquire took it too. The second send got `LORD_IS_USED`, and its handler passed the busy commander on to the next waiter. The listener now calls `useCommander` before `resolve()` (`commander.js:93`). `conformance.js` reports `sameRunReacquireGetsWokenCommander: false`, and TLC finds all four rules hold for `code-as-is`. The `broken:wake-skips-useCommander` run models the old code and must keep failing both rules.
 
+**Fixed: Auto Station's claim left the attack its handle (`NoDoubleBooking`, `NoBusyLordSent`).** `claimFirst` took a commander an attack loop held and recorded nothing. The loop still freed it, so a waiting loop got the commander Auto Station was using, or sent its `cra` with it after Auto Station's `cds`. Plugins name a commander by its id alone, so the pool now keeps two sets. `claimed` holds what Auto Station holds. `suspended` (in `commanderSends.js`) holds what it took from a loop that has not found out. For a suspended commander `freeCommander` frees nothing and `commitSend`, which `sendAttack` asks in the run that sends, refuses the send with the local error `LORD_TAKEN`. The loop holds its commander again when Auto Station lets go (`releaseClaim`) or the station's army comes home (`commanderHome`) before it found out. The `broken:claim-keeps-the-attacks-handle` run models the old code. The `broken:march-ends-the-suspension` run models a design that forgets the suspension once the station's army left. Both must keep failing both rules.
+
 These are findings, not modeling errors. Don't weaken a rule or the model to make them pass.
 
 ## Does my change touch the verified code?
 
-These files and functions were last confirmed to match the model at sync commit **`1bf623d63252576f05233bac46d74a1ddb35ed38`**.
+These files and functions were last confirmed to match the model at sync commit **`00454ea1ab558df790642685567968578e91bced`**.
 
 | Code | Model |
 |---|---|
-| `plugins/commander.js`: `freeCommander`, `useCommander`, `waitForCommanderAvailable`, the `movementEvents` "outgoing"/"return" handlers | `FreeState`, `Acquired`, `Resume`, `MarchReturns`, the "outgoing" mark in `Respond` |
-| `plugins/attack/attack.js`: `waitToAttack` (one callback at a time; sleep only after a truthy result) | `Run`, `queueSleeping`, `QueueWakes` |
-| `attackKhan.js:205-458`, `attackNomads.js:171-415`, `attackSamurai.js:161-403`, `attackBerimondInvasion.js:113-355` (loop shape) | `LoopPlugins`, the loop branch of `React` |
-| `sharedBarronAttackLogic.js:85-310`, `sharedFortressAttackLogic.js:25-152`, `attackStormForts.js:161-310` (sendHit shape) | the other branches of `React`, `Reacquire` |
+| `plugins/commander.js`: `release`, `freeCommander`, `commanderHome`, `commanderRefused`, `useCommander`, `handOut`, `claimNextFreed`, `waitForCommanderAvailable`, the `movementEvents` "outgoing"/"return" handlers | `Release`, `PluginFree`, `Home`, `Refused`, `Acquired`, `Resume`, `MarchReturns`, `Outgoing` |
+| `plugins/commander.js`: `claimable`, `claimFirst`, `releaseClaim`, the `claimed` set and the "reserved" tier of `WAKE_TIERS` | `Claimed`, `ClaimAhead`, `ClaimLeaving`, `ReleaseClaim`, `pool.reserved` |
+| `commanderSends.js`: `suspended`, `sending`, `commitSend` | `pool.suspended`, `pool.sending`, the send branch of `Run` |
+| `plugins/attack/attack.js`: `waitToAttack` and `runQueue` (one callback at a time; sleep only after a truthy result; no sleep after a local error), `sendAttack` (`commitSend` in the run that sends `cra`, else `LORD_TAKEN`) | `Run`, `queueSleeping`, `QueueWakes` |
+| `plugins/autoStation.js`: `claim`, `commanderFor`, `giveBack`, `cancelReservation`, the claim timer in `plan`, the send loop in `evacuate`, `freeIfHome` and the fallback in `recall` | `ClaimAhead`, `ClaimLeaving`, `StationSends`, `StationResponds`, `GiveUp`, `MarchReturns` |
+| `attackKhan`, `attackBerimondInvasion`, and `sharedEventCampLogic` and `sharedGloryLogic` for the event camps (loop shape: free, then back to `waitForCommanderAvailable` in the same run; `LORD_TAKEN` handled as a retry) | `LoopPlugins`, the loop branch of `React` |
+| `sharedBarronAttackLogic.js`, `sharedFortressAttackLogic.js`, `attackStormForts.js`, `berimondKingdom.js` (sendHit shape; `LORD_TAKEN` handled as a retry) | the other branches of `React`, `Reacquire` |
 | `sharedBarronAttackLogic.js` `sendHit`: a commander handed to a kingdom with a clearly shorter trip (`baronCoordinator.js` `handOverTo`), freed before any attack is queued | `HandOver` |
-| `protocols.js:1176-1215` (`newMovement`, "outgoing"/"return" emits), `protocols.js:1291-1295` (`cra` handler) | `Respond`, `MarchReturns` |
-| `ggeBot.js:89-104` (`checkForIssues`) | the harm behind `NoBusyLordSent` |
+| `protocols.js`: `newMovement` and the "outgoing"/"return" emits, the `cra` and `cds` handlers | `Respond`, `StationResponds`, `MarchReturns` |
+| `ggeBot.js`: `checkForIssues` | the harm behind `NoBusyLordSent` |
 
 To see what changed since the sync commit:
 
 ```sh
-git diff -M 1bf623d63252576f05233bac46d74a1ddb35ed38 -- plugins/commander.js plugins/attack/ protocols.js ggeBot.js \
-  packages/bot-core/plugins/commander.js packages/bot-core/plugins/attack/ packages/bot-core/protocols.js packages/bot-core/ggeBot.js
+git diff -M 00454ea1ab558df790642685567968578e91bced -- packages/bot-core/plugins/commander.js packages/bot-core/commanderSends.js packages/bot-core/plugins/attack/ \
+  packages/bot-core/plugins/autoStation.js packages/bot-core/plugins/berimondKingdom.js packages/bot-core/protocols.js packages/bot-core/ggeBot.js
 ```
 
-A new attack plugin that borrows commanders is covered code too. Add it to the table under the shape it uses.
+A new attack plugin that borrows commanders is covered code too. Add it to the table under the shape it uses. It must send through `sendAttack`, which asks `commitSend`, and must treat `LORD_TAKEN` as a retry.
 
 ## When a result changes
 
@@ -80,13 +86,16 @@ When you change covered code on purpose, mirror the change in `CommanderPool.tla
 
 ## Scope
 
-Verified: two commanders, three attack loops (one Khan-shaped, two sendHit-shaped, plus a run with all three sendHit-shaped), every interleaving of their steps, 16,508 distinct states, all explored.
+Verified: two commanders, three attack loops (one Khan-shaped, two sendHit-shaped, plus a run with all three sendHit-shaped) and one castle under attack, plus a run with two castles. Every interleaving of their steps is explored: 7,312 distinct states for `code-as-is`, 7,835 for `sendHit-loops-only` and 26,306 for `two-castles`.
 
 The model assumes, and does not check:
 - **No commander whitelists.** Every loop accepts every commander (`commanderWhiteList` empty, the default). With whitelists, `freeCommander` skips waiters that reject the commander. That isn't modeled.
 - **A woken waiter resumes before any other already-queued job.** In Node it resumes one microtask later, so a job queued before the wake-up could run first. The model doesn't explore that order, so it can miss a double booking that depends on it.
-- **No one else moves commanders.** The player playing by hand or a second bot on the account would cause `LORD_IS_USED` that the model never sees.
-- **The server answers every `cra`.** A reply that comes after `waitForResult`'s timeout (`TIMED_OUT`, then a late success) isn't modeled.
+- **No one else moves commanders.** The player playing by hand or a second bot on the account would cause `LORD_IS_USED` that the model never sees. Auto Station handles that refusal in `evacuate` (`commanderRefused`, then another commander), which the model's `StationResponds` covers only for a commander the model knows is away.
+- **The server answers every `cra` and `cds`.** A reply that comes after `waitForResult`'s timeout (`TIMED_OUT`, then a late success) isn't modeled. After a `cds` with no answer Auto Station keeps its claim until the march is seen or the station time ends.
+- **Every handle ends once.** A loop frees its commander once, or sends once and then frees or reports it once. A loop that freed the same commander twice could free one Auto Station holds.
+- **The safety net is not modeled.** Its reclaim calls `commanderHome`, as a return does.
+- **A dry run is not modeled.** Auto Station's dry run only reads the pool (`wouldClaim`).
 - **Commanders are loaded** (`gli` has arrived), and the commander list doesn't change while plugins run.
 
 Not covered: the troop math in `getAttackInfo`/`assignUnit`, the attack-limit check in `waitToAttack`, target selection, and the `dms` handler in `protocols.js` (a deleted movement emits `return`, which frees its commander; the model's `MarchReturns` covers the effect).

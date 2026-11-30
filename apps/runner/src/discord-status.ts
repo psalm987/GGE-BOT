@@ -85,14 +85,14 @@ export function groupedMessage(lines: string[]) {
 }
 
 export type StatusPosterOptions = {
-    send(channelId: string, content: string): Promise<unknown>
+    send(ownerId: string, channelId: string, content: string): Promise<unknown>
     windowMs?: number
     settleMs?: number
     now?: () => number
     logger?: Pick<Console, "warn">
 }
 
-type Pending = { lines: string[]; timer?: NodeJS.Timeout; lastSentAt: number }
+type Pending = { ownerId: string; channelId: string; lines: string[]; timer?: NodeJS.Timeout; lastSentAt: number }
 
 export class StatusPoster {
     private readonly options: StatusPosterOptions
@@ -111,15 +111,16 @@ export class StatusPoster {
         this.log = options.logger ?? console
     }
 
-    post(channelId: string | null | undefined, event: StatusEvent) {
+    post(ownerId: string, channelId: string | null | undefined, event: StatusEvent) {
         if (!channelId)
             return
-        const pending = this.channels.get(channelId) ?? { lines: [], lastSentAt: -Infinity }
-        this.channels.set(channelId, pending)
+        const key = `${ownerId}/${channelId}`
+        const pending = this.channels.get(key) ?? { ownerId, channelId, lines: [], lastSentAt: -Infinity }
+        this.channels.set(key, pending)
         pending.lines.push(statusLine(event))
         if (!pending.timer) {
             const wait = Math.max(this.settleMs, pending.lastSentAt + this.windowMs - this.now())
-            pending.timer = setTimeout(() => this.flushChannel(channelId, pending), wait)
+            pending.timer = setTimeout(() => this.flushChannel(pending), wait)
             pending.timer.unref()
         }
     }
@@ -128,7 +129,7 @@ export class StatusPoster {
     async flush(withinMs = 5000) {
         let timer: NodeJS.Timeout | undefined
         await Promise.race([
-            Promise.all([...this.channels].map(([id, pending]) => this.flushChannel(id, pending))),
+            Promise.all([...this.channels.values()].map(pending => this.flushChannel(pending))),
             new Promise(resolve => { timer = setTimeout(resolve, withinMs) }),
         ])
         clearTimeout(timer)
@@ -140,7 +141,7 @@ export class StatusPoster {
         this.channels.clear()
     }
 
-    private async flushChannel(channelId: string, pending: Pending) {
+    private async flushChannel(pending: Pending) {
         clearTimeout(pending.timer)
         pending.timer = undefined
         if (!pending.lines.length)
@@ -149,7 +150,7 @@ export class StatusPoster {
         pending.lines = []
         pending.lastSentAt = this.now()
         try {
-            await this.options.send(channelId, content)
+            await this.options.send(pending.ownerId, pending.channelId, content)
         } catch (error) {
             const { message } = error as { message?: string }
             if (error instanceof DiscordHubError && error.code === "not_configured") {
@@ -157,7 +158,7 @@ export class StatusPoster {
                     this.log.warn("Discord isn't configured, so status lines aren't posted")
                 this.warnedNotConfigured = true
             } else {
-                this.log.warn(`Posting to the status channel ${channelId} failed: ${message ?? error}`)
+                this.log.warn(`Posting to the status channel ${pending.channelId} failed: ${message ?? error}`)
             }
         }
     }

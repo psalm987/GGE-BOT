@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite"
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import type { PluginCatalogEntry } from "@gge/contracts"
-import { createDb, discordLinks, gameAccounts, pluginSettings, runMigrations, servers, users, type Db } from "@gge/db"
+import { createDb, discordLinks, discordVerifiedChannels, gameAccounts, pluginSettings, runMigrations, servers, users, type Db } from "@gge/db"
 import { startTestPostgres } from "@gge/db/testing"
 import { generateSealKeyPair, openSealed } from "@gge/crypto"
 import { verifyPassword } from "@gge/api/src/auth/passwords.ts"
@@ -19,6 +19,7 @@ const catalog: PluginCatalogEntry[] = [
         { type: "Select", key: "eventDifficulty", selection: ["Classic", "Easy", "Hard"], default: "1" },
         { type: "Checkbox", key: "lowValueChests", default: false },
     ] },
+    { key: "chat", force: false, hidden: false, options: [{ type: "Channel", key: "channelID" }, { type: "Channel", key: "stormChannelID" }] },
 ]
 
 let pg: Awaited<ReturnType<typeof startTestPostgres>>
@@ -50,6 +51,7 @@ beforeAll(async () => {
     addAccount.run("uuid-a", "Ironhold", "game-pw-1", JSON.stringify({
         attack: { state: true, attackDelaySeconds: "6", filename: "plugins/attack/attack" },
         attackNomads: { state: true, eventDifficulty: "2", lowValueChests: true, notAnOption: 1 },
+        chat: { state: true, channelID: "333333333333333333", stormChannelID: "general" },
         gonePlugin: { state: true },
     }), 1, 0, 2)
     addAccount.run("uuid-a", "Ironhold", "game-pw-2", "{}", 0, 1, 2)
@@ -92,7 +94,15 @@ test("imports users, accounts and settings, skips what can't be imported, and re
     expect(Object.fromEntries(settings.map(s => [s.pluginKey, { enabled: s.enabled, options: s.options }]))).toEqual({
         attack: { enabled: true, options: { attackDelaySeconds: "6" } },
         attackNomads: { enabled: true, options: { eventDifficulty: 2, lowValueChests: true } },
+        chat: { enabled: true, options: { channelID: "333333333333333333", stormChannelID: "general" } },
     })
+})
+
+test("each imported channel ID is trusted for the account's owner, so the Discord feeds keep posting", async () => {
+    const [alice] = await db.select().from(users).where(eq(users.username, "alice"))
+
+    expect(await db.select({ userId: discordVerifiedChannels.userId, channelId: discordVerifiedChannels.channelId, source: discordVerifiedChannels.source }).from(discordVerifiedChannels))
+        .toEqual([{ userId: alice!.id, channelId: "333333333333333333", source: "migration" }])
 })
 
 test("running it again changes nothing", async () => {

@@ -102,7 +102,6 @@
   "discordStatus.title": "„Discord“ būsenos kanalas",
   "discordStatus.intro": "Dingusių ryšių, pakartotinių prisijungimų, laukimo prisijungti, žaidimo techninės priežiūros ir sustabdytų botų pranešimai apie visas tavo paskyras skelbiami šiame vienu „Discord“ kanale. Palik tuščią, jei pranešimų nenori.",
   "discordStatus.help": "„Discord“ nustatymuose įjunk kūrėjo režimą, dešiniuoju pelės mygtuku spustelėk kanalą ir pasirink Kopijuoti kanalo ID. Botas turi galėti ten rašyti.",
-  "discordStatus.invalid": "Kanalo ID yra skaičius iš 17–20 skaitmenų.",
   "discordStatus.save": "Įrašyti",
   "discordStatus.saved": "Būsenos kanalas įrašytas.",
   "discordStatus.cleared": "Būsenos kanalas pašalintas. Niekas nebus skelbiama.",
@@ -1129,5 +1128,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "tai nebeatitiko to, kas yra žaidime",
   "problems.reason.GENERAL_ERROR": "žaidimas nenurodė priežasties",
   "problems.reason.TIMED_OUT": "žaidimas laiku neatsakė",
-  "problems.reason.other": "žaidimas atsakė {{error}}"
+  "problems.reason.other": "žaidimas atsakė {{error}}",
+  "discordVerify.button": "Patvirtinti",
+  "discordVerify.sent": "Botas tame kanale paskelbė 6 skaitmenų kodą. Įveskite jį čia per 10 minučių.",
+  "discordVerify.codeLabel": "Kodas iš kanalo",
+  "discordVerify.confirm": "Patvirtinti",
+  "discordVerify.verified": "Patvirtinta",
+  "discordVerify.unverified": "Dar nepatvirtinta. Prieš išsaugodami patvirtinkite šį kanalą.",
+  "discordVerify.invalid": "Tai ne kanalo ID. Kanalo ID yra skaičius iš 17–20 skaitmenų. Taip pat galite įklijuoti kanalo nuorodą.",
+  "discordVerify.resend": "Siųsti naują kodą",
+  "discordVerify.listFailed": "Nepavyko patikrinti, kuriuos kanalus patvirtinote. Įkelkite puslapį iš naujo ir bandykite dar kartą."
 }

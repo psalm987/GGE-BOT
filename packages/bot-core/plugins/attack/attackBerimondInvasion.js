@@ -447,6 +447,7 @@ events.on("eventStart", async eventInfo => {
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
                 case "CASTLE_LOCKED":
+                case "LORD_TAKEN":
                 case "CANT_START_NEW_ARMIES":
                     break
                 case "ATTACK_LIMIT_REACHED":

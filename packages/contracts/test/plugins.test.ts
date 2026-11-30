@@ -51,6 +51,29 @@ describe("normalizePluginSettings", () => {
     })
 })
 
+describe("an option a plugin no longer has", () => {
+    const autoStation: PluginCatalogEntry = { key: "autoStation", force: false, hidden: false, options: [{ type: "Number", key: "stationMaxCommanders", min: 0, max: 20, default: 0 }] }
+
+    test("is dropped from what an account stored, so its other settings still save", () => {
+        const out = normalizePluginSettings([...catalog, autoStation], {
+            autoStation: { enabled: true, options: { stationReserveMinutes: 20, stationMaxCommanders: 2 } },
+            attackNomads: { enabled: true, options: { lowValueChests: true } },
+        })
+        expect(out.autoStation).toEqual({ enabled: true, options: { stationMaxCommanders: 2 } })
+        expect(out.attackNomads!.options).toEqual({ lowValueChests: true })
+    })
+
+    test("never reaches the bot", () => {
+        const config = effectivePluginConfig([autoStation], { autoStation: { enabled: true, options: { stationReserveMinutes: 20 } } })
+        expect(config.autoStation).toEqual({ state: true, stationMaxCommanders: 0 })
+    })
+
+    test("is still refused on another plugin, and so is any other unknown option", () => {
+        expect(problemOf(() => normalizePluginSettings(catalog, { attackNomads: { enabled: true, options: { stationReserveMinutes: 20 } } }))?.code).toBe("PLUGIN_OPTION_UNKNOWN")
+        expect(problemOf(() => normalizePluginSettings([autoStation], { autoStation: { enabled: true, options: { bogus: 1 } } }))?.code).toBe("PLUGIN_OPTION_UNKNOWN")
+    })
+})
+
 describe("effectivePluginConfig", () => {
     test("gives each enabled plugin its defaults under saved values, in the shape workers read", () => {
         const config = effectivePluginConfig(catalog, {

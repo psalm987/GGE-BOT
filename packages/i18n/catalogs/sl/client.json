@@ -102,7 +102,6 @@
   "discordStatus.title": "Kanal stanja na Discordu",
   "discordStatus.intro": "Izgubljene povezave, ponovne povezave, čakanja na prijavo, vzdrževanje igre in ustavljeni boti za vse tvoje račune se objavljajo v tem enem kanalu na Discordu. Pusti prazno, če ne želiš sporočil.",
   "discordStatus.help": "V Discordu v nastavitvah vklopi razvijalski način, z desnim klikom klikni kanal in izberi Kopiraj ID kanala. Bot mora tam lahko pisati.",
-  "discordStatus.invalid": "ID kanala je število s 17 do 20 števkami.",
   "discordStatus.save": "Shrani",
   "discordStatus.saved": "Kanal stanja je shranjen.",
   "discordStatus.cleared": "Kanal stanja je odstranjen. Nič se ne bo objavljalo.",
@@ -1129,5 +1128,14 @@
   "problems.reason.INVALID_PARAMETER_VALUE": "se ni več ujemalo s tem, kar je v igri",
   "problems.reason.GENERAL_ERROR": "igra ni povedala, zakaj",
   "problems.reason.TIMED_OUT": "igra ni odgovorila pravočasno",
-  "problems.reason.other": "je igra odgovorila {{error}}"
+  "problems.reason.other": "je igra odgovorila {{error}}",
+  "discordVerify.button": "Preveri",
+  "discordVerify.sent": "Bot je v tem kanalu objavil 6-mestno kodo. Vpišite jo sem v 10 minutah.",
+  "discordVerify.codeLabel": "Koda iz kanala",
+  "discordVerify.confirm": "Potrdi",
+  "discordVerify.verified": "Preverjeno",
+  "discordVerify.unverified": "Še ni preverjeno. Pred shranjevanjem preverite ta kanal.",
+  "discordVerify.invalid": "To ni ID kanala. ID kanala je število s 17 do 20 števkami. Prilepite lahko tudi povezavo do kanala.",
+  "discordVerify.resend": "Pošlji novo kodo",
+  "discordVerify.listFailed": "Ni bilo mogoče preveriti, katere kanale ste preverili. Znova naložite stran in poskusite znova."
 }

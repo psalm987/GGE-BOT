@@ -9,6 +9,9 @@ const Module = require("node:module")
 const { EventEmitter } = require("node:events")
 
 const commanderPath = path.join(__dirname, "..", "..", "plugins", "commander.js")
+// commander.js keeps part of its state here, so a fresh pool needs a fresh copy of it too.
+const sendsPath = path.join(__dirname, "..", "..", "commanderSends.js")
+const AUTO_STATION = "/plugins/autoStation.js"
 
 // Fresh copy of commander.js with two commanders loaded and nothing in use.
 function loadPool(lordIDs = [1, 2]) {
@@ -37,9 +40,22 @@ function loadPool(lordIDs = [1, 2]) {
     }
     try {
         delete require.cache[require.resolve(commanderPath)]
+        delete require.cache[require.resolve(sendsPath)]
         const pool = require(commanderPath)
         xtHandler.emit("gli", { C: lordIDs.map((ID, i) => ({ ID, VIS: i })) }, 0)
-        return { pool, movementEvents: stubProtocols.movementEvents }
+        const { movementEvents } = stubProtocols
+        const march = lordID => ({ owner: { ownerID: 7 }, targetOwner: { ownerID: 7 }, lord: { lordID } })
+        return {
+            pool, movementEvents,
+            // Auto Station's claim for one castle; the result holds the commander it got, if any.
+            claim(options) {
+                const got = {}
+                got.cancel = pool.claimFirst(undefined, AUTO_STATION, lord => (got.lordID = lord.lordID), options)
+                return got
+            },
+            leaves: lordID => movementEvents.emit("outgoing", march(lordID)),
+            returns: lordID => movementEvents.emit("return", march(lordID)),
+        }
     } finally {
         Module._load = originalLoad
     }
@@ -151,6 +167,135 @@ async function main() {
         const again = pool.waitForCommanderAvailable()
         await settled(waiter)
         results.laterReacquireWaits = !(await settled(again))
+    }
+
+    // B1: a claim takes a free commander before one a loop holds, and the
+    // loop keeps its own (model: ClaimLeaving takes from `free` first).
+    {
+        const { pool, claim } = loadPool()
+        const loopLord = await pool.waitForCommanderAvailable()
+        const got = claim({ held: true })
+        results.claimTakesFreeFirst = got.lordID !== undefined && got.lordID !== loopLord.lordID && pool.commitSend(loopLord.lordID)
+    }
+
+    // B2: ahead of the troops leaving, a claim takes no commander a loop
+    // holds (model: ClaimAhead only takes from `free`, else "reserved").
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        results.claimAheadLeavesHeld = claim().lordID === undefined && !pool.isClaimed(1)
+    }
+
+    // B3: with `held`, a claim takes a commander a loop holds and has not
+    // sent (model: ClaimLeaving takes from `held`).
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        results.claimLeavingTakesHeld = claim({ held: true }).lordID === 1 && pool.isClaimed(1)
+    }
+
+    // B4: a commander whose "cra" is on its way is not taken (model: Run adds
+    // it to `sending`, which ClaimLeaving leaves out).
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        const sends = pool.commitSend(1)
+        results.claimLeavesSending = sends && claim({ held: true }).lordID === undefined
+    }
+
+    // B5: the loop a commander was taken from cannot send with it (model:
+    // Run gives "lordTaken" for a suspended commander).
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        claim({ held: true })
+        results.takenHandleCannotSend = pool.commitSend(1) === false
+    }
+
+    // B6: its free wakes no waiter and leaves the claim alone (model:
+    // PluginFree only ends the suspension).
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        const waiter = pool.waitForCommanderAvailable()
+        claim({ held: true })
+        pool.freeCommander(1)
+        results.takenHandleCannotFree = !(await settled(waiter)) && pool.isClaimed(1)
+    }
+
+    // B7: once the station's army left with it, the loop still can neither
+    // send nor free it (model: Outgoing keeps `suspended`).
+    {
+        const { pool, claim, leaves } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        const waiter = pool.waitForCommanderAvailable()
+        claim({ held: true })
+        leaves(1)
+        const sends = pool.commitSend(1)
+        pool.freeCommander(1)
+        results.takenHandleStaysOutWhileMarching = sends === false && !(await settled(waiter))
+    }
+
+    // B8: Auto Station lets go before the loop found out, and the loop holds
+    // its commander again (model: ReleaseClaim on a suspended commander).
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        const waiter = pool.waitForCommanderAvailable()
+        claim({ held: true })
+        pool.releaseClaim(1)
+        results.releaseRestoresHolder = !(await settled(waiter)) && pool.commitSend(1)
+    }
+
+    // B9: the station's army comes home before the loop found out, and the
+    // loop holds its commander again (model: Home on a suspended commander).
+    {
+        const { pool, claim, leaves, returns } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        const waiter = pool.waitForCommanderAvailable()
+        claim({ held: true })
+        leaves(1)
+        returns(1)
+        results.homeRestoresHolder = !(await settled(waiter)) && pool.commitSend(1)
+    }
+
+    // B10: after the loop let go, Auto Station letting go frees the commander
+    // for the first waiter (model: ReleaseClaim calls Release).
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        const waiter = pool.waitForCommanderAvailable()
+        claim({ held: true })
+        pool.freeCommander(1)
+        pool.releaseClaim(1)
+        results.releaseFreesWhenHolderLetGo = await settled(waiter)
+    }
+
+    // B11: a commander that comes home goes to a castle's claim before any
+    // waiting loop, however long the loop has waited (model: Release serves
+    // `reserved` before `waiters`).
+    {
+        const { pool, claim, leaves, returns } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        pool.commitSend(1)
+        leaves(1)
+        const waiter = pool.waitForCommanderAvailable()
+        await Promise.resolve()
+        const got = claim()
+        returns(1)
+        results.reservedServedBeforeWaiters = got.lordID === 1 && pool.isClaimed(1) && !(await settled(waiter))
+    }
+
+    // B12: a second castle never takes a commander the first one claimed,
+    // also not when the loop it came from frees it (model: ClaimLeaving
+    // leaves out `claimed`, and PluginFree wakes no "reserved" listener).
+    {
+        const { pool, claim } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        const first = claim({ held: true })
+        const second = claim({ held: true })
+        pool.freeCommander(1)
+        results.castlesNeverShare = first.lordID === 1 && second.lordID === undefined
     }
 
     console.log(JSON.stringify(results))

@@ -104,5 +104,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Esta predefinição não existe",
   "VIRTUAL_PRESET_DUPLICATE": "Esta conta já tem uma predefinição com esse nome",
   "VIRTUAL_PRESET_IN_USE": "Um módulo desta conta ainda envia esta predefinição. Escolha outro plano lá primeiro.",
-  "VIRTUAL_PRESET_LIMIT": "Uma conta pode ter até {{max}} predefinições. Exclua uma para adicionar outra."
+  "VIRTUAL_PRESET_LIMIT": "Uma conta pode ter até {{max}} predefinições. Exclua uma para adicionar outra.",
+  "DISCORD_CHANNEL_UNVERIFIED": "O canal {{channel}} ainda não foi verificado. Verifique-o primeiro e depois guarde.",
+  "DISCORD_CODE_NONE": "Não foi pedido nenhum código para este canal. Peça um primeiro.",
+  "DISCORD_CODE_WRONG": "Esse código não está certo.",
+  "DISCORD_CODE_EXPIRED": "Esse código expirou. Peça um novo.",
+  "DISCORD_CODE_TRIES": "Demasiadas tentativas erradas. Peça um novo código.",
+  "DISCORD_CODE_LIMIT": "Pediu 3 códigos na última hora. Tente novamente mais tarde.",
+  "DISCORD_POST_FAILED": "O bot não conseguiu publicar nesse canal. Verifique o ID e se o bot consegue ver o canal e escrever nele.",
+  "DISCORD_POST_FAIL_LIMIT": "O bot não conseguiu publicar 10 dos seus códigos na última hora. Verifique os IDs dos canais e tente novamente mais tarde.",
+  "DISCORD_BOT_SLOW": "O bot não respondeu a tempo. Tente novamente dentro de um minuto.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Esse canal recebeu 5 códigos na última hora. Tente novamente mais tarde.",
+  "DISCORD_NOT_CONFIGURED": "O Discord não está configurado neste site, por isso o bot não pode publicar um código. Avise o administrador do site.",
+  "PLUGIN_OPTION_CHANNEL": "O canal {{channel}} em {{where}} ainda não está verificado. Verifique-o lá e depois guarde."
 }

@@ -3,8 +3,8 @@
 #   1. conformance.js runs the real commander.js and checks what the model
 #      assumes about it.
 #   2. TLC checks every rule in CommanderPool.tla on the code as it is, on a
-#      variant with no attackKhan-shaped loops, and on broken variants that
-#      must fail.
+#      variant with no attackKhan-shaped loops, on two castles under attack
+#      at once, and on broken variants that must fail.
 # Exit 0: every result matches EXPECTED below. Exit 1: something changed.
 # Needs Java 11+ and Node. Usage: verification/commander-pool/check.sh
 set -euo pipefail
@@ -48,7 +48,12 @@ conf_value() { # key -> true / false / crashed
 # sameRunReacquireGetsWokenCommander was true before the hand-off fix
 # (finding 1): a same-run re-acquire took the woken waiter's commander.
 for key in fastPathMarksUsed waitsWhenAllUsed freeWakesFirstWaiterOnly \
-           freeUnusedIsNoop returnFrees laterReacquireWaits; do
+           freeUnusedIsNoop returnFrees laterReacquireWaits \
+           claimTakesFreeFirst claimAheadLeavesHeld claimLeavingTakesHeld \
+           claimLeavesSending takenHandleCannotSend takenHandleCannotFree \
+           takenHandleStaysOutWhileMarching releaseRestoresHolder \
+           homeRestoresHolder releaseFreesWhenHolderLetGo \
+           reservedServedBeforeWaiters castlesNeverShare; do
     report "$key" true "$(conf_value "$key")"
 done
 report sameRunReacquireGetsWokenCommander false "$(conf_value sameRunReacquireGetsWokenCommander)"
@@ -61,27 +66,36 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$DIR/CommanderPool.tla" "$TMP/"
 
-# name | LoopPlugins | Mutation | rule | expected (holds / violated)
+# name | LoopPlugins | Stations | Mutation | rule | expected (holds / violated)
 EXPECTED='
-code-as-is|{p1}|none|NoDoubleBooking|holds
-code-as-is|{p1}|none|NoBusyLordSent|holds
-code-as-is|{p1}|none|NoStrandedWaiter|holds
-code-as-is|{p1}|none|NoLeakedLord|holds
-code-as-is|{p1}|none|Deadlock|holds
-sendHit-loops-only|{}|none|NoDoubleBooking|holds
-sendHit-loops-only|{}|none|NoBusyLordSent|holds
-sendHit-loops-only|{}|none|NoStrandedWaiter|holds
-sendHit-loops-only|{}|none|NoLeakedLord|holds
-sendHit-loops-only|{}|none|Deadlock|holds
-broken:wake-skips-useCommander|{p1}|wakeSkipsUse|NoDoubleBooking|violated
-broken:wake-skips-useCommander|{p1}|wakeSkipsUse|NoBusyLordSent|violated
-broken:freeCommander-wakes-nobody|{}|freeSkipsWake|NoStrandedWaiter|violated
-broken:return-does-not-free|{}|returnSkipsFree|NoLeakedLord|violated
-broken:success-frees-commander|{}|okFreesLord|NoBusyLordSent|violated
+code-as-is|{p1}|{s1}|none|NoDoubleBooking|holds
+code-as-is|{p1}|{s1}|none|NoBusyLordSent|holds
+code-as-is|{p1}|{s1}|none|NoStrandedWaiter|holds
+code-as-is|{p1}|{s1}|none|NoLeakedLord|holds
+code-as-is|{p1}|{s1}|none|Deadlock|holds
+sendHit-loops-only|{}|{s1}|none|NoDoubleBooking|holds
+sendHit-loops-only|{}|{s1}|none|NoBusyLordSent|holds
+sendHit-loops-only|{}|{s1}|none|NoStrandedWaiter|holds
+sendHit-loops-only|{}|{s1}|none|NoLeakedLord|holds
+sendHit-loops-only|{}|{s1}|none|Deadlock|holds
+two-castles|{p1}|{s1, s2}|none|NoDoubleBooking|holds
+two-castles|{p1}|{s1, s2}|none|NoBusyLordSent|holds
+two-castles|{p1}|{s1, s2}|none|NoStrandedWaiter|holds
+two-castles|{p1}|{s1, s2}|none|NoLeakedLord|holds
+two-castles|{p1}|{s1, s2}|none|Deadlock|holds
+broken:wake-skips-useCommander|{p1}|{s1}|wakeSkipsUse|NoDoubleBooking|violated
+broken:wake-skips-useCommander|{p1}|{s1}|wakeSkipsUse|NoBusyLordSent|violated
+broken:freeCommander-wakes-nobody|{}|{s1}|freeSkipsWake|NoStrandedWaiter|violated
+broken:return-does-not-free|{}|{s1}|returnSkipsFree|NoLeakedLord|violated
+broken:success-frees-commander|{}|{s1}|okFreesLord|NoBusyLordSent|violated
+broken:claim-keeps-the-attacks-handle|{p1}|{s1}|claimKeepsHandle|NoDoubleBooking|violated
+broken:claim-keeps-the-attacks-handle|{p1}|{s1}|claimKeepsHandle|NoBusyLordSent|violated
+broken:march-ends-the-suspension|{p1}|{s1}|marchEndsSuspension|NoDoubleBooking|violated
+broken:march-ends-the-suspension|{p1}|{s1}|marchEndsSuspension|NoBusyLordSent|violated
 '
 
 echo "TLC $TLA_VERSION on CommanderPool.tla (Lords = {l1, l2}, Plugins = {p1, p2, p3})"
-while IFS='|' read -r name loops mutation rule expected; do
+while IFS='|' read -r name loops stations mutation rule expected; do
     [[ -z "$name" ]] && continue
     case_id="${name//:/-}-$rule"
     cfg="$TMP/$case_id.cfg"
@@ -90,6 +104,7 @@ while IFS='|' read -r name loops mutation rule expected; do
         echo "    Lords = {l1, l2}"
         echo "    Plugins = {p1, p2, p3}"
         echo "    LoopPlugins = $loops"
+        echo "    Stations = $stations"
         echo "    NoLord = NoLord"
         echo "    Mutation = \"$mutation\""
         echo "INIT Init"

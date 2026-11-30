@@ -99,5 +99,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Tätä esiasetusta ei ole",
   "VIRTUAL_PRESET_DUPLICATE": "Tällä tilillä on jo samanniminen esiasetus",
   "VIRTUAL_PRESET_IN_USE": "Jokin tämän tilin moduuli lähettää yhä tätä esiasetusta. Valitse siellä ensin toinen suunnitelma.",
-  "VIRTUAL_PRESET_LIMIT": "Tilillä voi olla esiasetuksia enintään {{max}}. Poista yksi lisätäksesi uuden."
+  "VIRTUAL_PRESET_LIMIT": "Tilillä voi olla esiasetuksia enintään {{max}}. Poista yksi lisätäksesi uuden.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanavaa {{channel}} ei ole vielä vahvistettu. Vahvista se ensin ja tallenna sitten.",
+  "DISCORD_CODE_NONE": "Tälle kanavalle ei ole pyydetty koodia. Pyydä ensin yksi.",
+  "DISCORD_CODE_WRONG": "Koodi ei ole oikein.",
+  "DISCORD_CODE_EXPIRED": "Koodi on vanhentunut. Pyydä uusi.",
+  "DISCORD_CODE_TRIES": "Liian monta väärää yritystä. Pyydä uusi koodi.",
+  "DISCORD_CODE_LIMIT": "Olet pyytänyt 3 koodia viimeisen tunnin aikana. Yritä myöhemmin uudelleen.",
+  "DISCORD_POST_FAILED": "Botti ei voinut kirjoittaa tälle kanavalle. Tarkista tunnus ja että botti näkee kanavan ja voi kirjoittaa siihen.",
+  "DISCORD_POST_FAIL_LIMIT": "Botti ei voinut lähettää 10:tä koodiasi viimeisen tunnin aikana. Tarkista kanavien tunnukset ja yritä myöhemmin uudelleen.",
+  "DISCORD_BOT_SLOW": "Botti ei vastannut ajoissa. Yritä uudelleen minuutin kuluttua.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Tälle kanavalle on lähetetty 5 koodia viimeisen tunnin aikana. Yritä myöhemmin uudelleen.",
+  "DISCORD_NOT_CONFIGURED": "Discordia ei ole määritetty tällä sivustolla, joten botti ei voi lähettää koodia. Kerro asiasta sivuston ylläpitäjälle.",
+  "PLUGIN_OPTION_CHANNEL": "Kanavaa {{channel}} kohdassa {{where}} ei ole vielä vahvistettu. Vahvista se siellä ja tallenna sitten."
 }

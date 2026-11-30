@@ -318,6 +318,22 @@ export function readLegacy<T extends Record<string, OptionValue | undefined>>(de
     return out as T
 }
 
+/**
+ * Options a plugin had once and has no more, by plugin. An account that stored one sends it back with every save, so
+ * it is left out as the options are read, and never refused as unknown.
+ */
+const REMOVED_OPTIONS: Record<string, readonly string[]> = {
+    autoStation: ["stationReserveMinutes"],
+}
+
+/** A plugin's stored options as its options are today (`readLegacy`), without the options it no longer has. */
+function readStored<T extends Record<string, OptionValue | undefined>>(entry: PluginCatalogEntry, stored: T): T {
+    const out: Record<string, OptionValue | undefined> = readLegacy(entry.options, stored)
+    for (const removed of REMOVED_OPTIONS[entry.key] ?? [])
+        delete out[removed]
+    return out as T
+}
+
 type TextDef = Extract<PluginOptionDef, { type: "Text" }>
 
 const isBounded = (def: TextDef) => def.min !== undefined || def.max !== undefined
@@ -533,7 +549,7 @@ export function normalizePluginSettings(catalog: PluginCatalogEntry[], settings:
             throw new PluginSettingsError({ code: "PLUGIN_UNKNOWN", params: { plugin: pluginKey } })
         const defs = new Map(entry.options.flatMap(def => def.key ? [[def.key, def] as const] : []))
         const options: Record<string, OptionValue> = {}
-        for (const [optionKey, value] of Object.entries(readLegacy(entry.options, setting.options))) {
+        for (const [optionKey, value] of Object.entries(readStored(entry, setting.options))) {
             const def = defs.get(optionKey)
             if (!def)
                 throw new PluginSettingsError({ code: "PLUGIN_OPTION_UNKNOWN", params: { plugin: pluginKey, option: optionKey } })
@@ -544,6 +560,16 @@ export function normalizePluginSettings(catalog: PluginCatalogEntry[], settings:
     if (attackLimit !== null && enabledAttackPlugins(catalog, out) > attackLimit)
         throw new PluginSettingsError({ code: "PLUGIN_ATTACK_CAP", params: { count: attackLimit } })
     return out
+}
+
+/** Every non-empty Channel option in these settings, named the way plugin option refusals name them. */
+export function channelChoices(catalog: PluginCatalogEntry[], settings: PluginSettings) {
+    const keys = new Map(catalog.map(entry => [entry.key, entry.options.filter(def => def.type === "Channel").map(def => def.key)]))
+    return Object.entries(settings).flatMap(([pluginKey, setting]) =>
+        (keys.get(pluginKey) ?? []).flatMap(key => {
+            const value = setting.options[key]
+            return typeof value === "string" && value !== "" ? [{ where: `${pluginKey}.${key}`, channel: value }] : []
+        }))
 }
 
 /**
@@ -561,7 +587,7 @@ export function effectivePluginConfig(catalog: PluginCatalogEntry[], settings: P
         for (const def of entry.options)
             if (holdsValue(def) && def.default !== undefined)
                 plugin[def.key] = def.default
-        Object.assign(plugin, readLegacy(entry.options, saved?.options ?? {}))
+        Object.assign(plugin, readStored(entry, saved?.options ?? {}))
         for (const def of entry.options) {
             if (!holdsValue(def) || plugin[def.key] === undefined)
                 continue

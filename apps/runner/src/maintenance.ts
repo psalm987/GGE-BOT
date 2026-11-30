@@ -1,7 +1,7 @@
 import { and, isNotNull, lt, or, sql, type SQL } from "drizzle-orm"
 import type { PgTable } from "drizzle-orm/pg-core"
 import {
-    auditLog, botLogs, botRuns, centrifugoOutbox, emailTokens, loginChallenges, notifications, sessions, type Db,
+    auditLog, botLogs, botRuns, centrifugoOutbox, discordChannelCodes, emailTokens, loginChallenges, notifications, sessions, type Db,
 } from "@gge/db"
 import { LOG_RETENTION } from "@gge/contracts"
 
@@ -54,6 +54,7 @@ export const prunes = (db: Db, { auditDays = 365, batch = PRUNE_BATCH } = {}): P
             lt(notifications.createdAt, ago("days", NOTIFICATION_RETENTION.anyDays)),
         )!, batch),
     },
+    { name: "discord_channel_codes", run: () => purge(db, discordChannelCodes, lt(discordChannelCodes.createdAt, ago("days", 1)), batch) },
     { name: "centrifugo_outbox", run: () => purge(db, centrifugoOutbox, lt(centrifugoOutbox.createdAt, ago("secs", OUTBOX_MAX_AGE_MS / 1000)), batch) },
 ]
 

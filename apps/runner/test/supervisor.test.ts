@@ -15,7 +15,7 @@ import { edgeDelayMs, loadSpecs } from "../src/specs.ts"
 import { createStore, type GameLogin, type LoginHold } from "../src/store.ts"
 import { LOGIN_NOT_SAVED, type StatusEvent } from "../src/discord-status.ts"
 import { Supervisor, type WorkerLike } from "../src/supervisor.ts"
-import { FakeDiscord } from "./fixtures/fake-discord.ts"
+import { FakeDiscord, verifiedEverywhere } from "./fixtures/fake-discord.ts"
 
 const fakeBot = fileURLToPath(new URL("./fixtures/fake-bot.mjs", import.meta.url))
 const keys = generateSealKeyPair()
@@ -459,7 +459,7 @@ describe("Discord", () => {
     test("a worker's Discord request is carried out by the runner's client, and the answer goes back to that worker", async () => {
         const client = new FakeDiscord()
         client.channel("1")
-        const hub = new DiscordHub({ token: "secret-token", createClient: () => client, logger: quiet })
+        const hub = new DiscordHub({ ownership: verifiedEverywhere, token: "secret-token", createClient: () => client, logger: quiet })
         hub.start()
         supervisor = makeSupervisor({ discord: hub, ggeConfig: workerConfig(parseEnv({ DATABASE_URL: "postgres://x", SEAL_PRIVATE_KEY: "k", DISCORD_TOKEN: "secret-token" })) })
         const a = await addAccount("discord-a")
@@ -480,7 +480,7 @@ describe("Discord", () => {
 
     test("a stopped worker no longer hears the channels it subscribed to", async () => {
         const client = new FakeDiscord()
-        const hub = new DiscordHub({ token: "t", createClient: () => client, logger: quiet })
+        const hub = new DiscordHub({ ownership: verifiedEverywhere, token: "t", createClient: () => client, logger: quiet })
         hub.start()
         const heard: unknown[] = []
         supervisor = makeSupervisor({
@@ -494,7 +494,7 @@ describe("Discord", () => {
                     post(message)
                 }
                 // The fake bot never subscribes, so the test does it on the worker's behalf.
-                hub.request(worker, { id: 99, op: "subscribe", args: { channelIds: ["1"] } })
+                hub.request(worker, ownerId, { id: 99, op: "subscribe", args: { channelIds: ["1"] } })
                 return worker
             },
         })
@@ -973,7 +973,7 @@ describe("account safety", () => {
         ["the worker dying", async (id: string) => void supervisor.bots.get(id)!.worker!.terminate()],
     ])("%s while a running bot waits out the game's login cooldown still waits it out", async (_, change) => {
         let heardAt: number | undefined
-        supervisor = makeSupervisor({ status: { post: (_, event) => {
+        supervisor = makeSupervisor({ status: { post: (_owner, _channelId, event) => {
             if (event.kind === "loginCooldown")
                 heardAt ??= Date.now()
         } } })
@@ -1075,7 +1075,7 @@ describe("a runner restart", () => {
 
     test("during the game's login cooldown waits it out", async () => {
         let heardAt: number | undefined
-        supervisor = makeSupervisor({ status: { post: (_, event) => {
+        supervisor = makeSupervisor({ status: { post: (_owner, _channelId, event) => {
             if (event.kind === "loginCooldown")
                 heardAt ??= Date.now()
         } } })
@@ -1783,7 +1783,7 @@ describe("status lines for the owner's Discord channel", () => {
     let posted: { channelId: string | null; event: StatusEvent }[]
     const withStatus = (overrides: Partial<ConstructorParameters<typeof Supervisor>[0]> = {}) => {
         posted = []
-        supervisor = makeSupervisor({ status: { post: (channelId, event) => posted.push({ channelId, event }) }, ...overrides })
+        supervisor = makeSupervisor({ status: { post: (_owner, channelId, event) => posted.push({ channelId, event }) }, ...overrides })
     }
     const setChannel = (channelId: string | null) => db.update(users).set({ discordStatusChannel: channelId }).where(eq(users.id, ownerId))
     const kinds = () => posted.map(p => p.event.kind)

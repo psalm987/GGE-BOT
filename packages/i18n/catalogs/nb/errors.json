@@ -99,5 +99,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Denne forhåndsinnstillingen finnes ikke",
   "VIRTUAL_PRESET_DUPLICATE": "Denne kontoen har allerede en forhåndsinnstilling med det navnet",
   "VIRTUAL_PRESET_IN_USE": "En modul på denne kontoen sender fortsatt denne forhåndsinnstillingen. Velg en annen plan der først.",
-  "VIRTUAL_PRESET_LIMIT": "En konto kan ha opptil {{max}} forhåndsinnstillinger. Slett en for å legge til en ny."
+  "VIRTUAL_PRESET_LIMIT": "En konto kan ha opptil {{max}} forhåndsinnstillinger. Slett en for å legge til en ny.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanalen {{channel}} er ikke bekreftet ennå. Bekreft den først, og lagre deretter.",
+  "DISCORD_CODE_NONE": "Det er ikke bedt om noen kode for denne kanalen. Be om en først.",
+  "DISCORD_CODE_WRONG": "Den koden er ikke riktig.",
+  "DISCORD_CODE_EXPIRED": "Den koden er utløpt. Be om en ny.",
+  "DISCORD_CODE_TRIES": "For mange feil forsøk. Be om en ny kode.",
+  "DISCORD_CODE_LIMIT": "Du har bedt om 3 koder den siste timen. Prøv igjen senere.",
+  "DISCORD_POST_FAILED": "Boten kunne ikke skrive i den kanalen. Sjekk ID-en, og at boten kan se kanalen og skrive i den.",
+  "DISCORD_POST_FAIL_LIMIT": "Boten kunne ikke sende 10 av kodene dine den siste timen. Sjekk ID-ene til kanalene, og prøv igjen senere.",
+  "DISCORD_BOT_SLOW": "Boten svarte ikke i tide. Prøv igjen om et minutt.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Den kanalen har fått 5 koder den siste timen. Prøv igjen senere.",
+  "DISCORD_NOT_CONFIGURED": "Discord er ikke satt opp på dette nettstedet, så boten kan ikke poste en kode. Si fra til administratoren av nettstedet.",
+  "PLUGIN_OPTION_CHANNEL": "Kanalen {{channel}} i {{where}} er ikke bekreftet ennå. Bekreft den der, og lagre så."
 }

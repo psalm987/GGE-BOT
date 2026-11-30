@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest"
-import { auditLog, botLogs, botProblems, botRuns, centrifugoOutbox, emailTokens, gameAccounts, insertNotification, pluginMemory, purchases, sessions, users } from "@gge/db"
+import { auditLog, botLogs, botProblems, botRuns, centrifugoOutbox, discordVerifiedChannels, emailTokens, gameAccounts, insertNotification, pluginMemory, purchases, sessions, users } from "@gge/db"
 import { redeemCode } from "../src/services/codes.ts"
 import { adjustPoints } from "../src/services/points.ts"
 import { recordPurchase } from "../src/services/purchases.ts"
@@ -179,13 +179,15 @@ describe("downloading your data", () => {
         const { player, userId, account } = await playerWithHistory("lena", "LenaKeep")
         const [stored] = await api.db.select().from(gameAccounts).where(eq(gameAccounts.id, account.id))
         const row = (await userRow("lena"))!
-        await player.api.account.setDiscordStatusChannel({ channelId: "123456789012345678" })
+        await api.db.update(users).set({ discordStatusChannel: "123456789012345678" }).where(eq(users.id, userId))
+        await api.db.insert(discordVerifiedChannels).values({ userId, channelId: "123456789012345678", source: "migration" })
 
         const data = await player.api.account.exportData()
 
         expect(data.profile).toMatchObject({ username: "lena", email: "lena@example.test", emailVerified: true, role: "user", notificationPrefs: { banned: true, shutoff: false }, discordStatusChannel: "123456789012345678" })
         expect(data.accounts).toMatchObject([{ id: account.id, name: "LenaKeep", server: "India 1", desiredState: "stopped", externalEvent: false, schedule: null }])
         expect(data.pluginSettings).toContainEqual(expect.objectContaining({ accountId: account.id, pluginKey: "attackNomads", enabled: true }))
+        expect(data.verifiedDiscordChannels).toMatchObject([{ channelId: "123456789012345678", source: "migration" }])
         expect(data.runs).toMatchObject([{ accountId: account.id, endReason: "stopped" }])
         expect(data.logs).toMatchObject([{ accountId: account.id, message: "LenaKeep logged in" }])
         expect(data.pluginMemory).toMatchObject([{ accountId: account.id, plugin: "bladeCoast", data: { closedMaps: [22] } }])

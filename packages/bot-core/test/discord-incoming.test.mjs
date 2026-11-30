@@ -153,6 +153,26 @@ describe("an incoming attack post", () => {
         expect(hub.contents("1")).toEqual(["Incoming on: Ada's Keep\n<@7>  @everyone"])
     })
 
+    test("asks to ping its defender, and @everyone only when the player turned the option on", async () => {
+        const members = [{ id: "7", displayName: "Ada", presenceStatus: "online" }]
+        const on = fakeDiscordHub({ members })
+        loadIncoming(on, { channelID: "1", mentionEveryone: true }).movementEvents.emit("outgoing", adaAttack())
+        const off = fakeDiscordHub({ members })
+        loadIncoming(off).movementEvents.emit("outgoing", adaAttack())
+        await settle()
+
+        expect(on.sent("channelSend")[0].payload.mentions).toEqual({ users: ["7"], everyone: true })
+        expect(off.sent("channelSend")[0].payload.mentions).toEqual({ users: ["7"], everyone: false })
+    })
+
+    test("a defender missing from the channel pings nobody", async () => {
+        const hub = fakeDiscordHub()
+        loadIncoming(hub).movementEvents.emit("outgoing", adaAttack())
+        await settle()
+
+        expect(hub.sent("channelSend")[0].payload.mentions).toEqual({ users: [], everyone: false })
+    })
+
     test("takes the defender's name without an event server suffix", async () => {
         const hub = fakeDiscordHub({ members: [{ id: "7", displayName: "Ada", presenceStatus: "online" }] })
         const { movementEvents, bot } = loadIncoming(hub)
@@ -265,6 +285,7 @@ describe("an incoming attack post", () => {
 
         await vi.advanceTimersByTimeAsync(34_000)
         expect(hub.contents("1").slice(1)).toEqual(["<@7> ", "<@7> "])
+        expect(hub.sent("channelSend").slice(1).map(s => s.payload.mentions)).toEqual([{ users: ["7"] }, { users: ["7"] }])
 
         hub.members[0].presenceStatus = "online"
         await vi.advanceTimersByTimeAsync(66_000)

@@ -109,5 +109,17 @@
   "VIRTUAL_PRESET_NOT_FOUND": "Ta prednastavitev ne obstaja",
   "VIRTUAL_PRESET_DUPLICATE": "Ta račun že ima prednastavitev s tem imenom",
   "VIRTUAL_PRESET_IN_USE": "Modul tega računa še vedno pošilja to prednastavitev. Najprej tam izberi drug načrt.",
-  "VIRTUAL_PRESET_LIMIT": "Največje število prednastavitev na račun je {{max}}. Izbriši eno, da dodaš drugo."
+  "VIRTUAL_PRESET_LIMIT": "Največje število prednastavitev na račun je {{max}}. Izbriši eno, da dodaš drugo.",
+  "DISCORD_CHANNEL_UNVERIFIED": "Kanal {{channel}} še ni preverjen. Najprej ga preverite, nato shranite.",
+  "DISCORD_CODE_NONE": "Za ta kanal ni bila zahtevana nobena koda. Najprej jo zahtevajte.",
+  "DISCORD_CODE_WRONG": "Ta koda ni pravilna.",
+  "DISCORD_CODE_EXPIRED": "Ta koda je potekla. Zahtevajte novo.",
+  "DISCORD_CODE_TRIES": "Preveč napačnih poskusov. Zahtevajte novo kodo.",
+  "DISCORD_CODE_LIMIT": "V zadnji uri ste zahtevali 3 kode. Poskusite znova pozneje.",
+  "DISCORD_POST_FAILED": "Bot ni mogel objaviti v tem kanalu. Preverite ID in ali bot kanal vidi ter lahko piše vanj.",
+  "DISCORD_POST_FAIL_LIMIT": "Bot v zadnji uri ni mogel objaviti 10 vaših kod. Preverite ID-je kanalov in poskusite znova pozneje.",
+  "DISCORD_BOT_SLOW": "Bot ni odgovoril pravočasno. Poskusite znova čez minuto.",
+  "DISCORD_CHANNEL_CODE_LIMIT": "Ta kanal je v zadnji uri dobil 5 kod. Poskusite znova pozneje.",
+  "DISCORD_NOT_CONFIGURED": "Discord na tej strani ni nastavljen, zato bot ne more objaviti kode. Obvestite skrbnika strani.",
+  "PLUGIN_OPTION_CHANNEL": "Kanal {{channel}} v {{where}} še ni preverjen. Preverite ga tam in nato shranite."
 }

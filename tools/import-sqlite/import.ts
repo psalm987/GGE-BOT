@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite"
 import { eq, sql } from "drizzle-orm"
-import { PluginSettingsError, normalizePluginSettings, type OptionValue, type PluginCatalogEntry, type PluginSettings } from "@gge/contracts"
-import { discordLinks, gameAccounts, pluginSettings, servers, users, type Db } from "@gge/db"
+import { DiscordChannelId, PluginSettingsError, channelChoices, normalizePluginSettings, type OptionValue, type PluginCatalogEntry, type PluginSettings } from "@gge/contracts"
+import { discordLinks, discordVerifiedChannels, gameAccounts, pluginSettings, servers, users, type Db } from "@gge/db"
 import { sealFor } from "@gge/crypto"
 
 type LegacyUser = { username: string; passwordHash: Uint8Array; passwordSalt: Uint8Array; uuid: string | null; discordUserId: string | null; discordGuildId: string | null }
@@ -112,6 +112,10 @@ export async function importLegacy({ sqlitePath, db, sealPublicKey, catalog, log
                     const rows = Object.entries(settings).map(([pluginKey, s]) => ({ accountId: account!.id, pluginKey, enabled: s.enabled, options: s.options }))
                     if (rows.length)
                         await tx.insert(pluginSettings).values(rows)
+                    // Migration 0035 trusted the channels saved before it ran; channels imported later are trusted the same way.
+                    const channels = new Set(channelChoices(catalog, settings).map(choice => choice.channel).filter(channel => DiscordChannelId.safeParse(channel).success))
+                    if (channels.size)
+                        await tx.insert(discordVerifiedChannels).values([...channels].map(channelId => ({ userId: ownerId, channelId, source: "migration" as const }))).onConflictDoNothing()
                 })
                 report.accounts.imported++
             } catch (error) {

@@ -13,7 +13,7 @@ const bot = {
     xtHandler: new EventEmitter(),
     events: new EventEmitter(),
     botConfig: workerData,
-    playerInfo: { alliance: {} },
+    playerInfo: workerData.playerInfo ?? { alliance: {} },
     i18n: { __: key => String(key) },
     sendXT: async (cmd, params) => control.postMessage({ type: "sent", cmd, params: JSON.parse(params) }),
 }
@@ -22,6 +22,8 @@ const originalLoad = Module._load
 Module._load = function (request, parent, isMain) {
     if (/(^|\/)ggeBot(\.js)?$/.test(request))
         return bot
+    if (/\/items\/[^/]+\.json$/.test(request))
+        return []
     return originalLoad.call(this, request, parent, isMain)
 }
 
@@ -29,7 +31,7 @@ require(path.join(repo, plugin))
 
 control.on("message", message => {
     if (message.type == "game")
-        bot.xtHandler.emit(message.cmd, message.data)
+        bot.xtHandler.emit(message.cmd, message.data, message.result)
     if (message.type == "discordModules")
         control.postMessage({
             type: "discordModules",

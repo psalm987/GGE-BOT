@@ -7,7 +7,7 @@ import {
 } from "./billing.ts"
 import { CreateVirtualPreset, UpdateVirtualPreset, VirtualPreset } from "./army.ts"
 import { DataExport } from "./data-export.ts"
-import { DiscordStatusChannel } from "./discord-status.ts"
+import { DiscordChannelId, DiscordChannelVerification, DiscordStatusChannel, VerifiedDiscordChannels } from "./discord-status.ts"
 import { GameItem, GameItemKind } from "./game-items.ts"
 import { AttackPluginCap, PluginCatalogEntry } from "./plugins.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
@@ -79,7 +79,13 @@ export const clientContract = {
         setNotificationPrefs: oc.input(NotificationPrefs).output(z.void()),
         /** The Discord channel that gets this player's connection, reconnect and stop lines for all their accounts. */
         discordStatusChannel: oc.output(DiscordStatusChannel),
+        /** Refused unless the channel is verified for the caller. */
         setDiscordStatusChannel: oc.input(DiscordStatusChannel).output(z.void()),
+        verifiedDiscordChannels: oc.output(VerifiedDiscordChannels),
+        /** The bot posts a code in the channel. At most 3 posted an hour per player and 5 per channel; nothing is posted past that. */
+        requestDiscordChannelCode: oc.input(z.object({ channelId: DiscordChannelId })).output(z.void()),
+        /** The code expires after 10 minutes and allows 5 wrong tries. */
+        confirmDiscordChannelCode: oc.input(DiscordChannelVerification).output(z.void()),
         /** Only for a verified email. Emails a confirm link to the new address; nothing changes until it is opened. */
         changeEmail: oc.input(z.object({ email: Email, password: LoginPassword })).output(z.void()),
         /** Public: the emailed link may open in a browser that isn't signed in. Ends every session the user has. */
