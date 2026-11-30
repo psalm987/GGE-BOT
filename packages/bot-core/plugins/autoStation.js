@@ -516,7 +516,7 @@ const inTurn = (threat, send) => new Promise((resolve, reject) => {
  * order it was asked, so a refusal is the oldest one's, and an army's own answer says no older one gets an answer.
  * A `cds` whose wait ran out stays in line for LATE_REPLY_MS, so a late refusal of it never goes to the next castle.
  * This listener is added before any wait for an answer, so it has named the `cds` a frame answers when the wait hears it.
- * @type {{ castleId: Number, x: Number, y: Number, sentAt: Number, answered?: Boolean, unsure?: Boolean }[]}
+ * @type {{ castleId: Number, x: Number, y: Number, sentAt: Number, answered?: Boolean, unsure?: Boolean, refusalHeard?: Boolean }[]}
  */
 let unanswered = []
 xtHandler.on("cds", (obj, result) => {
@@ -529,6 +529,9 @@ xtHandler.on("cds", (obj, result) => {
     // With another `cds` unanswered a refusal may be that one's, the older one having gone through without an answer.
     sent.unsure = Number(result) != 0 && unanswered.length > 1
     unanswered = unanswered.slice(at + 1)
+    // The refusal may be a later one's, and the game is answering, so a castle list read for that one is fresh.
+    if (sent.unsure)
+        unanswered.forEach(later => later.refusalHeard = true)
 })
 
 /**
@@ -552,8 +555,8 @@ async function whereAre(castle, army, before) {
  * Sends one `cds` when its turn comes, with the commander `pick()` names then: `{ unsent }` when it names none. Else
  * `{ commander, sentAt }` with `movementId` and `tripMs` once stationed (a null id in a dry run, no id when the game
  * never said so), with `refused` when the troops stayed, `commanderBusy` when the game refused the commander and
- * `full` when the castle has no room, or with `unsure` when the troops may or may not have left. When the game didn't
- * answer, or its refusal may be another castle's, the castle list says which.
+ * `full` when the castle has no room, or with `unsure` when the troops may or may not have left. When a refusal may be
+ * this castle's or another's, the castle list says which; after no answer at all, only a list without the troops does.
  * The commander is the castle's `leaving` one from the run that sends until the answer.
  */
 async function station(/** @type {Threat} */ threat, destination, army, pick) {
@@ -592,7 +595,10 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
     else if (result != 0)
         console.warn("stationRefused", destination.label, " ", err[result] ?? result)
     const answered = result !== undefined && !sent.mine.unsure
-    const troops = answered ? (result == 0 ? "left" : "home") : await whereAre(castle, army, sent.before)
+    const listed = answered ? undefined : await whereAre(castle, army, sent.before)
+    // Unless a refusal came that may be this `cds`'s, a list asked for before it may come first and still show the troops home.
+    const refusalHeard = result !== undefined || sent.mine.refusalHeard
+    const troops = answered ? (result == 0 ? "left" : "home") : listed == "home" && !refusalHeard ? undefined : listed
     threat.leaving = undefined
     if (!troops)
         return { unsure: true, commander, sentAt }
