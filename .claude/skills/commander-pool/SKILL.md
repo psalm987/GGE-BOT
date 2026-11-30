@@ -54,7 +54,7 @@ These are findings, not modeling errors. Don't weaken a rule or the model to mak
 
 ## Does my change touch the verified code?
 
-These files and functions were last confirmed to match the model at sync commit **`2c898b1631bd6bb8c624c2a7efddfcc405de30ca`**.
+These files and functions were last confirmed to match the model at sync commit **`1dd6a2550a439fde1703c2cc0444ed5cc8d978dd`**.
 
 | Code | Model |
 |---|---|
@@ -72,7 +72,7 @@ These files and functions were last confirmed to match the model at sync commit 
 To see what changed since the sync commit:
 
 ```sh
-git diff -M 2c898b1631bd6bb8c624c2a7efddfcc405de30ca -- packages/bot-core/plugins/commander.js packages/bot-core/commanderSends.js packages/bot-core/plugins/attack/ \
+git diff -M 1dd6a2550a439fde1703c2cc0444ed5cc8d978dd -- packages/bot-core/plugins/commander.js packages/bot-core/commanderSends.js packages/bot-core/plugins/attack/ \
   packages/bot-core/plugins/autoStation.js packages/bot-core/plugins/berimondKingdom.js packages/bot-core/protocols.js packages/bot-core/ggeBot.js
 ```
 
