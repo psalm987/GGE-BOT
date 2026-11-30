@@ -54,6 +54,13 @@ const newAccount = (plugins: Record<string, unknown> = {}) =>
 const chat = (options: Record<string, string>) => ({ chat: { enabled: true, options } })
 
 describe("proving a channel", () => {
+    test("a player whose email isn't confirmed can't make the bot post a code", async () => {
+        const newcomer = await api.signup()
+        expect(await refusal(newcomer.api.account.requestDiscordChannelCode({ channelId: CHANNEL }))).toBe("FORBIDDEN EMAIL_VERIFY_REQUIRED")
+        expect(await refusal(newcomer.api.account.confirmDiscordChannelCode({ channelId: CHANNEL, code: "123456" }))).toBe("FORBIDDEN EMAIL_VERIFY_REQUIRED")
+        expect(await api.db.select().from(discordChannelCodes)).toEqual([])
+    })
+
     test("the code the bot posted, typed back, verifies the channel for that player and survives a reload", async () => {
         const p = await player()
         await p.api.account.requestDiscordChannelCode({ channelId: CHANNEL })
