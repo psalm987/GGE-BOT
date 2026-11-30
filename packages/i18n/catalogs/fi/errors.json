@@ -107,6 +107,7 @@
   "DISCORD_CODE_TRIES": "Liian monta väärää yritystä. Pyydä uusi koodi.",
   "DISCORD_CODE_LIMIT": "Olet pyytänyt 3 koodia viimeisen tunnin aikana. Yritä myöhemmin uudelleen.",
   "DISCORD_POST_FAILED": "Botti ei voinut kirjoittaa tälle kanavalle. Tarkista tunnus ja että botti näkee kanavan ja voi kirjoittaa siihen.",
+  "DISCORD_POST_FAIL_LIMIT": "Botti ei voinut lähettää 10:tä koodiasi viimeisen tunnin aikana. Tarkista kanavien tunnukset ja yritä myöhemmin uudelleen.",
   "DISCORD_BOT_SLOW": "Botti ei vastannut ajoissa. Yritä uudelleen minuutin kuluttua.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Tälle kanavalle on lähetetty 5 koodia viimeisen tunnin aikana. Yritä myöhemmin uudelleen.",
   "DISCORD_NOT_CONFIGURED": "Discordia ei ole määritetty tällä sivustolla, joten botti ei voi lähettää koodia. Kerro asiasta sivuston ylläpitäjälle.",

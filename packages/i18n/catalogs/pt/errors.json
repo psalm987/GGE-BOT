@@ -112,6 +112,7 @@
   "DISCORD_CODE_TRIES": "Demasiadas tentativas erradas. Peça um novo código.",
   "DISCORD_CODE_LIMIT": "Pediu 3 códigos na última hora. Tente novamente mais tarde.",
   "DISCORD_POST_FAILED": "O bot não conseguiu publicar nesse canal. Verifique o ID e se o bot consegue ver o canal e escrever nele.",
+  "DISCORD_POST_FAIL_LIMIT": "O bot não conseguiu publicar 10 dos seus códigos na última hora. Verifique os IDs dos canais e tente novamente mais tarde.",
   "DISCORD_BOT_SLOW": "O bot não respondeu a tempo. Tente novamente dentro de um minuto.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Esse canal recebeu 5 códigos na última hora. Tente novamente mais tarde.",
   "DISCORD_NOT_CONFIGURED": "O Discord não está configurado neste site, por isso o bot não pode publicar um código. Avise o administrador do site.",

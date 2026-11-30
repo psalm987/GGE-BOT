@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto"
 import { setTimeout as sleep } from "node:timers/promises"
-import { and, desc, eq, gt, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm"
+import { and, desc, eq, gt, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm"
 import { CHANNEL_CODE, CODE_NOT_CONFIGURED } from "@gge/contracts"
 import { discordChannelCodes, discordVerifiedChannels, users, type Db } from "@gge/db"
 import { fail } from "../errors.ts"
@@ -38,11 +38,17 @@ export async function assertChoicesVerified(db: Reader, userId: string, choices:
         throw fail("BAD_REQUEST", "PLUGIN_OPTION_CHANNEL", unverified)
 }
 
-/** This last hour's codes the bot posted or may still post. One that failed to post, or expired unposted, counts toward no limit. */
-const countCodes = async (db: Reader, who: SQL) =>
-    (await db.select({ count: sql<number>`count(*)::int` }).from(discordChannelCodes).where(and(who,
-        gt(discordChannelCodes.createdAt, sql`now() - interval '1 hour'`),
+const lastHour = gt(discordChannelCodes.createdAt, sql`now() - interval '1 hour'`)
+
+/** This last hour's codes the bot posted or may still post. One that failed to post, or expired unposted, isn't counted. */
+const countCodes = async (db: Reader, ...who: SQL[]) =>
+    (await db.select({ count: sql<number>`count(*)::int` }).from(discordChannelCodes).where(and(...who, lastHour,
         or(isNotNull(discordChannelCodes.postedAt), and(isNull(discordChannelCodes.postError), gt(discordChannelCodes.expiresAt, sql`now()`))))))[0]!.count
+
+/** This last hour's codes Discord refused, which bound how many channels a player can probe. A site without Discord refuses before anything is sent, so it doesn't count. */
+const countFailedPosts = async (db: Reader, userId: string) =>
+    (await db.select({ count: sql<number>`count(*)::int` }).from(discordChannelCodes).where(and(eq(discordChannelCodes.userId, userId), lastHour,
+        ne(discordChannelCodes.postError, CODE_NOT_CONFIGURED))))[0]!.count
 
 export async function requestChannelCode(db: Db, userId: string, channelId: string, wait = POST_WAIT) {
     const queued = await db.transaction(async tx => {
@@ -52,7 +58,11 @@ export async function requestChannelCode(db: Db, userId: string, channelId: stri
             return undefined
         if (await countCodes(tx, eq(discordChannelCodes.userId, userId)) >= CHANNEL_CODE.perHour)
             throw fail("TOO_MANY_REQUESTS", "DISCORD_CODE_LIMIT")
-        if (await countCodes(tx, eq(discordChannelCodes.channelId, channelId)) >= CHANNEL_CODE.perChannelPerHour)
+        if (await countFailedPosts(tx, userId) >= CHANNEL_CODE.failedPerHour)
+            throw fail("TOO_MANY_REQUESTS", "DISCORD_POST_FAIL_LIMIT")
+        // A player with no code in this channel this hour gets one even when the channel is at its limit, so other players can't use up that limit to lock them out.
+        if (await countCodes(tx, eq(discordChannelCodes.userId, userId), eq(discordChannelCodes.channelId, channelId)) > 0
+            && await countCodes(tx, eq(discordChannelCodes.channelId, channelId)) >= CHANNEL_CODE.perChannelPerHour)
             throw fail("TOO_MANY_REQUESTS", "DISCORD_CHANNEL_CODE_LIMIT")
         const code = String(randomInt(10 ** CHANNEL_CODE.digits)).padStart(CHANNEL_CODE.digits, "0")
         const [row] = await tx.insert(discordChannelCodes)
@@ -94,7 +104,7 @@ export async function confirmChannelCode(db: Db, userId: string, { channelId, co
             await tx.update(discordChannelCodes).set({ wrongTries: row.wrongTries + 1 }).where(eq(discordChannelCodes.id, row.id))
             return fail("BAD_REQUEST", "DISCORD_CODE_WRONG")
         }
-        await tx.update(discordChannelCodes).set({ usedAt: new Date() }).where(eq(discordChannelCodes.id, row.id))
+        await tx.update(discordChannelCodes).set({ usedAt: sql`now()` }).where(eq(discordChannelCodes.id, row.id))
         await tx.insert(discordVerifiedChannels).values({ userId, channelId, source: "code" }).onConflictDoNothing()
         return undefined
     })

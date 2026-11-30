@@ -122,6 +122,7 @@
   "DISCORD_CODE_TRIES": "Wisq tentattivi ħżiena. Itlob kodiċi ġdid.",
   "DISCORD_CODE_LIMIT": "Talabt 3 kodiċijiet fl-aħħar siegħa. Erġa' pprova aktar tard.",
   "DISCORD_POST_FAILED": "Il-bot ma setax jippubblika f'dak il-kanal. Iċċekkja l-ID u li l-bot jista' jara l-kanal u jikteb fih.",
+  "DISCORD_POST_FAIL_LIMIT": "Il-bot ma setax jibgħat 10 mill-kodiċijiet tiegħek fl-aħħar siegħa. Iċċekkja l-IDs tal-kanali u erġa' pprova aktar tard.",
   "DISCORD_BOT_SLOW": "Il-bot ma weġibx fil-ħin. Erġa' pprova wara minuta.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Dak il-kanal irċieva 5 kodiċijiet fl-aħħar siegħa. Erġa' pprova aktar tard.",
   "DISCORD_NOT_CONFIGURED": "Discord mhuwiex issettjat fuq dan is-sit, għalhekk il-bot ma jistax jippubblika kodiċi. Għid lill-amministratur tas-sit.",

@@ -343,7 +343,12 @@ export const discordChannelCodes = pgTable("discord_channel_codes", {
     postedAt: timestamp("posted_at", { withTimezone: true }),
     postError: text("post_error"),
     usedAt: timestamp("used_at", { withTimezone: true }),
-}, t => [index("discord_channel_codes_user").on(t.userId, t.createdAt), index("discord_channel_codes_unposted").on(t.createdAt).where(sql`${t.postedAt} is null and ${t.postError} is null`)])
+}, t => [
+    index("discord_channel_codes_user").on(t.userId, t.createdAt),
+    index("discord_channel_codes_channel").on(t.channelId, t.createdAt),
+    index("discord_channel_codes_unposted").on(t.createdAt).where(sql`${t.postedAt} is null and ${t.postError} is null`),
+    index("discord_channel_codes_used").on(t.usedAt).where(sql`${t.usedAt} is not null`),
+])
 
 export const auditLog = pgTable("audit_log", {
     id: bigserial("id", { mode: "number" }).primaryKey(),

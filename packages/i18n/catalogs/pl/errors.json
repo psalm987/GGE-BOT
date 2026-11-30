@@ -117,6 +117,7 @@
   "DISCORD_CODE_TRIES": "Za dużo błędnych prób. Poproś o nowy kod.",
   "DISCORD_CODE_LIMIT": "W ostatniej godzinie poproszono o 3 kody. Spróbuj później.",
   "DISCORD_POST_FAILED": "Bot nie mógł napisać na tym kanale. Sprawdź ID oraz czy bot widzi kanał i może na nim pisać.",
+  "DISCORD_POST_FAIL_LIMIT": "W ostatniej godzinie bot nie mógł wysłać 10 kodów. Sprawdź ID kanałów i spróbuj później.",
   "DISCORD_BOT_SLOW": "Bot nie odpowiedział na czas. Spróbuj ponownie za minutę.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Ten kanał dostał 5 kodów w ostatniej godzinie. Spróbuj później.",
   "DISCORD_NOT_CONFIGURED": "Discord nie jest skonfigurowany na tej stronie, więc bot nie może opublikować kodu. Powiadom administratora strony.",

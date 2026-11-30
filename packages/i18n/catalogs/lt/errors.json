@@ -117,6 +117,7 @@
   "DISCORD_CODE_TRIES": "Per daug klaidingų bandymų. Paprašykite naujo kodo.",
   "DISCORD_CODE_LIMIT": "Per paskutinę valandą paprašėte 3 kodų. Bandykite vėliau.",
   "DISCORD_POST_FAILED": "Botas negalėjo parašyti tame kanale. Patikrinkite ID ir ar botas mato kanalą bei gali jame rašyti.",
+  "DISCORD_POST_FAIL_LIMIT": "Per paskutinę valandą botas negalėjo išsiųsti 10 jūsų kodų. Patikrinkite kanalų ID ir bandykite vėliau.",
   "DISCORD_BOT_SLOW": "Botas neatsakė laiku. Bandykite dar kartą po minutės.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Šis kanalas per paskutinę valandą gavo 5 kodus. Bandykite vėliau.",
   "DISCORD_NOT_CONFIGURED": "Šioje svetainėje Discord nesukonfigūruotas, todėl botas negali paskelbti kodo. Praneškite svetainės administratoriui.",

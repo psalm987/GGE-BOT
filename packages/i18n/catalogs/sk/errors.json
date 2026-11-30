@@ -117,6 +117,7 @@
   "DISCORD_CODE_TRIES": "Príliš veľa nesprávnych pokusov. Vyžiadajte si nový kód.",
   "DISCORD_CODE_LIMIT": "Za poslednú hodinu ste si vyžiadali 3 kódy. Skúste to neskôr.",
   "DISCORD_POST_FAILED": "Bot do tohto kanála nemohol napísať. Skontrolujte ID a či bot kanál vidí a môže doň písať.",
+  "DISCORD_POST_FAIL_LIMIT": "Bot za poslednú hodinu nemohol odoslať 10 vašich kódov. Skontrolujte ID kanálov a skúste to neskôr.",
   "DISCORD_BOT_SLOW": "Bot neodpovedal včas. Skúste to znova o minútu.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Tento kanál dostal za poslednú hodinu 5 kódov. Skúste to neskôr.",
   "DISCORD_NOT_CONFIGURED": "Discord na tejto stránke nie je nastavený, takže bot nemôže poslať kód. Dajte vedieť správcovi stránky.",

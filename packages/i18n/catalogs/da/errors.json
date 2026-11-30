@@ -107,6 +107,7 @@
   "DISCORD_CODE_TRIES": "For mange forkerte forsøg. Bed om en ny kode.",
   "DISCORD_CODE_LIMIT": "Du har bedt om 3 koder den seneste time. Prøv igen senere.",
   "DISCORD_POST_FAILED": "Botten kunne ikke skrive i den kanal. Tjek ID'et, og at botten kan se kanalen og skrive i den.",
+  "DISCORD_POST_FAIL_LIMIT": "Botten kunne ikke sende 10 af dine koder den seneste time. Tjek kanalernes ID'er, og prøv igen senere.",
   "DISCORD_BOT_SLOW": "Botten svarede ikke i tide. Prøv igen om et minut.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Den kanal har fået 5 koder den seneste time. Prøv igen senere.",
   "DISCORD_NOT_CONFIGURED": "Discord er ikke sat op på dette site, så botten kan ikke poste en kode. Sig det til sitets administrator.",

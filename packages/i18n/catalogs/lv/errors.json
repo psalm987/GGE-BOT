@@ -112,6 +112,7 @@
   "DISCORD_CODE_TRIES": "Pārāk daudz nepareizu mēģinājumu. Pieprasiet jaunu kodu.",
   "DISCORD_CODE_LIMIT": "Pēdējā stundā pieprasījāt 3 kodus. Mēģiniet vēlāk vēlreiz.",
   "DISCORD_POST_FAILED": "Bots nevarēja ierakstīt šajā kanālā. Pārbaudiet ID un to, vai bots redz kanālu un var tajā rakstīt.",
+  "DISCORD_POST_FAIL_LIMIT": "Pēdējā stundā bots nevarēja nosūtīt 10 jūsu kodus. Pārbaudiet kanālu ID un mēģiniet vēlāk vēlreiz.",
   "DISCORD_BOT_SLOW": "Bots laikus neatbildēja. Mēģiniet vēlreiz pēc minūtes.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Šis kanāls pēdējā stundā saņēma 5 kodus. Mēģiniet vēlāk vēlreiz.",
   "DISCORD_NOT_CONFIGURED": "Discord šajā vietnē nav iestatīts, tāpēc bots nevar publicēt kodu. Pasakiet to vietnes administratoram.",

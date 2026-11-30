@@ -107,6 +107,7 @@
   "DISCORD_CODE_TRIES": "Çok fazla yanlış deneme. Yeni bir kod isteyin.",
   "DISCORD_CODE_LIMIT": "Son bir saatte 3 kod istediniz. Daha sonra tekrar deneyin.",
   "DISCORD_POST_FAILED": "Bot o kanala yazamadı. Kimliği ve botun kanalı görüp içine yazabildiğini kontrol edin.",
+  "DISCORD_POST_FAIL_LIMIT": "Bot son bir saatte kodlarınızdan 10 tanesini gönderemedi. Kanal kimliklerini kontrol edin ve daha sonra tekrar deneyin.",
   "DISCORD_BOT_SLOW": "Bot zamanında yanıt vermedi. Bir dakika sonra tekrar deneyin.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Bu kanal son bir saatte 5 kod aldı. Daha sonra tekrar deneyin.",
   "DISCORD_NOT_CONFIGURED": "Bu sitede Discord ayarlanmamış, bu yüzden bot kod gönderemiyor. Site yöneticisine haber verin.",

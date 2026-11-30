@@ -1,6 +1,12 @@
-import { and, eq, gt, isNull } from "drizzle-orm"
+import { and, eq, gt, isNull, sql } from "drizzle-orm"
 import { discordChannelCodes, type Db } from "@gge/db"
 import { CHANNEL_CODE } from "@gge/contracts"
+
+/**
+ * How far back typed codes are looked for. A code's `usedAt` is stamped before its transaction commits, so it can show up after a later one;
+ * a tick held up by slow posts also falls behind. A refresh missed past this still lands within the channel cache's minute.
+ */
+const CONFIRMED_SINCE = sql`now() - interval '2 minutes'`
 
 export const codeMessage = (code: string) =>
     `A code was asked for to link this channel to a GGE Bot account. The code is \`${code}\`. It works for ${CHANNEL_CODE.lifetimeMs / 60_000} minutes. If nobody here asked, ignore this message.`
@@ -8,7 +14,7 @@ export const codeMessage = (code: string) =>
 export type CodePosterOptions = {
     db: Db
     send(channelId: string, content: string): Promise<unknown>
-    /** Called once for each code typed back since the poster started, with the player who typed it. */
+    /** Called once for each code typed back, with the player who typed it, including codes typed shortly before the poster started. */
     onConfirmed?(ownerId: string): void
     logger?: Pick<Console, "warn">
 }
@@ -16,7 +22,8 @@ export type CodePosterOptions = {
 export class ChannelCodePoster {
     private readonly options: CodePosterOptions
     private busy = false
-    private confirmedAfter = new Date()
+    /** The typed codes the last tick saw, so each is announced once whatever order they commit in. */
+    private announced = new Set<string>()
 
     constructor(options: CodePosterOptions) {
         this.options = options
@@ -40,6 +47,8 @@ export class ChannelCodePoster {
             .where(and(isNull(discordChannelCodes.postedAt), isNull(discordChannelCodes.postError), gt(discordChannelCodes.expiresAt, new Date())))
             .orderBy(discordChannelCodes.createdAt).limit(20)
         for (const row of waiting) {
+            if (row.expiresAt <= new Date())
+                continue
             const outcome = await this.options.send(row.channelId, codeMessage(row.code)).then(
                 () => ({ postedAt: new Date() }),
                 (error: { code?: unknown; message?: string }) => {
@@ -55,12 +64,11 @@ export class ChannelCodePoster {
         const { db, onConfirmed } = this.options
         if (!onConfirmed)
             return
-        const confirmed = await db.select({ userId: discordChannelCodes.userId, usedAt: discordChannelCodes.usedAt }).from(discordChannelCodes)
-            .where(gt(discordChannelCodes.usedAt, this.confirmedAfter))
-        for (const { userId, usedAt } of confirmed) {
-            onConfirmed(userId)
-            if (usedAt! > this.confirmedAfter)
-                this.confirmedAfter = usedAt!
-        }
+        const confirmed = await db.select({ id: discordChannelCodes.id, userId: discordChannelCodes.userId }).from(discordChannelCodes)
+            .where(gt(discordChannelCodes.usedAt, CONFIRMED_SINCE))
+        for (const { id, userId } of confirmed)
+            if (!this.announced.has(id))
+                onConfirmed(userId)
+        this.announced = new Set(confirmed.map(row => row.id))
     }
 }
