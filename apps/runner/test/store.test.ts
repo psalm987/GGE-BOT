@@ -343,7 +343,11 @@ test("a next login a day past is deleted when the saved times are read, a later 
     expect(await holdOf({ serverId: 26, name: recent })).toBeDefined()
 })
 
-const problemsOf = (id: string) => db.select().from(botProblems).where(eq(botProblems.accountId, id)).orderBy(desc(botProblems.lastAt), desc(botProblems.id))
+test("a next login for a game server that is gone is dropped", async () => {
+    await expect(store.holdLogin({ serverId: 999_999, name: `gone-${randomUUID()}` }, { at: Date.now(), by: "gap" })).resolves.toBeUndefined()
+})
+
+const problemsOf =(id: string) => db.select().from(botProblems).where(eq(botProblems.accountId, id)).orderBy(desc(botProblems.lastAt), desc(botProblems.id))
 
 test("the game refusing one plugin's request with one error is kept as one problem with how often, the latest first", async () => {
     const at = 1_800_000_000_000

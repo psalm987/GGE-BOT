@@ -1129,6 +1129,28 @@ describe("a runner restart", () => {
         expect(spawned).toHaveLength(0)
     })
 
+    test.each([
+        ["every read fails", (reads: number) => reads >= 0],
+        ["only the first read fails", (reads: number) => reads === 0],
+    ])("a queue of starts waits out each saved game cooldown when %s", async (_, fails) => {
+        const names = [1, 2, 3, 4, 5].map(i => `ok-queued-${i}-${Math.random().toString(36).slice(2, 8)}`)
+        for (const name of names) {
+            await addAccount(name)
+            await db.insert(loginHolds).values({ serverId: 26, accountName: name, nextLoginAt: new Date(Date.now() + 60_000), setBy: "game" })
+        }
+        let reads = 0
+        supervisor = makeSupervisor({
+            store: Object.assign(Object.create(store), {
+                loginHolds: () => fails(reads++) ? Promise.reject(new Error("the database is down")) : store.loginHolds(),
+            }),
+        })
+        await reconcile()
+
+        await new Promise(r => setTimeout(r, 1500))
+        expect(spawned).toHaveLength(0)
+        expect(reads).toBeGreaterThanOrEqual(2)
+    })
+
     test("a failed read of the saved times is tried again, and a game cooldown it then finds is waited out", async () => {
         await addAccount("ok-reread")
         const savedAt = Date.now()
@@ -1211,6 +1233,17 @@ describe("saving the next login", () => {
 
         await until(async () => ((await status(id))?.lastError ?? "").startsWith(LOGIN_NOT_SAVED))
         await until(async () => (await status(id))?.actualState === "running")
+    })
+
+    test("a game server deleted while one of its accounts starts doesn't keep that start failing", async () => {
+        await db.insert(servers).values({ id: 99, label: "Gone 1", wsHost: "gone.test", zone: "EmpireEx_99" }).onConflictDoNothing()
+        const id = await addAccount("ok-server-gone", { serverId: 99 })
+        const specs = await loadSpecs(db, registry)
+        await db.delete(gameAccounts).where(eq(gameAccounts.id, id))
+        await db.delete(servers).where(eq(servers.id, 99))
+        await supervisor.reconcile(specs)
+
+        await until(() => spawned.length === 1)
     })
 })
 
