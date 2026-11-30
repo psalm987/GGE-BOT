@@ -33,10 +33,15 @@ const db = createDb(env.DATABASE_URL)
 const store = createStore(db)
 const ggeConfig = workerConfig(env)
 
-const discord = new DiscordHub({ token: env.DISCORD_TOKEN, createClient: createDiscordClient, ownership: new VerifiedChannels(loadVerifiedChannels(db)) })
+const verifiedChannels = new VerifiedChannels(loadVerifiedChannels(db))
+const discord = new DiscordHub({ token: env.DISCORD_TOKEN, createClient: createDiscordClient, ownership: verifiedChannels })
 discord.start()
 const status = new StatusPoster({ send: (ownerId, channelId, content) => discord.send(ownerId, channelId, content) })
-const channelCodes = new ChannelCodePoster({ db, send: (channelId, content) => discord.sendVerificationCode(channelId, content) })
+const channelCodes = new ChannelCodePoster({
+    db,
+    send: (channelId, content) => discord.sendVerificationCode(channelId, content),
+    onConfirmed: ownerId => verifiedChannels.refresh(ownerId),
+})
 
 let applyMetrics: (batch: MetricBatch) => void = () => {}
 /** Each server's zoneId, which names it in the game's maintenance file. Filled from 1.xml below, before any bot starts. */
