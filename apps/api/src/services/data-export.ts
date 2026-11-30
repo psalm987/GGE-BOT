@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from "drizzle-orm"
-import { notificationPrefs, type DataExport } from "@gge/contracts"
+import { discordEventAlerts, notificationPrefs, type DataExport } from "@gge/contracts"
 import {
     auditLog, botLogs, botProblems, botRuns, botStatus, discordVerifiedChannels, gameAccounts, licenseCodes, notifications, packages, planPeriods, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
     toNotification, users, virtualPresets,
@@ -20,6 +20,7 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         username: users.username, email: users.email, emailVerifiedAt: users.emailVerifiedAt, role: users.role,
         maxBots: users.maxBots, createdAt: users.createdAt, notificationPrefs: users.notificationPrefs,
         locale: users.locale, detectedLocale: users.detectedLocale, discordStatusChannel: users.discordStatusChannel,
+        discordEventAlerts: users.discordEventAlerts,
     }).from(users).where(eq(users.id, userId))
     if (!profile)
         throw fail("UNAUTHORIZED", "SIGN_IN_REQUIRED")
@@ -61,7 +62,7 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
     ])
     return {
         exportedAt: new Date(),
-        profile: { ...profile, emailVerified: profile.emailVerifiedAt !== null, notificationPrefs: notificationPrefs(profile.notificationPrefs) },
+        profile: { ...profile, emailVerified: profile.emailVerifiedAt !== null, notificationPrefs: notificationPrefs(profile.notificationPrefs), discordEventAlerts: discordEventAlerts(profile.discordEventAlerts) },
         accounts: accounts.map(({ status, ...account }) => ({ ...account, status: status ? publicStatus(status) : null })),
         pluginSettings: settings,
         verifiedDiscordChannels: channels,

@@ -184,7 +184,7 @@ describe("downloading your data", () => {
 
         const data = await player.api.account.exportData()
 
-        expect(data.profile).toMatchObject({ username: "lena", email: "lena@example.test", emailVerified: true, role: "user", notificationPrefs: { banned: true, shutoff: false }, discordStatusChannel: "123456789012345678" })
+        expect(data.profile).toMatchObject({ username: "lena", email: "lena@example.test", emailVerified: true, role: "user", notificationPrefs: { banned: true, shutoff: false }, discordStatusChannel: "123456789012345678", discordEventAlerts: { nomad: true, stormIslands: true } })
         expect(data.accounts).toMatchObject([{ id: account.id, name: "LenaKeep", server: "India 1", desiredState: "stopped", externalEvent: false, schedule: null }])
         expect(data.pluginSettings).toContainEqual(expect.objectContaining({ accountId: account.id, pluginKey: "attackNomads", enabled: true }))
         expect(data.verifiedDiscordChannels).toMatchObject([{ channelId: "123456789012345678", source: "migration" }])

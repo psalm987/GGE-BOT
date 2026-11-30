@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { LanguagePicker, messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { useMe, useSaveLocale } from "../auth.tsx"
-import { ChangeEmailCard, DeleteAccountCard, DiscordStatusCard, ExportDataCard } from "../components/AccountCards.tsx"
+import { ChangeEmailCard, DeleteAccountCard, DiscordEventAlertsCard, DiscordStatusCard, ExportDataCard } from "../components/AccountCards.tsx"
 import { AppLayout } from "../components/AppLayout.tsx"
 import { PasswordFields } from "../components/PasswordFields.tsx"
 import { useBillingConfig } from "../use-billing.ts"
@@ -75,6 +75,7 @@ export function Settings() {
             </ParchmentCard>
             <EmailPrefs />
             <DiscordStatusCard />
+            <DiscordEventAlertsCard />
             {me?.email && me.emailVerified && <ChangeEmailCard me={me} />}
             <ParchmentCard title={tp("settings.password.title")} style={{ maxWidth: 480, marginBottom: 16 }}>
                 {change.error && <Alert type="error" showIcon title={messageOf(change.error)} style={{ marginBottom: 16 }} role="alert" />}

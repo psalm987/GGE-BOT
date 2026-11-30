@@ -1,6 +1,7 @@
 import * as z from "zod"
 import { VirtualPreset } from "./army.ts"
 import { LicenseCode, Period, PointsEntry, Purchase } from "./billing.ts"
+import { DiscordEventAlerts } from "./discord-events.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
 import { PLAN_IDS } from "./plans.ts"
 import { AccountProblem, BotStatus, DesiredState, LocaleCode, Role, Run } from "./schemas.ts"
@@ -22,6 +23,7 @@ export const DataExport = z.object({
         locale: LocaleCode.nullable(),
         detectedLocale: LocaleCode.nullable(),
         discordStatusChannel: z.string().nullable(),
+        discordEventAlerts: DiscordEventAlerts,
     }),
     accounts: z.array(z.object({
         id: z.uuid(),

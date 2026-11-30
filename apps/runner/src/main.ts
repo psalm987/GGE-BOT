@@ -8,6 +8,7 @@ import { publishCatalog } from "./catalog.ts"
 import { ChannelCodePoster } from "./channel-codes.ts"
 import { createDiscordClient, DiscordHub } from "./discord-hub.ts"
 import { StatusPoster } from "./discord-status.ts"
+import { claimEventStart, EventAlerts, loadEventAlertPrefs } from "./event-alerts.ts"
 import { humanizeFor, parseEnv, workerConfig } from "./env.ts"
 import { fetchClientBuild, readServers, refreshGameData } from "./game-data.ts"
 import { gameMaintenance } from "./gameMaintenance.ts"
@@ -37,6 +38,12 @@ const verifiedChannels = new VerifiedChannels(loadVerifiedChannels(db))
 const discord = new DiscordHub({ token: env.DISCORD_TOKEN, createClient: createDiscordClient, ownership: verifiedChannels })
 discord.start()
 const status = new StatusPoster({ send: (ownerId, channelId, content) => discord.send(ownerId, channelId, content) })
+const eventAlerts = new EventAlerts({
+    prefs: loadEventAlertPrefs(db),
+    ownership: verifiedChannels,
+    claim: claimEventStart(db),
+    post: (ownerId, channelId, line) => status.postLine(ownerId, channelId, line),
+})
 const channelCodes = new ChannelCodePoster({
     db,
     send: (channelId, content) => discord.sendVerificationCode(channelId, content),
@@ -53,6 +60,7 @@ const supervisor = new Supervisor({
     maintenanceEndsAt: spec => maintenanceEndsAt(zoneIds.get(spec.serverId)),
     discord,
     status,
+    eventAlerts,
     ggeTracker: new GgeTracker({ serverNames: id => serverNames.get(id) }),
     spawn: workerData => new Worker(ggeBotPath, { workerData, resourceLimits: { maxOldGenerationSizeMb: env.WORKER_MAX_OLD_MB } }),
     onMetrics: (batch: MetricBatch) => applyMetrics(batch),

@@ -15,7 +15,7 @@ import {
     accountProblems, accountRuns, createAccount, getOwnedAccount, listOwnedAccounts, attackLimitFor, loadCatalog, loadGameItems, ownedBy, removeAccounts, setDesiredState, startAccounts, updateAccount,
 } from "../services/accounts.ts"
 import { confirmChannelCode, requestChannelCode, verifiedDiscordChannels } from "../services/discord-channels.ts"
-import { getDiscordStatusChannel, getNotificationPrefs, listNotifications, markNotificationsRead, setDiscordStatusChannel, setNotificationPrefs } from "../services/notifications.ts"
+import { getDiscordEventAlerts, getDiscordStatusChannel, getNotificationPrefs, listNotifications, markNotificationsRead, setDiscordEventAlerts, setDiscordStatusChannel, setNotificationPrefs } from "../services/notifications.ts"
 import { logActivity, logFacets, logFeed } from "../services/logs.ts"
 import { connectionToken, subscriptionToken, subscriptionTokens } from "../services/realtime.ts"
 import { createVirtualPreset, listVirtualPresets, removeVirtualPreset, updateVirtualPreset } from "../services/virtual-presets.ts"
@@ -68,6 +68,8 @@ export const clientRouter = os.router({
         setNotificationPrefs: os.account.setNotificationPrefs.use(authed).handler(({ context, input }) => setNotificationPrefs(context.db, context.user.id, input)),
         discordStatusChannel: os.account.discordStatusChannel.use(authed).handler(({ context }) => getDiscordStatusChannel(context.db, context.user.id)),
         setDiscordStatusChannel: os.account.setDiscordStatusChannel.use(authed).handler(({ context, input }) => setDiscordStatusChannel(context.db, context.user.id, input)),
+        discordEventAlerts: os.account.discordEventAlerts.use(authed).handler(({ context }) => getDiscordEventAlerts(context.db, context.user.id)),
+        setDiscordEventAlerts: os.account.setDiscordEventAlerts.use(authed).handler(({ context, input }) => setDiscordEventAlerts(context.db, context.user.id, input)),
         verifiedDiscordChannels: os.account.verifiedDiscordChannels.use(authed).handler(({ context }) => verifiedDiscordChannels(context.db, context.user.id)),
         requestDiscordChannelCode: os.account.requestDiscordChannelCode.use(verified).handler(({ context, input }) => requestChannelCode(context.db, context.user.id, input.channelId)),
         confirmDiscordChannelCode: os.account.confirmDiscordChannelCode.use(verified).handler(({ context, input }) => confirmChannelCode(context.db, context.user.id, input)),

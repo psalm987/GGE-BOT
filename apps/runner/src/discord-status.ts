@@ -112,12 +112,15 @@ export class StatusPoster {
     }
 
     post(ownerId: string, channelId: string | null | undefined, event: StatusEvent) {
-        if (!channelId)
-            return
+        if (channelId)
+            this.postLine(ownerId, channelId, statusLine(event))
+    }
+
+    postLine(ownerId: string, channelId: string, line: string) {
         const key = `${ownerId}/${channelId}`
         const pending = this.channels.get(key) ?? { ownerId, channelId, lines: [], lastSentAt: -Infinity }
         this.channels.set(key, pending)
-        pending.lines.push(statusLine(event))
+        pending.lines.push(line)
         if (!pending.timer) {
             const wait = Math.max(this.settleMs, pending.lastSentAt + this.windowMs - this.now())
             pending.timer = setTimeout(() => this.flushChannel(pending), wait)

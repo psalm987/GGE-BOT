@@ -23,6 +23,10 @@ An event can end while the bot is connected without a new list. So each event al
 | `onStart(eventID, fn)` | Calls `fn(eventInfo)` each time the event starts. Returns a function that stops it. |
 | `onStop(eventID, fn)` | Calls `fn(eventInfo)` each time the event stops. Returns a function that stops it. |
 
+## The start alert
+
+`eventStartAlert.js` sends the runner an `EventStarted` message `{eventId, endsAt, atLogin}` for each `eventStart`, with `endsAt` the bot's clock plus `RS`. `atLogin` is true for a start within 30 s of the login, which may have begun while the bot was away. The runner's `event-alerts.ts` keeps the events the player ticked, and tells a run of an event apart by its end time: two sightings less than an hour apart are one run, because every account and login reads the same end time to within seconds and a later run ends days after the last. It saves the last alerted run per player, server and event in `discord_event_alerts_sent`, so a reconnect or a runner restart does not post again.
+
 ## Facts and confidence
 
 | Fact | Confidence | Source |
