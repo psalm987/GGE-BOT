@@ -5,7 +5,7 @@ import type { AccountEnding, EndNotice, LoginHold, StatusPatch } from "./store.t
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { GgeTracker } from "./gge-tracker.ts"
-import { CRASHED, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN, OUT_OF_MEMORY, SHUTOFF, STOPPED_RESPONDING, type StatusEvent } from "./discord-status.ts"
+import { CRASHED, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN, LOGIN_NOT_SAVED, OUT_OF_MEMORY, SHUTOFF, STOPPED_RESPONDING, type StatusEvent } from "./discord-status.ts"
 
 const require = createRequire(import.meta.url)
 const Action = require("@gge/bot-core/actions.json") as Record<string, number>
@@ -53,7 +53,7 @@ export type Blame = "account" | "outside" | "player" | "inGame" | "cooldown"
 const PROXY_FAILURE = "PROXY_"
 
 const BLAME = new Map<string, Blame>([
-    ["CLIENT_VERSION_REJECTED", "outside"], [EVENT_SERVER_NOT_FOUND, "outside"], ["CONNECTION_STALE", "outside"], ["LOGIN_TIMEOUT", "outside"], ["TOO_MANY_TIMEOUTS", "outside"],
+    ["CLIENT_VERSION_REJECTED", "outside"], [EVENT_SERVER_NOT_FOUND, "outside"], [LOGIN_NOT_SAVED, "outside"], ["CONNECTION_STALE", "outside"], ["LOGIN_TIMEOUT", "outside"], ["TOO_MANY_TIMEOUTS", "outside"],
     ["KICKED", "player"],
     [LOGIN_COOLDOWN, "cooldown"],
     ["tooManyImportantErrors", "inGame"], ["MOVEMENT_HAS_NO_UNITS", "inGame"], ["CANT_START_NEW_ARMIES", "inGame"],
@@ -117,6 +117,13 @@ class ProbeCooldown extends Error {
     constructor(waitS: number) {
         super(`the event server probe has to wait ${waitS}s to log in`)
         this.waitS = waitS
+    }
+}
+
+/** Saving when the account may next log in failed, so it doesn't log in now. */
+class LoginNotSaved extends Error {
+    constructor(cause: unknown) {
+        super("saving the next login failed", { cause })
     }
 }
 
@@ -531,6 +538,8 @@ export class Supervisor {
                 return
             if (lookupError instanceof ProbeCooldown)
                 return this.failed(bot, LOGIN_COOLDOWN)
+            if (lookupError instanceof LoginNotSaved)
+                return this.notSaved(bot, lookupError)
             if (lookupError)
                 this.log.warn("event server lookup failed", lookupError)
             if (!target)
@@ -569,7 +578,14 @@ export class Supervisor {
         const { plugins } = bot.spec
         workerData = { ...workerData, plugins, ...(attackHistory && { attackHistory }), ...(wheelSpins !== undefined && { wheelSpins }), ...(pluginMemory && { pluginMemory }) }
 
-        const worker = await this.logIn(id, workerData, superseded)
+        let worker: WorkerLike | undefined
+        try {
+            worker = await this.logIn(id, workerData, superseded)
+        } catch (error) {
+            if (!(error instanceof LoginNotSaved))
+                throw error
+            return superseded() ? undefined : this.notSaved(bot, error)
+        }
         if (!worker)
             return
         bot.worker = worker
@@ -853,8 +869,14 @@ export class Supervisor {
     private async logIn(id: string, workerData: Record<string, unknown>, superseded: () => boolean) {
         const hold: LoginHold = { at: this.now() + this.waits.loginGapMs, by: "gap" }
         if (this.moveNextLogin(id, hold))
-            await this.deps.store.holdLogin(id, hold)
+            await this.deps.store.holdLogin(id, hold).catch(error => { throw new LoginNotSaved(error) })
         return superseded() ? undefined : this.deps.spawn(workerData)
+    }
+
+    /** The next login moved in memory all the same, so the retry still waits it out. */
+    private notSaved(bot: Bot, error: LoginNotSaved) {
+        this.log.error(`${bot.spec.name} didn't log in`, error)
+        return this.failed(bot, LOGIN_NOT_SAVED)
     }
 
     private holdForGame(id: string, waitS: number) {
