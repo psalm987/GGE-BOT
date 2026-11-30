@@ -145,3 +145,16 @@ describe.each(["client", "admin"])("the %s page's first-paint script", app => {
         expect(Object.keys(context)).toEqual(before)
     })
 })
+
+describe("the theme select's stylesheet", () => {
+    const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8")
+    const media = (query: string) => css.match(new RegExp(`@media ${query.replace(/[()]/g, "\\$&")} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? ""
+
+    test("uses 16px type on phones, so iOS does not zoom the page on focus", () => {
+        expect(media("(max-width: 575.98px)")).toMatch(/\.gge-theme-switch select \{[^}]*font-size: 16px/)
+    })
+
+    test("keeps the chosen word visible in forced-colors mode", () => {
+        expect(media("(forced-colors: active)")).toMatch(/\.gge-theme-switch select \{[^}]*color: ButtonText/)
+    })
+})
