@@ -98,6 +98,39 @@ describe("requests", () => {
         expect([...file!.attachment]).toEqual([...png])
     })
 
+    test("an embed is sent and edited as sent, and one that Discord would refuse is turned away", async () => {
+        const client = start()
+        const a = worker(hub)
+        const embed = { title: "Incoming Attack", color: 0xed4245, fields: [{ name: "Defender", value: "Ada", inline: false }], image: { url: "attachment://attack.png" } }
+        client.channel("1")
+
+        const { result: sent } = await a.ask("channelSend", { channelId: "1", payload: { content: "", embeds: [embed] } })
+        expect(client.channel("1").log[0]!.embeds).toEqual([embed])
+
+        const cancelled = { ...embed, color: 0x95a5a6 }
+        await a.ask("messageEdit", { channelId: "1", messageId: sent.id, payload: { embeds: [cancelled] } })
+        expect(client.channel("1").log[0]!.embeds).toEqual([cancelled])
+
+        const refused = await a.ask("channelSend", { channelId: "1", payload: { embeds: [{ fields: [{ name: "", value: "x" }] }] } })
+        expect(refused).toMatchObject({ ok: false, error: { code: "bad_request" } })
+    })
+
+    test("an alert card pings its defender, and a status line through the same hub pings nobody", async () => {
+        const client = start()
+        const a = worker(hub)
+        const card = { title: "Incoming Attack", color: 0xed4245, fields: [{ name: "Defender", value: "Ada", inline: false }] }
+        client.channel("1")
+
+        await a.ask("channelSend", { channelId: "1", payload: { content: "Incoming on: Ada's Keep\n<@7> ", embeds: [card], mentions: { users: ["7"], everyone: false } } })
+        await a.ask("channelSend", { channelId: "1", payload: { content: "Incoming on: Ada's Keep\n<@7>  @everyone", embeds: [card], mentions: { users: ["7"], everyone: true } } })
+        await hub.send(OWNER, "1", "Stopped <@7> @everyone")
+
+        const [alert, everyone, status] = client.channel("1").log
+        expect(alert).toMatchObject({ content: "Incoming on: Ada's Keep\n<@7> ", embeds: [card], pinged: ["7"] })
+        expect(everyone).toMatchObject({ embeds: [card], pinged: ["7", "everyone"] })
+        expect(status).toMatchObject({ content: "Stopped <@7> @everyone", embeds: [], pinged: [] })
+    })
+
     test("a member is found by display name, with their presence", async () => {
         const client = start()
         client.channel("1").members.set("7", { id: "7", displayName: "Ada", presence: { status: "idle" } })

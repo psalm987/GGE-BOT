@@ -553,6 +553,26 @@ describe("settings changes", () => {
         expect(spawned[1]!.plugins).toHaveProperty("feast")
         await until(async () => (await runs(id)).length === 2 && (await runs(id))[0]!.endReason === "restart")
     })
+
+    test("a new password while the start reads the account's data starts the bot with the new password only", async () => {
+        let reads = 0
+        const slowStore = Object.assign(Object.create(store), {
+            session: async (accountId: string) => {
+                reads++
+                await new Promise(r => setTimeout(r, 300))
+                return store.session(accountId)
+            },
+        })
+        supervisor = makeSupervisor({ store: slowStore })
+        const id = await addAccount("ok-repassworded")
+        await reconcile()
+        await until(() => reads === 1)
+        await db.update(gameAccounts).set({ passwordSealed: sealFor(keys.publicKey, "pw-changed") }).where(eq(gameAccounts.id, id))
+        await reconcile()
+
+        await until(async () => (await status(id))?.actualState === "running")
+        expect(spawned.map(data => data.pass)).toEqual(["pw-changed"])
+    })
 })
 
 describe("when a bot ends on its own", () => {
@@ -942,6 +962,30 @@ describe("account safety", () => {
         expect(gaps()[0]).toBeGreaterThanOrEqual(795)
     })
 
+    test.each([
+        ["a stop and start", async (id: string) => {
+            await db.update(gameAccounts).set({ desiredState: "stopped" }).where(eq(gameAccounts.id, id))
+            await reconcile()
+            await until(async () => (await status(id))?.actualState === "stopped")
+            await db.update(gameAccounts).set({ desiredState: "running" }).where(eq(gameAccounts.id, id))
+            await reconcile()
+        }],
+        ["the worker dying", async (id: string) => void supervisor.bots.get(id)!.worker!.terminate()],
+    ])("%s while a running bot waits out the game's login cooldown still waits it out", async (_, change) => {
+        let heardAt: number | undefined
+        supervisor = makeSupervisor({ status: { post: (_owner, _channelId, event) => {
+            if (event.kind === "loginCooldown")
+                heardAt ??= Date.now()
+        } } })
+        const id = await addAccount("coolprobe-running")
+        await reconcile()
+        await until(() => heardAt)
+        await change(id)
+
+        await until(() => spawned.length === 2, 3000)
+        expect(spawnedAt[1]! - heardAt!).toBeGreaterThanOrEqual(990)
+    })
+
     describe("game maintenance", () => {
         const soon = { afterMaintenanceMs: [100, 200] as [number, number], maintenanceRecheckMs: 100 }
 
@@ -956,6 +1000,25 @@ describe("account safety", () => {
             await until(() => spawned.length === 1, 3000)
             expect(spawnedAt[0]).toBeGreaterThanOrEqual(end + 100)
             await until(async () => (await status(id))?.actualState === "running")
+        })
+
+        test("a reconcile while the start checks for maintenance still starts the bot", async () => {
+            let checks = 0
+            supervisor = makeSupervisor({
+                maintenanceEndsAt: async () => {
+                    checks++
+                    await new Promise(r => setTimeout(r, 300))
+                    return undefined
+                },
+            })
+            const id = await addAccount("ok-maint-reconciled")
+            await reconcile()
+            await until(() => checks === 1)
+            await reconcile()
+            expect(spawned, "the reconcile landed during the check").toHaveLength(0)
+
+            await until(async () => (await status(id))?.actualState === "running")
+            expect(spawned).toHaveLength(1)
         })
 
         test("a drop during maintenance never counts against the account", async () => {
@@ -999,6 +1062,16 @@ describe("external events", () => {
         expect(spawned[1]!.tempServerData).toMatchObject({ glt: { TSZ: "EmpireEx_99" } })
     })
 
+    test("an event bot that drops right after it logs in reconnects no sooner than the login gap after its own login", async () => {
+        supervisor = makeSupervisor({ waits: { loginGapMs: 800 } })
+        await addAccount("crash-event-gapped", { externalEvent: true })
+        await reconcile()
+
+        await until(() => spawned.length === 3, 5000)
+        expect(spawned[1], "the event bot").toMatchObject({ externalEvent: true })
+        expect(spawnedAt[2]! - spawnedAt[1]!).toBeGreaterThanOrEqual(795)
+    })
+
     test("with its twin running, the twin answers and no probe is spawned", async () => {
         await addAccount("event-twin")
         await reconcile()
@@ -1021,6 +1094,82 @@ describe("external events", () => {
         await until(() => spawned.length === 3)
         expect(spawned[1]).toMatchObject({ gameURL: "in1.test", externalEvent: false, plugins: {} })
         expect(spawned[2]).toMatchObject({ gameURL: "event-host.test", externalEvent: true })
+    })
+
+    test("a reconcile while the probe looks up the event server still starts the event bot after it", async () => {
+        const id = await addAccount("slowevent-reconciled", { externalEvent: true })
+        await reconcile()
+        await until(() => spawned.length === 1)
+        await reconcile()
+        expect(spawned, "the reconcile landed during the probe").toHaveLength(1)
+
+        await until(async () => (await status(id))?.actualState === "running")
+        expect(spawned).toHaveLength(2)
+        expect(spawned[1]).toMatchObject({ gameURL: "event-host.test", externalEvent: true })
+    })
+
+    test("a plugin turned on during the probe is in the event bot, with no second probe login", async () => {
+        const id = await addAccount("slowevent-toggled", { externalEvent: true })
+        await reconcile()
+        await until(() => spawned.length === 1)
+        await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: {} })
+        await reconcile()
+        expect(spawned, "the reconcile landed during the probe").toHaveLength(1)
+
+        await until(async () => (await status(id))?.actualState === "running")
+        await new Promise(r => setTimeout(r, 400))
+        expect(spawned).toHaveLength(2)
+        expect(Object.keys(spawned[1]!.plugins as object)).toContain("feast")
+    })
+
+    test("a plugin turned on during a probe that fails leaves one retry, not two", async () => {
+        supervisor = makeSupervisor({ backoff: { baseMs: 4000, maxMs: 4000 } })
+        const id = await addAccount("slowfail-toggled", { externalEvent: true })
+        await reconcile()
+        await until(() => spawned.length === 1)
+        await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: {} })
+        await reconcile()
+        expect(spawned, "the reconcile landed during the probe").toHaveLength(1)
+
+        await until(async () => /^Couldn't find the event server; retrying in \d+s$/.test((await status(id))?.lastError ?? ""))
+        await new Promise(r => setTimeout(r, 1000))
+        expect(spawned).toHaveLength(1)
+    })
+
+    describe("the game's login cooldown on the probe", () => {
+        const want = async (id: string, desiredState: "running" | "stopped") => {
+            await db.update(gameAccounts).set({ desiredState }).where(eq(gameAccounts.id, id))
+            await reconcile()
+        }
+        const newPassword = async (id: string) => {
+            await db.update(gameAccounts).set({ passwordSealed: sealFor(keys.publicKey, "pw-changed") }).where(eq(gameAccounts.id, id))
+            await reconcile()
+        }
+        const waiting = (id: string) => until(async () => ((await status(id))?.lastError ?? "").startsWith("The game asked to wait"))
+
+        test.each([
+            ["a settings change while the probe waits for the game's answer", (id: string) => newPassword(id)],
+            ["a settings change while the account waits", async (id: string) => {
+                await waiting(id)
+                await newPassword(id)
+            }],
+            ["a stop and start while the account waits", async (id: string) => {
+                await waiting(id)
+                await want(id, "stopped")
+                await until(async () => (await status(id))?.actualState === "stopped")
+                await want(id, "running")
+            }],
+        ])("%s still waits out the game's cooldown", async (_, change) => {
+            const id = await addAccount("coolprobe-changed", { externalEvent: true })
+            await reconcile()
+            await until(() => spawned.length === 1)
+            await change(id)
+
+            await until(() => spawned.length === 2, 3000)
+            const probeHearsAfterMs = 300
+            const cooldownMs = 1000
+            expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(probeHearsAfterMs + cooldownMs - 10)
+        })
     })
 })
 
@@ -1523,6 +1672,22 @@ describe("status lines for the owner's Discord channel", () => {
         expect(spawnedAt[1]! - spawnedAt[0]!).toBeGreaterThanOrEqual(990)
         expect(posted[0]).toEqual({ channelId: CHANNEL, event: { kind: "loginCooldown", account: "coolprobe-event", server: "India 1", waitS: 1 } })
         expect(new Set(kinds())).toEqual(new Set(["loginCooldown"]))
+    })
+
+    test("an event server probe the game keeps asking to wait is given up on, saying why", async () => {
+        const why = "The game asked the account to wait before logging in"
+        await setChannel(CHANNEL)
+        withStatus({ giveUp: { failures: 3, minAgeMs: 0 } })
+        const id = await addAccount("coolprobe-giveup", { externalEvent: true })
+        await reconcile()
+
+        await until(async () => (await status(id))?.actualState === "crash_loop", 10_000)
+        expect((await status(id))?.lastError).toBe(`Stopped after 3 failed starts in a row: ${why}`)
+        expect(await desired(id)).toBe("stopped")
+        expect(kinds()).toEqual(["loginCooldown", "loginCooldown", "stopped"])
+        expect(posted.at(-1)!.event).toEqual({ kind: "stopped", account: "coolprobe-giveup", server: "India 1", reason: why, after: "3 failed starts in a row" })
+        await new Promise(r => setTimeout(r, 1500))
+        expect(spawned).toHaveLength(3)
     })
 
     test("a reconnect held back by the gap between logins says the real wait and posts no cooldown", async () => {
