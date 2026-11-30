@@ -50,7 +50,13 @@ export interface DiscordPort {
     postMessage(message: unknown): void
 }
 
-type OutgoingMessage = { content?: string; allowedMentions?: { parse: never[] }; flags?: number | number[]; files?: { name: string; attachment: Buffer }[] }
+type OutgoingMessage = {
+    content?: string
+    allowedMentions?: { parse: never[] }
+    flags?: number | number[]
+    embeds?: z.infer<typeof Embed>[]
+    files?: { name: string; attachment: Buffer }[]
+}
 
 export type MessageSummary = ReturnType<typeof summarise>
 
@@ -75,9 +81,17 @@ export class DiscordHubError extends Error {
 }
 
 const Snowflake = z.string().regex(/^\d{1,20}$/)
+const Embed = z.object({
+    title: z.string().max(256).optional(),
+    description: z.string().max(4096).optional(),
+    color: z.number().int().min(0).max(0xffffff).optional(),
+    fields: z.array(z.object({ name: z.string().min(1).max(256), value: z.string().min(1).max(1024), inline: z.boolean().optional() })).max(25).optional(),
+    image: z.object({ url: z.string().max(2048) }).optional(),
+})
 const Payload = z.object({
     content: z.string().max(2000).optional(),
     flags: z.union([z.number().int(), z.array(z.number().int())]).optional(),
+    embeds: z.array(Embed).max(10).optional(),
     files: z.array(z.object({ name: z.string().min(1).max(200), data: z.instanceof(Uint8Array) })).max(10).optional(),
 })
 
