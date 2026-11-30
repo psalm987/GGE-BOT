@@ -49,6 +49,7 @@ const { statusReporter, notifyOwner } = require("../pluginStatus.js")
 const { lognormalDelay } = require("../timing.js")
 const { armyGap, ARMY_GAP_MAX_MS } = require("../armyGap.js")
 const { GATE_LENGTHS, openGateCost } = require("../openGate.js")
+const { STATION_TYPE } = require("../readBack.js")
 
 const DEFAULTS = Object.fromEntries(optionDefs.filter(def => def.key && def.type != "Label").map(def => [def.key, def.default]))
 const setting = key => botConfig.plugins.autoStation?.[key] ?? DEFAULTS[key]
@@ -108,8 +109,6 @@ const GATES_SHUT = {
     mayBeHome: "stationGateTroopsMayBeHome",
     noneAway: "stationGateNoneAway",
 }
-/** `MOVEMENTTYPE_DEFENCE`: troops sent to stand in a castle (docs/protocol/stationing.md). */
-const STATION_TYPE = 1
 /** A market cart's movement, which carries goods and no soldiers. */
 const MARKET_TYPE = 4
 const SOLDIER_ROLES = ["melee", "ranged"]
@@ -461,7 +460,9 @@ events.on("configModified", report)
 xtHandler.on("gli", report)
 
 const atHome = (castle, wodID) => castle.unitInventory?.find(unit => unit.unitInfo?.wodID == wodID)?.amount ?? 0
-const soldiersIn = units => units.reduce((total, unit) => SOLDIER_ROLES.includes(unit.unitInfo?.role) ? total + unit.amount : total, 0)
+/** How many soldiers `units` hold, or undefined when one of them is a unit the items file doesn't know. */
+const soldiersIn = units => units.some(unit => !unit.unitInfo && unit.amount > 0) ? undefined
+    : units.reduce((total, unit) => SOLDIER_ROLES.includes(unit.unitInfo?.role) ? total + unit.amount : total, 0)
 
 /** The troops that leave `castle`, as `cds` lists them: every soldier, or attack troops only, minus the reserve. */
 function troopsToMove(castle) {
@@ -636,7 +637,7 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
     return { commander, movementId: Number(obj.A?.M?.MID), tripMs: Number(obj.A?.M?.TT) * 1000 || 0, sentAt }
 }
 
-/** The soldiers on a march, or undefined when the game showed none of its army. A market cart carries none. */
+/** The soldiers on a march, or undefined when the game showed none of its army or it holds an unknown unit. A market cart carries none. */
 const soldiersOn = march => march.type == MARKET_TYPE ? 0
     : march.canSeeArmy || march.station.length > 0 ? soldiersIn([march.left, march.middle, march.right, march.courtyard, march.station].flat())
     : undefined
@@ -644,8 +645,8 @@ const isAt = (place, castle) => place?.x == castle.areaInfo.x && place?.y == cas
 
 /**
  * When the soldiers on a march tied to `castle` can be in it at the earliest: a march into it, ours or an ally's
- * station, at its arrival, and a march of ours out of it at its end, since the game names the way back only once it
- * starts. Undefined for a march not tied to the castle.
+ * station, at its arrival, and a march of ours out of it at its end, since the bot doesn't guess how long the way back
+ * takes. Undefined for a march not tied to the castle.
  */
 function inCastleAt(march, castle) {
     if (march.kingdomID != castle.kingdomID)
@@ -659,11 +660,11 @@ function inCastleAt(march, castle) {
 
 /**
  * Whether the defenders of `castle` cannot be in it when the attack lands at `landing`: "away" when no soldier is home
- * or may be by then, and some are away until after it. Else why the gates stay shut, a key of GATES_SHUT. A march
- * whose army the game didn't show may be bringing soldiers home in time.
+ * or may be by then, and some of ours are away until after it. An ally's station on its way was never the castle's.
+ * Else why the gates stay shut, a key of GATES_SHUT. A unit the bot can't tell apart counts as a soldier.
  */
 function defendersAt(castle, landing) {
-    if (soldiersIn([...castle.unitInventory ?? [], ...castle.strongHoldInventory ?? []]) > 0)
+    if (soldiersIn([...castle.unitInventory ?? [], ...castle.strongHoldInventory ?? []]) !== 0)
         return "home"
     let away = 0
     for (const march of movements) {
@@ -673,7 +674,7 @@ function defendersAt(castle, landing) {
         const soldiers = soldiersOn(march)
         if (at < landing && soldiers !== 0)
             return "mayBeHome"
-        if (at >= landing)
+        if (at >= landing && march.owner?.ownerID == playerInfo.playerID)
             away += soldiers ?? 0
     }
     return away > 0 ? "away" : "noneAway"
@@ -705,7 +706,8 @@ async function openGates(/** @type {Threat} */ threat) {
     }
     if (!stranded())
         return
-    if (!dryRun() && !(await readCastleList()))
+    const askedAt = Date.now()
+    if (!dryRun() && !(await readCastleList() && castle.unitsSyncedAt >= askedAt))
         return void console.warn("stationGateNoCastleList", name)
     if (!stranded())
         return
@@ -731,10 +733,11 @@ async function openGates(/** @type {Threat} */ threat) {
             console.warn("stationGateRefused", err[result] ?? result)
             return
         }
-        if (obj.gcu)
-            xtHandler.emit("gcu", obj.gcu)
         castle.openGateCount++
         castle.openGateUntil = Date.now() + Number(obj.RPT) * 1000
+        // The `gcu` sends the status report, whose snapshot must carry the new count and price.
+        if (obj.gcu)
+            xtHandler.emit("gcu", obj.gcu)
         console.log("stationGateOpened", cost)
         return cost
     } catch {
@@ -879,9 +882,8 @@ async function evacuate(/** @type {Threat} */ threat) {
         run = await sendSets(threat, sets, destinations)
     }
     const { destination } = run
-    // After a `cds` with no answer the troops may have left.
-    const rubies = destination || run.reason == "noAnswer" ? undefined : await openGates(threat)
-    // An attack called off leaves nothing to protect.
+    const mayHaveLeft = run.reason == "noAnswer"
+    const rubies = destination || mayHaveLeft ? undefined : await openGates(threat)
     const calledOff = threat.attacks.size == 0 && !threat.hit
     const left = destination && !calledOff ? sets.length - threat.armies.length : 0
     if (left > 0 && LEFT_HOME[run.reason])

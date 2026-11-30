@@ -249,4 +249,4 @@ function buildReadBack({ castles, movements, playerID, mainCastle, defence, khan
     }
 }
 
-module.exports = { buildReadBack, MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_UNIT_KINDS }
+module.exports = { buildReadBack, STATION_TYPE, MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_UNIT_KINDS }
