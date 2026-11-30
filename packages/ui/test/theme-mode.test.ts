@@ -1,0 +1,120 @@
+import { readFileSync } from "node:fs"
+import { runInNewContext } from "node:vm"
+import { afterEach, describe, expect, test, vi } from "vitest"
+import { palettes } from "../src/palette.ts"
+import { resolveTheme } from "../src/theme-mode.ts"
+
+type Listener = () => void
+
+function device(initialDark: boolean, saved?: string) {
+    const storage = new Map<string, string>(saved ? [["gge.theme", saved]] : [])
+    const listeners: Listener[] = []
+    const query = {
+        matches: initialDark,
+        addEventListener: (_: string, listener: Listener) => { listeners.push(listener) },
+    }
+    const meta = { content: "", setAttribute(_: string, value: string) { this.content = value } }
+    const html = { dataset: {} as Record<string, string> }
+    const globals = {
+        localStorage: {
+            getItem: (key: string) => storage.get(key) ?? null,
+            setItem: (key: string, value: string) => { storage.set(key, value) },
+            removeItem: (key: string) => { storage.delete(key) },
+        },
+        matchMedia: () => query,
+        document: { documentElement: html, querySelector: () => meta },
+    }
+    return {
+        storage, html, meta, globals,
+        setDeviceDark(dark: boolean) { query.matches = dark; listeners.forEach(listener => listener()) },
+    }
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+})
+
+async function boot(dark: boolean, saved?: string) {
+    const d = device(dark, saved)
+    for (const [key, value] of Object.entries(d.globals)) vi.stubGlobal(key, value)
+    vi.resetModules()
+    const mode = await import("../src/theme-mode.ts")
+    return { ...d, mode }
+}
+
+test("a saved choice wins over the device, and Auto resolves to the device", () => {
+    expect(resolveTheme("dark", false)).toBe("dark")
+    expect(resolveTheme("light", true)).toBe("light")
+    expect(resolveTheme("auto", true)).toBe("dark")
+    expect(resolveTheme("auto", false)).toBe("light")
+})
+
+describe("the theme store", () => {
+    test("picking Dark or Light is saved, applied and survives a reload", async () => {
+        const first = await boot(false)
+        first.mode.setThemeChoice("dark")
+        expect(first.html.dataset.theme).toBe("dark")
+        expect(first.storage.get("gge.theme")).toBe("dark")
+        expect(first.meta.content).toBe(palettes.dark.ground)
+
+        const reloaded = await boot(false, first.storage.get("gge.theme"))
+        expect(reloaded.mode.getTheme()).toEqual({ choice: "dark", theme: "dark" })
+
+        reloaded.mode.setThemeChoice("light")
+        expect(reloaded.html.dataset.theme).toBe("light")
+        expect(reloaded.storage.get("gge.theme")).toBe("light")
+        expect(reloaded.meta.content).toBe(palettes.light.ground)
+    })
+
+    test("Auto forgets the saved choice and follows the device as it changes", async () => {
+        const { html, storage, setDeviceDark, mode } = await boot(false, "dark")
+        mode.setThemeChoice("auto")
+        expect(storage.has("gge.theme")).toBe(false)
+        expect(html.dataset.theme).toBe("light")
+        setDeviceDark(true)
+        expect(html.dataset.theme).toBe("dark")
+        setDeviceDark(false)
+        expect(html.dataset.theme).toBe("light")
+    })
+
+    test("a saved Light stays light when the device turns dark", async () => {
+        const { mode, setDeviceDark } = await boot(false, "light")
+        setDeviceDark(true)
+        expect(mode.getTheme()).toEqual({ choice: "light", theme: "light" })
+    })
+
+    test("a saved value that is not a choice counts as Auto", async () => {
+        const { html, setDeviceDark } = await boot(false, "sepia")
+        setDeviceDark(true)
+        expect(html.dataset.theme).toBe("dark")
+    })
+})
+
+describe.each(["client", "admin"])("the %s page's first-paint script", app => {
+    const html = readFileSync(new URL(`../../../apps/${app}/index.html`, import.meta.url), "utf8")
+    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]!).find(code => code.includes("gge.theme"))!
+
+    test("sits in the head, ahead of the first paint", () => {
+        expect(html.indexOf(script)).toBeLessThan(html.indexOf("<body>"))
+    })
+
+    test.each([
+        ["dark", false, "dark"],
+        ["light", true, "light"],
+        [undefined, true, "dark"],
+        [undefined, false, "light"],
+        ["sepia", true, "dark"],
+    ])("saved %s, device dark %s, paints %s", (saved, deviceDark, expected) => {
+        const d = device(deviceDark, saved)
+        runInNewContext(script, d.globals)
+        expect(d.html.dataset.theme).toBe(expected)
+        expect(d.meta.content).toBe(palettes[expected as "dark" | "light"].ground)
+    })
+
+    test("a blocked storage leaves the page to its default", () => {
+        const d = device(true)
+        d.globals.localStorage.getItem = () => { throw new Error("blocked") }
+        expect(() => runInNewContext(script, d.globals)).not.toThrow()
+    })
+})

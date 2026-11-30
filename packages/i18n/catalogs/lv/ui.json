@@ -95,5 +95,9 @@
   "nav.openMenu": "Atvērt izvēlni",
   "nav.modules": "Moduļi",
   "nav.filter": "Meklēt moduli",
-  "nav.noMatches": "Neviens modulis neatbilst"
+  "nav.noMatches": "Neviens modulis neatbilst",
+  "theme.label": "Motīvs",
+  "theme.dark": "Tumšs",
+  "theme.light": "Gaišs",
+  "theme.auto": "Automātisks"
 }

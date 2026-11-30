@@ -92,5 +92,9 @@
   "nav.openMenu": "Menü megnyitása",
   "nav.modules": "Modulok",
   "nav.filter": "Modul keresése",
-  "nav.noMatches": "Nincs egyező modul"
+  "nav.noMatches": "Nincs egyező modul",
+  "theme.label": "Téma",
+  "theme.dark": "Sötét",
+  "theme.light": "Világos",
+  "theme.auto": "Automatikus"
 }

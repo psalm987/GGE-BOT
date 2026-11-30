@@ -101,5 +101,9 @@
   "nav.openMenu": "Oscail an roghchlár",
   "nav.modules": "Modúil",
   "nav.filter": "Aimsigh modúl",
-  "nav.noMatches": "Níl aon mhodúl ag réiteach"
+  "nav.noMatches": "Níl aon mhodúl ag réiteach",
+  "theme.label": "Téama",
+  "theme.dark": "Dorcha",
+  "theme.light": "Geal",
+  "theme.auto": "Uathoibríoch"
 }

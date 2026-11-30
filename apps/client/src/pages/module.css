@@ -28,7 +28,7 @@
     border: 1px solid var(--gge-accent);
     border-radius: 8px;
     background: var(--gge-surface);
-    box-shadow: 0 -6px 20px rgba(31, 42, 36, 0.14);
+    box-shadow: 0 -6px 20px rgba(var(--gge-shadow), 0.14);
 }
 .gge-savebar-actions { display: flex; gap: 8px; margin-inline-start: auto; }
 .gge-preset-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; }

@@ -92,5 +92,9 @@
   "nav.openMenu": "Ava menüü",
   "nav.modules": "Moodulid",
   "nav.filter": "Leia moodul",
-  "nav.noMatches": "Ükski moodul ei sobi"
+  "nav.noMatches": "Ükski moodul ei sobi",
+  "theme.label": "Teema",
+  "theme.dark": "Tume",
+  "theme.light": "Hele",
+  "theme.auto": "Automaatne"
 }

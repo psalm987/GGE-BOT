@@ -101,5 +101,9 @@
   "nav.openMenu": "Iftaħ il-menu",
   "nav.modules": "Moduli",
   "nav.filter": "Fittex modulu",
-  "nav.noMatches": "Ebda modulu ma jaqbel"
+  "nav.noMatches": "Ebda modulu ma jaqbel",
+  "theme.label": "Tema",
+  "theme.dark": "Skur",
+  "theme.light": "Ċar",
+  "theme.auto": "Awtomatiku"
 }

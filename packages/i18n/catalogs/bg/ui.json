@@ -92,5 +92,9 @@
   "nav.openMenu": "Отваряне на менюто",
   "nav.modules": "Модули",
   "nav.filter": "Търсене на модул",
-  "nav.noMatches": "Няма съвпадащ модул"
+  "nav.noMatches": "Няма съвпадащ модул",
+  "theme.label": "Тема",
+  "theme.dark": "Тъмна",
+  "theme.light": "Светла",
+  "theme.auto": "Автоматична"
 }

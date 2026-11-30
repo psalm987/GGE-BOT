@@ -95,5 +95,9 @@
   "nav.openMenu": "Deschide meniul",
   "nav.modules": "Module",
   "nav.filter": "Caută un modul",
-  "nav.noMatches": "Niciun modul nu se potrivește"
+  "nav.noMatches": "Niciun modul nu se potrivește",
+  "theme.label": "Temă",
+  "theme.dark": "Întunecată",
+  "theme.light": "Luminoasă",
+  "theme.auto": "Automată"
 }

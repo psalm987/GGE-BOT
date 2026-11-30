@@ -92,5 +92,9 @@
   "nav.openMenu": "Menü öffnen",
   "nav.modules": "Module",
   "nav.filter": "Modul suchen",
-  "nav.noMatches": "Kein Modul passt"
+  "nav.noMatches": "Kein Modul passt",
+  "theme.label": "Darstellung",
+  "theme.dark": "Dunkel",
+  "theme.light": "Hell",
+  "theme.auto": "Automatisch"
 }

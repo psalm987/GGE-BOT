@@ -98,5 +98,9 @@
   "nav.openMenu": "Odpri meni",
   "nav.modules": "Moduli",
   "nav.filter": "Poišči modul",
-  "nav.noMatches": "Noben modul se ne ujema"
+  "nav.noMatches": "Noben modul se ne ujema",
+  "theme.label": "Tema",
+  "theme.dark": "Temna",
+  "theme.light": "Svetla",
+  "theme.auto": "Samodejno"
 }

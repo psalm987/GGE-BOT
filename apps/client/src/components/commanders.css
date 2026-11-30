@@ -17,9 +17,9 @@
     font-variant-numeric: tabular-nums;
     cursor: pointer;
 }
-.gge-commander-tile[aria-pressed="true"] { background: var(--gge-primary); border-color: var(--gge-primary-deep); color: #FFFFFF; }
+.gge-commander-tile[aria-pressed="true"] { background: var(--gge-primary); border-color: var(--gge-primary-deep); color: var(--gge-on-primary); }
 .gge-commander-tile[data-beyond] { border-style: dashed; background: var(--gge-raised); color: var(--gge-muted); }
-.gge-commander-tile[data-beyond][aria-pressed="true"] { background: var(--gge-primary-deep); border-color: var(--gge-primary); color: #FFFFFF; }
+.gge-commander-tile[data-beyond][aria-pressed="true"] { background: var(--gge-primary-deep); border-color: var(--gge-primary); color: var(--gge-on-primary); }
 .gge-commander-tile[data-owned]:not([aria-pressed="true"]) { border-color: var(--gge-accent); box-shadow: inset 0 -4px 0 var(--gge-accent); }
 .gge-commander-tile:focus-visible { outline: 2px solid var(--gge-accent); outline-offset: 2px; }
 .gge-commander-tile:disabled { cursor: not-allowed; }

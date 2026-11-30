@@ -95,5 +95,9 @@
   "nav.openMenu": "Otvori izbornik",
   "nav.modules": "Moduli",
   "nav.filter": "Pronađi modul",
-  "nav.noMatches": "Nijedan modul ne odgovara"
+  "nav.noMatches": "Nijedan modul ne odgovara",
+  "theme.label": "Tema",
+  "theme.dark": "Tamna",
+  "theme.light": "Svijetla",
+  "theme.auto": "Automatski"
 }

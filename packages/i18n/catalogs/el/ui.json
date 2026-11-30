@@ -92,5 +92,9 @@
   "nav.openMenu": "Άνοιγμα μενού",
   "nav.modules": "Ενότητες",
   "nav.filter": "Εύρεση ενότητας",
-  "nav.noMatches": "Καμία ενότητα δεν ταιριάζει"
+  "nav.noMatches": "Καμία ενότητα δεν ταιριάζει",
+  "theme.label": "Θέμα",
+  "theme.dark": "Σκούρο",
+  "theme.light": "Ανοιχτό",
+  "theme.auto": "Αυτόματο"
 }

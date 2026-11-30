@@ -92,5 +92,9 @@
   "nav.openMenu": "Avaa valikko",
   "nav.modules": "Moduulit",
   "nav.filter": "Etsi moduulia",
-  "nav.noMatches": "Mikään moduuli ei vastaa"
+  "nav.noMatches": "Mikään moduuli ei vastaa",
+  "theme.label": "Teema",
+  "theme.dark": "Tumma",
+  "theme.light": "Vaalea",
+  "theme.auto": "Automaattinen"
 }
