@@ -1406,5 +1406,19 @@
   "discordVerify.unverified": "Níl sé fíoraithe go fóill. Fíoraigh an cainéal seo sula sábhálann tú.",
   "discordVerify.invalid": "Ní ID cainéil é seo. Is uimhir le 17 go 20 digit é ID cainéil. Is féidir leat nasc an chainéil a ghreamú freisin.",
   "discordVerify.resend": "Seol cód nua",
-  "discordVerify.listFailed": "Níorbh fhéidir a sheiceáil cé na cainéil atá fíoraithe agat. Athlódáil an leathanach chun triail eile a bhaint as."
+  "discordVerify.listFailed": "Níorbh fhéidir a sheiceáil cé na cainéil atá fíoraithe agat. Athlódáil an leathanach chun triail eile a bhaint as.",
+  "gates.title": "Geataí",
+  "gates.on.sixHours": "Nuair atá na trúpaí amuigh agus nach féidir leo a bheith sa bhaile sula dtagann ionsaí, osclaíonn na geataí ar feadh 6 uair an chloig.",
+  "gates.on.twelveHours": "Nuair atá na trúpaí amuigh agus nach féidir leo a bheith sa bhaile sula dtagann ionsaí, osclaíonn na geataí ar feadh 12 uair an chloig.",
+  "gates.off": "Fanann na geataí dúnta. Roghnaigh fad sna socruithe thíos ionas gur féidir leis an mbota iad a oscailt nuair nach féidir leis na trúpaí a bheith sa bhaile in am.",
+  "gates.rubies": "Do rubaí",
+  "gates.cap": "An méid is mó in aghaidh oscailte",
+  "gates.unknown": "níl sé ar eolas fós",
+  "gates.noCastles": "Taispeántar do chaisleáin anseo nuair a bheidh an bota tar éis rith.",
+  "gates.count": "Osclaíodh an tseachtain seo: {{times}}",
+  "gates.costs": "An chéad oscailt eile: {{six}} rubaí ar feadh 6 uair an chloig, {{twelve}} ar feadh 12 uair an chloig",
+  "gates.stays.unknown": "Níl líon na n-oscailtí ar eolas, mar sin fanann na geataí dúnta",
+  "gates.stays.overCap": "Os cionn do theorainn, mar sin fanann na geataí dúnta",
+  "gates.stays.short": "Níos mó rubaí ná mar is eol don bhota atá agat",
+  "gates.weekly": "Ardaíonn an praghas gach uair a osclaítear geataí caisleáin agus titeann sé arís ag tús gach seachtaine."
 }

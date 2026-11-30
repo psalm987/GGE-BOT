@@ -1346,5 +1346,19 @@
   "discordVerify.unverified": "Ainda não verificado. Verifique este canal antes de guardar.",
   "discordVerify.invalid": "Isto não é um ID de canal. O ID de um canal é um número de 17 a 20 dígitos. Também pode colar o link do canal.",
   "discordVerify.resend": "Enviar um novo código",
-  "discordVerify.listFailed": "Não foi possível verificar que canais já verificou. Recarregue a página para tentar novamente."
+  "discordVerify.listFailed": "Não foi possível verificar que canais já verificou. Recarregue a página para tentar novamente.",
+  "gates.title": "Portões",
+  "gates.on.sixHours": "Quando as tropas estão fora e não podem voltar antes de um ataque chegar, os portões abrem por 6 horas.",
+  "gates.on.twelveHours": "Quando as tropas estão fora e não podem voltar antes de um ataque chegar, os portões abrem por 12 horas.",
+  "gates.off": "Os portões ficam fechados. Escolha uma duração nas configurações abaixo para o bot abri-los quando as tropas não puderem voltar a tempo.",
+  "gates.rubies": "Seus rubis",
+  "gates.cap": "Máximo por abertura",
+  "gates.unknown": "ainda não se sabe",
+  "gates.noCastles": "Seus castelos aparecem aqui depois que o bot tiver rodado.",
+  "gates.count": "Abertos esta semana: {{times}}",
+  "gates.costs": "Próxima abertura: {{six}} rubis por 6 horas, {{twelve}} por 12 horas",
+  "gates.stays.unknown": "Contagem de aberturas desconhecida, então os portões ficam fechados",
+  "gates.stays.overCap": "Acima do seu limite, então os portões ficam fechados",
+  "gates.stays.short": "Mais rubis do que o bot sabe que você tem",
+  "gates.weekly": "O preço sobe a cada vez que os portões de um castelo abrem e volta a cair no início de cada semana."
 }

@@ -1316,5 +1316,19 @@
   "discordVerify.unverified": "Noch nicht bestätigt. Bestätigt diesen Kanal, bevor Ihr speichert.",
   "discordVerify.invalid": "Das ist keine Kanal-ID. Eine Kanal-ID ist eine Zahl mit 17 bis 20 Ziffern. Ihr könnt auch den Link des Kanals einfügen.",
   "discordVerify.resend": "Neuen Code senden",
-  "discordVerify.listFailed": "Wir konnten nicht prüfen, welche Kanäle Ihr bestätigt habt. Ladet die Seite neu, um es noch einmal zu versuchen."
+  "discordVerify.listFailed": "Wir konnten nicht prüfen, welche Kanäle Ihr bestätigt habt. Ladet die Seite neu, um es noch einmal zu versuchen.",
+  "gates.title": "Tore",
+  "gates.on.sixHours": "Sind die Truppen unterwegs und können nicht vor dem Einschlag eines Angriffs zurück sein, öffnen sich die Tore für 6 Stunden.",
+  "gates.on.twelveHours": "Sind die Truppen unterwegs und können nicht vor dem Einschlag eines Angriffs zurück sein, öffnen sich die Tore für 12 Stunden.",
+  "gates.off": "Die Tore bleiben geschlossen. Wählt unten in den Einstellungen eine Dauer, damit der Bot sie öffnet, wenn die Truppen nicht rechtzeitig zurück sein können.",
+  "gates.rubies": "Eure Rubine",
+  "gates.cap": "Höchstens pro Öffnung",
+  "gates.unknown": "noch nicht bekannt",
+  "gates.noCastles": "Eure Burgen erscheinen hier, sobald der Bot gelaufen ist.",
+  "gates.count": "Diese Woche geöffnet: {{times}}",
+  "gates.costs": "Nächste Öffnung: {{six}} Rubine für 6 Stunden, {{twelve}} für 12 Stunden",
+  "gates.stays.unknown": "Zahl der Toröffnungen unbekannt, daher bleiben die Tore geschlossen",
+  "gates.stays.overCap": "Über Eurem Limit, daher bleiben die Tore geschlossen",
+  "gates.stays.short": "Mehr Rubine, als Ihr laut Bot habt",
+  "gates.weekly": "Der Preis steigt bei jeder Toröffnung einer Burg und sinkt zu Beginn jeder Woche wieder."
 }

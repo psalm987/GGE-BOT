@@ -1316,5 +1316,19 @@
   "discordVerify.unverified": "Pole veel kinnitatud. Kinnita see kanal enne salvestamist.",
   "discordVerify.invalid": "See ei ole kanali ID. Kanali ID on 17–20-kohaline number. Võid kleepida ka kanali lingi.",
   "discordVerify.resend": "Saada uus kood",
-  "discordVerify.listFailed": "Ei õnnestunud kontrollida, milliseid kanaleid oled kinnitanud. Laadi leht uuesti, et uuesti proovida."
+  "discordVerify.listFailed": "Ei õnnestunud kontrollida, milliseid kanaleid oled kinnitanud. Laadi leht uuesti, et uuesti proovida.",
+  "gates.title": "Väravad",
+  "gates.on.sixHours": "Kui väed on väljas ega jõua enne rünnaku kohalejõudmist koju, avanevad väravad 6 tunniks.",
+  "gates.on.twelveHours": "Kui väed on väljas ega jõua enne rünnaku kohalejõudmist koju, avanevad väravad 12 tunniks.",
+  "gates.off": "Väravad jäävad kinni. Vali allpool seadetes kestus, et bot saaks need avada, kui väed ei jõua õigel ajal koju.",
+  "gates.rubies": "Sinu rubiinid",
+  "gates.cap": "Enim ühe avamise kohta",
+  "gates.unknown": "veel teadmata",
+  "gates.noCastles": "Sinu lossid ilmuvad siia, kui bot on töötanud.",
+  "gates.count": "Sel nädalal avatud: {{times}}",
+  "gates.costs": "Järgmine avamine: {{six}} rubiini 6 tunniks, {{twelve}} 12 tunniks",
+  "gates.stays.unknown": "Avatud väravate arv pole teada, seega väravad jäävad kinni",
+  "gates.stays.overCap": "Üle sinu piiri, seega väravad jäävad kinni",
+  "gates.stays.short": "Rohkem rubiine, kui bot teab sul olevat",
+  "gates.weekly": "Hind tõuseb iga kord, kui lossi väravad avatakse, ja langeb iga nädala alguses taas."
 }

@@ -1316,5 +1316,19 @@
   "discordVerify.unverified": "Ikke bekræftet endnu. Bekræft denne kanal, før du gemmer.",
   "discordVerify.invalid": "Det er ikke et kanal-ID. Et kanal-ID er et tal med 17 til 20 cifre. Du kan også indsætte kanalens link.",
   "discordVerify.resend": "Send en ny kode",
-  "discordVerify.listFailed": "Kunne ikke tjekke, hvilke kanaler du har bekræftet. Genindlæs siden for at prøve igen."
+  "discordVerify.listFailed": "Kunne ikke tjekke, hvilke kanaler du har bekræftet. Genindlæs siden for at prøve igen.",
+  "gates.title": "Porte",
+  "gates.on.sixHours": "Når tropperne er ude og ikke kan nå hjem, før et angreb rammer, åbnes portene i 6 timer.",
+  "gates.on.twelveHours": "Når tropperne er ude og ikke kan nå hjem, før et angreb rammer, åbnes portene i 12 timer.",
+  "gates.off": "Portene forbliver lukkede. Vælg en varighed i indstillingerne nedenfor, så botten kan åbne dem, når tropperne ikke kan nå hjem i tide.",
+  "gates.rubies": "Dine rubiner",
+  "gates.cap": "Højst pr. åbning",
+  "gates.unknown": "endnu ikke kendt",
+  "gates.noCastles": "Dine borge vises her, når botten har kørt.",
+  "gates.count": "Åbnet denne uge: {{times}}",
+  "gates.costs": "Næste åbning: {{six}} rubiner for 6 timer, {{twelve}} for 12 timer",
+  "gates.stays.unknown": "Antal portåbninger ikke kendt, så portene forbliver lukkede",
+  "gates.stays.overCap": "Over din grænse, så portene forbliver lukkede",
+  "gates.stays.short": "Flere rubiner, end botten ved, du har",
+  "gates.weekly": "Prisen stiger hver gang en borgs porte åbnes og falder igen ved starten af hver uge."
 }

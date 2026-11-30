@@ -1316,5 +1316,19 @@
   "discordVerify.unverified": "Ei vielä vahvistettu. Vahvista tämä kanava ennen tallennusta.",
   "discordVerify.invalid": "Tämä ei ole kanavan tunnus. Kanavan tunnus on luku, jossa on 17–20 numeroa. Voit myös liittää kanavan linkin.",
   "discordVerify.resend": "Lähetä uusi koodi",
-  "discordVerify.listFailed": "Vahvistamiesi kanavien tarkistaminen epäonnistui. Lataa sivu uudelleen ja yritä uudelleen."
+  "discordVerify.listFailed": "Vahvistamiesi kanavien tarkistaminen epäonnistui. Lataa sivu uudelleen ja yritä uudelleen.",
+  "gates.title": "Portit",
+  "gates.on.sixHours": "Kun joukot ovat poissa eivätkä ehdi kotiin ennen hyökkäyksen osumista, portit avataan 6 tunniksi.",
+  "gates.on.twelveHours": "Kun joukot ovat poissa eivätkä ehdi kotiin ennen hyökkäyksen osumista, portit avataan 12 tunniksi.",
+  "gates.off": "Portit pysyvät kiinni. Valitse kesto alla olevista asetuksista, jotta botti voi avata ne, kun joukot eivät ehdi kotiin ajoissa.",
+  "gates.rubies": "Rubiinisi",
+  "gates.cap": "Enintään yhtä avausta kohden",
+  "gates.unknown": "ei vielä tiedossa",
+  "gates.noCastles": "Linnasi näkyvät tässä, kun botti on ollut käynnissä.",
+  "gates.count": "Avattu tällä viikolla: {{times}}",
+  "gates.costs": "Seuraava avaus: {{six}} rubiinia 6 tunniksi, {{twelve}} 12 tunniksi",
+  "gates.stays.unknown": "Avausten määrä ei ole tiedossa, joten portit pysyvät kiinni",
+  "gates.stays.overCap": "Yli rajasi, joten portit pysyvät kiinni",
+  "gates.stays.short": "Enemmän rubiineja kuin botti tietää sinulla olevan",
+  "gates.weekly": "Hinta nousee aina, kun linnan portit avataan, ja laskee taas jokaisen viikon alussa."
 }

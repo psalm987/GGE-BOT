@@ -1406,5 +1406,19 @@
   "discordVerify.unverified": "Għadu mhux ivverifikat. Ivverifika dan il-kanal qabel tissejvja.",
   "discordVerify.invalid": "Dan mhuwiex ID ta' kanal. ID ta' kanal huwa numru b'17 sa 20 ċifra. Tista' wkoll twaħħal il-link tal-kanal.",
   "discordVerify.resend": "Ibgħat kodiċi ġdid",
-  "discordVerify.listFailed": "Ma stajniex niċċekkjaw liema kanali vverifikajt. Erġa' tella' l-paġna biex terġa' tipprova."
+  "discordVerify.listFailed": "Ma stajniex niċċekkjaw liema kanali vverifikajt. Erġa' tella' l-paġna biex terġa' tipprova.",
+  "gates.title": "Bibien",
+  "gates.on.sixHours": "Meta t-truppi jkunu barra u ma jistgħux ikunu d-dar qabel ma jasal attakk, il-bibien jinfetħu għal 6 sigħat.",
+  "gates.on.twelveHours": "Meta t-truppi jkunu barra u ma jistgħux ikunu d-dar qabel ma jasal attakk, il-bibien jinfetħu għal 12-il siegħa.",
+  "gates.off": "Il-bibien jibqgħu magħluqin. Agħżel tul fis-settings hawn taħt biex il-bot jiftaħhom meta t-truppi ma jistgħux ikunu d-dar fil-ħin.",
+  "gates.rubies": "Ir-rubini tiegħek",
+  "gates.cap": "L-aktar għal kull ftuħ",
+  "gates.unknown": "għadu mhux magħruf",
+  "gates.noCastles": "Il-kastelli tiegħek jidhru hawn ladarba l-bot ikun ħadem.",
+  "gates.count": "Miftuħa din il-ġimgħa: {{times}}",
+  "gates.costs": "Il-ftuħ li jmiss: {{six}} rubini għal 6 sigħat, {{twelve}} għal 12-il siegħa",
+  "gates.stays.unknown": "L-għadd tal-ftuħ mhux magħruf, mela l-bibien jibqgħu magħluqin",
+  "gates.stays.overCap": "Aktar mil-limitu tiegħek, mela l-bibien jibqgħu magħluqin",
+  "gates.stays.short": "Aktar rubini milli l-bot jaf li għandek",
+  "gates.weekly": "Il-prezz jogħla kull darba li jinfetħu l-bibien ta' kastell u jerġa' jinżel fil-bidu ta' kull ġimgħa."
 }

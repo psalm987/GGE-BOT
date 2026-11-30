@@ -1316,5 +1316,19 @@
   "discordVerify.unverified": "Még nincs megerősítve. Mentés előtt erősítsd meg ezt a csatornát.",
   "discordVerify.invalid": "Ez nem csatornaazonosító. A csatornaazonosító 17–20 számjegyű szám. A csatorna linkjét is beillesztheted.",
   "discordVerify.resend": "Új kód küldése",
-  "discordVerify.listFailed": "Nem sikerült ellenőrizni, mely csatornáidat erősítetted meg. Töltsd újra az oldalt, és próbáld újra."
+  "discordVerify.listFailed": "Nem sikerült ellenőrizni, mely csatornáidat erősítetted meg. Töltsd újra az oldalt, és próbáld újra.",
+  "gates.title": "Kapuk",
+  "gates.on.sixHours": "Ha a csapatok úton vannak, és nem érnek haza egy támadás becsapódása előtt, a kapuk 6 órára kinyílnak.",
+  "gates.on.twelveHours": "Ha a csapatok úton vannak, és nem érnek haza egy támadás becsapódása előtt, a kapuk 12 órára kinyílnak.",
+  "gates.off": "A kapuk zárva maradnak. Válassz időtartamot lent a beállításokban, hogy a bot kinyithassa őket, ha a csapatok nem érnek haza időben.",
+  "gates.rubies": "Rubinjaid",
+  "gates.cap": "Legfeljebb nyitásonként",
+  "gates.unknown": "még nem ismert",
+  "gates.noCastles": "A kastélyaid itt jelennek meg, miután a bot futott.",
+  "gates.count": "Nyitások ezen a héten: {{times}}",
+  "gates.costs": "Következő nyitás: {{six}} rubin 6 órára, {{twelve}} 12 órára",
+  "gates.stays.unknown": "A nyitások száma nem ismert, ezért a kapuk zárva maradnak",
+  "gates.stays.overCap": "A korlátod felett, ezért a kapuk zárva maradnak",
+  "gates.stays.short": "Több rubin, mint amennyiről a bot tudja, hogy van",
+  "gates.weekly": "Az ár minden kapunyitással nő egy kastélynál, és minden hét elején újra csökken."
 }
