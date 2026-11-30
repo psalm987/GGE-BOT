@@ -51,7 +51,7 @@ These are findings, not modeling errors. Don't weaken a rule or the model to mak
 
 ## Does my change touch the verified code?
 
-These files and functions were last confirmed to match the model at sync commit **`00454ea1ab558df790642685567968578e91bced`**.
+These files and functions were last confirmed to match the model at sync commit **`14e6eeb00319661c50abbd812d9a71624d94f90b`**.
 
 | Code | Model |
 |---|---|
@@ -59,7 +59,7 @@ These files and functions were last confirmed to match the model at sync commit 
 | `plugins/commander.js`: `claimable`, `claimFirst`, `releaseClaim`, the `claimed` set and the "reserved" tier of `WAKE_TIERS` | `Claimed`, `ClaimAhead`, `ClaimLeaving`, `ReleaseClaim`, `pool.reserved` |
 | `commanderSends.js`: `suspended`, `sending`, `commitSend` | `pool.suspended`, `pool.sending`, the send branch of `Run` |
 | `plugins/attack/attack.js`: `waitToAttack` and `runQueue` (one callback at a time; sleep only after a truthy result; no sleep after a local error), `sendAttack` (`commitSend` in the run that sends `cra`, else `LORD_TAKEN`) | `Run`, `queueSleeping`, `QueueWakes` |
-| `plugins/autoStation.js`: `claim`, `commanderFor`, `giveBack`, `cancelReservation`, the claim timer in `plan`, the send loop in `evacuate`, `freeIfHome` and the fallback in `recall` | `ClaimAhead`, `ClaimLeaving`, `StationSends`, `StationResponds`, `GiveUp`, `MarchReturns` |
+| `plugins/autoStation.js`: `claim`, `commanderFor`, `giveBack`, `cancelWaiting`, the claim timer in `plan`, the send loop in `sendSets`, `freeIfHome` and the fallback in `recallArmy`. A castle's troops make one army per 10 troop types, and each army has its own claim and its own `cds`, so the model's castles stand for armies | `ClaimAhead`, `ClaimLeaving`, `StationSends`, `StationResponds`, `GiveUp`, `MarchReturns` |
 | `attackKhan`, `attackBerimondInvasion`, and `sharedEventCampLogic` and `sharedGloryLogic` for the event camps (loop shape: free, then back to `waitForCommanderAvailable` in the same run; `LORD_TAKEN` handled as a retry) | `LoopPlugins`, the loop branch of `React` |
 | `sharedBarronAttackLogic.js`, `sharedFortressAttackLogic.js`, `attackStormForts.js`, `berimondKingdom.js` (sendHit shape; `LORD_TAKEN` handled as a retry) | the other branches of `React`, `Reacquire` |
 | `sharedBarronAttackLogic.js` `sendHit`: a commander handed to a kingdom with a clearly shorter trip (`baronCoordinator.js` `handOverTo`), freed before any attack is queued | `HandOver` |
@@ -69,7 +69,7 @@ These files and functions were last confirmed to match the model at sync commit 
 To see what changed since the sync commit:
 
 ```sh
-git diff -M 00454ea1ab558df790642685567968578e91bced -- packages/bot-core/plugins/commander.js packages/bot-core/commanderSends.js packages/bot-core/plugins/attack/ \
+git diff -M 14e6eeb00319661c50abbd812d9a71624d94f90b -- packages/bot-core/plugins/commander.js packages/bot-core/commanderSends.js packages/bot-core/plugins/attack/ \
   packages/bot-core/plugins/autoStation.js packages/bot-core/plugins/berimondKingdom.js packages/bot-core/protocols.js packages/bot-core/ggeBot.js
 ```
 
