@@ -16,6 +16,9 @@ The fields below are the order in which each `C2S*VO` constructor assigns them, 
 | Spying | `ssi {TX, TY, KID}`, `csm {SID, TX, TY, SC, ST, SE, HBW, KID, PTT, SD}` | `nomad-20261122.json`, and [nomad-khan.md](nomad-khan.md) |
 | Castle defence | `dfc`, `dfw`, `dfm`, `dfk` | `khan-20261122.json`, and [nomad-khan.md](nomad-khan.md) |
 | Berimond kingdom towers | `fnt {}`, `aci {TX, TY, SX, SY, KID}`, `gfp {}`, `kut {SCID, SKID, TKID, CID, A}`, `msk` for kingdom 10, `cra` from the camp, and the `ufp`, `fgb` and `pep` pushes | `berimond-kingdom.json`, and [berimond-kingdom.md](berimond-kingdom.md) |
+| Generals | `gie {}` (reply `{G}`), `gla {LID, GID}` (reply `{gli, GID}`), then `gei {}` | `generals-assign-20261130.json`, and [pvp.md](pvp.md#assign-a-general) |
+| Attack screen on a player's main castle | `aci {TX, TY, SX, SY, KID}`, then `gas {}` | `attack-screen-player-20261129.json`, and [pvp.md](pvp.md#the-attack-screen-on-a-players-castle) |
+| Defence report | `mmr {MID}` (no reply), then `bls {MID, IM: 0}` | `battle-report-defence-20261130.json`, and [battle-reports.md](battle-reports.md#a-live-defence-report) |
 
 ## Needs a capture
 
@@ -66,7 +69,8 @@ Each entry names the cheapest safe action that would capture it. Actions marked 
 
 - **Commands**: `ovs {T, PO}` starts an overseer (`C2SOverseerStartVO`). `boi {}` reads the boosters (`C2SBoosterInfoVO`).
 - **Prices seen in the King's Market**: production overseers +25% for 7 days at 625 rubies each, marauder 990, drill instructor 347 (on sale at -65%), tax collector bribe 750, maps 50, transport +7 barrows 80.
-- **Capture**: `boi` alone is free and shows what runs. A purchase costs rubies and needs the owner's approval and a ruby budget.
+- **Capture**: `boi` alone is free and shows what runs. A purchase costs rubies and needs the owner's approval and a ruby budget. The trace of 2026-11-30 saw `boi` idle only, inside `gbd`, with no service running ([kings-market.md](kings-market.md#read-the-running-services)).
+- **Offline read**: the other King's Market services and their commands are in [kings-market.md](kings-market.md).
 
 ### Offers
 
@@ -159,3 +163,49 @@ Record on the second test account with the recorder, add a marker before each st
 14. Pick troops on a login bonus day that offers them.
 15. Spin the classic Wheel of Fortune once while it runs, outside Pro mode.
 16. During a Nomad Invasion only: open the event ranking window, then defend one Khan taunt after the profile and the mystery box window have been opened once, so the pushes under "Pushes no feature reads yet" have totals to compare with.
+
+## Checklist for the asset, PvP and King's Market trace
+
+This trace answers the questions at the end of [assets.md](assets.md#questions-for-the-live-trace), [pvp.md](pvp.md#questions-for-the-live-trace), [kings-market.md](kings-market.md#questions-for-the-live-trace) and [battle-reports.md](battle-reports.md#questions-for-the-live-trace). Record on the second test account with every `BOT_HUMANIZE` flag on, at a normal hour. Add a marker before each step, and stop after the last one. The plan caps the session at 30 minutes, with no command sent more than 3 times in a minute. Every step is free unless it is marked.
+
+1. Open the castle list, so `gcl` and `dcl` are recorded with every owned castle.
+2. If the account owns a capital or a metropolis, open it, then open its attack screen from another castle without sending. If it owns neither, open the attack screen of any capital and any metropolis on the map without sending, and say so in the marker.
+3. On the same capital, pick **Capture** and close the screen without sending, so the conquer screen request (`cci` or `cti`) is recorded.
+4. Open the attack screen on another player's main castle without sending, so `aci` and its reply are recorded for a player target.
+5. Open the Generals roster, then one General's attack abilities, without changing anything, so `gie` and any ability read are recorded.
+6. Assign one General to one free commander, so the assign request and its reply are recorded.
+7. Open each King's Market tab that sells a P13 service, without buying, so `boi` and any price read are recorded.
+8. Costs rubies, and needs the owner's approval and a budget. Hire or extend one overseer, so `ovs` and the new `boi` state are recorded.
+9. Open the Nomad shop, the Samurai shop and the Master Blacksmith (event 92, `apprenticeSmith`) while each runs, without buying, so the opening requests are recorded.
+10. Only if the account has no beginner or peace protection, station one cheap unit at an alliance member's castle with `WT` 1, then recall it, so `cds`, `gam` and `mcm` are recorded. Supporting while protected removes the account's own protection ([stationing.md](stationing.md#supporting-drops-your-own-protection)).
+11. If a player's attack lands on the account during the session, keep its `sne` entry and open the report, so `bls` is recorded for a defence. Never provoke an attack for this step.
+
+When the account cannot do a step, such as step 2 without a capital, write "skipped" in its marker. Steps 1 and 2 show an occupation only while another player occupies an asset the account owns. Without one, the occupation question stays open after this trace.
+
+### Result of the trace of 2026-11-29 and 2026-11-30
+
+The trace ran on the second test account, with client build 1173016. It sent no request that the server refused. The table shows each step of the checklist above.
+
+| Step | Result |
+|---|---|
+| 1. Castle list | Done. `gcl` and `dcl` list a main castle and three kingdom castles. |
+| 2. Capital or metropolis screens | Skipped. The account owns neither, and the recording holds no `ali`, `cci`, `cti`, `coi`, `adi` or `abi`. |
+| 3. **Capture** on a capital | Skipped, for the same reason. |
+| 4. Attack screen on a player's main castle | Done. `aci` and `gas` are in `attack-screen-player-20261129.json`. |
+| 5. Generals roster | Done. The roster read is `gie` at login. Opening the screens sent `gnr`, `ggm`, `gei` and `gli`. |
+| 6. Assign a General | Done. Two `gla` calls are in `generals-assign-20261130.json`. |
+| 7. King's Market tabs | Done. No tab sent a request. The idle `boi` came with `gbd`. |
+| 8. Hire an overseer | Not done. It costs rubies. |
+| 9. Event shops | Skipped. No event shop was running, and the event list showed only offer stalls. |
+| 10. Station and recall | Not in the trace. |
+| 11. Defence report | Partly. The recording opened one old report (`mmr`, `bls`). No attack landed during the session, so the push and its timing were not seen. |
+
+The questions this answers are marked in [assets.md](assets.md#questions-for-the-live-trace), [pvp.md](pvp.md#questions-for-the-live-trace), [kings-market.md](kings-market.md#questions-for-the-live-trace) and [battle-reports.md](battle-reports.md#questions-for-the-live-trace).
+
+## Recorder defects found
+
+The trace showed three defects in `apps/recorder`. Each needs its own fix, and none is part of the documentation change that records this trace.
+
+- **The service worker stalled.** Part 1 stopped recording at 22:35 on 2026-11-29, and the operator restarted the browser for part 2. The likely cause is one event queue blocked by an attach on an ad iframe, whose CDP command never resolves. The events queued behind it were lost. Nothing confirmed the cause, so reproduce it before the fix.
+- **`gla.gli` commander names are not redacted.** The recorder masked the names in `gli` at login and left them in the `gla` reply, where short commander names stayed readable. The fixtures in this repository replace them by hand.
+- **The `aci` reply's target castle name is not masked.** `gaa.AI[10]` of the reply held the target castle's name. The same trace's map `gaa` replies also kept other players' names, alliance names, ids and coordinates, so a fixture made from them needs a manual pass first. The `-fixture.json` files stay local.
