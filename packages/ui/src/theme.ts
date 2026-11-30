@@ -7,7 +7,8 @@ export const campaignTheme = (name: ThemeName): ThemeConfig => {
     return {
         algorithm: name === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-            colorPrimary: palette.primary,
+            // The dark algorithm dims this seed to #39996c for ghost and text buttons, 4.49:1 on the warning banner; seeding it from the readable accent keeps every derived shade at 4.5:1.
+            colorPrimary: name === "dark" ? palette.accent : palette.primary,
             // antd derives these from the fill, which drops green and red words under 4.5:1; the palette's hover and pressed shades keep them readable.
             colorPrimaryHover: palette.accent,
             colorPrimaryActive: palette.primaryDeep,

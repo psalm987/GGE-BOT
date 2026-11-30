@@ -214,6 +214,10 @@ describe.each(THEMES)("%s theme", name => {
     })
 })
 
+test("a link inside running text is underlined in both themes, so colour is not its only cue", () => {
+    expect(css).toMatch(/^a:not\(\[class\]\):not\(:has\(\.ant-btn\)\)(?::hover)? \{[^}]*text-decoration: underline;/m)
+})
+
 test("the dark theme names every variable the light one does", () => {
     const names = (text: string) => [...text.matchAll(/--gge-([a-z0-9-]+):/g)].map(m => m[1]!).sort()
     const dark = new Set(names(BLOCKS.dark))
