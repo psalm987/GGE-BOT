@@ -1487,10 +1487,16 @@
       "name": "login_holds",
       "schema": "",
       "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": true,
+        "server_id": {
+          "name": "server_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_name": {
+          "name": "account_name",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
         },
         "next_login_at": {
@@ -1508,12 +1514,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "login_holds_account_id_game_accounts_id_fk": {
-          "name": "login_holds_account_id_game_accounts_id_fk",
+        "login_holds_server_id_servers_id_fk": {
+          "name": "login_holds_server_id_servers_id_fk",
           "tableFrom": "login_holds",
-          "tableTo": "game_accounts",
+          "tableTo": "servers",
           "columnsFrom": [
-            "account_id"
+            "server_id"
           ],
           "columnsTo": [
             "id"
@@ -1522,7 +1528,15 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "login_holds_server_id_account_name_pk": {
+          "name": "login_holds_server_id_account_name_pk",
+          "columns": [
+            "server_id",
+            "account_name"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {

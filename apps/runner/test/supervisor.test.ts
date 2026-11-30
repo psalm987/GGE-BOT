@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { Worker } from "node:worker_threads"
-import { asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
 import { UserEvent, userChannel, type PluginCatalogEntry, type Schedule } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
@@ -12,7 +12,7 @@ import { DiscordHub } from "../src/discord-hub.ts"
 import { GgeTracker } from "../src/gge-tracker.ts"
 import { humanizeFor, parseEnv, workerConfig } from "../src/env.ts"
 import { edgeDelayMs, loadSpecs } from "../src/specs.ts"
-import { createStore, type LoginHold } from "../src/store.ts"
+import { createStore, type GameLogin, type LoginHold } from "../src/store.ts"
 import { LOGIN_NOT_SAVED, type StatusEvent } from "../src/discord-status.ts"
 import { Supervisor, type WorkerLike } from "../src/supervisor.ts"
 import { FakeDiscord } from "./fixtures/fake-discord.ts"
@@ -1053,7 +1053,7 @@ describe("account safety", () => {
 })
 
 describe("a runner restart", () => {
-    const hold = async (id: string) => (await db.select().from(loginHolds).where(eq(loginHolds.accountId, id)))[0]
+    const hold = async (name: string) => (await db.select().from(loginHolds).where(and(eq(loginHolds.serverId, 26), eq(loginHolds.accountName, name))))[0]
     const restart = async (overrides: Parameters<typeof makeSupervisor>[0] = {}) => {
         await supervisor.stopAll("deploy")
         supervisor = makeSupervisor(overrides)
@@ -1090,15 +1090,15 @@ describe("a runner restart", () => {
     })
 
     test("a saved time in the past starts the account at once, and its login saves a new one", async () => {
-        const id = await addAccount("ok-stale")
-        await db.insert(loginHolds).values({ accountId: id, nextLoginAt: new Date(Date.now() - 3600_000), setBy: "game" })
+        await addAccount("ok-stale")
+        await db.insert(loginHolds).values({ serverId: 26, accountName: "ok-stale", nextLoginAt: new Date(Date.now() - 3600_000), setBy: "game" })
         supervisor = makeSupervisor({ waits: { loginGapMs: 60_000 } })
         const reconciledAt = Date.now()
         await reconcile()
 
         await until(() => spawned.length === 1)
         expect(spawnedAt[0]! - reconciledAt).toBeLessThan(1000)
-        const saved = await until(async () => (await hold(id))?.setBy === "gap" && hold(id))
+        const saved = await until(async () => (await hold("ok-stale"))?.setBy === "gap" && hold("ok-stale"))
         expect(saved && saved.nextLoginAt.getTime() - spawnedAt[0]!).toBeGreaterThan(59_000)
     })
 
@@ -1130,9 +1130,9 @@ describe("a runner restart", () => {
     })
 
     test("a failed read of the saved times is tried again, and a game cooldown it then finds is waited out", async () => {
-        const id = await addAccount("ok-reread")
+        await addAccount("ok-reread")
         const savedAt = Date.now()
-        await db.insert(loginHolds).values({ accountId: id, nextLoginAt: new Date(savedAt + 2500), setBy: "game" })
+        await db.insert(loginHolds).values({ serverId: 26, accountName: "ok-reread", nextLoginAt: new Date(savedAt + 2500), setBy: "game" })
         let reads = 0
         supervisor = makeSupervisor({
             store: Object.assign(Object.create(store), { loginHolds: () => reads++ ? store.loginHolds() : Promise.reject(new Error("the database is down")) }),
@@ -1157,11 +1157,11 @@ describe("a runner restart", () => {
         expect(reads).toBeGreaterThanOrEqual(2)
     })
 
-    test("each login saves the account's next allowed login once", async () => {
+    test("each login saves the game login's next allowed login once", async () => {
         const writes: string[] = []
         supervisor = makeSupervisor({
             store: Object.assign(Object.create(store), {
-                holdLogin: (id: string, next: LoginHold) => (writes.push(id), store.holdLogin(id, next)),
+                holdLogin: (login: GameLogin, next: LoginHold) => (writes.push(login.name), store.holdLogin(login, next)),
             }),
         })
         const plain = await addAccount("ok-counted")
@@ -1169,8 +1169,8 @@ describe("a runner restart", () => {
         await reconcile()
         await until(async () => (await status(plain))?.actualState === "running" && (await status(event))?.actualState === "running")
 
-        expect(writes.filter(id => id === plain), "one login").toHaveLength(1)
-        expect(writes.filter(id => id === event), "the probe's login and the event bot's").toHaveLength(2)
+        expect(writes.filter(name => name === "ok-counted"), "one login").toHaveLength(1)
+        expect(writes.filter(name => name === "event-counted"), "the probe's login and the event bot's").toHaveLength(2)
     })
 })
 

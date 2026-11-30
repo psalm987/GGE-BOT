@@ -1,7 +1,7 @@
 import { createRequire } from "node:module"
 import { BotNotice, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type PluginFinishReason, type PluginMemory } from "@gge/contracts"
 import type { BotSpec, Wanted } from "./specs.ts"
-import type { AccountEnding, EndNotice, LoginHold, StatusPatch } from "./store.ts"
+import type { AccountEnding, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { GgeTracker } from "./gge-tracker.ts"
@@ -103,6 +103,9 @@ const seconds = (ms: number) => Math.ceil(ms / 1000)
 const reconnecting: RetryPolicy["line"] = (attempt, delayMs) => ({ kind: "reconnecting", attempt, delayS: seconds(delayMs) })
 const waitingForGame = (delayMs: number): StatusPatch =>
     ({ actualState: "starting", lastError: `The game asked to wait before logging in; trying again in ${seconds(delayMs)}s` })
+
+/** Names match in any case, as game_accounts_server_name compares them. */
+const loginKey = ({ serverId, name }: GameLogin) => `${serverId}:${name.toLowerCase()}`
 
 /** The short-lived worker that looks up the event server stopped, for the reason it reported. */
 class ProbeFailed extends Error {
@@ -208,9 +211,9 @@ export type SupervisorDeps = {
         /** What each plugin kept on the account in earlier runs, which a starting bot is handed. */
         pluginMemory?(accountId: string): Promise<PluginMemory>
         rememberForPlugin(accountId: string, write: PluginMemoryWrite): Promise<boolean>
-        loginHolds(): Promise<Map<string, LoginHold>>
-        /** Saves the account's next login, unless a later one is saved already. */
-        holdLogin(accountId: string, hold: LoginHold): Promise<void>
+        loginHolds(): Promise<(GameLogin & LoginHold)[]>
+        /** Saves the game login's next login, unless a later one is saved already. */
+        holdLogin(login: GameLogin, hold: LoginHold): Promise<void>
     }
     /** Opens a sealed game password or proxy URL. */
     openSealed: (sealed: Buffer) => string
@@ -290,6 +293,7 @@ export class Supervisor {
     private readonly waits: typeof WAITS
     private readonly policies: Record<Blame, RetryPolicy>
     private lastLivenessCheck: number | undefined
+    /** By loginKey, so an account's row and its event twin wait for each other's logins. */
     private readonly nextLogin = new Map<string, LoginHold>()
     /** Until the saved next logins are read, no account logs in before this. Undefined once they are. */
     private holdUntilRead: LoginHold | undefined = { at: 0, by: "gap" }
@@ -533,7 +537,7 @@ export class Supervisor {
             const target = await this.findEventServer(bot, workerData, superseded).catch(error => {
                 lookupError = error
                 if (error instanceof ProbeCooldown)
-                    this.holdForGame(id, error.waitS)
+                    this.holdForGame(spec, error.waitS)
                 return null
             })
             if (superseded())
@@ -582,7 +586,7 @@ export class Supervisor {
 
         let worker: WorkerLike | undefined
         try {
-            worker = await this.logIn(id, workerData, superseded)
+            worker = await this.logIn(spec, workerData, superseded)
         } catch (error) {
             if (!(error instanceof LoginNotSaved))
                 throw error
@@ -669,7 +673,7 @@ export class Supervisor {
                 const cooldown = LoginCooldown.safeParse(payload)
                 if (cooldown.success) {
                     // The worker waits it out itself; this holds the next worker to it if the player restarts or this one dies.
-                    this.holdForGame(id, cooldown.data.waitS)
+                    this.holdForGame(bot.spec, cooldown.data.waitS)
                     if (this.bots.get(id) === bot)
                         this.say(bot, { kind: "loginCooldown", waitS: cooldown.data.waitS })
                 } else
@@ -792,7 +796,7 @@ export class Supervisor {
         const counted = recent.filter(r => this.policies[r.blame].counts).length
         if (policy.counts && counted >= this.waits.reconnectsPerWindow && !this.fleetOutage(now))
             return this.giveUpOn(bot, counted + 1, why, `${counted + 1} failures within an hour`)
-        const delayMs = Math.max(policy.delayMs(recent), this.untilNextLogin(accountId))
+        const delayMs = Math.max(policy.delayMs(recent), this.untilNextLogin(bot.spec))
         recent.push({ at: now, blame })
         this.say(bot, policy.line(recent.length, delayMs))
         await this.retryIn(bot, delayMs, policy.status(why, delayMs))
@@ -833,10 +837,10 @@ export class Supervisor {
                 return { ms: loginAt - now, status: { actualState: "starting", lastError: "Game maintenance is over; logging in in a few minutes" } }
             bot.maintenance = undefined
         }
-        const ms = this.untilNextLogin(bot.spec.accountId)
+        const ms = this.untilNextLogin(bot.spec)
         if (!ms)
             return undefined
-        if (this.nextLoginOf(bot.spec.accountId)!.by === "game")
+        if (this.nextLoginOf(bot.spec)!.by === "game")
             return { ms, status: waitingForGame(ms) }
         return { ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } }
     }
@@ -851,8 +855,8 @@ export class Supervisor {
             timer = setTimeout(() => reject(new Error(`no answer in ${this.waits.loginReadMs}ms`)), this.waits.loginReadMs)
         })
         try {
-            for (const [id, hold] of await Promise.race([this.deps.store.loginHolds(), timedOut]))
-                this.moveNextLogin(id, hold)
+            for (const { at, by, ...login } of await Promise.race([this.deps.store.loginHolds(), timedOut]))
+                this.moveNextLogin(login, { at, by })
             this.holdUntilRead = undefined
         } catch (error) {
             const ms = Math.min(this.backoff.maxMs, this.backoff.baseMs * 2 ** this.failedReads++)
@@ -863,27 +867,28 @@ export class Supervisor {
         }
     }
 
-    private nextLoginOf(id: string) {
-        const hold = this.nextLogin.get(id)
+    private nextLoginOf(login: GameLogin) {
+        const hold = this.nextLogin.get(loginKey(login))
         return !this.holdUntilRead || (hold && hold.at >= this.holdUntilRead.at) ? hold : this.holdUntilRead
     }
 
-    private untilNextLogin(id: string) {
-        return Math.max(0, (this.nextLoginOf(id)?.at ?? -Infinity) - this.now())
+    private untilNextLogin(login: GameLogin) {
+        return Math.max(0, (this.nextLoginOf(login)?.at ?? -Infinity) - this.now())
     }
 
-    private moveNextLogin(id: string, hold: LoginHold) {
-        if (hold.at <= (this.nextLogin.get(id)?.at ?? -Infinity))
+    private moveNextLogin(login: GameLogin, hold: LoginHold) {
+        const key = loginKey(login)
+        if (hold.at <= (this.nextLogin.get(key)?.at ?? -Infinity))
             return false
-        this.nextLogin.set(id, hold)
+        this.nextLogin.set(key, hold)
         return true
     }
 
     /** Spawns a worker that logs the account in, once its gap is saved. Undefined when the start was superseded meanwhile. */
-    private async logIn(id: string, workerData: Record<string, unknown>, superseded: () => boolean) {
+    private async logIn(login: GameLogin, workerData: Record<string, unknown>, superseded: () => boolean) {
         const hold: LoginHold = { at: this.now() + this.waits.loginGapMs, by: "gap" }
-        if (this.moveNextLogin(id, hold))
-            await this.deps.store.holdLogin(id, hold).catch(error => { throw new LoginNotSaved(error) })
+        if (this.moveNextLogin(login, hold))
+            await this.deps.store.holdLogin(login, hold).catch(error => { throw new LoginNotSaved(error) })
         return superseded() ? undefined : this.deps.spawn(workerData)
     }
 
@@ -893,10 +898,10 @@ export class Supervisor {
         return this.failed(bot, LOGIN_NOT_SAVED)
     }
 
-    private holdForGame(id: string, waitS: number) {
+    private holdForGame(login: GameLogin, waitS: number) {
         const hold: LoginHold = { at: this.now() + waitS * 1000, by: "game" }
-        if (this.moveNextLogin(id, hold))
-            this.track(this.deps.store.holdLogin(id, hold))
+        if (this.moveNextLogin(login, hold))
+            this.track(this.deps.store.holdLogin(login, hold))
     }
 
     private fleetOutage(now: number) {
@@ -933,14 +938,12 @@ export class Supervisor {
      * short-lived worker with no plugins.
      */
     private async findEventServer(bot: Bot, workerData: Record<string, unknown>, superseded: () => boolean) {
-        const twin = [...this.bots.values()].find(b =>
-            b !== bot && !b.spec.externalEvent && b.worker && b.spec.serverId === bot.spec.serverId
-            && b.spec.name.toLowerCase() === bot.spec.name.toLowerCase())
+        const twin = [...this.bots.values()].find(b => b !== bot && !b.spec.externalEvent && b.worker && loginKey(b.spec) === loginKey(bot.spec))
         let data: EventData
         if (twin?.worker) {
             data = await this.requestEventData(twin.worker, false)
         } else {
-            const probe = await this.logIn(bot.spec.accountId, { ...workerData, externalEvent: false, plugins: {} }, superseded)
+            const probe = await this.logIn(bot.spec, { ...workerData, externalEvent: false, plugins: {} }, superseded)
             if (!probe)
                 return null
             try {

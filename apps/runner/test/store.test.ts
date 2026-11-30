@@ -320,20 +320,27 @@ test("plugin memory for an account that was deleted is dropped", async () => {
     expect(await store.rememberForPlugin(accountId, { plugin: "bladeCoast", key: "a", value: 1 })).toBe(false)
 })
 
-test("a saved next login only ever moves later, whichever write lands first", async () => {
-    const now = Date.now()
-    await store.holdLogin(accountId, { at: now + 600_000, by: "game" })
-    await store.holdLogin(accountId, { at: now + 60_000, by: "gap" })
-    expect((await store.loginHolds()).get(accountId)).toEqual({ at: now + 600_000, by: "game" })
+/** The saved next login of one game login. */
+const holdOf = async ({ serverId, name }: { serverId: number; name: string }) =>
+    (await store.loginHolds()).find(hold => hold.serverId === serverId && hold.name === name.toLowerCase())
 
-    await store.holdLogin(accountId, { at: now + 900_000, by: "gap" })
-    expect((await store.loginHolds()).get(accountId)).toEqual({ at: now + 900_000, by: "gap" })
+test("a saved next login only ever moves later, whichever write lands first, and any case of the name is the same login", async () => {
+    const now = Date.now()
+    const name = `Hold-${randomUUID()}`
+    await store.holdLogin({ serverId: 26, name }, { at: now + 600_000, by: "game" })
+    await store.holdLogin({ serverId: 26, name: name.toLowerCase() }, { at: now + 60_000, by: "gap" })
+    expect(await holdOf({ serverId: 26, name })).toMatchObject({ at: now + 600_000, by: "game" })
+
+    await store.holdLogin({ serverId: 26, name: name.toUpperCase() }, { at: now + 900_000, by: "gap" })
+    expect(await holdOf({ serverId: 26, name })).toMatchObject({ at: now + 900_000, by: "gap" })
 })
 
-test("a next login for an account that was deleted is dropped", async () => {
-    await db.delete(gameAccounts).where(eq(gameAccounts.id, accountId))
-    await store.holdLogin(accountId, { at: Date.now(), by: "gap" })
-    expect((await store.loginHolds()).has(accountId)).toBe(false)
+test("a next login a day past is deleted when the saved times are read, a later one is kept", async () => {
+    const [old, recent] = [`old-${randomUUID()}`, `recent-${randomUUID()}`]
+    await store.holdLogin({ serverId: 26, name: old }, { at: Date.now() - 25 * 3600_000, by: "game" })
+    await store.holdLogin({ serverId: 26, name: recent }, { at: Date.now() - 3600_000, by: "gap" })
+    expect(await holdOf({ serverId: 26, name: old })).toBeUndefined()
+    expect(await holdOf({ serverId: 26, name: recent })).toBeDefined()
 })
 
 const problemsOf = (id: string) => db.select().from(botProblems).where(eq(botProblems.accountId, id)).orderBy(desc(botProblems.lastAt), desc(botProblems.id))

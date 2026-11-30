@@ -1,5 +1,5 @@
 import { createRequire } from "node:module"
-import { and, asc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, gt, gte, inArray, isNull, lt, sql } from "drizzle-orm"
 import {
     PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
     type BotChannelEvent, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
@@ -44,8 +44,11 @@ export type AccountEnding = Pick<StatusPatch, "actualState" | "lastError" | "ban
     notification: EndNotice & { runId: number | undefined }
 }
 
-/** When an account may next log in, in ms since the epoch, and whether the runner's own gap or the game's cooldown set it. */
+/** When a game login may next log in, in ms since the epoch, and whether the runner's own gap or the game's cooldown set it. */
 export type LoginHold = { at: number; by: "gap" | "game" }
+
+/** One login to the game: an account name, in any case, on a game server. An account's row and its event twin's share it. */
+export type GameLogin = { serverId: number; name: string }
 
 const isMissingAccount = (error: unknown) =>
     ((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code) === "23503"
@@ -353,20 +356,19 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             })
         },
 
-        /** Every account's saved next login, past ones included. */
-        async loginHolds(): Promise<Map<string, LoginHold>> {
+        /** Every game login's saved next login, recent past ones included. Those a day past are deleted, a deleted account's among them. */
+        async loginHolds(): Promise<(GameLogin & LoginHold)[]> {
+            await db.delete(loginHolds).where(lt(loginHolds.nextLoginAt, sql`now() - interval '1 day'`))
             const rows = await db.select().from(loginHolds)
-            return new Map(rows.map(row => [row.accountId, { at: row.nextLoginAt.getTime(), by: row.setBy }]))
+            return rows.map(row => ({ serverId: row.serverId, name: row.accountName, at: row.nextLoginAt.getTime(), by: row.setBy }))
         },
 
-        /** Saves the account's next login, unless a later one is saved already. A deleted account is left alone. */
-        async holdLogin(accountId: string, { at, by }: LoginHold) {
-            await db.insert(loginHolds).values({ accountId, nextLoginAt: new Date(at), setBy: by }).onConflictDoUpdate({
-                target: loginHolds.accountId,
+        /** Saves the game login's next login, unless a later one is saved already. */
+        async holdLogin({ serverId, name }: GameLogin, { at, by }: LoginHold) {
+            await db.insert(loginHolds).values({ serverId, accountName: name.toLowerCase(), nextLoginAt: new Date(at), setBy: by }).onConflictDoUpdate({
+                target: [loginHolds.serverId, loginHolds.accountName],
                 set: { nextLoginAt: sql`excluded.next_login_at`, setBy: sql`excluded.set_by` },
                 setWhere: sql`${loginHolds.nextLoginAt} < excluded.next_login_at`,
-            }).catch(error => {
-                if (!isMissingAccount(error)) throw error
             })
         },
 
