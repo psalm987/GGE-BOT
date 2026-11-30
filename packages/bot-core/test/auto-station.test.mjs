@@ -1282,6 +1282,41 @@ describe("the gates", () => {
         expect(run.keys()).toContain("stationGateTroopsHome")
     })
 
+    test("a march home with units the items file doesn't know, landing before the attack, keeps the gates shut", async () => {
+        const run = strandedRun()
+        run.ownMarch({ id: 901, home: true, lands: 580, soldiers: { 999: 500 } })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsMayBeHome")
+    })
+
+    test("a march the game lists again on its way home keeps its new arrival, so it still keeps the gates shut", async () => {
+        const run = autoStation({ ...onlyRamsHome, options: sixHours })
+        run.ownMarch({ id: 900, lands: 100 })
+        run.ownMarch({ id: 902, lands: 900 })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(100 * S)
+        run.ownMarch({ id: 900, home: true, lands: 490 })
+        await vi.advanceTimersByTimeAsync(200 * S)
+        run.bot.xtHandler.emit("dcl", run.castleList(), 0)
+        await vi.advanceTimersByTimeAsync(400 * S)
+        expect(run.sent("mos")).toEqual([])
+    })
+
+    test("two castles' gates open one after the other, so a refusal is never taken as the other castle's answer", async () => {
+        let mosSent = 0
+        const run = autoStation({ ...onlyRamsHome, options: sixHours, replies: { get mos() { return mosSent++ == 0 ? 2 : 0 } } })
+        run.ownMarch({ lands: 900 })
+        run.ownMarch({ id: 901, castle: 1, lands: 900 })
+        run.attack({ id: 42, castle: 0, lands: 600 })
+        run.attack({ id: 43, castle: 1, lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toHaveLength(2)
+        expect(run.logs.filter(([key]) => key.startsWith("stationGateRefused") || key == "stationGateOpened"))
+            .toEqual([["stationGateRefused", "INVALID_PARAMETER_VALUE"], ["stationGateOpened", 450]])
+        expect(run.notices.filter(n => n.kind == "station_result").map(n => n.data.outcome)).toEqual(["gates_opened"])
+    })
+
     test("only another castle's troops being away opens nothing here", async () => {
         const run = autoStation({ ...onlyRamsHome, options: sixHours })
         run.ownMarch({ castle: 1, lands: 900 })

@@ -681,6 +681,13 @@ function defendersAt(castle, landing) {
 }
 
 /**
+ * The castles' gate decisions, one at a time: a refused `mos` names no castle, so only one may wait for an answer.
+ * @type {Promise<unknown>}
+ */
+let gateTurn = Promise.resolve()
+const oneGateAtATime = decide => gateTurn = gateTurn.then(decide, decide)
+
+/**
  * Opens the gates of a threatened castle when the settings allow it and its defenders cannot be home before the attack
  * lands. A castle list read just before paying has the troops that came home meanwhile, the open-gate count the game
  * charges by and whether the gates are open already. Returns the rubies it cost, or undefined when the gates stay shut.
@@ -883,7 +890,7 @@ async function evacuate(/** @type {Threat} */ threat) {
     }
     const { destination } = run
     const mayHaveLeft = run.reason == "noAnswer"
-    const rubies = destination || mayHaveLeft ? undefined : await openGates(threat)
+    const rubies = destination || mayHaveLeft ? undefined : await oneGateAtATime(() => openGates(threat))
     const calledOff = threat.attacks.size == 0 && !threat.hit
     const left = destination && !calledOff ? sets.length - threat.armies.length : 0
     if (left > 0 && LEFT_HOME[run.reason])
