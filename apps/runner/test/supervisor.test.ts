@@ -1125,6 +1125,34 @@ describe("a runner restart", () => {
         expect(spawnedAt[0]! - bornAt).toBeGreaterThanOrEqual(995)
     })
 
+    test("a failed read of the saved times is tried again, and a game cooldown it then finds is waited out", async () => {
+        const id = await addAccount("ok-reread")
+        const savedAt = Date.now()
+        await db.insert(loginHolds).values({ accountId: id, nextLoginAt: new Date(savedAt + 2500), setBy: "game" })
+        let reads = 0
+        supervisor = makeSupervisor({
+            store: Object.assign(Object.create(store), { loginHolds: () => reads++ ? store.loginHolds() : Promise.reject(new Error("the database is down")) }),
+        })
+        await reconcile()
+
+        await until(() => spawned.length === 1, 5000)
+        expect(reads).toBeGreaterThanOrEqual(2)
+        expect(spawnedAt[0]! - savedAt).toBeGreaterThanOrEqual(2495)
+    })
+
+    test("a read of the saved times that hangs is given up on and tried again", async () => {
+        const id = await addAccount("ok-hung")
+        let reads = 0
+        supervisor = makeSupervisor({
+            store: Object.assign(Object.create(store), { loginHolds: () => reads++ ? store.loginHolds() : new Promise(() => {}) }),
+            waits: { loginReadMs: 200 },
+        })
+        await reconcile()
+
+        await until(async () => (await status(id))?.actualState === "running", 3000)
+        expect(reads).toBeGreaterThanOrEqual(2)
+    })
+
     test("each login saves the account's next allowed login once", async () => {
         const writes: string[] = []
         supervisor = makeSupervisor({
