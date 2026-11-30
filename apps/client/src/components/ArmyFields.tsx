@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Form, Segmented, Select } from "antd"
+import { ConfigProvider, Form, Segmented, Select } from "antd"
 import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
@@ -58,12 +58,14 @@ export function ArmyModeField({ value = "autofill", onChange, label, source, def
     const { t } = useTranslation("client")
     const form = Form.useFormInstance<{ options: OptionValues }>()
     const options = Form.useWatch("options", form) ?? {}
+    // A Segmented ignores the disabled form around it, unlike the other fields.
+    const { componentDisabled } = ConfigProvider.useConfig()
     const autofillSummary = useAutofillSummary()
     const planSummary = usePlanSummary(useVirtualPresets(accountId))
     const plan = wavesKey === undefined ? undefined : options[wavesKey] as WavePlan | undefined
     return (
         <div className="gge-army-mode">
-            <Segmented<ArmyMode> aria-label={label} value={value} onChange={onChange}
+            <Segmented<ArmyMode> aria-label={label} value={value} onChange={onChange} disabled={componentDisabled}
                 options={[{ value: "autofill", label: t("army.mode.autofill") }, { value: "waves", label: t("army.mode.waves") }]} />
             <p className="gge-army-summary" data-army-summary>{value === "autofill" ? autofillSummary(source, defs, options) : planSummary(plan)}</p>
         </div>

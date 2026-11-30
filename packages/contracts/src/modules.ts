@@ -64,7 +64,7 @@ export type ModuleDef = {
     /** Position in the sidebar, within and across groups. */
     order: number
     icon: IconId
-    /** "soon" is a page that says what the module will do and holds no settings. */
+    /** "soon" is a page that says what the module will do and holds no settings. The client may preview the settings it will have, switched off (apps/client/src/previews), but the module still lists no plugins. */
     status: "live" | "soon"
     /** The plugins whose settings the page edits. Empty for a module that is "soon". */
     plugins: readonly PluginKey[]
