@@ -8,7 +8,7 @@ vi.mock("react-i18next", () => ({
     useTranslation: () => ({ t: (key: string) => key, i18n: { exists: () => false } }),
 }))
 vi.stubGlobal("window", { location: { origin: "http://localhost" } })
-vi.stubGlobal("document", { documentElement: { lang: "en" } })
+vi.stubGlobal("document", { documentElement: { lang: "en", dataset: {} }, querySelector: () => null })
 const { PluginOptionField } = await import("../src/components/PluginOptionField.tsx")
 const { CommanderTiles } = await import("../src/components/CommanderTiles.tsx")
 

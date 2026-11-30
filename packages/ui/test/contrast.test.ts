@@ -18,7 +18,7 @@ const contrast = (a: string, b: string) => {
 const over = (top: string, under: string, alpha: number) =>
     "#" + rgb(top).map((c, i) => Math.round(c * alpha + rgb(under)[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("")
 /** antd hands back "#fff" and lowercase hex; the contrast maths want six uppercase digits. */
-const six = (hex: string) => "#" + (hex.length === 4 ? [...hex.slice(1)].map(c => c + c).join("") : hex.slice(1)).toUpperCase()
+const six = (hex: string) => "#" + (hex.length === 4 ? Array.from(hex.slice(1), c => c + c).join("") : hex.slice(1)).toUpperCase()
 const hexOf = (triple: string) => "#" + triple.split(",").map(n => Number(n).toString(16).padStart(2, "0")).join("").toUpperCase()
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8")
