@@ -13,7 +13,7 @@ import { GgeTracker } from "../src/gge-tracker.ts"
 import { humanizeFor, parseEnv, workerConfig } from "../src/env.ts"
 import { edgeDelayMs, loadSpecs } from "../src/specs.ts"
 import { createStore, type LoginHold } from "../src/store.ts"
-import type { StatusEvent } from "../src/discord-status.ts"
+import { LOGIN_NOT_SAVED, type StatusEvent } from "../src/discord-status.ts"
 import { Supervisor, type WorkerLike } from "../src/supervisor.ts"
 import { FakeDiscord } from "./fixtures/fake-discord.ts"
 
@@ -1139,6 +1139,46 @@ describe("a runner restart", () => {
 
         expect(writes.filter(id => id === plain), "one login").toHaveLength(1)
         expect(writes.filter(id => id === event), "the probe's login and the event bot's").toHaveLength(2)
+    })
+})
+
+describe("saving the next login", () => {
+    /** The store, but the first save of a next login fails; `failedAt` says when. */
+    const failingFirstSave = () => {
+        const save = { failedAt: undefined as number | undefined }
+        return {
+            save,
+            store: Object.assign(Object.create(store), {
+                holdLogin: (...args: Parameters<typeof store.holdLogin>) => {
+                    if (save.failedAt !== undefined)
+                        return store.holdLogin(...args)
+                    save.failedAt = Date.now()
+                    return Promise.reject(new Error("the database is down"))
+                },
+            }),
+        }
+    }
+
+    test("a failed save retries the start a login gap later instead of leaving the account starting", async () => {
+        const { save, store: failing } = failingFirstSave()
+        supervisor = makeSupervisor({ store: failing, waits: { loginGapMs: 1000 } })
+        const id = await addAccount("ok-unsaved")
+        await reconcile()
+
+        await until(async () => ((await status(id))?.lastError ?? "").startsWith(LOGIN_NOT_SAVED))
+        await until(async () => (await status(id))?.actualState === "running")
+        expect(spawned).toHaveLength(1)
+        expect(spawnedAt[0]! - save.failedAt!).toBeGreaterThanOrEqual(995)
+    })
+
+    test("a failed save before the event server probe says so, then the event bot starts", async () => {
+        const { store: failing } = failingFirstSave()
+        supervisor = makeSupervisor({ store: failing, waits: { loginGapMs: 1000 } })
+        const id = await addAccount("event-unsaved", { externalEvent: true })
+        await reconcile()
+
+        await until(async () => ((await status(id))?.lastError ?? "").startsWith(LOGIN_NOT_SAVED))
+        await until(async () => (await status(id))?.actualState === "running")
     })
 })
 
