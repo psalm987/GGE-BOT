@@ -14,7 +14,7 @@ import { pointsSummary, redeemPoints } from "../services/points.ts"
 import {
     accountProblems, accountRuns, createAccount, getOwnedAccount, listOwnedAccounts, attackLimitFor, loadCatalog, loadGameItems, ownedBy, removeAccounts, setDesiredState, startAccounts, updateAccount,
 } from "../services/accounts.ts"
-import { getNotificationPrefs, listNotifications, markNotificationsRead, setNotificationPrefs } from "../services/notifications.ts"
+import { getDiscordStatusChannel, getNotificationPrefs, listNotifications, markNotificationsRead, setDiscordStatusChannel, setNotificationPrefs } from "../services/notifications.ts"
 import { logActivity, logFacets, logFeed } from "../services/logs.ts"
 import { connectionToken, subscriptionToken, subscriptionTokens } from "../services/realtime.ts"
 import { createVirtualPreset, listVirtualPresets, removeVirtualPreset, updateVirtualPreset } from "../services/virtual-presets.ts"
@@ -65,6 +65,8 @@ export const clientRouter = os.router({
         changePassword: os.account.changePassword.use(authed).handler(({ context, input }) => changePassword(context, context.user, input)),
         notificationPrefs: os.account.notificationPrefs.use(authed).handler(({ context }) => getNotificationPrefs(context.db, context.user.id)),
         setNotificationPrefs: os.account.setNotificationPrefs.use(authed).handler(({ context, input }) => setNotificationPrefs(context.db, context.user.id, input)),
+        discordStatusChannel: os.account.discordStatusChannel.use(authed).handler(({ context }) => getDiscordStatusChannel(context.db, context.user.id)),
+        setDiscordStatusChannel: os.account.setDiscordStatusChannel.use(authed).handler(({ context, input }) => setDiscordStatusChannel(context.db, context.user.id, input)),
         changeEmail: os.account.changeEmail.use(authed).handler(({ context, input }) => changeEmail(context, context.user, input)),
         confirmEmailChange: os.account.confirmEmailChange.handler(({ context, input }) => confirmEmailChange(context, input)),
         exportData: os.account.exportData.use(authed).handler(({ context }) => exportData(context, context.user.id)),

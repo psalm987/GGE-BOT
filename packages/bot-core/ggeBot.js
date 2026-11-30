@@ -632,6 +632,7 @@ xtHandler.on("lli", async (obj, r) => {
         // A missing CD once meant logging in again at once. A person also takes a moment before trying again.
         const seconds = Math.max(Number(obj?.CD) || 0, 5) + 5 + Math.random() * 25
         console.log("retryLogin", Math.round(seconds), "retryLoginSeconds")
+        parentPort.postMessage([ActionType.LoginCooldown, { waitS: Math.ceil(seconds * timeoutMultiplier) }])
         setTimeout(retry, seconds * 1000 * timeoutMultiplier)
         clearTimeout(loginWatchdog)
         loginWatchdog = setTimeout(loginTimedOut, (seconds + 60) * 1000 * timeoutMultiplier)

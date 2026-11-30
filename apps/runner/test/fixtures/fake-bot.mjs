@@ -39,6 +39,14 @@ switch (mode) {
     case "login":
         beat("login")
         break
+    case "cooldown":
+        beat("login")
+        post([30, { waitS: 1959 }])
+        post([30, { waitS: -1 }])
+        break
+    case "coolprobe":
+        later(10, () => post([30, { waitS: 1 }]))
+        break
     case "proxyfail":
         // Fails only through a proxy; connected directly it runs.
         if (workerData.proxyUrl) {

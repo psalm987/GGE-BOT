@@ -28,6 +28,12 @@ export const PluginFinished = z.object({ plugin: name, reason: PluginFinishReaso
 export type PluginFinished = z.infer<typeof PluginFinished>
 
 /**
+ * A worker's LoginCooldown message: the game refused the login for now, and the bot logs in again after `waitS` seconds.
+ */
+export const LoginCooldown = z.object({ waitS: z.number().int().positive() })
+export type LoginCooldown = z.infer<typeof LoginCooldown>
+
+/**
  * A worker's GameRefusal message: the game refused a request the bot sent in the last two minutes. `plugin` is the
  * script that sent it, `error` the game's error name from err.json (or its number when err.json lacks it), and `at` when
  * the refusal came, epoch milliseconds.

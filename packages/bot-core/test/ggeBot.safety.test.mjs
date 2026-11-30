@@ -63,6 +63,16 @@ describe("login retries", () => {
         expect(second - first).toBeLessThan(scaled(20 + 30) + 200)
     }, 15000)
 
+    test("a retry-later reply tells the host how long the bot really waits", async () => {
+        bot = startBot()
+        await bot.login()
+        bot.xt("lli", 453, { CD: 2000 })
+        await sleep(200)
+
+        // (2000 + 5 to 30) s at timeoutMultiplier 0.01, in whole seconds.
+        expect(bot.toParent.filter(m => m[0] === 30)).toEqual([[30, { waitS: 21 }]])
+    }, 15000)
+
     test("a rejected login token is retried after about 30, 60 and 120 s", async () => {
         bot = startBot()
         await bot.login()

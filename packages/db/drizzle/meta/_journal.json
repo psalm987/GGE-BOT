@@ -239,6 +239,13 @@
       "when": 1795883012488,
       "tag": "0033_attack_delay_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795972307987,
+      "tag": "0034_discord_status_channel",
+      "breakpoints": true
     }
   ]
 }

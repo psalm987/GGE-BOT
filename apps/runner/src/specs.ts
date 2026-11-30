@@ -17,6 +17,7 @@ export type BotSpec = {
     accountId: string
     name: string
     serverId: number
+    serverLabel: string
     host: string
     zone: string
     externalEvent: boolean
@@ -31,6 +32,7 @@ export type BotSpec = {
     restartKey: string
     /** Changes here are pushed into the running worker. */
     optionsKey: string
+    statusChannel: string | null
     /** Set when the account must not run, with the reason shown to the player. */
     refusal?: string
 }
@@ -64,7 +66,7 @@ export function edgeDelayMs(nextChange: Date | null, now: number, withinMs: numb
 /** `proxyRequired` refuses to run an account that has no proxy instead of connecting it directly. */
 export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date(), { proxyRequired = false } = {}): Promise<Wanted> {
     const wanted = await db
-        .select({ account: gameAccounts, server: servers, attackPluginCap: users.attackPluginCap, owner: planOwnerColumns, actualState: botStatus.actualState })
+        .select({ account: gameAccounts, server: servers, attackPluginCap: users.attackPluginCap, statusChannel: users.discordStatusChannel, owner: planOwnerColumns, actualState: botStatus.actualState })
         .from(gameAccounts)
         .innerJoin(users, eq(users.id, gameAccounts.ownerId))
         .innerJoin(servers, eq(servers.id, gameAccounts.serverId))
@@ -91,7 +93,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
     const proxyOf = await enabledProxiesOf(db, ids.map(proxyHolder))
 
     const specs = new Map<string, BotSpec>()
-    for (const { account, server, attackPluginCap } of rows) {
+    for (const { account, server, attackPluginCap, statusChannel } of rows) {
         const saved: PluginSettings = Object.fromEntries(settings
             .filter(s => s.accountId === account.id)
             .map(s => [s.pluginKey, { enabled: s.enabled, options: s.options as Record<string, OptionValue> }]))
@@ -108,6 +110,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
             accountId: account.id,
             name: account.name,
             serverId: server.id,
+            serverLabel: server.label,
             host: server.wsHost,
             zone: server.zone,
             externalEvent: account.externalEvent,
@@ -119,6 +122,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
                 proxy && [proxy.id, sha256(proxy.urlSealed)],
             ]),
             optionsKey: JSON.stringify(plugins),
+            statusChannel,
             ...(proxyRequired && !proxy && { refusal: NO_PROXY_FREE }),
             ...overCap(registry, saved, attackPluginLimit(attackPluginCap ?? defaults?.attackPluginCap ?? "4")),
         })
