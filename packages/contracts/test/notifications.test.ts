@@ -122,7 +122,7 @@ describe("notificationText", () => {
     })
 
     test("a station result that moved only part of the troops says how many sets stayed home", () => {
-        const data = { ...snapshot, castle: "Alpha Keep", outcome: "partial", destination: "Ally Keep (310:402)", rubies: null, left: 2 }
+        const data = { ...snapshot, castle: "Alpha Keep", outcome: "partial" as const, destination: "Ally Keep (310:402)", rubies: null, left: 2 }
         expect(notificationText(en, { kind: "station_result", data })).toEqual({
             title: "Only some troops left Alpha Keep on Alpha before the attack",
             body: "They are stationed at Ally Keep (310:402). Sets of troops that stayed home: 2. The logs say why.",

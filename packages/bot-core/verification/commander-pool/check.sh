@@ -53,7 +53,8 @@ for key in fastPathMarksUsed waitsWhenAllUsed freeWakesFirstWaiterOnly \
            claimLeavesSending takenHandleCannotSend takenHandleCannotFree \
            takenHandleStaysOutWhileMarching releaseRestoresHolder \
            homeRestoresHolder releaseFreesWhenHolderLetGo \
-           reservedServedBeforeWaiters castlesNeverShare; do
+           reservedServedBeforeWaiters castlesNeverShare \
+           calledOffReservationTakesNothing; do
     report "$key" true "$(conf_value "$key")"
 done
 report sameRunReacquireGetsWokenCommander false "$(conf_value sameRunReacquireGetsWokenCommander)"

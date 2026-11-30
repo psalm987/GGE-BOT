@@ -28,7 +28,7 @@ The check needs Java 11+ and Node. The first run downloads `tla2tools.jar` 1.7.4
 
 The script runs two layers and compares each result with the `EXPECTED` table inside it:
 
-1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks 19 facts the model relies on, such as "freeCommander wakes only the first waiter" and "the loop a commander was taken from cannot send with it". If you edit `commander.js`, this layer notices on its own.
+1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks 20 facts the model relies on, such as "freeCommander wakes only the first waiter" and "the loop a commander was taken from cannot send with it". If you edit `commander.js`, this layer notices on its own.
 2. **TLC** checks each rule on four groups of runs:
    - `code-as-is` models the code as it is: one Khan-shaped loop, two sendHit-shaped loops and one castle under attack.
    - `sendHit-loops-only` has no Khan-shaped loop.
@@ -59,7 +59,7 @@ These files and functions were last confirmed to match the model at sync commit 
 | `plugins/commander.js`: `claimable`, `claimFirst`, `releaseClaim`, the `claimed` set and the "reserved" tier of `WAKE_TIERS` | `Claimed`, `ClaimAhead`, `ClaimLeaving`, `ReleaseClaim`, `pool.reserved` |
 | `commanderSends.js`: `suspended`, `sending`, `commitSend` | `pool.suspended`, `pool.sending`, the send branch of `Run` |
 | `plugins/attack/attack.js`: `waitToAttack` and `runQueue` (one callback at a time; sleep only after a truthy result; no sleep after a local error), `sendAttack` (`commitSend` in the run that sends `cra`, else `LORD_TAKEN`) | `Run`, `queueSleeping`, `QueueWakes` |
-| `plugins/autoStation.js`: `claim`, `commanderFor`, `giveBack`, `cancelWaiting`, the claim timer in `plan`, the send loop in `sendSets`, `freeIfHome` and the fallback in `recallArmy`. A castle's troops make one army per 10 troop types, and each army has its own claim and its own `cds`, so the model's castles stand for armies | `ClaimAhead`, `ClaimLeaving`, `StationSends`, `StationResponds`, `GiveUp`, `MarchReturns` |
+| `plugins/autoStation.js`: `ask`, `request`, `give`, `askFor`, `askForNext`, `commanderNow`, `commanderBy`, `giveBack`, the claim timer in `plan`, the send loop in `sendSets`, `station`, `freeIfHome` and the fallback in `recallArmy`. A castle's troops make one army per 10 troop types, and each army has its own claim and its own `cds`, so the model's castles stand for armies. Auto Station asks for an army's commander only once the army before it has left. Which army a commander goes to (`give`, and `ask` handing a later army's commander to a castle whose first has not left) swaps two of the model's castles and changes nothing in the pool | `ClaimAhead`, `ClaimLeaving`, `StationSends`, `StationResponds`, `GiveUp`, `MarchReturns` |
 | `attackKhan`, `attackBerimondInvasion`, and `sharedEventCampLogic` and `sharedGloryLogic` for the event camps (loop shape: free, then back to `waitForCommanderAvailable` in the same run; `LORD_TAKEN` handled as a retry) | `LoopPlugins`, the loop branch of `React` |
 | `sharedBarronAttackLogic.js`, `sharedFortressAttackLogic.js`, `attackStormForts.js`, `berimondKingdom.js` (sendHit shape; `LORD_TAKEN` handled as a retry) | the other branches of `React`, `Reacquire` |
 | `sharedBarronAttackLogic.js` `sendHit`: a commander handed to a kingdom with a clearly shorter trip (`baronCoordinator.js` `handOverTo`), freed before any attack is queued | `HandOver` |

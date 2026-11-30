@@ -66,22 +66,28 @@ vars == <<pool, away, outcome, stationBusy, queueSleeping>>
 (*              (startup, the next map scan, or waiting for troops)        *)
 (*   "acquire"  a sendHit loop returned true; `while (await sendHit())`    *)
 (*              calls waitForCommanderAvailable on a later microtask       *)
-(*   "waiting"  registered a listener (commander.js:387)                   *)
+(*   "waiting"  registered a listener (commander.js:391)                   *)
 (*   "woken"    the listener resolved with a commander, but the await      *)
-(*              continuation (commander.js:391) has not run                *)
+(*              continuation (commander.js:395) has not run                *)
 (*   "queued"   holds a commander; its attack callback is in waitToAttack  *)
 (*   "sent"     its callback sent "cra" and awaits the reply               *)
 (*   "settled"  waitToAttack settled; the code after it has not run        *)
 (* A "castle" s here is one army of troops: a castle whose troops make N   *)
-(* sets of at most 10 types has N claims, each with its own commander and  *)
-(* its own `cds` (autoStation.js `claim`, `sendSets`), so it is N castles  *)
-(* in the model. The gap between sets is a timer, and the interleavings    *)
-(* of steps already cover any gap.                                         *)
-(* pool.slord[s]  = the commander castle s claimed (a Claim's commander)   *)
+(* sets of at most 10 types sends N armies, each with its own commander    *)
+(* and its own `cds` (autoStation.js `ask`, `sendSets`), so it is N        *)
+(* castles in the model. Auto Station asks for an army's commander only    *)
+(* once the army before it has left, and waits a gap between armies. The   *)
+(* interleavings of steps already cover that order and any gap.            *)
+(* Auto Station decides which army a commander goes to: one that comes     *)
+(* home goes to a castle whose first army has not left before any later    *)
+(* army (`give`), and such a castle takes the commander a later army       *)
+(* holds (`ask`). The commander stays claimed throughout, so in the pool   *)
+(* this only swaps the names of two castles and needs no step.             *)
+(* pool.slord[s]  = the commander castle s claimed (a Threat's commander)  *)
 (* pool.spc[s]    = where castle s is:                                     *)
 (*   "idle"      no claim: no attack is near, or it is over                *)
 (*   "reserved"  its claim found no commander and waits for one to come    *)
-(*               home (a Claim's cancel)                                   *)
+(*               home (an entry of `waiting`)                              *)
 (*   "claimed"   holds a commander; its "cds" has not gone                 *)
 (*   "sent"      sent "cds" and awaits the reply                           *)
 
@@ -120,7 +126,7 @@ Without(seq, x) == SelectSeq(seq, LAMBDA y : y # x)
 (* first "reserved" listener, then to the first "waiting" one. With no     *)
 (* whitelist set, the first listener takes it, marks it used and held      *)
 (* again in the same run (commander.js:270), and stops propagation. A      *)
-(* castle that takes it claims it (commander.js:328). "wakeSkipsUse" is    *)
+(* castle that takes it claims it (commander.js:332). "wakeSkipsUse" is    *)
 (* the code before that mark, where only Resume marked it.                 *)
 Release(s, l) ==
     LET c == [s EXCEPT !.held    = @ \ {l},
@@ -160,7 +166,7 @@ Home(s, l) ==
                    !.held      = @ \cup {l}]
     ELSE Release(s, l)
 
-(* releaseClaim(l), commander.js:341-344: Auto Station lets go of a        *)
+(* releaseClaim(l), commander.js:345-348: Auto Station lets go of a        *)
 (* commander it did not send. A loop it took it from holds it again.       *)
 ReleaseClaim(s, l) ==
     IF l \notin s.claimed THEN s
@@ -186,7 +192,7 @@ Refused(s, l) ==
               !.sending = @ \ {l},
               !.claimed = @ \ {l}]
 
-(* waitForCommanderAvailable for loop p, commander.js:361-393, up to its   *)
+(* waitForCommanderAvailable for loop p, commander.js:365-397, up to its   *)
 (* first await. The first usable commander is picked and marked in the     *)
 (* same run; with none usable, p adds a listener. Which usable commander   *)
 (* comes first depends on commanders order and the sort callback, so the   *)
@@ -203,7 +209,7 @@ Acquired(s, p, s2) ==
                         !.pc   = [@ EXCEPT ![p] = "queued"],
                         !.lord = [@ EXCEPT ![p] = l]]
 
-(* Castle st claims commander l (claimFirst, commander.js:325-338).        *)
+(* Castle st claims commander l (claimFirst, commander.js:329-342).        *)
 Claimed(s, st, l) ==
     [s EXCEPT !.used    = @ \cup {l},
               !.held    = @ \cup {l},
@@ -229,7 +235,7 @@ Reacquire(p) ==
     /\ UNCHANGED <<away, outcome, stationBusy, queueSleeping>>
 
 (* Microtask: the woken listener's await continues and calls handOut       *)
-(* again (commander.js:391), a no-op unless the hand-off skipped it. This  *)
+(* again (commander.js:395), a no-op unless the hand-off skipped it. This  *)
 (* spec runs it before any other queued job; see "Scope" in the skill.     *)
 Resume(p) ==
     /\ pool.pc[p] = "woken"
@@ -351,9 +357,12 @@ QueueWakes ==
 -----------------------------------------------------------------------------
 (* Steps of Auto Station, one castle under attack each                     *)
 
-(* Macrotask (timer): CLAIM_LEAD_MS before the troops leave, plan() calls  *)
-(* claim() (autoStation.js:177-193, 226-236). It takes a free commander,   *)
-(* else it waits in the "reserved" tier. It takes none an attack holds.    *)
+(* Macrotask (timer): CLAIM_LEAD_MS before a castle's first army leaves,   *)
+(* plan() calls askFor() (autoStation.js:243-246, 294-296). For a later    *)
+(* army, sendSets() calls askForNext() once the army before it has left    *)
+(* (autoStation.js:252-258, 609-610). ask() takes a free commander, else   *)
+(* it waits in the "reserved" tier (request, autoStation.js:201-210). It   *)
+(* takes none an attack holds.                                             *)
 ClaimAhead(st) ==
     /\ NoPendingJobs
     /\ pool.spc[st] = "idle"
@@ -364,13 +373,14 @@ ClaimAhead(st) ==
        ELSE \E l \in free : pool' = Claimed(pool, st, l)
     /\ UNCHANGED <<away, outcome, stationBusy, queueSleeping>>
 
-(* Macrotask (timer): the troops leave and the castle has no commander     *)
-(* yet. commanderFor() (autoStation.js:438-443) calls the reservation off  *)
-(* and claims again with `held`: a free commander, else one a loop holds   *)
-(* and is not sending, which suspends that loop's handle (claimFirst,      *)
-(* commander.js:331-336). "claimKeepsHandle" is the code before, where     *)
-(* the loop could still free or send it. With no commander to take, the    *)
-(* castle is left as ClaimAhead leaves it, until GiveUp.                   *)
+(* Macrotask (timer): an army leaves and has no commander yet.             *)
+(* commanderNow() (autoStation.js:522-529) asks with `held`: ask() calls   *)
+(* every reservation off and claims again (autoStation.js:226-230), a      *)
+(* free commander, else one a loop holds and is not sending, which         *)
+(* suspends that loop's handle (claimFirst, commander.js:335-340).         *)
+(* "claimKeepsHandle" is the code before, where the loop could still free  *)
+(* or send it. With no commander to take, the castle is left as            *)
+(* ClaimAhead leaves it, until GiveUp.                                     *)
 ClaimLeaving(st) ==
     /\ NoPendingJobs
     /\ pool.spc[st] \in {"idle", "reserved"}
@@ -387,7 +397,8 @@ ClaimLeaving(st) ==
     /\ UNCHANGED <<away, outcome, stationBusy, queueSleeping>>
 
 (* Macrotask: the alliance's castles are read and evacuate() sends "cds"   *)
-(* with the castle's commander (sendSets, autoStation.js:456-498).         *)
+(* with the castle's commander, once the shared army gap has passed        *)
+(* (sendSets and station, autoStation.js:562-617, 428-471).                *)
 StationSends(st) ==
     /\ NoPendingJobs
     /\ pool.spc[st] = "claimed"
@@ -398,7 +409,7 @@ StationSends(st) ==
 (* "outgoing" event ends the claim (protocols.js:1413), or the game        *)
 (* refuses the castle and the commander stays claimed for the next one,    *)
 (* or it refuses a commander that is out on a march (LORD_IS_USED) and     *)
-(* sendSets reports it with commanderRefused (autoStation.js:480).         *)
+(* sendSets reports it with commanderRefused (autoStation.js:598).         *)
 StationResponds(st) ==
     /\ NoPendingJobs
     /\ pool.spc[st] = "sent"
@@ -417,8 +428,8 @@ StationResponds(st) ==
     /\ UNCHANGED <<outcome, queueSleeping>>
 
 (* Macrotask: the threat ends before the troops left, or no castle took    *)
-(* them: end() and evacuate() call giveBack(), which calls off the waits   *)
-(* (cancelWaiting and giveBack, autoStation.js:195-208).                   *)
+(* them: end() and evacuate() call giveBack() (autoStation.js:260-267),    *)
+(* and ask() calls off a wait no castle needs (autoStation.js:239-240).    *)
 GiveUp(st) ==
     /\ NoPendingJobs
     /\ pool.spc[st] \in {"reserved", "claimed"}

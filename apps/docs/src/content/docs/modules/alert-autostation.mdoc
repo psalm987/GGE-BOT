@@ -35,9 +35,24 @@ The bot never moves troops sooner than 5 seconds after it first sees an attack. 
 
 The game's Support screen holds 10 troop types, so the bot never sends an army with more than 10. A castle with 25 troop types sends three armies: 10, 10 and 5 types. Each army is a set, and each set needs a commander of its own.
 
-The bot sends the sets one after another, 30 to 60 seconds apart, as a person would. All sets go to the same castle. The last set leaves at the time in **Move the troops out this long before the attack lands**. The first leaves up to 60 seconds earlier for each further set, so a castle with three sets starts 2 minutes early.
+The bot sends the sets one after another, 30 to 60 seconds apart, as a person would. The last set leaves at the time in **Move the troops out this long before the attack lands**. The first leaves up to 60 seconds earlier for each further set, so a castle with three sets starts 2 minutes early.
 
-Sets that can't leave in time stay home, and your {% term id="log" %}log{% /term %} says how many. That happens when the bot sees the attack late, when no commander is free for a set, when the game refuses a set twice, or when the attack is called off. A set the game refuses is tried once more, after the next gap. The bot never sends more commands to a castle that refused them. When the troops are called home, each set gets its own recall.
+All sets go to the castle that took the first one. If the game says that castle is full, the bot sends the rest to the next castle on its list and does not ask the full one again. A set the game refuses for another reason is tried once more, after the next gap. If the game refuses it again, the bot stops.
+
+When two of your castles are under attack at once, their armies never start less than 5 seconds apart. The bot never sends a set after the attack on its castle has landed. If an earlier attack on the same castle shows up while the sets go out, the bot stops at the earlier landing time.
+
+Sets that don't leave stay home. Your {% term id="log" %}log{% /term %} says how many and why:
+
+- The attack lands too soon for every set to leave.
+- No commander is free for the next set. The bot waits for one to come home until 2 seconds before the attack lands.
+- **Most commanders away on stations at once** is reached.
+- The game refused a set.
+
+You then get the alert [Only some troops left](/alerts/#station-result-partial) with the number of sets that stayed. When the troops are called home, each set gets its own recall.
+
+{% aside type="caution" id="sets-risks" %}
+Moving out in sets has two costs. The first set leaves up to 60 seconds earlier for each further set, so an attacker who spies on the castle can see it emptying sooner. Each set also takes a commander from your attack modules, from when it leaves until its troops are home again.
+{% /aside %}
 
 ## Choose which castles to watch {% #scope %}
 
@@ -68,7 +83,7 @@ The plugin acts only on attacks on your own castles. Attacks on your alliance me
 
 **Fixed: the castles listed below** uses your own list in **Fixed: castles to send the troops to, tried in this order**. Each row has a **Kingdom**, an **X** and a **Y**. For an attack in one kingdom, the bot tries only the rows for that kingdom, from the top down.
 
-In both cases, the bot tries up to 3 castles. If the game refuses one, it tries the next. If the game does not answer at all, the bot tries nothing more for that attack, so it never sends the same troops twice.
+In both cases, the bot tries up to 3 castles for the first set, 5 to 10 seconds apart. If the game refuses one, it tries the next. If the game does not answer at all, the bot tries nothing more for that attack, so it never sends the same troops twice.
 
 ## Open the gates as a last resort {% #gates %}
 
@@ -84,13 +99,15 @@ The bot never opens the gates in {% term id="berimond" %}Berimond{% /term %}. It
 
 Pick the commanders in the {% ui key="client:plugins.commanderPicker.title" /%} card on the module page. The bot sends them in the order you pick them. With none picked, it may use any of your commanders.
 
-Defence comes first, but only when it is needed. Until 5 minutes before the troops must leave, every commander stays with your attack modules, so an attack that is hours away does not slow them down. From then on, the bot keeps one commander for the troops. It takes a free one. If none is free, it takes the first one that comes home, before any attack module can.
+Defence comes first, but only when it is needed. Until 5 minutes before the troops must leave, every commander stays with your attack modules, so an attack that is hours away does not slow them down. From then on, the bot keeps one commander for the first set. It takes a free one. If none is free, it takes the first one that comes home, before any attack module can. The bot asks for the next set's commander only once the set before it has left, so your attack modules keep the others until then.
 
-If the bot still has no commander when the troops leave, it takes one that an attack module is holding but has not sent yet. That module sends nothing with it ([LORD_TAKEN](/errors/#lord-taken)) and goes on with the next free commander. The bot never calls an army back to free a commander.
+Every castle under attack gets a commander for its first set before any castle gets one for a further set. A castle whose troops must leave while the first castle's commanders are still away keeps one commander for itself. If a new attack comes when no commander is left, the castle takes the one another castle holds for a later set.
 
-A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for the first set of a castle and 2 for each later set.
+If the bot still has no commander when a set must leave, it takes one that an attack module is holding but has not sent yet. That module sends nothing with it ([LORD_TAKEN](/errors/#lord-taken)) and goes on with the next free commander. The bot never calls an army back to free a commander.
 
-**Most commanders away on stations at once** stops the bot from tying up all your commanders. Each set of troops needs a commander, so a cap of 1 sends only the first set. The default is 0, which means no limit, so each set under attack gets a commander of its own. If no commander from your list can go, the bot can't station the troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
+A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for the first set of a castle and 2 for each later set, each 5 to 10 seconds after the last army the account started.
+
+**Most commanders away on stations at once** stops the bot from tying up all your commanders. It counts the commanders the bot holds for sets and the ones away with stationed troops, over all your castles under attack. Each set of troops needs a commander, so a limit of 1 sends only the first set of one castle. With a limit of 3 and two castles of three sets each, both castles send their first set, and one of them sends a second. The default is 0, which means no limit. If no commander can go with a castle's first set, the bot can't station its troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
 
 The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not use VIP commanders yet.
 
@@ -100,7 +117,7 @@ The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not u
 
 ## Test with a dry run {% #dry-run %}
 
-Turn on **Log only: write the station, recall and gate commands to the log instead of sending them**. The bot then writes each move to your log and sends nothing to the game. It names the commander it would send and takes none, so your attacks go on as usual. You still get the alert when an attack comes, but no second alert about the troops.
+Turn on **Log only: write the station, recall and gate commands to the log instead of sending them**. The bot then writes each move to your log and sends nothing to the game. It names a different commander for each set it would send, keeps to **Most commanders away on stations at once**, and takes none, so your attacks go on as usual. If it would have no commander for a set, the log says so. You still get the alert when an attack comes, but no second alert about the troops.
 
 ## Alerts and emails {% #alerts %}
 
@@ -110,6 +127,7 @@ Each alert in the {% ui key="client:notifications.title" /%} bell has a {% ui ke
 
 - [A player is attacking a castle](/alerts/#incoming-attack) comes when the bot first sees the attack.
 - [Troops left the castle before the attack](/alerts/#station-result-stationed) means the station worked.
+- [Only some troops left](/alerts/#station-result-partial) means some sets got out and others stayed home. The alert gives the number, and the log says why.
 - [Gates opened](/alerts/#station-result-gates-opened) means the bot paid rubies to open the gates.
 - [Auto Station couldn't move the troops out](/alerts/#station-result-unprotected) means nothing protected the troops. The log says why.
 

@@ -27,15 +27,18 @@ const aboutPlan = <K extends NotificationKind, D extends z.ZodRawShape>(kind: K,
 
 /** A name from the game, such as a castle's or a player's. */
 const gameName = z.string().max(100)
-/** What Auto Station did about an attack: moved the troops to an alliance castle, opened the gates, or neither. */
-export const StationOutcome = z.enum(["stationed", "gates_opened", "unprotected"])
+/** What Auto Station did about an attack: moved all the troops to an alliance castle or only part of them, opened the gates, or none of these. */
+export const StationOutcome = z.enum(["stationed", "partial", "gates_opened", "unprotected"])
 
 /** The details of each kind a running bot raises itself. The runner adds the account snapshot. */
 const botNoticeData = {
     /** A player is attacking one of the account's castles; `arrival` is when it lands. */
     incoming_attack: { attacker: gameName, castle: gameName, arrival: z.iso.datetime() },
-    /** `destination` is where the troops went, `rubies` what opening the gates cost. Rows from before either existed read without them. */
-    station_result: { castle: gameName, outcome: StationOutcome, destination: gameName.nullish(), rubies: z.number().int().nullish() },
+    /**
+     * `destination` is where the troops went, `rubies` what opening the gates cost, and `left` how many sets of troops
+     * stayed home. Rows from before any of them existed read without them.
+     */
+    station_result: { castle: gameName, outcome: StationOutcome, destination: gameName.nullish(), rubies: z.number().int().nullish(), left: z.number().int().nullish() },
 }
 
 /** Each time is an ISO string. */
@@ -149,6 +152,10 @@ export function notificationText(translate: Translate, { kind, data }: Notificat
                 case "stationed": return {
                     title: t("station_result.stationed.title", where),
                     body: data.destination ? t("station_result.stationed.body", { destination: data.destination }) : t("station_result.stationed.bodyNoDestination"),
+                }
+                case "partial": return {
+                    title: t("station_result.partial.title", where),
+                    body: t("station_result.partial.body", { destination: data.destination ?? "?", left: data.left ?? "?" }),
                 }
                 case "gates_opened": return { title: t("station_result.gates_opened.title", where), body: t("station_result.gates_opened.body", { rubies: data.rubies ?? "?" }) }
                 case "unprotected": return { title: t("station_result.unprotected.title", where), body: t("station_result.unprotected.body") }

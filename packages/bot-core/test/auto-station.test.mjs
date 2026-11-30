@@ -301,7 +301,7 @@ describe("the destination", () => {
     test("when the game refuses one castle, the next nearest is tried", async () => {
         const run = autoStation({ members, replies: { cds: p => p.TX == 200 ? 131 : 0 } })
         run.attack()
-        await vi.advanceTimersByTimeAsync(542 * S)
+        await vi.advanceTimersByTimeAsync(551 * S)
         expect(run.sent("cds").map(p => [p.TX, p.TY])).toEqual([[200, 250], [400, 400]])
         expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
     })
@@ -310,7 +310,7 @@ describe("the destination", () => {
         const fixed = [{ stationKingdom: 2, stationX: 9, stationY: 9 }, { stationKingdom: 0, stationX: 310, stationY: 402 }, { stationKingdom: 0, stationX: 320, stationY: 404 }]
         const run = autoStation({ options: { stationDestination: 1, stationFixedDestinations: fixed }, replies: { cds: p => p.TX == 310 ? 131 : 0 } })
         run.attack()
-        await vi.advanceTimersByTimeAsync(542 * S)
+        await vi.advanceTimersByTimeAsync(551 * S)
         expect(run.sent("ain")).toEqual([])
         expect(run.sent("cds").map(p => [p.TX, p.TY])).toEqual([[310, 402], [320, 404]])
     })
@@ -465,7 +465,7 @@ describe("sets of troops", () => {
         const at = run.sentAt("cds")
         const castle = id => run.sent("cds").flatMap(({ SID }, i) => SID == id ? [at[i]] : [])
         expect(at).toHaveLength(4)
-        expect(Math.max(castle(KEEP)[0], castle(2001)[0])).toBeLessThanOrEqual(START + 481 * S)
+        expect(Math.max(castle(KEEP)[0], castle(2001)[0]), "the second castle's first army waits 5 to 10 s for its turn").toBeLessThanOrEqual(START + 491 * S)
         for (const times of [castle(KEEP), castle(2001)]) {
             expect(times).toHaveLength(2)
             expect(gaps(times)[0]).toBeGreaterThanOrEqual(30 * S)
@@ -1195,7 +1195,7 @@ describe("a commander the game refuses as busy (LORD_IS_USED)", () => {
         const commanders = [{ ID: 1, VIS: 0 }, { ID: 2, VIS: 1 }]
         const run = autoStation({ commanders, members: [ALLY, FAR], replies: { cds: p => p.LID == 1 ? LORD_IS_USED : 0 } })
         run.attack()
-        await vi.advanceTimersByTimeAsync(545 * S)
+        await vi.advanceTimersByTimeAsync(551 * S)
         expect(run.sent("cds").map(p => [p.LID, p.TX, p.TY])).toEqual([[1, ALLY_X, ALLY_Y], [2, ALLY_X, ALLY_Y]])
         expect(run.notices.at(-1).data.outcome).toBe("stationed")
         expect(run.commander.freeCommanderCount("1-2")).toBe(0)
@@ -1205,7 +1205,7 @@ describe("a commander the game refuses as busy (LORD_IS_USED)", () => {
         const commanders = [1, 2, 3, 4, 5].map(ID => ({ ID, VIS: ID - 1 }))
         const run = autoStation({ commanders, replies: { cds: () => LORD_IS_USED } })
         run.attack()
-        await vi.advanceTimersByTimeAsync(545 * S)
+        await vi.advanceTimersByTimeAsync(561 * S)
         expect(run.sent("cds").map(p => p.LID)).toEqual([1, 2, 3])
     })
 })

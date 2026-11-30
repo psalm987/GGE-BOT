@@ -306,15 +306,19 @@ const isClaimed = lordID => claimed.has(lordID)
  * The commander a defence would take now: a free one first, else with `takeHeld` one a plugin holds and has not sent.
  * Never one a defence holds already, and never one whose army or attack is on its way.
  */
-function claimable(draw, takeHeld) {
+function claimable(draw, takeHeld, except = []) {
     const isFree = lord => !usedCommanders.includes(lord.lordID)
-    const takeable = commanders.filter(e => draw.allows(e) && (isFree(e) || (takeHeld && held.has(e.lordID) && !claimed.has(e.lordID) && !sending.has(e.lordID))))
+    const takeable = commanders.filter(e => draw.allows(e) && !except.includes(e.lordID)
+        && (isFree(e) || (takeHeld && held.has(e.lordID) && !claimed.has(e.lordID) && !sending.has(e.lordID))))
     takeable.sort((a, b) => isFree(b) - isFree(a) || (draw.rank ? draw.rank(a) - draw.rank(b) : 0) || byPosition(a, b))
     return takeable[0]
 }
 
-/** The commander `claimFirst` would take with `held`, which stays where it is. For a dry run. */
-const wouldClaim = (commanderWhitelist, plugin) => claimable(drawFor(commanderWhitelist, plugin), true)
+/**
+ * The commander `claimFirst` would take with `held`, which stays where it is. For a dry run, which names in `except`
+ * the ones it would have sent already.
+ */
+const wouldClaim = (commanderWhitelist, plugin, except) => claimable(drawFor(commanderWhitelist, plugin), true, except)
 
 /**
  * A defence claims a commander: a free one, else with `held` one a plugin holds but has not sent, else the first to

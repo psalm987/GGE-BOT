@@ -298,6 +298,22 @@ async function main() {
         results.castlesNeverShare = first.lordID === 1 && second.lordID === undefined
     }
 
+    // B13: a reservation that was called off takes no commander, and the one
+    // that comes home goes to the waiting loop (model: GiveUp and
+    // ClaimLeaving take the castle out of `reserved`).
+    {
+        const { pool, claim, leaves, returns } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        pool.commitSend(1)
+        leaves(1)
+        const got = claim()
+        got.cancel()
+        const waiter = pool.waitForCommanderAvailable()
+        await Promise.resolve()
+        returns(1)
+        results.calledOffReservationTakesNothing = got.lordID === undefined && !pool.isClaimed(1) && (await settled(waiter))
+    }
+
     console.log(JSON.stringify(results))
 }
 
