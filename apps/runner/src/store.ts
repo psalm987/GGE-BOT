@@ -50,7 +50,7 @@ export type LoginHold = { at: number; by: "gap" | "game" }
 /** One login to the game: an account name, in any case, on a game server. An account's row and its event twin's share it. */
 export type GameLogin = { serverId: number; name: string }
 
-const isMissingAccount = (error: unknown) =>
+const isMissingParent = (error: unknown) =>
     ((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code) === "23503"
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0]
@@ -108,7 +108,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         try {
             await insert(part)
         } catch (error) {
-            if (!isMissingAccount(error))
+            if (!isMissingParent(error))
                 return console.error(`${what} flush failed`, error)
             await insert(part).catch(e => console.error(`${what} flush failed`, e))
         }
@@ -173,7 +173,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
     return {
         async openRun(accountId: string) {
             const [run] = await db.insert(botRuns).values({ accountId }).returning({ id: botRuns.id }).catch(error => {
-                if (isMissingAccount(error)) return [undefined]
+                if (isMissingParent(error)) return [undefined]
                 throw error
             })
             return run?.id
@@ -192,7 +192,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     await publish(tx, userChannel(account!.ownerId), statusEvent(status!))
                 })
             } catch (error) {
-                if (!isMissingAccount(error)) throw error
+                if (!isMissingParent(error)) throw error
             }
         },
 
@@ -260,7 +260,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     return true
                 })
             } catch (error) {
-                if (!isMissingAccount(error)) throw error
+                if (!isMissingParent(error)) throw error
                 return false
             }
         },
@@ -280,7 +280,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     await publish(tx, userChannel(account!.ownerId), statusEvent(status!))
                 })
             } catch (error) {
-                if (!isMissingAccount(error)) throw error
+                if (!isMissingParent(error)) throw error
             }
         },
 
@@ -363,12 +363,17 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             return rows.map(row => ({ serverId: row.serverId, name: row.accountName, at: row.nextLoginAt.getTime(), by: row.setBy }))
         },
 
-        /** Saves the game login's next login, unless a later one is saved already. */
+        /**
+         * Saves the game login's next login, unless a later one is saved already. One for a deleted game server is dropped:
+         * its accounts are deleted first, so the runner is about to stop them.
+         */
         async holdLogin({ serverId, name }: GameLogin, { at, by }: LoginHold) {
             await db.insert(loginHolds).values({ serverId, accountName: name.toLowerCase(), nextLoginAt: new Date(at), setBy: by }).onConflictDoUpdate({
                 target: [loginHolds.serverId, loginHolds.accountName],
                 set: { nextLoginAt: sql`excluded.next_login_at`, setBy: sql`excluded.set_by` },
                 setWhere: sql`${loginHolds.nextLoginAt} < excluded.next_login_at`,
+            }).catch(error => {
+                if (!isMissingParent(error)) throw error
             })
         },
 

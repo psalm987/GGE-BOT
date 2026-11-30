@@ -295,9 +295,8 @@ export class Supervisor {
     private lastLivenessCheck: number | undefined
     /** By loginKey, so an account's row and its event twin wait for each other's logins. */
     private readonly nextLogin = new Map<string, LoginHold>()
-    /** Until the saved next logins are read, no account logs in before this. Undefined once they are. */
-    private holdUntilRead: LoginHold | undefined = { at: 0, by: "gap" }
-    private failedReads = 0
+    /** While the saved next logins are unread, no account logs in; the first start from retryAt on reads them again. */
+    private unread: { retryAt: number; failures: number } | undefined = { retryAt: 0, failures: 0 }
     /** When each account last started and last ended early, to tell one broken account from a fleet outage. */
     private readonly lastStart = new Map<string, number>()
     private readonly lastEarlyEnd = new Map<string, number>()
@@ -484,7 +483,6 @@ export class Supervisor {
 
     private drain() {
         this.draining ??= (async () => {
-            await this.readLogins()
             while (this.queue.length) {
                 await this.start(this.queue.shift()!).catch(error => this.log.error("start failed", error))
                 if (this.queue.length)
@@ -837,18 +835,22 @@ export class Supervisor {
                 return { ms: loginAt - now, status: { actualState: "starting", lastError: "Game maintenance is over; logging in in a few minutes" } }
             bot.maintenance = undefined
         }
+        await this.readLogins()
+        const gap = (ms: number): { ms: number; status: StatusPatch } => ({ ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } })
+        if (this.unread)
+            return gap(Math.max(0, this.unread.retryAt - this.now()))
         const ms = this.untilNextLogin(bot.spec)
         if (!ms)
             return undefined
-        if (this.nextLoginOf(bot.spec)!.by === "game")
+        if (this.nextLogin.get(loginKey(bot.spec))!.by === "game")
             return { ms, status: waitingForGame(ms) }
-        return { ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } }
+        return gap(ms)
     }
 
-    /** Until a read succeeds, each failed one holds every login back a backoff longer, and the next start reads again. */
+    /** Reads the saved next logins while they are unread and the backoff after the last failed read is over. */
     private async readLogins() {
-        const floor = this.holdUntilRead
-        if (!floor)
+        const unread = this.unread
+        if (!unread || this.now() < unread.retryAt)
             return
         let timer: NodeJS.Timeout | undefined
         const timedOut = new Promise<never>((_, reject) => {
@@ -857,23 +859,18 @@ export class Supervisor {
         try {
             for (const { at, by, ...login } of await Promise.race([this.deps.store.loginHolds(), timedOut]))
                 this.moveNextLogin(login, { at, by })
-            this.holdUntilRead = undefined
+            this.unread = undefined
         } catch (error) {
-            const ms = Math.min(this.backoff.maxMs, this.backoff.baseMs * 2 ** this.failedReads++)
-            this.holdUntilRead = { at: Math.max(floor.at, this.now() + ms), by: "gap" }
-            this.log.error(`reading the saved login times failed; no account logs in for ${seconds(ms)}s, then it is read again`, error)
+            const ms = Math.min(this.backoff.maxMs, this.backoff.baseMs * 2 ** unread.failures)
+            this.unread = { retryAt: this.now() + ms, failures: unread.failures + 1 }
+            this.log.error(`reading the saved login times failed; no account logs in until a read succeeds, the next in ${seconds(ms)}s`, error)
         } finally {
             clearTimeout(timer)
         }
     }
 
-    private nextLoginOf(login: GameLogin) {
-        const hold = this.nextLogin.get(loginKey(login))
-        return !this.holdUntilRead || (hold && hold.at >= this.holdUntilRead.at) ? hold : this.holdUntilRead
-    }
-
     private untilNextLogin(login: GameLogin) {
-        return Math.max(0, (this.nextLoginOf(login)?.at ?? -Infinity) - this.now())
+        return Math.max(0, (this.nextLogin.get(loginKey(login))?.at ?? -Infinity) - this.now())
     }
 
     private moveNextLogin(login: GameLogin, hold: LoginHold) {
