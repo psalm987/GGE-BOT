@@ -709,9 +709,9 @@ async function paced(lastSentAt, deadline) {
     return true
 }
 
-/** Waits the short pause before a refused army is tried again, cut short at `deadline`: a late try is better than none. */
-async function retryPaced(lastSentAt, deadline) {
-    const until = dryRun() ? 0 : Math.min(lastSentAt + humanGap(RETRY_GAP_MIN_MS, RETRY_GAP_MAX_MS), deadline - TIMER_SLACK_MS)
+/** Waits the short pause after a refusal is known before the army is tried again, cut short at `deadline`: a late try is better than none. */
+async function retryPaced(answeredAt, deadline) {
+    const until = dryRun() ? 0 : Math.min(answeredAt + humanGap(RETRY_GAP_MIN_MS, RETRY_GAP_MAX_MS), deadline - TIMER_SLACK_MS)
     if (until > Date.now())
         await new Promise(resolve => later(until - Date.now(), resolve))
 }
@@ -727,13 +727,13 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
     const over = () => threat.hit ? "tooLate" : threat.attacks.size == 0 ? "calledOff" : Date.now() > deadline() ? "tooLate" : undefined
     // Named when the army's turn comes: a more urgent army may have taken the commander while this one waited.
     const pick = () => over() ? undefined : commanderNow(threat)
-    let next = 0, destination, reason, lastSentAt = -Infinity
+    let next = 0, destination, reason, lastSentAt = -Infinity, answeredAt = -Infinity
     nextSet: for (const [index, troops] of sets.entries()) {
         for (let sends = 0; sends < (destination ? MAX_SENDS_LATER : MAX_SENDS) && next < destinations.length;) {
             // A refused army started none, so the search for a castle to take the first army waits a short pause, not the gap between armies.
             const searching = !destination && sends > 0
             if (searching)
-                await retryPaced(lastSentAt, deadline())
+                await retryPaced(answeredAt, deadline())
             reason = !searching && !(await paced(lastSentAt, deadline())) ? "tooLate" : over()
             if (reason)
                 break nextSet
@@ -750,6 +750,8 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
             }
             sends++
             lastSentAt = sent.sentAt
+            // The answer, or the castle list read after none, can come long after the `cds`.
+            answeredAt = Date.now()
             if (sent.unsure) {
                 reason = "noAnswer"
                 freeWhenStationEnds(sent.commander.lordID)
