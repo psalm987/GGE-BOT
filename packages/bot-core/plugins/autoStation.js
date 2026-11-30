@@ -48,6 +48,7 @@ const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = requ
 const { statusReporter, notifyOwner } = require("../pluginStatus.js")
 const { lognormalDelay } = require("../timing.js")
 const { armyGap, ARMY_GAP_MAX_MS } = require("../armyGap.js")
+const { GATE_LENGTHS, openGateCost } = require("../openGate.js")
 
 const DEFAULTS = Object.fromEntries(optionDefs.filter(def => def.key && def.type != "Label").map(def => [def.key, def.default]))
 const setting = key => botConfig.plugins.autoStation?.[key] ?? DEFAULTS[key]
@@ -66,6 +67,8 @@ const LOCK_LEAD_MS = 30_000
 const RECALL_DELAY_MS = 60_000
 /** A destination tried later than this before the attack lands could not get the troops out in time. */
 const LAST_TRY_MS = 2_000
+/** Gates opened later than this before the attack lands may open after the battle, and the rubies buy nothing. */
+const GATE_LAST_MS = 5_000
 /** The game's Support screen has this many troop slots, so an army carries at most this many troop types. */
 const SET_SIZE = 10
 // lognormalDelay now and then adds a break of up to 6 times its maximum, which the gap must never include.
@@ -97,14 +100,19 @@ const LEFT_HOME = {
     cap: "stationSetsLeftHomeCap",
     refused: "stationSetsLeftHomeRefused",
 }
-/** `mos` CD and the base of its cost formula, by gate choice. */
-const GATES = [undefined, { CD: 0, base: 450 }, { CD: 1, base: 700 }]
-
-/** The ruby cost of opening the gates before discounts, from the castle's open-gate count (`getOpenGateCosts`). */
-function openGateCost(gate, openGateCount) {
-    const n = Math.min(9, openGateCount + 1)
-    return 10 * Math.round(gate.base * n ** (1.1 + n / 10) / 10)
+/** The gate length of each `stationGateFallback` choice. */
+const GATES = [undefined, GATE_LENGTHS.sixHours, GATE_LENGTHS.twelveHours]
+/** Why the gates of a castle under attack stay shut, as the log line that says so. */
+const GATES_SHUT = {
+    home: "stationGateTroopsHome",
+    mayBeHome: "stationGateTroopsMayBeHome",
+    noneAway: "stationGateNoneAway",
 }
+/** `MOVEMENTTYPE_DEFENCE`: troops sent to stand in a castle (docs/protocol/stationing.md). */
+const STATION_TYPE = 1
+/** A market cart's movement, which carries goods and no soldiers. */
+const MARKET_TYPE = 4
+const SOLDIER_ROLES = ["melee", "ranged"]
 
 const inScope = castle => MAIN_TYPES.includes(castle.areaInfo.type) ? setting("stationScopeMain")
     : castle.areaInfo.type == AreaType.outpost ? setting("stationScopeOutposts")
@@ -453,6 +461,7 @@ events.on("configModified", report)
 xtHandler.on("gli", report)
 
 const atHome = (castle, wodID) => castle.unitInventory?.find(unit => unit.unitInfo?.wodID == wodID)?.amount ?? 0
+const soldiersIn = units => units.reduce((total, unit) => SOLDIER_ROLES.includes(unit.unitInfo?.role) ? total + unit.amount : total, 0)
 
 /** The troops that leave `castle`, as `cds` lists them: every soldier, or attack troops only, minus the reserve. */
 function troopsToMove(castle) {
@@ -461,7 +470,7 @@ function troopsToMove(castle) {
         .map(row => [row.troop, Number(row.stationKeep)]))
     const attackOnly = Number(setting("stationTroops")) == 1
     return (castle.unitInventory ?? [])
-        .filter(unit => ["melee", "ranged"].includes(unit.unitInfo?.role) && (!attackOnly || isAttackTroop(unit.unitInfo)))
+        .filter(unit => SOLDIER_ROLES.includes(unit.unitInfo?.role) && (!attackOnly || isAttackTroop(unit.unitInfo)))
         .map(unit => [unit.unitInfo.wodID, unit.amount - (keep.get(unit.unitInfo.wodID) ?? 0)])
         .filter(([, amount]) => amount > 0)
 }
@@ -534,16 +543,21 @@ xtHandler.on("cds", (obj, result) => {
         unanswered.forEach(later => later.refusalHeard = true)
 })
 
+/** Asks the game for the castle list, which brings every castle's troops and gate figures up to date. Resolves whether it came. */
+async function readCastleList() {
+    const listed = waitForResult("dcl", REPLY_MS)
+    await sendXT("dcl", JSON.stringify({ CD: 1 }))
+    const [, result] = await listed.catch(() => [])
+    return result === 0
+}
+
 /**
  * Where the troops of an army are whose `cds` got no sure answer, from a fresh castle list: "home" when the castle
  * has every one of them on top of what it had before, "left" when it has none of them, and undefined when the list
  * says neither or does not come.
  */
 async function whereAre(castle, army, before) {
-    const listed = waitForResult("dcl", REPLY_MS)
-    await sendXT("dcl", JSON.stringify({ CD: 1 }))
-    const [, result] = await listed.catch(() => [])
-    if (result !== 0)
+    if (!(await readCastleList()))
         return
     if (army.every(([wodID]) => atHome(castle, wodID) >= before.get(wodID)))
         return "home"
@@ -622,28 +636,88 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
     return { commander, movementId: Number(obj.A?.M?.MID), tripMs: Number(obj.A?.M?.TT) * 1000 || 0, sentAt }
 }
 
-/** Opens the gates of `castle` when the settings allow it. Returns the rubies it cost, or undefined when it didn't. */
-async function openGates(castle) {
+/** The soldiers on a march, or undefined when the game showed none of its army. A market cart carries none. */
+const soldiersOn = march => march.type == MARKET_TYPE ? 0
+    : march.canSeeArmy || march.station.length > 0 ? soldiersIn([march.left, march.middle, march.right, march.courtyard, march.station].flat())
+    : undefined
+const isAt = (place, castle) => place?.x == castle.areaInfo.x && place?.y == castle.areaInfo.y
+
+/**
+ * When the soldiers on a march tied to `castle` can be in it at the earliest: a march into it, ours or an ally's
+ * station, at its arrival, and a march of ours out of it at its end, since the game names the way back only once it
+ * starts. Undefined for a march not tied to the castle.
+ */
+function inCastleAt(march, castle) {
+    if (march.kingdomID != castle.kingdomID)
+        return
+    const ours = march.owner?.ownerID == playerInfo.playerID
+    if (isAt(march.targetAttack, castle) && (ours || march.type == STATION_TYPE))
+        return march.arrivesAt
+    if (ours && isAt(march.sourceAttack, castle))
+        return march.endsAt
+}
+
+/**
+ * Whether the defenders of `castle` cannot be in it when the attack lands at `landing`: "away" when no soldier is home
+ * or may be by then, and some are away until after it. Else why the gates stay shut, a key of GATES_SHUT. A march
+ * whose army the game didn't show may be bringing soldiers home in time.
+ */
+function defendersAt(castle, landing) {
+    if (soldiersIn([...castle.unitInventory ?? [], ...castle.strongHoldInventory ?? []]) > 0)
+        return "home"
+    let away = 0
+    for (const march of movements) {
+        const at = inCastleAt(march, castle)
+        if (at === undefined)
+            continue
+        const soldiers = soldiersOn(march)
+        if (at < landing && soldiers !== 0)
+            return "mayBeHome"
+        if (at >= landing)
+            away += soldiers ?? 0
+    }
+    return away > 0 ? "away" : "noneAway"
+}
+
+/**
+ * Opens the gates of a threatened castle when the settings allow it and its defenders cannot be home before the attack
+ * lands. A castle list read just before paying has the troops that came home meanwhile, the open-gate count the game
+ * charges by and whether the gates are open already. Returns the rubies it cost, or undefined when the gates stay shut.
+ */
+async function openGates(/** @type {Threat} */ threat) {
+    const { castle, name } = threat
     const gate = GATES[Number(setting("stationGateFallback"))]
     if (!gate)
         return
-    if (castle.kingdomID == KingdomID.berimond) {
-        console.warn("stationGateBerimond")
-        return
+    if (castle.kingdomID == KingdomID.berimond)
+        return void console.warn("stationGateBerimond")
+    const stranded = () => {
+        if (threat.attacks.size == 0)
+            return false
+        if (Date.now() >= firstLanding(threat) - GATE_LAST_MS) {
+            console.warn("stationGateTooLate", name)
+            return false
+        }
+        const defenders = defendersAt(castle, firstLanding(threat))
+        if (defenders != "away")
+            console.log(GATES_SHUT[defenders], name)
+        return defenders == "away"
     }
-    if (!(castle.openGateCount >= 0)) {
-        console.warn("stationGateCountUnknown")
+    if (!stranded())
         return
-    }
+    if (!dryRun() && !(await readCastleList()))
+        return void console.warn("stationGateNoCastleList", name)
+    if (!stranded())
+        return
+    if (castle.openGateUntil > firstLanding(threat))
+        return void console.log("stationGateAlreadyOpen", name)
+    if (!(castle.openGateCount >= 0))
+        return void console.warn("stationGateCountUnknown")
     const cost = openGateCost(gate, castle.openGateCount)
-    if (cost > Number(setting("stationGateMaxRubies"))) {
-        console.warn("stationGateOverCap", cost)
-        return
-    }
-    if (!(playerInfo.rubies >= cost)) {
-        console.warn("stationGateNoRubies", cost)
-        return
-    }
+    if (cost > Number(setting("stationGateMaxRubies")))
+        return void console.warn("stationGateOverCap", cost)
+    if (!(playerInfo.rubies >= cost))
+        return void console.warn("stationGateNoRubies", cost)
     const request = { CID: castle.id, KID: castle.kingdomID, CD: gate.CD }
     if (dryRun()) {
         console.log("dryRunMos", JSON.stringify(request), " ", cost)
@@ -660,6 +734,7 @@ async function openGates(castle) {
         if (obj.gcu)
             xtHandler.emit("gcu", obj.gcu)
         castle.openGateCount++
+        castle.openGateUntil = Date.now() + Number(obj.RPT) * 1000
         console.log("stationGateOpened", cost)
         return cost
     } catch {
@@ -789,7 +864,7 @@ async function evacuate(/** @type {Threat} */ threat) {
     console.log("stationEvacuating", name)
 
     const sets = setsOf(troopsToMove(castle))
-    let outcome, destination, rubies, left = 0
+    let run = {}
     if (sets.length == 0)
         console.log("stationNothingToMove", name)
     else {
@@ -801,22 +876,19 @@ async function evacuate(/** @type {Threat} */ threat) {
         const destinations = commander ? await destinationsFor(castle) : []
         if (commander && destinations.length == 0)
             console.warn("stationNoDestination", name)
-        const run = await sendSets(threat, sets, destinations)
-        destination = run.destination
-        // An attack called off leaves nothing to protect, and after a `cds` with no answer the troops may have left.
-        const calledOff = threat.attacks.size == 0 && !threat.hit
-        const needsGates = !destination && !calledOff && run.reason != "noAnswer"
-        const gatesInTime = needsGates && threat.attacks.size > 0 && Date.now() < firstLanding(threat)
-        if (needsGates && !gatesInTime)
-            console.warn("stationGateTooLate", name)
-        rubies = gatesInTime ? await openGates(castle) : undefined
-        left = destination && !calledOff ? sets.length - threat.armies.length : 0
-        if (left > 0 && LEFT_HOME[run.reason])
-            console.warn(LEFT_HOME[run.reason], name, " ", left)
-        outcome = destination ? left > 0 ? "partial" : "stationed"
-            : rubies !== undefined ? "gates_opened"
-            : calledOff ? undefined : "unprotected"
+        run = await sendSets(threat, sets, destinations)
     }
+    const { destination } = run
+    // After a `cds` with no answer the troops may have left.
+    const rubies = destination || run.reason == "noAnswer" ? undefined : await openGates(threat)
+    // An attack called off leaves nothing to protect.
+    const calledOff = threat.attacks.size == 0 && !threat.hit
+    const left = destination && !calledOff ? sets.length - threat.armies.length : 0
+    if (left > 0 && LEFT_HOME[run.reason])
+        console.warn(LEFT_HOME[run.reason], name, " ", left)
+    const outcome = destination ? left > 0 ? "partial" : "stationed"
+        : rubies !== undefined ? "gates_opened"
+        : calledOff || sets.length == 0 ? undefined : "unprotected"
 
     if (destination)
         console.log("stationSent", name, " ", destination.label)

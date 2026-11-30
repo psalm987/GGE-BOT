@@ -646,7 +646,8 @@ class CastleResourceInfo extends EventEmitter {
         if (e.WS !== undefined) this.hasSiegeWorkshop = Boolean(e.WS)
         if (e.DW !== undefined) this.hasDefenseWorkshop = Boolean(e.DW)
         if (e.H !== undefined) this.hasHospital = Boolean(e.H)
-        e.OGT ? this.openGateTime = Number(e.OGT) : undefined
+        // OGT is the open-gate time left in seconds, so 0 says the gates are shut and must replace an older time.
+        if (e.OGT !== undefined) this.openGateUntil = Date.now() + Number(e.OGT) * 1000
         e.OGC !== undefined ? this.openGateCount = Number(e.OGC) : undefined
         e.gca?.BD ? this.buildings = Array.from(e.gca.BD).map(BuildingInfo) : undefined
         // The ground plan the Build plugin places on (castleLayout.js). `buildings` above stays for the plugins that read wodIDs.
@@ -703,7 +704,8 @@ class CastleInfo extends EventEmitter { //JSDOC: HACK
         this.hasSiegeWorkshop = Boolean(e.WS)
         this.hasDefenseWorkshop = Boolean(e.DW)
         this.hasHospital = Boolean(e.H)
-        this.openGateTime = Number(e.OGT)
+        /** When the castle's gates shut, epoch milliseconds; in the past while they are shut. */
+        this.openGateUntil = Date.now() + Number(e.OGT) * 1000
         this.unlockedHorses = Array.from(e.UH).map(Number)
         this.buildings = Array.from(e.gca?.BD ?? []).map(BuildingInfo)
         this.buildingSlots = Array.from(e.scl?.OIDL ?? []).map(Number)

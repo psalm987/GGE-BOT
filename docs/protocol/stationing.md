@@ -76,7 +76,11 @@ The reply is `{gcu, CID, KID, RPT}`, where `RPT` is the open-gate time left in s
 
 ### Counters
 
-Each castle in the castle list (`dcl`, `gcl`) carries `OGC`, the open-gate count, and `OGT`, the open-gate time left (G@1683898). The client adds 1 to `OGC` whenever a `mos` reply has `RPT > 0` (`parse_MOS`, G@1267535). When `OGC` returns to 0 is unknown.
+Each castle in the castle list (`dcl`, `gcl`) carries `OGC`, the open-gate count, and `OGT`, the open-gate time left (G@1683898). The client adds 1 to `OGC` whenever a `mos` reply has `RPT > 0` (`parse_MOS`, G@1267535). The game's Open gate dialog says the price rises each time a castle's gates open over one week and is reset at the start of each week, so `OGC` most likely returns to 0 then.
+
+`protocols.js` keeps `OGT` as `openGateUntil`, the time the gates shut, read as seconds from when the list came. An `OGT` of 0 replaces an older time, so a castle whose gates shut reads as shut. Auto Station also sets `openGateUntil` from the `RPT` of its own `mos` reply.
+
+The worker's read-back snapshot gives each castle's `OGC` and the next opening's cost for 6 and 12 hours (`ReadBackCastle.openGate`). The player's ruby balance is `gcu.C2`, which the status report carries as `gold`. A `C2` of 0 is left out of the report, so a balance of 0 shows as unknown.
 
 ## Protection fields
 
@@ -112,6 +116,7 @@ A castle attackers cannot hit is an `AP` entry in your kingdom whose member has 
 | Stationed troops are `gam` movements with `M.T == 1` | high | The same station-and-recall check. |
 | `mcm` recalls a stationed army | high on the client, medium on the server | The same station-and-recall check. |
 | `mos` fields, reply and cost formula | high | Skip: at least 450 rubies. |
-| When `OGC` resets | low | Log `OGC` from `dcl` on two different days. |
+| When `OGC` resets | medium: the Open gate dialog says the price resets at the start of each week | Log `OGC` from `dcl` before and after the week turns. |
+| `OGT` is seconds left | medium: `RPT` in the `mos` reply is | Log `OGT` from `dcl` while the gates are open. |
 | Protection fields | high | |
 | `ain` member entries include `AP` | medium | Log one `ain` reply. |
