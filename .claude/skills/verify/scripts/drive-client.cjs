@@ -1350,10 +1350,10 @@ async function driveSidebar(page) {
     await axe(page, "sidebar and module page 1440")
     await page.screenshot({ path: `${out}/60-sidebar-1440.png` })
 
-    await sidebar(page, "Castle manager")
+    await sidebar(page, "Rift raid")
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
     await page.getByText("Coming soon", { exact: true }).waitFor()
-    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-content form").count() === 0, "a coming-soon page has no form and no switches")
+    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-content form").count() === 0, "a coming-soon page with no preview has no form and no switches")
     assert(await page.getByRole("link", { name: "Ask for it" }).count() === 1 && (await page.getByRole("link", { name: "Ask for it" }).getAttribute("href")).endsWith("/contact/"), "a coming-soon page links to the docs Contact page")
     await axe(page, "coming soon page 1440")
     await page.screenshot({ path: `${out}/61-coming-soon-1440.png` })
@@ -1378,10 +1378,42 @@ async function driveSidebar(page) {
     assert(calls.every(path => !path.includes("/plugins/") && !path.includes("virtualPresets") && !path.includes("accounts/update")), `the preview page calls no plugin, preset or save endpoint (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
     await page.screenshot({ path: `${out}/62-asset-preview-1440.png` })
+    const { PREVIEWS } = await import(path.join(__dirname, "../../../../apps/client/src/previews/index.ts"))
+    const english = require("../../../../packages/i18n/catalogs/en/client.json")
+    let previews = 0
+    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => id !== "asset-monitor")) {
+        const name = english[`modules.${id}.name`]
+        await sidebar(page, name)
+        // The page before also has a form, so only this module's own text says the new page is up.
+        await page.locator(".gge-module-intro", { hasText: english[`modules.${id}.description`] }).waitFor()
+        for (const tab of preview.tabs ?? [preview]) {
+            const label = preview.tabs ? `${name}, ${english[`previews.${preview.key}.${tab.key}`]}` : name
+            if (preview.tabs) await page.getByRole("tab", { name: english[`previews.${preview.key}.${tab.key}`], exact: true }).click()
+            const form = preview.tabs ? page.getByRole("tabpanel").locator("form") : page.locator(".gge-content form")
+            const settings = tab.options.filter(def => def.type !== "Label" && def.type !== "").length
+            await form.waitFor()
+            const own = await form.getAttribute("id") === preview.key ? await form.locator(".ant-form-item").count() : 0
+            const all = form.locator("input, button, textarea, select")
+            const live = await all.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
+            const raw = await page.locator(".gge-content").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
+            assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && own === settings && live.length === 0 && !raw && await page.locator(".gge-savebar").count() === 0 && await page.getByRole("switch").count() === 0,
+                `${label} is a preview: Coming soon once, its own ${own} of ${settings} settings, ${await all.count()} controls all disabled (enabled: ${live.join(", ") || "none"}), no raw key, no save bar`)
+            await page.screenshot({ path: `${out}/63-preview-${label.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
+        }
+        previews += 1
+    }
+    assert(previews === 13, `the sweep opened the 13 other previews (${previews})`)
+    await sidebar(page, "Castle manager")
+    await page.getByText("Repairs", { exact: true }).waitFor()
+    await sidebar(page, "Asset monitor")
+    await page.getByText("Check every", { exact: true }).waitFor()
+    assert(await page.getByLabel("Check every").inputValue() === "5" && await page.getByLabel(/^Log only/).isChecked(),
+        "moving from one preview to another shows the new form's own defaults: Check every 5 and Log only checked")
     await sidebar(page, "Rift raid")
     await page.locator(".gge-content form").waitFor({ state: "detached" })
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
     assert(await page.locator(".gge-content form").count() === 0, "a coming-soon page with no preview, Rift Raid, keeps the plain card")
+    console.log(`ok: sweep: ${previews} previews and 1 card`)
 
     await page.goto(`${CLIENT_URL}/?account=${ironhold.id}&plugin=attackKhan`)
     await page.waitForURL(url => url.pathname === "/m/khan")

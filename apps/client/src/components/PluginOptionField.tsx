@@ -10,6 +10,7 @@ import { EMPTY_SETUP, missingPicks, unitOptions } from "../blade-coast.ts"
 import { addCastle, addRow, buildingOptions, castleOfPart, countOf, offeredTo, requirementOf, unplannedCastles } from "../build-plan.ts"
 import { castleKey, castleOptions, toCastle } from "../castle-options.ts"
 import { itemCode, itemLabel, itemOptionFilter, itemOptionLabel } from "../item-names.ts"
+import { previewKey as previewKeyOf } from "../previews/keys.ts"
 import { ArmyModeField, WavesField } from "./ArmyFields.tsx"
 import { CommanderMapField } from "./CommanderMapField.tsx"
 import { DiscordChannelInput } from "./DiscordChannelInput.tsx"
@@ -400,7 +401,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
     if ((entry.checks ?? []).some(check => check.option === def.key || check.vip === def.key))
         return null
     // A module that is still "soon" has no bot text yet, so its previewed options carry theirs in the client's catalog.
-    const previewKey = `previews.${plugin}.${def.key}`
+    const previewKey = previewKeyOf(plugin, def)
     const label = t(def.key, { defaultValue: tc(previewKey, { defaultValue: def.key }) })
     const helpKey = `${plugin}.${def.key}.help`
     const help = def.type === "Label" ? undefined : i18n.exists(helpKey, { ns: "bot" }) ? t(helpKey) : i18n.exists(`${previewKey}.help`, { ns: "client" }) ? tc(`${previewKey}.help`) : undefined
@@ -418,7 +419,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
             return (
                 <Col {...half}>
                     <Form.Item name={name} label={label} extra={extraOf(help, def.copyToAll && <CopyToAllButton optionKey={def.key} label={label} />)}>
-                        <Select options={def.selection.map((option, value) => ({ label: t(option, { defaultValue: option }), value }))} />
+                        <Select options={def.selection.map((option, value) => ({ label: t(option, { defaultValue: tc(`${previewKey}.${option}`, { defaultValue: option }) }), value }))} />
                     </Form.Item>
                 </Col>
             )
