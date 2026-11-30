@@ -121,6 +121,15 @@ describe("notificationText", () => {
         expect(exposed.body).toBe("No alliance castle could take them and the gates stayed shut. The logs say why.")
     })
 
+    test("a station result that moved only part of the troops says how many sets stayed home", () => {
+        const data = { ...snapshot, castle: "Alpha Keep", outcome: "partial", destination: "Ally Keep (310:402)", rubies: null, left: 2 }
+        expect(notificationText(en, { kind: "station_result", data })).toEqual({
+            title: "Only some troops left Alpha Keep on Alpha before the attack",
+            body: "They are stationed at Ally Keep (310:402). Sets of troops that stayed home: 2. The logs say why.",
+        })
+        expect(BotNotice.parse({ kind: "station_result", key: "0:1001:42", data: { castle: "Keep", outcome: "partial", destination: "Ally (3:4)", rubies: null, left: 2 } }).data).toMatchObject({ outcome: "partial", left: 2 })
+    })
+
     test("a plugin that switched itself off says which, on which account, and why", () => {
         const names = createServerI18n({ en: { bot: { bladeCoast: "Blade Coast" } } })
         const named = (key: string, options?: Record<string, unknown>) => options?.ns === "bot" ? names.getFixedT("en")(key, options) : en(key, options)
