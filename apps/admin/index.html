@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F6F1E4" />
     <script>
-      try {
-        var c = localStorage.getItem("gge.theme")
+      (function () {
+        var c = null
+        try { c = localStorage.getItem("gge.theme") } catch (e) {}
         var dark = c === "dark" || (c !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
         document.documentElement.dataset.theme = dark ? "dark" : "light"
         document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0A1410" : "#F6F1E4")
-      } catch (e) {}
+      })()
     </script>
     <title>GGE Command Admin</title>
   </head>

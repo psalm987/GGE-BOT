@@ -45,6 +45,8 @@ function refresh(choice: ThemeChoice) {
     listeners.forEach(listener => listener())
 }
 
+apply(current)
+
 export function setThemeChoice(choice: ThemeChoice) {
     try {
         if (choice === "auto") localStorage.removeItem(THEME_KEY)
