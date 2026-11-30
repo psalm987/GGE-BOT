@@ -25,7 +25,9 @@ An event can end while the bot is connected without a new list. So each event al
 
 ## The start alert
 
-`eventStartAlert.js` sends the runner an `EventStarted` message `{eventId, endsAt, atLogin}` for each `eventStart`, with `endsAt` the bot's clock plus `RS`. `atLogin` is true for a start within 30 s of the login, which may have begun while the bot was away. The runner's `event-alerts.ts` keeps the events the player ticked, and tells a run of an event apart by its end time: two sightings less than an hour apart are one run, because every account and login reads the same end time to within seconds and a later run ends days after the last. It saves the last alerted run per player, server and event in `discord_event_alerts_sent`, so a reconnect or a runner restart does not post again.
+`eventStartAlert.js` sends the runner an `EventStarted` message `{eventId, endsAt, atLogin}` for each `eventStart`, with `endsAt` the bot's clock plus `RS`. The list carries no start time, so `atLogin` comes from `protocols.js`, as the second argument of `eventStart`. It is true for an event in a list that came before `load`, or in the first list taken, because the bot found the event running rather than saw it begin. That covers a login that gave up waiting for the event data and loaded without it. An event that a later list adds is a live start.
+
+The runner's `event-alerts.ts` keeps the events the player ticked, and saves the last alerted run per player, server and event in `discord_event_alerts_sent`. A sighting is a new run only when the saved run ended more than 5 minutes before it. Otherwise it is the saved run, and the sighting moves the saved end time to the one it read, so a run the game extended is not alerted again. The 5 minutes cover the seconds by which accounts' clocks differ and the backstop's 30 s. The saved row is the claim: of several accounts that see a start at once, only the one that saved it posts. The claim is deleted when its line does not go out, so the next sighting of the run posts it.
 
 ## Facts and confidence
 
