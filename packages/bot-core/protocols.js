@@ -1282,6 +1282,12 @@ const movements = []
  */
 const MOVEMENT_DONE_AFTER_MS = 10 * 1000
 const movementEvents = new EventEmitter()
+/** Each listed movement's timer that ends it. */
+const endTimers = new WeakMap()
+function endWhenDone(movement) {
+    clearTimeout(endTimers.get(movement))
+    endTimers.set(movement, setTimeout(() => endMovement(movement), Math.max(0, movement.endsAt - Date.now() + MOVEMENT_DONE_AFTER_MS)))
+}
 /** @param {Movement} movement */
 async function newMovement(movement) {
     if (isNaN(playerInfo.playerID))
@@ -1290,7 +1296,11 @@ async function newMovement(movement) {
     const e = movements.find(e => e.id == movement.id)
     if(e) {
         const sightingChanged = e.canSeeArmy != movement.canSeeArmy
+        // The same id listed again, such as a march turned home, can end at another time.
+        const endedAt = e.endsAt
         Object.assign(e, movement)
+        if (e.endsAt != endedAt)
+            endWhenDone(e)
         if(sightingChanged)
             movementEvents.emit("outgoing", e)
         return
@@ -1304,7 +1314,7 @@ async function newMovement(movement) {
 
     if (movement.targetOwner.ownerID == movement.owner.ownerID)
         movementEvents.emit("returning", movement)
-    setTimeout(() => endMovement(movement), Math.max(0, movement.endsAt - Date.now() + MOVEMENT_DONE_AFTER_MS))
+    endWhenDone(movement)
 }
 /**
  * Takes a movement off the list and says it is over: "ended" for any movement, "return" too for a march home.
@@ -1393,7 +1403,7 @@ movementEvents.on("return", async (/** @type {Movement} */ movement) => {
     if (castle.unitsSyncedAt >= marchEndedAt)
         return
     movement.station.forEach(unit => {
-        const unitInInventory = castle.unitInventory.find(e => e.unitInfo.wodID == unit.unitInfo.wodID)
+        const unitInInventory = unit.unitInfo && castle.unitInventory.find(e => e.unitInfo?.wodID == unit.unitInfo.wodID)
         if(unitInInventory)
             return unitInInventory.amount += unit.amount
         castle.unitInventory.push(unit)
