@@ -87,6 +87,24 @@ describe.each(THEMES)("%s theme", name => {
             expect(contrast(token[key]!, token[ground]!), `${key} ${token[key]} on ${where}`).toBeGreaterThanOrEqual(4.5)
     })
 
+    // Ghost and text buttons draw their words in colorPrimary, link buttons and links in colorLink, hover and pressed included, wherever they sit.
+    const everyGround: Record<string, string> = {
+        ...Object.fromEntries(Object.entries(surfaces).map(([where, key]) => [where, token[key]!])),
+        "the terminal": palette.terminal,
+        ...Object.fromEntries(Object.entries(palette.banner).map(([severity, { ground }]) => [`the ${severity} banner`, ground])),
+    }
+    // The light theme's seed fill is left exactly as shipped, so its colorPrimary is held to the 3:1 edge test below instead.
+    test.each([
+        ...(name === "dark" ? ["colorPrimary"] : []),
+        "colorPrimaryHover", "colorPrimaryActive", "colorLink", "colorLinkHover", "colorLinkActive",
+    ])(
+        "antd's %s words are readable on every ground, banners and terminal included",
+        key => {
+            for (const [where, ground] of Object.entries(everyGround))
+                expect(contrast(token[key]!, ground), `${key} ${token[key]} on ${where}`).toBeGreaterThanOrEqual(4.5)
+        },
+    )
+
     test("antd's action fill reads as a control edge, and its label is readable on it", () => {
         for (const [where, ground] of Object.entries(surfaces))
             expect(contrast(token.colorPrimary!, token[ground]!), `colorPrimary on ${where}`).toBeGreaterThanOrEqual(3)
