@@ -8,7 +8,7 @@ import { publishCatalog } from "./catalog.ts"
 import { ChannelCodePoster } from "./channel-codes.ts"
 import { createDiscordClient, DiscordHub } from "./discord-hub.ts"
 import { StatusPoster } from "./discord-status.ts"
-import { claimEventStart, EventAlerts, loadEventAlertPrefs } from "./event-alerts.ts"
+import { claimEventStart, EventAlerts, loadEventAlertPrefs, releaseEventStart } from "./event-alerts.ts"
 import { humanizeFor, parseEnv, workerConfig } from "./env.ts"
 import { fetchClientBuild, readServers, refreshGameData } from "./game-data.ts"
 import { gameMaintenance } from "./gameMaintenance.ts"
@@ -42,6 +42,7 @@ const eventAlerts = new EventAlerts({
     prefs: loadEventAlertPrefs(db),
     ownership: verifiedChannels,
     claim: claimEventStart(db),
+    release: releaseEventStart(db),
     post: (ownerId, channelId, line) => status.postLine(ownerId, channelId, line),
 })
 const channelCodes = new ChannelCodePoster({

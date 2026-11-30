@@ -32,7 +32,7 @@ The {% ui key="client:discordEvents.title" /%} card has one switch for each game
 
 When an event on your list starts, the bot posts one message in the Discord status channel you set in the {% ui key="client:discordStatus.title" /%} card. The message names the event, the {% term id="server" %}server{% /term %} and how long the event lasts. It says **started on** when the bot saw the event begin, and **is on at** when the bot found the event already running as it signed in.
 
-You get one message for each event on each server, however many of your accounts play there. Events that start together share one message. Signing in again, reconnecting or restarting the bot does not post the same event twice. With no verified status channel, nothing is posted.
+You get one message each time an event runs on a server, however many of your accounts play there. Events that start together share one message. Signing in again, reconnecting or restarting the bot does not post a run again. The game can move a run's end later, for example over a maintenance. If the bot learns of the new end more than 5 minutes after the old end, it takes the event for a new run and posts it again. If Discord doesn't take a message, the bot posts it the next time one of your accounts sees the event running. With no verified status channel, nothing is posted.
 
 ## Change your email {% #change-email %}
 

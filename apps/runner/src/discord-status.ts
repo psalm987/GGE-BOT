@@ -68,16 +68,22 @@ export function statusLine<E extends StatusEvent>(event: E) {
 
 const MESSAGE_LIMIT = 2000
 
-/** Joins lines into one message that fits Discord's limit, saying how many it left out. */
-export function groupedMessage(lines: string[]) {
-    const kept: string[] = []
+/** How many of the lines, from the first, fit whole in one message. */
+function fitting(lines: string[]) {
     let length = 0
+    let count = 0
     for (const line of lines) {
         if (length + line.length + 1 > MESSAGE_LIMIT - 40)
             break
-        kept.push(line)
+        count++
         length += line.length + 1
     }
+    return count
+}
+
+/** Joins lines into one message that fits Discord's limit, saying how many it left out. */
+export function groupedMessage(lines: string[]) {
+    const kept = lines.slice(0, fitting(lines))
     const left = lines.length - kept.length
     if (!kept.length)
         return `${lines[0]!.slice(0, MESSAGE_LIMIT - 40)}${left > 1 ? `\n\u2026 and ${left - 1} more` : ""}`
@@ -92,7 +98,10 @@ export type StatusPosterOptions = {
     logger?: Pick<Console, "warn">
 }
 
-type Pending = { ownerId: string; channelId: string; lines: string[]; timer?: NodeJS.Timeout; lastSentAt: number }
+/** `sent` settles once the line's message went out (true) or didn't (false). */
+type Line = { text: string; sent(ok: boolean): void }
+
+type Pending = { ownerId: string; channelId: string; lines: Line[]; timer?: NodeJS.Timeout; lastSentAt: number }
 
 export class StatusPoster {
     private readonly options: StatusPosterOptions
@@ -113,19 +122,21 @@ export class StatusPoster {
 
     post(ownerId: string, channelId: string | null | undefined, event: StatusEvent) {
         if (channelId)
-            this.postLine(ownerId, channelId, statusLine(event))
+            void this.postLine(ownerId, channelId, statusLine(event))
     }
 
-    postLine(ownerId: string, channelId: string, line: string) {
+    /** Resolves true once the message carrying the line was sent, false when it wasn't or the line had no room in it. */
+    postLine(ownerId: string, channelId: string, text: string) {
         const key = `${ownerId}/${channelId}`
         const pending = this.channels.get(key) ?? { ownerId, channelId, lines: [], lastSentAt: -Infinity }
         this.channels.set(key, pending)
-        pending.lines.push(line)
+        const sent = new Promise<boolean>(resolve => pending.lines.push({ text, sent: resolve }))
         if (!pending.timer) {
             const wait = Math.max(this.settleMs, pending.lastSentAt + this.windowMs - this.now())
             pending.timer = setTimeout(() => this.flushChannel(pending), wait)
             pending.timer.unref()
         }
+        return sent
     }
 
     /** Sends what is waiting. Gives up after `withinMs`, so a Discord that doesn't answer can't hold up a shutdown. */
@@ -139,8 +150,10 @@ export class StatusPoster {
     }
 
     stop() {
-        for (const pending of this.channels.values())
+        for (const pending of this.channels.values()) {
             clearTimeout(pending.timer)
+            pending.lines.forEach(line => line.sent(false))
+        }
         this.channels.clear()
     }
 
@@ -149,12 +162,17 @@ export class StatusPoster {
         pending.timer = undefined
         if (!pending.lines.length)
             return
-        const content = groupedMessage(pending.lines)
+        const { lines } = pending
+        const texts = lines.map(line => line.text)
+        const shown = Math.max(1, fitting(texts))
+        lines.slice(shown).forEach(line => line.sent(false))
         pending.lines = []
         pending.lastSentAt = this.now()
         try {
-            await this.options.send(pending.ownerId, pending.channelId, content)
+            await this.options.send(pending.ownerId, pending.channelId, groupedMessage(texts))
+            lines.slice(0, shown).forEach(line => line.sent(true))
         } catch (error) {
+            lines.slice(0, shown).forEach(line => line.sent(false))
             const { message } = error as { message?: string }
             if (error instanceof DiscordHubError && error.code === "not_configured") {
                 if (!this.warnedNotConfigured)
