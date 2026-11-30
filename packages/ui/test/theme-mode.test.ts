@@ -6,7 +6,7 @@ import { resolveTheme } from "../src/theme-mode.ts"
 
 type Listener = () => void
 
-function device(initialDark: boolean, saved?: string) {
+function device(initialDark: boolean, saved?: string, blocked = false) {
     const storage = new Map<string, string>(saved ? [["gge.theme", saved]] : [])
     const listeners: Listener[] = []
     const query = {
@@ -15,11 +15,12 @@ function device(initialDark: boolean, saved?: string) {
     }
     const meta = { content: "", setAttribute(_: string, value: string) { this.content = value } }
     const html = { dataset: {} as Record<string, string> }
+    const reach = <T,>(use: () => T) => { if (blocked) throw new Error("SecurityError"); return use() }
     const globals = {
         localStorage: {
-            getItem: (key: string) => storage.get(key) ?? null,
-            setItem: (key: string, value: string) => { storage.set(key, value) },
-            removeItem: (key: string) => { storage.delete(key) },
+            getItem: (key: string) => reach(() => storage.get(key) ?? null),
+            setItem: (key: string, value: string) => reach(() => { storage.set(key, value) }),
+            removeItem: (key: string) => reach(() => storage.delete(key)),
         },
         matchMedia: () => query,
         document: { documentElement: html, querySelector: () => meta },
@@ -35,8 +36,8 @@ afterEach(() => {
     vi.resetModules()
 })
 
-async function boot(dark: boolean, saved?: string) {
-    const d = device(dark, saved)
+async function boot(dark: boolean, saved?: string, blocked = false) {
+    const d = device(dark, saved, blocked)
     for (const [key, value] of Object.entries(d.globals)) vi.stubGlobal(key, value)
     vi.resetModules()
     const mode = await import("../src/theme-mode.ts")
@@ -51,6 +52,24 @@ test("a saved choice wins over the device, and Auto resolves to the device", () 
 })
 
 describe("the theme store", () => {
+    test("the page is painted at startup, even when the first-paint script did not run", async () => {
+        const dark = await boot(true)
+        expect(dark.html.dataset.theme).toBe("dark")
+        expect(dark.meta.content).toBe(palettes.dark.ground)
+        const light = await boot(false, "light")
+        expect(light.html.dataset.theme).toBe("light")
+    })
+
+    test("blocked storage on a dark device paints and resolves dark, and a pick holds for the session", async () => {
+        const { html, meta, mode } = await boot(true, undefined, true)
+        expect(html.dataset.theme).toBe("dark")
+        expect(meta.content).toBe(palettes.dark.ground)
+        expect(mode.getTheme()).toEqual({ choice: "auto", theme: "dark" })
+        mode.setThemeChoice("light")
+        expect(html.dataset.theme).toBe("light")
+        expect(mode.getTheme()).toEqual({ choice: "light", theme: "light" })
+    })
+
     test("picking Dark or Light is saved, applied and survives a reload", async () => {
         const first = await boot(false)
         first.mode.setThemeChoice("dark")
@@ -112,9 +131,17 @@ describe.each(["client", "admin"])("the %s page's first-paint script", app => {
         expect(d.meta.content).toBe(palettes[expected as "dark" | "light"].ground)
     })
 
-    test("a blocked storage leaves the page to its default", () => {
-        const d = device(true)
-        d.globals.localStorage.getItem = () => { throw new Error("blocked") }
+    test.each([[true, "dark"], [false, "light"]] as const)("blocked storage on a device that is dark: %s still paints %s", (deviceDark, expected) => {
+        const d = device(deviceDark, undefined, true)
         expect(() => runInNewContext(script, d.globals)).not.toThrow()
+        expect(d.html.dataset.theme).toBe(expected)
+        expect(d.meta.content).toBe(palettes[expected].ground)
+    })
+
+    test("leaves no globals on the page", () => {
+        const context: Record<string, unknown> = { ...device(true).globals }
+        const before = Object.keys(context)
+        runInNewContext(script, context)
+        expect(Object.keys(context)).toEqual(before)
     })
 })
