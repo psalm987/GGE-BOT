@@ -54,6 +54,11 @@ export const ReadBackCastle = z.object({
     productivity: z.number().int().min(0).nullable().default(null),
     guards: z.number().int().min(0).nullable().default(null),
     population: z.number().int().min(0).nullable().default(null),
+    /**
+     * How often the castle's gates were opened this week, and the rubies the next opening costs for 6 and 12 hours before
+     * discounts. The price rises with each opening and falls back at the start of the week. Null when the game didn't list the count.
+     */
+    openGate: z.object({ count: z.number().int().min(0), sixHours: z.number().int().min(0), twelveHours: z.number().int().min(0) }).nullable().default(null),
 })
 export type ReadBackCastle = z.infer<typeof ReadBackCastle>
 

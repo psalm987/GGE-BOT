@@ -495,6 +495,20 @@ describe("each castle's troops, tools and order in the snapshot", () => {
         expect(north, "a castle the game sent no figures for").toMatchObject({ publicOrder: null, productivity: null, guards: null, population: null })
     })
 
+    test("gives each castle's open-gate count and what its next opening costs, and nothing when the game didn't list the count", () => {
+        const { emit, report } = session()
+        emit("gcl", castleLists.gcl)
+        const dcl = castleList({})
+        dcl.C[0].AI[0].OGC = 1
+        emit("dcl", dcl)
+
+        const [main, north] = report().castles
+
+        expect(main.openGate, "the second opening of the week, as the game's price table has it").toEqual({ count: 1, sixHours: 1110, twelveHours: 1720 })
+        expect(north.openGate).toBeNull()
+        expect(ReadBack.safeParse(report()).error).toBeUndefined()
+    })
+
     test("shrinks productivity under negative public order", () => {
         const { emit, report } = session()
         emit("gcl", castleLists.gcl)

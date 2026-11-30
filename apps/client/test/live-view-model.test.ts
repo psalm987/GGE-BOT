@@ -12,7 +12,7 @@ const march = (id: number, side: ReadBackMovement["side"], arrivesIn: number): R
 
 const NO_UNITS = { defenders: [], attackers: [], defenceTools: [], attackTools: [] }
 const castle = (kingdom: number, id: number, stock: ReadBackCastle["stock"], over: Partial<ReadBackCastle> = {}): ReadBackCastle =>
-    ({ kingdom, id, readAt: AT, stock, units: NO_UNITS, publicOrder: null, productivity: null, guards: null, population: null, ...over })
+    ({ kingdom, id, readAt: AT, stock, units: NO_UNITS, publicOrder: null, productivity: null, guards: null, population: null, openGate: null, ...over })
 
 const readBack = (over: Partial<ReadBack> = {}): ReadBack => ({
     at: AT, castles: [], movements: [], movementCount: 0, ...over,
