@@ -1,13 +1,13 @@
 import { EventEmitter } from "node:events"
 import type { DiscordClientLike, DiscordMemberLike, DiscordMessageLike } from "../../src/discord-hub.ts"
 
-type Sent = { content?: string; flags?: number | number[]; embeds?: unknown[]; files?: { name: string; attachment: Buffer }[] }
+type Sent = { content?: string; allowedMentions?: { parse: string[] }; flags?: number | number[]; embeds?: unknown[]; files?: { name: string; attachment: Buffer }[] }
 
 export class FakeChannel {
     readonly id: string
     readonly members = new Map<string, DiscordMemberLike>()
     /** Every message in the channel, oldest first. */
-    readonly log: (DiscordMessageLike & { files: Sent["files"]; embeds: unknown[] })[] = []
+    readonly log: (DiscordMessageLike & { files: Sent["files"]; embeds: unknown[]; pinged: string[] })[] = []
     /** While set, send() doesn't finish until it resolves. */
     gate: Promise<void> | undefined
     sending = 0
@@ -21,16 +21,22 @@ export class FakeChannel {
 
     private add(author: DiscordMessageLike["author"], payload: Sent, extra: Partial<DiscordMessageLike> = {}) {
         const files = payload.files ?? []
+        const content = payload.content ?? ""
+        // Discord notifies every user mentioned in the text unless allowedMentions leaves users out.
+        const pinged = payload.allowedMentions && !payload.allowedMentions.parse.includes("users")
+            ? []
+            : [...content.matchAll(/<@!?(\d+)>/g)].map(match => match[1]!)
         const message = {
             id: String(1000 + this.log.length),
             channelId: this.id,
-            content: payload.content ?? "",
+            content,
             editable: author.id === this.client.user?.id,
             author,
             member: null,
             attachments: new Map(files.map((file, i) => [String(i), { name: file.name, url: `https://cdn.test/${file.name}`, proxyURL: `https://proxy.test/${file.name}` }])),
             files,
             embeds: payload.embeds ?? [],
+            pinged,
             ...extra,
         }
         this.log.push(message)

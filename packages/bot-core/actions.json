@@ -28,5 +28,6 @@
     "PluginMemory": 26,
     "PluginFinished": 27,
     "GameRefusal": 28,
-    "GgeTracker": 29
+    "GgeTracker": 29,
+    "LoginCooldown": 30
 }

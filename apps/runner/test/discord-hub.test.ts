@@ -114,6 +114,20 @@ describe("requests", () => {
         expect(refused).toMatchObject({ ok: false, error: { code: "bad_request" } })
     })
 
+    test("an alert card pings its defender, and a status line through the same hub pings nobody", async () => {
+        const client = start()
+        const a = worker(hub)
+        const card = { title: "Incoming Attack", color: 0xed4245, fields: [{ name: "Defender", value: "Ada", inline: false }] }
+        client.channel("1")
+
+        await a.ask("channelSend", { channelId: "1", payload: { content: "Incoming on: Ada's Keep\n<@7> ", embeds: [card] } })
+        await hub.send("1", "Stopped <@7>")
+
+        const [alert, status] = client.channel("1").log
+        expect(alert).toMatchObject({ content: "Incoming on: Ada's Keep\n<@7> ", embeds: [card], pinged: ["7"] })
+        expect(status).toMatchObject({ content: "Stopped <@7>", embeds: [], pinged: [] })
+    })
+
     test("a member is found by display name, with their presence", async () => {
         const client = start()
         client.channel("1").members.set("7", { id: "7", displayName: "Ada", presence: { status: "idle" } })

@@ -7,6 +7,7 @@ import {
 } from "./billing.ts"
 import { CreateVirtualPreset, UpdateVirtualPreset, VirtualPreset } from "./army.ts"
 import { DataExport } from "./data-export.ts"
+import { DiscordStatusChannel } from "./discord-status.ts"
 import { GameItem, GameItemKind } from "./game-items.ts"
 import { AttackPluginCap, PluginCatalogEntry } from "./plugins.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
@@ -23,6 +24,7 @@ export * from "./billing.ts"
 export * from "./blade-coast.ts"
 export * from "./codes.ts"
 export * from "./data-export.ts"
+export * from "./discord-status.ts"
 export * from "./entitlement.ts"
 export * from "./game-items.ts"
 export * from "./modules.ts"
@@ -75,6 +77,9 @@ export const clientContract = {
         /** Which kinds of notification are also emailed. */
         notificationPrefs: oc.output(NotificationPrefs),
         setNotificationPrefs: oc.input(NotificationPrefs).output(z.void()),
+        /** The Discord channel that gets this player's connection, reconnect and stop lines for all their accounts. */
+        discordStatusChannel: oc.output(DiscordStatusChannel),
+        setDiscordStatusChannel: oc.input(DiscordStatusChannel).output(z.void()),
         /** Only for a verified email. Emails a confirm link to the new address; nothing changes until it is opened. */
         changeEmail: oc.input(z.object({ email: Email, password: LoginPassword })).output(z.void()),
         /** Public: the emailed link may open in a browser that isn't signed in. Ends every session the user has. */

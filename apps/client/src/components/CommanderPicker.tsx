@@ -6,16 +6,8 @@ import { MAX_COMMANDERS, commanderPicks, writeCommanderPicks } from "@gge/contra
 import { ParchmentCard } from "@gge/ui"
 import { ALL_TILES, commanderTiles, toggleTile } from "../commander-tiles.ts"
 import type { SharedCommanders } from "../module-values.ts"
+import { CommanderTiles } from "./CommanderTiles.tsx"
 import "./commanders.css"
-
-/** The commanders the bot last counted on the account, never above the game's limit. */
-export function useRoster(commanders: number | null) {
-    const { t } = useTranslation("client")
-    if (commanders === null)
-        return t("plugins.commanders.unknown")
-    const count = Math.min(commanders, MAX_COMMANDERS)
-    return count === 0 ? t("plugins.commanders.none") : count === 1 ? t("plugins.commanders.one") : t("plugins.commanders.owned", { count })
-}
 
 /** What the VIP tile sets: the free daily allowance at VIP level 5, the lowest level that has one, so any VIP account covers it. */
 const VIP_TILE_DEFAULT = 25
@@ -32,7 +24,6 @@ export function CommanderPicker({ list, vip, vipMax, commanders, disabled, share
     onChange: (set: SharedCommanders) => void
 }) {
     const { t } = useTranslation("client")
-    const roster = useRoster(commanders)
     const capId = useId()
     const owned = commanders === null ? null : Math.min(commanders, MAX_COMMANDERS)
     const picks = commanderPicks(list)
@@ -43,26 +34,24 @@ export function CommanderPicker({ list, vip, vipMax, commanders, disabled, share
             {mapLink && <Alert type="info" showIcon title={t("plugins.commanderPicker.mapped")} style={{ marginBottom: 12 }} data-commander-mapped=""
                 action={<Link to={mapLink}>{t("plugins.commanderPicker.mappedLink")}</Link>} />}
             {mixed && <Alert type="warning" showIcon title={t("plugins.commanderPicker.mixed")} style={{ marginBottom: 12 }} />}
-            <div className="gge-commander-grid" role="group" aria-label={t("plugins.commanderPicker.title")}>
-                {commanderTiles(list, owned).map(tile => (
-                    <button key={tile.position} type="button" className="gge-commander-tile" disabled={disabled} aria-pressed={tile.order !== null}
-                        data-beyond={tile.beyond ? "" : undefined}
-                        aria-label={tile.order === null ? t("plugins.commanderPicker.tile", { position: tile.position })
-                            : t("plugins.commanderPicker.tilePicked", { position: tile.position, order: tile.order })}
-                        onClick={() => onChange({ list: toggleTile(list, tile.position) })}>
-                        {tile.order !== null && <span className="gge-commander-order" aria-hidden>{tile.order}</span>}
-                        <span>{tile.position}</span>
+            <CommanderTiles groupLabel={t("plugins.commanderPicker.title")} commanders={commanders} disabled={disabled}
+                onPick={position => onChange({ list: toggleTile(list, position) })}
+                tiles={commanderTiles(list, owned).map(tile => ({
+                    position: tile.position, order: tile.order, pressed: tile.order !== null, beyond: tile.beyond,
+                    label: tile.order === null ? t("plugins.commanderPicker.tile", { position: tile.position })
+                        : t("plugins.commanderPicker.tilePicked", { position: tile.position, order: tile.order }),
+                }))}
+                extra={
+                    <button type="button" className="gge-commander-tile gge-commander-vip" disabled={disabled} aria-pressed={vip > 0}
+                        aria-label={`${t("plugins.commanderPicker.vip")}, ${t("module.soon.tag")}`} onClick={() => onChange({ vip: vip > 0 ? 0 : VIP_TILE_DEFAULT })}>
+                        <strong>{t("plugins.commanderPicker.vipTile")}</strong>{soon}
                     </button>
-                ))}
-                <button type="button" className="gge-commander-tile gge-commander-vip" disabled={disabled} aria-pressed={vip > 0}
-                    aria-label={`${t("plugins.commanderPicker.vip")}, ${t("module.soon.tag")}`} onClick={() => onChange({ vip: vip > 0 ? 0 : VIP_TILE_DEFAULT })}>
-                    <strong>{t("plugins.commanderPicker.vipTile")}</strong>{soon}
-                </button>
-            </div>
-            <p className="gge-commanders-order" role="status" data-order>
-                {picks.length ? t("plugins.commanderPicker.order", { list: picks.join(", ") }) : t("plugins.commanderPicker.none")}
-            </p>
-            <p className="gge-commanders-roster">{roster}{owned !== null && owned < MAX_COMMANDERS && <> {t("plugins.commanderPicker.beyond")}</>}</p>
+                }
+                status={
+                    <p className="gge-commanders-order" role="status" data-order>
+                        {picks.length ? t("plugins.commanderPicker.order", { list: picks.join(", ") }) : t("plugins.commanderPicker.none")}
+                    </p>
+                } />
             <div className="gge-commanders-actions">
                 <Button disabled={disabled || writeCommanderPicks(picks) === ALL_TILES} onClick={() => onChange({ list: ALL_TILES })}>{t("plugins.commanderPicker.all")}</Button>
                 <Button disabled={disabled || picks.length === 0} onClick={() => onChange({ list: "" })}>{t("plugins.commanderPicker.clear")}</Button>

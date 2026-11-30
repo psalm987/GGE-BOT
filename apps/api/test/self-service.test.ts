@@ -179,10 +179,11 @@ describe("downloading your data", () => {
         const { player, userId, account } = await playerWithHistory("lena", "LenaKeep")
         const [stored] = await api.db.select().from(gameAccounts).where(eq(gameAccounts.id, account.id))
         const row = (await userRow("lena"))!
+        await player.api.account.setDiscordStatusChannel({ channelId: "123456789012345678" })
 
         const data = await player.api.account.exportData()
 
-        expect(data.profile).toMatchObject({ username: "lena", email: "lena@example.test", emailVerified: true, role: "user", notificationPrefs: { banned: true, shutoff: false } })
+        expect(data.profile).toMatchObject({ username: "lena", email: "lena@example.test", emailVerified: true, role: "user", notificationPrefs: { banned: true, shutoff: false }, discordStatusChannel: "123456789012345678" })
         expect(data.accounts).toMatchObject([{ id: account.id, name: "LenaKeep", server: "India 1", desiredState: "stopped", externalEvent: false, schedule: null }])
         expect(data.pluginSettings).toContainEqual(expect.objectContaining({ accountId: account.id, pluginKey: "attackNomads", enabled: true }))
         expect(data.runs).toMatchObject([{ accountId: account.id, endReason: "stopped" }])

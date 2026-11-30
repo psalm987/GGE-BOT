@@ -4,6 +4,7 @@ import { parentPort, workerData } from "node:worker_threads"
 const post = message => parentPort.postMessage(message)
 const later = (ms, fn) => setTimeout(fn, ms)
 const mode = workerData.name.split("-")[0]
+const SLOW_LOGIN_MS = 300
 
 post([5, 0, ["spawned", " ", workerData.gameURL, " ", workerData.gameServer, " plugins=", Object.keys(workerData.plugins).sort().join(",")]])
 post([5, 0, [workerData.pass === `pw-${workerData.name}` ? "password ok" : "password WRONG"]])
@@ -38,6 +39,21 @@ switch (mode) {
         break
     case "login":
         beat("login")
+        break
+    case "cooldown":
+        beat("login")
+        post([30, { waitS: 1959 }])
+        post([30, { waitS: -1 }])
+        break
+    case "coolprobe":
+        later(SLOW_LOGIN_MS, () => post([30, { waitS: 1 }]))
+        break
+    case "slowfail":
+        later(SLOW_LOGIN_MS, () => post([20, { state: "error", reason: "SOCKET_ERROR:1006" }]))
+        break
+    case "slowevent":
+        later(SLOW_LOGIN_MS, () => post([14]))
+        beat("running")
         break
     case "proxyfail":
         // Fails only through a proxy; connected directly it runs.

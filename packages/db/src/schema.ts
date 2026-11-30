@@ -62,6 +62,7 @@ export const users = pgTable("users", {
     legacyUuid: text("legacy_uuid").unique(),
     /** Which notification kinds are also emailed. A missing kind takes its default; read it with notificationPrefs() from @gge/contracts. */
     notificationPrefs: jsonb("notification_prefs").notNull().default({}),
+    discordStatusChannel: text("discord_status_channel"),
     /** The language the user picked; null is Automatic. */
     locale: text("locale", { enum: LOCALE_CODES }),
     /** What Automatic last resolved to for this user, so emails can be localised without a request. Never the IP itself. */

@@ -1,10 +1,10 @@
 import { DeleteOutlined, DownloadOutlined, LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons"
-import { useMutation } from "@tanstack/react-query"
-import { Alert, Button, Form, Input, Modal, Typography } from "antd"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { Alert, App, Button, Form, Input, Modal, Typography } from "antd"
 import { useState } from "react"
 import { Trans, useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
-import type { DataExport, PublicUser } from "@gge/contracts"
+import { DiscordChannelId, type DataExport, type PublicUser } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 
@@ -60,6 +60,37 @@ export function ExportDataCard() {
             {download.error && <Alert type="error" showIcon title={messageOf(download.error)} style={{ marginBottom: 16 }} role="alert" />}
             {download.isSuccess && <Alert type="success" showIcon title={t("export.started")} style={{ marginBottom: 16 }} role="status" />}
             <Button icon={<DownloadOutlined />} loading={download.isPending} onClick={() => download.mutate({})}>{t("export.button")}</Button>
+        </ParchmentCard>
+    )
+}
+
+export function DiscordStatusCard() {
+    const { t } = useTranslation("client")
+    const { message } = App.useApp()
+    const saved = useQuery(orpc.account.discordStatusChannel.queryOptions())
+    const [draft, setDraft] = useState<string>()
+    const current = saved.data?.channelId ?? ""
+    const shown = draft ?? current
+    const valid = shown === "" || DiscordChannelId.safeParse(shown).success
+    const save = useMutation(orpc.account.setDiscordStatusChannel.mutationOptions({
+        onSuccess: async (_, { channelId }) => {
+            await queryClient.invalidateQueries({ queryKey: orpc.account.discordStatusChannel.queryKey() })
+            setDraft(undefined)
+            message.success(t(channelId ? "discordStatus.saved" : "discordStatus.cleared"))
+        },
+    }))
+    return (
+        <ParchmentCard title={t("discordStatus.title")} style={card}>
+            <Typography.Paragraph>{t("discordStatus.intro")}</Typography.Paragraph>
+            {save.error && <Alert type="error" showIcon title={messageOf(save.error)} style={{ marginBottom: 16 }} role="alert" />}
+            <Form layout="vertical" requiredMark={false} disabled={save.isPending || !saved.data}
+                onFinish={() => save.mutate({ channelId: shown === "" ? null : shown })}>
+                <Form.Item label={t("plugins.channelId")} htmlFor="discord-status-channel" extra={t("discordStatus.help")}
+                    validateStatus={valid ? undefined : "error"} help={valid ? undefined : t("discordStatus.invalid")}>
+                    <Input id="discord-status-channel" aria-invalid={!valid} value={shown} onChange={event => setDraft(event.target.value.trim())} inputMode="numeric" autoComplete="off" maxLength={20} placeholder="123456789012345678" />
+                </Form.Item>
+                <Button type="primary" htmlType="submit" disabled={!valid || shown === current} loading={save.isPending} className="gge-press">{t("discordStatus.save")}</Button>
+            </Form>
         </ParchmentCard>
     )
 }

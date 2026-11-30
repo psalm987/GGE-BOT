@@ -1,6 +1,6 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
-import { Button, Checkbox, Col, Form, Input, InputNumber, Select, Slider, Typography } from "antd"
+import { Button, Checkbox, Col, ConfigProvider, Form, Input, InputNumber, Select, Slider, Typography } from "antd"
 import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { BLADE_COAST_EXCLUDED_KINGDOMS, KINGDOM_IDS, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
@@ -393,13 +393,16 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
     const plugin = entry.key
     const { t, i18n } = useTranslation("bot")
     const { t: tc } = useTranslation("client")
+    const { componentDisabled: disabled } = ConfigProvider.useConfig()
     if (def.type === "")
         return hidden ? null : <Col xs={0} sm={12} />
     if ((entry.checks ?? []).some(check => check.option === def.key || check.vip === def.key))
         return null
-    const label = t(def.key, { defaultValue: def.key })
+    // A module that is still "soon" has no bot text yet, so its previewed options carry theirs in the client's catalog.
+    const previewKey = `previews.${plugin}.${def.key}`
+    const label = t(def.key, { defaultValue: tc(previewKey, { defaultValue: def.key }) })
     const helpKey = `${plugin}.${def.key}.help`
-    const help = def.type !== "Label" && i18n.exists(helpKey, { ns: "bot" }) ? t(helpKey) : undefined
+    const help = def.type === "Label" ? undefined : i18n.exists(helpKey, { ns: "bot" }) ? t(helpKey) : i18n.exists(`${previewKey}.help`, { ns: "client" }) ? tc(`${previewKey}.help`) : undefined
     // antd gives every column a display, which beats the `hidden` attribute.
     const style = hidden ? { display: "none" } : undefined
     const half = { xs: 24, sm: 12, style }
@@ -433,7 +436,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
             const listed = def.kingdom === undefined ? castles : castles.filter(c => c.kingdom === def.kingdom)
             return (
                 <Col {...half}>
-                    <Form.Item name={name} label={label} extra={extraOf(castles.length ? undefined : tc("plugins.castle.none"), help)}>
+                    <Form.Item name={name} label={label} extra={extraOf(castles.length || accountId === undefined ? undefined : tc("plugins.castle.none"), help)}>
                         <CastleSelect castles={listed} placeholder={def.kingdom === undefined ? undefined : tc("plugins.castle.main")} />
                     </Form.Item>
                 </Col>
@@ -460,7 +463,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
                 </Col>
             )
         case "CommanderMap":
-            return <Col {...full}><Form.Item name={name} label={label} extra={extraOf(help)}><CommanderMapField buckets={def.buckets} keepsOwnList={def.keepsOwnList ?? []} accountId={accountId} /></Form.Item></Col>
+            return <Col {...full}><Form.Item name={name} label={label} extra={extraOf(help)}><CommanderMapField buckets={def.buckets} keepsOwnList={def.keepsOwnList ?? []} accountId={accountId} disabled={disabled} /></Form.Item></Col>
         case "Waves":
             return <Col {...full}><Form.Item name={name} label={label} extra={extraOf(help)}><WavesField collapsed={hidden} accountId={accountId} targets={entry.targets} /></Form.Item></Col>
         case "BladeCoastSetup":
