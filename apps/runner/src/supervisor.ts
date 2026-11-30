@@ -70,6 +70,8 @@ export const WAITS = {
     inGameMs: 30 * MINUTE,
     /** No two logins of one account closer than this, however they were started. */
     loginGapMs: MINUTE,
+    /** A read of the saved next logins that takes longer than this failed, and is tried again. */
+    loginReadMs: 15_000,
     /** A counted failure with this many counted reconnects already in the window stops the account. */
     reconnectsPerWindow: 6,
     reconnectWindowMs: 60 * MINUTE,
@@ -289,8 +291,9 @@ export class Supervisor {
     private readonly policies: Record<Blame, RetryPolicy>
     private lastLivenessCheck: number | undefined
     private readonly nextLogin = new Map<string, LoginHold>()
-    private holdUntilRead: LoginHold | undefined
-    private restored: Promise<void> | undefined
+    /** Until the saved next logins are read, no account logs in before this. Undefined once they are. */
+    private holdUntilRead: LoginHold | undefined = { at: 0, by: "gap" }
+    private failedReads = 0
     /** When each account last started and last ended early, to tell one broken account from a fleet outage. */
     private readonly lastStart = new Map<string, number>()
     private readonly lastEarlyEnd = new Map<string, number>()
@@ -308,7 +311,6 @@ export class Supervisor {
         this.waits = { ...WAITS, ...deps.waits }
         this.log = deps.logger ?? console
         this.now = deps.now ?? Date.now
-        this.holdUntilRead = { at: this.now() + this.waits.loginGapMs, by: "gap" }
         const backoff: RetryPolicy["delayMs"] = recent => spread(Math.min(this.backoff.maxMs, this.backoff.baseMs * 2 ** recent.length), 0.5)
         const retrying: RetryPolicy["status"] = (why, delayMs) => ({ actualState: "error", lastError: `${why}; retrying in ${seconds(delayMs)}s` })
         this.policies = {
@@ -478,7 +480,7 @@ export class Supervisor {
 
     private drain() {
         this.draining ??= (async () => {
-            await (this.restored ??= this.restoreLogins())
+            await this.readLogins()
             while (this.queue.length) {
                 await this.start(this.queue.shift()!).catch(error => this.log.error("start failed", error))
                 if (this.queue.length)
@@ -839,13 +841,25 @@ export class Supervisor {
         return { ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } }
     }
 
-    private async restoreLogins() {
+    /** Until a read succeeds, each failed one holds every login back a backoff longer, and the next start reads again. */
+    private async readLogins() {
+        const floor = this.holdUntilRead
+        if (!floor)
+            return
+        let timer: NodeJS.Timeout | undefined
+        const timedOut = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`no answer in ${this.waits.loginReadMs}ms`)), this.waits.loginReadMs)
+        })
         try {
-            for (const [id, hold] of await this.deps.store.loginHolds())
+            for (const [id, hold] of await Promise.race([this.deps.store.loginHolds(), timedOut]))
                 this.moveNextLogin(id, hold)
             this.holdUntilRead = undefined
         } catch (error) {
-            this.log.error("reading the saved login times failed; every account waits a full login gap", error)
+            const ms = Math.min(this.backoff.maxMs, this.backoff.baseMs * 2 ** this.failedReads++)
+            this.holdUntilRead = { at: Math.max(floor.at, this.now() + ms), by: "gap" }
+            this.log.error(`reading the saved login times failed; no account logs in for ${seconds(ms)}s, then it is read again`, error)
+        } finally {
+            clearTimeout(timer)
         }
     }
 

@@ -1111,18 +1111,17 @@ describe("a runner restart", () => {
         expect(await hold(id)).toBeUndefined()
     })
 
-    test("when the saved times can't be read, every account waits a full gap from the runner's start", async () => {
+    test("while the saved times can't be read, no account logs in, and the read is tried again", async () => {
         const id = await addAccount("ok-unread")
-        const bornAt = Date.now()
+        let reads = 0
         supervisor = makeSupervisor({
-            store: Object.assign(Object.create(store), { loginHolds: () => Promise.reject(new Error("the database is down")) }),
-            waits: { loginGapMs: 1000 },
+            store: Object.assign(Object.create(store), { loginHolds: () => (reads++, Promise.reject(new Error("the database is down"))) }),
         })
         await reconcile()
 
         await until(async () => /at least a minute apart/.test((await status(id))?.lastError ?? ""))
-        await until(() => spawned.length === 1, 3000)
-        expect(spawnedAt[0]! - bornAt).toBeGreaterThanOrEqual(995)
+        await until(() => reads >= 3)
+        expect(spawned).toHaveLength(0)
     })
 
     test("a failed read of the saved times is tried again, and a game cooldown it then finds is waited out", async () => {
