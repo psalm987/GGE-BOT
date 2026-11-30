@@ -174,15 +174,40 @@ describe("proving a channel", () => {
         expect(await p.api.account.verifiedDiscordChannels()).toEqual({ channelIds: [CHANNEL], pendingChannelIds: [] })
     })
 
-    test("one channel gets at most 5 codes an hour, whoever asks", async () => {
+    test("a channel that got 5 codes this hour refuses a player another one there, but still gives a player their first", async () => {
         const channelId = "555555555555555555"
-        for (let i = 0; i < 5; i++)
-            await (await player()).api.account.requestDiscordChannelCode({ channelId })
-        const late = await player()
+        const a = await player()
+        const b = await player()
+        const victim = await player()
+        for (let i = 0; i < 3; i++)
+            await a.api.account.requestDiscordChannelCode({ channelId })
+        for (let i = 0; i < 2; i++)
+            await b.api.account.requestDiscordChannelCode({ channelId })
 
-        expect(await refusal(late.api.account.requestDiscordChannelCode({ channelId }))).toBe("TOO_MANY_REQUESTS DISCORD_CHANNEL_CODE_LIMIT")
-        expect(await api.db.$count(discordChannelCodes, eq(discordChannelCodes.userId, late.id))).toBe(0)
+        expect(await refusal(b.api.account.requestDiscordChannelCode({ channelId }))).toBe("TOO_MANY_REQUESTS DISCORD_CHANNEL_CODE_LIMIT")
+        expect(await api.db.$count(discordChannelCodes, eq(discordChannelCodes.userId, b.id))).toBe(2)
+
+        await victim.api.account.requestDiscordChannelCode({ channelId })
+        await victim.api.account.confirmDiscordChannelCode({ channelId, code: (await latestCode(victim.id, channelId)).code })
+        expect((await victim.api.account.verifiedDiscordChannels()).channelIds).toEqual([channelId])
     })
+
+    test("a player whose codes the bot can't post is stopped after 10 in an hour, and a site without Discord never counts", async () => {
+        const p = await player()
+        botPost = "not_configured"
+        for (let i = 0; i < 11; i++)
+            expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: CHANNEL }))).toBe("SERVICE_UNAVAILABLE DISCORD_NOT_CONFIGURED")
+
+        botPost = "unknown_channel"
+        for (let i = 0; i < 10; i++)
+            expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: String(100000000000000000n + BigInt(i)) }))).toBe("BAD_REQUEST DISCORD_POST_FAILED")
+        botPost = "posts"
+        expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: OTHER }))).toBe("TOO_MANY_REQUESTS DISCORD_POST_FAIL_LIMIT")
+        expect(await api.db.$count(discordChannelCodes, and(eq(discordChannelCodes.userId, p.id), eq(discordChannelCodes.channelId, OTHER)))).toBe(0)
+
+        await api.db.update(discordChannelCodes).set({ createdAt: sql`now() - interval '61 minutes'` }).where(eq(discordChannelCodes.userId, p.id))
+        expect(await refusal(p.api.account.requestDiscordChannelCode({ channelId: OTHER }))).toBe("ok")
+    }, 60_000)
 
     test("a runner that doesn't answer in time is reported as such, and the code it posts later can still be typed", async () => {
         const p = await player()

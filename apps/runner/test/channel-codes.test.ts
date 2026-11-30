@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { setTimeout as sleep } from "node:timers/promises"
 import { eq } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest"
 import { createDb, discordChannelCodes, users, type Db } from "@gge/db"
@@ -66,6 +67,18 @@ test("a code that expired before the runner got to it is not posted", async () =
     expect(sent).toEqual([])
 })
 
+test("a code that runs out while the runner posts earlier ones is not posted", async () => {
+    const sent: string[] = []
+    const poster = new ChannelCodePoster({ db, send: async channel => { sent.push(channel); await sleep(400) } })
+    await queue("111111111111111111", "424242")
+    const late = await queue("222222222222222222", "434343", 200)
+
+    await poster.tick()
+
+    expect(sent).toEqual(["111111111111111111"])
+    expect(await row(late.id)).toMatchObject({ postedAt: null, postError: null })
+})
+
 test("Discord the site hasn't set up is recorded as such, so the player is told so", async () => {
     const poster = new ChannelCodePoster({ db, logger: { warn() {} }, send: async () => { throw new DiscordHubError("not_configured", "Discord isn't configured") } })
     const { id } = await queue("111111111111111111", "424242")
@@ -87,4 +100,20 @@ test("a code typed back refreshes its owner's channels once", async () => {
     await poster.tick()
 
     expect(refreshed).toEqual([userId])
+})
+
+test("a code typed back is announced even when it is stamped earlier than one already announced", async () => {
+    const refreshed: string[] = []
+    const poster = new ChannelCodePoster({ db, send: async () => {}, onConfirmed: owner => refreshed.push(owner) })
+    const first = await queue("111111111111111111", "424242")
+    const second = await queue("222222222222222222", "434343")
+    await poster.tick()
+
+    await db.update(discordChannelCodes).set({ usedAt: new Date() }).where(eq(discordChannelCodes.id, second.id))
+    await poster.tick()
+    await db.update(discordChannelCodes).set({ usedAt: new Date(Date.now() - 5000) }).where(eq(discordChannelCodes.id, first.id))
+    await poster.tick()
+    await poster.tick()
+
+    expect(refreshed).toEqual([userId, userId])
 })
