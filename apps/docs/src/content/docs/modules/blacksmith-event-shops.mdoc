@@ -1,0 +1,93 @@
+---
+title: Blacksmith and event shops
+description: Buy packages from the Master Blacksmith, the Nomad and Khan shop and the Samurai shop by a rule per shop, with a currency floor and a spend cap.
+appRoute: /m/blacksmith-event-shops
+plugin: eventShopSamurai
+sources:
+  - packages/bot-core/plugins/eventShopBlacksmith.js
+  - packages/bot-core/plugins/eventShopNomadKhan.js
+  - packages/bot-core/plugins/eventShopSamurai.js
+  - packages/bot-core/eventShops.js
+  - packages/bot-core/eventShopPlan.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="sword-smithing" size=32 /%}Spend your event currency without sitting at the shop. The Blacksmith and event shops {% term id="module" %}module{% /term %} has one tab for each shop: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop. Each tab is its own {% term id="plugin" %}plugin{% /term %} with its own switch, and each switch starts off. None of them counts toward your {% term id="attack-cap" %}attack cap{% /term %}.
+
+{% terms_on_page /%}
+
+{% term id="log-only" %}**Log only**{% /term %} is on by default and the bot buys nothing yet. The game's purchase request for these shops has not been confirmed on a live account. Until it is, a shop never sends a purchase, even with **Log only** switched off. It writes what it would buy to the {% term id="log" %}log{% /term %} and says in the log that the command is not confirmed. See [What is not confirmed yet](#unconfirmed).
+
+{% term id="kingdom" %}Kingdom{% /term %} villages are not here. The [Native village](/modules/native-village/) module covers them.
+
+## How it works {% #how-it-works %}
+
+1. About every five minutes the bot looks at the shop's event. If the event is not running, it waits.
+2. It checks your rule. When a pass is due, it works through your list from the top.
+3. For each package it works out how many to buy. The count is the smallest of the **Most to buy** you set, what the game allows in one purchase, what the shop's currency pays for above **Currency to keep**, and what is left of **Most to spend per event**.
+4. A package that cannot be bought is skipped, and the bot goes on to the next one. The log names each one and why.
+
+## Choose when to buy {% #rules %}
+
+| Rule | What it does |
+|---|---|
+| Once, when the event starts | One pass the first time the bot sees the event running. It does not buy again in the same event. |
+| Some minutes before the event ends | One pass when the event has the minutes you set left. |
+| When a currency reaches an amount | A pass whenever the shop's currency is at or above the amount, at most once every 30 minutes. |
+| Every week, on a day and hour | One pass each week at the day and hour you set, while the shop is open. |
+| Only when the bot starts | One pass each time the bot starts and the event is running. It never buys on its own after that. |
+
+The weekly rule reads the day and hour in the time zone you give, as hours from {% term id="utc" %}UTC{% /term %}. The bot does not follow daylight saving time, so change the number when your clocks change. If the bot was off at the set time, it still buys that week's pass for up to a day afterwards. A restart in the same week does not buy again, because the bot keeps what it did.
+
+## Pick the packages {% #packages %}
+
+Add one row for each package: the shop's **Package number** and the **Most to buy** of it in one pass. The bot buys in the order of the rows. A package the shop does not list at that moment, one that is sold out and one you cannot pay for are skipped.
+
+The bot reads prices from the game's data and never uses fixed prices. The Samurai shop's price comes from the package's `costSamuraiToken` field. The Master Blacksmith and the Nomad and Khan shop have no known price field yet, so a pass over them skips every package and the log says the price is not known.
+
+## Floor and cap {% #limits %}
+
+- **Currency to keep** is a floor. A pass never takes the shop's currency below it.
+- **Most to spend per event** is a cap for the whole event, over all its passes. 0 means no limit.
+
+Both apply in Log only too, so the log shows what a real pass would buy.
+
+## Test with Log only {% #log-only %}
+
+Log only is on until you switch it off. While it is on, nothing is bought and nothing is sent to the game, not even the request that opens the shop. Each pass writes the packages it would buy, and the {% ui key="client:module.status" /%} card says how many.
+
+## What is not confirmed yet {% #unconfirmed %}
+
+The game's purchase request is the same `sbp` the Armourer and the Native village send, but its values for the event shops are not known. A shop sends a real purchase only when its row in the protocol notes says `confirmed`, and none does today. This is checked in the tests, so switching **Log only** off cannot make the bot guess. Where the shops get their live prices, stock and currency balance is also open, so a shop whose balance is unknown skips its packages.
+
+## What it never does {% #never %}
+
+- It never buys while **Log only** is on.
+- It never sends a purchase for a shop whose command is not confirmed.
+- It never takes the currency below **Currency to keep** or past **Most to spend per event**.
+
+## Read the status {% #status %}
+
+Each tab's status tells you what the plugin did last:
+
+- **The shop's event isn't running.** The plugin waits for it.
+- **Waiting for the time your rule sets.**
+- **Log only is on.** The last pass wrote a number of purchases to the log and bought nothing.
+- **Bought** a number of packages for an amount of currency.
+- **The last pass bought nothing.** The log says why.
+- **This shop's purchase command isn't confirmed yet.** Turn **Log only** on.
+- **No packages are listed.** Add the packages to buy.
+
+## Settings {% #settings %}
+
+### Master Blacksmith
+
+{% settings plugin="eventShopBlacksmith" /%}
+
+### Nomad and Khan shop
+
+{% settings plugin="eventShopNomadKhan" /%}
+
+### Samurai shop
+
+{% settings plugin="eventShopSamurai" /%}
