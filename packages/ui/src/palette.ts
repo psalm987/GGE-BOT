@@ -9,7 +9,7 @@ const light = {
     text: "#1F2A24",
     heading: "#0D5C44",
     muted: "#56605A",
-    /** Filled actions. White words on it pass 4.5:1. */
+    /** Filled actions. `onPrimary` words on it pass 4.5:1: white on this green, near-black on the dark theme's lighter one. */
     primary: "#0F7A5A",
     onPrimary: "#FFFFFF",
     primaryDeep: "#0B6148",
@@ -84,7 +84,7 @@ const dark: Palette = {
     azure: "#7DB2F5",
     crimson: "#FF7D8B",
     crimsonDeep: "#FFA3AD",
-    danger: "#C42B40",
+    danger: "#D43347",
     amber: "#F2A24A",
     dusk: "#B0A4F5",
     successGround: "#10281D",

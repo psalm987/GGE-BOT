@@ -86,7 +86,7 @@ html[data-theme="dark"] {
     --gge-azure: #7DB2F5;
     --gge-crimson: #FF7D8B;
     --gge-crimson-deep: #FFA3AD;
-    --gge-danger: #C42B40;
+    --gge-danger: #D43347;
     --gge-amber: #F2A24A;
     --gge-dusk: #B0A4F5;
     --gge-success-ground: #10281D;
@@ -655,8 +655,8 @@ html.gge-game[data-theme="dark"] {
     --gge-btn-default-bottom: #162A20;
     --gge-btn-default-edge: #5E8672;
     --gge-btn-default-text: #E4EFE8;
-    --gge-btn-danger-top: #D23A4E;
-    --gge-btn-danger-bottom: #C42B40;
+    --gge-btn-danger-top: #D6364A;
+    --gge-btn-danger-bottom: #D43347;
     --gge-btn-danger-edge: #7A1626;
     --gge-btn-danger-text: #FFFFFF;
 }
