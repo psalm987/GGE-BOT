@@ -550,7 +550,6 @@
   "plugins.commanderMap.from": "Od",
   "plugins.commanderMap.to": "Do",
   "plugins.commanderMap.apply": "Zastosuj",
-  "plugins.commanderMap.clear": "Wyczyść wszystko",
   "plugins.commanderMap.tiles": "Dowódcy od 1 do 50",
   "plugins.commanderMap.tilesHelp": "Możesz też kliknąć dowódcę, aby dać go właścicielowi wybranemu powyżej ({{owner}}). Kliknij go ponownie, aby go odebrać. Dowódcy z właścicielem są podkreśleni.",
   "plugins.commanderMap.tile": "Dowódca {{position}}: {{owner}}",

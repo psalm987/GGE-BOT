@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Alkaen",
   "plugins.commanderMap.to": "Asti",
   "plugins.commanderMap.apply": "Käytä",
-  "plugins.commanderMap.clear": "Tyhjennä kaikki",
   "plugins.commanderMap.tiles": "Komentajat 1–50",
   "plugins.commanderMap.tilesHelp": "Tai napsauta komentajaa antaaksesi sen yllä valitulle omistajalle ({{owner}}). Napsauta uudelleen ottaaksesi sen pois. Komentajat, joilla on omistaja, on alleviivattu.",
   "plugins.commanderMap.tile": "Komentaja {{position}}: {{owner}}",

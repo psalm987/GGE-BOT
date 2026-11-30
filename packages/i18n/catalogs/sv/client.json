@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Från",
   "plugins.commanderMap.to": "Till",
   "plugins.commanderMap.apply": "Verkställ",
-  "plugins.commanderMap.clear": "Rensa alla",
   "plugins.commanderMap.tiles": "Anförare 1 till 50",
   "plugins.commanderMap.tilesHelp": "Eller klicka på en anförare för att ge den till ägaren som valts ovan ({{owner}}). Klicka igen för att ta bort den. Anförare med en ägare är understrukna.",
   "plugins.commanderMap.tile": "Anförare {{position}}: {{owner}}",

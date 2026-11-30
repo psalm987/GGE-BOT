@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Başlangıç",
   "plugins.commanderMap.to": "Bitiş",
   "plugins.commanderMap.apply": "Uygula",
-  "plugins.commanderMap.clear": "Tümünü temizle",
   "plugins.commanderMap.tiles": "Komutan 1 ile 50 arası",
   "plugins.commanderMap.tilesHelp": "Ya da bir komutana tıklayarak onu yukarıda seçilen sahibe ({{owner}}) ver. Geri almak için yeniden tıkla. Sahibi olan komutanların altı çizilidir.",
   "plugins.commanderMap.tile": "Komutan {{position}}: {{owner}}",

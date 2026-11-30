@@ -604,7 +604,6 @@
   "plugins.commanderMap.from": "من",
   "plugins.commanderMap.to": "إلى",
   "plugins.commanderMap.apply": "تطبيق",
-  "plugins.commanderMap.clear": "مسح الكل",
   "plugins.commanderMap.tiles": "القادة من 1 إلى 50",
   "plugins.commanderMap.tilesHelp": "أو انقر على قائد لتعطيه للمالك المختار أعلاه ({{owner}}). انقر عليه مرة أخرى لسحبه. القادة الذين لهم مالك تحتهم خط.",
   "plugins.commanderMap.tile": "القائد {{position}}: {{owner}}",

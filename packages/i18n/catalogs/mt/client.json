@@ -577,7 +577,6 @@
   "plugins.commanderMap.from": "Minn",
   "plugins.commanderMap.to": "Sa",
   "plugins.commanderMap.apply": "Applika",
-  "plugins.commanderMap.clear": "Ħassar kollox",
   "plugins.commanderMap.tiles": "Kmandanti 1 sa 50",
   "plugins.commanderMap.tilesHelp": "Jew ikklikkja fuq kmandant biex tagħtih lis-sid magħżul hawn fuq ({{owner}}). Ikklikkja mill-ġdid biex tneħħih. Il-kmandanti li għandhom sid huma sottolinjati.",
   "plugins.commanderMap.tile": "Kmandant {{position}}: {{owner}}",

@@ -577,7 +577,6 @@
   "plugins.commanderMap.from": "Ó",
   "plugins.commanderMap.to": "Go",
   "plugins.commanderMap.apply": "Cuir i bhfeidhm",
-  "plugins.commanderMap.clear": "Glan gach rud",
   "plugins.commanderMap.tiles": "Ceannasaithe 1 go 50",
   "plugins.commanderMap.tilesHelp": "Nó cliceáil ar cheannasaí chun é a thabhairt don úinéir a roghnaíodh thuas ({{owner}}). Cliceáil arís chun é a bhaint. Tá líne faoi cheannasaithe a bhfuil úinéir acu.",
   "plugins.commanderMap.tile": "Ceannasaí {{position}}: {{owner}}",

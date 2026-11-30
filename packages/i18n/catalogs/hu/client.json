@@ -496,7 +496,6 @@
   "plugins.commanderMap.from": "Ettől",
   "plugins.commanderMap.to": "Eddig",
   "plugins.commanderMap.apply": "Alkalmaz",
-  "plugins.commanderMap.clear": "Összes törlése",
   "plugins.commanderMap.tiles": "1–50. parancsnok",
   "plugins.commanderMap.tilesHelp": "Vagy kattints egy parancsnokra, hogy a fent kiválasztott tulajdonosnak ({{owner}}) add. Újra kattintva elveszed. A tulajdonossal rendelkező parancsnokok alá vannak húzva.",
   "plugins.commanderMap.tile": "{{position}}. parancsnok: {{owner}}",

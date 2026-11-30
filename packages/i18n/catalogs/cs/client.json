@@ -550,7 +550,6 @@
   "plugins.commanderMap.from": "Od",
   "plugins.commanderMap.to": "Do",
   "plugins.commanderMap.apply": "Použít",
-  "plugins.commanderMap.clear": "Vymazat vše",
   "plugins.commanderMap.tiles": "Velitelé 1 až 50",
   "plugins.commanderMap.tilesHelp": "Nebo klikněte na velitele a přidělte ho vlastníkovi vybranému výše ({{owner}}). Dalším kliknutím ho odeberete. Velitelé s vlastníkem jsou podtržení.",
   "plugins.commanderMap.tile": "Velitel {{position}}: {{owner}}",
