@@ -262,6 +262,17 @@ export const botStatus = pgTable("bot_status", {
 })
 
 /**
+ * When each account may next log in, kept so a runner restart still waits it out. The runner's own: written at each
+ * login and when the game asks the account to wait, read once when the runner starts.
+ */
+export const loginHolds = pgTable("login_holds", {
+    accountId: uuid("account_id").primaryKey().references(() => gameAccounts.id, { onDelete: "cascade" }),
+    nextLoginAt: timestamp("next_login_at", { withTimezone: true }).notNull(),
+    /** "gap" for the runner's own gap between logins, "game" for a wait the game asked for. */
+    setBy: text("set_by", { enum: ["gap", "game"] }).notNull(),
+}, t => [check("login_holds_set_by", sql`${t.setBy} in ('gap', 'game')`)])
+
+/**
  * The game's refusals of one account's requests, one row per plugin, command and error with how often it came. The
  * runner keeps the PROBLEMS_KEPT seen most lately.
  */
