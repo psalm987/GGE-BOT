@@ -39,7 +39,7 @@ The bot sends the sets one after another, 30 to 60 seconds apart, as a person wo
 
 All sets go to the castle that took the first one. If the game says that castle is full, the bot sends the rest to the next castle on its list and does not ask the full one again. A set the game refuses for another reason is tried once more, after the next gap. If the game refuses it again, the bot stops.
 
-When two of your castles are under attack at once, their armies never start less than 5 seconds apart. The bot never sends a set after the attack on its castle has landed. If an earlier attack on the same castle shows up while the sets go out, the bot stops at the earlier landing time.
+When two of your castles are under attack at once, their armies never start less than 5 seconds apart. The bot plans for that wait. Of castles attacked together, each starts up to 10 seconds before the next, so six castles attacked in the same minute all leave in time with the default lead. The first set of a castle starts before a further set of any other castle. The bot never sends a set after the attack on its castle has landed. If an earlier attack on the same castle shows up while the sets go out, the bot stops at the earlier landing time.
 
 Sets that don't leave stay home. Your {% term id="log" %}log{% /term %} says how many and why:
 
@@ -83,7 +83,7 @@ The plugin acts only on attacks on your own castles. Attacks on your alliance me
 
 **Fixed: the castles listed below** uses your own list in **Fixed: castles to send the troops to, tried in this order**. Each row has a **Kingdom**, an **X** and a **Y**. For an attack in one kingdom, the bot tries only the rows for that kingdom, from the top down.
 
-In both cases, the bot tries up to 3 castles for the first set, 5 to 10 seconds apart. If the game refuses one, it tries the next. If the game does not answer at all, the bot tries nothing more for that attack, so it never sends the same troops twice.
+In both cases, the bot tries up to 3 castles for the first set. If the game refuses one, it tries the next. A refused try starts no army, so the next try waits only until 5 to 10 seconds after the last army your account did start. If the game does not answer at all, the bot tries nothing more for that attack, so it never sends the same troops twice. It does the same when a refusal comes while another castle's station command has no answer yet, because the game does not say which of the two it refused.
 
 ## Open the gates as a last resort {% #gates %}
 
@@ -101,9 +101,9 @@ Pick the commanders in the {% ui key="client:plugins.commanderPicker.title" /%} 
 
 Defence comes first, but only when it is needed. Until 5 minutes before the troops must leave, every commander stays with your attack modules, so an attack that is hours away does not slow them down. From then on, the bot keeps one commander for the first set. It takes a free one. If none is free, it takes the first one that comes home, before any attack module can. The bot asks for the next set's commander only once the set before it has left, so your attack modules keep the others until then.
 
-Every castle under attack gets a commander for its first set before any castle gets one for a further set. A castle whose troops must leave while the first castle's commanders are still away keeps one commander for itself. If a new attack comes when no commander is left, the castle takes the one another castle holds for a later set.
+Every castle under attack gets a commander for its first set before any castle gets one for a further set. Among first sets, the castle whose troops leave first comes first. A further set also leaves one commander free for each castle whose troops must leave while its own commanders are still away. That castle holds none until its own 5 minutes begin. If a new attack comes when no commander is left, the castle takes the one another castle holds for a set that leaves later.
 
-If the bot still has no commander when a set must leave, it takes one that an attack module is holding but has not sent yet. That module sends nothing with it ([LORD_TAKEN](/errors/#lord-taken)) and goes on with the next free commander. The bot never calls an army back to free a commander.
+If the bot still has no commander when a set must leave, it takes one that an attack module is holding but has not sent yet. Only the castle whose set leaves now does this. That module sends nothing with it ([LORD_TAKEN](/errors/#lord-taken)) and goes on with the next free commander. The bot never calls an army back to free a commander.
 
 A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for the first set of a castle and 2 for each later set, each 5 to 10 seconds after the last army the account started.
 
