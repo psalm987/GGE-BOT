@@ -92,5 +92,9 @@
   "nav.openMenu": "Menu openen",
   "nav.modules": "Modules",
   "nav.filter": "Een module zoeken",
-  "nav.noMatches": "Geen module gevonden"
+  "nav.noMatches": "Geen module gevonden",
+  "theme.label": "Thema",
+  "theme.dark": "Donker",
+  "theme.light": "Licht",
+  "theme.auto": "Automatisch"
 }

@@ -92,5 +92,9 @@
   "nav.openMenu": "Åpne meny",
   "nav.modules": "Moduler",
   "nav.filter": "Finn en modul",
-  "nav.noMatches": "Ingen modul passer"
+  "nav.noMatches": "Ingen modul passer",
+  "theme.label": "Tema",
+  "theme.dark": "Mørk",
+  "theme.light": "Lys",
+  "theme.auto": "Automatisk"
 }

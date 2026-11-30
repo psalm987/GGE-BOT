@@ -11,30 +11,29 @@ export type Role = (typeof ROLES)[number]
 export type Tokens = Record<Role, string>
 export type ThemeName = "dark" | "light"
 
-/** Night ink for readers who pick the dark theme, with the app's green as its accent. */
 const dark: Tokens = {
-    ground: "#15110E",
-    sidebar: "#1B1511",
-    surface: "#211A15",
-    code: "#18130F",
-    text: "#F3E7C9",
-    heading: "#F3E7C9",
-    muted: "#BFAE8A",
+    ground: "#0A1410",
+    sidebar: "#0D1A14",
+    surface: "#111E18",
+    code: "#0D1813",
+    text: "#E4EFE8",
+    heading: "#9BEAC4",
+    muted: "#9DB3A8",
     accent: "#5CCB94",
     accentFill: "#5CCB94",
-    onAccentFill: "#0B1A13",
-    accentTint: "#22302A",
-    rule: "#4A3B26",
-    control: "#3E9E6E",
+    onAccentFill: "#06140E",
+    accentTint: "#153325",
+    rule: "#284236",
+    control: "#5E8672",
     focus: "#5CCB94",
-    noteAccent: "#6FA3F0",
-    noteGround: "#29282B",
+    noteAccent: "#7DB2F5",
+    noteGround: "#12243A",
     tipAccent: "#5CCB94",
-    tipGround: "#1E2A24",
-    cautionAccent: "#F08C2E",
-    cautionGround: "#362518",
-    dangerAccent: "#FF7B8A",
-    dangerGround: "#372421",
+    tipGround: "#10281D",
+    cautionAccent: "#F2A24A",
+    cautionGround: "#2C2012",
+    dangerAccent: "#FF7D8B",
+    dangerGround: "#33161B",
 }
 
 /** The app's light field camp: cream ground, white cards, emerald headings and green links. */

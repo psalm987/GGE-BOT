@@ -98,5 +98,9 @@
   "nav.openMenu": "Otvoriť ponuku",
   "nav.modules": "Moduly",
   "nav.filter": "Nájsť modul",
-  "nav.noMatches": "Žiadny modul nezodpovedá"
+  "nav.noMatches": "Žiadny modul nezodpovedá",
+  "theme.label": "Motív",
+  "theme.dark": "Tmavý",
+  "theme.light": "Svetlý",
+  "theme.auto": "Automaticky"
 }

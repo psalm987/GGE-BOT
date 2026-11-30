@@ -9,6 +9,7 @@ import { GroupedNav } from "./GroupedNav.tsx"
 import { LanguagePicker } from "./LanguagePicker.tsx"
 import { setPreference, useLocale, type Preference } from "./i18n/store.ts"
 import { palette } from "./palette.ts"
+import { ThemeSwitch } from "./ThemeSwitch.tsx"
 
 /**
  * A page link. With `children` it is a collapsible group instead, and the sidebar shows real links with a filter box;
@@ -111,10 +112,11 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
                             <span>{t("palette.trigger")}</span> <kbd className="gge-kbd" aria-hidden>{t(shortcut.apple ? "palette.keyApple" : "palette.keyOther")}</kbd>
                         </Button>
                     )}
+                    <ThemeSwitch />
                     <LanguagePicker onChange={onLanguageChange} />
                     <Dropdown menu={{ items: userMenu }} trigger={["click"]}>
                         <Button type="text" aria-label={t("nav.accountMenuFor", { username })} style={{ height: 44 }}>
-                            <Avatar size="small" icon={<UserOutlined />} style={{ background: palette.primary }} />
+                            <Avatar size="small" icon={<UserOutlined />} style={{ background: palette.primary, color: palette.onPrimary }} />
                             {!phone && <span style={{ marginInlineStart: 8 }}>{username}</span>}
                         </Button>
                     </Dropdown>

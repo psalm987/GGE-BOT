@@ -92,5 +92,9 @@
   "nav.openMenu": "Menüyü aç",
   "nav.modules": "Modüller",
   "nav.filter": "Modül bul",
-  "nav.noMatches": "Eşleşen modül yok"
+  "nav.noMatches": "Eşleşen modül yok",
+  "theme.label": "Tema",
+  "theme.dark": "Koyu",
+  "theme.light": "Açık",
+  "theme.auto": "Otomatik"
 }

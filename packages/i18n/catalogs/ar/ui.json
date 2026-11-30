@@ -104,5 +104,9 @@
   "nav.openMenu": "فتح القائمة",
   "nav.modules": "الوحدات",
   "nav.filter": "ابحث عن وحدة",
-  "nav.noMatches": "لا توجد وحدة مطابقة"
+  "nav.noMatches": "لا توجد وحدة مطابقة",
+  "theme.label": "السمة",
+  "theme.dark": "داكن",
+  "theme.light": "فاتح",
+  "theme.auto": "تلقائي"
 }

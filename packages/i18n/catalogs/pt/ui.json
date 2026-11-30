@@ -95,5 +95,9 @@
   "nav.openMenu": "Abrir menu",
   "nav.modules": "Módulos",
   "nav.filter": "Encontrar um módulo",
-  "nav.noMatches": "Nenhum módulo corresponde"
+  "nav.noMatches": "Nenhum módulo corresponde",
+  "theme.label": "Tema",
+  "theme.dark": "Escuro",
+  "theme.light": "Claro",
+  "theme.auto": "Automático"
 }

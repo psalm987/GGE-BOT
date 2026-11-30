@@ -98,5 +98,9 @@
   "nav.openMenu": "Atidaryti meniu",
   "nav.modules": "Moduliai",
   "nav.filter": "Rasti modulį",
-  "nav.noMatches": "Atitinkančių modulių nėra"
+  "nav.noMatches": "Atitinkančių modulių nėra",
+  "theme.label": "Tema",
+  "theme.dark": "Tamsi",
+  "theme.light": "Šviesi",
+  "theme.auto": "Automatinė"
 }

@@ -98,5 +98,9 @@
   "nav.openMenu": "Відкрити меню",
   "nav.modules": "Модулі",
   "nav.filter": "Знайти модуль",
-  "nav.noMatches": "Жоден модуль не підходить"
+  "nav.noMatches": "Жоден модуль не підходить",
+  "theme.label": "Тема",
+  "theme.dark": "Темна",
+  "theme.light": "Світла",
+  "theme.auto": "Автоматична"
 }
