@@ -148,7 +148,7 @@ describe.each(["client", "admin"])("the %s page's first-paint script", app => {
 
 describe("the theme select's stylesheet", () => {
     const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8")
-    const media = (query: string) => css.match(new RegExp(`@media ${query.replace(/[()]/g, "\\$&")} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? ""
+    const media = (query: string) => [...css.matchAll(new RegExp(`@media ${query.replace(/[()]/g, "\\$&")} \\{([\\s\\S]*?)\\n\\}`, "g"))].map(m => m[1]).join("\n")
 
     test("uses 16px type on phones, so iOS does not zoom the page on focus", () => {
         expect(media("(max-width: 575.98px)")).toMatch(/\.gge-theme-switch select \{[^}]*font-size: 16px/)

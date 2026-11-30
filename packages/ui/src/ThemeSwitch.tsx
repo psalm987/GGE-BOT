@@ -6,7 +6,7 @@ import { isThemeChoice, THEME_CHOICES, useTheme, type ThemeChoice } from "./them
 const ICONS: Record<ThemeChoice, ReactNode> = { dark: <MoonOutlined />, light: <SunOutlined />, auto: <DesktopOutlined /> }
 
 export function ThemeSwitch() {
-    const { t } = useTranslation()
+    const { t } = useTranslation("ui")
     const { choice, setChoice } = useTheme()
     return (
         <label className="gge-theme-switch">
