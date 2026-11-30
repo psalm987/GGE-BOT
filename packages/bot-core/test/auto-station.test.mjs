@@ -1010,6 +1010,26 @@ describe("the game's answer to a station", () => {
         }
     })
 
+    test("after a refusal that came late, the next castle is still asked 1.5 to 3 seconds after it, not at once", async () => {
+        for (const seed of [1, 7, 42, 99, 12345]) {
+            seeded(seed)
+            const run = autoStation({ members: [ALLY, FAR], replies: { cds: p => p.TX == ALLY_X ? "silent" : 0 } })
+            run.attack()
+            await vi.advanceTimersByTimeAsync(541 * S)
+            expect(run.sent("cds")).toHaveLength(1)
+            await vi.advanceTimersByTimeAsync(run.sentAt("cds")[0] + 20 * S - Date.now())
+            const refusedAt = Date.now()
+            run.bot.xtHandler.emit("cds", {}, 131)
+            await vi.advanceTimersByTimeAsync(10 * S)
+            expect(run.sent("cds").map(p => p.TX)).toEqual([ALLY_X, 400])
+            const gap = run.sentAt("cds")[1] - refusedAt
+            expect(gap, `seed ${seed}`).toBeGreaterThanOrEqual(1.5 * S)
+            expect(gap, `seed ${seed}`).toBeLessThanOrEqual(3 * S + 100)
+            vi.restoreAllMocks()
+            vi.useRealTimers()
+        }
+    })
+
     test("a refusal that comes after a station's wait ran out is not taken for the next castle's", async () => {
         const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { commanderWhiteList: "1-50" }, replies: { cds: p => p.SID == KEEP ? "silent" : 0, cdsAfter: () => 20 * S, dcl: "silent" } })
         run.attack({ id: 1, castle: 0, lands: 600 })
