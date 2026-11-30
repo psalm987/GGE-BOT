@@ -5,7 +5,7 @@ import {
     type BotChannelEvent, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
 } from "@gge/contracts"
 import {
-    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, pluginMemory, pluginSettings, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
+    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
 } from "@gge/db"
 import type { StoredSession } from "./farm-session.ts"
 import { logTag } from "./log-render.ts"
@@ -43,6 +43,9 @@ export type AccountEnding = Pick<StatusPatch, "actualState" | "lastError" | "ban
     /** `runId` is the run that ended, so a second report of the same ending is recognised. */
     notification: EndNotice & { runId: number | undefined }
 }
+
+/** When an account may next log in, in ms since the epoch, and whether the runner's own gap or the game's cooldown set it. */
+export type LoginHold = { at: number; by: "gap" | "game" }
 
 const isMissingAccount = (error: unknown) =>
     ((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code) === "23503"
@@ -347,6 +350,23 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     // Only the write that switched it off gets here, so each switch-off is its own event.
                     dedupKey: `plugin_finished:${accountId}:${plugin}:${Date.now()}`,
                 })
+            })
+        },
+
+        /** Every account's saved next login, past ones included. */
+        async loginHolds(): Promise<Map<string, LoginHold>> {
+            const rows = await db.select().from(loginHolds)
+            return new Map(rows.map(row => [row.accountId, { at: row.nextLoginAt.getTime(), by: row.setBy }]))
+        },
+
+        /** Saves the account's next login, unless a later one is saved already. A deleted account is left alone. */
+        async holdLogin(accountId: string, { at, by }: LoginHold) {
+            await db.insert(loginHolds).values({ accountId, nextLoginAt: new Date(at), setBy: by }).onConflictDoUpdate({
+                target: loginHolds.accountId,
+                set: { nextLoginAt: sql`excluded.next_login_at`, setBy: sql`excluded.set_by` },
+                setWhere: sql`${loginHolds.nextLoginAt} < excluded.next_login_at`,
+            }).catch(error => {
+                if (!isMissingAccount(error)) throw error
             })
         },
 
