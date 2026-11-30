@@ -252,7 +252,8 @@ terms:
     category: tech
     short: The long number Discord gives each channel. A Discord module needs it to know where to post.
     long: >-
-      Turn on Developer Mode in Discord, right-click a channel and choose Copy Channel ID. Paste the number into the module. A channel name or a link does not work.
+      Turn on Developer Mode in Discord, right-click a channel and choose Copy Channel ID. Paste the number into the module, or paste the channel's link and the module keeps the number. A channel name does not work.
+      The first time you use a channel, choose Verify and type the code the bot posts there.
       Think of it like a house number. A street name alone does not get the letter to the right door.
     seeAlso: []
   - id: utc

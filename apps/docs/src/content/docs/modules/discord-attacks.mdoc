@@ -63,10 +63,14 @@ GGE Command posts through its own Discord bot. You don't need a webhook. You giv
 1. Make sure the GGE Command Discord bot is a member of your Discord, and that it can see and post in the channel.
 2. In Discord, open **User Settings**, then **Advanced**, and turn on **Developer Mode**.
 3. Right-click the channel and choose **Copy Channel ID**.
-4. Paste the ID into **Channel ID** on the plugin's tab, then save.
-5. Start the bot if it is not running.
+4. Paste the ID into **Channel ID** on the plugin's tab.
+5. Choose **Verify**. The bot posts a 6-digit code in the channel.
+6. Type the code into the box under the field and choose **Confirm**. The field shows **Verified**.
+7. Save, then start the bot if it is not running.
 
-The field takes only the ID, a long number. A channel name or a link does not work.
+The field takes the ID, a long number. If you paste the channel's link, the field keeps only the ID. A channel name does not work.
+
+You verify each channel one time. It proves the channel is yours, so nobody else can make the bot post or read there. A code works for 10 minutes. If yours ran out, choose **Send a new code**. The bot posts at most 3 codes an hour for you.
 
 {% aside type="note" id="discord-bot-access" %}
 Not sure whether the GGE Command Discord bot can reach your channel? [Contact us](/contact/) before you set up the channels.

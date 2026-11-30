@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { EventEmitter } from "node:events"
 import { Readable } from "node:stream"
@@ -208,9 +207,17 @@ describe("incoming attack alerts", () => {
         expect(off.sent("channelSend")[0].payload.mentions).toEqual({ users: [], everyone: false })
     })
 
-    test("game chat relayed by the chat bridge asks for no mentions", async () => {
-        const source = readFileSync(new URL("../plugins/discord/chat.js", import.meta.url), "utf8")
-        expect(source).not.toMatch(/mentions|allowedMentions/)
+    test("game chat relayed by the chat bridge asks for no mentions, whatever the message says", async () => {
+        const hub = fakeDiscordHub()
+        const bot = underRunner({ chat: { channelID: "1" } })
+        loadModule("plugins/discord/chat.js", { bot, parentPort: hub.port })
+        await settle()
+
+        bot.xtHandler.emit("acm", { CM: { PN: "Raider", MT: "@everyone <@7> attack now" } }, 0)
+        await settle()
+
+        expect(hub.contents("1")).toEqual(["Raider: @everyone <@7> attack now"])
+        expect(hub.sent("channelSend")[0].payload.mentions).toBeUndefined()
     })
 
     test("an attack read from the game's movement list is posted as the same card", async () => {
