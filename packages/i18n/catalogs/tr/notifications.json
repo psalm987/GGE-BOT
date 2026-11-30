@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Birlikler saldırıdan önce {{accountName}} hesabındaki {{castle}} kalesinden ayrıldı",
   "station_result.stationed.body": "{{destination}} konumunda konuşlandılar ve saldırı bittikten sonra eve dönecekler.",
   "station_result.stationed.bodyNoDestination": "Bir ittifak kalesinde konuşlandılar ve saldırı bittikten sonra eve dönecekler.",
+  "station_result.partial.title": "Saldırıdan önce {{accountName}} hesabındaki {{castle}} kalesinden birliklerin yalnızca bir kısmı ayrıldı",
+  "station_result.partial.body": "{{destination}} konumunda konuşlandılar. Evde kalan birlik grupları: {{left}}. Nedeni günlüklerde yazıyor.",
   "station_result.gates_opened.title": "{{accountName}} hesabındaki {{castle}} kalesinin kapıları açıldı",
   "station_result.gates_opened.body": "Hiçbir ittifak kalesi birlikleri alamadı, bu yüzden kapılar {{rubies}} yakut karşılığında açıldı.",
   "station_result.unprotected.title": "Otomatik Konuşlandırma, birlikleri {{accountName}} hesabındaki {{castle}} kalesinden çıkaramadı",

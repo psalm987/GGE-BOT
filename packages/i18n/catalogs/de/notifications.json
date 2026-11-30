@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Truppen haben {{castle}} auf {{accountName}} vor dem Angriff verlassen",
   "station_result.stationed.body": "Sie sind in {{destination}} stationiert und kehren heim, sobald der Angriff vorbei ist.",
   "station_result.stationed.bodyNoDestination": "Sie sind in einer Allianzburg stationiert und kehren heim, sobald der Angriff vorbei ist.",
+  "station_result.partial.title": "Nur ein Teil der Truppen hat {{castle}} auf {{accountName}} vor dem Angriff verlassen",
+  "station_result.partial.body": "Sie sind in {{destination}} stationiert. Truppengruppen, die zu Hause geblieben sind: {{left}}. Das Protokoll nennt den Grund.",
   "station_result.gates_opened.title": "Tore von {{castle}} auf {{accountName}} geöffnet",
   "station_result.gates_opened.body": "Keine Allianzburg konnte die Truppen aufnehmen, daher wurden die Tore für {{rubies}} Rubine geöffnet.",
   "station_result.unprotected.title": "Auto-Stationierung konnte die Truppen nicht aus {{castle}} auf {{accountName}} abziehen",

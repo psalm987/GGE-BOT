@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Väed lahkusid lossist {{castle}} enne rünnakut, konto {{accountName}}",
   "station_result.stationed.body": "Nad asuvad paigutatuna kohas {{destination}} ja tulevad koju, kui rünnak on möödas.",
   "station_result.stationed.bodyNoDestination": "Nad asuvad paigutatuna liidu lossis ja tulevad koju, kui rünnak on möödas.",
+  "station_result.partial.title": "Ainult osa vägedest lahkus lossist {{castle}} enne rünnakut, konto {{accountName}}",
+  "station_result.partial.body": "Nad asuvad paigutatuna kohas {{destination}}. Koju jäänud vägede rühmi: {{left}}. Logist näed põhjust.",
   "station_result.gates_opened.title": "Väravad avati lossis {{castle}}, konto {{accountName}}",
   "station_result.gates_opened.body": "Ükski liidu loss ei saanud vägesid vastu võtta, seega avati väravad {{rubies}} rubiini eest.",
   "station_result.unprotected.title": "Auto Station ei saanud vägesid lossist {{castle}} välja viia, konto {{accountName}}",

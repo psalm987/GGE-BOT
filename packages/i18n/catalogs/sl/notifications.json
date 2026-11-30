@@ -35,6 +35,8 @@
   "station_result.stationed.title": "Čete so zapustile {{castle}} na računu {{accountName}} pred napadom",
   "station_result.stationed.body": "Nameščene so v {{destination}} in se vrnejo domov, ko napad mine.",
   "station_result.stationed.bodyNoDestination": "Nameščene so v zavezniškem gradu in se vrnejo domov, ko napad mine.",
+  "station_result.partial.title": "Le del čet je zapustil {{castle}} na računu {{accountName}} pred napadom",
+  "station_result.partial.body": "Nameščene so v {{destination}}. Skupine čet, ki so ostale doma: {{left}}. Razlog je v dnevnikih.",
   "station_result.gates_opened.title": "Vrata so odprta v {{castle}} na računu {{accountName}}",
   "station_result.gates_opened.body": "Noben zavezniški grad ni mogel sprejeti čet, zato so bila vrata odprta za {{rubies}} rubinov.",
   "station_result.unprotected.title": "Samodejna namestitev ni mogla umakniti čet iz {{castle}} na računu {{accountName}}",

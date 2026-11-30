@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Joukot lähtivät linnasta {{castle}} ennen hyökkäystä, tili {{accountName}}",
   "station_result.stationed.body": "Ne ovat sijoitettuina kohteeseen {{destination}} ja palaavat kotiin hyökkäyksen jälkeen.",
   "station_result.stationed.bodyNoDestination": "Ne ovat sijoitettuina liittouman linnaan ja palaavat kotiin hyökkäyksen jälkeen.",
+  "station_result.partial.title": "Vain osa joukoista lähti linnasta {{castle}} ennen hyökkäystä, tili {{accountName}}",
+  "station_result.partial.body": "Ne ovat sijoitettuina kohteeseen {{destination}}. Kotiin jääneitä joukkoryhmiä: {{left}}. Lokista näet syyn.",
   "station_result.gates_opened.title": "Portit avattiin linnassa {{castle}}, tili {{accountName}}",
   "station_result.gates_opened.body": "Mikään liittouman linna ei voinut ottaa joukkoja vastaan, joten portit avattiin {{rubies}} rubiinilla.",
   "station_result.unprotected.title": "Auto Station ei voinut siirtää joukkoja pois linnasta {{castle}}, tili {{accountName}}",

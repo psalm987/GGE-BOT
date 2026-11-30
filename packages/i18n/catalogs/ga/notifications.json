@@ -39,6 +39,8 @@
   "station_result.stationed.title": "D’fhág na trúpaí {{castle}} ar {{accountName}} roimh an ionsaí",
   "station_result.stationed.body": "Tá siad lonnaithe ag {{destination}} agus tagann siad abhaile nuair a bheidh an t-ionsaí thart.",
   "station_result.stationed.bodyNoDestination": "Tá siad lonnaithe i gcaisleán comhghuaillíochta agus tagann siad abhaile nuair a bheidh an t-ionsaí thart.",
+  "station_result.partial.title": "Níor fhág ach cuid de na trúpaí {{castle}} ar {{accountName}} roimh an ionsaí",
+  "station_result.partial.body": "Tá siad lonnaithe ag {{destination}}. Grúpaí trúpaí a d’fhan sa bhaile: {{left}}. Insíonn na logleabhair cén fáth.",
   "station_result.gates_opened.title": "Osclaíodh na geataí ag {{castle}} ar {{accountName}}",
   "station_result.gates_opened.body": "Ní fhéadfadh aon chaisleán comhghuaillíochta na trúpaí a ghlacadh, mar sin osclaíodh na geataí ar {{rubies}} rubaí.",
   "station_result.unprotected.title": "Níorbh fhéidir le Auto Station na trúpaí a bhogadh amach as {{castle}} ar {{accountName}}",

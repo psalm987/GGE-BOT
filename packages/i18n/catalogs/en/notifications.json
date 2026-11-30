@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Troops left {{castle}} on {{accountName}} before the attack",
   "station_result.stationed.body": "They are stationed at {{destination}} and come home once the attack has landed.",
   "station_result.stationed.bodyNoDestination": "They are stationed at an alliance castle and come home once the attack has landed.",
+  "station_result.partial.title": "Only some troops left {{castle}} on {{accountName}} before the attack",
+  "station_result.partial.body": "They are stationed at {{destination}}. Sets of troops that stayed home: {{left}}. The logs say why.",
   "station_result.gates_opened.title": "Gates opened at {{castle}} on {{accountName}}",
   "station_result.gates_opened.body": "No alliance castle could take the troops, so the gates were opened for {{rubies}} rubies.",
   "station_result.unprotected.title": "Auto Station couldn't move the troops out of {{castle}} on {{accountName}}",

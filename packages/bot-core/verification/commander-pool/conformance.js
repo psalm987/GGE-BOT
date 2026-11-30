@@ -298,6 +298,37 @@ async function main() {
         results.castlesNeverShare = first.lordID === 1 && second.lordID === undefined
     }
 
+    // B13: a reservation that was called off takes no commander, and the one
+    // that comes home goes to the waiting loop (model: GiveUp and
+    // ClaimLeaving take the castle out of `reserved`).
+    {
+        const { pool, claim, leaves, returns } = loadPool([1])
+        await pool.waitForCommanderAvailable()
+        pool.commitSend(1)
+        leaves(1)
+        const got = claim()
+        got.cancel()
+        const waiter = pool.waitForCommanderAvailable()
+        await Promise.resolve()
+        returns(1)
+        results.calledOffReservationTakesNothing = got.lordID === undefined && !pool.isClaimed(1) && (await settled(waiter))
+    }
+
+    // B14: Auto Station can tell a commander it took from a loop that has
+    // not found out, and how many more a leaving army could take (model:
+    // StationHandsOver reads `suspended`; `mayTakeHeld` in autoStation.js
+    // counts what ClaimLeaving's `held` holds).
+    {
+        const { pool, claim } = loadPool()
+        await pool.waitForCommanderAvailable()
+        await pool.waitForCommanderAvailable()
+        const heldBefore = pool.heldCommanderCount(undefined, AUTO_STATION)
+        const got = claim({ held: true })
+        const known = pool.isSuspended(got.lordID) && pool.heldCommanderCount(undefined, AUTO_STATION) === 1
+        pool.freeCommander(got.lordID)
+        results.takenFromLoopIsKnown = heldBefore === 2 && known && !pool.isSuspended(got.lordID)
+    }
+
     console.log(JSON.stringify(results))
 }
 

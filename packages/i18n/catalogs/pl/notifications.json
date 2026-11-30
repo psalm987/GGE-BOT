@@ -35,6 +35,8 @@
   "station_result.stationed.title": "Wojska opuściły {{castle}} na koncie {{accountName}} przed atakiem",
   "station_result.stationed.body": "Stacjonują w lokalizacji {{destination}} i wrócą do domu po ataku.",
   "station_result.stationed.bodyNoDestination": "Stacjonują w zamku sojuszniczym i wrócą do domu po ataku.",
+  "station_result.partial.title": "Tylko część wojsk opuściła {{castle}} na koncie {{accountName}} przed atakiem",
+  "station_result.partial.body": "Stacjonują w lokalizacji {{destination}}. Grupy wojsk, które zostały w domu: {{left}}. Powód znajdziesz w dziennikach.",
   "station_result.gates_opened.title": "Otwarto bramy w {{castle}} na koncie {{accountName}}",
   "station_result.gates_opened.body": "Żaden zamek sojuszniczy nie mógł przyjąć wojsk, więc otwarto bramy za {{rubies}} rubinów.",
   "station_result.unprotected.title": "Auto Station nie zdołał wyprowadzić wojsk z {{castle}} na koncie {{accountName}}",

@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Войските напуснаха {{castle}} на {{accountName}} преди атаката",
   "station_result.stationed.body": "Разквартирувани са в {{destination}} и се връщат, щом атаката отмине.",
   "station_result.stationed.bodyNoDestination": "Разквартирувани са в замък на съюза и се връщат, щом атаката отмине.",
+  "station_result.partial.title": "Само част от войските напуснаха {{castle}} на {{accountName}} преди атаката",
+  "station_result.partial.body": "Разквартирувани са в {{destination}}. Групи войски, които останаха у дома: {{left}}. Дневниците казват защо.",
   "station_result.gates_opened.title": "Портите на {{castle}} на {{accountName}} са отворени",
   "station_result.gates_opened.body": "Нито един замък на съюза не можа да приеме войските, затова портите бяха отворени за {{rubies}} рубини.",
   "station_result.unprotected.title": "Автоматичното разквартируване не успя да изведе войските от {{castle}} на {{accountName}}",

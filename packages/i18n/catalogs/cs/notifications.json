@@ -35,6 +35,8 @@
   "station_result.stationed.title": "Jednotky opustily {{castle}} na účtu {{accountName}} před útokem",
   "station_result.stationed.body": "Jsou umístěny v {{destination}} a po skončení útoku se vrátí domů.",
   "station_result.stationed.bodyNoDestination": "Jsou umístěny v hradu aliance a po skončení útoku se vrátí domů.",
+  "station_result.partial.title": "Hrad {{castle}} na účtu {{accountName}} opustila před útokem jen část jednotek",
+  "station_result.partial.body": "Jsou umístěny v {{destination}}. Skupiny jednotek, které zůstaly doma: {{left}}. Důvod najdete v záznamech.",
   "station_result.gates_opened.title": "Brány hradu {{castle}} na účtu {{accountName}} byly otevřeny",
   "station_result.gates_opened.body": "Žádný hrad aliance nemohl jednotky přijmout, proto byly brány otevřeny za {{rubies}} rubínů.",
   "station_result.unprotected.title": "Automatické umístění nedokázalo odvést jednotky z hradu {{castle}} na účtu {{accountName}}",

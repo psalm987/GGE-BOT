@@ -31,6 +31,8 @@
   "station_result.stationed.title": "Karavīri pameta {{castle}} kontā {{accountName}} pirms uzbrukuma",
   "station_result.stationed.body": "Viņi ir izvietoti {{destination}} un atgriezīsies mājās, kad uzbrukums būs beidzies.",
   "station_result.stationed.bodyNoDestination": "Viņi ir izvietoti alianses pilī un atgriezīsies mājās, kad uzbrukums būs beidzies.",
+  "station_result.partial.title": "Tikai daļa karavīru pameta {{castle}} kontā {{accountName}} pirms uzbrukuma",
+  "station_result.partial.body": "Viņi ir izvietoti {{destination}}. Mājās palikušās karavīru grupas: {{left}}. Iemeslu skaties žurnālos.",
   "station_result.gates_opened.title": "Vārti atvērti {{castle}} kontā {{accountName}}",
   "station_result.gates_opened.body": "Neviena alianses pils nevarēja uzņemt karavīrus, tāpēc vārti tika atvērti par {{rubies}} rubīniem.",
   "station_result.unprotected.title": "Automātiskā izvietošana nevarēja izvest karavīrus no {{castle}} kontā {{accountName}}",

@@ -35,6 +35,8 @@
   "station_result.stationed.title": "Kariai išvyko iš {{castle}} paskyroje {{accountName}} prieš puolimą",
   "station_result.stationed.body": "Jie dislokuoti: {{destination}}, o grįš namo, kai puolimas pasibaigs.",
   "station_result.stationed.bodyNoDestination": "Jie dislokuoti sąjungininkų pilyje, o grįš namo, kai puolimas pasibaigs.",
+  "station_result.partial.title": "Tik dalis karių išvyko iš {{castle}} paskyroje {{accountName}} prieš puolimą",
+  "station_result.partial.body": "Jie dislokuoti: {{destination}}. Namuose likusių karių grupių: {{left}}. Priežastį rasite žurnaluose.",
   "station_result.gates_opened.title": "Atidaryti vartai: {{castle}} paskyroje {{accountName}}",
   "station_result.gates_opened.body": "Nė viena sąjungininkų pilis negalėjo priimti karių, todėl vartai atidaryti už {{rubies}} rubinų.",
   "station_result.unprotected.title": "Automatinis dislokavimas nepajėgė išvesti karių iš {{castle}} paskyroje {{accountName}}",

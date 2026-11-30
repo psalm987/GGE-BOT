@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Trupperna lämnade {{castle}} på {{accountName}} före anfallet",
   "station_result.stationed.body": "De är stationerade vid {{destination}} och kommer hem när anfallet är över.",
   "station_result.stationed.bodyNoDestination": "De är stationerade vid ett alliansslott och kommer hem när anfallet är över.",
+  "station_result.partial.title": "Bara en del av trupperna lämnade {{castle}} på {{accountName}} före anfallet",
+  "station_result.partial.body": "De är stationerade vid {{destination}}. Truppgrupper som stannade hemma: {{left}}. Loggarna förklarar varför.",
   "station_result.gates_opened.title": "Portarna öppnades vid {{castle}} på {{accountName}}",
   "station_result.gates_opened.body": "Inget alliansslott kunde ta emot trupperna, så portarna öppnades för {{rubies}} rubiner.",
   "station_result.unprotected.title": "Auto Station kunde inte flytta ut trupperna från {{castle}} på {{accountName}}",

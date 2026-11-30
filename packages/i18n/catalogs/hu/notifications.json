@@ -27,6 +27,8 @@
   "station_result.stationed.title": "A csapatok elhagyták a(z) {{castle}} kastélyt a támadás előtt ({{accountName}})",
   "station_result.stationed.body": "Itt állomásoznak: {{destination}}, és a támadás után hazatérnek.",
   "station_result.stationed.bodyNoDestination": "Egy szövetségi kastélyban állomásoznak, és a támadás után hazatérnek.",
+  "station_result.partial.title": "A csapatoknak csak egy része hagyta el a(z) {{castle}} kastélyt a támadás előtt ({{accountName}})",
+  "station_result.partial.body": "Itt állomásoznak: {{destination}}. Otthon maradt csapatcsoportok: {{left}}. A naplóban megtalálod az okot.",
   "station_result.gates_opened.title": "Kinyíltak a kapuk: {{castle}} ({{accountName}})",
   "station_result.gates_opened.body": "Egyik szövetségi kastély sem tudta fogadni a csapatokat, ezért {{rubies}} rubinért kinyitottuk a kapukat.",
   "station_result.unprotected.title": "Az Auto Station nem tudta kivonni a csapatokat a(z) {{castle}} kastélyból ({{accountName}})",

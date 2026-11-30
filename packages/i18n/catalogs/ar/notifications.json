@@ -43,6 +43,8 @@
   "station_result.stationed.title": "غادر الجنود {{castle}} في {{accountName}} قبل الهجوم",
   "station_result.stationed.body": "هم متمركزون في {{destination}} ويعودون إلى القلعة بعد انتهاء الهجوم.",
   "station_result.stationed.bodyNoDestination": "هم متمركزون في قلعة تحالف ويعودون إلى القلعة بعد انتهاء الهجوم.",
+  "station_result.partial.title": "غادر بعض الجنود فقط {{castle}} في {{accountName}} قبل الهجوم",
+  "station_result.partial.body": "هم متمركزون في {{destination}}. مجموعات الجنود التي بقيت في القلعة: {{left}}. السجلات توضح السبب.",
   "station_result.gates_opened.title": "فُتحت بوابات {{castle}} في {{accountName}}",
   "station_result.gates_opened.body": "لم تستطع أي قلعة تحالف استقبال الجنود، فُتحت البوابات مقابل {{rubies}} ياقوت.",
   "station_result.unprotected.title": "تعذّر على التمركز التلقائي إخراج الجنود من {{castle}} في {{accountName}}",

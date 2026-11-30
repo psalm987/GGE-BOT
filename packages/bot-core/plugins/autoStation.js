@@ -40,11 +40,14 @@ if (require("node:worker_threads").isMainThread)
 
 require("./incoming.js")
 const err = require("../err.json")
-const { castles, movements, AreaType, KingdomID, ClientCommands } = require("../protocols.js")
-const { claimFirst, wouldClaim, releaseClaim, isClaimed, commanderRefused, commanderHome, mappedOut } = require("./commander.js")
+const { castles, movements, movementEvents, AreaType, KingdomID, ClientCommands } = require("../protocols.js")
+const { claimFirst, wouldClaim, releaseClaim, isClaimed, isSuspended, freeCommanderCount, heldCommanderCount, commanderRefused, commanderHome,
+    mappedOut } = require("./commander.js")
 const { lockCastle, unlockCastle } = require("../castleLock.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../ggeBot.js")
 const { statusReporter, notifyOwner } = require("../pluginStatus.js")
+const { lognormalDelay } = require("../timing.js")
+const { armyGap, ARMY_GAP_MAX_MS } = require("../armyGap.js")
 
 const DEFAULTS = Object.fromEntries(optionDefs.filter(def => def.key && def.type != "Label").map(def => [def.key, def.default]))
 const setting = key => botConfig.plugins.autoStation?.[key] ?? DEFAULTS[key]
@@ -53,8 +56,8 @@ const reportStatus = statusReporter(__filename)
 /** Never move troops sooner than this after first seeing an attack. */
 const MIN_REACTION_MS = 5_000
 /**
- * A commander is kept for the troops from this long before they leave: a free one, or the first to come home. Sooner,
- * every commander stays with the attacks, so an attack hours away costs them nothing.
+ * A commander is kept for a castle's first army from this long before it leaves: a free one, or the first to come
+ * home. Sooner, every commander stays with the attacks, so an attack hours away costs them nothing.
  */
 const CLAIM_LEAD_MS = 5 * 60_000
 /** Attacks stop leaving a castle this long before its troops do, so none is half built when they go. */
@@ -63,9 +66,37 @@ const LOCK_LEAD_MS = 30_000
 const RECALL_DELAY_MS = 60_000
 /** A destination tried later than this before the attack lands could not get the troops out in time. */
 const LAST_TRY_MS = 2_000
+/** The game's Support screen has this many troop slots, so an army carries at most this many troop types. */
+const SET_SIZE = 10
+// lognormalDelay now and then adds a break of up to 6 times its maximum, which the gap must never include.
+const humanGap = (min, max) => Math.min(lognormalDelay(min, max), max)
+const SET_GAP_MIN_MS = 30_000
+const SET_GAP_MAX_MS = 60_000
+const RECALL_GAP_MIN_MS = 1_000
+const RECALL_GAP_MAX_MS = 4_000
+/**
+ * After a refusal the next try waits this long, so no two commands go out back to back. The shortest lead of 20
+ * seconds holds the two pauses a first army can need.
+ */
+const RETRY_GAP_MIN_MS = 1_500
+const RETRY_GAP_MAX_MS = 3_000
+/** A timer can fire this late, which must not cost the last try. */
+const TIMER_SLACK_MS = 200
+/** A later army that leaves a commander to other castles' first armies checks this often whether it may have one now. */
+const LOOK_AGAIN_MS = 5_000
 const MAX_SENDS = 3
+const MAX_SENDS_LATER = 2
 const REPLY_MS = 10_000
+/** A `cds` the game has not answered for this long gets no answer any more. */
+const LATE_REPLY_MS = 5 * 60_000
 const MAIN_TYPES = [AreaType.mainCastle, AreaType.externalKingdom]
+/** Why armies stayed home, as the log line that says so. An attack called off needs none, and a silent `cds` has its own. */
+const LEFT_HOME = {
+    tooLate: "stationSetsLeftHomeTooLate",
+    noCommander: "stationSetsLeftHomeNoCommander",
+    cap: "stationSetsLeftHomeCap",
+    refused: "stationSetsLeftHomeRefused",
+}
 /** `mos` CD and the base of its cost formula, by gate choice. */
 const GATES = [undefined, { CD: 0, base: 450 }, { CD: 1, base: 700 }]
 
@@ -96,10 +127,19 @@ const isAttackTroop = info =>
  * @property {Number} evacuateAt
  * @property {Number} [recallAt]
  * @property {Boolean} locked
- * @property {import("../protocols.js").ClassTypes.Lord} [commander] claimed for the troops of this castle
- * @property {() => void} [cancelReservation] calls off the claim, while no commander has come home for it yet
- * @property {Number} [movementId] the stationed army, once the game confirmed it
+ * @property {Boolean} [hit] an attack landed while its armies were leaving, so the troops still home may have fought
+ * @property {Boolean} [wants] whether it wants a commander for its next army
+ * @property {import("../protocols.js").ClassTypes.Lord} [commander] the one held for its next army
+ * @property {import("../protocols.js").ClassTypes.Lord} [leaving] the one whose `cds` the game has not answered yet
+ * @property {Army[]} armies the armies that left
+ * @property {Number} [tripMs] how long its armies march to the castle that took them
+ * @property {() => void} [wake] ends a later army's wait for a commander
  * @property {NodeJS.Timeout} [timer]
+ */
+/**
+ * @typedef {Object} Army
+ * @property {import("../protocols.js").ClassTypes.Lord} [commander]
+ * @property {Number|null} movementId
  */
 /** @type {Map<String, Threat>} by kingdom and castle id */
 const threats = new Map()
@@ -138,45 +178,170 @@ function freeIfHome(lordID) {
     if (!movements.some(m => m.owner?.ownerID == playerInfo.playerID && m.lord?.lordID == lordID))
         commanderHome(lordID)
 }
+/** The commanders that are, or may be, away with troops no threat tracks any more, until a march home or the end of the station time. */
+const untracked = new Set()
 /** The commander of troops whose return no tracked march will announce comes home when the station time is up at the latest. */
-const freeWhenStationEnds = lordID => later(Number(setting("stationHours")) * 3600 * 1000, () => freeIfHome(lordID))
+function freeWhenStationEnds(lordID) {
+    untracked.add(lordID)
+    later(Number(setting("stationHours")) * 3600 * 1000, () => {
+        untracked.delete(lordID)
+        freeIfHome(lordID)
+    })
+}
+movementEvents.on("return", movement => movement.targetOwner.ownerID == playerInfo.playerID && untracked.delete(movement.lord.lordID))
 
-/** Evacuations run one at a time, so each `cds` reply belongs to the one evacuation waiting for it. */
-let evacuations = Promise.resolve()
+const setsOf = troops => Array.from({ length: Math.ceil(troops.length / SET_SIZE) }, (_, i) => troops.slice(i * SET_SIZE, (i + 1) * SET_SIZE))
+const setsFor = castle => setsOf(troopsToMove(castle)).length
 
-function mayClaim(threat) {
-    const claimed = [...threats.values()].filter(t => t.commander || t.cancelReservation).length
-    return !threat.commander && !threat.cancelReservation && claimed < (Number(setting("stationMaxCommanders")) || Infinity)
+// The last army leaves stationLeadSeconds before the landing, so the first leaves one longest gap earlier for each further army.
+const leadFor = castle => Number(setting("stationLeadSeconds")) * 1000 + Math.max(0, setsFor(castle) - 1) * SET_GAP_MAX_MS
+
+const firstLanding = threat => Math.min(...[...threat.attacks.values()].map(attack => attack.arrivesAt))
+
+/**
+ * Sets when the troops of each threatened castle leave: by the castle's own lead, and one longest gap between army
+ * starts before the next castle's, so no first army waits its turn past its time. Of castles due together the one
+ * attacked first leaves first. A time only ever moves earlier. Returns the castles whose time moved.
+ */
+function schedule() {
+    const due = threat => firstLanding(threat) - leadFor(threat.castle)
+    const latestFirst = [...threats.values()].filter(t => t.phase == "threatened" && t.attacks.size > 0).reverse().sort((a, b) => due(b) - due(a))
+    const moved = []
+    let next = Infinity
+    for (const threat of latestFirst) {
+        const sends = setsFor(threat.castle) > 0
+        const at = Math.max(Math.min(due(threat), sends ? next - ARMY_GAP_MAX_MS : Infinity), Date.now() + MIN_REACTION_MS)
+        if (at < threat.evacuateAt) {
+            threat.evacuateAt = at
+            moved.push(threat)
+        }
+        if (sends)
+            next = threat.evacuateAt
+    }
+    return moved
+}
+
+const cap = () => Number(setting("stationMaxCommanders")) || Infinity
+/** Claims that wait for a commander to come home. None belongs to a castle: `give` decides who gets the one that comes. */
+let waiting = []
+/**
+ * The commanders Auto Station holds, waits for or has away with troops, which `stationMaxCommanders` caps. One whose
+ * `cds` got no sure answer counts as away.
+ */
+function taken() {
+    const withThreats = [...threats.values()].flatMap(t => [t.commander, t.leaving, ...t.armies.map(army => army.commander)])
+    return waiting.length + new Set([...untracked, ...withThreats.filter(Boolean).map(commander => commander.lordID)]).size
+}
+const firstNotOut = threat => threat.armies.length == 0
+/** Who goes first, for a commander and for a turn to start an army: a castle's first army, then whoever leaves first. */
+const byUrgency = (a, b) => firstNotOut(b) - firstNotOut(a) || a.evacuateAt - b.evacuateAt
+/** When the commanders away with a castle's troops can be home at the earliest. */
+const homeAt = threat => Math.max(...[...threat.attacks.values()].map(attack => attack.arrivesAt)) + RECALL_DELAY_MS + (threat.tripMs ?? 0)
+
+/**
+ * Whether a castle may have a commander for its next army. Its first army always may. A later army leaves one free,
+ * and one within the limit, for each castle that has not asked yet and whose troops leave before this castle's
+ * commanders can be home, so no later army costs another castle its first.
+ */
+function mayAsk(threat) {
+    if (firstNotOut(threat))
+        return true
+    const firsts = [...threats.values()]
+        .filter(t => t.phase == "threatened" && !t.wants && t.evacuateAt < homeAt(threat) && setsFor(t.castle) > 0).length
+    return firsts == 0 || (freeCommanderCount(setting("commanderWhiteList"), __filename) > firsts && taken() + firsts < cap())
+}
+/**
+ * Whether a castle whose army leaves now may take a commander an attack holds. Its first army always may. A later army
+ * leaves one with the attacks for each castle whose first army has none yet and leaves before this castle's commanders
+ * can be home, as that army takes it when it leaves.
+ */
+function mayTakeHeld(threat) {
+    if (firstNotOut(threat))
+        return true
+    const firsts = [...threats.values()]
+        .filter(t => t.phase == "threatened" && !t.commander && t.evacuateAt < homeAt(threat) && setsFor(t.castle) > 0).length
+    return heldCommanderCount(setting("commanderWhiteList"), __filename) > firsts
+}
+/** The castles that want a commander and have none, the most urgent first. */
+const lacking = () => [...threats.values()].filter(t => t.wants && !t.commander && mayAsk(t)).sort(byUrgency)
+/** Whether the limit, and not a shortage of commanders, leaves a castle without one. A dry run holds none and waits for none. */
+const capped = () => dryRun() ? taken() >= cap() : lacking().length > waiting.length
+
+function give(commander, threat = lacking()[0]) {
+    if (!threat)
+        return releaseClaim(commander.lordID)
+    threat.commander = commander
+    console.log("stationCommanderReserved", threat.name)
+    threat.wake?.()
 }
 
 /**
- * Claims a commander for the troops of a castle that has troops to move: a free one, or the first to come home. With
- * `held`, when the troops are leaving, it takes one an attack holds but has not sent. A dry run claims none.
+ * Claims a commander: a free one, else for a castle that is `leaving` one an attack holds but has not sent, else the
+ * first to come home. One claimed at once is the leaving castle's. One that comes home goes to the most urgent castle.
  */
-function claim(threat, { held = false } = {}) {
-    // A march the player sent by hand ends the claim.
-    if (threat.commander && !isClaimed(threat.commander.lordID))
-        threat.commander = undefined
-    if (dryRun() || !mayClaim(threat) || troopsToMove(threat.castle).length == 0)
-        return
-    const cancel = claimFirst(setting("commanderWhiteList"), __filename, commander => {
-        threat.commander = commander
-        threat.cancelReservation = undefined
-        console.log("stationCommanderReserved", threat.name)
-    }, { held })
-    if (!threat.commander)
-        threat.cancelReservation = cancel
+function request(leaving) {
+    const waiter = {}
+    // Named before the claim: a later army may ask only while a commander is free, and the one claimed no longer is.
+    const [mostUrgent] = lacking()
+    let served = false
+    waiter.cancel = claimFirst(setting("commanderWhiteList"), __filename, commander => {
+        const cameHome = waiting.includes(waiter)
+        waiting = waiting.filter(w => w != waiter)
+        served = true
+        give(commander, cameHome ? undefined : leaving ?? mostUrgent)
+    }, { held: Boolean(leaving) })
+    if (!served)
+        waiting.push(waiter)
 }
 
-function cancelReservation(threat) {
-    threat.cancelReservation?.()
-    threat.cancelReservation = undefined
+/**
+ * Gets a commander for each castle that lacks one, within the limit: a free one, else the first to come home. Only a
+ * castle whose army is `leaving` now takes one an attack holds but has not sent. Sooner, that commander stays with the
+ * attack. A castle left without one takes the commander held for the least urgent army behind it, but one taken from
+ * an attack only when its own army is the one leaving.
+ */
+function ask(leaving) {
+    if (dryRun())
+        return
+    for (const threat of threats.values())
+        // A march the player sent by hand ends the claim.
+        if (threat.commander && !isClaimed(threat.commander.lordID))
+            threat.commander = undefined
+    if (leaving && !leaving.commander && mayAsk(leaving) && mayTakeHeld(leaving)) {
+        // A claim that waits takes no commander an attack holds, so the leaving castle's is made again.
+        const waiter = waiting.pop()
+        waiter?.cancel()
+        if (waiter || taken() < cap())
+            request(leaving)
+    }
+    while (waiting.length < lacking().length && taken() < cap())
+        request()
+    for (const threat of lacking()) {
+        const from = [...threats.values()]
+            .filter(t => t.commander && byUrgency(threat, t) < 0 && (threat == leaving || !isSuspended(t.commander.lordID)))
+            .sort(byUrgency).at(-1)
+        if (!from)
+            continue
+        threat.commander = from.commander
+        from.commander = undefined
+        threat.wake?.()
+    }
+    while (waiting.length > lacking().length)
+        waiting.pop().cancel()
+}
+
+function askFor(threat, leaving) {
+    threat.wants = true
+    ask(leaving ? threat : undefined)
 }
 
 function giveBack(threat) {
-    if (threat.commander)
-        releaseClaim(threat.commander.lordID)
-    threat.commander = undefined
+    threat.wants = false
+    for (const commander of [threat.commander, threat.leaving])
+        if (commander)
+            releaseClaim(commander.lordID)
+    threat.commander = threat.leaving = undefined
+    ask()
 }
 
 function lock(threat) {
@@ -186,15 +351,12 @@ function lock(threat) {
     lockCastle(threat.castle.kingdomID, threat.castle.areaInfo.x, threat.castle.areaInfo.y)
 }
 
-/** Ends the threat: the castle opens for attacks again, and a commander that never left goes back to the pool. */
-function end(threat, { commanderLeft = false } = {}) {
+function end(threat) {
     clearTimeout(threat.timer)
-    cancelReservation(threat)
     threats.delete(keyOf(threat.castle))
     if (threat.locked)
         unlockCastle(threat.castle.kingdomID, threat.castle.areaInfo.x, threat.castle.areaInfo.y)
-    if (!commanderLeft)
-        giveBack(threat)
+    giveBack(threat)
     report()
 }
 
@@ -202,12 +364,16 @@ function end(threat, { commanderLeft = false } = {}) {
 function plan(threat) {
     clearTimeout(threat.timer)
     threat.timer = undefined
+    threat.wake?.()
     if (threat.phase == "threatened") {
         if (threat.attacks.size == 0)
             return end(threat)
+        for (const moved of schedule())
+            if (moved != threat)
+                plan(moved)
         const untilClaim = threat.evacuateAt - CLAIM_LEAD_MS - Date.now()
-        if (untilClaim <= 0)
-            claim(threat)
+        if (untilClaim <= 0 && setsFor(threat.castle) > 0)
+            askFor(threat)
         const untilLock = threat.evacuateAt - LOCK_LEAD_MS - Date.now()
         if (untilLock <= 0)
             lock(threat)
@@ -216,7 +382,7 @@ function plan(threat) {
             : later(threat.evacuateAt - Date.now(), () => {
                 threat.phase = "evacuating"
                 report()
-                evacuations = evacuations.then(() => evacuate(threat)).catch(e => {
+                evacuate(threat).catch(e => {
                     console.error(e)
                     end(threat)
                 })
@@ -226,7 +392,7 @@ function plan(threat) {
         if (threat.recallAt)
             threat.timer = later(RECALL_DELAY_MS, () => recall(threat).catch(e => {
                 console.error(e)
-                end(threat, { commanderLeft: true })
+                end(threat)
             }))
     } else if (!["evacuating", "recalling"].includes(threat.phase) && threat.attacks.size == 0)
         end(threat)
@@ -258,30 +424,35 @@ function onAttack(/** @type {import("./incoming.js").IncomingAttack} */ attack) 
     if (threat?.attacks.has(attack.movementId))
         return
 
-    const evacuateAt = Math.max(attack.arrivesAt - Number(setting("stationLeadSeconds")) * 1000, Date.now() + MIN_REACTION_MS)
     if (!threat) {
-        threat = { castle, name: nameOf(castle), phase: "threatened", attacks: new Map(), evacuateAt, locked: false }
+        threat = { castle, name: nameOf(castle), phase: "threatened", attacks: new Map(), evacuateAt: Infinity, locked: false, armies: [] }
         threats.set(keyOf(castle), threat)
         notifyOwner("incoming_attack", { attacker: attack.attacker.name, castle: threat.name, arrival: new Date(attack.arrivesAt).toISOString() },
             `${keyOf(castle)}:${attack.movementId}`)
     }
     threat.attacks.set(attack.movementId, attack)
-    threat.evacuateAt = Math.min(threat.evacuateAt, evacuateAt)
     console.log("stationThreat", threat.name, " ", attack.attacker.name, " ", new Date(attack.arrivesAt).toISOString())
     plan(threat)
 }
 
 events.on("incoming:new", onAttack)
 events.on("incoming:updated", onAttack)
-events.on("incoming:cleared", (/** @type {import("./incoming.js").IncomingAttack} */ attack) => {
+/** An attack is gone: called off, which `incoming:cancelled` says first, or landed. */
+function onGone(/** @type {import("./incoming.js").IncomingAttack} */ attack, landed) {
     for (const threat of threats.values())
-        if (threat.attacks.delete(attack.movementId))
+        if (threat.attacks.delete(attack.movementId)) {
+            threat.hit ||= landed && threat.phase == "evacuating"
             plan(threat)
-})
+        }
+}
+events.on("incoming:cancelled", attack => onGone(attack, false))
+events.on("incoming:cleared", attack => onGone(attack, true))
 events.once("load", report)
 // The commander map, or the account's commanders, may now leave Auto Station none to send, or give it one again.
 events.on("configModified", report)
 xtHandler.on("gli", report)
+
+const atHome = (castle, wodID) => castle.unitInventory?.find(unit => unit.unitInfo?.wodID == wodID)?.amount ?? 0
 
 /** The troops that leave `castle`, as `cds` lists them: every soldier, or attack troops only, minus the reserve. */
 function troopsToMove(castle) {
@@ -319,38 +490,136 @@ async function destinationsFor(castle) {
 const dryRun = () => Boolean(setting("stationDryRun"))
 
 /**
- * Sends one `cds`: `{ movementId }` once stationed (null in a dry run), `{ refused }`, with `commanderBusy` when the
- * game refused the commander and not the castle, or `{ timedOut }` when the game didn't answer, so the troops may or
- * may not have left.
+ * The armies waiting to start. Two army starts close together can get the connection closed, so one `cds` leaves at a
+ * time, after the shared gap, and the most urgent army goes next whenever it joined.
  */
-async function station(castle, destination, commander, army) {
-    const request = {
+const turns = []
+let starting = false
+async function startInTurn() {
+    starting = true
+    while (turns.length) {
+        const noStart = await armyGap()
+        const turn = turns.sort((a, b) => byUrgency(a.threat, b.threat)).shift()
+        await turn.send(noStart).then(turn.resolve, turn.reject)
+    }
+    starting = false
+}
+/** Runs `send` when the turn of this castle's army comes. `send` gets what tells the gap that no army started. */
+const inTurn = (threat, send) => new Promise((resolve, reject) => {
+    turns.push({ threat, send, resolve, reject })
+    if (!starting)
+        startInTurn()
+})
+
+/**
+ * The `cds` commands the game has not answered, oldest first. A refusal names no army and the game answers in the
+ * order it was asked, so a refusal is the oldest one's, and an army's own answer says no older one gets an answer.
+ * A `cds` whose wait ran out stays in line for LATE_REPLY_MS, so a late refusal of it never goes to the next castle.
+ * This listener is added before any wait for an answer, so it has named the `cds` a frame answers when the wait hears it.
+ * @type {{ castleId: Number, x: Number, y: Number, sentAt: Number, answered?: Boolean, unsure?: Boolean, refusalHeard?: Boolean }[]}
+ */
+let unanswered = []
+xtHandler.on("cds", (obj, result) => {
+    const march = obj?.A?.M
+    const at = Number(result) != 0 ? 0 : unanswered.findIndex(sent => march?.SA?.[3] == sent.castleId && march?.TA?.[1] == sent.x && march?.TA?.[2] == sent.y)
+    const sent = unanswered[at]
+    if (!sent)
+        return
+    sent.answered = true
+    // With another `cds` unanswered a refusal may be that one's, the older one having gone through without an answer.
+    sent.unsure = Number(result) != 0 && unanswered.length > 1
+    unanswered = unanswered.slice(at + 1)
+    // The refusal may be a later one's, and the game is answering, so a castle list read for that one is fresh.
+    if (sent.unsure)
+        unanswered.forEach(later => later.refusalHeard = true)
+})
+
+/**
+ * Where the troops of an army are whose `cds` got no sure answer, from a fresh castle list: "home" when the castle
+ * has every one of them on top of what it had before, "left" when it has none of them, and undefined when the list
+ * says neither or does not come.
+ */
+async function whereAre(castle, army, before) {
+    const listed = waitForResult("dcl", REPLY_MS)
+    await sendXT("dcl", JSON.stringify({ CD: 1 }))
+    const [, result] = await listed.catch(() => [])
+    if (result !== 0)
+        return
+    if (army.every(([wodID]) => atHome(castle, wodID) >= before.get(wodID)))
+        return "home"
+    if (army.every(([wodID, amount]) => atHome(castle, wodID) <= before.get(wodID) - amount))
+        return "left"
+}
+
+/**
+ * Sends one `cds` when its turn comes, with the commander `pick()` names then: `{ unsent }` when it names none. Else
+ * `{ commander, sentAt }` with `movementId` and `tripMs` once stationed (a null id in a dry run, no id when the game
+ * never said so), with `refused` when the troops stayed, `commanderBusy` when the game refused the commander and
+ * `full` when the castle has no room, or with `unsure` when the troops may or may not have left. When a refusal may be
+ * this castle's or another's, the castle list says which; after no answer at all, only a list without the troops does.
+ * The commander is the castle's `leaving` one from the run that sends until the answer.
+ */
+async function station(/** @type {Threat} */ threat, destination, army, pick) {
+    const { castle } = threat
+    const requestWith = commander => JSON.stringify({
         SID: castle.id, TX: destination.x, TY: destination.y, LID: commander.lordID,
         WT: Number(setting("stationHours")), HBW: -1, BPC: 0, PTT: 0, SD: 0, A: army,
-    }
+    })
     if (dryRun()) {
-        console.log("dryRunCds", JSON.stringify(request))
-        return { movementId: null }
+        const commander = pick()
+        if (!commander)
+            return { unsent: true }
+        console.log("dryRunCds", requestWith(commander))
+        return { commander, movementId: null, sentAt: Date.now() }
     }
-    const reply = waitForResult("cds", REPLY_MS, (obj, result) => result != 0 || (obj.A?.M?.TA?.[1] == destination.x && obj.A?.M?.TA?.[2] == destination.y))
-    await sendXT("cds", JSON.stringify(request))
-    try {
-        const [obj, result] = await reply
-        if (result != 0) {
-            console.warn("stationRefused", destination.label, " ", err[result] ?? result)
-            return { refused: true, commanderBusy: err[result] == "LORD_IS_USED" }
-        }
-        for (const [wodID, amount] of army) {
-            const unit = castle.unitInventory.find(u => u.unitInfo?.wodID == wodID)
-            if (unit)
-                unit.amount -= amount
-        }
-        return { movementId: Number(obj.A?.M?.MID) }
-    } catch {
+    const sent = await inTurn(threat, async noStart => {
+        const commander = pick()
+        if (!commander)
+            return void noStart()
+        threat.commander = undefined
+        threat.wants = false
+        threat.leaving = commander
+        const mine = { castleId: castle.id, x: destination.x, y: destination.y, sentAt: Date.now() }
+        unanswered = [...unanswered.filter(older => Date.now() - older.sentAt < LATE_REPLY_MS), mine]
+        const before = new Map(army.map(([wodID]) => [wodID, atHome(castle, wodID)]))
+        const reply = waitForResult("cds", REPLY_MS, () => mine.answered)
+        await sendXT("cds", requestWith(commander))
+        return { commander, mine, before, reply, noStart, sentAt: Date.now() }
+    })
+    if (!sent)
+        return { unsent: true }
+    const { commander, sentAt } = sent
+    const [obj, result] = await sent.reply.catch(() => [])
+    if (result === undefined)
         console.warn("stationTimedOut", destination.label)
-        await sendXT("dcl", JSON.stringify({ CD: 1 }))
-        return { timedOut: true }
+    else if (result != 0)
+        console.warn("stationRefused", destination.label, " ", err[result] ?? result)
+    const answered = result !== undefined && !sent.mine.unsure
+    const listed = answered ? undefined : await whereAre(castle, army, sent.before)
+    // Unless a refusal came that may be this `cds`'s, a list asked for before it may come first and still show the troops home.
+    const refusalHeard = result !== undefined || sent.mine.refusalHeard
+    const troops = answered ? (result == 0 ? "left" : "home") : listed == "home" && !refusalHeard ? undefined : listed
+    threat.leaving = undefined
+    if (!troops)
+        return { unsure: true, commander, sentAt }
+    // The list settled it, so no later frame is this `cds`'s answer.
+    unanswered = unanswered.filter(other => other != sent.mine)
+    if (troops == "home") {
+        sent.noStart()
+        const commanderBusy = err[result] == "LORD_IS_USED"
+        if (!commanderBusy)
+            threat.commander = commander
+        return { refused: true, commanderBusy, full: err[result] == "TOO_MUCH_UNITS", commander, sentAt }
     }
+    // With no sure answer the game named no march, and the list just read already has the troops gone.
+    if (!answered)
+        return { commander, movementId: NaN, tripMs: 0, sentAt }
+    for (const [wodID, amount] of army) {
+        const unit = castle.unitInventory.find(u => u.unitInfo?.wodID == wodID)
+        if (unit)
+            unit.amount -= amount
+    }
+    return { commander, movementId: Number(obj.A?.M?.MID), tripMs: Number(obj.A?.M?.TT) * 1000 || 0, sentAt }
 }
 
 /** Opens the gates of `castle` when the settings allow it. Returns the rubies it cost, or undefined when it didn't. */
@@ -399,84 +668,163 @@ async function openGates(castle) {
 }
 
 /**
- * The commander for troops that leave now: the threat's own, else a free one, else one an attack holds but has not
- * sent. A dry run names the one it would take and takes none.
+ * The commander for an army that leaves now: the castle's own, else a free one, else one an attack holds but has not
+ * sent, else the one held for a less urgent army. A dry run names the one it would take, within the limit, and takes none.
  */
-function commanderFor(threat) {
-    if (dryRun())
-        return wouldClaim(setting("commanderWhiteList"), __filename)
-    cancelReservation(threat)
-    claim(threat, { held: true })
+function commanderNow(threat) {
+    if (dryRun()) {
+        const named = [...threats.values()].flatMap(t => t.armies.map(army => army.commander?.lordID))
+        return capped() ? undefined : wouldClaim(setting("commanderWhiteList"), __filename, named)
+    }
+    askFor(threat, true)
     return threat.commander
+}
+
+/** As `commanderNow`, but waits for a commander to come home until `over()`. */
+async function commanderBy(threat, deadline, over) {
+    for (;;) {
+        const commander = commanderNow(threat)
+        if (commander || dryRun() || over())
+            return commander
+        await new Promise(resolve => {
+            // An army that may not ask, or not take an attack's, is not told when it may, so it looks again.
+            const timer = later(Math.min(deadline() - Date.now() + 1, mayAsk(threat) && mayTakeHeld(threat) ? Infinity : LOOK_AGAIN_MS), resolve)
+            threat.wake = () => {
+                clearTimeout(timer)
+                resolve()
+            }
+        })
+        threat.wake = undefined
+    }
+}
+
+/** Waits out the gap between two armies of a castle. False when the next would leave after `deadline`. */
+async function paced(lastSentAt, deadline) {
+    const gap = humanGap(SET_GAP_MIN_MS, SET_GAP_MAX_MS)
+    const wait = dryRun() ? 0 : Math.max(0, lastSentAt + gap - Date.now())
+    if (Date.now() + wait > deadline)
+        return false
+    if (wait > 0)
+        await new Promise(resolve => later(wait, resolve))
+    return true
+}
+
+/** Waits the short pause after a refusal is known before the army is tried again, cut short at `deadline`: a late try is better than none. */
+async function retryPaced(answeredAt, deadline) {
+    const until = dryRun() ? 0 : Math.min(answeredAt + humanGap(RETRY_GAP_MIN_MS, RETRY_GAP_MAX_MS), deadline - TIMER_SLACK_MS)
+    if (until > Date.now())
+        await new Promise(resolve => later(until - Date.now(), resolve))
+}
+
+/**
+ * Sends the sets one army at a time. Returns the castle that took the first, and why the run stopped early:
+ * "tooLate", "noCommander", "cap", "refused", "noAnswer" or "calledOff".
+ */
+async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
+    const { castle } = threat
+    // An earlier attack seen while the armies go out brings the deadline forward.
+    const deadline = () => firstLanding(threat) - LAST_TRY_MS
+    const over = () => threat.hit ? "tooLate" : threat.attacks.size == 0 ? "calledOff" : Date.now() > deadline() ? "tooLate" : undefined
+    // Named when the army's turn comes: a more urgent army may have taken the commander while this one waited.
+    const pick = () => over() ? undefined : commanderNow(threat)
+    let next = 0, destination, reason, lastSentAt = -Infinity, answeredAt = -Infinity
+    nextSet: for (const [index, troops] of sets.entries()) {
+        for (let sends = 0; sends < (destination ? MAX_SENDS_LATER : MAX_SENDS) && next < destinations.length;) {
+            // A refused army started none, so the search for a castle to take the first army waits a short pause, not the gap between armies.
+            const searching = !destination && sends > 0
+            if (searching)
+                await retryPaced(answeredAt, deadline())
+            reason = !searching && !(await paced(lastSentAt, deadline())) ? "tooLate" : over()
+            if (reason)
+                break nextSet
+            if (!(destination ? await commanderBy(threat, deadline, over) : commanderNow(threat))) {
+                reason = threat.attacks.size == 0 ? over() : capped() ? "cap" : "noCommander"
+                break nextSet
+            }
+            const sent = await station(threat, destinations[next], troops, pick)
+            if (sent.unsent) {
+                reason = over()
+                if (reason)
+                    break nextSet
+                continue
+            }
+            sends++
+            lastSentAt = sent.sentAt
+            // The answer, or the castle list read after none, can come long after the `cds`.
+            answeredAt = Date.now()
+            if (sent.unsure) {
+                reason = "noAnswer"
+                freeWhenStationEnds(sent.commander.lordID)
+                break nextSet
+            }
+            if (sent.commanderBusy) {
+                commanderRefused(sent.commander.lordID)
+                continue
+            }
+            if (sent.refused) {
+                // A later army goes where the first went, unless that castle is full.
+                if (!destination || sent.full)
+                    next++
+                continue
+            }
+            threat.armies.push({ commander: sent.commander, movementId: sent.movementId })
+            threat.tripMs ??= sent.tripMs
+            destination ??= destinations[next]
+            if (index < sets.length - 1)
+                askFor(threat)
+            continue nextSet
+        }
+        reason = "refused"
+        break
+    }
+    return { destination, reason }
 }
 
 /** Moves the troops of the threatened castle out: to an alliance castle, else behind open gates when allowed. */
 async function evacuate(/** @type {Threat} */ threat) {
     const { castle, name } = threat
-    const firstLanding = Math.min(...[...threat.attacks.values()].map(attack => attack.arrivesAt))
     threat.phase = "evacuating"
     report()
     lock(threat)
     console.log("stationEvacuating", name)
 
-    const army = troopsToMove(castle)
-    let outcome, destination, rubies
-    if (army.length == 0)
+    const sets = setsOf(troopsToMove(castle))
+    let outcome, destination, rubies, left = 0
+    if (sets.length == 0)
         console.log("stationNothingToMove", name)
     else {
-        let commander = commanderFor(threat)
-        if (!commander)
+        const commander = commanderNow(threat)
+        if (!commander && capped())
+            console.warn(LEFT_HOME.cap, name, " ", sets.length)
+        else if (!commander)
             console.warn("stationNoCommander", name)
         const destinations = commander ? await destinationsFor(castle) : []
         if (commander && destinations.length == 0)
             console.warn("stationNoDestination", name)
-        let timedOut = false
-        // At most MAX_SENDS `cds` for one castle, so one evacuation never costs more refusals than that.
-        for (let sends = 0, next = 0; sends < MAX_SENDS && next < destinations.length; sends++) {
-            if (Date.now() > firstLanding - LAST_TRY_MS)
-                break
-            commander = commanderFor(threat)
-            if (!commander)
-                break
-            const sent = await station(castle, destinations[next], commander, army)
-            // Trying again or opening the gates could send the troops twice or pay for nothing.
-            timedOut = Boolean(sent.timedOut)
-            if (sent.commanderBusy) {
-                // The castle was not refused, so the next commander goes to it too.
-                commanderRefused(commander.lordID)
-                threat.commander = undefined
-                continue
-            }
-            if (sent.refused) {
-                next++
-                continue
-            }
-            if (!timedOut) {
-                threat.movementId = sent.movementId
-                destination = destinations[next]
-            }
-            break
-        }
-        if (timedOut) {
-            freeWhenStationEnds(commander.lordID)
-            threat.commander = undefined
-        }
-        const gatesInTime = !destination && !timedOut && Date.now() < firstLanding
-        if (!destination && !timedOut && !gatesInTime)
+        const run = await sendSets(threat, sets, destinations)
+        destination = run.destination
+        // An attack called off leaves nothing to protect, and after a `cds` with no answer the troops may have left.
+        const calledOff = threat.attacks.size == 0 && !threat.hit
+        const needsGates = !destination && !calledOff && run.reason != "noAnswer"
+        const gatesInTime = needsGates && threat.attacks.size > 0 && Date.now() < firstLanding(threat)
+        if (needsGates && !gatesInTime)
             console.warn("stationGateTooLate", name)
         rubies = gatesInTime ? await openGates(castle) : undefined
-        outcome = destination ? "stationed" : rubies !== undefined ? "gates_opened" : "unprotected"
+        left = destination && !calledOff ? sets.length - threat.armies.length : 0
+        if (left > 0 && LEFT_HOME[run.reason])
+            console.warn(LEFT_HOME[run.reason], name, " ", left)
+        outcome = destination ? left > 0 ? "partial" : "stationed"
+            : rubies !== undefined ? "gates_opened"
+            : calledOff ? undefined : "unprotected"
     }
 
     if (destination)
         console.log("stationSent", name, " ", destination.label)
     if (outcome && !dryRun())
-        notifyOwner("station_result", { castle: name, outcome, destination: destination?.label ?? null, rubies: rubies ?? null },
+        notifyOwner("station_result", { castle: name, outcome, destination: destination?.label ?? null, rubies: rubies ?? null, left: left || null },
             `${keyOf(castle)}:${threat.evacuateAt}`)
-    threat.phase = { stationed: "stationed", gates_opened: "gated", unprotected: "unprotected" }[outcome] ?? "empty"
-    cancelReservation(threat)
-    if (!destination)
-        giveBack(threat)
+    threat.phase = { stationed: "stationed", partial: "stationed", gates_opened: "gated", unprotected: "unprotected" }[outcome] ?? "empty"
+    giveBack(threat)
     // Unprotected or gated, nothing waits for the troops: attacks may leave the castle again.
     if (threat.phase != "stationed" && threat.locked) {
         threat.locked = false
@@ -485,42 +833,40 @@ async function evacuate(/** @type {Threat} */ threat) {
     plan(threat)
 }
 
-/**
- * Calls the stationed troops home. Their commander is free again when the march home ends: commander.js sees it end
- * when the game's reply carries the march, else this frees it after the march time. Attacks seen meanwhile start over.
- */
+async function recallArmy(name, /** @type {Army} */ { commander, movementId }) {
+    if (movementId === null)
+        return console.log("dryRunMcm", name)
+    if (!(movementId >= 0)) {
+        console.warn("stationRecallUnknown", name)
+        return freeWhenStationEnds(commander?.lordID)
+    }
+    const reply = waitForResult("mcm", REPLY_MS)
+    await sendXT("mcm", JSON.stringify({ MID: movementId }))
+    const [obj, result] = await reply.catch(() => [{}, "TIMED_OUT"])
+    if (result != 0) {
+        console.warn("stationRecallRefused", name, " ", err[result] ?? result)
+        return freeWhenStationEnds(commander?.lordID)
+    }
+    console.log("stationRecalled", name)
+    const march = obj.A?.M
+    const homeIn = (Number(march?.TT) - Number(march?.PT)) * 1000 || 0
+    const tracked = movements.some(m => m.id == movementId && m.lord?.lordID == commander?.lordID)
+    later(homeIn + 1000, async () => {
+        if (!tracked)
+            commanderHome(commander?.lordID)
+        await sendXT("dcl", JSON.stringify({ CD: 1 }))
+    })
+}
+
 async function recall(/** @type {Threat} */ threat) {
-    const { name, commander } = threat
     threat.phase = "recalling"
     report()
-    let away = true
-    if (threat.movementId === null) {
-        console.log("dryRunMcm", name)
-        away = false
-    } else if (!(threat.movementId >= 0)) {
-        console.warn("stationRecallUnknown", name)
-        freeWhenStationEnds(commander?.lordID)
-    } else {
-        const reply = waitForResult("mcm", REPLY_MS)
-        await sendXT("mcm", JSON.stringify({ MID: threat.movementId }))
-        const [obj, result] = await reply.catch(() => [{}, "TIMED_OUT"])
-        if (result != 0) {
-            console.warn("stationRecallRefused", name, " ", err[result] ?? result)
-            freeWhenStationEnds(commander?.lordID)
-        } else {
-            console.log("stationRecalled", name)
-            const march = obj.A?.M
-            const homeIn = (Number(march?.TT) - Number(march?.PT)) * 1000 || 0
-            const tracked = movements.some(m => m.id == threat.movementId && m.lord?.lordID == commander?.lordID)
-            later(homeIn + 1000, async () => {
-                if (!tracked)
-                    commanderHome(commander?.lordID)
-                // The castle's own count of the troops that came home.
-                await sendXT("dcl", JSON.stringify({ CD: 1 }))
-            })
-        }
+    for (const [index, army] of threat.armies.entries()) {
+        if (index > 0)
+            await new Promise(resolve => later(humanGap(RECALL_GAP_MIN_MS, RECALL_GAP_MAX_MS), resolve))
+        await recallArmy(threat.name, army)
     }
     const seenMeanwhile = [...threat.attacks.values()]
-    end(threat, { commanderLeft: away })
+    end(threat)
     seenMeanwhile.forEach(onAttack)
 }

@@ -31,6 +31,8 @@
   "station_result.stationed.title": "Trupele au părăsit {{castle}} de pe {{accountName}} înainte de atac",
   "station_result.stationed.body": "Sunt staționate la {{destination}} și se întorc acasă după ce atacul a trecut.",
   "station_result.stationed.bodyNoDestination": "Sunt staționate într-un castel al alianței și se întorc acasă după ce atacul a trecut.",
+  "station_result.partial.title": "Doar o parte din trupe a părăsit {{castle}} de pe {{accountName}} înainte de atac",
+  "station_result.partial.body": "Sunt staționate la {{destination}}. Grupuri de trupe care au rămas acasă: {{left}}. Jurnalele spun de ce.",
   "station_result.gates_opened.title": "Porți deschise la {{castle}} de pe {{accountName}}",
   "station_result.gates_opened.body": "Niciun castel al alianței nu a putut primi trupele, așa că porțile au fost deschise pentru {{rubies}} rubine.",
   "station_result.unprotected.title": "Auto Station nu a putut scoate trupele din {{castle}} de pe {{accountName}}",

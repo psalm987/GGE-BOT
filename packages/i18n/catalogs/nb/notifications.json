@@ -27,6 +27,8 @@
   "station_result.stationed.title": "Troppene forlot {{castle}} på {{accountName}} før angrepet",
   "station_result.stationed.body": "De er stasjonert ved {{destination}} og kommer hjem når angrepet er over.",
   "station_result.stationed.bodyNoDestination": "De er stasjonert ved et alliansens slott og kommer hjem når angrepet er over.",
+  "station_result.partial.title": "Bare noen av troppene forlot {{castle}} på {{accountName}} før angrepet",
+  "station_result.partial.body": "De er stasjonert ved {{destination}}. Troppegrupper som ble hjemme: {{left}}. Loggene forklarer hvorfor.",
   "station_result.gates_opened.title": "Portene ble åpnet ved {{castle}} på {{accountName}}",
   "station_result.gates_opened.body": "Ingen alliansens slott kunne ta imot troppene, så portene ble åpnet for {{rubies}} rubiner.",
   "station_result.unprotected.title": "Auto Station fikk ikke flyttet troppene ut av {{castle}} på {{accountName}}",

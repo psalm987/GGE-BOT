@@ -31,6 +31,8 @@
   "station_result.stationed.title": "Le truppe hanno lasciato {{castle}} su {{accountName}} prima dell'attacco",
   "station_result.stationed.body": "Sono di stanza a {{destination}} e tornano a casa quando l'attacco è passato.",
   "station_result.stationed.bodyNoDestination": "Sono di stanza in un castello della coalizione e tornano a casa quando l'attacco è passato.",
+  "station_result.partial.title": "Solo una parte delle truppe ha lasciato {{castle}} su {{accountName}} prima dell'attacco",
+  "station_result.partial.body": "Sono di stanza a {{destination}}. Gruppi di truppe rimasti a casa: {{left}}. I log ne spiegano il motivo.",
   "station_result.gates_opened.title": "Porte aperte a {{castle}} su {{accountName}}",
   "station_result.gates_opened.body": "Nessun castello della coalizione ha potuto accogliere le truppe, quindi le porte sono state aperte per {{rubies}} rubini.",
   "station_result.unprotected.title": "Il Posizionamento auto non è riuscito a spostare le truppe da {{castle}} su {{accountName}}",

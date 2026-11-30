@@ -31,6 +31,8 @@
   "station_result.stationed.title": "Les troupes ont quitté {{castle}} sur {{accountName}} avant l'attaque",
   "station_result.stationed.body": "Elles sont stationnées à {{destination}} et rentrent une fois l'attaque passée.",
   "station_result.stationed.bodyNoDestination": "Elles sont stationnées dans un château d'alliance et rentrent une fois l'attaque passée.",
+  "station_result.partial.title": "Seule une partie des troupes a quitté {{castle}} sur {{accountName}} avant l'attaque",
+  "station_result.partial.body": "Elles sont stationnées à {{destination}}. Groupes de troupes restés sur place : {{left}}. Les journaux en donnent la raison.",
   "station_result.gates_opened.title": "Portes ouvertes à {{castle}} sur {{accountName}}",
   "station_result.gates_opened.body": "Aucun château d'alliance n'a pu accueillir les troupes, donc les portes ont été ouvertes pour {{rubies}} rubis.",
   "station_result.unprotected.title": "Le stationnement auto n'a pas pu retirer les troupes de {{castle}} sur {{accountName}}",

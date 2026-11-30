@@ -11,12 +11,23 @@ let lastArmyAt = 0
 for (const cmd of ["cra", "cat", "cds", "kut", "crm"])
     xtHandler.on(cmd, (obj, result) => Number(result) == 0 && Number(obj?.A?.M?.D) != 1 && (lastArmyAt = Date.now()))
 
-/** Waits until 5 to 10 seconds have passed since the last army start, and counts the caller's start from now. */
+const ARMY_GAP_MIN_MS = 5000
+const ARMY_GAP_MAX_MS = 10_000
+
+/**
+ * Waits until 5 to 10 seconds have passed since the last army start, and counts the caller's start from now. Returns
+ * what takes that back, for a caller that started no army after all: the game refused it, or it sent nothing.
+ */
 async function armyGap() {
-    const wait = boxMullerRandom(5000, 10_000) - (Date.now() - lastArmyAt)
+    const wait = boxMullerRandom(ARMY_GAP_MIN_MS, ARMY_GAP_MAX_MS) - (Date.now() - lastArmyAt)
     if (wait > 0)
         await sleep(wait)
-    lastArmyAt = Date.now()
+    const before = lastArmyAt
+    const mine = lastArmyAt = Date.now()
+    return () => {
+        if (lastArmyAt == mine)
+            lastArmyAt = before
+    }
 }
 
-module.exports = { armyGap }
+module.exports = { armyGap, ARMY_GAP_MAX_MS }

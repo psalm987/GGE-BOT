@@ -53,7 +53,8 @@ for key in fastPathMarksUsed waitsWhenAllUsed freeWakesFirstWaiterOnly \
            claimLeavesSending takenHandleCannotSend takenHandleCannotFree \
            takenHandleStaysOutWhileMarching releaseRestoresHolder \
            homeRestoresHolder releaseFreesWhenHolderLetGo \
-           reservedServedBeforeWaiters castlesNeverShare; do
+           reservedServedBeforeWaiters castlesNeverShare \
+           calledOffReservationTakesNothing takenFromLoopIsKnown; do
     report "$key" true "$(conf_value "$key")"
 done
 report sameRunReacquireGetsWokenCommander false "$(conf_value sameRunReacquireGetsWokenCommander)"
@@ -72,16 +73,19 @@ code-as-is|{p1}|{s1}|none|NoDoubleBooking|holds
 code-as-is|{p1}|{s1}|none|NoBusyLordSent|holds
 code-as-is|{p1}|{s1}|none|NoStrandedWaiter|holds
 code-as-is|{p1}|{s1}|none|NoLeakedLord|holds
+code-as-is|{p1}|{s1}|none|TakenOnlyWhenLeaving|holds
 code-as-is|{p1}|{s1}|none|Deadlock|holds
 sendHit-loops-only|{}|{s1}|none|NoDoubleBooking|holds
 sendHit-loops-only|{}|{s1}|none|NoBusyLordSent|holds
 sendHit-loops-only|{}|{s1}|none|NoStrandedWaiter|holds
 sendHit-loops-only|{}|{s1}|none|NoLeakedLord|holds
+sendHit-loops-only|{}|{s1}|none|TakenOnlyWhenLeaving|holds
 sendHit-loops-only|{}|{s1}|none|Deadlock|holds
 two-castles|{p1}|{s1, s2}|none|NoDoubleBooking|holds
 two-castles|{p1}|{s1, s2}|none|NoBusyLordSent|holds
 two-castles|{p1}|{s1, s2}|none|NoStrandedWaiter|holds
 two-castles|{p1}|{s1, s2}|none|NoLeakedLord|holds
+two-castles|{p1}|{s1, s2}|none|TakenOnlyWhenLeaving|holds
 two-castles|{p1}|{s1, s2}|none|Deadlock|holds
 broken:wake-skips-useCommander|{p1}|{s1}|wakeSkipsUse|NoDoubleBooking|violated
 broken:wake-skips-useCommander|{p1}|{s1}|wakeSkipsUse|NoBusyLordSent|violated
@@ -92,6 +96,7 @@ broken:claim-keeps-the-attacks-handle|{p1}|{s1}|claimKeepsHandle|NoDoubleBooking
 broken:claim-keeps-the-attacks-handle|{p1}|{s1}|claimKeepsHandle|NoBusyLordSent|violated
 broken:march-ends-the-suspension|{p1}|{s1}|marchEndsSuspension|NoDoubleBooking|violated
 broken:march-ends-the-suspension|{p1}|{s1}|marchEndsSuspension|NoBusyLordSent|violated
+broken:hand-over-before-leaving|{p1}|{s1, s2}|handOverBeforeLeaving|TakenOnlyWhenLeaving|violated
 '
 
 echo "TLC $TLA_VERSION on CommanderPool.tla (Lords = {l1, l2}, Plugins = {p1, p2, p3})"
