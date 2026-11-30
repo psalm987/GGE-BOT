@@ -31,6 +31,14 @@ The plugin carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key
 
 The bot never moves troops sooner than 5 seconds after it first sees an attack. If the attack lands sooner than your lead time, the troops leave as early as they can.
 
+## Troops leave in sets of 10 types {% #sets %}
+
+The game's Support screen holds 10 troop types, so the bot never sends an army with more than 10. A castle with 25 troop types sends three armies: 10, 10 and 5 types. Each army is a set, and each set needs a commander of its own.
+
+The bot sends the sets one after another, 30 to 60 seconds apart, as a person would. All sets go to the same castle. The last set leaves at the time in **Move the troops out this long before the attack lands**. The first leaves up to 60 seconds earlier for each further set, so a castle with three sets starts 2 minutes early.
+
+Sets that can't leave in time stay home, and your {% term id="log" %}log{% /term %} says how many. That happens when the bot sees the attack late, when no commander is free for a set, when the game refuses a set twice, or when the attack is called off. A set the game refuses is tried once more, after the next gap. The bot never sends more commands to a castle that refused them. When the troops are called home, each set gets its own recall.
+
 ## Choose which castles to watch {% #scope %}
 
 Three switches pick the castles. All three are on by default.
@@ -80,9 +88,9 @@ Defence comes first, but only when it is needed. Until 5 minutes before the troo
 
 If the bot still has no commander when the troops leave, it takes one that an attack module is holding but has not sent yet. That module sends nothing with it ([LORD_TAKEN](/errors/#lord-taken)) and goes on with the next free commander. The bot never calls an army back to free a commander.
 
-A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for one castle.
+A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for the first set of a castle and 2 for each later set.
 
-**Most commanders away on stations at once** stops the bot from tying up all your commanders. The default is 0, which means no limit, so each castle under attack gets a commander of its own. If no commander from your list can go, the bot can't station the troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
+**Most commanders away on stations at once** stops the bot from tying up all your commanders. Each set of troops needs a commander, so a cap of 1 sends only the first set. The default is 0, which means no limit, so each set under attack gets a commander of its own. If no commander from your list can go, the bot can't station the troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
 
 The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not use VIP commanders yet.
 

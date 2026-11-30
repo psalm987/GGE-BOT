@@ -436,24 +436,30 @@ describe("sets of troops", () => {
     })
 
     test("an attack too close for every set sends the sets that fit and leaves the rest home, and the log says so", async () => {
-        const run = evacuation(35, { lands: 120, lords: 4 })
+        const run = evacuation(35, { lands: 70, lords: 4 })
         await vi.advanceTimersByTimeAsync(130 * S)
         const at = run.sentAt("cds")
         expect(at.length).toBeGreaterThanOrEqual(1)
         expect(at.length).toBeLessThan(4)
-        expect(Math.max(...at)).toBeLessThanOrEqual(START + 118 * S)
+        expect(Math.max(...at)).toBeLessThanOrEqual(START + 68 * S)
         const left = run.logs.find(([key]) => key == "stationSetsLeftHome")
         expect(left.slice(1)).toEqual(["Ada's Keep", " ", 4 - at.length])
     })
 
-    test("two castles share the spacing: no two armies leave less than 30 seconds apart", async () => {
+    test("two castles each keep their own spacing, and one castle's wait never holds up the other's first army", async () => {
         const run = autoStation({ unitList: manyUnits(15), inventory: stock(15), commanders: commanders(4), options: { commanderWhiteList: "1-50" } })
         run.attack({ id: 1, castle: 0, lands: 600 })
         run.attack({ id: 2, castle: 1, lands: 600 })
-        await vi.advanceTimersByTimeAsync(800 * S)
+        await vi.advanceTimersByTimeAsync(700 * S)
         const at = run.sentAt("cds")
+        const castle = id => run.sent("cds").flatMap(({ SID }, i) => SID == id ? [at[i]] : [])
         expect(at).toHaveLength(4)
-        expect(Math.min(...gaps(at))).toBeGreaterThanOrEqual(30 * S)
+        expect(Math.max(castle(KEEP)[0], castle(2001)[0])).toBeLessThanOrEqual(START + 481 * S)
+        for (const times of [castle(KEEP), castle(2001)]) {
+            expect(times).toHaveLength(2)
+            expect(gaps(times)[0]).toBeGreaterThanOrEqual(30 * S)
+            expect(gaps(times)[0]).toBeLessThanOrEqual(60 * S + 100)
+        }
     })
 
     test("a refused army is retried once, after a gap, and the run stays paced", async () => {
