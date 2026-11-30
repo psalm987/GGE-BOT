@@ -949,6 +949,26 @@ describe("account safety", () => {
             expect(gap).toBeGreaterThanOrEqual(595)
     })
 
+    test("a slow save of the next login doesn't bring the next login closer than the login gap", async () => {
+        let saves = 0
+        supervisor = makeSupervisor({
+            backoff: { baseMs: 20, maxMs: 40 },
+            waits: { loginGapMs: 600, reconnectsPerWindow: 100 },
+            store: Object.assign(Object.create(store), {
+                holdLogin: async (...args: Parameters<typeof store.holdLogin>) => {
+                    if (saves++ === 0)
+                        await new Promise(r => setTimeout(r, 300))
+                    return store.holdLogin(...args)
+                },
+            }),
+        })
+        await addAccount("crash-slow-save")
+        await reconcile()
+
+        await until(() => spawned.length >= 2, 5000)
+        expect(gaps()[0]).toBeGreaterThanOrEqual(595)
+    })
+
     test("a plugin toggle that restarts the bot also keeps the login gap", async () => {
         supervisor = makeSupervisor({ waits: { loginGapMs: 800 } })
         const id = await addAccount("ok-toggled")
@@ -1100,6 +1120,21 @@ describe("a runner restart", () => {
         expect(spawnedAt[0]! - reconciledAt).toBeLessThan(1000)
         const saved = await until(async () => (await hold("ok-stale"))?.setBy === "gap" && hold("ok-stale"))
         expect(saved && saved.nextLoginAt.getTime() - spawnedAt[0]!).toBeGreaterThan(59_000)
+    })
+
+    test("accounts whose saved times end a moment apart still start at least the start gap apart", async () => {
+        const names = [1, 2, 3].map(i => `ok-spaced-${i}-${Math.random().toString(36).slice(2, 8)}`)
+        const first = Date.now() + 2000
+        for (const [i, name] of names.entries()) {
+            await addAccount(name)
+            await db.insert(loginHolds).values({ serverId: 26, accountName: name, nextLoginAt: new Date(first + i * 150), setBy: "gap" })
+        }
+        supervisor = makeSupervisor({ startGapMs: 500 })
+        await reconcile()
+
+        await until(() => spawned.length === 3, 5000)
+        for (const gap of spawnedAt.slice(1).map((at, i) => at - spawnedAt[i]!))
+            expect(gap).toBeGreaterThanOrEqual(495)
     })
 
     test("a deleted account's saved time stays, so its game login added again still waits it out", async () => {
