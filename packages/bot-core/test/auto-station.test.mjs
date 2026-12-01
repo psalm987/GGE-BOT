@@ -1345,6 +1345,18 @@ describe("the gates", () => {
         expect(require(path.join(repo, "openGate.js")).gatesPaidFor(keep()), "Log only pays nothing").toBe(false)
     })
 
+    test("count as paid for after a `mos` that went out, though Log only was switched on before the game answered", async () => {
+        const run = strandedRun({ replies: { mosBody: body => {
+            run.bot.botConfig.plugins.autoStation.stationDryRun = true
+            return body
+        } } })
+        const { gatesPaidFor } = require(path.join(repo, "openGate.js"))
+        const keep = () => require(path.join(repo, "protocols.js")).castles.find(castle => castle.id == KEEP)
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+        expect(gatesPaidFor(keep())).toBe(true)
+    })
+
     test("count as paid for before a plugin waiting for the castle during the join gets into it", async () => {
         const run = strandedRun()
         const { setCastle } = require(path.join(repo, "protocols.js"))

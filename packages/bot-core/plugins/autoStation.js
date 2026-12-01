@@ -870,7 +870,8 @@ async function openGates(/** @type {Threat} */ threat) {
             return
         const gates = await pay(threat, gate)
         // A plugin waiting for this castle gets in the moment this returns, so it must find the gates paid for already.
-        if (["gates_opened", "gates_unsure"].includes(gates?.outcome) && !dryRun())
+        // Log only switched on while paying still counts: the `mos` may have gone out before it.
+        if (["gates_opened", "gates_unsure"].includes(gates?.outcome))
             setGatesPaidFor(castle, true)
         return gates
     }).catch(error => {

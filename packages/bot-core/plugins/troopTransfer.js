@@ -108,12 +108,12 @@ const heldBy = (castle, wodID) => stock.toolStock(wodID, { castle: { kingdom: ca
 /** Skips the transfer on its way into `target`. A reply without a new timer leaves the old one, so the skip is counted down on it. */
 async function skipTransfer(target, active) {
     while (transferLeftMs(target) > 0 && active()) {
+        await pause(1000, 3000)
+        if (gatesPaidFor(target))
+            return
         const before = target.troopTransfer
         const skip = spendSkip(transferLeftMs(target) / 1000)
         if (skip == undefined)
-            return
-        await pause(1000, 3000)
-        if (gatesPaidFor(target))
             return
         const result = await ClientCommands.skipResourceTransfer(skip, target.kingdomID, KingdomSkipType.sendTroops).catch(() => undefined)
         if (result != 0) {
@@ -187,6 +187,11 @@ async function cycle(active) {
         }
         if (transferLeftMs(target) > 0 && pluginOptions.useTimeSkips && !dryRun)
             await skipTransfer(target, active)
+        if (gatesPaidFor(target)) {
+            console.log("gatesOpenNoSoldiers", target.kingdomID, target.id)
+            outcomes.push("gatesOpen")
+            continue
+        }
         if (transferLeftMs(target) > 0) {
             soonest = Math.min(soonest ?? Infinity, transferLeftMs(target))
             outcomes.push("busy")
