@@ -44,6 +44,10 @@ A stationed army is a `gam` movement with `M.T == 1` (`MOVEMENTTYPE_DEFENCE`, G@
 
 `mcm {MID}` (`C2SCancelMovementVO`, G@3921158), where `MID` is the movement's `M.MID`. The reply `{A}` is the same movement turned into a return march (`MCMCommand`, G@14224130).
 
+Auto Station sends `mcm` once the battle report of each attack that landed on the castle has come, or 60 s after the last landing without one ([battle-reports.md](battle-reports.md#what-auto-station-does-with-it)). It calls the armies one at a time, 1 to 4 s apart, and stops while a new attack on the castle is on its way. A refused `mcm` is sent once more 1.5 to 3 s later, while the army is still listed as stationed and no attack is on its way. An `mcm` with no answer is not sent again, since it may have gone through.
+
+Auto Station keeps the march ids of the armies it stationed in the plugin's memory. After a restart it asks for the movement list (`gam`) and takes back the ones still listed as its stations (`M.T == 1`, its own `OID`). It calls them home 60 s later, or keeps them away as an earlier evacuation's while an attack on the castle is on its way.
+
 `sti` and `cat` move troops only between your own castles.
 
 ## Open the gates

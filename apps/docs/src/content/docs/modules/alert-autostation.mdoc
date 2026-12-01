@@ -27,9 +27,24 @@ The plugin carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key
 3. 30 seconds before the troops leave, the bot stops sending new attacks from that castle.
 4. At the time in **Move the troops out this long before the attack lands**, the bot sends the troops to an alliance castle as a {% term id="station" %}station{% /term %}. A {% term id="commander-game" %}commander{% /term %} from your list leads them. The default is 60 seconds before the first attack lands.
 5. You get a second alert that says whether the troops got out.
-6. The bot calls the troops home 60 seconds after the last attack on that castle lands. Attacks from the castle start again.
+6. The bot waits for the battle report of each attack on that castle. A few seconds after the last report, it calls the troops home. Attacks from the castle start again.
 
 The bot never moves troops sooner than 5 seconds after it first sees an attack. If the attack lands sooner than your lead time, the troops leave as early as they can.
+
+## Call the troops home after the battle report {% #recall %}
+
+The battle report shows that the fight at your castle is over. The bot reads the report's title, which names your castle, and then calls the troops home after 2 to 6 seconds, as a person who reads the report first. Your {% term id="log" %}log{% /term %} shows the report, then the recall.
+
+- With two attacks on the castle, the bot waits for the report of each one.
+- A report about another castle, or an old report, does not count.
+- If no report comes, the bot calls the troops home 60 seconds after the last attack lands. Your log says that no report came.
+- If an attack is called off, no report follows, so the bot waits 60 seconds after it is called off.
+- If a new attack on the castle shows up first, the troops stay away until that attack is over too.
+- If the game refuses a recall, the bot tries once more 1.5 to 3 seconds later.
+
+Troops that come home before a new attack shows up leave again before it lands, while there is time. They leave even when they get home after the usual lead time.
+
+If the bot restarts while troops are away, it finds their stations again after it signs in. It calls them home 60 seconds later, or after a new attack on the castle is over.
 
 ## Troops leave in sets of 10 types {% #sets %}
 
@@ -134,7 +149,7 @@ The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not u
 
 ## If the bot can't call the troops home {% #station-hours %}
 
-**Hours to station if the bot can't call the troops home** is how long the station lasts. Normally the bot calls the troops back long before. If it can't, for example because the bot stopped, the troops come home on their own when these hours end. Stations of 12 hours or less are free. The default is 12.
+**Hours to station if the bot can't call the troops home** is how long the station lasts. Normally the bot calls the troops back long before. If it can't, for example because the bot stopped and did not start again, the troops come home on their own when these hours end. Stations of 12 hours or less are free. The default is 12.
 
 ## Test with a dry run {% #dry-run %}
 
