@@ -31,16 +31,25 @@ const { statusReporter } = require("../../pluginStatus.js")
 const { pluginMemory } = require("../../pluginMemory.js")
 const plan = require("../../playerAttackPlan.js")
 
-const options = botConfig.plugins[path.basename(__filename, ".js")] ?? {}
-const logOnly = options.playerLogOnly !== false
-const maxPerDay = Math.max(1, Math.floor(Number(options.maxPerDay) || 5))
-const horse = choice(HORSES, options.horse, HORSES[0])
+const NAME = path.basename(__filename, ".js")
+/** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+function settings() {
+    const options = botConfig.plugins[NAME] ?? {}
+    return {
+        options,
+        logOnly: options.playerLogOnly !== false,
+        maxPerDay: Math.max(1, Math.floor(Number(options.maxPerDay) || 5)),
+        horse: choice(HORSES, options.horse, HORSES[0]),
+    }
+}
 
 const reportStatus = statusReporter(__filename)
 const memory = pluginMemory(__filename)
 
 const MINUTE = 60_000
 const HOLD_MS = 30 * MINUTE
+/** While a profile can't send, its target's map read is kept this long, so it costs about 24 reads a day, not 144. */
+const LOOK_AGAIN_MS = 60 * MINUTE
 const MAIN_CASTLE_AREA_TYPES = [1, 12, 15]
 
 const REASON_KEYS = {
@@ -68,6 +77,8 @@ function noteSent(key, keys) {
 }
 
 const heldUntil = new Map()
+/** The last map read of each profile's target, by profile key: `{ at, target }`. */
+const looked = new Map()
 const logged = new Map()
 let rosterLogged = ""
 
@@ -79,7 +90,7 @@ function sourceOf(profile) {
     return castle && { kingdom: castle.kingdomID, castle }
 }
 
-async function lookAtTarget(profile) {
+async function readTarget(profile) {
     const reply = await ClientCommands.getAreaInfo(profile.kingdom, profile.x, profile.y, profile.x, profile.y, false, true).catch(() => undefined)
     if (!reply || reply.result != 0)
         return undefined
@@ -96,9 +107,27 @@ async function lookAtTarget(profile) {
     }
 }
 
+/** Whether the profile could send now. Only then is its target read at every look. */
+const canSend = (profile, logOnly) => !logOnly && plan.PLAYER_ATTACK_CONFIRMED && plan.CONFIRMED_SCREEN_TYPES.includes(profile.areaType)
+
+async function lookAtTarget(profile, logOnly) {
+    const last = looked.get(profile.key)
+    if (last && !canSend(profile, logOnly) && Date.now() - last.at < LOOK_AGAIN_MS)
+        return last.target
+    const target = await readTarget(profile)
+    looked.set(profile.key, { at: Date.now(), target })
+    return target
+}
+
+/** The facts the checks need that cost no game read, read fresh. */
+function counters(profile) {
+    const { logOnly, maxPerDay } = settings()
+    return { logOnly, confirmed: plan.PLAYER_ATTACK_CONFIRMED, sentToday: sentToday(), maxPerDay, timesSent: timesSent(profile.key) }
+}
+
 function modulePlan() {
     try {
-        return parseArmy({ armyMode: "waves", waves: options.waves })
+        return parseArmy({ armyMode: "waves", waves: settings().options.waves })
     } catch (problem) {
         if (problem instanceof ArmyProblem)
             return null
@@ -116,30 +145,35 @@ async function listedPresets() {
 async function factsFor(profile) {
     if (profile.general > 0 && !roster)
         await ask("gie", {})
-    const target = await lookAtTarget(profile)
+    const fresh = counters(profile)
+    const target = await lookAtTarget(profile, fresh.logOnly)
     const commander = profile.commander > 0 ? commanders.find(entry => Number(entry.VIS) == profile.commander - 1) : undefined
-    const list = parseWhitelist(options.commanderWhiteList)
+    const list = parseWhitelist(settings().options.commanderWhiteList)
     const holder = profile.general > 0 ? commanders.find(entry => Number(entry.GID) == profile.general) : undefined
     return {
-        logOnly, confirmed: plan.PLAYER_ATTACK_CONFIRMED,
+        ...fresh,
         target, ownProtected: target?.ownProtected,
         source: sourceOf(profile),
         commander, commanderListed: !Array.isArray(list) || list.length == 0 || list.includes(profile.commander - 1),
         roster, generalHolder: holder?.ID,
         presets: profile.preset > 0 ? await listedPresets() : undefined,
         planUsable: profile.preset > 0 || modulePlan() !== null,
-        sentToday: sentToday(), maxPerDay, timesSent: timesSent(profile.key),
     }
 }
 
+/** Each General's number and level. A `gie` entry has no level: it is `L` of the commander that carries the General in `gli`. */
 function logRoster() {
     if (!roster)
         return
-    const listed = [...roster].sort((a, b) => a - b).map(id => `${id} (${commanders.find(entry => Number(entry.GID) == id)?.L ?? "?"})`).join(", ")
+    const parts = [...roster].sort((a, b) => a - b).flatMap((id, index) => {
+        const level = commanders.find(entry => Number(entry.GID) == id)?.L
+        return [index ? "; " : "", `${id} (`, ...level === undefined ? ["playerAttackGeneralLevelUnknown"] : ["playerAttackGeneralLevel", ` ${level}`], ")"]
+    })
+    const listed = parts.join("")
     if (listed == rosterLogged)
         return
     rosterLogged = listed
-    console.log("playerAttackRoster", listed)
+    console.log("playerAttackRoster", ...parts)
 }
 
 function logVerdict(profile, facts, reason) {
@@ -152,7 +186,13 @@ function logVerdict(profile, facts, reason) {
         console.log("playerAttackHeld", spot(profile), ", ", REASON_KEYS[reason])
 }
 
-async function attackOnce(profile, facts, army, commander) {
+/**
+ * Sends the attack, or returns false once `allowed()` says the settings now hold it. It asks before each game command:
+ * the attack can wait its turn in the queue, and Log only can be switched on meanwhile.
+ */
+async function attackOnce(profile, facts, army, commander, allowed) {
+    if (!allowed())
+        return false
     const entry = commanders.find(candidate => Number(candidate.ID) == commander.lordID) ?? { ID: commander.lordID, GID: commander.generalID }
     if (plan.needsAssign(entry, profile.general)) {
         const request = plan.assignRequest(entry, profile.general)
@@ -163,6 +203,8 @@ async function attackOnce(profile, facts, army, commander) {
             commanders = reply.gli.C
         console.log("playerAttackAssigned", `${request.LID}`, ", ", `${request.GID}`)
         await pause(1500, 4000)
+        if (!allowed())
+            return false
     }
     const lord = await openAttackScreen(facts.source.castle, facts.target.info, profile.kingdom, commander)
     const effects = lord.getEffects(profile.areaType)
@@ -171,37 +213,49 @@ async function attackOnce(profile, facts, army, commander) {
         flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
         flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level), courtyard: courtyardRoom(level, effects),
     }
-    const attackInfo = getAttackInfo(profile.kingdom, facts.source.castle, facts.target.info, lord, level, profile.preset > 0 ? profile.waves : undefined, horse, effects.additionalWaves)
+    const attackInfo = getAttackInfo(profile.kingdom, facts.source.castle, facts.target.info, lord, level, profile.preset > 0 ? profile.waves : undefined,
+        settings().horse, effects.additionalWaves)
     fillFromPlan(attackInfo, army.waves, facts.source.castle.unitInventory, room, { kingdom: profile.kingdom, areaType: profile.areaType })
+    if (!allowed())
+        return false
     return sendAttack(attackInfo, profile.kingdom, profile.x, profile.y, { level })
 }
 
+/** Whether the profile is still saved and Ready: the player may pause or change it while its attack waits its turn. */
+const stillReady = profile => plan.readProfiles(settings().options).profiles.some(saved => saved.key == profile.key && saved.ready)
+
+/** Resolves to "sent", to the check that held the attack when its turn came, or to "held". */
 async function send(profile, facts, keys) {
     const army = plan.armyFor(profile, modulePlan())
-    const commander = await waitForCommanderAvailable(options.commanderWhiteList,
+    const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList,
         profile.commander > 0 ? lord => lord.lordPosition == profile.commander - 1 : undefined, undefined, __filename)
+    let stoppedBy
+    const allowed = () => !(stoppedBy = stillReady(profile) ? plan.verdict(profile, { ...facts, ...counters(profile) }) : "paused")
     try {
-        const sent = await waitToAttack(() => attackOnce(profile, facts, army, commander), __filename)
+        const sent = await waitToAttack(() => attackOnce(profile, facts, army, commander, allowed), __filename)
         if (!sent) {
             freeCommander(commander.lordID)
-            return false
+            return stoppedBy ?? "held"
         }
         noteSent(profile.key, keys)
         console.log("playerAttackSent", spot(profile), ", ", `${profile.general || "-"}`)
-        return true
+        return "sent"
     } catch (error) {
         error == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
         console.warn("playerAttackRefused", spot(profile), ", ", String(error))
         if (error == "ATTACK_LIMIT_REACHED")
             await waitOutDailyLimit(reportStatus)
         heldUntil.set(profile.key, Date.now() + HOLD_MS)
-        return false
+        return "held"
     }
 }
 
 async function cycle(active) {
-    const { profiles } = plan.readProfiles(options)
+    const { profiles } = plan.readProfiles(settings().options)
     const keys = profiles.map(profile => profile.key)
+    for (const key of looked.keys())
+        if (!keys.includes(key))
+            looked.delete(key)
     const ready = profiles.filter(profile => profile.ready)
     if (ready.length == 0) {
         reportStatus("waiting", "statusPlayerAttackIdle")
@@ -216,17 +270,19 @@ async function cycle(active) {
             counts.held++
             continue
         }
-        const facts = await factsFor(profile)
-        const reason = plan.verdict(profile, facts)
-        if (reason == "done")
+        const early = plan.holdBeforeLook(profile, counters(profile))
+        if (early == "done")
             continue
-        if (reason) {
-            logVerdict(profile, facts, reason)
-            counts[reason in counts ? reason : "held"]++
-        } else if (counts.sent == 0 && await send(profile, facts, keys))
-            counts.sent++
-        else
+        if (early) {
+            logVerdict(profile, undefined, early)
             counts.held++
+            continue
+        }
+        const facts = await factsFor(profile)
+        const reason = plan.verdict(profile, facts) ?? (counts.sent == 0 ? await send(profile, facts, keys) : "held")
+        if (reason in REASON_KEYS)
+            logVerdict(profile, facts, reason)
+        counts[reason in counts ? reason : "held"]++
         await pause(2000, 6000)
     }
     if (counts.sent > 0)
@@ -243,4 +299,9 @@ async function cycle(active) {
 }
 
 reportStatus("waiting", "statusPlayerAttackIdle")
-events.once("load", () => chore("attackCastleLords", cycle, boxMullerRandom(60_000, 120_000)))
+events.once("load", () => {
+    const wake = chore("attackCastleLords", cycle, boxMullerRandom(60_000, 120_000))
+    const onSave = () => wake(boxMullerRandom(5_000, 15_000))
+    events.on("configModified", onSave)
+    events.once("unload", () => events.off("configModified", onSave))
+})

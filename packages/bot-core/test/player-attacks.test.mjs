@@ -241,8 +241,10 @@ function changeSettings(bot, change) {
 }
 const looks = bot => sentCommands(bot).filter(cmd => cmd == "gaa").length
 const HOUR = 60 * MINUTE
+/** A day of fake time takes about a second, and several under a loaded machine pass the default 5 s. */
+const LONG_RUN = { timeout: 30_000 }
 
-describe("settings changed while the bot runs", () => {
+describe("settings changed while the bot runs", LONG_RUN, () => {
     const live = { options: { playerLogOnly: false, maxPerDay: 200, profiles: [profileRow({ playerTimes: 20 })] }, confirmed: true }
 
     test("switching Log only on stops every attack from then on, without a restart", async () => {
@@ -315,7 +317,7 @@ describe("settings changed while the bot runs", () => {
     })
 })
 
-describe("how often it reads the map", () => {
+describe("how often it reads the map", LONG_RUN, () => {
     test("while Log only is on, it reads a target at most once an hour", async () => {
         const { bot } = await started()
         await runFor(24 * HOUR)

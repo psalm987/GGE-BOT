@@ -26,7 +26,10 @@ const plugins = pluginFiles.map(file => {
 const visible = plugins.filter(plugin => !plugin.hidden)
 
 const source = collectSourceKeys()
-/** Option keys, the choices of Selects and choice columns, and Rows column keys, from the loaded plugins and from the source's literals. */
+/**
+ * Option keys, the choices of Selects and choice columns, and Rows column keys, from the loaded plugins and from the source's literals.
+ * A column choice that is a plain number, such as a commander's, reads the same in every language and is no key.
+ */
 const optionKeys = new Map()
 const selectChoices = new Set(source.choices.keys())
 for (const plugin of plugins)
@@ -37,7 +40,8 @@ for (const plugin of plugins)
         for (const column of def.columns ?? []) {
             optionKeys.set(column.key, plugin.key)
             for (const choice of column.selection ?? [])
-                selectChoices.add(choice)
+                if (!/^\d+$/.test(choice))
+                    selectChoices.add(choice)
         }
         for (const choice of def.selection ?? [])
             selectChoices.add(choice)

@@ -27,7 +27,8 @@ const COLUMNS = [
     { key: "playerY", type: "number", min: 0, max: MAX_COORDINATE, default: 0 },
     { key: "playerCastleType", type: "choice", selection: ["playerCastleMain", "playerCastleOutpost", "playerCastleKingdom"] },
     { key: "sourceCastle", type: "castle" },
-    { key: "playerCommander", type: "number", min: 0, max: MAX_COMMANDER, default: 0 },
+    /** The choice's index is the commander's number, so 0 is any of the commanders picked above. */
+    { key: "playerCommander", type: "choice", selection: ["playerCommanderAny", ...Array.from({ length: MAX_COMMANDER }, (_, index) => String(index + 1))] },
     { key: "playerGeneral", type: "number", min: 0, max: 1_000_000, default: 0 },
     { key: "playerPreset", type: "number", min: 0, max: SERVER_PRESETS, default: 0 },
     { key: "playerWaves", type: "number", min: 1, max: MAX_WAVES, default: 1 },
@@ -65,9 +66,15 @@ function readProfiles(options) {
 
 const protectedTarget = target => target.peaceLeft > 0 || target.noobLeft > 0
 
-const CHECKS = [
+/** The checks that need no game read, so a profile they hold costs nothing. */
+const BEFORE_LOOK = [
     ["paused", (p) => !p.ready],
     ["done", (p, f) => f.timesSent >= p.times],
+    ["dailyLimit", (p, f) => f.sentToday >= f.maxPerDay],
+]
+
+const CHECKS = [
+    ...BEFORE_LOOK,
     ["noCastle", (p, f) => !f.source || f.source.kingdom !== p.kingdom],
     ["targetUnreadable", (p, f) => !f.target],
     ["targetWrong", (p, f) => !f.target.isPlayer || f.target.own || f.target.areaType !== p.areaType],
@@ -79,12 +86,13 @@ const CHECKS = [
     ["generalElsewhere", (p, f) => p.general > 0 && f.generalHolder !== undefined && f.commander && f.generalHolder !== f.commander.ID],
     ["presetMissing", (p, f) => p.preset > 0 && !f.presets?.has(p.preset)],
     ["planUnusable", (p, f) => p.preset == 0 && !f.planUsable],
-    ["dailyLimit", (p, f) => f.sentToday >= f.maxPerDay],
     ["logOnly", (p, f) => f.logOnly],
     ["unconfirmed", (p, f) => !f.confirmed || !CONFIRMED_SCREEN_TYPES.includes(f.target.areaType)],
 ]
 
-const verdict = (profile, facts) => CHECKS.find(([, held]) => held(profile, facts))?.[0]
+const firstHeld = (checks, profile, facts) => checks.find(([, held]) => held(profile, facts))?.[0]
+const holdBeforeLook = (profile, counters) => firstHeld(BEFORE_LOOK, profile, counters)
+const verdict = (profile, facts) => firstHeld(CHECKS, profile, facts)
 
 const PRESET_WAVE = preset => ({ kind: "preset", preset })
 
@@ -103,5 +111,5 @@ const needsAssign = (commander, playerGeneral) => playerGeneral > 0 && commander
 
 module.exports = {
     PLAYER_ATTACK_CONFIRMED, CASTLE_TYPES, CONFIRMED_SCREEN_TYPES, SERVER_PRESETS, MAX_COORDINATE, MAX_COMMANDER, MAX_WAVES, MAX_TIMES, EXCLUDED_KINGDOMS,
-    COLUMNS, readProfiles, verdict, armyFor, assignRequest, needsAssign,
+    COLUMNS, readProfiles, holdBeforeLook, verdict, armyFor, assignRequest, needsAssign,
 }
