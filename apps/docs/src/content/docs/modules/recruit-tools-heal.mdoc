@@ -78,6 +78,8 @@ The **Heal troops** tab heals wounded troops in the castles you pick, up to the 
 
 **Recruit and tools** has the same **Ask the alliance for help** choice for the barracks.
 
+When [Auto Station](/modules/alert-autostation/) has paid to open a castle's gates for an attack on its way, neither tab orders soldiers or heals troops there, and neither asks the alliance for help there, until the attack is over. Soldiers who came out before the attack lands would be in the castle the gates were opened to leave empty. **Recruit and tools** still orders tools. With **Ask the alliance for help** on for a castle, **Auto Station** keeps that castle's gates shut while soldiers are in its barracks or hospital, since help could finish them before the attack lands.
+
 ## Related errors {% #errors %}
 
 - [PLUGIN_OPTION_CASTLE](/errors/#plugin-option-castle) means a row names a castle that isn't on this account.

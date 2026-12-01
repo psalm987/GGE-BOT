@@ -37,6 +37,12 @@
   "station_result.gates_opened.body": "Nessun castello della coalizione ha potuto accogliere le truppe, quindi le porte sono state aperte per {{rubies}} rubini.",
   "station_result.unprotected.title": "Il Posizionamento auto non è riuscito a spostare le truppe da {{castle}} su {{accountName}}",
   "station_result.unprotected.body": "Nessun castello della coalizione ha potuto accoglierle e le porte sono rimaste chiuse. I log ne spiegano il motivo.",
+  "station_result.gates_over_cap.title": "Le porte di {{castle}} su {{accountName}} sono rimaste chiuse",
+  "station_result.gates_over_cap.body": "Le truppe non possono tornare prima dell'arrivo dell'attacco, ma aprire le porte costerebbe {{rubies}} rubini, più del tuo limite per un'apertura.",
+  "station_result.gates_no_rubies.title": "Le porte di {{castle}} su {{accountName}} sono rimaste chiuse",
+  "station_result.gates_no_rubies.body": "Le truppe non possono tornare prima dell'arrivo dell'attacco, ma aprire le porte costa {{rubies}} rubini, più di quanti ne hai.",
+  "station_result.gates_unsure.title": "Le porte di {{castle}} su {{accountName}} potrebbero essere aperte",
+  "station_result.gates_unsure.body": "Il bot ha dato l'ordine di aprirle per {{rubies}} rubini, ma il gioco non l'ha confermato. Controlla il castello nel gioco. Il bot non le pagherà di nuovo finché non passano le 6 o 12 ore che hai scelto.",
   "plugin_finished.title": "{{plugin}} disattivato su {{accountName}}",
   "plugin_finished.body.done": "Ha fatto tutto ciò che poteva in questo evento. Riattivalo quando l'evento torna.",
   "plugin_finished.body.eventOver": "Il suo evento non è in corso. Riattivalo quando l'evento torna."

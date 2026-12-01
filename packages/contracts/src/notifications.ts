@@ -27,15 +27,19 @@ const aboutPlan = <K extends NotificationKind, D extends z.ZodRawShape>(kind: K,
 
 /** A name from the game, such as a castle's or a player's. */
 const gameName = z.string().max(100)
-/** What Auto Station did about an attack: moved all the troops to an alliance castle or only part of them, opened the gates, or none of these. */
-export const StationOutcome = z.enum(["stationed", "partial", "gates_opened", "unprotected"])
+/**
+ * What Auto Station did about an attack: moved all the troops to an alliance castle or only part of them, opened the
+ * gates, sent an order to open them that the game didn't confirm, left them shut over the ruby limit or for want of
+ * rubies, or none of these.
+ */
+export const StationOutcome = z.enum(["stationed", "partial", "gates_opened", "gates_unsure", "gates_over_cap", "gates_no_rubies", "unprotected"])
 
 /** The details of each kind a running bot raises itself. The runner adds the account snapshot. */
 const botNoticeData = {
     /** A player is attacking one of the account's castles; `arrival` is when it lands. */
     incoming_attack: { attacker: gameName, castle: gameName, arrival: z.iso.datetime() },
     /**
-     * `destination` is where the troops went, `rubies` what opening the gates cost, and `left` how many sets of troops
+     * `destination` is where the troops went, `rubies` what opening the gates cost or would cost, and `left` how many sets of troops
      * stayed home. Rows from before any of them existed read without them.
      */
     station_result: { castle: gameName, outcome: StationOutcome, destination: gameName.nullish(), rubies: z.number().int().nullish(), left: z.number().int().nullish() },
@@ -158,6 +162,10 @@ export function notificationText(translate: Translate, { kind, data }: Notificat
                     body: t("station_result.partial.body", { destination: data.destination ?? "?", left: data.left ?? "?" }),
                 }
                 case "gates_opened": return { title: t("station_result.gates_opened.title", where), body: t("station_result.gates_opened.body", { rubies: data.rubies ?? "?" }) }
+                case "gates_unsure":
+                case "gates_over_cap":
+                case "gates_no_rubies":
+                    return { title: t(`station_result.${data.outcome}.title`, where), body: t(`station_result.${data.outcome}.body`, { rubies: data.rubies ?? "?" }) }
                 case "unprotected": return { title: t("station_result.unprotected.title", where), body: t("station_result.unprotected.body") }
             }
         }

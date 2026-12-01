@@ -147,8 +147,8 @@ export const BUILD_PLAN_MAX_CASTLES = 50
 export const BUILD_PLAN_MAX_ROWS = 80
 /** The most a row may ask for of a building the game sets no limit on. */
 export const BUILD_PLAN_MAX_COUNT = 100
-/** Berimond, whose camp takes only buildings that name it. */
-const BERIMOND_KINGDOM = 10
+/** Berimond's kingdom id. Its camp takes only buildings that name it. */
+export const BERIMOND_KINGDOM = 10
 
 /** Whether a castle of `kingdom` may have the building: bot-core's buildPlan.js applies the same rule before it builds. */
 export const buildingFitsKingdom = (choice: BuildingChoice, kingdom: number) =>

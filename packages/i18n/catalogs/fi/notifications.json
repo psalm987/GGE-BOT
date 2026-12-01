@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "Mikään liittouman linna ei voinut ottaa joukkoja vastaan, joten portit avattiin {{rubies}} rubiinilla.",
   "station_result.unprotected.title": "Auto Station ei voinut siirtää joukkoja pois linnasta {{castle}}, tili {{accountName}}",
   "station_result.unprotected.body": "Mikään liittouman linna ei voinut ottaa niitä vastaan, ja portit pysyivät kiinni. Lokista näet syyn.",
+  "station_result.gates_over_cap.title": "Linnan {{castle}} portit pysyivät kiinni, tili {{accountName}}",
+  "station_result.gates_over_cap.body": "Joukot eivät ehdi kotiin ennen hyökkäyksen osumista, mutta porttien avaaminen maksaisi {{rubies}} rubiinia, enemmän kuin yhden avauksen rajasi.",
+  "station_result.gates_no_rubies.title": "Linnan {{castle}} portit pysyivät kiinni, tili {{accountName}}",
+  "station_result.gates_no_rubies.body": "Joukot eivät ehdi kotiin ennen hyökkäyksen osumista, mutta porttien avaaminen maksaa {{rubies}} rubiinia, enemmän kuin sinulla on.",
+  "station_result.gates_unsure.title": "Linnan {{castle}} portit voivat olla auki, tili {{accountName}}",
+  "station_result.gates_unsure.body": "Botti käski avata ne {{rubies}} rubiinilla, mutta peli ei vahvistanut sitä. Tarkista linna pelissä. Botti ei maksa niistä uudelleen ennen kuin valitsemasi 6 tai 12 tuntia ovat kuluneet.",
   "plugin_finished.title": "{{plugin}} kytkeytyi pois tililtä {{accountName}}",
   "plugin_finished.body.done": "Se teki tässä tapahtumassa kaiken, minkä pystyy. Kytke se uudelleen päälle, kun tapahtuma palaa.",
   "plugin_finished.body.eventOver": "Sen tapahtuma ei ole käynnissä. Kytke se uudelleen päälle, kun tapahtuma palaa."

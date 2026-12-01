@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "No alliance castle could take the troops, so the gates were opened for {{rubies}} rubies.",
   "station_result.unprotected.title": "Auto Station couldn't move the troops out of {{castle}} on {{accountName}}",
   "station_result.unprotected.body": "No alliance castle could take them and the gates stayed shut. The logs say why.",
+  "station_result.gates_over_cap.title": "The gates of {{castle}} on {{accountName}} stayed shut",
+  "station_result.gates_over_cap.body": "The troops can't be home before the attack lands, but opening the gates would cost {{rubies}} rubies, more than your limit for one opening.",
+  "station_result.gates_no_rubies.title": "The gates of {{castle}} on {{accountName}} stayed shut",
+  "station_result.gates_no_rubies.body": "The troops can't be home before the attack lands, but opening the gates costs {{rubies}} rubies, more than you have.",
+  "station_result.gates_unsure.title": "The gates of {{castle}} on {{accountName}} may be open",
+  "station_result.gates_unsure.body": "The bot ordered them opened for {{rubies}} rubies, but the game didn't confirm it. Check the castle in the game. The bot won't pay for them again until the 6 or 12 hours you chose have passed.",
   "plugin_finished.title": "{{plugin}} switched off on {{accountName}}",
   "plugin_finished.body.done": "It finished everything it can do this event. Switch it on again when the event comes back.",
   "plugin_finished.body.eventOver": "Its event isn't running. Switch it on again when the event comes back."

@@ -76,7 +76,36 @@ The reply is `{gcu, CID, KID, RPT}`, where `RPT` is the open-gate time left in s
 
 ### Counters
 
-Each castle in the castle list (`dcl`, `gcl`) carries `OGC`, the open-gate count, and `OGT`, the open-gate time left (G@1683898). The client adds 1 to `OGC` whenever a `mos` reply has `RPT > 0` (`parse_MOS`, G@1267535). When `OGC` returns to 0 is unknown.
+Each castle in the castle list (`dcl`, `gcl`) carries `OGC`, the open-gate count, and `OGT`, the open-gate time left (G@1683898). The client adds 1 to `OGC` whenever a `mos` reply has `RPT > 0` (`parse_MOS`, G@1267535). The game's Open gate dialog says the price rises each time a castle's gates open over one week and is reset at the start of each week, so `OGC` most likely returns to 0 then.
+
+`protocols.js` keeps `OGT` as `openGateUntil`, the time the gates shut, read as seconds from when the list came. An `OGT` of 0 replaces an older time, so a castle whose gates shut reads as shut. Auto Station also sets `openGateUntil` from the `RPT` of its own `mos` reply.
+
+The worker's read-back snapshot gives each castle's `OGC` and the next opening's cost for 6 and 12 hours (`ReadBackCastle.openGate`). The player's ruby balance is `gcu.C2`, which the status report carries as `gold`. A `C2` of 0 is left out of the report, so a balance of 0 shows as unknown.
+
+### When Auto Station pays
+
+Auto Station opens the gates only when no soldier can be in the castle when the attack lands (`defendersAt` in `plugins/autoStation.js`). It reads a fresh castle list first. Each of these keeps the gates shut:
+
+| Source | Where the bot reads it | Keeps the gates shut when |
+|---|---|---|
+| Soldiers at home | `AC` and `SHI` in the castle list | Any soldier is there |
+| Marches into the castle, ours or an ally's station | `gam` movements | One with soldiers arrives before the landing. A march of ours out of the castle counts at its end, since the way back takes an unknown time |
+| A kingdom transfer into the castle | `kpi.UT` ([troop-transfer.md](troop-transfer.md)), stamped with the time it came, since `RS` never counts down | It carries soldiers and lands before the attack, or Troop transfer may skip it: the plugin is on with time skips, not only logging, and has a rule into the castle's kingdom. One that landed more than 10 seconds before the castle list was read is in that list already |
+| The barracks (`spl` LID 0) | `spl0` of the join the bot makes just before paying, or the `spl` of a later `bup` reply (`castleQueue`) | The order in production finishes before the landing, or alliance help may finish it (below). Queued orders start after it |
+| The hospital (`spl` LID 2) | `spl2` of that join, or the `spl` of a later `hru` reply | A healing batch (`PIDL` slot) finishes before the landing, or alliance help may finish it (below) |
+| Units on the road | `TU` in the castle list or `gui` | It holds more soldiers than the castle's own marches and the transfer the bot sees |
+
+Before paying, Auto Station joins the castle (`jca`) inside `setCastle`, so no other plugin orders there meanwhile. It joins even when the player is in the castle already. It waits 1.5 to 3 seconds, reads the castle list and decides on the lists that join showed. A `bup` or `hru` reply names no castle, but its `spl` is the list after the order in the castle the player is in, so `protocols.js` keeps it as that castle's newest list. Before the join, the bot checks everything else first, so a castle whose troops are home, or whose newest list shows soldiers finishing in time, is not joined.
+
+Alliance help ([alliance-help.md](alliance-help.md)) can finish a batch at any moment, since the game doesn't say how much one helper's press takes off. The bot counts it as possible, and keeps the gates shut over any batch in that list, while an own request of that type (6 recruiting, 2 healing) for the castle is listed and short of `maxHelpersCount` helpers, or was asked and isn't listed yet. It also counts it as possible while the plugin that asks for that help (Recruit and tools, Heal troops) is on, has **Ask the alliance for help** on, has a row for the castle and isn't only logging its orders. Outside an alliance no help comes.
+
+After the join, a list counts as unknown, and keeps the gates shut, when the join did not carry it, when a bare `spl` for that list came after the join (a bare `spl` names no castle, so any castle's counts), or when its shape can't be read. A join that fails keeps the gates shut. A castle list or join that says the castle has no barracks (`B`) or no hospital (`H`) needs no list for it.
+
+`TU` fills the client's `unitInCourse` (`CastleMilitaryData.parse_GUI`). The client's only reader adds it to the castle's own units to count a Berimond camp's auxiliaries against its capacity (`FactionUnitCampBuildingVO.auxiliaryCount`), so `TU` is the castle's units away on the road. It carries no arrival times, so the bot cannot tell whether they are back before the landing. The marches that carry them are `gam` movements with times, which the bot reads first. More soldiers in `TU` than those marches and the transfer carry are on a march the bot can't time, so they may be home in time. Only the castle's own marches count: a march of ours into the castle from another of our castles carries that castle's soldiers, so it counts neither toward `TU` nor as the castle's soldiers away. A march of the castle's with a unit the items file doesn't know keeps the gates shut, since its soldiers can't be counted. An army the game doesn't show counts as no soldiers, which leaves any soldiers on it to the `TU` comparison.
+
+Once Auto Station has paid, or may have paid, for a castle's gates, Recruit and tools orders no soldiers there, Heal troops heals none there, neither asks the alliance for help there, and Troop transfer sends nothing into it, until the attack is over (`gatesPaidFor` in `openGate.js`). Each says so in its status, and the log names the castle. Tools are still ordered.
+
+When the game accepts a `mos` but its reply has no `RPT`, or never answers it, the gates may or may not be open, and the rubies may be spent. Auto Station tells the owner the gates may be open (`gates_unsure`) and pays for that castle's gates no more until the chosen length, 6 or 12 hours, has passed. When the gates are needed but one opening costs more than the limit (`gates_over_cap`) or more rubies than the account has (`gates_no_rubies`), it tells the owner the price instead.
 
 ## Protection fields
 
@@ -112,6 +141,9 @@ A castle attackers cannot hit is an `AP` entry in your kingdom whose member has 
 | Stationed troops are `gam` movements with `M.T == 1` | high | The same station-and-recall check. |
 | `mcm` recalls a stationed army | high on the client, medium on the server | The same station-and-recall check. |
 | `mos` fields, reply and cost formula | high | Skip: at least 450 rubies. |
-| When `OGC` resets | low | Log `OGC` from `dcl` on two different days. |
+| When `OGC` resets | medium: the Open gate dialog says the price resets at the start of each week | Log `OGC` from `dcl` before and after the week turns. |
+| `OGT` is seconds left | medium: `RPT` in the `mos` reply is | Log `OGT` from `dcl` while the gates are open. |
+| `TU` is the castle's units on the road | medium: the client's only reader (G@15612281 in `Game.bundle.0a573a85e2a663c5b880.js`) | Log `TU` from `dcl` while one march is out, then after it is home. |
+| The castle list (`dcl`) carries `TU` | low: `protocols.js` reads it, no capture shows it | The same log. |
 | Protection fields | high | |
 | `ain` member entries include `AP` | medium | Log one `ain` reply. |

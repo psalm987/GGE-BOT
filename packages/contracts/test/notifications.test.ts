@@ -121,6 +121,24 @@ describe("notificationText", () => {
         expect(exposed.body).toBe("No alliance castle could take them and the gates stayed shut. The logs say why.")
     })
 
+    test("a station result says when the gates stayed shut over their price, or may be open without the game saying so", () => {
+        const text = (outcome: "gates_over_cap" | "gates_no_rubies" | "gates_unsure") => {
+            const notice = BotNotice.parse({ kind: "station_result", key: "0:1001:42", data: { castle: "Alpha Keep", outcome, destination: null, rubies: 2090 } })
+            if (notice.kind != "station_result")
+                throw new Error("parsed as another kind")
+            return notificationText(en, { kind: "station_result", data: { ...snapshot, ...notice.data } })
+        }
+        expect(text("gates_over_cap")).toEqual({
+            title: "The gates of Alpha Keep on Alpha stayed shut",
+            body: "The troops can't be home before the attack lands, but opening the gates would cost 2090 rubies, more than your limit for one opening.",
+        })
+        expect(text("gates_no_rubies").body).toBe("The troops can't be home before the attack lands, but opening the gates costs 2090 rubies, more than you have.")
+        expect(text("gates_unsure")).toEqual({
+            title: "The gates of Alpha Keep on Alpha may be open",
+            body: "The bot ordered them opened for 2090 rubies, but the game didn't confirm it. Check the castle in the game. The bot won't pay for them again until the 6 or 12 hours you chose have passed.",
+        })
+    })
+
     test("a station result that moved only part of the troops says how many sets stayed home", () => {
         const data = { ...snapshot, castle: "Alpha Keep", outcome: "partial" as const, destination: "Ally Keep (310:402)", rubies: null, left: 2 }
         expect(notificationText(en, { kind: "station_result", data })).toEqual({

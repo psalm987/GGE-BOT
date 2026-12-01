@@ -25,6 +25,7 @@ const { chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const { armyGap } = require("../armyGap.js")
 const { spendSkip, skipRefused, MinuteSkipType } = require("./skips.js")
+const { gatesPaidFor } = require("../openGate.js")
 const stock = require("./stock.js")
 const loadItem = require("../paths.js").loadItem
 
@@ -112,6 +113,8 @@ async function skipTransfer(target, active) {
         if (skip == undefined)
             return
         await pause(1000, 3000)
+        if (gatesPaidFor(target))
+            return
         const result = await ClientCommands.skipResourceTransfer(skip, target.kingdomID, KingdomSkipType.sendTroops).catch(() => undefined)
         if (result != 0) {
             if (skipRefused(skip, result))
@@ -124,8 +127,11 @@ async function skipTransfer(target, active) {
 }
 
 /** The order the status names a blocker in when nothing was sent. */
-const BLOCKERS = ["noCastle", "refused", "busy", "short"]
-const STATUS_KEY = { noCastle: "statusTroopTransferNoCastle", refused: "statusTroopTransferRefused", busy: "statusTroopTransferBusy", short: "statusTroopTransferShort" }
+const BLOCKERS = ["noCastle", "gatesOpen", "refused", "busy", "short"]
+const STATUS_KEY = {
+    noCastle: "statusTroopTransferNoCastle", gatesOpen: "statusTroopTransferGatesOpen", refused: "statusTroopTransferRefused",
+    busy: "statusTroopTransferBusy", short: "statusTroopTransferShort",
+}
 
 const fewMinutes = () => boxMullerRandom(60_000, 3 * 60_000)
 
@@ -153,6 +159,11 @@ async function cycle(active) {
         const target = kingdomCastle(plan.to), source = kingdomCastle(plan.from)
         if (!target?.unitInventory || !source?.unitInventory) {
             outcomes.push("noCastle")
+            continue
+        }
+        if (gatesPaidFor(target)) {
+            console.log("gatesOpenNoSoldiers", target.kingdomID, target.id)
+            outcomes.push("gatesOpen")
             continue
         }
         const sending = []
@@ -190,6 +201,11 @@ async function cycle(active) {
             await armyGap()
             if (!active())
                 return
+            if (gatesPaidFor(target)) {
+                console.log("gatesOpenNoSoldiers", target.kingdomID, target.id)
+                outcomes.push("gatesOpen")
+                continue
+            }
             const result = await ClientCommands.kingdomTroopTransfer(source.id, source.kingdomID, target.kingdomID, sending).catch(error => error)
             if (result !== 0) {
                 console.warn("troopTransferRefused", JSON.stringify(request), " ", err[result] ?? result)

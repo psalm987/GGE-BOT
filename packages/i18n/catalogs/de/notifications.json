@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "Keine Allianzburg konnte die Truppen aufnehmen, daher wurden die Tore für {{rubies}} Rubine geöffnet.",
   "station_result.unprotected.title": "Auto-Stationierung konnte die Truppen nicht aus {{castle}} auf {{accountName}} abziehen",
   "station_result.unprotected.body": "Keine Allianzburg konnte sie aufnehmen, und die Tore blieben geschlossen. Das Protokoll nennt den Grund.",
+  "station_result.gates_over_cap.title": "Die Tore von {{castle}} auf {{accountName}} blieben geschlossen",
+  "station_result.gates_over_cap.body": "Die Truppen können vor dem Einschlag des Angriffs nicht zurück sein, aber das Öffnen der Tore würde {{rubies}} Rubine kosten, mehr als Euer Limit für ein Öffnen.",
+  "station_result.gates_no_rubies.title": "Die Tore von {{castle}} auf {{accountName}} blieben geschlossen",
+  "station_result.gates_no_rubies.body": "Die Truppen können vor dem Einschlag des Angriffs nicht zurück sein, aber das Öffnen der Tore kostet {{rubies}} Rubine, mehr als Ihr habt.",
+  "station_result.gates_unsure.title": "Die Tore von {{castle}} auf {{accountName}} sind vielleicht offen",
+  "station_result.gates_unsure.body": "Der Bot hat befohlen, sie für {{rubies}} Rubine zu öffnen, aber das Spiel hat es nicht bestätigt. Prüft die Burg im Spiel. Der Bot bezahlt sie erst wieder, wenn die 6 oder 12 Stunden vorbei sind, die Ihr gewählt habt.",
   "plugin_finished.title": "{{plugin}} auf {{accountName}} ausgeschaltet",
   "plugin_finished.body.done": "Es hat in diesem Event alles erledigt, was es kann. Schaltet es wieder ein, wenn das Event zurückkommt.",
   "plugin_finished.body.eventOver": "Sein Event läuft nicht. Schaltet es wieder ein, wenn das Event zurückkommt."

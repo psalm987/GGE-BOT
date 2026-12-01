@@ -13,6 +13,7 @@ import { AppLayout } from "../components/AppLayout.tsx"
 import { StartStop, StartStopDetail } from "../components/StartStop.tsx"
 import { GlobalCard, KingdomPanel, SoonCard } from "../components/KingdomPanels.tsx"
 import { CommanderPicker } from "../components/CommanderPicker.tsx"
+import { GateCosts } from "../components/GateCosts.tsx"
 import { CopyToAll } from "../components/PluginOptionField.tsx"
 import { OverseersCard } from "../components/OverseersCard.tsx"
 import { PluginSection } from "../components/PluginSection.tsx"
@@ -20,7 +21,7 @@ import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } fr
 import { attackPluginsOn, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
 import { mapDecides } from "../commander-map.ts"
 import { moduleKey } from "../nav.ts"
-import { pluginFormValues, type OptionValues } from "../plugin-values.ts"
+import { optionsToSave, optionValues, pluginFormValues, type OptionValues } from "../plugin-values.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
 import "./module.css"
@@ -163,6 +164,8 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
     const on = attackPluginsOn(catalog, account?.plugins ?? {}, state.values)
     const atLimit = attackLimit !== null && on >= attackLimit
     const castles = account?.status?.castles ?? []
+    // The gate card reads the settings as the bot would get them, so a cleared field shows its default.
+    const autoStation = entries.find(entry => entry.key === "autoStation")
 
     const sections = entries.map(entry => (
         <PluginSection key={`${entry.key}-${resetKey}`} entry={entry} state={state} disabled={readOnly || save.isPending}
@@ -205,6 +208,7 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
                 )}
                 {!byKingdom && entries.map(entry => <StatusRow key={entry.key} entry={entry} account={account} state={state} blocked={entry.category === "attack" && atLimit}
                     onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })} readOnly={readOnly || save.isPending} />)}
+                {account && autoStation && <GateCosts status={account.status} options={optionValues(autoStation, optionsToSave(autoStation, state.values[autoStation.key]?.options))} />}
             </ParchmentCard>
             {module.id === "overseers" && (
                 <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />

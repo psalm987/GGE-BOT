@@ -13,6 +13,14 @@
 .gge-module-plugin-row:last-child { border-bottom: 0; }
 .gge-module-plugin-name { flex: 1; min-width: 140px; font-weight: 600; }
 .gge-module-cap { display: grid; gap: 4px; margin-bottom: 8px; }
+.gge-gates { display: grid; gap: 8px; padding-top: 12px; }
+.gge-gates-figures { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; }
+.gge-gates-figures > div { display: flex; gap: 6px; }
+.gge-gates-figures dt { color: var(--gge-muted); }
+.gge-gates-figures dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gge-gates-castles { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.gge-gates-castles li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 4px 0; border-bottom: 1px solid var(--gge-rule); font-variant-numeric: tabular-nums; }
+.gge-gates-castle { flex: 1 1 100%; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .gge-module-section { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
 .gge-savebar {
     position: sticky;
