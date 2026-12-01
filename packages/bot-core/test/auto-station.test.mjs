@@ -1224,6 +1224,27 @@ describe("coming home", () => {
         expect(run.sent("mos")).toEqual([])
     })
 
+    test("with a limit of 2 commanders, the army called home before a new attack leaves again once its commander is home", async () => {
+        const run = evacuation(11, { options: { stationMaxCommanders: 2 } })
+        await vi.advanceTimersByTimeAsync(660.1 * S)
+        run.attack({ id: 43, lands: 400 })
+        await vi.advanceTimersByTimeAsync(399.8 * S)
+        const inKeep = Object.values(run.stock.get(KEEP)).reduce((a, b) => a + b, 0)
+        expect(inKeep, "no soldier is home when the second attack lands").toBe(0)
+        expect(leftHome(run)).toEqual([])
+        expect(run.sent("cds"), "the first army, home since 781 s, leaves again").toHaveLength(3)
+    })
+
+    test("with a limit of 2 commanders, the army still away counts against it when the castle evacuates again", async () => {
+        const run = evacuation(21, { options: { stationMaxCommanders: 2 } })
+        await vi.advanceTimersByTimeAsync(660.1 * S)
+        run.attack({ id: 43, lands: 400 })
+        await vi.advanceTimersByTimeAsync(399.8 * S)
+        expect(leftHome(run), "a third army stays home each time: the second army is away throughout").toEqual([
+            ["stationSetsLeftHomeCap", "Ada's Keep", 1], ["stationSetsLeftHomeCap", "Ada's Keep", 1]])
+        expect(run.sent("cds")).toHaveLength(3)
+    })
+
     test("the army still away is called home when that new attack is called off before the troops leave again", async () => {
         const run = evacuation(11)
         await vi.advanceTimersByTimeAsync(660.1 * S)
@@ -1306,6 +1327,24 @@ describe("the gates", () => {
         expect(run.sent("mcm"), "open gates leave nothing to recall").toEqual([])
     })
 
+    test("once paid for, tell Recruit and Heal to put no soldier into the castle until the attack is over", async () => {
+        const run = strandedRun()
+        const { gatesPaidFor } = require(path.join(repo, "openGate.js"))
+        const keep = () => require(path.join(repo, "protocols.js")).castles.find(castle => castle.id == KEEP)
+        await vi.advanceTimersByTimeAsync(539 * S)
+        expect(gatesPaidFor(keep()), "not paid for yet").toBe(false)
+        await vi.advanceTimersByTimeAsync(6 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+        expect(gatesPaidFor(keep())).toBe(true)
+        await vi.advanceTimersByTimeAsync(70 * S)
+        expect(gatesPaidFor(keep()), "the attack landed").toBe(false)
+
+        const dry = strandedRun({ options: { stationDryRun: true } })
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(dry.keys()).toContain("dryRunMos")
+        expect(require(path.join(repo, "openGate.js")).gatesPaidFor(keep()), "Log only pays nothing").toBe(false)
+    })
+
     test("open for 12 hours when the player chose that", async () => {
         const run = strandedRun({ options: { stationGateFallback: 2, stationGateMaxRubies: 1000 } })
         await vi.advanceTimersByTimeAsync(545 * S)
@@ -1365,6 +1404,23 @@ describe("the gates", () => {
         }
     })
 
+    test("stay shut when Troop transfer may skip a kingdom transfer that would land after the attack", async () => {
+        const rule = { toKingdom: 0, fromKingdom: 1, troop: ARCHER, below: 100, upTo: 500 }
+        const cases = {
+            "it skips transfers into this kingdom": [{ state: true, useTimeSkips: true, troopRules: [rule] }, 0],
+            "it spends no skips": [{ state: true, troopRules: [rule] }, 1],
+            "it only logs its transfers": [{ state: true, useTimeSkips: true, dryRunTransfers: true, troopRules: [rule] }, 1],
+            "it skips only transfers into another kingdom": [{ state: true, useTimeSkips: true, troopRules: [{ ...rule, toKingdom: 1 }] }, 1],
+        }
+        for (const [label, [options, paid]] of Object.entries(cases)) {
+            const run = strandedRun()
+            run.bot.botConfig.plugins.troopTransfer = options
+            run.bot.xtHandler.emit("kpi", { UT: [{ KID: 0, RS: 650, I: [[ARCHER, 500]] }] }, 0)
+            await vi.advanceTimersByTimeAsync(545 * S)
+            expect(run.sent("mos"), label).toHaveLength(paid)
+        }
+    })
+
     test("stay shut when the barracks finish soldiers before the landing", async () => {
         const run = strandedRun()
         run.join({ barracks: { LID: 0, PS: { WID: ARCHER, TUA: 100, RCT: 570 }, QS: [] } })
@@ -1406,6 +1462,57 @@ describe("the gates", () => {
         run.join({ barracks: { LID: 0, PS: { WID: ARCHER, TUA: 100, RCT: 650 }, QS: [] }, hospital: { LID: 2, PIDL: [[ARCHER, 40, 700, 1, 0, 77], [-2]] } })
         await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.sent("mos")).toHaveLength(1)
+    })
+
+    /** A hospital healing 40 archers until 620 s and a barracks making 100 until 650 s, both after the landing at 600 s. */
+    const healing = { LID: 2, PIDL: [[ARCHER, 40, 620, 1, 0, 77], [-1]] }
+    const making = { LID: 0, PS: { WID: ARCHER, TUA: 100, RCT: 650, PID: 5 }, QS: [] }
+    const keep = { kingdom: 0, id: KEEP }
+    /** Our open help request of `type` (2 healing, 6 recruiting) for `castle`, as the game lists it. */
+    const helpRequest = (run, type, { castle = KEEP, helpers = 0 } = {}) =>
+        run.bot.xtHandler.emit("ahh", { LID: 5, PID: ME, TID: type, P: helpers, AC: 0, OP: { AID: castle }, RT: 3600 }, 0)
+    const healAsksHelp = (run, castle = keep, more = {}) =>
+        run.bot.botConfig.plugins.healTroops = { state: true, askAllianceHelp: true, healCastles: [{ castle, healAmount: 500 }], ...more }
+    const recruitAsksHelp = (run, castle = keep) =>
+        run.bot.botConfig.plugins.recruitTools = { state: true, askAllianceHelp: true, troopTargets: [{ castle, troop: ARCHER, stock: 1000, batch: 100 }] }
+    const helpRun = ({ barracks = IDLE_BARRACKS, hospital = IDLE_HOSPITAL, ...setup } = {}) => {
+        const run = strandedRun({ queues: false, ...setup })
+        run.lists.set(0, { barracks, hospital, at: Date.now() })
+        return run
+    }
+
+    test("stay shut when alliance help may finish a healing batch or the barracks' soldiers before the landing", async () => {
+        const cases = {
+            "a heal request of ours is open": [{ hospital: healing }, run => helpRequest(run, 2)],
+            "Heal troops asks help for this castle": [{ hospital: healing }, run => healAsksHelp(run)],
+            "a recruit request of ours is open": [{ barracks: making }, run => helpRequest(run, 6)],
+            "Recruit and tools asks help for this castle": [{ barracks: making }, run => recruitAsksHelp(run)],
+        }
+        for (const [label, [lists, setUp]] of Object.entries(cases)) {
+            const run = helpRun(lists)
+            setUp(run)
+            await vi.advanceTimersByTimeAsync(700 * S)
+            expect(run.sent("jca"), label).toHaveLength(1)
+            expect(run.sent("mos"), label).toEqual([])
+            expect(run.keys(), label).toContain("stationGateTroopsMayBeHome")
+        }
+    })
+
+    test("open when no help can reach the batches finishing after the landing", async () => {
+        const cases = {
+            "the request is another castle's": [{ hospital: healing }, run => helpRequest(run, 2, { castle: OUTPOST })],
+            "the request is for the barracks, not the hospital": [{ hospital: healing }, run => helpRequest(run, 6)],
+            "Heal troops asks help only for another castle": [{ hospital: healing }, run => healAsksHelp(run, { kingdom: 0, id: OUTPOST })],
+            "Heal troops only logs its orders": [{ hospital: healing }, run => healAsksHelp(run, keep, { dryRunOrders: true })],
+            "Heal troops is off": [{ hospital: healing }, run => healAsksHelp(run, keep, { state: false })],
+            "the account has no alliance": [{ hospital: healing, alliance: -1 }, run => healAsksHelp(run)],
+        }
+        for (const [label, [lists, setUp]] of Object.entries(cases)) {
+            const run = helpRun(lists)
+            setUp(run)
+            await vi.advanceTimersByTimeAsync(545 * S)
+            expect(run.sent("mos"), label).toHaveLength(1)
+        }
     })
 
     test("stay shut when the castle's join leaves out its hospital list or shows a barracks list the bot can't read", async () => {

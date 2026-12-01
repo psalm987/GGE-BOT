@@ -90,8 +90,8 @@ describe("the catalog entry", () => {
     })
 
     test("every key it shows or logs is in en.json", () => {
-        const keys = ["healTroops", "healTroops.description", "healCastles", "healAmount", "healInterval", "askAllianceHelp", "dryRunHru", "healRefused", "healNoHospital", "healTooMany", "allianceHelpAsked", "allianceHelpRefused", "allianceHelpForHeal", "allianceHelpForRecruit", "dryRunAhr"]
-        for (const status of ["Starting", "NoTargets", "Healed", "NothingWounded", "HospitalFull", "CoinFloor", "SpendCap", "NoCoins", "TooMany", "Refused", "NoHospital", "NoCastle", "NoAnswer"])
+        const keys = ["healTroops", "healTroops.description", "healCastles", "healAmount", "healInterval", "askAllianceHelp", "dryRunHru", "healRefused", "healNoHospital", "healTooMany", "allianceHelpAsked", "allianceHelpRefused", "allianceHelpForHeal", "allianceHelpForRecruit", "dryRunAhr", "gatesOpenNoSoldiers"]
+        for (const status of ["Starting", "NoTargets", "Healed", "NothingWounded", "HospitalFull", "CoinFloor", "SpendCap", "NoCoins", "TooMany", "Refused", "NoHospital", "NoCastle", "NoAnswer", "GatesOpen"])
             keys.push(`statusHealTroops${status}`)
         expect(keys.filter(key => typeof en[key] != "string")).toEqual([])
     })
@@ -288,5 +288,22 @@ describe("alliance help", () => {
         expect(sent("ahr")).toEqual([{ ID: 500, T: 2 }])
         await nextRound()
         expect(sent("ahr")).toEqual([{ ID: 500, T: 2 }])
+    })
+})
+
+describe("a castle whose gates Auto Station paid to open", () => {
+    test("is neither healed nor helped while that attack is on its way, says so, and is healed again once it is over", async () => {
+        const world = [castle(10, { wounded: { [SWORD]: 500 }, slots: [[SWORD, 10, 3000, 0, 0, 61], FREE, LOCKED] })]
+        const { sent, status, logs } = run({ options: { healCastles: [row(100)], askAllianceHelp: true }, alliance: 5, world })
+        const { setGatesPaidFor } = require("../openGate.js")
+        const keep = { kingdomID: 0, id: 10 }
+        setGatesPaidFor(keep, true)
+        await settle()
+        expect([...sent("jca"), ...sent("hru"), ...sent("ahr")]).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusHealTroopsGatesOpen" })
+        expect(logs).toContainEqual(["gatesOpenNoSoldiers", 0, 10])
+        setGatesPaidFor(keep, false)
+        await nextRound()
+        expect(sent("hru")).toEqual([{ U: SWORD, A: 100 }])
     })
 })
