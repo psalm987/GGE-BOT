@@ -37,6 +37,12 @@
   "station_result.gates_opened.body": "Niciun castel al alianței nu a putut primi trupele, așa că porțile au fost deschise pentru {{rubies}} rubine.",
   "station_result.unprotected.title": "Auto Station nu a putut scoate trupele din {{castle}} de pe {{accountName}}",
   "station_result.unprotected.body": "Niciun castel al alianței nu le-a putut primi, iar porțile au rămas închise. Jurnalele spun de ce.",
+  "station_result.gates_over_cap.title": "Porțile de la {{castle}} de pe {{accountName}} au rămas închise",
+  "station_result.gates_over_cap.body": "Trupele nu pot ajunge acasă înainte de sosirea atacului, dar deschiderea porților ar costa {{rubies}} rubine, mai mult decât limita ta pentru o deschidere.",
+  "station_result.gates_no_rubies.title": "Porțile de la {{castle}} de pe {{accountName}} au rămas închise",
+  "station_result.gates_no_rubies.body": "Trupele nu pot ajunge acasă înainte de sosirea atacului, dar deschiderea porților costă {{rubies}} rubine, mai mult decât ai.",
+  "station_result.gates_unsure.title": "Porțile de la {{castle}} de pe {{accountName}} ar putea fi deschise",
+  "station_result.gates_unsure.body": "Jocul a acceptat ordinul de a le deschide pentru {{rubies}} rubine, dar nu l-a confirmat. Verifică castelul în joc. Botul nu le va plăti din nou până nu trec orele alese.",
   "plugin_finished.title": "{{plugin}} s-a oprit pe {{accountName}}",
   "plugin_finished.body.done": "A făcut tot ce putea în acest eveniment. Pornește-l din nou când evenimentul revine.",
   "plugin_finished.body.eventOver": "Evenimentul lui nu rulează. Pornește-l din nou când evenimentul revine."

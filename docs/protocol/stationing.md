@@ -82,6 +82,25 @@ Each castle in the castle list (`dcl`, `gcl`) carries `OGC`, the open-gate count
 
 The worker's read-back snapshot gives each castle's `OGC` and the next opening's cost for 6 and 12 hours (`ReadBackCastle.openGate`). The player's ruby balance is `gcu.C2`, which the status report carries as `gold`. A `C2` of 0 is left out of the report, so a balance of 0 shows as unknown.
 
+### When Auto Station pays
+
+Auto Station opens the gates only when no soldier can be in the castle when the attack lands (`defendersAt` in `plugins/autoStation.js`). It reads a fresh castle list first. Each of these keeps the gates shut:
+
+| Source | Where the bot reads it | Keeps the gates shut when |
+|---|---|---|
+| Soldiers at home | `AC` and `SHI` in the castle list | Any soldier is there |
+| Marches into the castle, ours or an ally's station | `gam` movements | One with soldiers arrives before the landing. A march of ours out of the castle counts at its end, since the way back takes an unknown time |
+| A kingdom transfer into the castle | `kpi.UT` ([troop-transfer.md](troop-transfer.md)), stamped with the time it came, since `RS` never counts down | It carries soldiers and lands before the attack. One that landed more than 10 seconds before the castle list was read is in that list already |
+| The barracks (`spl` LID 0) | `spl0` of the castle's last join (`castleQueue`) | The order in production finishes before the landing. Queued orders start after it |
+| The hospital (`spl` LID 2) | `spl2` of the castle's last join | A healing batch (`PIDL` slot) finishes before the landing |
+| Units on the road | `TU` in the castle list or `gui` | It holds more soldiers than the marches and the transfer the bot sees |
+
+A list the castle may have counts as unknown, and keeps the gates shut, when the last join did not carry it, when an `spl` for that list came after the join (an `spl` names no castle, so any castle's counts), or when its shape can't be read. A castle list or join that says the castle has no barracks (`B`) or no hospital (`H`) needs no list for it. The bot does not join a castle to read its lists before paying, so a castle not joined since its last production change keeps its gates shut.
+
+`TU` fills the client's `unitInCourse` (`CastleMilitaryData.parse_GUI`). The client's only reader adds it to the castle's own units to count a Berimond camp's auxiliaries against its capacity (`FactionUnitCampBuildingVO.auxiliaryCount`), so `TU` is the castle's units away on the road. It carries no arrival times, so the bot cannot tell whether they are back before the landing. The marches that carry them are `gam` movements with times, which the bot reads first. More soldiers in `TU` than those marches and the transfer carry are on a march the bot can't time, so they may be home in time.
+
+When the game accepts a `mos` but its reply has no `RPT`, the gates may or may not be open, and the rubies may be spent. Auto Station tells the owner the gates may be open (`gates_unsure`) and pays for that castle's gates no more until the chosen length, 6 or 12 hours, has passed. When the gates are needed but one opening costs more than the limit (`gates_over_cap`) or more rubies than the account has (`gates_no_rubies`), it tells the owner the price instead.
+
 ## Protection fields
 
 `WorldMapOwnerInfoVO.fillFromParamObject` (G@1354360) reads protection from every owner info. `OwnerInfo` in `protocols.js` already parses all three.
@@ -118,5 +137,7 @@ A castle attackers cannot hit is an `AP` entry in your kingdom whose member has 
 | `mos` fields, reply and cost formula | high | Skip: at least 450 rubies. |
 | When `OGC` resets | medium: the Open gate dialog says the price resets at the start of each week | Log `OGC` from `dcl` before and after the week turns. |
 | `OGT` is seconds left | medium: `RPT` in the `mos` reply is | Log `OGT` from `dcl` while the gates are open. |
+| `TU` is the castle's units on the road | medium: the client's only reader (G@15612281 in `Game.bundle.0a573a85e2a663c5b880.js`) | Log `TU` from `dcl` while one march is out, then after it is home. |
+| The castle list (`dcl`) carries `TU` | low: `protocols.js` reads it, no capture shows it | The same log. |
 | Protection fields | high | |
 | `ain` member entries include `AP` | medium | Log one `ain` reply. |

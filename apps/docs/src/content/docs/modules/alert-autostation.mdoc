@@ -93,6 +93,9 @@ The bot opens the gates only when all of these are true:
 
 - No soldier is in the castle. Troops at home defend it, or the bot stations them, so the gates stay shut even if no alliance castle takes them.
 - Some of the castle's troops are away, and none can be home before the attack lands. Troops on their way home count from their arrival time. Troops still marching out count from the time their march lands, because the game gives the time of the way back only once it starts. If that landing comes before the attack on your castle, the bot keeps the gates shut.
+- No soldiers arrive before the attack lands by a transfer from another kingdom.
+- No soldiers finish in the barracks or the hospital before the attack lands. The bot reads both from the last time it was in the castle. If either changed since then, or the bot was never in the castle, it keeps the gates shut.
+- The castle list shows no more of the castle's soldiers on the road than the marches the bot can see carry.
 - A castle list the bot reads just before paying still shows the castle empty.
 - The gates aren't open already until after the attack lands.
 - At least 5 seconds are left before the attack lands.
@@ -100,8 +103,10 @@ The bot opens the gates only when all of these are true:
 For example, an attack lands on your castle in 10 minutes. Your troops attack a target 30 minutes away and land there in 15 minutes. They can't be home for at least 15 minutes, so the bot opens the gates. If they were on their way home and arrived in 9 minutes, it would keep the gates shut.
 
 {% aside type="caution" id="gates-cost-rubies" %}
-{% term id="open-gates" %}Opening the gates{% /term %} costs {% term id="ruby" %}rubies{% /term %}, from 450 to 56,700 each time. The price rises every time you open the gates of that castle in a week, and goes back down at the start of each week. The bot opens them only if one opening costs no more than **Most rubies one gate opening may cost** (default 700), and only if you have the rubies.
+{% term id="open-gates" %}Opening the gates{% /term %} costs {% term id="ruby" %}rubies{% /term %}, from 450 to 56,700 each time. The price rises every time you open the gates of that castle in a week, and goes back down at the start of each week. The bot opens them only if one opening costs no more than **Most rubies one gate opening may cost** (default 700), and only if you have the rubies. If the gates are needed but cost more than that, or more than you have, you get an alert with the price.
 {% /aside %}
+
+If the game takes the order to open the gates but does not say they are open, you get an alert that they may be open. Look at the castle in the game. The bot does not pay for that castle's gates again until the hours you chose have passed.
 
 The bot never opens the gates in {% term id="berimond" %}Berimond{% /term %}. Your {% term id="log" %}log{% /term %} says why the gates stayed shut each time.
 
@@ -141,6 +146,8 @@ Each alert in the {% ui key="client:notifications.title" /%} bell has a {% ui ke
 - [Troops left the castle before the attack](/alerts/#station-result-stationed) means the station worked.
 - [Only some troops left](/alerts/#station-result-partial) means some sets got out and others stayed home. The alert gives the number, and the log says why.
 - [Gates opened](/alerts/#station-result-gates-opened) means the bot paid rubies to open the gates.
+- [The gates may be open](/alerts/#station-result-gates-unsure) means the game took the order but did not confirm it.
+- [The gates stayed shut](/alerts/#station-result-gates-over-cap) means the troops can't get home, but opening the gates costs more than your limit or [more rubies than you have](/alerts/#station-result-gates-no-rubies).
 - [Auto Station couldn't move the troops out](/alerts/#station-result-unprotected) means nothing protected the troops. The log says why.
 
 These alerts are not emailed by default, because attacks can come many times a day. To get them by email, open {% ui key="common:nav.settings" /%} and switch them on under {% ui key="client:emailWhen.title" /%}. See [Alerts and emails](/war-room/alerts-and-emails/).

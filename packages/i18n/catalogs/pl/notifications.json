@@ -41,6 +41,12 @@
   "station_result.gates_opened.body": "Żaden zamek sojuszniczy nie mógł przyjąć wojsk, więc otwarto bramy za {{rubies}} rubinów.",
   "station_result.unprotected.title": "Auto Station nie zdołał wyprowadzić wojsk z {{castle}} na koncie {{accountName}}",
   "station_result.unprotected.body": "Żaden zamek sojuszniczy nie mógł ich przyjąć, a bramy pozostały zamknięte. Powód znajdziesz w dziennikach.",
+  "station_result.gates_over_cap.title": "Bramy w {{castle}} na koncie {{accountName}} pozostały zamknięte",
+  "station_result.gates_over_cap.body": "Wojska nie zdążą wrócić przed uderzeniem ataku, ale otwarcie bram kosztowałoby {{rubies}} rubinów, więcej niż twój limit na jedno otwarcie.",
+  "station_result.gates_no_rubies.title": "Bramy w {{castle}} na koncie {{accountName}} pozostały zamknięte",
+  "station_result.gates_no_rubies.body": "Wojska nie zdążą wrócić przed uderzeniem ataku, ale otwarcie bram kosztuje {{rubies}} rubinów, więcej niż masz.",
+  "station_result.gates_unsure.title": "Bramy w {{castle}} na koncie {{accountName}} mogą być otwarte",
+  "station_result.gates_unsure.body": "Gra przyjęła rozkaz otwarcia ich za {{rubies}} rubinów, ale go nie potwierdziła. Sprawdź zamek w grze. Bot nie zapłaci za nie ponownie, dopóki nie miną wybrane godziny.",
   "plugin_finished.title": "{{plugin}}: wyłączono na koncie {{accountName}}",
   "plugin_finished.body.done": "Wtyczka zrobiła wszystko, co mogła w tym wydarzeniu. Włącz ją ponownie, gdy wydarzenie wróci.",
   "plugin_finished.body.eventOver": "Wydarzenie tej wtyczki nie trwa. Włącz ją ponownie, gdy wydarzenie wróci."

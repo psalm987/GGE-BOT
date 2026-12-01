@@ -37,6 +37,12 @@
   "station_result.gates_opened.body": "Nenhum castelo da aliança pôde receber as tropas, então os portões foram abertos por {{rubies}} rubis.",
   "station_result.unprotected.title": "A Auto Station não conseguiu tirar as tropas de {{castle}} em {{accountName}}",
   "station_result.unprotected.body": "Nenhum castelo da aliança pôde recebê-las e os portões ficaram fechados. Os registros dizem o motivo.",
+  "station_result.gates_over_cap.title": "Os portões de {{castle}} de {{accountName}} ficaram fechados",
+  "station_result.gates_over_cap.body": "As tropas não podem voltar antes de o ataque chegar, mas abrir os portões custaria {{rubies}} rubis, mais do que o seu limite para uma abertura.",
+  "station_result.gates_no_rubies.title": "Os portões de {{castle}} de {{accountName}} ficaram fechados",
+  "station_result.gates_no_rubies.body": "As tropas não podem voltar antes de o ataque chegar, mas abrir os portões custa {{rubies}} rubis, mais do que você tem.",
+  "station_result.gates_unsure.title": "Os portões de {{castle}} de {{accountName}} podem estar abertos",
+  "station_result.gates_unsure.body": "O jogo aceitou a ordem de abri-los por {{rubies}} rubis, mas não a confirmou. Verifique o castelo no jogo. O bot não vai pagá-los de novo até passarem as horas escolhidas.",
   "plugin_finished.title": "{{plugin}} desligado em {{accountName}}",
   "plugin_finished.body.done": "Ele fez tudo o que podia neste evento. Ligue-o de novo quando o evento voltar.",
   "plugin_finished.body.eventOver": "O evento dele não está acontecendo. Ligue-o de novo quando o evento voltar."

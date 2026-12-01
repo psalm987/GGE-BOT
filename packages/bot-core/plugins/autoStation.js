@@ -40,7 +40,8 @@ if (require("node:worker_threads").isMainThread)
 
 require("./incoming.js")
 const err = require("../err.json")
-const { castles, movements, movementEvents, AreaType, KingdomID, ClientCommands } = require("../protocols.js")
+const { castles, movements, movementEvents, castleQueue, AreaType, KingdomID, ClientCommands } = require("../protocols.js")
+const { parseQueue } = require("./stock.js")
 const { claimFirst, wouldClaim, releaseClaim, isClaimed, isSuspended, freeCommanderCount, heldCommanderCount, commanderRefused, commanderHome,
     mappedOut } = require("./commander.js")
 const { lockCastle, unlockCastle } = require("../castleLock.js")
@@ -107,8 +108,11 @@ const GATES = [undefined, GATE_LENGTHS.sixHours, GATE_LENGTHS.twelveHours]
 const GATES_SHUT = {
     home: "stationGateTroopsHome",
     mayBeHome: "stationGateTroopsMayBeHome",
+    queueUnknown: "stationGateQueueUnknown",
     noneAway: "stationGateNoneAway",
 }
+/** What the owner is told when the gates of a castle whose troops are away stay shut over their price, by why. */
+const GATES_UNPAID = { overCap: "gates_over_cap", noRubies: "gates_no_rubies" }
 /** A market cart's movement, which carries goods and no soldiers. */
 const MARKET_TYPE = 4
 const SOLDIER_ROLES = ["melee", "ranged"]
@@ -125,7 +129,8 @@ const isAttackTroop = info =>
 /**
  * A castle under player attack, from the first sighting until it is over. Its phase moves one way:
  * threatened (troops leave at `evacuateAt`) → evacuating → stationed, gated, unprotected or empty → over,
- * where stationed troops are recalled RECALL_DELAY_MS after the last attack lands (recalling → over).
+ * where stationed troops are recalled RECALL_DELAY_MS after the last attack lands (recalling → over, or back to stationed
+ * when a new attack is seen before every army is called).
  * @typedef {Object} Threat
  * @property {Object} castle
  * @property {String} name the castle's name when the threat began; a march's map data can overwrite the castle's own
@@ -147,6 +152,7 @@ const isAttackTroop = info =>
  * @typedef {Object} Army
  * @property {import("../protocols.js").ClassTypes.Lord} [commander]
  * @property {Number|null} movementId
+ * @property {Boolean} [recalled] whether it was called home
  */
 /** @type {Map<String, Threat>} by kingdom and castle id */
 const threats = new Map()
@@ -658,15 +664,68 @@ function inCastleAt(march, castle) {
         return march.endsAt
 }
 
+/** The production lists whose soldiers come out into the castle: the barracks recruits them, the hospital heals them. */
+const BARRACKS = 0, HOSPITAL = 2
+/**
+ * When each list last changed: the bot or the game sent an `spl` for it, which names no castle. A join's copy of a list
+ * from before that may miss an order, as stock.js reads it.
+ */
+const listChangedAt = new Map()
+xtHandler.on("spl", reply => {
+    for (const lid of reply?.LID === undefined ? [BARRACKS, HOSPITAL] : [Number(reply.LID)])
+        listChangedAt.set(lid, Date.now())
+})
+/** A hospital slot's first field when it holds no batch: free or locked. */
+const EMPTY_SLOTS = [-1, -2]
+
+/**
+ * When soldiers the barracks of `castle` finish or its hospital heals can be home at the earliest, from the castle's
+ * last join: the order in production, since a queued one starts after it, and each healing batch. Infinity when
+ * nothing is being made or healed. NaN when a list the castle may have is missing, changed since the join or in a
+ * shape the bot can't read.
+ */
+function producedAt(castle) {
+    const fresh = lid => {
+        const joined = castleQueue(castle.kingdomID, castle.id, lid)
+        return joined && joined.at > (listChangedAt.get(lid) ?? -Infinity) ? joined : undefined
+    }
+    let first = Infinity
+    if (castle.hasBarracks !== false) {
+        const barracks = fresh(BARRACKS)
+        const queue = barracks && parseQueue(barracks.spl)
+        if (!queue || queue.unknown || queue.psIdle && queue.orders.size > 0)
+            return NaN
+        if (!queue.psIdle)
+            first = barracks.at + Number((barracks.spl.PS.P ?? barracks.spl.PS).RCT) * 1000
+    }
+    if (castle.hasHospital !== false) {
+        const hospital = fresh(HOSPITAL)
+        if (!Array.isArray(hospital?.spl.PIDL))
+            return NaN
+        for (const slot of hospital.spl.PIDL) {
+            if (!Array.isArray(slot))
+                return NaN
+            if (!EMPTY_SLOTS.includes(Number(slot[0])))
+                first = Math.min(first, hospital.at + Number(slot[2]) * 1000)
+        }
+    }
+    return first
+}
+
+/** A transfer's landing time, from whole seconds and a reply that took a moment, can be off by this much. */
+const TRANSFER_SLACK_MS = 10_000
+
 /**
  * Whether the defenders of `castle` cannot be in it when the attack lands at `landing`: "away" when no soldier is home
  * or may be by then, and some of ours are away until after it. An ally's station on its way was never the castle's.
+ * Soldiers may also come by kingdom transfer, out of the barracks or the hospital, or on a march the bot doesn't see.
  * Else why the gates stay shut, a key of GATES_SHUT. A unit the bot can't tell apart counts as a soldier.
  */
 function defendersAt(castle, landing) {
     if (soldiersIn([...castle.unitInventory ?? [], ...castle.strongHoldInventory ?? []]) !== 0)
         return "home"
-    let away = 0
+    // `seen` is the castle's soldiers on the marches and the transfer the bot sees, to compare with the castle list's count.
+    let away = 0, seen = 0
     for (const march of movements) {
         const at = inCastleAt(march, castle)
         if (at === undefined)
@@ -674,9 +733,30 @@ function defendersAt(castle, landing) {
         const soldiers = soldiersOn(march)
         if (at < landing && soldiers !== 0)
             return "mayBeHome"
-        if (at >= landing && march.owner?.ownerID == playerInfo.playerID)
+        if (march.owner?.ownerID != playerInfo.playerID)
+            continue
+        seen += soldiers ?? Infinity
+        if (at >= landing)
             away += soldiers ?? 0
     }
+    const transfer = castle.troopTransfer
+    if (transfer?.units.length) {
+        const at = transfer.seenAt + transfer.remainingTime * 1000
+        const soldiers = soldiersIn(transfer.units)
+        seen += soldiers ?? Infinity
+        // One that landed before the castle list was read is in its troops already.
+        const listed = at < (castle.unitsSyncedAt ?? -Infinity) - TRANSFER_SLACK_MS
+        if (soldiers !== 0 && !(at >= landing) && !listed)
+            return "mayBeHome"
+    }
+    // TU, the client's `unitInCourse`, counts the castle's units on the road and says nothing of when they come back.
+    if ((soldiersIn(castle.travelingUnits ?? []) ?? Infinity) > seen)
+        return "mayBeHome"
+    const produced = producedAt(castle)
+    if (Number.isNaN(produced))
+        return "queueUnknown"
+    if (produced < landing)
+        return "mayBeHome"
     return away > 0 ? "away" : "noneAway"
 }
 
@@ -688,9 +768,16 @@ let gateTurn = Promise.resolve()
 const oneGateAtATime = decide => gateTurn = gateTurn.then(decide, decide)
 
 /**
+ * Until when each castle's gates may be open after a `mos` the game accepted without saying for how long, by castle
+ * key. They are not paid for again before then.
+ */
+const mayBeOpenUntil = new Map()
+
+/**
  * Opens the gates of a threatened castle when the settings allow it and its defenders cannot be home before the attack
  * lands. A castle list read just before paying has the troops that came home meanwhile, the open-gate count the game
- * charges by and whether the gates are open already. Returns the rubies it cost, or undefined when the gates stay shut.
+ * charges by and whether the gates are open already. Returns `{ outcome, rubies }` for the owner's notice when the gates
+ * opened, may have opened, or stayed shut over their price, and undefined when they stay shut for any other reason.
  */
 async function openGates(/** @type {Threat} */ threat) {
     const { castle, name } = threat
@@ -720,33 +807,48 @@ async function openGates(/** @type {Threat} */ threat) {
         return
     if (castle.openGateUntil > firstLanding(threat))
         return void console.log("stationGateAlreadyOpen", name)
+    if (mayBeOpenUntil.get(keyOf(castle)) > Date.now())
+        return void console.warn("stationGateMayBeOpen", name)
     if (!(castle.openGateCount >= 0))
         return void console.warn("stationGateCountUnknown")
     const cost = openGateCost(gate, castle.openGateCount)
-    if (cost > Number(setting("stationGateMaxRubies")))
-        return void console.warn("stationGateOverCap", cost)
-    if (!(playerInfo.rubies >= cost))
-        return void console.warn("stationGateNoRubies", cost)
+    if (cost > Number(setting("stationGateMaxRubies"))) {
+        console.warn("stationGateOverCap", cost)
+        return { outcome: GATES_UNPAID.overCap, rubies: cost }
+    }
+    if (!(playerInfo.rubies >= cost)) {
+        console.warn("stationGateNoRubies", cost)
+        return { outcome: GATES_UNPAID.noRubies, rubies: cost }
+    }
     const request = { CID: castle.id, KID: castle.kingdomID, CD: gate.CD }
     if (dryRun()) {
         console.log("dryRunMos", JSON.stringify(request), " ", cost)
-        return cost
+        return { outcome: "gates_opened", rubies: cost }
     }
     const reply = waitForResult("mos", REPLY_MS, (obj, result) => result != 0 || obj.CID == castle.id)
     await sendXT("mos", JSON.stringify(request))
     try {
         const [obj, result] = await reply
-        if (result != 0 || !(Number(obj.RPT) > 0)) {
+        if (result != 0) {
             console.warn("stationGateRefused", err[result] ?? result)
             return
         }
-        castle.openGateCount++
-        castle.openGateUntil = Date.now() + Number(obj.RPT) * 1000
+        const opened = Number(obj.RPT) > 0
+        if (opened) {
+            castle.openGateCount++
+            castle.openGateUntil = Date.now() + Number(obj.RPT) * 1000
+        }
         // The `gcu` sends the status report, whose snapshot must carry the new count and price.
         if (obj.gcu)
             xtHandler.emit("gcu", obj.gcu)
+        if (!opened) {
+            // The game took the order, and may have charged for it, without saying the gates are open.
+            mayBeOpenUntil.set(keyOf(castle), Date.now() + gate.hours * 3600 * 1000)
+            console.warn("stationGateUnsure", name, " ", JSON.stringify(obj.RPT ?? null))
+            return { outcome: "gates_unsure", rubies: cost }
+        }
         console.log("stationGateOpened", cost)
-        return cost
+        return { outcome: "gates_opened", rubies: cost }
     } catch {
         console.warn("stationGateRefused", "TIMED_OUT")
     }
@@ -890,21 +992,22 @@ async function evacuate(/** @type {Threat} */ threat) {
     }
     const { destination } = run
     const mayHaveLeft = run.reason == "noAnswer"
-    const rubies = destination || mayHaveLeft ? undefined : await oneGateAtATime(() => openGates(threat))
+    const gates = destination || mayHaveLeft ? undefined : await oneGateAtATime(() => openGates(threat))
     const calledOff = threat.attacks.size == 0 && !threat.hit
     const left = destination && !calledOff ? sets.length - threat.armies.length : 0
     if (left > 0 && LEFT_HOME[run.reason])
         console.warn(LEFT_HOME[run.reason], name, " ", left)
     const outcome = destination ? left > 0 ? "partial" : "stationed"
-        : rubies !== undefined ? "gates_opened"
+        : gates ? gates.outcome
         : calledOff || sets.length == 0 ? undefined : "unprotected"
+    const rubies = gates?.rubies
 
     if (destination)
         console.log("stationSent", name, " ", destination.label)
     if (outcome && !dryRun())
         notifyOwner("station_result", { castle: name, outcome, destination: destination?.label ?? null, rubies: rubies ?? null, left: left || null },
             `${keyOf(castle)}:${threat.evacuateAt}`)
-    threat.phase = { stationed: "stationed", partial: "stationed", gates_opened: "gated", unprotected: "unprotected" }[outcome] ?? "empty"
+    threat.phase = { stationed: "stationed", partial: "stationed", gates_opened: "gated" }[outcome] ?? (outcome ? "unprotected" : "empty")
     giveBack(threat)
     // Unprotected or gated, nothing waits for the troops: attacks may leave the castle again.
     if (threat.phase != "stationed" && threat.locked) {
@@ -939,12 +1042,24 @@ async function recallArmy(name, /** @type {Army} */ { commander, movementId }) {
     })
 }
 
+/**
+ * Calls the armies home one at a time. An attack seen before the next army is called keeps it and the rest stationed
+ * until that attack is over too, so no troops come home to a castle they must leave again.
+ */
 async function recall(/** @type {Threat} */ threat) {
     threat.phase = "recalling"
     report()
-    for (const [index, army] of threat.armies.entries()) {
-        if (index > 0)
+    let first = true
+    // A called army stays listed, so its commander counts against the limit until the threat ends.
+    for (const army of threat.armies.filter(army => !army.recalled)) {
+        if (!first)
             await new Promise(resolve => later(humanGap(RECALL_GAP_MIN_MS, RECALL_GAP_MAX_MS), resolve))
+        first = false
+        if (threat.attacks.size > 0) {
+            threat.phase = "stationed"
+            return plan(threat)
+        }
+        army.recalled = true
         await recallArmy(threat.name, army)
     }
     const seenMeanwhile = [...threat.attacks.values()]

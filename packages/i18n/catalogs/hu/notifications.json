@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "Egyik szövetségi kastély sem tudta fogadni a csapatokat, ezért {{rubies}} rubinért kinyitottuk a kapukat.",
   "station_result.unprotected.title": "Az Auto Station nem tudta kivonni a csapatokat a(z) {{castle}} kastélyból ({{accountName}})",
   "station_result.unprotected.body": "Egyik szövetségi kastély sem tudta fogadni őket, a kapuk pedig zárva maradtak. A naplóban megtalálod az okot.",
+  "station_result.gates_over_cap.title": "Zárva maradtak a kapuk: {{castle}} ({{accountName}})",
+  "station_result.gates_over_cap.body": "A csapatok nem érnek haza a támadás becsapódása előtt, de a kapunyitás {{rubies}} rubinba kerülne, többe, mint az egy nyitásra szabott korlátod.",
+  "station_result.gates_no_rubies.title": "Zárva maradtak a kapuk: {{castle}} ({{accountName}})",
+  "station_result.gates_no_rubies.body": "A csapatok nem érnek haza a támadás becsapódása előtt, de a kapunyitás {{rubies}} rubinba kerül, többe, mint amennyid van.",
+  "station_result.gates_unsure.title": "Lehet, hogy nyitva vannak a kapuk: {{castle}} ({{accountName}})",
+  "station_result.gates_unsure.body": "A játék elfogadta a parancsot, hogy {{rubies}} rubinért kinyissa őket, de nem erősítette meg. Nézd meg a kastélyt a játékban. A bot nem fizet értük újra, amíg le nem telik a választott óraszám.",
   "plugin_finished.title": "{{plugin}} kikapcsolt ({{accountName}})",
   "plugin_finished.body.done": "Mindent megtett, amit ebben az eseményben tud. Kapcsold be újra, amikor az esemény visszatér.",
   "plugin_finished.body.eventOver": "Az eseménye nem fut. Kapcsold be újra, amikor az esemény visszatér."

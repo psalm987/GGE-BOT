@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "Ingen alliance-borg kunne tage imod tropperne, så portene blev åbnet for {{rubies}} rubiner.",
   "station_result.unprotected.title": "Auto-udstationering kunne ikke flytte tropperne ud af {{castle}} på {{accountName}}",
   "station_result.unprotected.body": "Ingen alliance-borg kunne tage imod dem, og portene forblev lukkede. Loggene fortæller hvorfor.",
+  "station_result.gates_over_cap.title": "Portene i {{castle}} på {{accountName}} forblev lukkede",
+  "station_result.gates_over_cap.body": "Tropperne kan ikke være hjemme, før angrebet rammer, men at åbne portene ville koste {{rubies}} rubiner, mere end din grænse for én åbning.",
+  "station_result.gates_no_rubies.title": "Portene i {{castle}} på {{accountName}} forblev lukkede",
+  "station_result.gates_no_rubies.body": "Tropperne kan ikke være hjemme, før angrebet rammer, men at åbne portene koster {{rubies}} rubiner, mere end du har.",
+  "station_result.gates_unsure.title": "Portene i {{castle}} på {{accountName}} er måske åbne",
+  "station_result.gates_unsure.body": "Spillet tog imod ordren om at åbne dem for {{rubies}} rubiner, men bekræftede den ikke. Tjek borgen i spillet. Botten betaler ikke for dem igen, før de valgte timer er gået.",
   "plugin_finished.title": "{{plugin}} slog sig fra på {{accountName}}",
   "plugin_finished.body.done": "Det har gjort alt, det kan i dette event. Slå det til igen, når eventet kommer tilbage.",
   "plugin_finished.body.eventOver": "Dets event kører ikke. Slå det til igen, når eventet kommer tilbage."

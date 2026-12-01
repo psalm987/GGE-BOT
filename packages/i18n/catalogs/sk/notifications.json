@@ -41,6 +41,12 @@
   "station_result.gates_opened.body": "Žiadny hrad aliancie nemohol vojsko prijať, preto sa brány otvorili za {{rubies}} rubínov.",
   "station_result.unprotected.title": "Auto Station nedokázal odsunúť vojsko z {{castle}} na účte {{accountName}}",
   "station_result.unprotected.body": "Žiadny hrad aliancie ho nemohol prijať a brány ostali zatvorené. Prečo, ukazujú záznamy.",
+  "station_result.gates_over_cap.title": "Brány v {{castle}} na účte {{accountName}} ostali zatvorené",
+  "station_result.gates_over_cap.body": "Vojsko sa nestihne vrátiť pred dopadom útoku, ale otvorenie brán by stálo {{rubies}} rubínov, viac ako tvoj limit na jedno otvorenie.",
+  "station_result.gates_no_rubies.title": "Brány v {{castle}} na účte {{accountName}} ostali zatvorené",
+  "station_result.gates_no_rubies.body": "Vojsko sa nestihne vrátiť pred dopadom útoku, ale otvorenie brán stojí {{rubies}} rubínov, viac, ako máš.",
+  "station_result.gates_unsure.title": "Brány v {{castle}} na účte {{accountName}} môžu byť otvorené",
+  "station_result.gates_unsure.body": "Hra prijala príkaz otvoriť ich za {{rubies}} rubínov, ale nepotvrdila ho. Skontroluj hrad v hre. Bot za ne znova nezaplatí, kým neuplynú zvolené hodiny.",
   "plugin_finished.title": "{{plugin}} sa vypol na účte {{accountName}}",
   "plugin_finished.body.done": "Urobil všetko, čo sa v tomto evente dá. Keď sa event vráti, znova ho zapni.",
   "plugin_finished.body.eventOver": "Jeho event práve nebeží. Keď sa event vráti, znova ho zapni."

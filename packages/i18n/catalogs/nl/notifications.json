@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "Geen enkel bondgenootschapskasteel kon de troepen opnemen, dus de poorten zijn geopend voor {{rubies}} robijnen.",
   "station_result.unprotected.title": "Auto-stationering kon de troepen niet uit {{castle}} van {{accountName}} halen",
   "station_result.unprotected.body": "Geen enkel bondgenootschapskasteel kon ze opnemen en de poorten bleven dicht. In de logboeken staat waarom.",
+  "station_result.gates_over_cap.title": "De poorten van {{castle}} van {{accountName}} bleven dicht",
+  "station_result.gates_over_cap.body": "De troepen kunnen niet thuis zijn voordat de aanval inslaat, maar de poorten openen zou {{rubies}} robijnen kosten, meer dan je limiet voor één opening.",
+  "station_result.gates_no_rubies.title": "De poorten van {{castle}} van {{accountName}} bleven dicht",
+  "station_result.gates_no_rubies.body": "De troepen kunnen niet thuis zijn voordat de aanval inslaat, maar de poorten openen kost {{rubies}} robijnen, meer dan je hebt.",
+  "station_result.gates_unsure.title": "De poorten van {{castle}} van {{accountName}} zijn misschien open",
+  "station_result.gates_unsure.body": "Het spel nam de opdracht om ze voor {{rubies}} robijnen te openen aan, maar bevestigde die niet. Controleer het kasteel in het spel. De bot betaalt er pas weer voor als de gekozen uren voorbij zijn.",
   "plugin_finished.title": "{{plugin}} uitgeschakeld op {{accountName}}",
   "plugin_finished.body.done": "Het heeft alles gedaan wat het in dit evenement kan. Zet het weer aan als het evenement terugkomt.",
   "plugin_finished.body.eventOver": "Het evenement ervan loopt niet. Zet het weer aan als het evenement terugkomt."

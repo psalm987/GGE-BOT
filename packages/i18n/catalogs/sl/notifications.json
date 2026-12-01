@@ -41,6 +41,12 @@
   "station_result.gates_opened.body": "Noben zavezniški grad ni mogel sprejeti čet, zato so bila vrata odprta za {{rubies}} rubinov.",
   "station_result.unprotected.title": "Samodejna namestitev ni mogla umakniti čet iz {{castle}} na računu {{accountName}}",
   "station_result.unprotected.body": "Noben zavezniški grad jih ni mogel sprejeti, vrata pa so ostala zaprta. Razlog je v dnevnikih.",
+  "station_result.gates_over_cap.title": "Vrata v {{castle}} na računu {{accountName}} so ostala zaprta",
+  "station_result.gates_over_cap.body": "Enote ne morejo priti domov pred prihodom napada, odprtje vrat pa bi stalo {{rubies}} rubinov, več od tvoje omejitve za eno odprtje.",
+  "station_result.gates_no_rubies.title": "Vrata v {{castle}} na računu {{accountName}} so ostala zaprta",
+  "station_result.gates_no_rubies.body": "Enote ne morejo priti domov pred prihodom napada, odprtje vrat pa stane {{rubies}} rubinov, več, kot jih imaš.",
+  "station_result.gates_unsure.title": "Vrata v {{castle}} na računu {{accountName}} so morda odprta",
+  "station_result.gates_unsure.body": "Igra je sprejela ukaz, da jih odpre za {{rubies}} rubinov, a ga ni potrdila. Preveri grad v igri. Bot jih ne bo znova plačal, dokler ne minejo izbrane ure.",
   "plugin_finished.title": "{{plugin}} se je izklopil na računu {{accountName}}",
   "plugin_finished.body.done": "Naredil je vse, kar lahko v tem dogodku. Ko se dogodek vrne, ga spet vklopi.",
   "plugin_finished.body.eventOver": "Njegov dogodek trenutno ne poteka. Ko se dogodek vrne, ga spet vklopi."

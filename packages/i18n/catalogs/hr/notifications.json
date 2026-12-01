@@ -37,6 +37,12 @@
   "station_result.gates_opened.body": "Nijedan savezni dvorac nije mogao primiti trupe, pa su vrata otvorena za {{rubies}} rubina.",
   "station_result.unprotected.title": "Automatsko stacioniranje nije moglo povući trupe iz {{castle}} na računu {{accountName}}",
   "station_result.unprotected.body": "Nijedan savezni dvorac nije ih mogao primiti, a vrata su ostala zatvorena. Razlog piše u zapisnicima.",
+  "station_result.gates_over_cap.title": "Vrata u {{castle}} na računu {{accountName}} ostala su zatvorena",
+  "station_result.gates_over_cap.body": "Postrojbe ne mogu stići kući prije dolaska napada, ali otvaranje vrata stajalo bi {{rubies}} rubina, više od tvog ograničenja za jedno otvaranje.",
+  "station_result.gates_no_rubies.title": "Vrata u {{castle}} na računu {{accountName}} ostala su zatvorena",
+  "station_result.gates_no_rubies.body": "Postrojbe ne mogu stići kući prije dolaska napada, ali otvaranje vrata stoji {{rubies}} rubina, više nego što imaš.",
+  "station_result.gates_unsure.title": "Vrata u {{castle}} na računu {{accountName}} možda su otvorena",
+  "station_result.gates_unsure.body": "Igra je prihvatila naredbu da ih otvori za {{rubies}} rubina, ali je nije potvrdila. Provjeri dvorac u igri. Bot ih neće ponovno platiti dok ne prođu odabrani sati.",
   "plugin_finished.title": "{{plugin}} se isključio na računu {{accountName}}",
   "plugin_finished.body.done": "Napravio je sve što može u ovom događaju. Ponovno ga uključi kad se događaj vrati.",
   "plugin_finished.body.eventOver": "Njegov događaj nije u tijeku. Ponovno ga uključi kad se događaj vrati."
