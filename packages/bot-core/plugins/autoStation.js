@@ -132,8 +132,9 @@ const isAttackTroop = info =>
 /**
  * A castle under player attack, from the first sighting until it is over. Its phase moves one way:
  * threatened (troops leave at `evacuateAt`) → evacuating → stationed, gated, unprotected or empty → over,
- * where stationed troops are recalled RECALL_DELAY_MS after the last attack lands (recalling → over, or back to stationed
- * when a new attack is seen before every army is called).
+ * where stationed troops are recalled RECALL_DELAY_MS after the last attack lands (recalling → over). A new attack seen
+ * before every army is called sends it back to stationed when none was called yet, else to threatened: the troops
+ * called home leave again, and the armies still away are `held` until that attack is over too.
  * @typedef {Object} Threat
  * @property {Object} castle
  * @property {String} name the castle's name when the threat began; a march's map data can overwrite the castle's own
@@ -147,6 +148,7 @@ const isAttackTroop = info =>
  * @property {import("../protocols.js").ClassTypes.Lord} [commander] the one held for its next army
  * @property {import("../protocols.js").ClassTypes.Lord} [leaving] the one whose `cds` the game has not answered yet
  * @property {Army[]} armies the armies that left
+ * @property {Army[]} held the armies of an earlier evacuation, still listed while the castle evacuates again
  * @property {Number} [tripMs] how long its armies march to the castle that took them
  * @property {() => void} [wake] ends a later army's wait for a commander
  * @property {NodeJS.Timeout} [timer]
@@ -245,7 +247,7 @@ let waiting = []
  * `cds` got no sure answer counts as away.
  */
 function taken() {
-    const withThreats = [...threats.values()].flatMap(t => [t.commander, t.leaving, ...t.armies.map(army => army.commander)])
+    const withThreats = [...threats.values()].flatMap(t => [t.commander, t.leaving, ...[...t.held, ...t.armies].map(army => army.commander)])
     return waiting.length + new Set([...untracked, ...withThreats.filter(Boolean).map(commander => commander.lordID)]).size
 }
 const firstNotOut = threat => threat.armies.length == 0
@@ -376,11 +378,15 @@ function end(threat) {
     report()
 }
 
+const stillAway = threat => [...threat.held, ...threat.armies].filter(army => !army.recalled)
+
 /** Schedules what comes next for a threat whose attacks changed. */
 function plan(threat) {
     clearTimeout(threat.timer)
     threat.timer = undefined
     threat.wake?.()
+    if (threat.phase == "threatened" && threat.attacks.size == 0 && threat.held.length > 0)
+        threat.phase = "stationed"
     if (threat.phase == "threatened") {
         if (threat.attacks.size == 0)
             return end(threat)
@@ -441,7 +447,7 @@ function onAttack(/** @type {import("./incoming.js").IncomingAttack} */ attack) 
         return
 
     if (!threat) {
-        threat = { castle, name: nameOf(castle), phase: "threatened", attacks: new Map(), evacuateAt: Infinity, locked: false, armies: [] }
+        threat = { castle, name: nameOf(castle), phase: "threatened", attacks: new Map(), evacuateAt: Infinity, locked: false, armies: [], held: [] }
         threats.set(keyOf(castle), threat)
         notifyOwner("incoming_attack", { attacker: attack.attacker.name, castle: threat.name, arrival: new Date(attack.arrivesAt).toISOString() },
             `${keyOf(castle)}:${attack.movementId}`)
@@ -888,7 +894,7 @@ async function pay(/** @type {Threat} */ threat, gate) {
  */
 function commanderNow(threat) {
     if (dryRun()) {
-        const named = [...threats.values()].flatMap(t => t.armies.map(army => army.commander?.lordID))
+        const named = [...threats.values()].flatMap(t => [...t.held, ...t.armies].map(army => army.commander?.lordID))
         return capped() ? undefined : wouldClaim(setting("commanderWhiteList"), __filename, named)
     }
     askFor(threat, true)
@@ -1035,7 +1041,8 @@ async function evacuate(/** @type {Threat} */ threat) {
     if (outcome && !dryRun())
         notifyOwner("station_result", { castle: name, outcome, destination: destination?.label ?? null, rubies: rubies ?? null, left: left || null },
             `${keyOf(castle)}:${threat.evacuateAt}`)
-    threat.phase = { stationed: "stationed", partial: "stationed", gates_opened: "gated" }[outcome] ?? (outcome ? "unprotected" : "empty")
+    threat.phase = threat.held.length > 0 ? "stationed"
+        : { stationed: "stationed", partial: "stationed", gates_opened: "gated" }[outcome] ?? (outcome ? "unprotected" : "empty")
     giveBack(threat)
     // Unprotected or gated, nothing waits for the troops: attacks may leave the castle again.
     if (threat.phase != "stationed" && threat.locked) {
@@ -1072,22 +1079,29 @@ async function recallArmy(name, /** @type {Army} */ { commander, movementId }) {
 
 /**
  * Calls the armies home one at a time. An attack seen before the next army is called keeps it and the rest stationed
- * until that attack is over too, so no troops come home to a castle they must leave again.
+ * until that attack is over too, so no troops come home to a castle they must leave again. The troops already called
+ * home leave again before that attack lands, the way any castle's troops do.
  */
 async function recall(/** @type {Threat} */ threat) {
     threat.phase = "recalling"
     report()
-    let first = true
+    let called = 0
     // A called army stays listed, so its commander counts against the limit until the threat ends.
-    for (const army of threat.armies.filter(army => !army.recalled)) {
-        if (!first)
+    for (const army of stillAway(threat)) {
+        if (called > 0)
             await new Promise(resolve => later(humanGap(RECALL_GAP_MIN_MS, RECALL_GAP_MAX_MS), resolve))
-        first = false
         if (threat.attacks.size > 0) {
-            threat.phase = "stationed"
+            if (called > 0) {
+                threat.held = [...threat.held, ...threat.armies]
+                threat.armies = []
+                threat.hit = false
+                threat.evacuateAt = Infinity
+            }
+            threat.phase = called > 0 ? "threatened" : "stationed"
             return plan(threat)
         }
         army.recalled = true
+        called++
         await recallArmy(threat.name, army)
     }
     const seenMeanwhile = [...threat.attacks.values()]

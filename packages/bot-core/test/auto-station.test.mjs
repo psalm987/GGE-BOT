@@ -1214,10 +1214,25 @@ describe("coming home", () => {
         expect(run.sent("cds")).toHaveLength(3)
         expect(again.A, "the first army's 10 troop types, 1,000 soldiers").toEqual(first.A)
         expect(run.sentAt("cds")[2]).toBeLessThan(START + (660.1 + 400) * S)
+        expect(run.notices.filter(n => n.kind == "station_result").map(n => n.data.outcome)).toEqual(["stationed", "stationed"])
+        expect(run.status()).toMatchObject({ reasonKey: "statusStationed" })
+        expect(run.commander.isCastleLocked(0, 100, 200), "no attack leaves while troops are away").toBe(true)
         await vi.advanceTimersByTimeAsync(130 * S)
         expect(run.sent("mcm"), "both armies away are called home once the new attack is over").toHaveLength(3)
         expect(new Set(run.sent("mcm").map(frame => frame.MID)).size, "each army recalled once").toBe(3)
         expect(run.sent("mos")).toEqual([])
+    })
+
+    test("the army still away is called home when that new attack is called off before the troops leave again", async () => {
+        const run = evacuation(11)
+        await vi.advanceTimersByTimeAsync(660.1 * S)
+        run.attack({ id: 43, lands: 400 })
+        await vi.advanceTimersByTimeAsync(100 * S)
+        run.bot.xtHandler.emit("mrm", { MID: 43 }, 0)
+        await vi.advanceTimersByTimeAsync(70 * S)
+        expect(run.sent("cds")).toHaveLength(2)
+        expect(new Set(run.sent("mcm").map(frame => frame.MID)).size).toBe(2)
+        expect(run.commander.isCastleLocked(0, 100, 200)).toBe(false)
     })
 
     test("an attack called off before the troops leave moves nothing and frees the castle", async () => {
