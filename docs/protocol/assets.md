@@ -25,7 +25,7 @@ The world map, the castle list and every movement give an area as `[type, x, y, 
 | Type | Area | In `areaTypes.js` | Evidence | Confidence |
 |---|---|---|---|---|
 | 3 | Capital | `capital` | Five level 1 buildings with `comment1` "Capital", the Palace (`wodID` 224) among them, have `onlyInAreaTypes` 3. `emptyAreas` has an unowned type 3 area in kingdoms 0, 1, 2 and 3. | high |
-| 22 | Trading metropolis | missing | Level 1 buildings with `onlyInAreaTypes` 22 include the Emporium (`wodID` 486) and the Metropolstorage (491), both with `comment1` "Metropolis", and building 1874, whose `comment1` is "Metropolis booster building". `emptyAreas` has an unowned type 22 area in kingdom 0 only. | high |
+| 22 | Trading metropolis | `metropolis` | Level 1 buildings with `onlyInAreaTypes` 22 include the Emporium (`wodID` 486) and the Metropolstorage (491), both with `comment1` "Metropolis", and building 1874, whose `comment1` is "Metropolis booster building". `emptyAreas` has an unowned type 22 area in kingdom 0 only. | high |
 | 23 | Royal tower | missing | `emptyAreas` has type 23 with `lordID` -211. Alliance effects such as `allianceTravelMarketBoost` list 22, 23, 26 and 28 together. The game data never names it, so the name is inferred. | medium |
 | 26 | Monument | missing | The same as 23, and the name is inferred too | medium |
 | 28 | Laboratory | missing | `emptyAreas` has type 28 in kingdoms 0 to 3, and `laboratories` has a `kID`. The game data never names it. | medium |
@@ -36,7 +36,7 @@ To check the two high rows again, download the client data with `tools/protocol/
 python3 -I -c 'import glob, json; d = json.load(open(glob.glob("items_v*.json")[0])); print([(b["wodID"], b.get("comment1"), b["onlyInAreaTypes"]) for b in d["buildings"] if b.get("onlyInAreaTypes") in ("3", "22") and b.get("level") == "1"])'
 ```
 
-`areaTypes.js` gains `metropolis: 22` in P9, the first change that reads it. P8 writes only documentation.
+`areaTypes.js` has `metropolis: 22` since the Asset Monitor (`assetMonitorPlan.js`), the first code that reads it.
 
 The game limits ownership. Error 194 `ALREADY_HAS_CAPITAL` and error 252 `ALREADY_HAS_METROPOL` refuse a second capital or metropolis. The string for 252 reads "You can't control more than one trading metropolis at once." Error 429 `MAX_CONQUERABLE_ALLIANCE_LANDMARKS_REACHED` reads, by its name, as a limit for the whole alliance.
 

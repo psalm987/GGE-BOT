@@ -1,0 +1,82 @@
+---
+title: Asset monitor
+description: Watch your capitals and metropolises, and clear one that another player captures with a single attack from a castle you pick.
+appRoute: /m/asset-monitor
+plugin: assetMonitor
+sources:
+  - packages/bot-core/plugins/assetMonitor.js
+  - packages/bot-core/assetMonitorPlan.js
+  - packages/bot-core/plugins/attack/sharedGloryLogic.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="open-treasure-chest" size=32 /%}A capital or a metropolis is worth guarding. The Asset monitor {% term id="module" %}module{% /term %} watches the ones you own. When another player captures one, it sends one clearing attack from the castle you pick, with the army you set, to win it back. It never sends an attack while it can't tell that your {% term id="protection" %}protection{% /term %} is off.
+
+{% terms_on_page /%}
+
+{% aside type="caution" id="not-confirmed" %}
+**This module sends no attack yet.** The game commands for attacking a capital or metropolis, and for reading an occupation, have not been confirmed on a live account. Until they are, the module only writes to the {% term id="log" %}log{% /term %} what it would clear and with which army, even with {% term id="log-only" %}**Log only**{% /term %} switched off. See [What is not confirmed yet](#unconfirmed).
+{% /aside %}
+
+{% aside type="caution" id="breaks-peace" %}
+The {% term id="plugin" %}plugin{% /term %} carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key="client:plugins.breaksPeaceBody" /%} A clearing attack may end your protection. **Don't break while protected** is on by default and keeps the bot from sending one while you are protected.
+{% /aside %}
+
+## How it works {% #how-it-works %}
+
+1. The bot finds the capitals and metropolises in your castle list. Each one is watched.
+2. Every few minutes it reads each watched asset once and checks who owns it. The default is every 5 minutes.
+3. When another player owns it, the bot writes a warning to the log and records the capture.
+4. The bot then checks, in this order, whether it may send the attack. The first reason that holds it back wins.
+5. If nothing holds it back, the bot takes a {% term id="commander-game" %}commander{% /term %} from your list and sends one attack from the castle you picked.
+6. That is the only attack for this capture. The bot sends no second one, even if the asset stays captured. When the asset is yours again, the next capture starts fresh.
+
+A capture that is already there when the bot starts is handled the same way. The bot keeps what it has done, so a restart in the same capture does not send again.
+
+## What holds an attack back {% #holds %}
+
+The bot checks these in order. The status of the plugin says which one applies.
+
+1. **You are protected.** With **Don't break while protected** on, the bot asks the game about your protection. If the game says you have beginner protection or peace, or does not answer, the bot sends nothing. It writes a warning to the log once and tries again at the next check.
+2. **No castle can send it.** The attack leaves from the castle you pick in **Castle to attack from**. If that castle is in another {% term id="kingdom" %}kingdom{% /term %}, or is the captured asset itself, the bot uses the {% term id="main-castle" %}main castle{% /term %} of the asset's kingdom. If the kingdom has none, the bot waits.
+3. **The daily cap is used up.** The attack counts toward your {% term id="attack-cap" %}attack cap{% /term %} and the account's {% term id="daily-attack-limit" %}daily attack limit{% /term %}, like every attack module. The bot waits for room.
+4. **Log only is on.** The bot writes the attack it would send, with the castle and the army, and sends nothing.
+5. **The command is not confirmed.** The bot writes what it would clear and says why it can't.
+
+The bot checks protection, Log only and the cap again right before the attack goes out, because they can change while it waits for a commander.
+
+## Choose the army {% #army %}
+
+The attack uses the same army model as the Towers module. You pick one of three ways to fill it.
+
+- **Autofill** builds every {% term id="wave" %}wave{% /term %} from the troops in the {% term id="source-castle" %}source castle{% /term %}, in the unit order and troop supply you set. The bot sends nothing if the castle holds fewer than 100 troops.
+- An **in-game preset** wave sends what the game lists for that preset. A preset the game does not list stops the plugin with a status, and nothing is sent.
+- A {% term id="virtual-preset" %}virtual preset{% /term %} sends the waves you saved under that name.
+
+Commanders come from the same pool as every other attack module. If every commander is away, the clearing attack waits its turn for a commander that comes home, in the same order as the other modules. Set a commander list on the module or use the commander map on the {% ui key="client:drawer.accountSettings" /%} tab.
+
+## Read the status {% #status %}
+
+- **Watching** a number of assets. Nothing is captured.
+- **No capital or metropolis found on this account.** The bot keeps looking.
+- **Your protection is on or could not be read.** The asset is captured and the bot is holding back.
+- **Log only is on.** The asset is captured and the log shows the attack it would send.
+- **The game command that clears it is not confirmed yet.** Turn **Log only** on.
+- **Sent a clearing attack** on the asset.
+- **The game refused the clearing attack** because of peace, or the castle has too few troops. The bot tries again at the next check.
+- **The game refused the attack three times.** The bot stopped trying for this capture.
+
+## What is not confirmed yet {% #unconfirmed %}
+
+The module was built from the game's own client files and from live captures that do not include a capital or metropolis. Four things are still open, and the {% term id="log" %}log{% /term %} line **Not sent** says so while any of them is:
+
+- Which game request opens the attack screen on a capital or a metropolis, and which sends the clearing attack.
+- Whether the clearing attack is a normal attack or a conquer attack.
+- How an occupation of your asset shows in the game's data. The bot reads the area's owner, and a siege message only makes the next check come sooner.
+- Whether attacking an area you own counts as an attack for protection and peace.
+
+Until the operator's trace answers these, the module stays in this state. The test account owns no capital or metropolis, so the trace needs an account that does.
+
+## Settings {% #settings %}
+
+{% settings plugin="assetMonitor" /%}
