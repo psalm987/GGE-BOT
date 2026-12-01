@@ -22,7 +22,7 @@ function optionDefs() {
         { type: "Number", key: "shopCurrencyAt", min: 1, max: 2_000_000_000, step: 1000, default: 10_000, ...rule(2) },
         { type: "Select", key: "shopDay", selection: DAYS.map(day => `shopDay${day[0].toUpperCase()}${day.slice(1)}`), default: 0, ...rule(3) },
         { type: "Number", key: "shopHour", min: 0, max: 23, default: 10, ...rule(3) },
-        { type: "Number", key: "shopUtcOffset", min: -12, max: 14, default: 0, ...rule(3) },
+        { type: "Number", key: "shopUtcOffset", min: -12, max: 14, step: 0.5, default: 0, ...rule(3) },
         {
             type: "Rows", key: "shopPackages", default: [],
             columns: [row("shopPackage", "number", { min: 1, max: 99_999_999 }), row("shopMost", "number", { min: 1, max: 1000, default: 1 })],
@@ -43,7 +43,7 @@ function readSettings(options = {}) {
         currencyAt: whole(options.shopCurrencyAt, 0),
         day: Math.min(6, Math.max(0, whole(options.shopDay, 0))),
         hour: Math.min(23, Math.max(0, whole(options.shopHour, 10))),
-        utcOffset: Math.min(14, Math.max(-12, whole(options.shopUtcOffset, 0))),
+        utcOffset: Math.min(14, Math.max(-12, Math.round(whole(options.shopUtcOffset, 0) * 2) / 2)),
         floor: Math.max(0, whole(options.shopFloor, 0)),
         cap: Math.max(0, whole(options.shopCap, 0)),
         list: readList(options.shopPackages),

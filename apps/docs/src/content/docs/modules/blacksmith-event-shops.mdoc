@@ -37,11 +37,13 @@ sources:
 | Every week, on a day and hour | One pass each week at the day and hour you set, while the shop is open. |
 | Only when the bot starts | One pass each time the bot starts and the event is running. It never buys on its own after that. |
 
-The weekly rule reads the day and hour in the time zone you give, as hours from {% term id="utc" %}UTC{% /term %}. The bot does not follow daylight saving time, so change the number when your clocks change. If the bot was off at the set time, it still buys that week's pass for up to a day afterwards. A restart in the same week does not buy again, because the bot keeps what it did.
+The weekly rule reads the day and hour in the time zone you give, as hours from {% term id="utc" %}UTC{% /term %}, in steps of half an hour (5.5 for India, for example). The bot does not follow daylight saving time, so change the number when your clocks change. If the bot was off at the set time, it still buys that week's pass for up to a day afterwards. A restart in the same week does not buy again, because the bot keeps what it did.
 
 ## Pick the packages {% #packages %}
 
 Add one row for each package: the shop's **Package number** and the **Most to buy** of it in one pass. The bot buys in the order of the rows. A package the shop does not list at that moment, one that is sold out and one you cannot pay for are skipped.
+
+There is no package picker yet, so you type the number. The number is the `packageID` of the package in the game's own `packages` data, and the game does not show it in the shop. Where a player can read it from the shop itself is still pending the live trace of each shop. Until then, a number that is not in the game's data is skipped, and the log names it.
 
 The bot reads prices from the game's data and never uses fixed prices. The Samurai shop's price comes from the package's `costSamuraiToken` field. The Master Blacksmith and the Nomad and Khan shop have no known price field yet, so a pass over them skips every package and the log says the price is not known.
 
