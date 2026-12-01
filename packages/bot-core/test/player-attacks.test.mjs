@@ -363,6 +363,40 @@ describe("how often it reads the map", LONG_RUN, () => {
     })
 })
 
+describe("when the castle runs out of troops", LONG_RUN, () => {
+    const live = { options: { playerLogOnly: false, maxPerDay: 200, profiles: [profileRow({ playerGeneral: 0, playerTimes: 8 })] }, confirmed: true }
+    const count = (bot, cmd) => sentCommands(bot).filter(sent => sent == cmd).length
+
+    test("opens the attack screen only for an attack the castle can field, so each aci has its cra", async () => {
+        const { bot, game } = await started({ ...live, stock: [[546, 1300], [614, 1000]] })
+        await runFor(24 * HOUR)
+        expect(game.attacks).toHaveLength(2)
+        expect(count(bot, "cra")).toBe(2)
+        expect(count(bot, "aci")).toBe(2)
+    })
+
+    test("a castle whose held troops were out of date opens the screen once, then waits for its troops to change", async () => {
+        const { bot, game, protocols } = await started({ ...live, stock: [[546, 100], [614, 1000]] })
+        protocols.castles[0].unitInventory.find(unit => unit.unitInfo.wodID == 546).amount = 5000
+        await runFor(24 * HOUR)
+        expect(game.attacks).toEqual([])
+        expect(count(bot, "aci")).toBe(1)
+        expect(count(bot, "cra")).toBe(0)
+    })
+
+    test("sends again within a cycle once the castle's troops change, not after the long hold", async () => {
+        const { bot, game, protocols } = await started({ ...live, stock: [[546, 1300], [614, 1000]] })
+        await runFor(2 * HOUR)
+        expect(game.attacks).toHaveLength(2)
+
+        game.stock.set(546, 5000)
+        protocols.castles[0].unitInventory.find(unit => unit.unitInfo.wodID == 546).amount = 5000
+        await runFor(30 * MINUTE)
+        expect(game.attacks.length).toBeGreaterThan(2)
+        expect(count(bot, "aci")).toBe(game.attacks.length)
+    })
+})
+
 describe("the Generals line in the log", () => {
     test("names each General's number and the level its commander shows", async () => {
         await started({ carrying: 104 })

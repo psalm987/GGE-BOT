@@ -20,9 +20,9 @@ const profileRow = (extra = {}) => ({ playerState: 1, playerKingdom: 0, playerX:
 
 const presetsReply = () => ({ S: [{ S: 1, A: JSON.stringify([[614, 10], [614, 5], [614, 5], [546, 100], [546, 50], [546, 50]]), SN: "Preset 2" }] })
 
-function playerAttackGame({ options = {}, confirmed = false, owners = {}, refuse = () => undefined, generals = [104], carrying = -1, targets } = {}) {
+function playerAttackGame({ options = {}, confirmed = false, owners = {}, refuse = () => undefined, generals = [104], carrying = -1, targets, stock } = {}) {
     const messages = []
-    const game = { attacks: [], assigned: [], owners: new Map(), commanders: [{ ID: 0, WID: 2, VIS: 0, GID: carrying, L: 10, ST: 0 }, { ID: 3, WID: 2, VIS: 1, GID: -1 }], stock: new Map([[546, 5000], [614, 1000]]) }
+    const game = { attacks: [], assigned: [], owners: new Map(), commanders: [{ ID: 0, WID: 2, VIS: 0, GID: carrying, L: 10, ST: 0 }, { ID: 3, WID: 2, VIS: 1, GID: -1 }], stock: new Map(stock ?? [[546, 5000], [614, 1000]]) }
     const peace = { ...owners }
     const bot = fakeBot()
     bot.playerInfo.level = 70

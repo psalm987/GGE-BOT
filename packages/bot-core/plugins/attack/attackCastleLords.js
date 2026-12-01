@@ -48,6 +48,8 @@ const memory = pluginMemory(__filename)
 
 const MINUTE = 60_000
 const HOLD_MS = 30 * MINUTE
+/** A profile the castle has too few troops for waits this long, or until the castle's troops change. */
+const SHORT_HOLD_MS = 120 * MINUTE
 /** While a profile can't send, its target's map read is kept this long, so it costs about 24 reads a day, not 144. */
 const LOOK_AGAIN_MS = 60 * MINUTE
 const MAIN_CASTLE_AREA_TYPES = [1, 12, 15]
@@ -77,10 +79,26 @@ function noteSent(key, keys) {
 }
 
 const heldUntil = new Map()
+/** Profiles the castle could not field: by profile key, `{ until, troops }`, where `troops` is what the castle held then. */
+const shortOfTroops = new Map()
 /** The last map read of each profile's target, by profile key: `{ at, target }`. */
 const looked = new Map()
 const logged = new Map()
 let rosterLogged = ""
+
+const troopsOf = castle => (castle.unitInventory ?? []).map(unit => `${unit.unitInfo?.wodID}:${unit.amount}`).sort().join(",")
+
+/** Whether the profile waits on troops the castle lacked, and its troops are still as they were. */
+function stillShort(profile) {
+    const short = shortOfTroops.get(profile.key)
+    if (!short)
+        return false
+    const castle = sourceOf(profile)?.castle
+    if (Date.now() < short.until && castle && troopsOf(castle) == short.troops)
+        return true
+    shortOfTroops.delete(profile.key)
+    return false
+}
 
 const spot = profile => `${profile.x}:${profile.y}`
 
@@ -187,12 +205,30 @@ function logVerdict(profile, facts, reason) {
 }
 
 /**
+ * Fills the profile's army from an inventory with the same rules the send uses, and throws NO_MORE_TROOPS when it cannot be fielded.
+ * It takes troops out of the inventory it is given, so a check beforehand passes a copy.
+ */
+function fieldArmy(profile, facts, army, lord, inventory) {
+    const effects = lord.getEffects(profile.areaType)
+    const level = facts.target.level
+    const room = {
+        flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
+        flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level), courtyard: courtyardRoom(level, effects),
+    }
+    const attackInfo = getAttackInfo(profile.kingdom, facts.source.castle, facts.target.info, lord, level, profile.preset > 0 ? profile.waves : undefined,
+        settings().horse, effects.additionalWaves)
+    fillFromPlan(attackInfo, army.waves, inventory, room, { kingdom: profile.kingdom, areaType: profile.areaType })
+    return attackInfo
+}
+
+/**
  * Sends the attack, or returns false once `allowed()` says the settings now hold it. It asks before each game command:
  * the attack can wait its turn in the queue, and Log only can be switched on meanwhile.
  */
 async function attackOnce(profile, facts, army, commander, allowed) {
     if (!allowed())
         return false
+    fieldArmy(profile, facts, army, commander, facts.source.castle.unitInventory.map(unit => ({ ...unit })))
     const entry = commanders.find(candidate => Number(candidate.ID) == commander.lordID) ?? { ID: commander.lordID, GID: commander.generalID }
     if (plan.needsAssign(entry, profile.general)) {
         const request = plan.assignRequest(entry, profile.general)
@@ -207,18 +243,10 @@ async function attackOnce(profile, facts, army, commander, allowed) {
             return false
     }
     const lord = await openAttackScreen(facts.source.castle, facts.target.info, profile.kingdom, commander)
-    const effects = lord.getEffects(profile.areaType)
-    const level = facts.target.level
-    const room = {
-        flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
-        flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level), courtyard: courtyardRoom(level, effects),
-    }
-    const attackInfo = getAttackInfo(profile.kingdom, facts.source.castle, facts.target.info, lord, level, profile.preset > 0 ? profile.waves : undefined,
-        settings().horse, effects.additionalWaves)
-    fillFromPlan(attackInfo, army.waves, facts.source.castle.unitInventory, room, { kingdom: profile.kingdom, areaType: profile.areaType })
+    const attackInfo = fieldArmy(profile, facts, army, lord, facts.source.castle.unitInventory)
     if (!allowed())
         return false
-    return sendAttack(attackInfo, profile.kingdom, profile.x, profile.y, { level })
+    return sendAttack(attackInfo, profile.kingdom, profile.x, profile.y, { level: facts.target.level })
 }
 
 /** Whether the profile is still saved and Ready: the player may pause or change it while its attack waits its turn. */
@@ -245,6 +273,8 @@ async function send(profile, facts, keys) {
         console.warn("playerAttackRefused", spot(profile), ", ", String(error))
         if (error == "ATTACK_LIMIT_REACHED")
             await waitOutDailyLimit(reportStatus)
+        if (error == "NO_MORE_TROOPS")
+            shortOfTroops.set(profile.key, { until: Date.now() + SHORT_HOLD_MS, troops: troopsOf(facts.source.castle) })
         heldUntil.set(profile.key, Date.now() + HOLD_MS)
         return "held"
     }
@@ -266,7 +296,9 @@ async function cycle(active) {
     for (const profile of ready) {
         if (!active())
             return undefined
-        if ((heldUntil.get(profile.key) ?? 0) > Date.now()) {
+        if (shortOfTroops.has(profile.key) && !stillShort(profile))
+            heldUntil.delete(profile.key)
+        if (stillShort(profile) || (heldUntil.get(profile.key) ?? 0) > Date.now()) {
             counts.held++
             continue
         }
