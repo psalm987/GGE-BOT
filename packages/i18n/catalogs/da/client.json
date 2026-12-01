@@ -1318,5 +1318,7 @@
   "overseers.history.empty": "Intet er købt eller sprunget over endnu.",
   "overseers.history.when": "Hvornår",
   "overseers.history.result": "Resultat",
-  "overseers.history.rubies": "Rubiner"
+  "overseers.history.rubies": "Rubiner",
+  "modules.attack-castle-lords.name": "Spillerangreb",
+  "modules.attack-castle-lords.description": "Gemmer angrebsprofiler mod andre spilleres borge og sender dem. Vælger kun Generalen og udruster aldrig noget. Kun log er slået til fra start, og intet sendes, mens spillets kommando er ubekræftet."
 }

@@ -1318,5 +1318,7 @@
   "overseers.history.empty": "Még semmit sem vett vagy hagyott ki.",
   "overseers.history.when": "Mikor",
   "overseers.history.result": "Eredmény",
-  "overseers.history.rubies": "Rubin"
+  "overseers.history.rubies": "Rubin",
+  "modules.attack-castle-lords.name": "Játékos elleni támadások",
+  "modules.attack-castle-lords.description": "Elmenti a támadási profilokat más játékosok kastélyai ellen, és elküldi őket. Csak a Tábornokot választja ki, és soha nem szerel fel felszerelést. A Csak napló kezdetben be van kapcsolva, és semmi sem megy el, amíg a játék parancsa megerősítetlen."
 }

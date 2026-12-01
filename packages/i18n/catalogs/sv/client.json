@@ -1318,5 +1318,7 @@
   "overseers.history.empty": "Inget har köpts eller hoppats över än.",
   "overseers.history.when": "När",
   "overseers.history.result": "Resultat",
-  "overseers.history.rubies": "Rubiner"
+  "overseers.history.rubies": "Rubiner",
+  "modules.attack-castle-lords.name": "Spelarattacker",
+  "modules.attack-castle-lords.description": "Sparar attackprofiler mot andra spelares slott och skickar dem. Väljer bara Generalen och utrustar aldrig något. Endast logg är på från start, och inget skickas medan spelets kommando är obekräftat."
 }

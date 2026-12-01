@@ -40,7 +40,7 @@ const screenReply = (target, extra = {}) => ({
     gli: { C: [{ ID: 2 }, { ID: 3 }] }, AE: [[61, [5], 0]], ...extra,
 })
 
-test.each([[12, "adi"], [27, "adi"], [11, "abi"], [17, "aci"]])("a target of area type %s opens the screen with %s", async (type, command) => {
+test.each([[12, "adi"], [4, "adi"], [27, "adi"], [11, "abi"], [17, "aci"], [1, "aci"]])("a target of area type %s opens the screen with %s (a player's main castle is 1)", async (type, command) => {
     vi.useFakeTimers()
     const target = { type, x: 110, y: 210, extraData: [] }
     const { openAttackScreen, bot } = screenBot((cmd, p) => cmd == command ? [screenReply({ type, x: p.TX, y: p.TY }), 0] : undefined)

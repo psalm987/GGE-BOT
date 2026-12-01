@@ -1348,5 +1348,7 @@
   "overseers.history.empty": "Nada foi comprado nem pulado ainda.",
   "overseers.history.when": "Quando",
   "overseers.history.result": "Resultado",
-  "overseers.history.rubies": "Rubis"
+  "overseers.history.rubies": "Rubis",
+  "modules.attack-castle-lords.name": "Ataques a jogadores",
+  "modules.attack-castle-lords.description": "Salva perfis de ataque contra os castelos de outros jogadores e os envia. Escolhe só o General e nunca equipa itens. Só registrar fica ativado no início e nada é enviado enquanto o comando do jogo não estiver confirmado."
 }

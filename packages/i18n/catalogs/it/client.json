@@ -1348,5 +1348,7 @@
   "overseers.history.empty": "Non è ancora stato comprato o saltato nulla.",
   "overseers.history.when": "Quando",
   "overseers.history.result": "Risultato",
-  "overseers.history.rubies": "Rubini"
+  "overseers.history.rubies": "Rubini",
+  "modules.attack-castle-lords.name": "Attacchi ai giocatori",
+  "modules.attack-castle-lords.description": "Salva profili di attacco contro i castelli di altri giocatori e li invia. Sceglie solo il Generale e non equipaggia mai oggetti. Solo log è attivo all'inizio e non viene inviato nulla finché il comando del gioco non è confermato."
 }

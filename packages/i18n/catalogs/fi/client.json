@@ -1318,5 +1318,7 @@
   "overseers.history.empty": "Mitään ei ole vielä ostettu eikä ohitettu.",
   "overseers.history.when": "Milloin",
   "overseers.history.result": "Tulos",
-  "overseers.history.rubies": "Rubiinit"
+  "overseers.history.rubies": "Rubiinit",
+  "modules.attack-castle-lords.name": "Hyökkäykset pelaajia vastaan",
+  "modules.attack-castle-lords.description": "Tallentaa hyökkäysprofiilit muiden pelaajien linnoja vastaan ja lähettää ne. Valitsee vain kenraalin eikä koskaan varusta varusteita. Vain loki on aluksi päällä, eikä mitään lähetetä, kun pelin komentoa ei ole vahvistettu."
 }

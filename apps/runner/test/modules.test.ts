@@ -71,6 +71,14 @@ test("the Blacksmith and event shops module is live with a tab for each shop, an
     }
 })
 
+test("the Player attacks module is live under PvP, counts as an attack plugin, breaks peace and starts in Log only with no gear option", () => {
+    expect(MODULES.find(m => m.id === "attack-castle-lords")).toMatchObject({ status: "live", group: "pvp", plugins: ["attackCastleLords"] })
+    const entry = readPluginRegistry({ discordHub: true }).catalog.find(e => e.key === "attackCastleLords")!
+    expect(entry).toMatchObject({ force: false, hidden: false, category: "attack", breaksPeace: true })
+    expect(entry.options.find(def => def.key === "playerLogOnly")).toMatchObject({ type: "Checkbox", default: true })
+    expect(JSON.stringify(entry.options).toLowerCase()).not.toMatch(/equip|gear/)
+})
+
 test("the Asset monitor module is live in the PvP group with one plugin that starts in Log only with protection respected and carries no ends-protection tag while it sends nothing", () => {
     const module = MODULES.find(m => m.id === "asset-monitor")
     expect(module).toMatchObject({ status: "live", group: "pvp", plugins: ["assetMonitor"] })

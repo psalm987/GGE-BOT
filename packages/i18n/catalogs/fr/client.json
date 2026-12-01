@@ -1348,5 +1348,7 @@
   "overseers.history.empty": "Rien n’a encore été acheté ni ignoré.",
   "overseers.history.when": "Quand",
   "overseers.history.result": "Résultat",
-  "overseers.history.rubies": "Rubis"
+  "overseers.history.rubies": "Rubis",
+  "modules.attack-castle-lords.name": "Attaques de joueurs",
+  "modules.attack-castle-lords.description": "Enregistre des profils d’attaque contre les châteaux d’autres joueurs et les envoie. Choisit seulement le Général et n’équipe jamais d’objets. Journal seulement est activé au départ et rien n’est envoyé tant que la commande du jeu n’est pas confirmée."
 }

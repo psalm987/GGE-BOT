@@ -1348,5 +1348,7 @@
   "overseers.history.empty": "Pagaidām nekas nav nopirkts vai izlaists.",
   "overseers.history.when": "Kad",
   "overseers.history.result": "Rezultāts",
-  "overseers.history.rubies": "Rubīni"
+  "overseers.history.rubies": "Rubīni",
+  "modules.attack-castle-lords.name": "Uzbrukumi spēlētājiem",
+  "modules.attack-castle-lords.description": "Saglabā uzbrukuma profilus pret citu spēlētāju pilīm un tos sūta. Izvēlas tikai Ģenerāli un nekad neapbruņo ekipējumu. Tikai žurnāls sākumā ir ieslēgts, un nekas netiek sūtīts, kamēr spēles komanda nav apstiprināta."
 }

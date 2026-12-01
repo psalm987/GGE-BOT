@@ -1408,5 +1408,7 @@
   "overseers.history.empty": "Níor ceannaíodh ná níor fágadh aon rud ar lár fós.",
   "overseers.history.when": "Cathain",
   "overseers.history.result": "Toradh",
-  "overseers.history.rubies": "Rubaí"
+  "overseers.history.rubies": "Rubaí",
+  "modules.attack-castle-lords.name": "Ionsaithe ar imreoirí",
+  "modules.attack-castle-lords.description": "Sábhálann sé próifílí ionsaithe in aghaidh chaisleáin imreoirí eile agus seolann sé iad. Roghnaíonn sé an Ginearál amháin agus ní fheistíonn sé trealamh choíche. Tá Logleabhar amháin ar siúl ar dtús agus ní sheoltar faic fad atá ordú an chluiche gan deimhniú."
 }

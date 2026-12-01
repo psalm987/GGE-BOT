@@ -66,6 +66,7 @@ These files and functions were last confirmed to match the model at sync commit 
 | `attackKhan`, `attackBerimondInvasion`, and `sharedEventCampLogic` and `sharedGloryLogic` for the event camps (loop shape: free, then back to `waitForCommanderAvailable` in the same run; `LORD_TAKEN` handled as a retry) | `LoopPlugins`, the loop branch of `React` |
 | `sharedBarronAttackLogic.js`, `sharedFortressAttackLogic.js`, `attackStormForts.js`, `berimondKingdom.js`, `assetMonitor.js` (sendHit shape; `LORD_TAKEN` handled as a retry, which `assetMonitor.js` does by leaving the capture open for the next check) | the other branches of `React`, `Reacquire` |
 | `sharedBarronAttackLogic.js` `sendHit`: a commander handed to a kingdom with a clearly shorter trip (`baronCoordinator.js` `handOverTo`), freed before any attack is queued | `HandOver` |
+| `attackCastleLords.js` `send` (sendHit shape): any error, `LORD_TAKEN` included, frees the commander (`commanderRefused` on `LORD_IS_USED`) and retries the profile after 30 minutes, or after 2 hours or a change in the castle's troops for `NO_MORE_TROOPS`. A send that the settings stop before `cra` frees the commander | the other branches of `React`, `Reacquire` |
 | `protocols.js`: `newMovement` and the "outgoing"/"return" emits, the `cra` and `cds` handlers | `Respond`, `StationResponds`, `MarchReturns` |
 | `ggeBot.js`: `checkForIssues` | the harm behind `NoBusyLordSent` |
 

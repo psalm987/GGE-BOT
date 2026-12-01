@@ -1318,5 +1318,7 @@
   "overseers.history.empty": "Δεν έχει αγοραστεί ούτε παραλειφθεί τίποτα ακόμη.",
   "overseers.history.when": "Πότε",
   "overseers.history.result": "Αποτέλεσμα",
-  "overseers.history.rubies": "Ρουμπίνια"
+  "overseers.history.rubies": "Ρουμπίνια",
+  "modules.attack-castle-lords.name": "Επιθέσεις σε παίκτες",
+  "modules.attack-castle-lords.description": "Αποθηκεύει προφίλ επίθεσης εναντίον των κάστρων άλλων παικτών και τα στέλνει. Επιλέγει μόνο τον Στρατηγό και δεν εξοπλίζει ποτέ εξοπλισμό. Το «Μόνο καταγραφή» είναι ενεργό στην αρχή και τίποτα δεν στέλνεται όσο η εντολή του παιχνιδιού είναι ανεπιβεβαίωτη."
 }

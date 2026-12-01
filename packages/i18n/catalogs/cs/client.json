@@ -1378,5 +1378,7 @@
   "overseers.history.empty": "Zatím se nic nekoupilo ani nepřeskočilo.",
   "overseers.history.when": "Kdy",
   "overseers.history.result": "Výsledek",
-  "overseers.history.rubies": "Rubíny"
+  "overseers.history.rubies": "Rubíny",
+  "modules.attack-castle-lords.name": "Útoky na hráče",
+  "modules.attack-castle-lords.description": "Ukládá útočné profily proti hradům jiných hráčů a posílá je. Vybírá jen Generála a nikdy nevybavuje výstroj. Jen záznam je zpočátku zapnuto a dokud není příkaz hry potvrzený, nic se neposílá."
 }

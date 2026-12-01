@@ -1318,5 +1318,7 @@
   "overseers.history.empty": "Още нищо не е купено или пропуснато.",
   "overseers.history.when": "Кога",
   "overseers.history.result": "Резултат",
-  "overseers.history.rubies": "Рубини"
+  "overseers.history.rubies": "Рубини",
+  "modules.attack-castle-lords.name": "Атаки срещу играчи",
+  "modules.attack-castle-lords.description": "Запазва профили за атака срещу замъците на други играчи и ги изпраща. Избира само Генерала и никога не екипира предмети. Само дневник е включено в началото и нищо не се изпраща, докато командата на играта не е потвърдена."
 }
