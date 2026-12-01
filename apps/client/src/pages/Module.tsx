@@ -15,6 +15,7 @@ import { GlobalCard, KingdomPanel, SoonCard } from "../components/KingdomPanels.
 import { CommanderPicker } from "../components/CommanderPicker.tsx"
 import { GateCosts } from "../components/GateCosts.tsx"
 import { CopyToAll } from "../components/PluginOptionField.tsx"
+import { OverseersCard } from "../components/OverseersCard.tsx"
 import { PluginSection } from "../components/PluginSection.tsx"
 import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } from "../components/PluginPanels.tsx"
 import { attackPluginsOn, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
@@ -209,6 +210,9 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
                     onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })} readOnly={readOnly || save.isPending} />)}
                 {account && autoStation && <GateCosts status={account.status} options={optionValues(autoStation, optionsToSave(autoStation, state.values[autoStation.key]?.options))} />}
             </ParchmentCard>
+            {module.id === "overseers" && (
+                <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />
+            )}
             <GlobalCard module={module} account={account} asked={dailyAsked(entries, state, module.global?.dailyCapOption)}
                 attackLimit={(account?.plugins.attack?.options.attackLimit as string | undefined) || catalog.find(e => e.key === "attack")?.options.flatMap(def => def.key === "attackLimit" && def.type === "Text" ? def.default ?? [] : [])[0]} />
 

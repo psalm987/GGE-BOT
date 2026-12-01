@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Button, Checkbox, Col, ConfigProvider, Form, Input, InputNumber, Select, Slider, Typography } from "antd"
 import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { BLADE_COAST_EXCLUDED_KINGDOMS, KINGDOM_IDS, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
+import { BLADE_COAST_EXCLUDED_KINGDOMS, KINGDOM_IDS, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, OVERSEER_SERVICES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
 import { palette } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { EMPTY_SETUP, missingPicks, unitOptions } from "../blade-coast.ts"
@@ -388,6 +388,12 @@ const extraOf = (...lines: (ReactNode | undefined)[]) => {
     return shown.length ? <>{shown.map((line, i) => <div key={i}>{line}</div>)}</> : undefined
 }
 
+/** A checkbox is named by its label. The nine Overseers switches share one label, so each also names its service. */
+function checkboxName(t: (key: string) => string, plugin: string, key: string, label: string) {
+    const service = plugin === "overseers" ? OVERSEER_SERVICES.find(({ id }) => key === `${id}Auto`) : undefined
+    return service ? `${label}: ${t(`overseerName${service.id[0]!.toUpperCase()}${service.id.slice(1)}`)}` : undefined
+}
+
 /** One option of a plugin in its settings dialog, bound to the dialog form's `options.<key>`. The commander list and VIP cap are left to the module's commander picker. */
 export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
     entry: PluginCatalogEntry; def: PluginOptionDef; castles: AccountCastle[]; hidden: boolean; accountId?: string
@@ -415,7 +421,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
     const name = ["options", def.key]
     switch (def.type) {
         case "Checkbox":
-            return <Col {...half}><Form.Item name={name} valuePropName="checked" extra={extraOf(help)} style={{ marginBottom: 4 }}><Checkbox>{label}</Checkbox></Form.Item></Col>
+            return <Col {...half}><Form.Item name={name} valuePropName="checked" extra={extraOf(help)} style={{ marginBottom: 4 }}><Checkbox aria-label={checkboxName(t, plugin, def.key, label)}>{label}</Checkbox></Form.Item></Col>
         case "Select":
             return (
                 <Col {...half}>

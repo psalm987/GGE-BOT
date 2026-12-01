@@ -10,7 +10,6 @@ import { leveller } from "./leveller.ts"
 import { mpBuilder } from "./mpBuilder.ts"
 import { offerBuyer } from "./offerBuyer.ts"
 import { orStorms } from "./orStorms.ts"
-import { overseers } from "./overseers.ts"
 import { recruiter } from "./recruiter.ts"
 
 /**
@@ -21,7 +20,6 @@ export const PREVIEWS: Readonly<Record<string, Preview>> = {
     "asset-monitor": assetMonitor,
     "castle-manager": castleManager,
     "offer-buyer": offerBuyer,
-    "overseers": overseers,
     "food-manager": foodManager,
     "leveller": leveller,
     "coin-farmer": coinFarmer,
