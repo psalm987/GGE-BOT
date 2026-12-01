@@ -234,6 +234,148 @@ describe("once the command is confirmed and Log only is off", () => {
     })
 })
 
+/** Changes the plugin's settings the way SetPluginOptions does while the bot runs: in the object it read at load, with no restart. */
+function changeSettings(bot, change) {
+    Object.assign(bot.botConfig.plugins.attackCastleLords, change)
+    bot.events.emit("configModified")
+}
+const looks = bot => sentCommands(bot).filter(cmd => cmd == "gaa").length
+const HOUR = 60 * MINUTE
+
+describe("settings changed while the bot runs", () => {
+    const live = { options: { playerLogOnly: false, maxPerDay: 200, profiles: [profileRow({ playerTimes: 20 })] }, confirmed: true }
+
+    test("switching Log only on stops every attack from then on, without a restart", async () => {
+        const { bot, game } = await started(live)
+        await runFor(5 * MINUTE)
+        expect(game.attacks).toHaveLength(1)
+        const before = acts(bot).length
+
+        changeSettings(bot, { playerLogOnly: true })
+        await runFor(23 * HOUR)
+        expect(acts(bot).slice(before)).toEqual([])
+        expect(game.attacks).toHaveLength(1)
+    })
+
+    test("switching Log only on while an attack waits its turn stops it before the attack screen", async () => {
+        let bot
+        ;({ bot } = await started({ ...live, refuse: cmd => { cmd == "gla" && changeSettings(bot, { playerLogOnly: true }) } }))
+        await runFor(15 * MINUTE)
+        expect(acts(bot)).toEqual(["gla"])
+    })
+
+    test("switching Log only on after the attack screen opened stops the attack itself", async () => {
+        let bot, game
+        ;({ bot, game } = await started({ ...live, refuse: cmd => { cmd == "aci" && changeSettings(bot, { playerLogOnly: true }) } }))
+        await runFor(15 * MINUTE)
+        expect(acts(bot)).not.toContain("cra")
+        expect(game.attacks).toEqual([])
+    })
+
+    test("pausing the profile while its attack waits its turn stops it before the attack screen", async () => {
+        let bot
+        ;({ bot } = await started({ ...live, refuse: cmd => { cmd == "gla" && changeSettings(bot, { profiles: [profileRow({ playerTimes: 20, playerState: 0 })] }) } }))
+        await runFor(15 * MINUTE)
+        expect(acts(bot)).toEqual(["gla"])
+    })
+
+    test("switching Log only off starts sending, without a restart", async () => {
+        const { bot, game, messages } = await started({ ...live, options: { ...live.options, playerLogOnly: true } })
+        await runFor(15 * MINUTE)
+        expect(acts(bot)).toEqual([])
+        expect(statuses(messages).at(-1)).toMatchObject({ reasonKey: "statusPlayerAttackLogOnly" })
+
+        changeSettings(bot, { playerLogOnly: false })
+        await runFor(2 * MINUTE)
+        expect(game.attacks).toHaveLength(1)
+        expect(statuses(messages).at(-1)).toMatchObject({ reasonKey: "statusPlayerAttackSent" })
+    })
+
+    test("the status stops saying Log only is on once it is switched off, while the command is unconfirmed", async () => {
+        const { bot, messages } = await started()
+        await runFor(15 * MINUTE)
+        expect(statuses(messages).at(-1)).toMatchObject({ reasonKey: "statusPlayerAttackLogOnly" })
+
+        changeSettings(bot, { playerLogOnly: false })
+        await runFor(2 * MINUTE)
+        expect(statuses(messages).at(-1)).toMatchObject({ reasonKey: "statusPlayerAttackUnconfirmed" })
+        expect(acts(bot)).toEqual([])
+    })
+
+    test("a lower daily limit holds the next attack, without a restart", async () => {
+        const { bot, game } = await started(live)
+        await runFor(5 * MINUTE)
+        expect(game.attacks).toHaveLength(1)
+
+        changeSettings(bot, { maxPerDay: 1 })
+        await runFor(3 * HOUR)
+        expect(game.attacks).toHaveLength(1)
+        expect(said("playerAttackReasonDailyLimit")).toHaveLength(1)
+        expect(acts(bot).filter(cmd => cmd == "cra")).toHaveLength(1)
+    })
+})
+
+describe("how often it reads the map", () => {
+    test("while Log only is on, it reads a target at most once an hour", async () => {
+        const { bot } = await started()
+        await runFor(24 * HOUR)
+        expect(looks(bot)).toBeGreaterThanOrEqual(20)
+        expect(looks(bot)).toBeLessThanOrEqual(25)
+    })
+
+    test("while the command is unconfirmed, it reads a target at most once an hour", async () => {
+        const { bot } = await started({ options: { playerLogOnly: false } })
+        await runFor(24 * HOUR)
+        expect(looks(bot)).toBeLessThanOrEqual(25)
+    })
+
+    test("a profile changed while Log only is on is read again at once", async () => {
+        const { bot } = await started({ targets: ["200:200", "201:200"] })
+        await runFor(15 * MINUTE)
+        const read = looks(bot)
+
+        changeSettings(bot, { profiles: [profileRow({ playerX: 201 })] })
+        await runFor(2 * MINUTE)
+        expect(looks(bot)).toBe(read + 1)
+        expect(bot.sent.filter(([cmd]) => cmd == "gaa").at(-1)[1]).toMatchObject({ AX1: 201, AY1: 200 })
+    })
+
+    test("a profile that has attacked as often as it says is not read again", async () => {
+        const { bot, game } = await started({ options: { playerLogOnly: false }, confirmed: true })
+        await runFor(15 * MINUTE)
+        expect(game.attacks).toHaveLength(1)
+        const read = looks(bot)
+
+        await runFor(6 * HOUR)
+        expect(looks(bot)).toBe(read)
+    })
+
+    test("a profile held by the day's limit is not read until the next day", async () => {
+        const { bot, game } = await started({ options: { playerLogOnly: false, maxPerDay: 1, profiles: [profileRow({ playerTimes: 20 })] }, confirmed: true })
+        await runFor(15 * MINUTE)
+        expect(game.attacks).toHaveLength(1)
+        const read = looks(bot)
+
+        await runFor(6 * HOUR)
+        expect(looks(bot)).toBe(read)
+    })
+})
+
+describe("the Generals line in the log", () => {
+    test("names each General's number and the level its commander shows", async () => {
+        await started({ carrying: 104 })
+        await runFor(10 * MINUTE)
+        expect(said("playerAttackRoster")).toEqual([expect.stringContaining("104 (playerAttackGeneralLevel 10)")])
+    })
+
+    test("says the level is not known for a General no commander carries", async () => {
+        await started()
+        await runFor(10 * MINUTE)
+        expect(said("playerAttackRoster")[0]).toContain("104 (playerAttackGeneralLevelUnknown)")
+        expect(said("playerAttackRoster")[0]).not.toContain("?")
+    })
+})
+
 describe("the plugin's declaration", () => {
     const { loadModule } = require("./harness/load.cjs")
     const declared = () => loadModule("plugins/attack/attackCastleLords.js", { mainThread: true }).mod
@@ -254,5 +396,13 @@ describe("the plugin's declaration", () => {
         const columns = declared().pluginOptions.find(option => option.key == "profiles").columns
         expect(columns.find(column => column.key == "playerState").selection[0]).toBe("playerStatePaused")
         expect(columns.find(column => column.key == "playerKingdom").exclude).toContain(10)
+    })
+
+    test("a row's commander starts on any of the picked commanders, and each other choice is the commander of that number", () => {
+        const columns = declared().pluginOptions.find(option => option.key == "profiles").columns
+        const commander = columns.find(column => column.key == "playerCommander")
+        expect(commander.type).toBe("choice")
+        expect(commander.selection[0]).toBe("playerCommanderAny")
+        expect(commander.selection.slice(1)).toEqual(Array.from({ length: 50 }, (_, index) => String(index + 1)))
     })
 })
