@@ -654,8 +654,9 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
 
 /** The soldiers on a march, or undefined when the game showed none of its army or it holds an unknown unit. A market cart carries none. */
 const soldiersOn = march => march.type == MARKET_TYPE ? 0
-    : march.canSeeArmy || march.station.length > 0 ? soldiersIn([march.left, march.middle, march.right, march.courtyard, march.station].flat())
+    : armyShown(march) ? soldiersIn([march.left, march.middle, march.right, march.courtyard, march.station].flat())
     : undefined
+const armyShown = march => march.canSeeArmy || march.station.length > 0
 const isAt = (place, castle) => place?.x == castle.areaInfo.x && place?.y == castle.areaInfo.y
 
 /**
@@ -672,6 +673,10 @@ function inCastleAt(march, castle) {
     if (ours && isAt(march.sourceAttack, castle))
         return march.endsAt
 }
+
+/** A march of ours into `castle` from another of our castles carries that castle's soldiers, not this one's. */
+const fromOurOther = (march, castle) => isAt(march.targetAttack, castle) &&
+    castles.some(other => other != castle && other.kingdomID == march.kingdomID && isAt(march.sourceAttack, other))
 
 /** The production lists whose soldiers come out into the castle: the barracks recruits them, the hospital heals them. */
 const BARRACKS = 0, HOSPITAL = 2
@@ -728,7 +733,8 @@ const TRANSFER_SLACK_MS = 10_000
  * Whether the defenders of `castle` cannot be in it when the attack lands at `landing`: "away" when no soldier is home
  * or may be by then, and some of ours are away until after it. An ally's station on its way was never the castle's.
  * Soldiers may also come by kingdom transfer, out of the barracks or the hospital, or on a march the bot doesn't see.
- * Else why the gates stay shut, a key of GATES_SHUT. A unit the bot can't tell apart counts as a soldier.
+ * Else why the gates stay shut, a key of GATES_SHUT. A unit the bot can't tell apart counts as a soldier, and a march
+ * of the castle's whose soldiers it can't count may hide some on the road.
  */
 function defendersAt(castle, landing) {
     if (soldiersIn([...castle.unitInventory ?? [], ...castle.strongHoldInventory ?? []]) !== 0)
@@ -742,9 +748,12 @@ function defendersAt(castle, landing) {
         const soldiers = soldiersOn(march)
         if (at < landing && soldiers !== 0)
             return "mayBeHome"
-        if (march.owner?.ownerID != playerInfo.playerID)
+        if (march.owner?.ownerID != playerInfo.playerID || fromOurOther(march, castle))
             continue
-        seen += soldiers ?? Infinity
+        // A unit the bot can't tell apart may be a soldier. Soldiers on an army the game doesn't show are left to TU below.
+        if (soldiers === undefined && armyShown(march))
+            return "mayBeHome"
+        seen += soldiers ?? 0
         if (at >= landing)
             away += soldiers ?? 0
     }
@@ -752,11 +761,11 @@ function defendersAt(castle, landing) {
     if (transfer?.units.length) {
         const at = transfer.seenAt + transfer.remainingTime * 1000
         const soldiers = soldiersIn(transfer.units)
-        seen += soldiers ?? Infinity
         // One that landed before the castle list was read is in its troops already.
         const listed = at < (castle.unitsSyncedAt ?? -Infinity) - TRANSFER_SLACK_MS
-        if (soldiers !== 0 && !(at >= landing) && !listed)
+        if (soldiers === undefined || soldiers !== 0 && !(at >= landing) && !listed)
             return "mayBeHome"
+        seen += soldiers
     }
     // TU, the client's `unitInCourse`, counts the castle's units on the road and says nothing of when they come back.
     if ((soldiersIn(castle.travelingUnits ?? []) ?? Infinity) > seen)
@@ -884,7 +893,10 @@ async function pay(/** @type {Threat} */ threat, gate) {
         console.log("stationGateOpened", cost)
         return { outcome: "gates_opened", rubies: cost }
     } catch {
-        console.warn("stationGateRefused", "TIMED_OUT")
+        // The order may have gone through and been charged for, with the answer lost.
+        mayBeOpenUntil.set(keyOf(castle), Date.now() + gate.hours * 3600 * 1000)
+        console.warn("stationGateNoAnswer", name)
+        return { outcome: "gates_unsure", rubies: cost }
     }
 }
 
