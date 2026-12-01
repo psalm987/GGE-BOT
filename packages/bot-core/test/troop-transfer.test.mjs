@@ -283,4 +283,18 @@ describe("a kingdom castle whose gates Auto Station paid to open", () => {
         await vi.advanceTimersByTimeAsync(35 * MINUTE)
         expect(kuts()).toEqual([kut(10, 0, 1, [[SPEAR, 900]])])
     })
+
+    test("gets no transfer when the gates are paid for while it skips the transfer already on its way", async () => {
+        const target = { kingdomID: 1, id: 20 }
+        const { kuts, skipsSent, status } = run({
+            options: { troopRules: [troopRule(1, 0, 500, 1000)], useTimeSkips: true }, inFlight: [{ KID: 1, RS: 20 * 60, I: [[BOW, 10]] }], skips: { MS4: 3 },
+            onSkip: () => { setGatesPaidFor(target, true); return 0 },
+        })
+        const { setGatesPaidFor } = require("../openGate.js")
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        setGatesPaidFor(target, false)
+        expect(skipsSent()).toHaveLength(1)
+        expect(kuts()).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusTroopTransferGatesOpen" })
+    })
 })

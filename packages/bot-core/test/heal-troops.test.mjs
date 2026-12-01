@@ -306,4 +306,16 @@ describe("a castle whose gates Auto Station paid to open", () => {
         await nextRound()
         expect(sent("hru")).toEqual([{ U: SWORD, A: 100 }])
     })
+
+    test("is not healed when the gates are paid for while it waits to get into the castle", async () => {
+        const { bot, sent, status } = run({ options: { healCastles: [row(100)] } })
+        const { setGatesPaidFor } = require("../openGate.js")
+        const keep = { kingdomID: 0, id: 10 }
+        bot.xtHandler.once("jaa", () => setGatesPaidFor(keep, true))
+        await settle()
+        setGatesPaidFor(keep, false)
+        expect(sent("jca")).toHaveLength(1)
+        expect(sent("hru")).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusHealTroopsGatesOpen" })
+    })
 })

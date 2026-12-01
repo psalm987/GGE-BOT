@@ -590,6 +590,18 @@ describe("a castle whose gates Auto Station paid to open", () => {
         expect(bups().map(p => p.WID)).toContain(HALBERD)
     })
 
+    test("gets no soldiers and no help when the gates are paid for while it waits to get into the castle", async () => {
+        const world = [castle(10, { queues: { 0: [[HALBERD, 50]] } })]
+        const { bot, bups, status } = run({ options: { troopTargets: [unitRow(HALBERD, 1000)], askAllianceHelp: true }, world, joinLists: true })
+        bot.playerInfo.alliance = { id: 5 }
+        bot.xtHandler.once("jaa", () => gatesPaid(true))
+        await settle()
+        gatesPaid(false)
+        expect(bups()).toEqual([])
+        expect(bot.sent.filter(([cmd]) => cmd == "ahr")).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusRecruitToolsGatesOpen" })
+    })
+
     test("still gets its tools, which defend nothing", async () => {
         const { bups } = run({ options: { troopTargets: [unitRow(HALBERD, 1000)], toolStockTargets: [toolRow(LADDER, 100)] } })
         gatesPaid(true)
