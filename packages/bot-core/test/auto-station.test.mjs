@@ -1345,6 +1345,19 @@ describe("the gates", () => {
         expect(require(path.join(repo, "openGate.js")).gatesPaidFor(keep()), "Log only pays nothing").toBe(false)
     })
 
+    test("count as paid for before a plugin waiting for the castle during the join gets into it", async () => {
+        const run = strandedRun()
+        const { setCastle } = require(path.join(repo, "protocols.js"))
+        const { gatesPaidFor } = require(path.join(repo, "openGate.js"))
+        const keep = () => require(path.join(repo, "protocols.js")).castles.find(castle => castle.id == KEEP)
+        let paidWhenIn
+        run.bot.xtHandler.once("jaa", () => setCastle(keep(), async () => { paidWhenIn = gatesPaidFor(keep()) }))
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+        expect(run.sent("jca"), "the waiting plugin got in without another join").toHaveLength(1)
+        expect(paidWhenIn).toBe(true)
+    })
+
     test("open for 12 hours when the player chose that", async () => {
         const run = strandedRun({ options: { stationGateFallback: 2, stationGateMaxRubies: 1000 } })
         await vi.advanceTimersByTimeAsync(545 * S)
