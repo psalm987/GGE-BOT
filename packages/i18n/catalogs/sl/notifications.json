@@ -46,7 +46,7 @@
   "station_result.gates_no_rubies.title": "Vrata v {{castle}} na računu {{accountName}} so ostala zaprta",
   "station_result.gates_no_rubies.body": "Enote ne morejo priti domov pred prihodom napada, odprtje vrat pa stane {{rubies}} rubinov, več, kot jih imaš.",
   "station_result.gates_unsure.title": "Vrata v {{castle}} na računu {{accountName}} so morda odprta",
-  "station_result.gates_unsure.body": "Igra je sprejela ukaz, da jih odpre za {{rubies}} rubinov, a ga ni potrdila. Preveri grad v igri. Bot jih ne bo znova plačal, dokler ne minejo izbrane ure.",
+  "station_result.gates_unsure.body": "Bot je ukazal, da se odprejo za {{rubies}} rubinov, a igra tega ni potrdila. Preveri grad v igri. Bot jih ne bo znova plačal, dokler ne mine 6 ali 12 ur, ki si jih izbral.",
   "plugin_finished.title": "{{plugin}} se je izklopil na računu {{accountName}}",
   "plugin_finished.body.done": "Naredil je vse, kar lahko v tem dogodku. Ko se dogodek vrne, ga spet vklopi.",
   "plugin_finished.body.eventOver": "Njegov dogodek trenutno ne poteka. Ko se dogodek vrne, ga spet vklopi."

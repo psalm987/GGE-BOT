@@ -42,7 +42,7 @@
   "station_result.gates_no_rubies.title": "Las puertas de {{castle}} de {{accountName}} siguieron cerradas",
   "station_result.gates_no_rubies.body": "Las tropas no pueden volver antes de que llegue el ataque, pero abrir las puertas cuesta {{rubies}} rubíes, más de los que tienes.",
   "station_result.gates_unsure.title": "Puede que las puertas de {{castle}} de {{accountName}} estén abiertas",
-  "station_result.gates_unsure.body": "El juego aceptó la orden de abrirlas por {{rubies}} rubíes, pero no la confirmó. Revisa el castillo en el juego. El bot no volverá a pagarlas hasta que pasen las horas elegidas.",
+  "station_result.gates_unsure.body": "El bot ordenó abrirlas por {{rubies}} rubíes, pero el juego no lo confirmó. Revisa el castillo en el juego. El bot no volverá a pagarlas hasta que pasen las 6 o 12 horas que elegiste.",
   "plugin_finished.title": "{{plugin}} se desactivó en {{accountName}}",
   "plugin_finished.body.done": "Hizo todo lo que podía en este evento. Vuelve a activarlo cuando regrese el evento.",
   "plugin_finished.body.eventOver": "Su evento no está activo. Vuelve a activarlo cuando regrese el evento."

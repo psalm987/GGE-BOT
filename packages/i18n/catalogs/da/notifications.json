@@ -38,7 +38,7 @@
   "station_result.gates_no_rubies.title": "Portene i {{castle}} på {{accountName}} forblev lukkede",
   "station_result.gates_no_rubies.body": "Tropperne kan ikke være hjemme, før angrebet rammer, men at åbne portene koster {{rubies}} rubiner, mere end du har.",
   "station_result.gates_unsure.title": "Portene i {{castle}} på {{accountName}} er måske åbne",
-  "station_result.gates_unsure.body": "Spillet tog imod ordren om at åbne dem for {{rubies}} rubiner, men bekræftede den ikke. Tjek borgen i spillet. Botten betaler ikke for dem igen, før de valgte timer er gået.",
+  "station_result.gates_unsure.body": "Botten gav ordre til at åbne dem for {{rubies}} rubiner, men spillet bekræftede det ikke. Tjek borgen i spillet. Botten betaler ikke for dem igen, før de 6 eller 12 timer, du valgte, er gået.",
   "plugin_finished.title": "{{plugin}} slog sig fra på {{accountName}}",
   "plugin_finished.body.done": "Det har gjort alt, det kan i dette event. Slå det til igen, når eventet kommer tilbage.",
   "plugin_finished.body.eventOver": "Dets event kører ikke. Slå det til igen, når eventet kommer tilbage."

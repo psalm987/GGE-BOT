@@ -46,7 +46,7 @@
   "station_result.gates_no_rubies.title": "Vartai liko uždaryti: {{castle}} paskyroje {{accountName}}",
   "station_result.gates_no_rubies.body": "Kariai negali grįžti prieš puolimui pasiekiant pilį, bet vartų atidarymas kainuoja {{rubies}} rubinų, daugiau nei turi.",
   "station_result.gates_unsure.title": "Vartai gali būti atidaryti: {{castle}} paskyroje {{accountName}}",
-  "station_result.gates_unsure.body": "Žaidimas priėmė įsakymą atidaryti juos už {{rubies}} rubinų, bet jo nepatvirtino. Patikrink pilį žaidime. Botas už juos vėl nemokės, kol nepraeis pasirinktos valandos.",
+  "station_result.gates_unsure.body": "Botas davė įsakymą atidaryti juos už {{rubies}} rubinų, bet žaidimas to nepatvirtino. Patikrink pilį žaidime. Botas už juos vėl nemokės, kol nepraeis tavo pasirinktos 6 ar 12 valandų.",
   "plugin_finished.title": "{{plugin}} išsijungė paskyroje {{accountName}}",
   "plugin_finished.body.done": "Jis padarė viską, ką gali per šį įvykį. Įjunkite jį vėl, kai įvykis sugrįš.",
   "plugin_finished.body.eventOver": "Jo įvykis nevyksta. Įjunkite jį vėl, kai įvykis sugrįš."

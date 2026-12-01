@@ -46,7 +46,7 @@
   "station_result.gates_no_rubies.title": "Brány v {{castle}} na účte {{accountName}} ostali zatvorené",
   "station_result.gates_no_rubies.body": "Vojsko sa nestihne vrátiť pred dopadom útoku, ale otvorenie brán stojí {{rubies}} rubínov, viac, ako máš.",
   "station_result.gates_unsure.title": "Brány v {{castle}} na účte {{accountName}} môžu byť otvorené",
-  "station_result.gates_unsure.body": "Hra prijala príkaz otvoriť ich za {{rubies}} rubínov, ale nepotvrdila ho. Skontroluj hrad v hre. Bot za ne znova nezaplatí, kým neuplynú zvolené hodiny.",
+  "station_result.gates_unsure.body": "Bot prikázal otvoriť ich za {{rubies}} rubínov, ale hra to nepotvrdila. Skontroluj hrad v hre. Bot za ne znova nezaplatí, kým neuplynie 6 alebo 12 hodín, ktoré si zvolil.",
   "plugin_finished.title": "{{plugin}} sa vypol na účte {{accountName}}",
   "plugin_finished.body.done": "Urobil všetko, čo sa v tomto evente dá. Keď sa event vráti, znova ho zapni.",
   "plugin_finished.body.eventOver": "Jeho event práve nebeží. Keď sa event vráti, znova ho zapni."

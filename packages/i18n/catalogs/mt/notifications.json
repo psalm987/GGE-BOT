@@ -50,7 +50,7 @@
   "station_result.gates_no_rubies.title": "Il-bibien ta' {{castle}} fuq {{accountName}} baqgħu magħluqa",
   "station_result.gates_no_rubies.body": "It-truppi ma jistgħux ikunu d-dar qabel ma jasal l-attakk, iżda l-ftuħ tal-bibien jiswa {{rubies}} rubini, aktar milli għandek.",
   "station_result.gates_unsure.title": "Il-bibien ta' {{castle}} fuq {{accountName}} jistgħu jkunu miftuħa",
-  "station_result.gates_unsure.body": "Il-logħba aċċettat l-ordni biex tiftaħhom għal {{rubies}} rubini iżda ma kkonfermatahiex. Iċċekkja l-kastell fil-logħba. Il-bot ma jħallashomx għal darb'oħra sakemm jgħaddu s-sigħat magħżula.",
+  "station_result.gates_unsure.body": "Il-bot ordna biex jinfetħu għal {{rubies}} rubini, iżda l-logħba ma kkonfermatx dan. Iċċekkja l-kastell fil-logħba. Il-bot ma jħallashomx għal darb'oħra sakemm jgħaddu s-6 jew 12-il siegħa li għażilt.",
   "plugin_finished.title": "{{plugin}} intefa fuq {{accountName}}",
   "plugin_finished.body.done": "Għamel kull ma jista' jagħmel f'dan l-avveniment. Erġa' ixgħlu meta l-avveniment jerġa' jiġi.",
   "plugin_finished.body.eventOver": "L-avveniment tiegħu mhux għaddej. Erġa' ixgħlu meta l-avveniment jerġa' jiġi."

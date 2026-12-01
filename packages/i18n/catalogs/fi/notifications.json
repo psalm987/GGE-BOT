@@ -38,7 +38,7 @@
   "station_result.gates_no_rubies.title": "Linnan {{castle}} portit pysyivät kiinni, tili {{accountName}}",
   "station_result.gates_no_rubies.body": "Joukot eivät ehdi kotiin ennen hyökkäyksen osumista, mutta porttien avaaminen maksaa {{rubies}} rubiinia, enemmän kuin sinulla on.",
   "station_result.gates_unsure.title": "Linnan {{castle}} portit voivat olla auki, tili {{accountName}}",
-  "station_result.gates_unsure.body": "Peli otti vastaan käskyn avata ne {{rubies}} rubiinilla, mutta ei vahvistanut sitä. Tarkista linna pelissä. Botti ei maksa niistä uudelleen ennen kuin valitut tunnit ovat kuluneet.",
+  "station_result.gates_unsure.body": "Botti käski avata ne {{rubies}} rubiinilla, mutta peli ei vahvistanut sitä. Tarkista linna pelissä. Botti ei maksa niistä uudelleen ennen kuin valitsemasi 6 tai 12 tuntia ovat kuluneet.",
   "plugin_finished.title": "{{plugin}} kytkeytyi pois tililtä {{accountName}}",
   "plugin_finished.body.done": "Se teki tässä tapahtumassa kaiken, minkä pystyy. Kytke se uudelleen päälle, kun tapahtuma palaa.",
   "plugin_finished.body.eventOver": "Sen tapahtuma ei ole käynnissä. Kytke se uudelleen päälle, kun tapahtuma palaa."

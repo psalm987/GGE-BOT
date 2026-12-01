@@ -42,7 +42,7 @@
   "station_result.gates_no_rubies.title": "Porțile de la {{castle}} de pe {{accountName}} au rămas închise",
   "station_result.gates_no_rubies.body": "Trupele nu pot ajunge acasă înainte de sosirea atacului, dar deschiderea porților costă {{rubies}} rubine, mai mult decât ai.",
   "station_result.gates_unsure.title": "Porțile de la {{castle}} de pe {{accountName}} ar putea fi deschise",
-  "station_result.gates_unsure.body": "Jocul a acceptat ordinul de a le deschide pentru {{rubies}} rubine, dar nu l-a confirmat. Verifică castelul în joc. Botul nu le va plăti din nou până nu trec orele alese.",
+  "station_result.gates_unsure.body": "Botul a dat ordinul de a le deschide pentru {{rubies}} rubine, dar jocul nu l-a confirmat. Verifică castelul în joc. Botul nu le va plăti din nou până nu trec cele 6 sau 12 ore pe care le-ai ales.",
   "plugin_finished.title": "{{plugin}} s-a oprit pe {{accountName}}",
   "plugin_finished.body.done": "A făcut tot ce putea în acest eveniment. Pornește-l din nou când evenimentul revine.",
   "plugin_finished.body.eventOver": "Evenimentul lui nu rulează. Pornește-l din nou când evenimentul revine."

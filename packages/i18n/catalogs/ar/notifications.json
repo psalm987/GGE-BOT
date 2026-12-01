@@ -54,7 +54,7 @@
   "station_result.gates_no_rubies.title": "بقيت بوابات {{castle}} في {{accountName}} مغلقة",
   "station_result.gates_no_rubies.body": "لا يمكن للقوات العودة قبل وصول الهجوم، لكن فتح البوابات يكلف {{rubies}} ياقوتة، وهذا أكثر مما لديك.",
   "station_result.gates_unsure.title": "قد تكون بوابات {{castle}} في {{accountName}} مفتوحة",
-  "station_result.gates_unsure.body": "قبلت اللعبة أمر فتحها مقابل {{rubies}} ياقوتة لكنها لم تؤكده. تحقق من القلعة في اللعبة. لن يدفع البوت ثمنها مرة أخرى حتى تمر الساعات المختارة.",
+  "station_result.gates_unsure.body": "أمر البوت بفتحها مقابل {{rubies}} ياقوتة لكن اللعبة لم تؤكد ذلك. تحقق من القلعة في اللعبة. لن يدفع البوت ثمنها مرة أخرى حتى تمر الـ 6 أو 12 ساعة التي اخترتها.",
   "plugin_finished.title": "توقفت {{plugin}} على {{accountName}}",
   "plugin_finished.body.done": "أنهت كل ما يمكنها فعله في هذا الحدث. شغّلها من جديد عندما يعود الحدث.",
   "plugin_finished.body.eventOver": "حدثها لا يجري الآن. شغّلها من جديد عندما يعود الحدث."

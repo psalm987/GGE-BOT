@@ -42,7 +42,7 @@
   "station_result.gates_no_rubies.title": "Vārti palika aizvērti {{castle}} kontā {{accountName}}",
   "station_result.gates_no_rubies.body": "Karaspēks nevar atgriezties pirms uzbrukuma ierašanās, bet vārtu atvēršana maksā {{rubies}} rubīnus, vairāk nekā tev ir.",
   "station_result.gates_unsure.title": "Vārti var būt atvērti {{castle}} kontā {{accountName}}",
-  "station_result.gates_unsure.body": "Spēle pieņēma pavēli tos atvērt par {{rubies}} rubīniem, bet to neapstiprināja. Pārbaudi pili spēlē. Bots par tiem vairs nemaksās, kamēr nav pagājušas izvēlētās stundas.",
+  "station_result.gates_unsure.body": "Bots deva pavēli tos atvērt par {{rubies}} rubīniem, bet spēle to neapstiprināja. Pārbaudi pili spēlē. Bots par tiem vairs nemaksās, kamēr nav pagājušas tevis izvēlētās 6 vai 12 stundas.",
   "plugin_finished.title": "{{plugin}} izslēdzās kontā {{accountName}}",
   "plugin_finished.body.done": "Tas izdarīja visu, ko šajā notikumā var. Ieslēdz to atkal, kad notikums atgriezīsies.",
   "plugin_finished.body.eventOver": "Tā notikums pašlaik nenotiek. Ieslēdz to atkal, kad notikums atgriezīsies."

@@ -46,7 +46,7 @@
   "station_result.gates_no_rubies.title": "Bramy w {{castle}} na koncie {{accountName}} pozostały zamknięte",
   "station_result.gates_no_rubies.body": "Wojska nie zdążą wrócić przed uderzeniem ataku, ale otwarcie bram kosztuje {{rubies}} rubinów, więcej niż masz.",
   "station_result.gates_unsure.title": "Bramy w {{castle}} na koncie {{accountName}} mogą być otwarte",
-  "station_result.gates_unsure.body": "Gra przyjęła rozkaz otwarcia ich za {{rubies}} rubinów, ale go nie potwierdziła. Sprawdź zamek w grze. Bot nie zapłaci za nie ponownie, dopóki nie miną wybrane godziny.",
+  "station_result.gates_unsure.body": "Bot wydał rozkaz otwarcia ich za {{rubies}} rubinów, ale gra tego nie potwierdziła. Sprawdź zamek w grze. Bot nie zapłaci za nie ponownie, dopóki nie minie wybrane przez ciebie 6 lub 12 godzin.",
   "plugin_finished.title": "{{plugin}}: wyłączono na koncie {{accountName}}",
   "plugin_finished.body.done": "Wtyczka zrobiła wszystko, co mogła w tym wydarzeniu. Włącz ją ponownie, gdy wydarzenie wróci.",
   "plugin_finished.body.eventOver": "Wydarzenie tej wtyczki nie trwa. Włącz ją ponownie, gdy wydarzenie wróci."

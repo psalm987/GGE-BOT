@@ -50,6 +50,8 @@ Sets that don't leave stay home. Your {% term id="log" %}log{% /term %} says how
 
 You then get the alert [Only some troops left](/alerts/#station-result-partial) with the number of sets that stayed. When the troops are called home, each set gets its own recall.
 
+If a new attack on the castle shows up while the sets are being called home, the sets still away stay there until that attack is over too. The troops already called home leave again before it lands, the same way as the first time.
+
 {% aside type="caution" id="sets-risks" %}
 Moving out in sets has two costs. The first set leaves up to 60 seconds earlier for each further set, so an attacker who spies on the castle can see it emptying sooner. Each set also takes a commander from your attack modules, from when it leaves until its troops are home again.
 {% /aside %}
@@ -92,9 +94,9 @@ In both cases, the bot tries up to 3 castles for the first set. If the game refu
 The bot opens the gates only when all of these are true:
 
 - No soldier is in the castle. Troops at home defend it, or the bot stations them, so the gates stay shut even if no alliance castle takes them.
-- Some of the castle's troops are away, and none can be home before the attack lands. Troops on their way home count from their arrival time. Troops still marching out count from the time their march lands, because the game gives the time of the way back only once it starts. If that landing comes before the attack on your castle, the bot keeps the gates shut.
+- Some of the castle's troops are away, and none can be home before the attack lands. Troops on their way home count from their arrival time. Troops still marching out count from the time their march lands, because the game gives the time of the way back only once it starts. If that landing comes before the attack on your castle, the bot keeps the gates shut. Troops coming from another of your castles keep the gates shut if they arrive before the attack, but they don't count as this castle's troops away. A march with a troop the bot doesn't know keeps the gates shut.
 - No soldiers arrive before the attack lands by a transfer from another kingdom.
-- No soldiers finish in the barracks or the hospital before the attack lands. The bot reads both from the last time it was in the castle. If either changed since then, or the bot was never in the castle, it keeps the gates shut.
+- No soldiers finish in the barracks or the hospital before the attack lands. Just before paying, the bot goes to the castle, as you do when you open it in the game, and reads both. It also counts what **Recruit and tools** and **Heal troops** order there. See [Recruit, tools and heal](/modules/recruit-tools-heal/). If the bot can't go to the castle, it keeps the gates shut.
 - The castle list shows no more of the castle's soldiers on the road than the marches the bot can see carry.
 - A castle list the bot reads just before paying still shows the castle empty.
 - The gates aren't open already until after the attack lands.
@@ -106,7 +108,7 @@ For example, an attack lands on your castle in 10 minutes. Your troops attack a 
 {% term id="open-gates" %}Opening the gates{% /term %} costs {% term id="ruby" %}rubies{% /term %}, from 450 to 56,700 each time. The price rises every time you open the gates of that castle in a week, and goes back down at the start of each week. The bot opens them only if one opening costs no more than **Most rubies one gate opening may cost** (default 700), and only if you have the rubies. If the gates are needed but cost more than that, or more than you have, you get an alert with the price.
 {% /aside %}
 
-If the game takes the order to open the gates but does not say they are open, you get an alert that they may be open. Look at the castle in the game. The bot does not pay for that castle's gates again until the hours you chose have passed.
+If the game takes the order to open the gates but does not say they are open, or does not answer it at all, you get an alert that they may be open. Look at the castle in the game. The bot does not pay for that castle's gates again until the 6 or 12 hours you chose have passed.
 
 The bot never opens the gates in {% term id="berimond" %}Berimond{% /term %}. Your {% term id="log" %}log{% /term %} says why the gates stayed shut each time.
 
@@ -146,7 +148,7 @@ Each alert in the {% ui key="client:notifications.title" /%} bell has a {% ui ke
 - [Troops left the castle before the attack](/alerts/#station-result-stationed) means the station worked.
 - [Only some troops left](/alerts/#station-result-partial) means some sets got out and others stayed home. The alert gives the number, and the log says why.
 - [Gates opened](/alerts/#station-result-gates-opened) means the bot paid rubies to open the gates.
-- [The gates may be open](/alerts/#station-result-gates-unsure) means the game took the order but did not confirm it.
+- [The gates may be open](/alerts/#station-result-gates-unsure) means the game did not confirm the order to open them.
 - [The gates stayed shut](/alerts/#station-result-gates-over-cap) means the troops can't get home, but opening the gates costs more than your limit or [more rubies than you have](/alerts/#station-result-gates-no-rubies).
 - [Auto Station couldn't move the troops out](/alerts/#station-result-unprotected) means nothing protected the troops. The log says why.
 

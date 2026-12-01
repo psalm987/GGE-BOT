@@ -42,7 +42,7 @@
   "station_result.gates_no_rubies.title": "Les portes de {{castle}} sur {{accountName}} sont restées fermées",
   "station_result.gates_no_rubies.body": "Les troupes ne peuvent pas rentrer avant l'arrivée de l'attaque, mais ouvrir les portes coûte {{rubies}} rubis, plus que ce que tu as.",
   "station_result.gates_unsure.title": "Les portes de {{castle}} sur {{accountName}} sont peut-être ouvertes",
-  "station_result.gates_unsure.body": "Le jeu a accepté l'ordre de les ouvrir pour {{rubies}} rubis, mais ne l'a pas confirmé. Vérifie le château dans le jeu. Le bot ne les repaiera pas avant la fin des heures choisies.",
+  "station_result.gates_unsure.body": "Le bot a donné l'ordre de les ouvrir pour {{rubies}} rubis, mais le jeu ne l'a pas confirmé. Vérifie le château dans le jeu. Le bot ne les repaiera pas avant la fin des 6 ou 12 heures que tu as choisies.",
   "plugin_finished.title": "{{plugin}} désactivé sur {{accountName}}",
   "plugin_finished.body.done": "Il a fait tout ce qu'il pouvait pendant cet événement. Réactivez-le quand l'événement reviendra.",
   "plugin_finished.body.eventOver": "Son événement n'est pas en cours. Réactivez-le quand l'événement reviendra."

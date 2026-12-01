@@ -50,7 +50,7 @@
   "station_result.gates_no_rubies.title": "D’fhan na geataí dúnta ag {{castle}} ar {{accountName}}",
   "station_result.gates_no_rubies.body": "Ní féidir leis na trúpaí a bheith sa bhaile sula dtagann an t-ionsaí, ach cosnaíonn oscailt na ngeataí {{rubies}} rúibín, níos mó ná atá agat.",
   "station_result.gates_unsure.title": "D’fhéadfadh na geataí a bheith ar oscailt ag {{castle}} ar {{accountName}}",
-  "station_result.gates_unsure.body": "Ghlac an cluiche leis an ordú iad a oscailt ar {{rubies}} rúibín ach níor dheimhnigh sé é. Seiceáil an caisleán sa chluiche. Ní íocfaidh an bota astu arís go dtí go mbeidh na huaireanta roghnaithe caite.",
+  "station_result.gates_unsure.body": "D’ordaigh an bota iad a oscailt ar {{rubies}} rúibín, ach níor dheimhnigh an cluiche é. Seiceáil an caisleán sa chluiche. Ní íocfaidh an bota astu arís go dtí go mbeidh an 6 nó 12 uair a roghnaigh tú caite.",
   "plugin_finished.title": "Mhúch {{plugin}} é féin ar {{accountName}}",
   "plugin_finished.body.done": "Rinne sé gach a bhféadfadh sé a dhéanamh san ócáid seo. Cas air arís é nuair a thagann an ócáid ar ais.",
   "plugin_finished.body.eventOver": "Níl a ócáid ar siúl. Cas air arís é nuair a thagann an ócáid ar ais."

@@ -23,7 +23,7 @@ station_result.partial:
 station_result.gates_opened:
   fix: "Check your rubies. Join an alliance castle that can take troops to avoid the cost next time."
 station_result.gates_unsure:
-  fix: "Look at the castle in the game to see if its gates are open, and check your rubies. The bot won't pay for them again until the hours you chose have passed."
+  fix: "Look at the castle in the game to see if its gates are open, and check your rubies. The bot won't pay for them again until the 6 or 12 hours you chose have passed."
 station_result.gates_over_cap:
   fix: "Raise the most rubies one opening may cost in Auto Station if the castle is worth it, or call your troops home sooner next time."
 station_result.gates_no_rubies:

@@ -38,7 +38,7 @@
   "station_result.gates_no_rubies.title": "{{accountName}} hesabındaki {{castle}} kalesinin kapıları kapalı kaldı",
   "station_result.gates_no_rubies.body": "Birlikler saldırı ulaşmadan eve dönemiyor, ama kapıları açmak {{rubies}} yakut tutuyor; bu, sahip olduğundan fazla.",
   "station_result.gates_unsure.title": "{{accountName}} hesabındaki {{castle}} kalesinin kapıları açık olabilir",
-  "station_result.gates_unsure.body": "Oyun kapıları {{rubies}} yakuta açma emrini kabul etti ama onaylamadı. Kaleyi oyunda kontrol et. Bot, seçilen saatler geçene kadar kapılar için yeniden ödeme yapmayacak.",
+  "station_result.gates_unsure.body": "Bot kapıları {{rubies}} yakuta açma emri verdi ama oyun bunu onaylamadı. Kaleyi oyunda kontrol et. Bot, seçtiğin 6 ya da 12 saat geçene kadar kapılar için yeniden ödeme yapmayacak.",
   "plugin_finished.title": "{{plugin}}, {{accountName}} hesabında kapandı",
   "plugin_finished.body.done": "Bu etkinlikte yapabileceği her şeyi bitirdi. Etkinlik geri geldiğinde onu yeniden aç.",
   "plugin_finished.body.eventOver": "Etkinliği şu an devam etmiyor. Etkinlik geri geldiğinde onu yeniden aç."

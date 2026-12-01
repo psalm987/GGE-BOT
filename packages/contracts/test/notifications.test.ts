@@ -135,7 +135,7 @@ describe("notificationText", () => {
         expect(text("gates_no_rubies").body).toBe("The troops can't be home before the attack lands, but opening the gates costs 2090 rubies, more than you have.")
         expect(text("gates_unsure")).toEqual({
             title: "The gates of Alpha Keep on Alpha may be open",
-            body: "The game took the order to open them for 2090 rubies but didn't confirm it. Check the castle in the game. The bot won't pay for them again until the chosen hours have passed.",
+            body: "The bot ordered them opened for 2090 rubies, but the game didn't confirm it. Check the castle in the game. The bot won't pay for them again until the 6 or 12 hours you chose have passed.",
         })
     })
 
