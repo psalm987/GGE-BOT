@@ -40,7 +40,7 @@ if (require("node:worker_threads").isMainThread)
 
 require("./incoming.js")
 const err = require("../err.json")
-const { castles, movements, movementEvents, castleQueue, AreaType, KingdomID, ClientCommands } = require("../protocols.js")
+const { castles, movements, movementEvents, castleQueue, setCastle, AreaType, KingdomID, ClientCommands } = require("../protocols.js")
 const { parseQueue } = require("./stock.js")
 const { claimFirst, wouldClaim, releaseClaim, isClaimed, isSuspended, freeCommanderCount, heldCommanderCount, commanderRefused, commanderHome,
     mappedOut } = require("./commander.js")
@@ -85,6 +85,9 @@ const RECALL_GAP_MAX_MS = 4_000
  */
 const RETRY_GAP_MIN_MS = 1_500
 const RETRY_GAP_MAX_MS = 3_000
+/** The castle list is read this long after joining the castle whose gates may be bought, as a person looks before paying. */
+const JOIN_GAP_MIN_MS = 1_500
+const JOIN_GAP_MAX_MS = 3_000
 /** A timer can fire this late, which must not cost the last try. */
 const TIMER_SLACK_MS = 200
 /** A later army that leaves a commander to other castles' first armies checks this often whether it may have one now. */
@@ -752,12 +755,12 @@ function defendersAt(castle, landing) {
     // TU, the client's `unitInCourse`, counts the castle's units on the road and says nothing of when they come back.
     if ((soldiersIn(castle.travelingUnits ?? []) ?? Infinity) > seen)
         return "mayBeHome"
+    if (away == 0)
+        return "noneAway"
     const produced = producedAt(castle)
     if (Number.isNaN(produced))
         return "queueUnknown"
-    if (produced < landing)
-        return "mayBeHome"
-    return away > 0 ? "away" : "noneAway"
+    return produced < landing ? "mayBeHome" : "away"
 }
 
 /**
@@ -775,9 +778,10 @@ const mayBeOpenUntil = new Map()
 
 /**
  * Opens the gates of a threatened castle when the settings allow it and its defenders cannot be home before the attack
- * lands. A castle list read just before paying has the troops that came home meanwhile, the open-gate count the game
- * charges by and whether the gates are open already. Returns `{ outcome, rubies }` for the owner's notice when the gates
- * opened, may have opened, or stayed shut over their price, and undefined when they stay shut for any other reason.
+ * lands. Before paying the bot joins the castle, which shows its barracks and hospital lists, then reads the castle
+ * list, which has the troops that came home meanwhile, the open-gate count the game charges by and whether the gates
+ * are open already. Returns `{ outcome, rubies }` for the owner's notice when the gates opened, may have opened, or
+ * stayed shut over their price, and undefined when they stay shut for any other reason.
  */
 async function openGates(/** @type {Threat} */ threat) {
     const { castle, name } = threat
@@ -786,7 +790,8 @@ async function openGates(/** @type {Threat} */ threat) {
         return
     if (castle.kingdomID == KingdomID.berimond)
         return void console.warn("stationGateBerimond")
-    const stranded = () => {
+    // Before the join a list the join shows again decides nothing.
+    const stranded = joined => {
         if (threat.attacks.size == 0)
             return false
         if (Date.now() >= firstLanding(threat) - GATE_LAST_MS) {
@@ -794,17 +799,40 @@ async function openGates(/** @type {Threat} */ threat) {
             return false
         }
         const defenders = defendersAt(castle, firstLanding(threat))
+        if (!joined && defenders == "queueUnknown")
+            return true
         if (defenders != "away")
             console.log(GATES_SHUT[defenders], name)
         return defenders == "away"
     }
-    if (!stranded())
+    if (dryRun())
+        return stranded(true) ? pay(threat, gate) : undefined
+    if (!stranded(false))
         return
     const askedAt = Date.now()
-    if (!dryRun() && !(await readCastleList() && castle.unitsSyncedAt >= askedAt))
-        return void console.warn("stationGateNoCastleList", name)
-    if (!stranded())
-        return
+    let joined = false
+    const paid = await setCastle(castle, async () => {
+        // setCastle joins only a castle the player isn't in or was in long ago, and the lists must be this join's.
+        if (!(castle.layoutAt >= askedAt) && await ClientCommands.joinCastle(castle.id, castle.kingdomID) != 0)
+            return
+        joined = true
+        await new Promise(resolve => later(humanGap(JOIN_GAP_MIN_MS, JOIN_GAP_MAX_MS), resolve))
+        const listedFrom = Date.now()
+        if (!(await readCastleList() && castle.unitsSyncedAt >= listedFrom))
+            return void console.warn("stationGateNoCastleList", name)
+        return stranded(true) ? pay(threat, gate) : undefined
+    }).catch(error => {
+        if (joined)
+            throw error
+    })
+    if (!joined)
+        console.warn("stationGateNoJoin", name)
+    return paid
+}
+
+/** Pays for the gates of a castle whose defenders cannot be home, unless they are open already or cost too much. */
+async function pay(/** @type {Threat} */ threat, gate) {
+    const { castle, name } = threat
     if (castle.openGateUntil > firstLanding(threat))
         return void console.log("stationGateAlreadyOpen", name)
     if (mayBeOpenUntil.get(keyOf(castle)) > Date.now())

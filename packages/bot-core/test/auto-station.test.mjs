@@ -1262,7 +1262,7 @@ describe("the gates", () => {
 
     test("open for 6 hours as the fixture `mos`, before the landing, when the troops are on an attack that lands after it", async () => {
         const run = strandedRun()
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.sent("mos")).toEqual([{ ...gateFrames.open_6h.payload, CID: KEEP }])
         expect(run.sentAt("mos")[0]).toBeLessThan(1_800_000_000_000 + 600 * S)
         expect(run.notices.at(-1).data).toMatchObject({ castle: "Ada's Keep", outcome: "gates_opened", rubies: 450 })
@@ -1274,13 +1274,13 @@ describe("the gates", () => {
 
     test("open for 12 hours when the player chose that", async () => {
         const run = strandedRun({ options: { stationGateFallback: 2, stationGateMaxRubies: 1000 } })
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.sent("mos")).toEqual([{ ...gateFrames.open_12h.payload, CID: KEEP }])
     })
 
     test("open when the troops are on their way home and arrive after the landing", async () => {
         const run = strandedRun({}, { home: true, lands: 601 })
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.sent("mos")).toHaveLength(1)
     })
 
@@ -1326,7 +1326,7 @@ describe("the gates", () => {
         for (const [label, transfer] of Object.entries({ late: { RS: 650, I: [[ARCHER, 500]] }, tools: { RS: 570, I: [[RAM, 50]] } })) {
             const run = strandedRun()
             run.bot.xtHandler.emit("kpi", { UT: [{ KID: 0, ...transfer }] }, 0)
-            await vi.advanceTimersByTimeAsync(541 * S)
+            await vi.advanceTimersByTimeAsync(545 * S)
             expect(run.sent("mos"), label).toHaveLength(1)
         }
     })
@@ -1370,7 +1370,7 @@ describe("the gates", () => {
     test("open when the barracks and the hospital finish only after the landing", async () => {
         const run = strandedRun()
         run.join({ barracks: { LID: 0, PS: { WID: ARCHER, TUA: 100, RCT: 650 }, QS: [] }, hospital: { LID: 2, PIDL: [[ARCHER, 40, 700, 1, 0, 77], [-2]] } })
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.sent("mos")).toHaveLength(1)
     })
 
@@ -1441,7 +1441,7 @@ describe("the gates", () => {
         const run = strandedRun({ queues: false })
         const keep = require(path.join(repo, "protocols.js")).castles.find(castle => castle.id == KEEP)
         Object.assign(keep, { hasBarracks: false, hasHospital: false })
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.sent("mos")).toHaveLength(1)
     })
 
@@ -1454,7 +1454,7 @@ describe("the gates", () => {
 
         const seen = strandedRun()
         seen.listed.travelingUnits = { [ARCHER]: 100, [RAM]: 10 }
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(seen.sent("mos"), "the soldiers on the road are the march's").toHaveLength(1)
     })
 
@@ -1525,7 +1525,7 @@ describe("the gates", () => {
         const run = strandedRun()
         await vi.advanceTimersByTimeAsync(539 * S)
         run.stock.get(KEEP)[ARCHER] = 100
-        await vi.advanceTimersByTimeAsync(2 * S)
+        await vi.advanceTimersByTimeAsync(6 * S)
         expect(run.sent("dcl")).toHaveLength(1)
         expect(run.sent("mos")).toEqual([])
         expect(run.keys()).toContain("stationGateTroopsHome")
@@ -1542,7 +1542,7 @@ describe("the gates", () => {
 
     test("the status report sent after an opening carries the new count and the next, higher price", async () => {
         const run = strandedRun()
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.sent("mos")).toHaveLength(1)
         expect(run.snapshots.at(-1).castles.find(castle => castle.id == KEEP).openGate).toEqual({ count: 1, sixHours: 1110, twelveHours: 1720 })
     })
@@ -1558,7 +1558,7 @@ describe("the gates", () => {
         for (const row of costTables.openGate_before_discounts) {
             const run = strandedRun({ openGateCount: 0, options: { stationGateMaxRubies: 60_000 } })
             run.listed.openGateCount = row.openGateCounter_OGC
-            await vi.advanceTimersByTimeAsync(541 * S)
+            await vi.advanceTimersByTimeAsync(545 * S)
             expect(run.notices.at(-1).data.rubies, `OGC ${row.openGateCounter_OGC}`).toBe(row.CD0_6h_rubies)
         }
     })
@@ -1606,7 +1606,7 @@ describe("the gates", () => {
         expect(run.keys()).toContain("stationGateAlreadyOpen")
 
         const closing = strandedRun({ openGateSeconds: 30 })
-        await vi.advanceTimersByTimeAsync(541 * S)
+        await vi.advanceTimersByTimeAsync(545 * S)
         expect(closing.sent("mos"), "gates that shut before the landing are opened again").toHaveLength(1)
     })
 
@@ -1632,7 +1632,9 @@ describe("the gates", () => {
 
     test("an attack called off while the castle list is read opens no gates", async () => {
         const run = strandedRun()
-        await vi.advanceTimersByTimeAsync(540.01 * S)
+        await vi.advanceTimersByTimeAsync(540 * S)
+        while (run.sent("dcl").length == 0)
+            await vi.advanceTimersByTimeAsync(10)
         expect(run.sent("dcl")).toHaveLength(1)
         run.bot.xtHandler.emit("mrm", { MID: 42 }, 0)
         await vi.advanceTimersByTimeAsync(100 * S)
