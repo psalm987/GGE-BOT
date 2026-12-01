@@ -87,12 +87,12 @@ describe("the catalog entry", () => {
         expect(mod.pluginOptions[1].columns.map(c => c.key)).toEqual(["toKingdom", "fromKingdom", "tool", "below", "upTo", "senderKeep"])
     })
 
-    test.each(["troopTransfer", "troopTransfer.description", "toKingdom", "fromKingdom", "below", "upTo", "senderKeep", "troopRules", "toolRules", "dryRunTransfers", "dryRunKut", "troopTransferSent", "troopTransferRefused", "troopTransferTwoSenders", "troopTransferBadRule"])("en.json names %s", key => {
+    test.each(["troopTransfer", "troopTransfer.description", "toKingdom", "fromKingdom", "below", "upTo", "senderKeep", "troopRules", "toolRules", "dryRunTransfers", "dryRunKut", "troopTransferSent", "troopTransferRefused", "troopTransferTwoSenders", "troopTransferBadRule", "gatesOpenNoSoldiers"])("en.json names %s", key => {
         expect(en[key]).toEqual(expect.any(String))
     })
 
     test("every status key it reports is in en.json", () => {
-        for (const key of ["Starting", "NoRules", "BadRule", "NoCastle", "Short", "Busy", "Refused", "TargetsMet", "Sent"])
+        for (const key of ["Starting", "NoRules", "BadRule", "NoCastle", "Short", "Busy", "Refused", "TargetsMet", "Sent", "GatesOpen"])
             expect(en[`statusTroopTransfer${key}`]).toEqual(expect.any(String))
     })
 })
@@ -265,5 +265,36 @@ describe("refusals and dry runs", () => {
         await vi.advanceTimersByTimeAsync(10 * MINUTE)
         expect(kuts()).toEqual([])
         expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusTroopTransferNoRules" })
+    })
+})
+
+describe("a kingdom castle whose gates Auto Station paid to open", () => {
+    test("gets no transfer and no skip while that attack is on its way, says so, and gets them once it is over", async () => {
+        const { kuts, skipsSent, status, logs } = run({
+            options: { troopRules: [troopRule(1, 0, 500, 1000)], useTimeSkips: true }, inFlight: [{ KID: 1, RS: 25 * 60, I: [[BOW, 10]] }], skips: { MS4: 3 },
+        })
+        const { setGatesPaidFor } = require("../openGate.js")
+        setGatesPaidFor({ kingdomID: 1, id: 20 }, true)
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect([...kuts(), ...skipsSent()]).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusTroopTransferGatesOpen" })
+        expect(logs).toContainEqual(["gatesOpenNoSoldiers", 1, 20])
+        setGatesPaidFor({ kingdomID: 1, id: 20 }, false)
+        await vi.advanceTimersByTimeAsync(35 * MINUTE)
+        expect(kuts()).toEqual([kut(10, 0, 1, [[SPEAR, 900]])])
+    })
+
+    test("gets no transfer when the gates are paid for while it skips the transfer already on its way", async () => {
+        const target = { kingdomID: 1, id: 20 }
+        const { kuts, skipsSent, status } = run({
+            options: { troopRules: [troopRule(1, 0, 500, 1000)], useTimeSkips: true }, inFlight: [{ KID: 1, RS: 20 * 60, I: [[BOW, 10]] }], skips: { MS4: 3 },
+            onSkip: () => { setGatesPaidFor(target, true); return 0 },
+        })
+        const { setGatesPaidFor } = require("../openGate.js")
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        setGatesPaidFor(target, false)
+        expect(skipsSent()).toHaveLength(1)
+        expect(kuts()).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusTroopTransferGatesOpen" })
     })
 })

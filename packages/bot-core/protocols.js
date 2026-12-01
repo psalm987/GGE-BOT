@@ -448,7 +448,9 @@ const ResourceTransfer = e => ({
     remainingTime: Number(e?.RS),
     resources : e?.G ? new Resources(Object.fromEntries(e.G)) : new Resources()
 })
+/** `remainingTime` is the seconds left at `seenAt`, when the game sent it; it never counts down. */
 const TroopTransfer = e => ({
+    seenAt: Date.now(),
     remainingTime: Number(e.RS),
     units: Array.from(e.I ?? []).map(Unit)
 })
@@ -653,7 +655,8 @@ class CastleResourceInfo extends EventEmitter {
         if (e.WS !== undefined) this.hasSiegeWorkshop = Boolean(e.WS)
         if (e.DW !== undefined) this.hasDefenseWorkshop = Boolean(e.DW)
         if (e.H !== undefined) this.hasHospital = Boolean(e.H)
-        e.OGT ? this.openGateTime = Number(e.OGT) : undefined
+        // OGT is the open-gate time left in seconds, so 0 says the gates are shut and must replace an older time.
+        if (e.OGT !== undefined) this.openGateUntil = Date.now() + Number(e.OGT) * 1000
         e.OGC !== undefined ? this.openGateCount = Number(e.OGC) : undefined
         e.gca?.BD ? this.buildings = Array.from(e.gca.BD).map(BuildingInfo) : undefined
         // The ground plan the Build plugin places on (castleLayout.js). `buildings` above stays for the plugins that read wodIDs.
@@ -710,7 +713,8 @@ class CastleInfo extends EventEmitter { //JSDOC: HACK
         this.hasSiegeWorkshop = Boolean(e.WS)
         this.hasDefenseWorkshop = Boolean(e.DW)
         this.hasHospital = Boolean(e.H)
-        this.openGateTime = Number(e.OGT)
+        /** When the castle's gates shut, epoch milliseconds; in the past while they are shut. */
+        this.openGateUntil = Date.now() + Number(e.OGT) * 1000
         this.unlockedHorses = Array.from(e.UH).map(Number)
         this.buildings = Array.from(e.gca?.BD ?? []).map(BuildingInfo)
         this.buildingSlots = Array.from(e.scl?.OIDL ?? []).map(Number)
@@ -1287,6 +1291,12 @@ const movements = []
  */
 const MOVEMENT_DONE_AFTER_MS = 10 * 1000
 const movementEvents = new EventEmitter()
+/** Each listed movement's timer that ends it. */
+const endTimers = new WeakMap()
+function endWhenDone(movement) {
+    clearTimeout(endTimers.get(movement))
+    endTimers.set(movement, setTimeout(() => endMovement(movement), Math.max(0, movement.endsAt - Date.now() + MOVEMENT_DONE_AFTER_MS)))
+}
 /** @param {Movement} movement */
 async function newMovement(movement) {
     if (isNaN(playerInfo.playerID))
@@ -1295,7 +1305,11 @@ async function newMovement(movement) {
     const e = movements.find(e => e.id == movement.id)
     if(e) {
         const sightingChanged = e.canSeeArmy != movement.canSeeArmy
+        // The same id listed again, such as a march turned home, can end at another time.
+        const endedAt = e.endsAt
         Object.assign(e, movement)
+        if (e.endsAt != endedAt)
+            endWhenDone(e)
         if(sightingChanged)
             movementEvents.emit("outgoing", e)
         return
@@ -1309,7 +1323,7 @@ async function newMovement(movement) {
 
     if (movement.targetOwner.ownerID == movement.owner.ownerID)
         movementEvents.emit("returning", movement)
-    setTimeout(() => endMovement(movement), Math.max(0, movement.endsAt - Date.now() + MOVEMENT_DONE_AFTER_MS))
+    endWhenDone(movement)
 }
 /**
  * Takes a movement off the list and says it is over: "ended" for any movement, "return" too for a march home.
@@ -1398,7 +1412,7 @@ movementEvents.on("return", async (/** @type {Movement} */ movement) => {
     if (castle.unitsSyncedAt >= marchEndedAt)
         return
     movement.station.forEach(unit => {
-        const unitInInventory = castle.unitInventory.find(e => e.unitInfo.wodID == unit.unitInfo.wodID)
+        const unitInInventory = unit.unitInfo && castle.unitInventory.find(e => e.unitInfo?.wodID == unit.unitInfo.wodID)
         if(unitInInventory)
             return unitInInventory.amount += unit.amount
         castle.unitInventory.push(unit)
@@ -1577,8 +1591,22 @@ let joinedAt = 0
  * that name no castle with NOT_IN_OWNED_CASTLE. Lazy Lord found this live and joins again past 2 minutes (medium).
  */
 const JOIN_FRESH_MS = 2 * 60 * 1000
-/** The production lists each castle's join showed: `${kingdomID}:${castleID}` to LID to `{ spl, at }`. */
+/**
+ * The production lists each castle's join showed, or a later reply to an order given in it:
+ * `${kingdomID}:${castleID}` to LID to `{ spl, at }`.
+ */
 const joinQueues = new Map()
+
+/** The list an order's reply carries names no castle: it is the newest list of the castle the order went to, the one the player is in. */
+function noteOrderedList(spl, lid) {
+    if (!currentCastle || !Number.isInteger(lid))
+        return
+    const key = `${currentCastle.kingdomID}:${currentCastle.id}`
+    joinQueues.set(key, (joinQueues.get(key) ?? new Map()).set(lid, { spl, at: Date.now() }))
+}
+// `bup` (Recruit, Toolsmith) answers with the list it ordered on, `hru` (Heal) with the hospital list (docs/protocol/heal.md).
+xtHandler.on("bup", (obj, result) => result == 0 && noteOrderedList(obj?.spl, obj?.spl?.LID))
+xtHandler.on("hru", (obj, result) => result == 0 && obj?.spl && noteOrderedList(obj.spl, obj.spl.LID ?? 2))
 
 // Every jaa moves the player, asked for or not: currentCastle follows it, and is undefined outside the account's castles.
 xtHandler.on("jaa", (obj, result) => {
@@ -1601,7 +1629,8 @@ const forgetCurrentCastle = () => { currentCastle = undefined }
 // ggeBot.js emits this when the game refuses a command with NOT_IN_OWNED_CASTLE (53).
 xtHandler.on("notInOwnedCastle", forgetCurrentCastle)
 /**
- * The production list `lid` of a castle as its last join showed it, `{ spl, at }`, or undefined when no join showed it.
+ * The production list `lid` of a castle as its last join, or a later order's reply, showed it, `{ spl, at }`, or
+ * undefined when neither showed it.
  * LID 0 is the barracks, 1 the siege workshop and 2 the hospital, per Lazy Lord (medium).
  */
 const castleQueue = (kingdomID, castleID, lid) => joinQueues.get(`${kingdomID}:${castleID}`)?.get(Number(lid))

@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "Ükski liidu loss ei saanud vägesid vastu võtta, seega avati väravad {{rubies}} rubiini eest.",
   "station_result.unprotected.title": "Auto Station ei saanud vägesid lossist {{castle}} välja viia, konto {{accountName}}",
   "station_result.unprotected.body": "Ükski liidu loss ei saanud neid vastu võtta ja väravad jäid kinni. Logist näed põhjust.",
+  "station_result.gates_over_cap.title": "Lossi {{castle}} väravad jäid kinni, konto {{accountName}}",
+  "station_result.gates_over_cap.body": "Väed ei jõua enne rünnaku kohalejõudmist koju, kuid väravate avamine maksaks {{rubies}} rubiini, rohkem kui sinu ühe avamise piir.",
+  "station_result.gates_no_rubies.title": "Lossi {{castle}} väravad jäid kinni, konto {{accountName}}",
+  "station_result.gates_no_rubies.body": "Väed ei jõua enne rünnaku kohalejõudmist koju, kuid väravate avamine maksab {{rubies}} rubiini, rohkem kui sul on.",
+  "station_result.gates_unsure.title": "Lossi {{castle}} väravad võivad olla avatud, konto {{accountName}}",
+  "station_result.gates_unsure.body": "Bot andis käsu need {{rubies}} rubiini eest avada, kuid mäng ei kinnitanud seda. Kontrolli lossi mängus. Bot ei maksa nende eest uuesti enne, kui sinu valitud 6 või 12 tundi on möödas.",
   "plugin_finished.title": "{{plugin}} lülitus kontol {{accountName}} välja",
   "plugin_finished.body.done": "See tegi selles sündmuses kõik, mis suutis. Lülita see uuesti sisse, kui sündmus naaseb.",
   "plugin_finished.body.eventOver": "Selle sündmus ei käi. Lülita see uuesti sisse, kui sündmus naaseb."

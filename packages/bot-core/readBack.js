@@ -15,6 +15,7 @@ const MAX_DEFENCE_TOOLS = 24
 const MAX_UNIT_KINDS = 24
 
 const { defendersIn } = require("./khan.js")
+const { GATE_LENGTHS, openGateCost } = require("./openGate.js")
 
 /**
  * `M.T` of a march that fights, as the game client's MapmovementFactory sorts them (Lazy Lord's travelOverview.js): 0 an
@@ -75,6 +76,11 @@ function orderOf(production) {
     return { publicOrder: Math.round(order), productivity: Math.round(100 * factor) }
 }
 
+/** The castle's open-gate count this week and what its next opening costs for each length; null when the game didn't list the count. */
+const openGateOf = ({ openGateCount: count }) => Number.isInteger(count) && count >= 0
+    ? { count, sixHours: openGateCost(GATE_LENGTHS.sixHours, count), twelveHours: openGateCost(GATE_LENGTHS.twelveHours, count) }
+    : null
+
 function castleOf(castle, now) {
     const stock = stockOf(castle)
     if (!stock)
@@ -83,6 +89,7 @@ function castleOf(castle, now) {
     return {
         kingdom: castle.kingdomID, id: castle.id, readAt: Number.isFinite(castle.unitsSyncedAt) ? castle.unitsSyncedAt : now, stock,
         units: unitsOf(castle), ...orderOf(production), guards: level(production.guardCount), population: level(production.population),
+        openGate: openGateOf(castle),
     }
 }
 
@@ -242,4 +249,4 @@ function buildReadBack({ castles, movements, playerID, mainCastle, defence, khan
     }
 }
 
-module.exports = { buildReadBack, MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_UNIT_KINDS }
+module.exports = { buildReadBack, STATION_TYPE, MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_UNIT_KINDS }

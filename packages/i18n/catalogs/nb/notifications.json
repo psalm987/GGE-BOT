@@ -33,6 +33,12 @@
   "station_result.gates_opened.body": "Ingen alliansens slott kunne ta imot troppene, så portene ble åpnet for {{rubies}} rubiner.",
   "station_result.unprotected.title": "Auto Station fikk ikke flyttet troppene ut av {{castle}} på {{accountName}}",
   "station_result.unprotected.body": "Ingen alliansens slott kunne ta imot dem, og portene ble stående stengt. Loggene forklarer hvorfor.",
+  "station_result.gates_over_cap.title": "Portene ved {{castle}} på {{accountName}} ble stående stengt",
+  "station_result.gates_over_cap.body": "Troppene rekker ikke hjem før angrepet treffer, men å åpne portene ville koste {{rubies}} rubiner, mer enn grensen din for én åpning.",
+  "station_result.gates_no_rubies.title": "Portene ved {{castle}} på {{accountName}} ble stående stengt",
+  "station_result.gates_no_rubies.body": "Troppene rekker ikke hjem før angrepet treffer, men å åpne portene koster {{rubies}} rubiner, mer enn du har.",
+  "station_result.gates_unsure.title": "Portene ved {{castle}} på {{accountName}} kan være åpne",
+  "station_result.gates_unsure.body": "Boten ga ordre om å åpne dem for {{rubies}} rubiner, men spillet bekreftet det ikke. Sjekk slottet i spillet. Boten betaler ikke for dem igjen før de 6 eller 12 timene du valgte, har gått.",
   "plugin_finished.title": "{{plugin}} slo seg av på {{accountName}}",
   "plugin_finished.body.done": "Den har gjort alt den kan i dette eventet. Slå den på igjen når eventet kommer tilbake.",
   "plugin_finished.body.eventOver": "Eventet dens pågår ikke. Slå den på igjen når eventet kommer tilbake."

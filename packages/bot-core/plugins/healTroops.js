@@ -20,6 +20,7 @@ const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const { refusalMemory } = require("../refusals.js")
 const { askAllianceHelp, HELP_HEAL } = require("../allianceHelp.js")
+const { gatesPaidFor } = require("../openGate.js")
 const stock = require("./stock.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
@@ -94,11 +95,12 @@ const coinsNeeded = new Map()
 const noHospitalLooks = new Map()
 
 /** What stopped the heals, in the order the status names them when nothing was healed. */
-const BLOCKERS = ["noCastle", "noHospital", "noAnswer", "refused", "tooMany", "noCoins", "coinFloor", "spendCap", "hospitalFull"]
+const BLOCKERS = ["noCastle", "noHospital", "gatesOpen", "noAnswer", "refused", "tooMany", "noCoins", "coinFloor", "spendCap", "hospitalFull"]
 const STATUS_KEY = {
     nothingWounded: "statusHealTroopsNothingWounded", hospitalFull: "statusHealTroopsHospitalFull", coinFloor: "statusHealTroopsCoinFloor",
     spendCap: "statusHealTroopsSpendCap", noCoins: "statusHealTroopsNoCoins", tooMany: "statusHealTroopsTooMany", refused: "statusHealTroopsRefused",
     noAnswer: "statusHealTroopsNoAnswer", noHospital: "statusHealTroopsNoHospital", noCastle: "statusHealTroopsNoCastle",
+    gatesOpen: "statusHealTroopsGatesOpen",
 }
 
 /**
@@ -140,6 +142,10 @@ async function healInside(castle, amount, run, active) {
             outcome ??= blocker
             break
         }
+        if (gatesPaidFor(castle)) {
+            console.log("gatesOpenNoSoldiers", castle.kingdomID, castle.id)
+            return { outcome: "gatesOpen" }
+        }
         const { reply, result } = await ask("hru", { U: Number(unit.unitInfo.wodID), A: heal })
         if (result === NOT_IN_CASTLE)
             return outcome ? { outcome } : { retry: true }
@@ -176,6 +182,10 @@ async function healCastle(row, run, active) {
     const castle = castleOf(row.ref)
     if (!castle)
         return "noCastle"
+    if (gatesPaidFor(castle)) {
+        console.log("gatesOpenNoSoldiers", castle.kingdomID, castle.id)
+        return "gatesOpen"
+    }
     const key = castleKey(castle)
     if (castle.hasHospital === false) {
         const looks = (noHospitalLooks.get(key) ?? 0) + 1
@@ -251,7 +261,7 @@ async function cycle(active) {
             return
         outcomes.push(await healCastle(row, run, active))
         const castle = castleOf(row.ref)
-        const batch = castle && pluginOptions.askAllianceHelp && batchToHelp(castle)
+        const batch = castle && pluginOptions.askAllianceHelp && !gatesPaidFor(castle) && batchToHelp(castle)
         if (batch && active())
             await askAllianceHelp(castle, { type: HELP_HEAL, id: Number(batch[5]), ticket: Number(batch[5]), dryRun: Boolean(pluginOptions.dryRunOrders) })
     }

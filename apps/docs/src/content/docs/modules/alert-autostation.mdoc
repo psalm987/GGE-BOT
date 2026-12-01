@@ -50,6 +50,8 @@ Sets that don't leave stay home. Your {% term id="log" %}log{% /term %} says how
 
 You then get the alert [Only some troops left](/alerts/#station-result-partial) with the number of sets that stayed. When the troops are called home, each set gets its own recall.
 
+If a new attack on the castle shows up while the sets are being called home, the sets still away stay there until that attack is over too. The troops already called home leave again before it lands, the same way as the first time.
+
 {% aside type="caution" id="sets-risks" %}
 Moving out in sets has two costs. The first set leaves up to 60 seconds earlier for each further set, so an attacker who spies on the castle can see it emptying sooner. Each set also takes a commander from your attack modules, from when it leaves until its troops are home again.
 {% /aside %}
@@ -85,15 +87,34 @@ The plugin acts only on attacks on your own castles. Attacks on your alliance me
 
 In both cases, the bot tries up to 3 castles for the first set. If the game refuses one, it tries the next. A refused try starts no army, so the next try waits only 1.5 to 3 seconds, and at least until 5 to 10 seconds after the last army your account did start. If the game does not answer at all, the bot reads your castle list. If the troops are still in the castle, it goes on as after a refusal. If they are gone, it counts them as stationed. If the list does not tell, the bot tries nothing more for that attack, so it never sends the same troops twice. It does the same when a refusal comes while another castle's station command has no answer yet, because the game does not say which of the two it refused.
 
-## Open the gates as a last resort {% #gates %}
+## Open the gates when the troops can't get home {% #gates %}
 
-If no alliance castle takes the troops, the bot can open the castle gates instead. Set **If no alliance castle takes the troops, open the gates** to **Open the gates for 6 hours** or **Open the gates for 12 hours**. The default is **Off**.
+{% term id="open-gates" %}Open gates{% /term %} let an attacker loot your resources without a battle, so you lose no units. The bot can open them when the castle's troops are away and can't be home before the attack lands. Set **If the troops are away and can't be home before the attack lands, open the gates** to **Open the gates for 6 hours** or **Open the gates for 12 hours**. The default is **Off**.
+
+The bot opens the gates only when all of these are true:
+
+- No soldier is in the castle. Troops at home defend it, or the bot stations them, so the gates stay shut even if no alliance castle takes them.
+- Some of the castle's troops are away, and none can be home before the attack lands. Troops on their way home count from their arrival time. Troops still marching out count from the time their march lands, because the game gives the time of the way back only once it starts. If that landing comes before the attack on your castle, the bot keeps the gates shut. Troops coming from another of your castles keep the gates shut if they arrive before the attack, but they don't count as this castle's troops away. A march with a troop the bot doesn't know keeps the gates shut.
+- No soldiers arrive before the attack lands by a transfer from another kingdom. If **Troop transfer** may spend {% term id="time-skip" %}time skips{% /term %} on transfers into that kingdom, any transfer on its way with soldiers keeps the gates shut, since a skip makes it land at once.
+- No soldiers finish in the barracks or the hospital before the attack lands. Just before paying, the bot goes to the castle, as you do when you open it in the game, and reads both. It also counts what **Recruit and tools** and **Heal troops** order there. Alliance help can finish soldiers at any moment, so the bot also keeps the gates shut while your alliance may still help with the barracks or the hospital: you asked for help there and the request still needs helpers, or **Ask the alliance for help** is on in **Recruit and tools** or **Heal troops** for that castle. See [Recruit, tools and heal](/modules/recruit-tools-heal/). If the bot can't go to the castle, it keeps the gates shut.
+- The castle list shows no more of the castle's soldiers on the road than the marches the bot can see carry.
+- A castle list the bot reads just before paying still shows the castle empty.
+- The gates aren't open already until after the attack lands.
+- At least 5 seconds are left before the attack lands.
+
+Once the bot has paid for the gates, **Recruit and tools**, **Heal troops** and **Troop transfer** put no soldiers into that castle and ask no alliance help there until the attack is over. Their status says so, and your {% term id="log" %}log{% /term %} names the castle.
+
+For example, an attack lands on your castle in 10 minutes. Your troops attack a target 30 minutes away and land there in 15 minutes. They can't be home for at least 15 minutes, so the bot opens the gates. If they were on their way home and arrived in 9 minutes, it would keep the gates shut.
 
 {% aside type="caution" id="gates-cost-rubies" %}
-{% term id="open-gates" %}Opening the gates{% /term %} costs {% term id="ruby" %}rubies{% /term %}, from 450 to 56,700 each time. The price rises every time you open the gates of that castle. The bot opens them only if one opening costs no more than **Most rubies one gate opening may cost** (default 700), and only if you have the rubies.
+{% term id="open-gates" %}Opening the gates{% /term %} costs {% term id="ruby" %}rubies{% /term %}, from 450 to 56,700 each time. The price rises every time you open the gates of that castle in a week, and goes back down at the start of each week. The bot opens them only if one opening costs no more than **Most rubies one gate opening may cost** (default 700), and only if you have the rubies. If the gates are needed but cost more than that, or more than you have, you get an alert with the price.
 {% /aside %}
 
-The bot never opens the gates in {% term id="berimond" %}Berimond{% /term %}. It also keeps them shut if the attack has already landed.
+If the game takes the order to open the gates but does not say they are open, or does not answer it at all, you get an alert that they may be open. Look at the castle in the game. The bot does not pay for that castle's gates again until the 6 or 12 hours you chose have passed.
+
+The bot never opens the gates in {% term id="berimond" %}Berimond{% /term %}. Your {% term id="log" %}log{% /term %} says why the gates stayed shut each time.
+
+The {% ui key="client:module.status" /%} card shows what the next opening costs for each castle, how often its gates were opened this week, your rubies and your limit. A castle whose next opening costs more than your limit is marked.
 
 ## Commanders {% #commanders %}
 
@@ -107,7 +128,7 @@ If the bot still has no commander when a set must leave, it takes one that an at
 
 A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for the first set of a castle and 2 for each later set, each 5 to 10 seconds after the last army the account started.
 
-**Most commanders away on stations at once** stops the bot from tying up all your commanders. It counts the commanders the bot holds for sets and the ones away with stationed troops, over all your castles under attack. A commander whose station command got no clear answer counts as away until its march home or the end of the station time. Each set of troops needs a commander, so a limit of 1 sends only the first set of one castle. With a limit of 3 and two castles of three sets each, both castles send their first set, and one of them sends a second. The default is 0, which means no limit. If no commander can go with a castle's first set, the bot can't station its troops, and your {% term id="log" %}log{% /term %} says so. It opens the gates instead if you allowed that.
+**Most commanders away on stations at once** stops the bot from tying up all your commanders. It counts the commanders the bot holds for sets and the ones away with stationed troops, over all your castles under attack. A commander called home counts until its march home ends, so its troops can leave again with it if another attack comes. A commander whose station command got no clear answer counts as away until its march home or the end of the station time. Each set of troops needs a commander, so a limit of 1 sends only the first set of one castle. With a limit of 3 and two castles of three sets each, both castles send their first set, and one of them sends a second. The default is 0, which means no limit. If no commander can go with a castle's first set, the bot can't station its troops, and your {% term id="log" %}log{% /term %} says so. The troops are home, so the bot does not open the gates.
 
 The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not use VIP commanders yet.
 
@@ -129,6 +150,8 @@ Each alert in the {% ui key="client:notifications.title" /%} bell has a {% ui ke
 - [Troops left the castle before the attack](/alerts/#station-result-stationed) means the station worked.
 - [Only some troops left](/alerts/#station-result-partial) means some sets got out and others stayed home. The alert gives the number, and the log says why.
 - [Gates opened](/alerts/#station-result-gates-opened) means the bot paid rubies to open the gates.
+- [The gates may be open](/alerts/#station-result-gates-unsure) means the game did not confirm the order to open them.
+- [The gates stayed shut](/alerts/#station-result-gates-over-cap) means the troops can't get home, but opening the gates costs more than your limit or [more rubies than you have](/alerts/#station-result-gates-no-rubies).
 - [Auto Station couldn't move the troops out](/alerts/#station-result-unprotected) means nothing protected the troops. The log says why.
 
 These alerts are not emailed by default, because attacks can come many times a day. To get them by email, open {% ui key="common:nav.settings" /%} and switch them on under {% ui key="client:emailWhen.title" /%}. See [Alerts and emails](/war-room/alerts-and-emails/).
@@ -139,7 +162,7 @@ These alerts are not emailed by default, because attacks can come many times a d
 
 ## Read the status {% #status %}
 
-The {% ui key="client:module.status" /%} card shows what the plugin is doing now. For example, **Watching** a number of **castles for attacks by players** means all is quiet. **Nothing could protect the troops of** a castle means the station and the gates both failed. Open the logs to see why.
+The {% ui key="client:module.status" /%} card shows what the plugin is doing now. For example, **Watching** a number of **castles for attacks by players** means all is quiet. **Nothing could protect the troops of** a castle means the troops stayed home because no station worked. Open the logs to see why. Below the plugin's line, the card lists what opening each castle's gates costs now.
 
 ## Related errors {% #errors %}
 

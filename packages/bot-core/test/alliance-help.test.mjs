@@ -13,7 +13,7 @@ const RECRUIT = 6, HEAL = 2
  * The shared module against a game with one castle (kingdom 0, id 10). `onAhr(params, n)` answers the n-th `ahr`:
  * "confirm" pushes the new request as `ahh`, a number refuses with that code, and anything else stays silent.
  */
-function run({ onAhr = () => "confirm", alliance = 5 } = {}) {
+function run({ onAhr = () => "confirm", alliance = 5, items = {} } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.playerID = ME
@@ -36,7 +36,7 @@ function run({ onAhr = () => "confirm", alliance = 5 } = {}) {
     const warns = []
     vi.spyOn(console, "log").mockImplementation(() => {})
     vi.spyOn(console, "warn").mockImplementation((...args) => warns.push(args[0]))
-    const { mod } = loadModule("allianceHelp.js", { bot })
+    const { mod } = loadModule("allianceHelp.js", { bot, items })
     const { castles } = require("../protocols.js")
     bot.xtHandler.emit("dcl", { C: [{ KID: 0, AI: [{ AID: 10, W: 0, S: 0 }] }] }, 0)
     const castle = castles.find(c => c.id == 10)
@@ -148,4 +148,19 @@ test("other members' open requests are helpable; mine, helped and full ones are 
         { LID: 3, PID: OTHER, TID: RECRUIT, P: 0, AC: 1, RT: 600 },
     ] }, 0)
     expect(mod.helpable().map(r => r.listID)).toEqual([1])
+})
+
+test("my request may still bring help while it is short of helpers or not listed yet, and no longer once every helper came", async () => {
+    const { mod, bot, ask } = run({ onAhr: () => "silent", items: { alliancehelprequests: [{ allianceHelpRequestID: HEAL, maxHelpersCount: 5 }] } })
+    expect(mod.mayStillBeHelped(HEAL, 10)).toBe(false)
+    await ask({ type: HEAL, id: 9, ticket: 9 })
+    expect(mod.mayStillBeHelped(HEAL, 10), "asked, the game said nothing").toBe(true)
+    bot.xtHandler.emit("ahh", { LID: 1, PID: ME, TID: HEAL, P: 4, AC: 0, OP: { AID: 10 }, RT: 600 }, 0)
+    expect(mod.mayStillBeHelped(HEAL, 10)).toBe(true)
+    expect(mod.mayStillBeHelped(HEAL, 11), "another castle").toBe(false)
+    expect(mod.mayStillBeHelped(RECRUIT, 10), "another kind of work").toBe(false)
+    bot.xtHandler.emit("ahh", { LID: 1, PID: ME, TID: HEAL, P: 5, AC: 0, OP: { AID: 10 }, RT: 600 }, 0)
+    expect(mod.mayStillBeHelped(HEAL, 10), "every helper came").toBe(false)
+    bot.xtHandler.emit("ahh", { LID: 2, PID: OTHER, TID: HEAL, P: 0, AC: 0, OP: { AID: 10 }, RT: 600 }, 0)
+    expect(mod.mayStillBeHelped(HEAL, 10), "another member's request").toBe(false)
 })

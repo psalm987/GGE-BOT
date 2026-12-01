@@ -116,12 +116,12 @@ describe("the catalog entry", () => {
         expect(toolStockTargets.columns.find(c => c.key == "batch").max).toBe(80)
     })
 
-    test.each(["recruitTools", "recruitTools.description", "troopTargets", "toolStockTargets", "batch", "recruitToolsRefused", "recruitToolsQueueUnknown", "dryRunBup"])("en.json names %s", key => {
+    test.each(["recruitTools", "recruitTools.description", "troopTargets", "toolStockTargets", "batch", "recruitToolsRefused", "recruitToolsQueueUnknown", "dryRunBup", "gatesOpenNoSoldiers"])("en.json names %s", key => {
         expect(en[key]).toEqual(expect.any(String))
     })
 
     test("every status key it reports is in en.json", () => {
-        for (const key of ["Starting", "NoTargets", "NotOrderable", "NoCastle", "NoAnswer", "QueueUnknown", "QueueFull", "CoinFloor", "NoResources", "Refused", "TooMany", "LevelLocked", "TargetsMet", "Ordered"])
+        for (const key of ["Starting", "NoTargets", "NotOrderable", "NoCastle", "NoAnswer", "QueueUnknown", "QueueFull", "CoinFloor", "NoResources", "Refused", "TooMany", "LevelLocked", "TargetsMet", "Ordered", "GatesOpen"])
             expect(en[`statusRecruitTools${key}`]).toEqual(expect.any(String))
     })
 })
@@ -569,5 +569,44 @@ describe("alliance help", () => {
         await settle()
         expect(ahrs(bot)).toEqual([])
         expect(logs.find(line => line[0] == "dryRunAhr")).toEqual(["dryRunAhr", JSON.stringify({ ID: 0, T: 6 })])
+    })
+})
+
+describe("a castle whose gates Auto Station paid to open", () => {
+    const gatesPaid = paid => require("../openGate.js").setGatesPaidFor({ kingdomID: 0, id: 10 }, paid)
+
+    test("gets no soldiers and no help while that attack is on its way, says so, and gets them once it is over", async () => {
+        const world = [castle(10, { queues: { 0: [[HALBERD, 50]] } })]
+        const { bot, bups, status, logs } = run({ options: { troopTargets: [unitRow(HALBERD, 1000)], askAllianceHelp: true }, world, joinLists: true })
+        bot.playerInfo.alliance = { id: 5 }
+        gatesPaid(true)
+        await settle()
+        expect(bups()).toEqual([])
+        expect(bot.sent.filter(([cmd]) => cmd == "ahr")).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusRecruitToolsGatesOpen" })
+        expect(logs).toContainEqual(["gatesOpenNoSoldiers", 0, 10])
+        gatesPaid(false)
+        await vi.advanceTimersByTimeAsync(30 * MINUTE)
+        expect(bups().map(p => p.WID)).toContain(HALBERD)
+    })
+
+    test("gets no soldiers and no help when the gates are paid for while it waits to get into the castle", async () => {
+        const world = [castle(10, { queues: { 0: [[HALBERD, 50]] } })]
+        const { bot, bups, status } = run({ options: { troopTargets: [unitRow(HALBERD, 1000)], askAllianceHelp: true }, world, joinLists: true })
+        bot.playerInfo.alliance = { id: 5 }
+        bot.xtHandler.once("jaa", () => gatesPaid(true))
+        await settle()
+        gatesPaid(false)
+        expect(bups()).toEqual([])
+        expect(bot.sent.filter(([cmd]) => cmd == "ahr")).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusRecruitToolsGatesOpen" })
+    })
+
+    test("still gets its tools, which defend nothing", async () => {
+        const { bups } = run({ options: { troopTargets: [unitRow(HALBERD, 1000)], toolStockTargets: [toolRow(LADDER, 100)] } })
+        gatesPaid(true)
+        await settle()
+        expect(bups().map(p => p.WID)).toContain(LADDER)
+        expect(bups().map(p => p.WID)).not.toContain(HALBERD)
     })
 })
