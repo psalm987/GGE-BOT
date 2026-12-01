@@ -1,15 +1,14 @@
 import { MessageOutlined } from "@ant-design/icons"
-import { Alert, Button, Tabs, Tag, Typography } from "antd"
+import { Alert, Button, Tag, Typography } from "antd"
 import { useEffect, useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import type { ModuleDef, PluginOptionDef } from "@gge/contracts"
+import type { ModuleDef } from "@gge/contracts"
 import { Icon, ParchmentCard } from "@gge/ui"
 import { PluginSection } from "../components/PluginSection.tsx"
 import { DOCS_CONTACT_URL } from "../links.ts"
 import { startModule } from "../module-values.ts"
 import type { Preview } from "../previews/fields.ts"
 import { PREVIEWS } from "../previews/index.ts"
-import { previewKey } from "../previews/keys.ts"
 import "../previews/preview.css"
 import "./module.css"
 
@@ -52,16 +51,12 @@ function ContactButton() {
 function PreviewPage({ module, preview }: { module: ModuleDef; preview: Preview }) {
     const { t } = useTranslation("client")
     const state = useMemo(() => startModule([preview]), [preview])
-    const section = (options: PluginOptionDef[]) =>
-        <PluginSection entry={{ ...preview, options }} state={state} disabled castles={[]} accountId={undefined} register={ignore} onOptions={ignore} />
     return (
         <div className="gge-module gge-preview">
             <p className="gge-module-intro">{t(`modules.${module.id}.description`)}</p>
             <Alert type="warning" showIcon title={t("module.soon.tag")} description={t("module.soon.preview")} action={<ContactButton />} />
             <ParchmentCard>
-                {preview.tabs
-                    ? <Tabs destroyOnHidden items={preview.tabs.map(tab => ({ key: tab.key, label: t(previewKey(preview.key, tab)), children: section(tab.options) }))} />
-                    : section(preview.options)}
+                <PluginSection entry={preview} state={state} disabled castles={[]} accountId={undefined} register={ignore} onOptions={ignore} />
             </ParchmentCard>
         </div>
     )

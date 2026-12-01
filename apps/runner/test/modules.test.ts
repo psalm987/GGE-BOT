@@ -59,6 +59,18 @@ test("the recruit and tools module is live with recruiting and healing, each on 
     expect(module?.soon ?? []).not.toContain("heal")
 })
 
+test("the Blacksmith and event shops module is live with a tab for each shop, and every shop starts in Log only with its switch off", () => {
+    const module = MODULES.find(m => m.id === "blacksmith-event-shops")
+    expect(module).toMatchObject({ status: "live", plugins: ["eventShopBlacksmith", "eventShopNomadKhan", "eventShopSamurai"], tabs: "per-plugin" })
+    const catalog = readPluginRegistry({ discordHub: true }).catalog
+    for (const key of module!.plugins) {
+        const entry = catalog.find(e => e.key === key)!
+        expect(entry.force, key).toBe(false)
+        expect(entry.eventOnly, key).toBeUndefined()
+        expect(entry.options.find(def => def.key === "shopLogOnly"), key).toMatchObject({ type: "Checkbox", default: true })
+    }
+})
+
 test("ids and orders are unique, orders ascend and groups follow the sidebar's order", () => {
     expect(new Set(MODULES.map(m => m.id)).size).toBe(MODULES.length)
     MODULES.forEach((module, i) => {
