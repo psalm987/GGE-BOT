@@ -1,0 +1,64 @@
+---
+title: Player attacks
+description: Save attack profiles against other players' castles. It starts in Log only, and it sends nothing while the game command for attacking players is unconfirmed.
+appRoute: /m/attack-castle-lords
+plugin: attackCastleLords
+sources:
+  - packages/bot-core/plugins/attack/attackCastleLords.js
+  - packages/bot-core/playerAttackPlan.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="sword-clash" size=32 /%}Attacking another player carries real risk. They can see it, they can hit back, and the game may flag an account that attacks too much. So this {% term id="module" %}module{% /term %} is built to hold back first. The Player attacks {% term id="plugin" %}plugin{% /term %} sends the profiles you save, one at a time, and it refuses more often than it attacks.
+
+{% terms_on_page /%}
+
+{% aside type="caution" id="not-confirmed" %}
+**Nothing is sent yet.** The game command that attacks a player's castle has not been captured in a live game, so the bot will not guess it. With **Log only** on or off, the bot writes what it would send to the {% term id="log" %}log{% /term %}, and sends no attack and no General. Once the command is confirmed, a later version of the bot will switch the real send on.
+{% /aside %}
+
+{% aside type="caution" id="breaks-peace" %}
+The plugin carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key="client:plugins.breaksPeaceBody" /%} The bot also holds every attack while your own account is under beginner {% term id="protection" %}protection{% /term %}, so it does not end that protection for you.
+{% /aside %}
+
+## What a profile holds {% #profiles %}
+
+Each row of **Attack profiles** is one attack:
+
+- **State.** A new row starts on **Paused**, and a paused profile is never looked at. Set it to **Ready** when it is complete.
+- **Target {% term id="kingdom" %}kingdom{% /term %}**, **Target X**, **Target Y** and **Castle type**: a {% term id="main-castle" %}main castle{% /term %}, an {% term id="outpost" %}outpost{% /term %} or a kingdom castle. The bot reads the spot from the game and checks that another player's castle of that type stands there.
+- **Castle to attack from.** The {% term id="source-castle" %}source castle{% /term %} must be in the target's {% term id="kingdom" %}kingdom{% /term %}.
+- **Commander.** The {% term id="commander-game" %}commander{% /term %} to lead the attack. A new row starts on **Any from the picked commanders**: the bot sends any of the commanders you picked in the commander tiles above the profiles, or any commander when you picked none. A number picks one commander, and it must be one of the picked tiles. The numbers are the ones on those tiles. A General needs a commander number, because the bot has to know which commander carries it.
+- **General number.** The bot gives that General to the commander before the attack, only when the commander carries another one. Leave 0 to keep the commander's own. The log lists the General numbers on your account. It gives a General's level when a commander carries that General, because the game sends the level only with the commander. The bot picks the General only. It never equips gear, and it never changes skills or abilities.
+- **Game preset slot**, and **{% term id="wave" %}Waves{% /term %} of the preset**. The slot is one of your in-game attack presets, sent as that many waves. Leave the slot at 0 to use the **Waves** plan below the table, which can be a {% term id="virtual-preset" %}virtual preset{% /term %}.
+- **Times to attack.** The profile is done once it has attacked that many times.
+
+## What holds an attack back {% #hold-back %}
+
+Before each profile the bot checks all of these. The first one that fails holds the profile, and the log says which:
+
+1. The plugin's own **Most attacks a day** is not used up. It starts at 5 and counts in {% term id="utc" %}UTC{% /term %}. The account's {% term id="daily-attack-limit" %}daily attack limit{% /term %} applies as well. The bot checks this before it reads the game, and a profile that has attacked as many times as it says is not read at all.
+2. The source castle is on your account and in the target's kingdom.
+3. The game shows the target, and it is another player's castle of the type you chose.
+4. The target is not under {% term id="protection" %}protection{% /term %} or peace, and your account is not under beginner protection.
+5. The commander exists, and it is in this plugin's commander list when you set one.
+6. The General is on your account, and no other commander carries it. The bot never moves a General from one commander to another.
+7. The game lists the preset slot, or the **Waves** plan can be sent.
+
+The bot looks again every ten minutes or so, sends at most one attack each time, and writes a refusal to the log once, not at every look. A target under peace is tried again once the peace has ended. If the game refuses an attack, that profile waits 30 minutes before the bot tries it again. When the refusal is that the castle has too few troops, it waits up to 2 hours instead, and tries sooner if the castle's troops change.
+
+A change to the settings counts without a restart. The bot looks again a few seconds after you save. An attack that waits its turn is checked again before the bot assigns a General and just before it sends the attack, so switching **Log only** on, lowering **Most attacks a day** or pausing the profile stops it. When the bot opens the attack dialog the way a player does, which the host can turn on, it waits 5 to 16 seconds between that last check and the attack. A change you save in those seconds does not stop that attack.
+
+## Log only {% #log-only %}
+
+{% term id="log-only" %}**Log only**{% /term %} is on at first. With it on, the bot goes through every check above and writes **Would attack** with the target, the castle it leaves from and the General, and sends nothing. It still reads the game, as the game's own screens do: it looks at each target on the map, at most once an hour while nothing can be sent, and it reads your commanders, Generals and presets.
+
+Because the attack command is unconfirmed, switching **Log only** off changes nothing for now. The log then says the game command for attacking this kind of target is not confirmed yet.
+
+## What is confirmed, and what is not {% #evidence %}
+
+Confirmed in a live game: the attack screen on a player's main castle, the General list, and giving a General to a commander. Not confirmed: the attack itself against a player, and the attack screen on an outpost or a kingdom castle. The protocol notes in the project list each of them.
+
+## Settings {% #settings %}
+
+{% settings plugin="attackCastleLords" /%}

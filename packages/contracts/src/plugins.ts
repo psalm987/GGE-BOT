@@ -53,7 +53,7 @@ export const RowColumn = z.discriminatedUnion("type", [
     z.object({ key, type: z.literal("tool"), orderable: z.literal(true).optional() }),
     z.object({ key, type: z.literal("troop"), orderable: z.literal(true).optional() }),
     z.object({ key, type: z.literal("number"), min: z.number(), max: z.number(), default: z.number().optional() }),
-    /** Keeps the index of the picked choice, like a Select option. Each choice is a bot-locale key. A new row starts on the first. */
+    /** Keeps the index of the picked choice, like a Select option. Each choice is a bot-locale key, or a plain number shown as it is. A new row starts on the first. */
     z.object({ key, type: z.literal("choice"), selection: z.array(z.string()).min(1) }),
 ])
 export type RowColumn = z.infer<typeof RowColumn>

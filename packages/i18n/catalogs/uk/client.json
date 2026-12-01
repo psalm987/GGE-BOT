@@ -1378,5 +1378,7 @@
   "overseers.history.empty": "Ще нічого не куплено й не пропущено.",
   "overseers.history.when": "Коли",
   "overseers.history.result": "Результат",
-  "overseers.history.rubies": "Рубіни"
+  "overseers.history.rubies": "Рубіни",
+  "modules.attack-castle-lords.name": "Атаки на гравців",
+  "modules.attack-castle-lords.description": "Зберігає профілі атаки проти замків інших гравців і надсилає їх. Обирає лише Генерала й ніколи не екіпірує спорядження. Лише журнал на початку увімкнено, і нічого не надсилається, поки команду гри не підтверджено."
 }

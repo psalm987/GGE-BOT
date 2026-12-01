@@ -1378,5 +1378,7 @@
   "overseers.history.empty": "Nic jeszcze nie kupiono ani nie pominięto.",
   "overseers.history.when": "Kiedy",
   "overseers.history.result": "Wynik",
-  "overseers.history.rubies": "Rubiny"
+  "overseers.history.rubies": "Rubiny",
+  "modules.attack-castle-lords.name": "Ataki na graczy",
+  "modules.attack-castle-lords.description": "Zapisuje profile ataku przeciw zamkom innych graczy i je wysyła. Wybiera tylko Generała i nigdy nie zakłada wyposażenia. Tylko dziennik jest na początku włączony i nic nie jest wysyłane, dopóki komenda gry jest niepotwierdzona."
 }

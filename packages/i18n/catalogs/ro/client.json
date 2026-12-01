@@ -1348,5 +1348,7 @@
   "overseers.history.empty": "Încă nu s-a cumpărat sau sărit nimic.",
   "overseers.history.when": "Când",
   "overseers.history.result": "Rezultat",
-  "overseers.history.rubies": "Rubine"
+  "overseers.history.rubies": "Rubine",
+  "modules.attack-castle-lords.name": "Atacuri asupra jucătorilor",
+  "modules.attack-castle-lords.description": "Salvează profiluri de atac împotriva castelelor altor jucători și le trimite. Alege doar Generalul și nu echipează niciodată echipament. Doar jurnal este activat la început și nu se trimite nimic cât timp comanda jocului este neconfirmată."
 }
