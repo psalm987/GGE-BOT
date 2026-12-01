@@ -1361,14 +1361,14 @@ async function driveSidebar(page) {
     const calls = []
     const onRequest = request => { if (request.url().includes("/rpc/")) calls.push(new URL(request.url()).pathname) }
     page.on("request", onRequest)
-    await sidebar(page, "Asset monitor")
-    await page.getByText("Check every", { exact: true }).waitFor()
+    await sidebar(page, "Leveller")
+    await page.getByText("Tower level to reach", { exact: true }).waitFor()
     assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && await page.locator(".gge-content form").count() === 1, "a coming-soon page with a preview shows its Coming soon banner and a form")
     const controls = page.locator(".gge-content form").locator("input, button, textarea, select")
     const enabled = await controls.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
     assert((await controls.count()) >= 5 && enabled.length === 0, `every control of the preview is disabled (${await controls.count()} controls, enabled: ${enabled.join(", ") || "none"})`)
     assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-savebar").count() === 0, "the preview has no switch and no save bar")
-    const interval = page.getByLabel("Check every")
+    const interval = page.getByLabel("Tower level to reach")
     const intervalBefore = await interval.inputValue()
     await interval.click({ force: true })
     await page.keyboard.type("9")
@@ -1377,11 +1377,11 @@ async function driveSidebar(page) {
     page.off("request", onRequest)
     assert(calls.every(path => !path.includes("/plugins/") && !path.includes("virtualPresets") && !path.includes("accounts/update")), `the preview page calls no plugin, preset or save endpoint (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
-    await page.screenshot({ path: `${out}/62-asset-preview-1440.png` })
+    await page.screenshot({ path: `${out}/62-leveller-preview-1440.png` })
     const { PREVIEWS } = await import(path.join(__dirname, "../../../../apps/client/src/previews/index.ts"))
     const english = require("../../../../packages/i18n/catalogs/en/client.json")
     let previews = 0
-    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => id !== "asset-monitor")) {
+    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => id !== "leveller")) {
         const name = english[`modules.${id}.name`]
         await sidebar(page, name)
         // The page before also has a form, so only this module's own text says the new page is up.
@@ -1403,10 +1403,10 @@ async function driveSidebar(page) {
     assert(previews === others && others > 0, `the sweep opened the ${others} other previews (${previews})`)
     await sidebar(page, "Castle manager")
     await page.getByText("Repairs", { exact: true }).waitFor()
-    await sidebar(page, "Asset monitor")
-    await page.getByText("Check every", { exact: true }).waitFor()
-    assert(await page.getByLabel("Check every").inputValue() === "5" && await page.getByLabel(/^Log only/).isChecked(),
-        "moving from one preview to another shows the new form's own defaults: Check every 5 and Log only checked")
+    await sidebar(page, "Leveller")
+    await page.getByText("Tower level to reach", { exact: true }).waitFor()
+    assert(await page.getByLabel("Tower level to reach").inputValue() === "70" && await page.getByLabel(/^Stop if the game keeps refusing/).isChecked(),
+        "moving from one preview to another shows the new form's own defaults: Tower level to reach 70 and the refusal stop checked")
     await sidebar(page, "Rift raid")
     await page.locator(".gge-content form").waitFor({ state: "detached" })
     await page.getByRole("link", { name: "Ask for it" }).waitFor()

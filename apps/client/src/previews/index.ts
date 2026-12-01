@@ -1,4 +1,3 @@
-import { assetMonitor } from "./assetMonitor.ts"
 import { bthBlacksmith } from "./bthBlacksmith.ts"
 import { castleManager } from "./castleManager.ts"
 import { coinFarmer } from "./coinFarmer.ts"
@@ -17,7 +16,6 @@ import { recruiter } from "./recruiter.ts"
  * card. An option's label and help come from the bot's catalog when it has the key, else from the client's (see keys.ts).
  */
 export const PREVIEWS: Readonly<Record<string, Preview>> = {
-    "asset-monitor": assetMonitor,
     "castle-manager": castleManager,
     "offer-buyer": offerBuyer,
     "food-manager": foodManager,

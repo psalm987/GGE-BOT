@@ -33,7 +33,7 @@ export const sidebar: Group[] = [
             { slug: "modules/troop-transfer" }, { slug: "modules/alliance-donations" }, { slug: "modules/native-village" },
             { slug: "modules/send-resources" }, { slug: "modules/castle-builder" }],
     },
-    { label: "PvP", translations: { de: "PvP", ar: "PvP" }, items: [{ slug: "modules/alert-autostation" }, { slug: "modules/attack-castle-lords" }] },
+    { label: "PvP", translations: { de: "PvP", ar: "PvP" }, items: [{ slug: "modules/alert-autostation" }, { slug: "modules/attack-castle-lords" }, { slug: "modules/asset-monitor" }] },
     { label: "Discord", translations: { de: "Discord", ar: "Discord" }, items: [{ slug: "modules/discord-attacks" }, { slug: "modules/discord-events" }] },
     { label: "Plans", translations: { de: "Plans", ar: "Plans" }, items: [{ slug: "plans" }] },
     { label: "Help", translations: { de: "Hilfe", ar: "مساعدة" }, items: [{ slug: "troubleshooting" }, { slug: "faq" }, { slug: "errors" }, { slug: "alerts" }, { slug: "contact" }] },
