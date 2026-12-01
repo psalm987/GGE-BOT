@@ -262,6 +262,11 @@ async function cycle(active) {
                         }
                         if (!active())
                             return
+                        if (list == UNITS_LIST && gatesPaidFor(castle)) {
+                            console.log("gatesOpenNoSoldiers", castle.kingdomID, castle.id)
+                            outcomes[i].add("gatesOpen")
+                            break
+                        }
                         const order = { LID: list, WID: row.wodID, AMT: amount, PO: -1, PWR: 0, SK: CLIENT_SK, SID: castle.kingdomID, AID: castle.id }
                         if (dryRun) {
                             console.log("dryRunBup", JSON.stringify(order))
@@ -312,7 +317,7 @@ async function cycle(active) {
                 }
             }
         })
-        const barracks = pluginOptions.askAllianceHelp && indexes.some(i => rows[i].list == UNITS_LIST) && barracksOf(castle)
+        const barracks = pluginOptions.askAllianceHelp && !gatesPaidFor(castle) && indexes.some(i => rows[i].list == UNITS_LIST) && barracksOf(castle)
         if (barracks && barracksNeedHelp(barracks) && active())
             await askAllianceHelp(castle, { type: HELP_RECRUIT, id: 0, ticket: barracks.at, dryRun })
         await pause(2000, 6000)

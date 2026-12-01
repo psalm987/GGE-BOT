@@ -113,6 +113,8 @@ async function skipTransfer(target, active) {
         if (skip == undefined)
             return
         await pause(1000, 3000)
+        if (gatesPaidFor(target))
+            return
         const result = await ClientCommands.skipResourceTransfer(skip, target.kingdomID, KingdomSkipType.sendTroops).catch(() => undefined)
         if (result != 0) {
             if (skipRefused(skip, result))
@@ -199,6 +201,11 @@ async function cycle(active) {
             await armyGap()
             if (!active())
                 return
+            if (gatesPaidFor(target)) {
+                console.log("gatesOpenNoSoldiers", target.kingdomID, target.id)
+                outcomes.push("gatesOpen")
+                continue
+            }
             const result = await ClientCommands.kingdomTroopTransfer(source.id, source.kingdomID, target.kingdomID, sending).catch(error => error)
             if (result !== 0) {
                 console.warn("troopTransferRefused", JSON.stringify(request), " ", err[result] ?? result)

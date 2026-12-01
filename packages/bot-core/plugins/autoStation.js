@@ -866,7 +866,13 @@ async function openGates(/** @type {Threat} */ threat) {
         const listedFrom = Date.now()
         if (!(await readCastleList() && castle.unitsSyncedAt >= listedFrom))
             return void console.warn("stationGateNoCastleList", name)
-        return stranded(true) ? pay(threat, gate) : undefined
+        if (!stranded(true))
+            return
+        const gates = await pay(threat, gate)
+        // A plugin waiting for this castle gets in the moment this returns, so it must find the gates paid for already.
+        if (["gates_opened", "gates_unsure"].includes(gates?.outcome) && !dryRun())
+            setGatesPaidFor(castle, true)
+        return gates
     }).catch(error => {
         if (joined)
             throw error
@@ -1078,8 +1084,6 @@ async function evacuate(/** @type {Threat} */ threat) {
         : gates ? gates.outcome
         : calledOff || sets.length == 0 ? undefined : "unprotected"
     const rubies = gates?.rubies
-    if (["gates_opened", "gates_unsure"].includes(outcome) && !dryRun())
-        setGatesPaidFor(castle, true)
 
     if (destination)
         console.log("stationSent", name, " ", destination.label)

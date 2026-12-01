@@ -142,6 +142,10 @@ async function healInside(castle, amount, run, active) {
             outcome ??= blocker
             break
         }
+        if (gatesPaidFor(castle)) {
+            console.log("gatesOpenNoSoldiers", castle.kingdomID, castle.id)
+            return { outcome: "gatesOpen" }
+        }
         const { reply, result } = await ask("hru", { U: Number(unit.unitInfo.wodID), A: heal })
         if (result === NOT_IN_CASTLE)
             return outcome ? { outcome } : { retry: true }
