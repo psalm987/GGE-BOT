@@ -71,6 +71,17 @@ test("the Blacksmith and event shops module is live with a tab for each shop, an
     }
 })
 
+test("the Asset monitor module is live in the PvP group with one plugin that starts in Log only with protection respected and carries no ends-protection tag while it sends nothing", () => {
+    const module = MODULES.find(m => m.id === "asset-monitor")
+    expect(module).toMatchObject({ status: "live", group: "pvp", plugins: ["assetMonitor"] })
+    const entry = readPluginRegistry({ discordHub: true }).catalog.find(e => e.key === "assetMonitor")!
+    expect(entry.force).toBe(false)
+    expect(entry.eventOnly).toBeUndefined()
+    expect(entry.breaksPeace).toBeUndefined()
+    expect(entry.options.find(def => def.key === "assetLogOnly")).toMatchObject({ type: "Checkbox", default: true })
+    expect(entry.options.find(def => def.key === "assetProtect")).toMatchObject({ type: "Checkbox", default: true })
+})
+
 test("ids and orders are unique, orders ascend and groups follow the sidebar's order", () => {
     expect(new Set(MODULES.map(m => m.id)).size).toBe(MODULES.length)
     MODULES.forEach((module, i) => {

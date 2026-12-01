@@ -25,7 +25,7 @@ The world map, the castle list and every movement give an area as `[type, x, y, 
 | Type | Area | In `areaTypes.js` | Evidence | Confidence |
 |---|---|---|---|---|
 | 3 | Capital | `capital` | Five level 1 buildings with `comment1` "Capital", the Palace (`wodID` 224) among them, have `onlyInAreaTypes` 3. `emptyAreas` has an unowned type 3 area in kingdoms 0, 1, 2 and 3. | high |
-| 22 | Trading metropolis | missing | Level 1 buildings with `onlyInAreaTypes` 22 include the Emporium (`wodID` 486) and the Metropolstorage (491), both with `comment1` "Metropolis", and building 1874, whose `comment1` is "Metropolis booster building". `emptyAreas` has an unowned type 22 area in kingdom 0 only. | high |
+| 22 | Trading metropolis | `metropolis` | Level 1 buildings with `onlyInAreaTypes` 22 include the Emporium (`wodID` 486) and the Metropolstorage (491), both with `comment1` "Metropolis", and building 1874, whose `comment1` is "Metropolis booster building". `emptyAreas` has an unowned type 22 area in kingdom 0 only. | high |
 | 23 | Royal tower | missing | `emptyAreas` has type 23 with `lordID` -211. Alliance effects such as `allianceTravelMarketBoost` list 22, 23, 26 and 28 together. The game data never names it, so the name is inferred. | medium |
 | 26 | Monument | missing | The same as 23, and the name is inferred too | medium |
 | 28 | Laboratory | missing | `emptyAreas` has type 28 in kingdoms 0 to 3, and `laboratories` has a `kID`. The game data never names it. | medium |
@@ -36,7 +36,7 @@ To check the two high rows again, download the client data with `tools/protocol/
 python3 -I -c 'import glob, json; d = json.load(open(glob.glob("items_v*.json")[0])); print([(b["wodID"], b.get("comment1"), b["onlyInAreaTypes"]) for b in d["buildings"] if b.get("onlyInAreaTypes") in ("3", "22") and b.get("level") == "1"])'
 ```
 
-`areaTypes.js` gains `metropolis: 22` in P9, the first change that reads it. P8 writes only documentation.
+`areaTypes.js` has `metropolis: 22` since the Asset Monitor (`assetMonitorPlan.js`), the first code that reads it.
 
 The game limits ownership. Error 194 `ALREADY_HAS_CAPITAL` and error 252 `ALREADY_HAS_METROPOL` refuse a second capital or metropolis. The string for 252 reads "You can't control more than one trading metropolis at once." Error 429 `MAX_CONQUERABLE_ALLIANCE_LANDMARKS_REACHED` reads, by its name, as a limit for the whole alliance.
 
@@ -71,6 +71,12 @@ Where the bot can read the occupation is not known. The candidates, none of them
 2. A `gam` movement of a type that is not 0, 1 (station), 4 (market), 18 (the Berimond attack in our capture), 20 or 21 ([nomad-khan.md](nomad-khan.md)).
 3. A field in the `gcl` or `dcl` entry, or in the map's owner info for the area.
 4. A battle report (`sne`, type 6) for the defence that was lost. Its header format is in [battle-reports.md](battle-reports.md).
+
+### What the Asset Monitor relies on
+
+The Asset Monitor reads who owns a capital or metropolis from the second item of `extraData` in the `gaa` reply for the one tile (`extraData[1]`, the owner id, as for a castle). That is **unconfirmed for types 3 and 22**: no trace has shown a `gaa` for either type. The monitor therefore trusts the read for an asset only when `extraData[1]` of the castle list's own entry for that asset equals the account's `playerID`. If it does not, the monitor treats the owner read as unusable for that asset, logs once and decides nothing. The check is kept once it has passed, because the list may show another owner after a capture.
+
+The owner may also stay the player for the whole siege, since the client says the attacker must hold the area before it changes hands. Detection by owner may then flip only once the asset is lost, and the asset may leave the castle list at the same time. The monitor drops an asset from its record when it leaves the list without a capture recorded, so a capital the player gave up is not reported as a capture when someone else takes it.
 
 ## The attack and conquer screens
 
@@ -175,4 +181,5 @@ The trace answered one of the seven questions and part of another. The capture s
 | What are the fields of `ali`, `cci` and `cti`, and of their replies? | Only `aci` is captured. |
 | How does an occupation of your own capital show: a `css` push, a `gam` movement type, a castle list field, an owner info field or a message? | The Asset Monitor has to see it to act. Without an occupied asset on the test account, record the attacker's side on any capital or outpost instead. |
 | What do `ATT` and `ICA` hold in a `cra` sent from the **Capture** button, and in an attack on an occupied area you own? | They decide whether the clearing attack is a normal attack or a conquer attack. |
-| Does an attack on an area you own refuse with 132 while you have peace, and does it end beginner protection? | `breaksPeace` and the "Don't break while protected" default depend on it. |
+| Does an attack on an area you own refuse with 132 while you have peace, and does it end beginner protection? | `breaksPeace` and the "Don't break while protected" default depend on it. The plugin carries `breaksPeace` only once `CLEAR_COMMAND` is set, because it sends nothing before that. |
+| Is `extraData[1]` of a `gaa` reply the owner id for a type 3 or type 22 area? Does it change when an occupation starts, or only when it ends? | The monitor reads the owner there, and checks it against the castle list before it trusts it. |

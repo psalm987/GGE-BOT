@@ -13,6 +13,7 @@ const AreaType = Object.freeze({
     beriCamp: 30,
     watchTower: 17,
     capital: 3,
+    metropolis: 22,
     fortress : 11,
     beriCastle : 15,
     stormTower : 25,

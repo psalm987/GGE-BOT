@@ -114,6 +114,18 @@ const DETHRONES = [
     exile("ST", row => Number(row.costSamuraiToken), "glorySamuraiTokens", tokenPurse("samuraiToken")),
 ]
 
+/** Whether the account has beginner protection in the kingdom, or peace protection. An unanswered check counts as protected. */
+async function accountProtected(kingdomID) {
+    const reply = waitForResult("uap", 1000 * 10, obj => obj.KID == kingdomID)
+    await sendXT("uap", JSON.stringify({ KID: kingdomID }))
+    try {
+        const [protection] = await reply
+        return Number(protection.NS) > 0 || (Number(protection.PMT) > 0 && PEACE_PROTECTS.includes(Number(protection.PMS)))
+    } catch {
+        return true
+    }
+}
+
 const distance = (from, to) => (from.x - to.x) ** 2 + (from.y - to.y) ** 2
 const totalOf = units => units.reduce((n, unit) => n + unit.amount, 0)
 const firstWithAny = (...pools) => pools.find(pool => pool.some(unit => unit.amount > 0)) ?? []
@@ -259,17 +271,7 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
         await reply.catch(() => {})
     }
 
-    /** Whether the account has beginner protection in the Great Empire, or peace protection. An unanswered check counts as protected. */
-    async function isProtected() {
-        const reply = waitForResult("uap", 1000 * 10, obj => obj.KID == kingdomID)
-        await sendXT("uap", JSON.stringify({ KID: kingdomID }))
-        try {
-            const [protection] = await reply
-            return Number(protection.NS) > 0 || (Number(protection.PMT) > 0 && PEACE_PROTECTS.includes(Number(protection.PMS)))
-        } catch {
-            return true
-        }
-    }
+    const isProtected = () => accountProtected(kingdomID)
 
     /** Castle -> how often in a row it was not back, and until when it is left out. */
     const notBack = new Map()
@@ -578,3 +580,5 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
         }
     }
 }
+
+module.exports.accountProtected = accountProtected
