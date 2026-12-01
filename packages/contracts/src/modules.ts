@@ -108,7 +108,7 @@ export const MODULES: readonly ModuleDef[] = [
     soon("castle-manager", "account", "castle"),
     soon("offer-buyer", "account", "shopping-cart"),
     live("wheel-spin", "account", "tarot-10-wheel-of-fortune", ["wheelSpin"]),
-    soon("overseers", "account", "overlord-helm"),
+    live("overseers", "account", "overlord-helm", ["overseers"]),
     soon("food-manager", "account", "bread"),
     live("messages", "account", "envelope", ["chat"]),
     soon("rift-raid", "attacks", "magic-portal"),
