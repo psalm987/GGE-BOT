@@ -379,13 +379,15 @@ function end(threat) {
 }
 
 const stillAway = threat => [...threat.held, ...threat.armies].filter(army => !army.recalled)
+/** Whether armies of an earlier evacuation are still away, so the castle stays stationed whatever comes of this one. */
+const holding = threat => threat.held.some(army => !army.recalled)
 
 /** Schedules what comes next for a threat whose attacks changed. */
 function plan(threat) {
     clearTimeout(threat.timer)
     threat.timer = undefined
     threat.wake?.()
-    if (threat.phase == "threatened" && threat.attacks.size == 0 && threat.held.length > 0)
+    if (threat.phase == "threatened" && threat.attacks.size == 0 && holding(threat))
         threat.phase = "stationed"
     if (threat.phase == "threatened") {
         if (threat.attacks.size == 0)
@@ -653,10 +655,10 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
 }
 
 /** The soldiers on a march, or undefined when the game showed none of its army or it holds an unknown unit. A market cart carries none. */
+const armyShown = march => march.canSeeArmy || march.station.length > 0
 const soldiersOn = march => march.type == MARKET_TYPE ? 0
     : armyShown(march) ? soldiersIn([march.left, march.middle, march.right, march.courtyard, march.station].flat())
     : undefined
-const armyShown = march => march.canSeeArmy || march.station.length > 0
 const isAt = (place, castle) => place?.x == castle.areaInfo.x && place?.y == castle.areaInfo.y
 
 /**
@@ -1053,7 +1055,7 @@ async function evacuate(/** @type {Threat} */ threat) {
     if (outcome && !dryRun())
         notifyOwner("station_result", { castle: name, outcome, destination: destination?.label ?? null, rubies: rubies ?? null, left: left || null },
             `${keyOf(castle)}:${threat.evacuateAt}`)
-    threat.phase = threat.held.length > 0 ? "stationed"
+    threat.phase = holding(threat) ? "stationed"
         : { stationed: "stationed", partial: "stationed", gates_opened: "gated" }[outcome] ?? (outcome ? "unprotected" : "empty")
     giveBack(threat)
     // Unprotected or gated, nothing waits for the troops: attacks may leave the castle again.
