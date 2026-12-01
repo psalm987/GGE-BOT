@@ -42,6 +42,12 @@ const CASTLES = [
 /** A barracks list with nothing in production and two free slots, and a hospital whose two slots are free, as `spl` shows them. */
 const IDLE_BARRACKS = { LID: 0, PS: {}, QS: [{ SI: { RUT: -1, VIP: 0 } }, { SI: { RUT: -1, VIP: 0 } }], RM: 0, TCT: 0 }
 const IDLE_HOSPITAL = { LID: 2, PIDL: [[-1], [-1]] }
+/** A barracks or hospital list `passed` seconds after it was shown: the order in production and each healing batch are that much nearer done. */
+const listAfter = (spl, passed) => ({
+    ...spl,
+    ...(spl.PS?.RCT !== undefined && { PS: { ...spl.PS, RCT: Math.max(0, spl.PS.RCT - passed) } }),
+    ...(Array.isArray(spl.PIDL) && { PIDL: spl.PIDL.map(([id, amount, left, ...rest]) => left === undefined ? [id] : [id, amount, Math.max(0, left - passed), ...rest]) }),
+})
 
 const member = (OID, N, RPT, castles) => ({ OID, N, AID: ALLIANCE, RPT, RNP: 0, AP: castles })
 const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
@@ -66,6 +72,8 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     // The real wait gives up after 5 times its timeout (ggeBot.js waitForReply); the stand-in does too.
     const wait = bot.waitForResult
     bot.waitForResult = (key, timeout, filter) => Promise.race([wait(key, timeout, filter), new Promise((_, reject) => setTimeout(() => reject("TIMED_OUT"), timeout * 5))])
+    /** Each castle's barracks and hospital lists as the game holds them, with when they were shown. */
+    const lists = new Map()
     let mid = STATIONED_MID
     const stationedAt = [], times = []
     const listed = { openGateCount, openGateSeconds, travelingUnits: undefined }
@@ -102,6 +110,14 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         }
         if (cmd == "dcl" && replies.dcl != "silent")
             answer("dcl", typeof replies.dcl == "function" ? replies.dcl(castleList()) : castleList())
+        if (cmd == "jca" && replies.jca != "silent") {
+            if (replies.jca)
+                return answer("jaa", {}, replies.jca)
+            const held = lists.get(castles.findIndex(([k, id]) => k == p.KID && id == p.CID)) ?? { barracks: IDLE_BARRACKS, hospital: IDLE_HOSPITAL, at: Date.now() }
+            const passed = (Date.now() - held.at) / S
+            answer("jaa", { KID: p.KID, grc: { KID: p.KID, AID: p.CID }, gca: { BD: [], scl: { OIDL: [] } }, gpa: {},
+                ...(held.barracks && { spl0: listAfter(held.barracks, passed) }), ...(held.hospital && { spl2: listAfter(held.hospital, passed) }) })
+        }
         if (cmd == "mos")
             answer("mos", (replies.mosBody ?? (body => body))({ gcu: { C1: 0, C2: rubies }, CID: p.CID, KID: p.KID, RPT: p.CD == 0 ? 6 * 3600 : 12 * 3600 }), replies.mos ?? 0)
     }
@@ -121,8 +137,6 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         ...(listed.travelingUnits && { TU: Object.entries(listed.travelingUnits).map(([wod, n]) => [Number(wod), n]) }),
     })) })) })
     bot.xtHandler.emit("dcl", castleList(), 0)
-    /** Each castle's barracks and hospital lists as the game holds them, with when they were shown. */
-    const lists = new Map()
     /** The game puts the player in `castle` and shows its barracks and hospital lists, as `jaa` carries them. */
     const join = ({ castle = 0, barracks = IDLE_BARRACKS, hospital = IDLE_HOSPITAL } = {}) => {
         const [KID, AID] = castles[castle]
@@ -173,7 +187,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const sent = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const sentAt = cmd => times.filter(([c]) => c == cmd).map(([, at]) => at)
     const keys = () => logs.map(([key]) => key)
-    return { bot, attack, ownMarch, join, order, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies, castleList, listed, stock: stockOf, snapshots }
+    return { bot, attack, ownMarch, join, order, lists, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies, castleList, listed, stock: stockOf, snapshots }
 }
 
 describe("the catalog entry", () => {
@@ -1340,6 +1354,7 @@ describe("the gates", () => {
         run.order("bup", { ...spl, PS: { ...spl.PS, RCT: 570, ICT: 570 }, TCT: 570 })
         await vi.advanceTimersByTimeAsync(700 * S)
         expect(run.sent("mos")).toEqual([])
+        expect(run.sent("jca"), "the reply's list shows it, so the castle isn't joined again").toEqual([])
         expect(run.keys()).toContain("stationGateTroopsMayBeHome")
     })
 
@@ -1359,14 +1374,9 @@ describe("the gates", () => {
         expect(run.sent("mos")).toHaveLength(1)
     })
 
-    test("stay shut when the barracks or the hospital list isn't known, or changed since the castle was joined", async () => {
+    test("stay shut when the castle's join leaves out its hospital list or shows a barracks list the bot can't read", async () => {
         const cases = {
-            neverJoined: () => {},
             noHospital: run => run.join({ hospital: null }),
-            changed: run => {
-                run.join()
-                run.bot.xtHandler.emit("spl", { LID: 0, PS: {}, QS: [], RM: 0, TCT: 0 }, 0)
-            },
             unreadable: run => run.join({ barracks: { LID: 0, PS: { WID: ARCHER }, QS: [] } }),
         }
         for (const [label, setUp] of Object.entries(cases)) {
@@ -1375,6 +1385,55 @@ describe("the gates", () => {
             await vi.advanceTimersByTimeAsync(700 * S)
             expect(run.sent("mos"), label).toEqual([])
             expect(run.keys(), label).toContain("stationGateQueueUnknown")
+        }
+    })
+
+    test("open after an spl made the castle's lists old: the bot joins the castle once, reads the castle list 1.5 to 3 seconds later and pays", async () => {
+        const run = strandedRun()
+        run.bot.xtHandler.emit("spl", { LID: 0, PS: {}, QS: [], RM: 0, TCT: 0 }, 0)
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.sent("jca")).toEqual([{ CID: KEEP, KID: 0 }])
+        expect(run.sent("mos")).toHaveLength(1)
+        const [joinedAt, listedAt, paidAt] = ["jca", "dcl", "mos"].map(cmd => run.sentAt(cmd)[0])
+        expect(listedAt - joinedAt).toBeGreaterThanOrEqual(1.5 * S)
+        expect(listedAt - joinedAt).toBeLessThanOrEqual(3.1 * S)
+        expect(paidAt).toBeGreaterThan(listedAt)
+        expect(paidAt).toBeLessThan(START + 595 * S)
+    })
+
+    test("open for a castle the bot was never in, once its join shows nothing finishing before the landing", async () => {
+        const run = strandedRun({ queues: false })
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.sent("jca")).toEqual([{ CID: KEEP, KID: 0 }])
+        expect(run.sent("mos")).toHaveLength(1)
+    })
+
+    test("join the castle again before paying, even when the player is in it already", async () => {
+        const run = strandedRun()
+        await vi.advanceTimersByTimeAsync(500 * S)
+        run.join()
+        run.bot.xtHandler.emit("spl", { LID: 2, PIDL: [[-1], [-1]] }, 0)
+        await vi.advanceTimersByTimeAsync(45 * S)
+        expect(run.sent("jca")).toHaveLength(1)
+        expect(run.sent("mos")).toHaveLength(1)
+    })
+
+    test("stay shut when the join before paying shows soldiers finishing before the landing", async () => {
+        const run = strandedRun({ queues: false })
+        run.lists.set(0, { barracks: { LID: 0, PS: { WID: ARCHER, TUA: 100, RCT: 570 }, QS: [] }, hospital: IDLE_HOSPITAL, at: Date.now() })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("jca")).toHaveLength(1)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsMayBeHome")
+    })
+
+    test("stay shut when the castle can't be joined to read its lists", async () => {
+        for (const jca of ["silent", 21]) {
+            const run = strandedRun({ queues: false, replies: { jca } })
+            await vi.advanceTimersByTimeAsync(700 * S)
+            expect(run.sent("jca"), String(jca)).toHaveLength(1)
+            expect(run.sent("mos"), String(jca)).toEqual([])
+            expect(run.keys(), String(jca)).toContain("stationGateNoJoin")
         }
     })
 
