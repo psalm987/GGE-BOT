@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Gönderilmedi (hedef, neden): ",
     "playerAttackAssigned": "General komutana verildi (komutan, General): ",
     "playerAttackSent": "Bir oyuncunun kalesine saldırıldı (hedef, General): ",
-    "playerAttackRefused": "Oyun saldırıyı reddetti ya da saldırı kurulamadı, bu yüzden profil 30 dakika bekler (hedef, neden): ",
+    "playerAttackRefused": "Oyun saldırıyı reddetti ya da saldırı kurulamadı, bu yüzden profil yeniden denemeden önce bekler (hedef, neden): ",
     "assetMonitor": "Varlık izleyici",
     "assetMonitor.description": "Sahip olduğun başkentleri ve metropolleri izler. Başka bir oyuncu birini ele geçirdiğinde, seçtiğin kaleden Kuleler ordunla tek bir temizleme saldırısı gönderir. Yalnızca günlük, sen kapatana kadar açıktır. Kapalıyken bile, bu saldırı için oyun komutları doğrulanana kadar hiçbir şey gönderilmez.",
     "assetLogOnly": "Yalnızca günlük: temizleme saldırısı gönderilmek yerine günlüğe yazılır",

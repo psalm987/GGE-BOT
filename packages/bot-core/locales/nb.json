@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Ikke sendt (mål, årsak): ",
     "playerAttackAssigned": "Ga Generalen til kommandøren (kommandør, General): ",
     "playerAttackSent": "Angrep en spillers slott (mål, General): ",
-    "playerAttackRefused": "Spillet avviste angrepet, eller det kunne ikke bygges, så profilen venter 30 minutter (mål, årsak): ",
+    "playerAttackRefused": "Spillet avviste angrepet, eller det kunne ikke bygges, så profilen venter før den prøver igjen (mål, årsak): ",
     "assetMonitor": "Besittelsesvakt",
     "assetMonitor.description": "Overvåker hovedstedene og metropolene du eier. Når en annen spiller erobrer en av dem, sender den ett frigjøringsangrep fra slottet du velger, med hæren din satt opp som for Tårn. Bare logg er på til du slår det av. Selv når det er av, sendes ingenting før spillets kommandoer for dette angrepet er bekreftet.",
     "assetLogOnly": "Bare logg: skriv frigjøringsangrepet i loggen i stedet for å sende det",

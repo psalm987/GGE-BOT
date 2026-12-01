@@ -1677,7 +1677,7 @@
     "playerAttackHeld": "Netrimis (țintă, motiv): ",
     "playerAttackAssigned": "Generalul a fost dat comandantului (comandant, General): ",
     "playerAttackSent": "Castelul unui jucător a fost atacat (țintă, General): ",
-    "playerAttackRefused": "Jocul a refuzat atacul sau acesta nu a putut fi construit, așa că profilul așteaptă 30 de minute (țintă, motiv): ",
+    "playerAttackRefused": "Jocul a refuzat atacul sau acesta nu a putut fi construit, așa că profilul așteaptă înainte să încerce din nou (țintă, motiv): ",
     "assetMonitor": "Monitorizarea bunurilor",
     "assetMonitor.description": "Urmărește capitalele și metropolele pe care le deții. Când alt jucător capturează una, trimite un singur atac de curățare din castelul pe care îl alegi, cu armata ta din Turnuri. Doar jurnal rămâne activ până îl dezactivezi. Chiar și dezactivat, nu se trimite nimic până nu sunt confirmate comenzile jocului pentru acest atac.",
     "assetLogOnly": "Doar jurnal: scrie atacul de curățare în jurnal în loc să-l trimită",

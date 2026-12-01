@@ -1677,7 +1677,7 @@
     "playerAttackHeld": "Non inviato (bersaglio, motivo): ",
     "playerAttackAssigned": "Generale dato al comandante (comandante, Generale): ",
     "playerAttackSent": "Attaccato il castello di un giocatore (bersaglio, Generale): ",
-    "playerAttackRefused": "Il gioco ha rifiutato l'attacco o non è stato possibile costruirlo, quindi il profilo aspetta 30 minuti (bersaglio, motivo): ",
+    "playerAttackRefused": "Il gioco ha rifiutato l'attacco o non è stato possibile costruirlo, quindi il profilo aspetta prima di riprovare (bersaglio, motivo): ",
     "assetMonitor": "Monitor dei possedimenti",
     "assetMonitor.description": "Sorveglia le capitali e le metropoli che possiedi. Quando un altro giocatore ne conquista una, invia un attacco di liberazione dal castello che scegli, con la tua milizia impostata come per Torri. Solo log resta attivo finché non lo disattivi. Anche se è disattivato, non viene inviato nulla finché i comandi del gioco per questo attacco non sono confermati.",
     "assetLogOnly": "Solo log: scrive l'attacco di liberazione nel log invece di inviarlo",

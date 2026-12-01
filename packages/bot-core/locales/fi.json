@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Ei lähetetty (kohde, syy): ",
     "playerAttackAssigned": "Kenraali annettiin komentajalle (komentaja, kenraali): ",
     "playerAttackSent": "Hyökättiin pelaajan linnaan (kohde, kenraali): ",
-    "playerAttackRefused": "Peli hylkäsi hyökkäyksen tai sitä ei voitu rakentaa, joten profiili odottaa 30 minuuttia (kohde, syy): ",
+    "playerAttackRefused": "Peli hylkäsi hyökkäyksen tai sitä ei voitu rakentaa, joten profiili odottaa ennen uutta yritystä (kohde, syy): ",
     "assetMonitor": "Linnojen tarkkailu",
     "assetMonitor.description": "Tarkkailee omistamiasi pääkaupunkeja ja metropoleja. Kun toinen pelaaja valloittaa jonkin niistä, se lähettää yhden puhdistushyökkäyksen valitsemastasi linnasta Tornit-moduulin armeijallasi. Vain loki on päällä, kunnes kytket sen pois. Vaikka se olisi pois, mitään ei lähetetä, ennen kuin tämän hyökkäyksen pelikomennot on vahvistettu.",
     "assetLogOnly": "Vain loki: kirjoita puhdistushyökkäys lokiin sitä lähettämättä",

@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Nem küldte el (célpont, ok): ",
     "playerAttackAssigned": "A Tábornok a parancsnokhoz került (parancsnok, Tábornok): ",
     "playerAttackSent": "Megtámadta egy játékos kastélyát (célpont, Tábornok): ",
-    "playerAttackRefused": "A játék elutasította a támadást, vagy nem lehetett összeállítani, ezért a profil 30 percet vár (célpont, ok): ",
+    "playerAttackRefused": "A játék elutasította a támadást, vagy nem lehetett összeállítani, ezért a profil vár, mielőtt újra próbálkozik (célpont, ok): ",
     "assetMonitor": "Birtokfigyelő",
     "assetMonitor.description": "Figyeli a fővárosaidat és metropoliszaidat. Ha egy másik játékos elfoglal egyet, egy felszabadító támadást küld a választott kastélyból, a Tornyok szerint beállított sereggel. A Csak napló bekapcsolva marad, amíg ki nem kapcsolod. Kikapcsolva sem indul semmi, amíg a játék erre a támadásra vonatkozó parancsait meg nem erősítették.",
     "assetLogOnly": "Csak napló: a felszabadító támadást a naplóba írja, nem küldi el",

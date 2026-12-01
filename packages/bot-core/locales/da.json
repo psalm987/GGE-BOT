@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Ikke sendt (mål, årsag): ",
     "playerAttackAssigned": "Gav Generalen til kommandøren (kommandør, General): ",
     "playerAttackSent": "Angreb en spillers borg (mål, General): ",
-    "playerAttackRefused": "Spillet afviste angrebet, eller det kunne ikke bygges, så profilen venter 30 minutter (mål, årsag): ",
+    "playerAttackRefused": "Spillet afviste angrebet, eller det kunne ikke bygges, så profilen venter lidt, før den prøver igen (mål, årsag): ",
     "assetMonitor": "Borgovervågning",
     "assetMonitor.description": "Holder øje med de hovedstæder og købstæder, du ejer. Når en anden spiller erobrer en af dem, sender den ét rydningsangreb fra den borg, du vælger, med din hær fra Tårne. Kun log er slået til, indtil du slår det fra. Selv når det er slået fra, sendes intet, før spillets kommandoer til dette angreb er bekræftet.",
     "assetLogOnly": "Kun log: skriv rydningsangrebet i loggen i stedet for at sende det",

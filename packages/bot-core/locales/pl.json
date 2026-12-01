@@ -1679,7 +1679,7 @@
     "playerAttackHeld": "Nie wysłano (cel, powód): ",
     "playerAttackAssigned": "Generał dany dowódcy (dowódca, Generał): ",
     "playerAttackSent": "Zaatakowano zamek gracza (cel, Generał): ",
-    "playerAttackRefused": "Gra odrzuciła atak albo nie dało się go zbudować, więc profil czeka 30 minut (cel, powód): ",
+    "playerAttackRefused": "Gra odrzuciła atak albo nie dało się go zbudować, więc profil czeka, zanim spróbuje ponownie (cel, powód): ",
     "assetMonitor": "Obserwator zamków",
     "assetMonitor.description": "Pilnuje stolic i metropolii, które posiadasz. Gdy inny gracz zdobędzie jedną z nich, wysyła jeden atak oczyszczający z wybranego przez Ciebie zamku, z Twoją armią z Wież. Tylko dziennik jest włączony, dopóki go nie wyłączysz. Nawet po wyłączeniu nic nie jest wysyłane, dopóki polecenia gry dla tego ataku nie zostaną potwierdzone.",
     "assetLogOnly": "Tylko dziennik: zapisuj atak oczyszczający w dzienniku zamiast go wysyłać",

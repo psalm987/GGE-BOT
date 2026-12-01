@@ -1677,7 +1677,7 @@
     "playerAttackHeld": "No enviado (objetivo, motivo): ",
     "playerAttackAssigned": "Se dio el General al comandante (comandante, General): ",
     "playerAttackSent": "Se atacó el castillo de un jugador (objetivo, General): ",
-    "playerAttackRefused": "El juego rechazó el ataque o no se pudo armar, así que el perfil espera 30 minutos (objetivo, motivo): ",
+    "playerAttackRefused": "El juego rechazó el ataque o no se pudo armar, así que el perfil espera antes de volver a intentarlo (objetivo, motivo): ",
     "assetMonitor": "Monitor de castillos",
     "assetMonitor.description": "Vigila las capitales y metrópolis que posees. Cuando otro jugador captura una, envía un ataque de despeje desde el castillo que elijas, con tu ejército del módulo Torres. Solo registro está activo hasta que lo desactives. Aun desactivado, no se envía nada hasta que se confirmen los comandos del juego para este ataque.",
     "assetLogOnly": "Solo registro: escribe el ataque de despeje en el registro en vez de enviarlo",

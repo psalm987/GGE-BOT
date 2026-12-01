@@ -1677,7 +1677,7 @@
     "playerAttackHeld": "Não enviado (alvo, motivo): ",
     "playerAttackAssigned": "General dado ao comandante (comandante, General): ",
     "playerAttackSent": "Castelo de um jogador atacado (alvo, General): ",
-    "playerAttackRefused": "O jogo recusou o ataque ou ele não pôde ser montado, então o perfil espera 30 minutos (alvo, motivo): ",
+    "playerAttackRefused": "O jogo recusou o ataque ou ele não pôde ser montado, então o perfil espera antes de tentar de novo (alvo, motivo): ",
     "assetMonitor": "Monitor de castelos",
     "assetMonitor.description": "Vigia as capitais e metrópoles que você possui. Quando outro jogador captura uma, envia um ataque de limpeza a partir do castelo que você escolher, com seu exército de Torres. Só registrar fica ligado até você desligá-lo. Mesmo desligado, nada é enviado até que os comandos do jogo para este ataque sejam confirmados.",
     "assetLogOnly": "Só registrar: escreve o ataque de limpeza no registro em vez de enviá-lo",

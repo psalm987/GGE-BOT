@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Not sent (target, reason): ",
     "playerAttackAssigned": "Gave the General to the commander (commander, General): ",
     "playerAttackSent": "Attacked a player's castle (target, General): ",
-    "playerAttackRefused": "The game refused the attack or it could not be built, so the profile waits 30 minutes (target, reason): ",
+    "playerAttackRefused": "The game refused the attack or it could not be built, so the profile waits before trying again (target, reason): ",
     "assetMonitor": "Asset Monitor",
     "assetMonitor.description": "Watches the capitals and metropolises you own. When another player captures one, it sends one clearing attack from the castle you pick, with your Towers army. Log only is on until you switch it off. Even with it off, nothing is sent until the game's commands for this attack are confirmed.",
     "assetLogOnly": "Log only: write the clearing attack to the log instead of sending it",

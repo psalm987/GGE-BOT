@@ -1677,7 +1677,7 @@
     "playerAttackHeld": "Nije poslano (meta, razlog): ",
     "playerAttackAssigned": "General dan zapovjedniku (zapovjednik, General): ",
     "playerAttackSent": "Napadnut dvorac igrača (meta, General): ",
-    "playerAttackRefused": "Igra je odbila napad ili se nije mogao sastaviti pa profil čeka 30 minuta (meta, razlog): ",
+    "playerAttackRefused": "Igra je odbila napad ili se nije mogao sastaviti pa profil čeka prije nego pokuša ponovno (meta, razlog): ",
     "assetMonitor": "Nadzor posjeda",
     "assetMonitor.description": "Prati prijestolnice i metropole koje posjeduješ. Kad drugi igrač osvoji jednu od njih, šalje jedan napad za oslobađanje iz dvorca koji odabereš, s vojskom postavljenom kao za Tornjeve. Samo zapisnik ostaje uključen dok ga ne isključiš. Čak i isključen, ništa se ne šalje dok se ne potvrde naredbe igre za ovaj napad.",
     "assetLogOnly": "Samo zapisnik: upiši napad za oslobađanje u zapisnik umjesto da ga šalješ",

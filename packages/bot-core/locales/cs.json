@@ -1679,7 +1679,7 @@
     "playerAttackHeld": "Neposláno (cíl, důvod): ",
     "playerAttackAssigned": "Generál dán veliteli (velitel, Generál): ",
     "playerAttackSent": "Napaden hrad hráče (cíl, Generál): ",
-    "playerAttackRefused": "Hra útok odmítla nebo ho nešlo sestavit, takže profil čeká 30 minut (cíl, důvod): ",
+    "playerAttackRefused": "Hra útok odmítla nebo ho nešlo sestavit, takže profil chvíli čeká, než to zkusí znovu (cíl, důvod): ",
     "assetMonitor": "Sledování hradů",
     "assetMonitor.description": "Hlídá hlavní města a metropole, která vlastníte. Když jedno z nich dobude jiný hráč, pošle jeden čisticí útok z hradu, který vyberete, s vaší armádou z modulu Věže. Jen záznam je zapnutý, dokud ho nevypnete. I když je vypnutý, nic se neodešle, dokud nebudou potvrzeny herní příkazy pro tento útok.",
     "assetLogOnly": "Jen záznam: čisticí útok se zapíše do záznamu místo odeslání",

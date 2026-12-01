@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Inte skickat (mål, orsak): ",
     "playerAttackAssigned": "Gav Generalen till befälhavaren (befälhavare, General): ",
     "playerAttackSent": "Attackerade en spelares slott (mål, General): ",
-    "playerAttackRefused": "Spelet avvisade attacken eller den kunde inte byggas, så profilen väntar 30 minuter (mål, orsak): ",
+    "playerAttackRefused": "Spelet avvisade attacken eller den kunde inte byggas, så profilen väntar innan den försöker igen (mål, orsak): ",
     "assetMonitor": "Tillgångsbevakning",
     "assetMonitor.description": "Bevakar de huvudstäder och metropoler du äger. När en annan spelare intar en av dem skickar den ett rensningsanfall från det slott du väljer, med din armé från Torn. Endast logg är på tills du stänger av det. Även när det är av skickas inget förrän spelets kommandon för det här anfallet är bekräftade.",
     "assetLogOnly": "Endast logg: skriv rensningsanfallet i loggen i stället för att skicka det",

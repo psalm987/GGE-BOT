@@ -45,9 +45,9 @@ Before each profile the bot checks all of these. The first one that fails holds 
 6. The General is on your account, and no other commander carries it. The bot never moves a General from one commander to another.
 7. The game lists the preset slot, or the **Waves** plan can be sent.
 
-The bot looks again every ten minutes or so, sends at most one attack each time, and writes a refusal to the log once, not at every look. A target under peace is tried again once the peace has ended. If the game refuses an attack, that profile waits 30 minutes.
+The bot looks again every ten minutes or so, sends at most one attack each time, and writes a refusal to the log once, not at every look. A target under peace is tried again once the peace has ended. If the game refuses an attack, that profile waits 30 minutes before the bot tries it again. When the refusal is that the castle has too few troops, it waits up to 2 hours instead, and tries sooner if the castle's troops change.
 
-A change to the settings counts without a restart. The bot looks again a few seconds after you save. An attack that waits its turn is checked again before each game command it sends, so switching **Log only** on, lowering **Most attacks a day** or pausing the profile stops it.
+A change to the settings counts without a restart. The bot looks again a few seconds after you save. An attack that waits its turn is checked again before the bot assigns a General and just before it sends the attack, so switching **Log only** on, lowering **Most attacks a day** or pausing the profile stops it. When the bot opens the attack dialog the way a player does, which the host can turn on, it waits 5 to 16 seconds between that last check and the attack. A change you save in those seconds does not stop that attack.
 
 ## Log only {% #log-only %}
 

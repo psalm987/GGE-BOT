@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Nicht gesendet (Ziel, Grund): ",
     "playerAttackAssigned": "General dem Kommandanten gegeben (Kommandant, General): ",
     "playerAttackSent": "Burg eines Spielers angegriffen (Ziel, General): ",
-    "playerAttackRefused": "Das Spiel hat den Angriff abgelehnt oder er ließ sich nicht aufbauen, daher wartet das Profil 30 Minuten (Ziel, Grund): ",
+    "playerAttackRefused": "Das Spiel hat den Angriff abgelehnt oder er ließ sich nicht aufbauen, daher wartet das Profil, bevor es erneut versucht (Ziel, Grund): ",
     "assetMonitor": "Burgbeobachtung",
     "assetMonitor.description": "Behält die Hauptstädte und Metropolen im Blick, die Euch gehören. Erobert ein anderer Spieler eine davon, wird ein Räumungsangriff von der Burg gesendet, die Ihr wählt, mit Eurer Armee aus dem Modul Türme. Nur protokollieren ist an, bis Ihr es ausschaltet. Auch wenn es aus ist, wird nichts gesendet, bis die Spielbefehle für diesen Angriff bestätigt sind.",
     "assetLogOnly": "Nur protokollieren: Den Räumungsangriff ins Protokoll schreiben, statt ihn zu senden",

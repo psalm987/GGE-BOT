@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Niet gestuurd (doelwit, reden): ",
     "playerAttackAssigned": "Generaal aan de commandant gegeven (commandant, Generaal): ",
     "playerAttackSent": "Kasteel van een speler aangevallen (doelwit, Generaal): ",
-    "playerAttackRefused": "Het spel weigerde de aanval of hij kon niet worden opgebouwd, dus het profiel wacht 30 minuten (doelwit, reden): ",
+    "playerAttackRefused": "Het spel weigerde de aanval of hij kon niet worden opgebouwd, dus het profiel wacht voordat het opnieuw probeert (doelwit, reden): ",
     "assetMonitor": "Bezittingenmonitor",
     "assetMonitor.description": "Houdt de hoofdsteden en metropolen in de gaten die je bezit. Als een andere speler er een verovert, stuurt hij één ontruimingsaanval vanuit het kasteel dat je kiest, met je Torens-leger. Alleen loggen staat aan tot je het uitzet. Ook als het uit staat, wordt er niets verstuurd tot de spelopdrachten voor deze aanval zijn bevestigd.",
     "assetLogOnly": "Alleen loggen: schrijf de ontruimingsaanval naar het logboek in plaats van hem te versturen",

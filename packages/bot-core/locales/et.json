@@ -1675,7 +1675,7 @@
     "playerAttackHeld": "Ei saadetud (siht, põhjus): ",
     "playerAttackAssigned": "Kindral anti komandörile (komandör, kindral): ",
     "playerAttackSent": "Rünnati mängija lossi (siht, kindral): ",
-    "playerAttackRefused": "Mäng lükkas rünnaku tagasi või seda ei saanud koostada, seega ootab profiil 30 minutit (siht, põhjus): ",
+    "playerAttackRefused": "Mäng lükkas rünnaku tagasi või seda ei saanud koostada, seega ootab profiil enne uut katset (siht, põhjus): ",
     "assetMonitor": "Losside jälgija",
     "assetMonitor.description": "Jälgib sinu omanduses olevaid pealinnu ja metropole. Kui mõni teine mängija neist ühe vallutab, saadab see sinu valitud lossist ühe puhastusrünnaku sinu Tornide mooduli armeega. „Ainult logi“ on sees, kuni selle välja lülitad. Isegi väljalülitatuna ei saadeta midagi, kuni selle rünnaku mängukäsud on kinnitatud.",
     "assetLogOnly": "Ainult logi: kirjuta puhastusrünnak logisse, seda saatmata",

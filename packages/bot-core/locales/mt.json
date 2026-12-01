@@ -1681,7 +1681,7 @@
     "playerAttackHeld": "Ma nbagħatx (mira, raġuni): ",
     "playerAttackAssigned": "Il-Ġeneral ingħata lill-kmandant (kmandant, Ġeneral): ",
     "playerAttackSent": "Ġie attakkat kastell ta' plejer (mira, Ġeneral): ",
-    "playerAttackRefused": "Il-logħba rrifjutat l-attakk jew ma setax jinbena, għalhekk il-profil jistenna 30 minuta (mira, raġuni): ",
+    "playerAttackRefused": "Il-logħba rrifjutat l-attakk jew ma setax jinbena, għalhekk il-profil jistenna qabel ma jipprova mill-ġdid (mira, raġuni): ",
     "assetMonitor": "Sorveljanza tal-possedimenti",
     "assetMonitor.description": "Iħares il-kapitali u l-metropoli li għandek. Meta plejer ieħor jaqbad waħda minnhom, jibgħat attakk wieħed ta' ħelsien mill-kastell li tagħżel, bl-armata tiegħek issettjata bħal għat-Torrijiet. Reġistru biss jibqa' mixgħul sakemm titfih. Anke mitfi, ma jintbagħat xejn sakemm il-kmandi tal-logħba għal dan l-attakk ma jiġux ikkonfermati.",
     "assetLogOnly": "Reġistru biss: ikteb l-attakk ta' ħelsien fir-reġistru minflok ma tibagħtu",

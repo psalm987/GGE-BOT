@@ -1677,7 +1677,7 @@
     "playerAttackHeld": "Nenosūtīts (mērķis, iemesls): ",
     "playerAttackAssigned": "Ģenerālis iedots komandierim (komandieris, Ģenerālis): ",
     "playerAttackSent": "Uzbrukts spēlētāja pilij (mērķis, Ģenerālis): ",
-    "playerAttackRefused": "Spēle noraidīja uzbrukumu vai to nevarēja sagatavot, tāpēc profils gaida 30 minūtes (mērķis, iemesls): ",
+    "playerAttackRefused": "Spēle noraidīja uzbrukumu vai to nevarēja sagatavot, tāpēc profils gaida, pirms mēģina vēlreiz (mērķis, iemesls): ",
     "assetMonitor": "Īpašumu uzraudzība",
     "assetMonitor.description": "Novēro tavas galvaspilsētas un metropoles. Kad cits spēlētājs ieņem kādu no tām, tas sūta vienu atbrīvošanas uzbrukumu no tevis izvēlētās pils ar armiju, kas iestatīta kā Torņiem. Tikai žurnāls ir ieslēgts, līdz tu to izslēdz. Pat izslēgts tas neko nesūta, kamēr nav apstiprinātas spēles komandas šim uzbrukumam.",
     "assetLogOnly": "Tikai žurnāls: ierakstīt atbrīvošanas uzbrukumu žurnālā, to nesūtot",

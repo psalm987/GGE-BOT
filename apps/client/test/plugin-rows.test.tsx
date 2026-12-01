@@ -43,6 +43,12 @@ describe("a Rows table with more columns than a card holds", () => {
         expect(markup).toContain("repeat(auto-fill")
     })
 
+    test("holds each field box to its column and each castle select to the box, so a long pick cannot widen it", () => {
+        const boxes = markup.split("grid-template-columns:minmax(0, 1fr)").length - 1
+        expect(boxes).toBe(2 * COLUMNS.length)
+        expect(markup).toMatch(/<div class="ant-select[^"]*"[^>]*style="width:100%"/)
+    })
+
     test("shows a row's commander as any of the picked commanders, or the commander's number", () => {
         expect(markup).toContain("Any from the picked commanders")
         expect(markup).toContain('title="2"')
@@ -54,5 +60,12 @@ describe("a Rows table with a few columns", () => {
         const columns: RowColumn[] = [{ key: "playerX", type: "number", min: 0, max: 10 }, { key: "playerY", type: "number", min: 0, max: 10 }]
         const markup = html("attackCastleLords", columns, [{ playerX: 1, playerY: 2 }, { playerX: 3, playerY: 4 }])
         expect(shown(markup, "Target X")).toBe(1)
+    })
+
+    test("leaves its cells and castle selects unstyled", () => {
+        const columns: RowColumn[] = [{ key: "playerX", type: "number", min: 0, max: 10 }, { key: "sourceCastle", type: "castle" }]
+        const markup = html("attackCastleLords", columns, [{ playerX: 1 }])
+        expect(markup).not.toContain("minmax(0, 1fr)")
+        expect(markup).toMatch(/<div class="ant-select[^"]*"(?![^>]*style=)/)
     })
 })

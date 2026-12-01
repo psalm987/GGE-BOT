@@ -1681,7 +1681,7 @@
     "playerAttackHeld": "Níor seoladh (sprioc, cúis): ",
     "playerAttackAssigned": "Tugadh an Ginearál don cheannasaí (ceannasaí, Ginearál): ",
     "playerAttackSent": "Ionsaíodh caisleán imreora (sprioc, Ginearál): ",
-    "playerAttackRefused": "Dhiúltaigh an cluiche don ionsaí nó níorbh fhéidir é a thógáil, mar sin fanann an phróifíl 30 nóiméad (sprioc, cúis): ",
+    "playerAttackRefused": "Dhiúltaigh an cluiche don ionsaí nó níorbh fhéidir é a thógáil, mar sin fanann an phróifíl sula ndéanfaidh sí iarracht eile (sprioc, cúis): ",
     "assetMonitor": "Monatóir sealúchas",
     "assetMonitor.description": "Bíonn sé ag faire ar na príomhchathracha agus na cathracha móra atá agat. Nuair a ghabhann imreoir eile ceann acu, seolann sé ionsaí fuascailte amháin ón gcaisleán a roghnaíonn tú, le d'arm socraithe mar a dhéantar do na Túir. Fanann Logleabhar amháin ar siúl go dtí go múchann tú é. Fiú nuair atá sé múchta, ní sheoltar aon rud go dtí go ndeimhnítear orduithe an chluiche don ionsaí seo.",
     "assetLogOnly": "Logleabhar amháin: scríobh an t-ionsaí fuascailte sa logleabhar in ionad é a sheoladh",

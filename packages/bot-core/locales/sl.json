@@ -1679,7 +1679,7 @@
     "playerAttackHeld": "Ni poslano (cilj, razlog): ",
     "playerAttackAssigned": "General dan poveljniku (poveljnik, General): ",
     "playerAttackSent": "Napaden grad igralca (cilj, General): ",
-    "playerAttackRefused": "Igra je napad zavrnila ali ga ni bilo mogoče sestaviti, zato profil čaka 30 minut (cilj, razlog): ",
+    "playerAttackRefused": "Igra je napad zavrnila ali ga ni bilo mogoče sestaviti, zato profil počaka, preden poskusi znova (cilj, razlog): ",
     "assetMonitor": "Spremljanje sredstev",
     "assetMonitor.description": "Spremlja prestolnice in metropole, ki jih imaš. Ko drug igralec zavzame eno od njih, pošlje en čistilni napad iz gradu, ki ga izbereš, s tvojo vojsko iz Stolpov. Samo dnevnik je vklopljen, dokler ga ne izklopiš. Tudi izklopljen ne pošlje ničesar, dokler niso potrjeni ukazi igre za ta napad.",
     "assetLogOnly": "Samo dnevnik: čistilni napad zapiši v dnevnik namesto da ga pošlješ",

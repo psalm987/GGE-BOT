@@ -1677,7 +1677,7 @@
     "playerAttackHeld": "Non envoyé (cible, raison) : ",
     "playerAttackAssigned": "Général donné au commandant (commandant, Général) : ",
     "playerAttackSent": "Château d’un joueur attaqué (cible, Général) : ",
-    "playerAttackRefused": "Le jeu a refusé l’attaque ou elle n’a pas pu être construite, donc le profil attend 30 minutes (cible, raison) : ",
+    "playerAttackRefused": "Le jeu a refusé l’attaque ou elle n’a pas pu être construite, donc le profil attend avant de réessayer (cible, raison) : ",
     "assetMonitor": "Surveillance des possessions",
     "assetMonitor.description": "Surveille les capitales et les cités marchandes que vous possédez. Quand un autre joueur en capture une, envoie une attaque de libération depuis le château que vous choisissez, avec votre armée réglée comme pour Tours. Journal seulement reste activé jusqu'à ce que vous le désactiviez. Même désactivé, rien n'est envoyé tant que les commandes du jeu pour cette attaque ne sont pas confirmées.",
     "assetLogOnly": "Journal seulement : écrire l'attaque de libération dans le journal au lieu de l'envoyer",

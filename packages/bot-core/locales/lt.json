@@ -1679,7 +1679,7 @@
     "playerAttackHeld": "Neišsiųsta (taikinys, priežastis): ",
     "playerAttackAssigned": "Generolas perduotas vadui (vadas, Generolas): ",
     "playerAttackSent": "Pultą žaidėjo pilis (taikinys, Generolas): ",
-    "playerAttackRefused": "Žaidimas atmetė puolimą arba jo nepavyko sudaryti, todėl profilis laukia 30 minučių (taikinys, priežastis): ",
+    "playerAttackRefused": "Žaidimas atmetė puolimą arba jo nepavyko sudaryti, todėl profilis palaukia prieš bandydamas dar kartą (taikinys, priežastis): ",
     "assetMonitor": "Valdų stebėjimas",
     "assetMonitor.description": "Stebi jūsų sostines ir metropolijas. Kai kitas žaidėjas užima vieną iš jų, siunčia vieną išlaisvinimo puolimą iš jūsų pasirinktos pilies su kariuomene, nustatyta kaip Bokštuose. Tik žurnalas lieka įjungtas, kol jį išjungsite. Net išjungus nieko nesiunčiama, kol nepatvirtintos žaidimo komandos šiam puolimui.",
     "assetLogOnly": "Tik žurnalas: išlaisvinimo puolimas įrašomas į žurnalą, o ne siunčiamas",
