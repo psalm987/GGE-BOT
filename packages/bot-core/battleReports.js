@@ -19,10 +19,12 @@ function battleReportHeader(message) {
     if (right === undefined)
         return undefined
     const [areaType, subtypeAttack, subtypeResult] = left.split("+").map(Number)
-    const [kingdomID, ownerID] = right.split("+").map(Number)
-    if ([areaType, subtypeAttack, subtypeResult, kingdomID, ownerID].some(Number.isNaN))
+    const [kingdomID, ownerID, ...name] = right.split("+")
+    if ([areaType, subtypeAttack, subtypeResult, Number(kingdomID), Number(ownerID)].some(Number.isNaN))
         return undefined
-    return { messageID, areaType, subtypeAttack, subtypeResult, kingdomID, ownerID }
+    // A name may hold a "+" itself, so the rest of the header is the name.
+    const areaName = name.length > 0 ? name.join("+") : undefined
+    return { messageID, areaType, subtypeAttack, subtypeResult, kingdomID: Number(kingdomID), ownerID: Number(ownerID), areaName }
 }
 
 /** `MESSAGE_TYPE_SPY_PLAYER` and `MESSAGE_TYPE_SPY_NPC` in the client, per Lazy Lord's reportCleaner.js: spy reports on a player's target and on an NPC's. */
