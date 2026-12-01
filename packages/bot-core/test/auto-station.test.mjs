@@ -25,6 +25,8 @@ const { SID: KEEP, TX: ALLY_X, TY: ALLY_Y } = stationFrames.station_cds.payload
 const ARCHER = 10, PIKE = 608, RAM = 611
 /** How long a recalled army marches home, as the stand-in game's `mcm` reply says. */
 const RETURN_MARCH = 120
+/** The stand-in game frees a commander this long after its march home ends, as Lazy Lord's one capture saw. */
+const GAME_FREES = 6
 
 /** Soldiers and a tool as the items file has them: the archer hits harder than it defends, the pikeman the other way round. */
 const units = [
@@ -59,7 +61,8 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
  * `ain`, `cds`, `mcm`, `gam`, `dcl` and `mos` after 50 ms, the way `replies` say, and never when a reply is "silent".
  * Stationed troops leave their castle's list until their march home ends. A `cds` reply of "silent" is a command the
  * game never got; "gone" moves the troops out and never says so. Each castle was joined at the start with nothing in
- * its barracks or hospital, unless `queues` is false.
+ * its barracks or hospital, unless `queues` is false. `busySends` lists each `cds` naming a commander the game still
+ * holds: out with a station, or on its march home until GAME_FREES seconds after it ends.
  */
 function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0, openGateSeconds,
     rubies = 100_000, commanders = [{ ID: 1, VIS: 0, N: "Hal" }], replies = {}, alliance = ALLIANCE, stationMarch = 120, unitList = units, castles = CASTLES, queues = true,
@@ -88,6 +91,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const listed = { openGateCount, openGateSeconds, travelingUnits: undefined }
     const stockOf = new Map(castles.map(([, id]) => [id, { ...inventory }]))
     const marches = new Map()
+    const heldUntil = new Map(), busySends = []
     const move = ({ SID, A }, sign) => A.forEach(([wod, n]) => stockOf.get(SID)[wod] += sign * n)
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
@@ -96,6 +100,8 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         if (cmd == "ain")
             answer("ain", { A: { AID: p.AID, M: [member(ME, "Ada", 0, castles.map(([k, id, type, x, y]) => [k, id, x, y, type])), ...members] } })
         if (cmd == "cds") {
+            if ((heldUntil.get(p.LID) ?? -Infinity) > Date.now())
+                busySends.push({ at: (Date.now() - START) / S, lord: p.LID, freeAt: (heldUntil.get(p.LID) - START) / S })
             const refused = replies.cds?.(p)
             if (refused == "gone")
                 move(p, -1)
@@ -106,6 +112,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
             stationedAt.push([p.TX, p.TY])
             move(p, -1)
             marches.set(mid, p)
+            heldUntil.set(p.LID, Infinity)
             const [, , type, x, y, castleName] = castles.find(([, id]) => id == p.SID)
             answer("cds", { gcu: { C1: 0, C2: rubies }, O: [], A: { M: { MID: mid++, T: 1, KID: 0, OID: ME, SID: ME, TID: 3, TT: stationMarch, PT: 0, HBW: -1, TA: [1, p.TX, p.TY, 555], SA: [type, x, y, p.SID, 0, 0, 0, 0, 0, 0, castleName] }, UM: { L: { ID: p.LID } } } }, 0, replies.cdsAfter?.(p))
         }
@@ -116,8 +123,10 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
             answer("mcm", {}, refusal)
         else if (cmd == "mcm") {
             const march = marches.get(p.MID)
-            if (march)
+            if (march) {
                 setTimeout(() => move(march, 1), RETURN_MARCH * S + 50)
+                heldUntil.set(march.LID, Date.now() + 50 + (RETURN_MARCH + GAME_FREES) * S)
+            }
             marches.delete(p.MID)
             answer("mcm", { A: { M: { MID: p.MID, T: 2, KID: 0, OID: ME, SID: 3, TID: ME, TT: RETURN_MARCH, PT: 0, HBW: -1, TA: [1, 100, 200, KEEP], SA: [1, ALLY_X, ALLY_Y, 555] } } })
         }
@@ -149,10 +158,11 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     }
     for (const level of ["log", "warn", "info", "error"])
         vi.spyOn(console, level).mockImplementation((...args) => logs.push(args))
+    const kingdoms = [...new Set([0, 10, ...castles.map(([kingdom]) => kingdom)])]
     loadModule("plugins/autoStation.js", { bot, parentPort, items: { units: unitList }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     const commander = { ...require(path.join(repo, "plugins/commander.js")), ...require(path.join(repo, "castleLock.js")) }
-    bot.xtHandler.emit("gcl", { C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, id, type, x, y, name]) => ({ AI: [type, x, y, id, 0, 0, 0, 0, 0, 0, name] })) })) }, 0)
-    const castleList = () => ({ C: [0, 10].map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, AID]) => ({
+    bot.xtHandler.emit("gcl", { C: kingdoms.map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, id, type, x, y, name]) => ({ AI: [type, x, y, id, 0, 0, 0, 0, 0, 0, name] })) })) }, 0)
+    const castleList = () => ({ C: kingdoms.map(KID => ({ KID, AI: castles.filter(([k]) => k == KID).map(([, AID]) => ({
         AID, ...(listed.openGateCount != null && { OGC: listed.openGateCount }), ...(listed.openGateSeconds != null && { OGT: listed.openGateSeconds }),
         gpa: {}, AC: Object.entries(stockOf.get(AID)).map(([wod, n]) => [Number(wod), n]),
         ...(listed.travelingUnits && { TU: Object.entries(listed.travelingUnits).map(([wod, n]) => [Number(wod), n]) }),
@@ -213,7 +223,12 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const sent = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const sentAt = cmd => times.filter(([c]) => c == cmd).map(([, at]) => at)
     const keys = () => logs.map(([key]) => key)
-    return { bot, attack, ownMarch, battleReport, join, order, lists, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies,
+    /** The player changes a setting on the page: the runner writes it into the bot's config and says so. */
+    const set = (key, value) => {
+        bot.botConfig.plugins.autoStation[key] = value
+        bot.events.emit("configModified")
+    }
+    return { bot, attack, ownMarch, battleReport, join, order, lists, sent, sentAt, busySends, set, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies,
         castleList, listed, stock: stockOf, snapshots, memory: () => structuredClone(kept), load }
 }
 
@@ -241,6 +256,10 @@ describe("the catalog entry", () => {
 
     test("leaves dry run off by default", () => {
         expect(byKey.stationDryRun.default).toBe(false)
+    })
+
+    test("brings the troops home right after the battle report unless the player switches it off", () => {
+        expect(byKey.stationRecallAfterReport).toMatchObject({ type: "Checkbox", default: true })
     })
 })
 
@@ -1512,6 +1531,17 @@ describe("coming home after the battle report", () => {
         expect(again?.LID, "the commander that led them home leads them out").toBe(first.LID)
     })
 
+    test("same-named castles in other kingdoms, or of another type, leave the report clear, so the troops come home right after it", async () => {
+        const namesakes = [[0, KEEP, 1, 100, 200, "Ada's Keep"], [2, 4001, 12, 300, 300, "Ada's Keep"], [1, 4002, 12, 310, 310, "Ada's Keep"], [0, 2001, 4, 150, 250, "Ada's Keep"]]
+        const run = autoStation({ castles: namesakes })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(605 * S)
+        run.battleReport()
+        await vi.advanceTimersByTimeAsync(15 * S)
+        expect(run.sent("mcm"), "a report names the kingdom and the area type").toHaveLength(1)
+        expect(run.keys()).not.toContain("stationNameShared")
+    })
+
     test("a castle of the same name makes every report ambiguous, so the troops come home 60 seconds after the landing", async () => {
         const twins = [[0, KEEP, 1, 100, 200, "Ada's Keep"], [0, 2001, 4, 150, 250, "Twin"], [0, 2002, 4, 160, 260, "Twin"]]
         const run = autoStation({ castles: twins })
@@ -1547,6 +1577,116 @@ describe("coming home after the battle report", () => {
         expect(soldiersHome(run), "no soldier is home when the attack lands at 600 s").toBe(0)
         expect(run.sent("cds")).toHaveLength(4)
     })
+})
+
+describe("the switch to bring troops home right after the battle report", () => {
+    const off = { options: { stationRecallAfterReport: false } }
+
+    test("off, the report calls nothing home: the troops come home 60 seconds after the landing, as without a report", async () => {
+        const run = autoStation(off)
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(605 * S)
+        run.battleReport()
+        await vi.advanceTimersByTimeAsync(54.9 * S)
+        expect(run.sent("mcm")).toEqual([])
+        await vi.advanceTimersByTimeAsync(0.2 * S)
+        expect(run.sent("mcm")).toEqual([stationFrames.recall_mcm.payload])
+        expect(run.keys(), "a report came, so the log does not say none came").not.toContain("stationRecallNoReport")
+    })
+
+    test("off, an attack called off keeps the troops away 60 seconds after it, and two attacks 60 seconds after the last landing", async () => {
+        const cancelled = autoStation(off)
+        cancelled.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(560 * S)
+        expect(cancelled.sent("cds"), "the troops left at 540 s").toHaveLength(1)
+        cancelled.bot.xtHandler.emit("mrm", { MID: 42 }, 0)
+        await vi.advanceTimersByTimeAsync(59.9 * S)
+        expect(cancelled.sent("mcm")).toEqual([])
+        await vi.advanceTimersByTimeAsync(0.2 * S)
+        expect(cancelled.sent("mcm")).toHaveLength(1)
+
+        const two = autoStation(off)
+        two.attack({ id: 1, lands: 600 })
+        two.attack({ id: 2, lands: 630 })
+        await vi.advanceTimersByTimeAsync(605 * S)
+        two.battleReport({ id: 5001 })
+        await vi.advanceTimersByTimeAsync(30 * S)
+        two.battleReport({ id: 5002 })
+        await vi.advanceTimersByTimeAsync(54.9 * S)
+        expect(two.sent("mcm")).toEqual([])
+        await vi.advanceTimersByTimeAsync(0.2 * S)
+        expect(two.sent("mcm")).toHaveLength(1)
+    })
+
+    test("switched off while the troops are away, the report that comes after calls nothing home", async () => {
+        const run = autoStation()
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(601 * S)
+        run.set("stationRecallAfterReport", false)
+        await vi.advanceTimersByTimeAsync(4 * S)
+        run.battleReport()
+        await vi.advanceTimersByTimeAsync(54.9 * S)
+        expect(run.sent("mcm")).toEqual([])
+        await vi.advanceTimersByTimeAsync(0.2 * S)
+        expect(run.sent("mcm")).toHaveLength(1)
+    })
+
+    test("switched off between the report and its recall, the recall waits until 60 seconds after the landing", async () => {
+        const run = autoStation()
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(605 * S)
+        run.battleReport()
+        await vi.advanceTimersByTimeAsync(1 * S)
+        run.set("stationRecallAfterReport", false)
+        await vi.advanceTimersByTimeAsync(53.9 * S)
+        expect(run.sent("mcm")).toEqual([])
+        await vi.advanceTimersByTimeAsync(0.2 * S)
+        expect(run.sent("mcm")).toHaveLength(1)
+    })
+
+    test("switched on while the troops are away, the report counts, though it came while the switch was off", async () => {
+        const before = autoStation(off)
+        before.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(601 * S)
+        before.set("stationRecallAfterReport", true)
+        await vi.advanceTimersByTimeAsync(4 * S)
+        before.battleReport()
+        await vi.advanceTimersByTimeAsync(15 * S)
+        expect(before.sent("mcm")).toHaveLength(1)
+
+        const after = autoStation(off)
+        after.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(605 * S)
+        after.battleReport()
+        await vi.advanceTimersByTimeAsync(15 * S)
+        expect(after.sent("mcm")).toEqual([])
+        after.set("stationRecallAfterReport", true)
+        await vi.advanceTimersByTimeAsync(1.9 * S)
+        expect(after.sent("mcm"), "after a moment to read the report").toEqual([])
+        await vi.advanceTimersByTimeAsync(4.2 * S)
+        expect(after.sent("mcm")).toHaveLength(1)
+    })
+
+    /**
+     * The station has ended in the bot's march list by the recall (a 30 s march), so the recall's reply names no
+     * commander. An attack seen after the recall has its troops leave 3 s after their march home ends.
+     */
+    for (const recallAfterReport of [true, false])
+        test(`${recallAfterReport ? "on" : "off"}, a commander called home leads troops out again only once the game frees it, 6 s after its march home ends`, async () => {
+            const run = autoStation({ stationMarch: 30, options: { stationRecallAfterReport: recallAfterReport } })
+            run.attack({ id: 1, lands: 600 })
+            await vi.advanceTimersByTimeAsync(605 * S)
+            run.battleReport({ id: 5001 })
+            await vi.advanceTimersByTimeAsync(57 * S)
+            const [calledAt] = run.sentAt("mcm")
+            expect(calledAt, "called home").toBeDefined()
+            const home = (calledAt - START) / S + 0.05 + RETURN_MARCH, seen = 662
+            run.attack({ id: 2, lands: home + 60 + 3 - seen })
+            await vi.advanceTimersByTimeAsync((home + 62.9 - seen) * S)
+            expect(run.busySends, "no cds names a commander the game still holds").toEqual([])
+            expect(run.sent("cds").map(p => p.LID)).toEqual([1, 1])
+            expect(soldiersHome(run), "the troops left before the attack landed").toBe(0)
+        })
 })
 
 describe("after the bot restarts", () => {
