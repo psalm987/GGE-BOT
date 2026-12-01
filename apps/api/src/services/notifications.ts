@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm"
-import { notificationPrefs, userChannel, type DiscordStatusChannel, type NotificationPrefs, type UserEvent } from "@gge/contracts"
+import { discordEventAlerts, notificationPrefs, userChannel, type DiscordEventAlerts, type DiscordStatusChannel, type NotificationPrefs, type UserEvent } from "@gge/contracts"
 import { assertVerified } from "./discord-channels.ts"
 import { notifications, publish, toNotification, users, type Db } from "@gge/db"
 
@@ -37,6 +37,15 @@ export async function setNotificationPrefs(db: Db, userId: string, prefs: Notifi
 export async function getDiscordStatusChannel(db: Db, userId: string): Promise<DiscordStatusChannel> {
     const [user] = await db.select({ channelId: users.discordStatusChannel }).from(users).where(eq(users.id, userId))
     return { channelId: user?.channelId ?? null }
+}
+
+export async function getDiscordEventAlerts(db: Db, userId: string) {
+    const [user] = await db.select({ stored: users.discordEventAlerts }).from(users).where(eq(users.id, userId))
+    return discordEventAlerts(user?.stored)
+}
+
+export async function setDiscordEventAlerts(db: Db, userId: string, alerts: DiscordEventAlerts) {
+    await db.update(users).set({ discordEventAlerts: alerts, updatedAt: new Date() }).where(eq(users.id, userId))
 }
 
 export async function setDiscordStatusChannel(db: Db, userId: string, { channelId }: DiscordStatusChannel) {

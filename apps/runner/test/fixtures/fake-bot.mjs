@@ -115,6 +115,11 @@ switch (mode) {
             post([28, { plugin: "attackKhan", command: "", error: 5 }])
         }
     // falls through
+    case "evstart":
+        if (mode === "evstart") {
+            post([31, { eventId: 72, endsAt: 1_900_000_000_000, atLogin: true }])
+            post([31, { eventId: "72" }])
+        }
     case "ok":
     case "event":
         later(10, () => post([14]))

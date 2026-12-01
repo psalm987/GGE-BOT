@@ -23,6 +23,7 @@ export const sidebar: Group[] = [
             { slug: "modules/blade-coast" },
             { slug: "modules/virtual-presets" },
             { slug: "modules/armourer" },
+            { slug: "modules/blacksmith-event-shops" },
         ],
     },
     {

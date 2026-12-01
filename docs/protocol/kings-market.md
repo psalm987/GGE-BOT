@@ -122,6 +122,18 @@ The client names the Master Blacksmith: `eventBuilding_apprenticeSmith` is "Mast
 
 Other shop commands in `cmd-names.json`: `gbc` (`C2SGetPackageBuyCountVO`) reads how many of each package the player bought, `spl` (`C2SShowPackageListVO`) shows a package list, `gpp` (`S2C_GET_PACKAGE_PRICE`) is a price push, and `vsh` (`C2SVisitedShopVO`, no reply) marks a shop as visited.
 
+### Event shop command values
+
+The Blacksmith and event shops plugins (P15) send a real purchase for a shop only when its row here says `confirmed`. The values come from `SHOPS` in `packages/bot-core/eventShopPlan.js`, and `event-shop-plan.test.mjs` fails when the table and the code disagree. Until a row is confirmed the plugin writes what it would buy to the log and refuses to send, whatever the Log only switch says. A row is confirmed only from a live trace of that shop, not from analogy with the Armourer.
+
+| Shop | Event | `BT` | `TID` | Opened first with | Status |
+|---|---|---|---|---|---|
+| Master Blacksmith | 92 | not known | not known | not known | unconfirmed |
+| Nomad and Khan shop | 94 | not known | not known | not known | unconfirmed |
+| Samurai shop | 80 | not known | not known | not known | unconfirmed |
+
+The Samurai shop's price comes from the package row's `costSamuraiToken` field. Its balance is read from the `samuraiToken` currency that `sce` and `gcu` give, which is inferred from the field's name. The Master Blacksmith and the Nomad and Khan shop have no known price field or currency, so a pass over them buys nothing and the log says the price is not known.
+
 ### Refusals
 
 | Code | Name |

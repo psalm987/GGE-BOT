@@ -1908,6 +1908,18 @@ describe("status lines for the owner's Discord channel", () => {
         expect(warnings).toEqual([["dropped an invalid login cooldown", id]])
     })
 
+    test("a game event starting is handed over with the account's player, channel and server, and a malformed report is dropped", async () => {
+        await setChannel(CHANNEL)
+        const warnings: unknown[][] = []
+        const starts: unknown[] = []
+        withStatus({ eventAlerts: { start: async start => { starts.push(start) } }, logger: { warn: (...args) => void warnings.push(args), error() {} } })
+        const id = await addAccount("evstart-lines")
+        await reconcile()
+        await until(() => starts.length >= 1 && warnings.length >= 1)
+        expect(starts).toEqual([{ ownerId, channelId: CHANNEL, serverId: 26, serverLabel: "India 1", eventId: 72, endsAt: 1_900_000_000_000, atLogin: true }])
+        expect(warnings).toEqual([["dropped an invalid event start", id]])
+    })
+
     test("an event server probe that hits the game's cooldown says so and logs in again after it", async () => {
         await setChannel(CHANNEL)
         withStatus()

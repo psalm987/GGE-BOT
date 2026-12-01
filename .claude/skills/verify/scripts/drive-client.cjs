@@ -1386,23 +1386,21 @@ async function driveSidebar(page) {
         await sidebar(page, name)
         // The page before also has a form, so only this module's own text says the new page is up.
         await page.locator(".gge-module-intro", { hasText: english[`modules.${id}.description`] }).waitFor()
-        for (const tab of preview.tabs ?? [preview]) {
-            const label = preview.tabs ? `${name}, ${english[`previews.${preview.key}.${tab.key}`]}` : name
-            if (preview.tabs) await page.getByRole("tab", { name: english[`previews.${preview.key}.${tab.key}`], exact: true }).click()
-            const form = preview.tabs ? page.getByRole("tabpanel").locator("form") : page.locator(".gge-content form")
-            const settings = tab.options.filter(def => def.type !== "Label" && def.type !== "").length
-            await form.waitFor()
-            const own = await form.getAttribute("id") === preview.key ? await form.locator(".ant-form-item").count() : 0
-            const all = form.locator("input, button, textarea, select")
-            const live = await all.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
-            const raw = await page.locator(".gge-content").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
-            assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && own === settings && live.length === 0 && !raw && await page.locator(".gge-savebar").count() === 0 && await page.getByRole("switch").count() === 0,
-                `${label} is a preview: Coming soon once, its own ${own} of ${settings} settings, ${await all.count()} controls all disabled (enabled: ${live.join(", ") || "none"}), no raw key, no save bar`)
-            await page.screenshot({ path: `${out}/63-preview-${label.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
-        }
+        const label = name
+        const form = page.locator(".gge-content form")
+        const settings = preview.options.filter(def => def.type !== "Label" && def.type !== "").length
+        await form.waitFor()
+        const own = await form.getAttribute("id") === preview.key ? await form.locator(".ant-form-item").count() : 0
+        const all = form.locator("input, button, textarea, select")
+        const live = await all.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
+        const raw = await page.locator(".gge-content").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
+        assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && own === settings && live.length === 0 && !raw && await page.locator(".gge-savebar").count() === 0 && await page.getByRole("switch").count() === 0,
+            `${label} is a preview: Coming soon once, its own ${own} of ${settings} settings, ${await all.count()} controls all disabled (enabled: ${live.join(", ") || "none"}), no raw key, no save bar`)
+        await page.screenshot({ path: `${out}/63-preview-${label.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
         previews += 1
     }
-    assert(previews === 13, `the sweep opened the 13 other previews (${previews})`)
+    const others = Object.keys(PREVIEWS).length - 1
+    assert(previews === others && others > 0, `the sweep opened the ${others} other previews (${previews})`)
     await sidebar(page, "Castle manager")
     await page.getByText("Repairs", { exact: true }).waitFor()
     await sidebar(page, "Asset monitor")

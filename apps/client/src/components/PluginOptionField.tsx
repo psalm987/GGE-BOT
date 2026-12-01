@@ -396,6 +396,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
     const { t, i18n } = useTranslation("bot")
     const { t: tc } = useTranslation("client")
     const { componentDisabled: disabled } = ConfigProvider.useConfig()
+    const number = (value: number | undefined) => value === undefined ? undefined : new Intl.NumberFormat(i18n.language).format(value)
     if (def.type === "")
         return hidden ? null : <Col xs={0} sm={12} />
     if ((entry.checks ?? []).some(check => check.option === def.key || check.vip === def.key))
@@ -426,7 +427,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
         case "Number":
             return (
                 <Col {...half}>
-                    <Form.Item name={name} label={label} extra={extraOf(tc("plugins.between", { min: def.min, max: def.max }), help)}>
+                    <Form.Item name={name} label={label} extra={extraOf(tc("plugins.between", { min: number(def.min), max: number(def.max) }), help)}>
                         {def.display === "slider"
                             ? <SliderNumber min={def.min} max={def.max} step={def.step} label={label} suffix={def.unit ? tc(`plugins.unit.${def.unit}`) : undefined} />
                             : <InputNumber min={def.min} max={def.max} step={def.step} style={{ width: "100%" }}
@@ -476,7 +477,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
         case "Channel": {
             const bounds = def.type === "Text" && (def.min !== undefined || def.max !== undefined)
             const hint = def.type === "Channel" ? tc("plugins.channelId")
-                : bounds ? tc("plugins.between", { min: def.min ?? tc("plugins.any"), max: def.max ?? tc("plugins.any") }) : undefined
+                : bounds ? tc("plugins.between", { min: number(def.min) ?? tc("plugins.any"), max: number(def.max) ?? tc("plugins.any") }) : undefined
             return (
                 <Col {...half}>
                     <Form.Item name={name} label={label} extra={extraOf(hint, help)}>
