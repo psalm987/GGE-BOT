@@ -63,7 +63,7 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
  */
 function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0, openGateSeconds,
     rubies = 100_000, commanders = [{ ID: 1, VIS: 0, N: "Hal" }], replies = {}, alliance = ALLIANCE, stationMarch = 120, unitList = units, castles = CASTLES, queues = true,
-    memory, away = [] } = {}) {
+    memory, away = [], loaded = true } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(1_800_000_000_000)
     const bot = fakeBot()
@@ -172,7 +172,9 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     if (queues)
         castles.forEach((_, castle) => join({ castle }))
     bot.xtHandler.emit("gli", { C: commanders }, 0)
-    bot.events.emit("load")
+    const load = () => bot.events.emit("load")
+    if (loaded)
+        load()
 
     /**
      * The battle report of a fight at `castle` as a `sne` push lists it, `age` seconds old: `[id, 6, header, "", -1, age, 0, 0, 0]`,
@@ -212,7 +214,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const sentAt = cmd => times.filter(([c]) => c == cmd).map(([, at]) => at)
     const keys = () => logs.map(([key]) => key)
     return { bot, attack, ownMarch, battleReport, join, order, lists, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies,
-        castleList, listed, stock: stockOf, snapshots, memory: () => structuredClone(kept) }
+        castleList, listed, stock: stockOf, snapshots, memory: () => structuredClone(kept), load }
 }
 
 describe("the catalog entry", () => {
@@ -1415,6 +1417,19 @@ describe("coming home after the battle report", () => {
         expect(run.stock.get(KEEP)[ARCHER] + run.stock.get(KEEP)[PIKE]).toBe(0)
     })
 
+    test("every army called home after the report leaves again for an attack seen meanwhile, though they get home at different times", async () => {
+        const run = evacuation(25)
+        await vi.advanceTimersByTimeAsync(601 * S)
+        run.battleReport()
+        await vi.advanceTimersByTimeAsync(24 * S)
+        expect(run.sent("mcm")).toHaveLength(3)
+        run.attack({ id: 43, lands: 300 })
+        await vi.advanceTimersByTimeAsync(299.8 * S)
+        const home = Object.values(run.stock.get(KEEP)).reduce((a, b) => a + b, 0)
+        expect(home, "no soldier is home when the attack lands at 925 s").toBe(0)
+        expect(run.sent("cds")).toHaveLength(6)
+    })
+
     test("a refused recall is sent once more 1.5 to 3 seconds later, and the troops come home", async () => {
         const run = autoStation({ replies: { mcm: n => n == 0 ? 114 : undefined } })
         run.attack({ lands: 600 })
@@ -1426,6 +1441,32 @@ describe("coming home after the battle report", () => {
         expect(run.keys()).toContain("stationRecallRefused")
         await vi.advanceTimersByTimeAsync(200 * S)
         expect(run.commander.takeFreeCommander("1")?.lordID, "home with the troops").toBe(1)
+    })
+
+    test("a report heard before the last landing does not stand in for that landing's report", async () => {
+        const run = autoStation()
+        run.attack({ id: 1, lands: 600 })
+        run.attack({ id: 2, lands: 700 })
+        await vi.advanceTimersByTimeAsync(605 * S)
+        run.battleReport({ id: 5001 })
+        run.battleReport({ id: 5002 })
+        await vi.advanceTimersByTimeAsync(154.9 * S)
+        expect(run.sent("mcm"), "both reports came 95 s before the second landing at 700 s").toEqual([])
+        await vi.advanceTimersByTimeAsync(0.2 * S)
+        expect(run.sent("mcm")).toHaveLength(1)
+    })
+
+    test("an army whose recall is refused while a new attack shows up stays away and is called home after that attack", async () => {
+        const run = autoStation({ replies: { mcm: n => n == 0 ? 114 : undefined } })
+        run.attack({ id: 1, lands: 600 })
+        await vi.advanceTimersByTimeAsync(660.06 * S)
+        expect(run.sent("mcm")).toHaveLength(1)
+        run.attack({ id: 2, lands: 100 })
+        await vi.advanceTimersByTimeAsync(110 * S)
+        expect(run.sent("mcm"), "not sent again while the attack is on its way").toHaveLength(1)
+        run.battleReport()
+        await vi.advanceTimersByTimeAsync(15 * S)
+        expect(run.sent("mcm")).toEqual([stationFrames.recall_mcm.payload, stationFrames.recall_mcm.payload])
     })
 
     test("a recall refused twice is not sent a third time", async () => {
@@ -1475,6 +1516,17 @@ describe("after the bot restarts", () => {
         await vi.advanceTimersByTimeAsync(15 * S)
         expect(run.sent("mcm")).toEqual([stationFrames.recall_mcm.payload])
         expect(run.sent("cds"), "nothing was home to leave").toEqual([])
+    })
+
+    test("an attack the login lists before the plugin starts still finds the troops from before the restart", async () => {
+        const memory = await stoppedWhileStationed()
+        const run = autoStation({ memory, away: [{ id: STATIONED_MID }], inventory: {}, loaded: false })
+        run.attack({ id: 43, lands: 200 })
+        run.load()
+        await vi.advanceTimersByTimeAsync(205 * S)
+        run.battleReport()
+        await vi.advanceTimersByTimeAsync(15 * S)
+        expect(run.sent("mcm")).toEqual([stationFrames.recall_mcm.payload])
     })
 })
 

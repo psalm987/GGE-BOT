@@ -95,12 +95,12 @@ Auto Station reads only the `sne` entry. It sends no `mmr` and no `bls`, so the 
 | `areaName` | The castle's name. A name may hold a `+`, so the rest of the header after the owner is the name. |
 | `<age>` (entry index 5) | Small enough that the report came no sooner than 15 s before the castle's first landing |
 
-Each message id counts once. Once every attack on the castle that landed has a report, and no attack is on its way, the troops are called home 2 to 6 s later (`reported` and `recallTime` in `plugins/autoStation.js`). Without a report they are called home 60 s after the last landing, as before. An attack called off gets no report, so the recall waits 60 s after it.
+Each message id counts once. Once every attack on the castle that landed has a report, the last of them heard no sooner than 15 s before the last landing, and no attack is on its way, the troops are called home 2 to 6 s later (`reported` and `recallTime` in `plugins/autoStation.js`). Without a report they are called home 60 s after the last landing, as before. An attack called off gets no report, so the recall waits 60 s after it.
 
 Assumed, not confirmed by a capture:
 
 - A player's attack on the castle gives the defender a type 6 `sne` push while the player is online, as the Khan taunt and our own glory attacks did. If it comes as `nmg` instead, or not at all, the 60 s fallback calls the troops home.
-- One landed attack gives one report. More reports than attacks only call the troops home sooner after the last landing. Fewer leave the fallback to call them.
+- One landed attack gives one report. More reports than attacks can call the troops home before the last attack's own report, though never before the last landing. Fewer leave the fallback to call them.
 - Any report on the castle counts, whatever its `subtypeAttack`, since a player's is unknown. An NPC's attack on the same castle in the same minutes may stand in for the player's report.
 
 The client has more message commands, from `cmd-names.json`. None of them is needed to read a report.
