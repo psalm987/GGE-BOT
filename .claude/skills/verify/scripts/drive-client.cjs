@@ -1220,7 +1220,7 @@ async function driveStationSettings(page) {
     assert(await dialog.getByText("Sending troops to an alliance castle ends your beginner or peace protection.").count() === 0, "the peace warning is not repeated as a heading in the form")
     assert(await dialog.getByText("When a player attacks one of your castles, moves its troops to a protected alliance castle just before the attack lands, then calls them home.").count() === 1, "the header describes Auto Station")
     assert(await dialog.getByLabel("Move the troops out this long before the attack lands").inputValue() === "60", "troops leave 60 seconds before the attack by default")
-    const gate = dialog.getByLabel("If no alliance castle takes the troops, open the gates", { exact: true })
+    const gate = dialog.getByLabel("If the troops are away and can't be home before the attack lands, open the gates", { exact: true })
     assert(await gate.isVisible(), "the gate fallback is shown")
     assert(await dialog.getByText("Opening the gates costs rubies, from 450 to 56,700 each time", { exact: false }).isVisible(), "the gate fallback's help names its ruby cost")
     assert(await dialog.locator(".ant-select-content", { hasText: /^Off$/ }).count() === 1, "the gate fallback is off by default")
