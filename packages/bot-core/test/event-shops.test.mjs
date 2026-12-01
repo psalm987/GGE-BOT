@@ -30,6 +30,8 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     vi.useFakeTimers()
     vi.setSystemTime(now)
     const bot = fakeBot()
+    const ctl = { stopped: false }
+    bot.stopping = () => ctl.stopped
     bot.botConfig.plugins.eventShopSamurai = { state: true, ...options }
     if (kept)
         bot.botConfig.pluginMemory = { eventShopSamurai: kept }
@@ -68,7 +70,7 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     const close = () => bot.xtHandler.emit("sei", { E: [] }, 0)
     open()
     const sentOf = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
-    return { bot, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory }
+    return { bot, ctl, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory }
 }
 
 const weekly = (more = {}) => ({ shopRule: 3, shopDay: 0, shopHour: 10, shopPackages: LIST, shopLogOnly: false, ...more })
@@ -105,7 +107,7 @@ describe("the weekly schedule", () => {
         expect(buys()).toEqual([])
         await vi.advanceTimersByTimeAsync(HOUR)
         expect(buys()).toEqual([sbp(3301, 2), sbp(3302, 2), sbp(3303, 2), sbp(3304, 2), sbp(3305, 2)])
-        expect(opens()).toHaveLength(5)
+        expect(opens()).toHaveLength(1)
         await vi.advanceTimersByTimeAsync(6 * DAY)
         expect(buys()).toHaveLength(5)
         await vi.advanceTimersByTimeAsync(DAY)
@@ -119,6 +121,75 @@ describe("the weekly schedule", () => {
         const again = run({ options: weekly(), plan: confirmed(), now: MONDAY_10 + 3 * HOUR, kept: { ledger: first.memory.ledger } })
         await vi.advanceTimersByTimeAsync(HOUR)
         expect(again.buys()).toEqual([])
+    })
+})
+
+describe("a pass the bot didn't finish", () => {
+    test("is kept package by package, so a restart in the same week doesn't buy the list again", async () => {
+        const first = run({ options: weekly(), plan: confirmed(), onBuy: () => { first.ctl.stopped = true; return 0 } })
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(first.buys()).toHaveLength(1)
+        const again = run({ options: weekly(), plan: confirmed(), now: MONDAY_10 + 3 * HOUR, kept: first.memory })
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(again.buys()).toEqual([])
+    })
+
+    test("keeps what it spent toward the cap too", async () => {
+        const first = run({ options: { shopRule: 4, shopCap: 400, shopPackages: LIST, shopLogOnly: false }, plan: confirmed(), onBuy: () => { first.ctl.stopped = true; return 0 } })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(first.memory.ledger.spent).toBe(200)
+    })
+})
+
+describe("options changed while the bot runs", () => {
+    const now = MONDAY_10 - HOUR
+    const change = (bot, more) => {
+        Object.assign(bot.botConfig.plugins.eventShopSamurai, more)
+        bot.events.emit("configModified")
+    }
+
+    test("turning Log only on before the pass stops it from buying", async () => {
+        const { bot, buys, logs } = run({ options: weekly(), plan: confirmed(), now })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        change(bot, { shopLogOnly: true })
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(buys()).toEqual([])
+        expect(logs.some(([key]) => key == "eventShopsLogOnly")).toBe(true)
+    })
+
+    test("turning Log only on in the middle of a pass stops the rest of it", async () => {
+        const run1 = run({ options: weekly(), plan: confirmed(), now, onBuy: () => { change(run1.bot, { shopLogOnly: true }); return 0 } })
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(run1.buys()).toHaveLength(1)
+    })
+
+    test("a new list and a new cap apply to the next pass", async () => {
+        const { bot, buys } = run({ options: weekly({ shopCap: 400 }), plan: confirmed(), now })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        change(bot, { shopCap: 200, shopPackages: [{ shopPackage: 3304, shopMost: 5 }, { shopPackage: 3301, shopMost: 5 }] })
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(buys()).toEqual([sbp(3304, 3)])
+    })
+})
+
+describe("the spend cap without the event's time left", () => {
+    test("isn't reset by a restart an hour later, because the guessed end stays the same", async () => {
+        const options = { shopRule: 4, shopCap: 400, shopPackages: LIST, shopLogOnly: false }
+        const first = run({ options, plan: confirmed(), live: { RS: undefined } })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(first.buys()).toHaveLength(3)
+        const again = run({ options, plan: confirmed(), now: Date.now() + HOUR, live: { RS: undefined }, kept: first.memory })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(again.buys()).toEqual([])
+    })
+
+    test("a later event under the same id starts a fresh ledger", async () => {
+        const options = { shopRule: 4, shopCap: 400, shopPackages: LIST, shopLogOnly: false }
+        const first = run({ options, plan: confirmed(), live: { RS: undefined } })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        const again = run({ options, plan: confirmed(), now: Date.now() + 8 * DAY, live: { RS: undefined }, kept: first.memory })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(again.buys()).toHaveLength(3)
     })
 })
 

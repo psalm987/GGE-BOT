@@ -18,6 +18,16 @@ describe("the weekly slot", () => {
     })
 })
 
+describe("the time zone", () => {
+    test("takes half hours, as in +5:30 and -3:30, and rounds anything finer to the nearest half hour", () => {
+        expect(plan.optionDefs().find(o => o.key == "shopUtcOffset")).toMatchObject({ step: 0.5, min: -12, max: 14 })
+        expect(plan.readSettings({ shopUtcOffset: 5.5 }).utcOffset).toBe(5.5)
+        expect(plan.readSettings({ shopUtcOffset: -3.4 }).utcOffset).toBe(-3.5)
+        expect(plan.readSettings({ shopUtcOffset: 5.3 }).utcOffset).toBe(5.5)
+        expect(plan.lastSlot(at("2026-11-30T04:30:00Z"), 0, 10, 5.5)).toBe(MONDAY_10 - 5.5 * HOUR)
+    })
+})
+
 describe("when a pass is due", () => {
     const ledger = (more = {}) => ({ endsAt: at("2026-12-10T00:00:00Z"), spent: 0, startDone: false, endDone: false, lastPassAt: 0, weeklySlot: 0, ...more })
     const base = { rule: "atStart", minutesBefore: 30, currencyAt: 0, day: 0, hour: 10, utcOffset: 0 }
