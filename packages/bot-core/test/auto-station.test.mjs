@@ -74,7 +74,8 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     if (memory)
         bot.botConfig.pluginMemory = { autoStation: memory }
     const owners = [{ OID: RAIDER, N: "Raider", AID: 2, AN: "Wolves" }, { OID: ME, N: "Ada", AID: alliance }, { OID: 3, N: "Ally", AID: ALLIANCE }]
-    const reports = [], notices = [], logs = [], snapshots = [], kept = {}
+    // The plugin's memory as the runner keeps it: what the last run left, then each write.
+    const reports = [], notices = [], logs = [], snapshots = [], kept = structuredClone(memory ?? {})
     let recalls = 0
     const answer = (cmd, body, result = 0, after = 50) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), after)
     // The real wait gives up after 5 times its timeout (ggeBot.js waitForReply); the stand-in does too.
