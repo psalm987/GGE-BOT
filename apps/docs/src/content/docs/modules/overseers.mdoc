@@ -1,0 +1,65 @@
+---
+title: Overseers
+description: Keep your King's Market overseers, marauder, tax collector and drill instructor running within a daily ruby limit. It starts in Log only and buys nothing.
+appRoute: /m/overseers
+plugin: overseers
+sources:
+  - packages/bot-core/plugins/overseers.js
+  - packages/bot-core/overseers.js
+  - packages/bot-core/overseersProtocol.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="overlord-helm" size=32 /%}Spending {% term id="ruby" %}rubies{% /term %} is the one thing you cannot undo, so this {% term id="module" %}module{% /term %} starts switched off and starts in **Log only**. The Overseers {% term id="plugin" %}plugin{% /term %} keeps the services you pick running in the King's Market, and it never spends more than the limits you set.
+
+{% terms_on_page /%}
+
+## What it buys {% #services %}
+
+Nine services, each with its own switch, its own **Renew when less than this is left** time and its own optional **Highest price**:
+
+- **Marauder**, which adds {% term id="glory" %}glory{% /term %} and loot. It has its own category, because it is not a production overseer.
+- Five production overseers for food, stone, wood, {% term id="mead" %}mead{% /term %} and beef, and one for honey.
+- **Tax collector** and **Drill instructor**.
+
+No service is switched on at first. Nothing is bought for a service you did not switch on, and nothing is bought in its place if its offer is missing.
+
+## How it works {% #how-it-works %}
+
+1. Nothing happens while **Master switch: let the bot read the market and buy** is off. It is a second switch, apart from the Overseers switch in the **Status** card, and both must be on. The master switch is off at first, so turning the module on alone sends no request to the game.
+2. A few minutes after your bot signs in, and then at the time you set under **Check the market every**, the bot reads which of your services are running and how much time each has left.
+3. A service is due when it has run out, or when it has less time left than you set. A time of 0 renews it only after it has run out.
+4. For a due service the bot reads the price and duration the market shows now. It never uses a price it has remembered or one from a screenshot, and it writes down a sale when the market shows one.
+5. It skips the service when the price is above your **Highest price**, when buying would leave you with fewer rubies than **Always keep at least**, or when it would pass **Spend at most per day**.
+6. Just before it buys, it reads the price again. If the price moved, it stops.
+7. After a purchase it reads the service again, and writes success to the {% term id="log" %}log{% /term %} only when the service is running with more time than before.
+
+## Rubies it will not spend {% #limits %}
+
+- **Always keep at least** is 50,000 rubies at first. The bot never spends rubies that would leave you with less.
+- **Spend at most per day** is 5,000 rubies at first. The day counts in {% term id="utc" %}UTC{% /term %}, and a purchase counts as spent before the request goes out.
+- **Highest price** is a limit for one purchase of one service. Leave it at 0 for no limit. The two limits above still apply.
+
+## When a result is not certain {% #uncertain %}
+
+If the game does not answer a purchase, or the service is not running afterwards, the bot writes **Could not confirm that the purchase went through** to the log and keeps the rubies counted as spent. It waits at least 30 minutes, then reads the service again before it thinks of buying. After two purchases in a row that the game never showed as running, that service stays paused until the bot restarts. A refusal from the game is not counted as spent, and the bot waits longer after each one.
+
+## Log only {% #log-only %}
+
+{% term id="log-only" %}**Log only**{% /term %} is on at first. With it on, the bot reads the market and writes what it would buy, with the price, and sends no purchase. It counts each purchase it writes down against the day's limit and your ruby balance, so it never lists more than a live run would buy.
+
+Log only holds back purchases only. It still reads the game: once the requests that read your running services and the market are confirmed, the bot sends them even with Log only on, because the lines it writes come from those reads. Today they are not confirmed, so it sends none.
+
+Look through the log first. Turn **Log only** off only when the lines look right.
+
+## What is not confirmed yet {% #not-confirmed %}
+
+The game's requests for hiring and renewing these services have not been captured in a live game yet. Until they are, the bot has no hire request to send, and it will not guess one. With **Log only** off it still sends no purchase: it writes **It would buy, but the game's hire command is not confirmed yet** and goes on. It also skips a service whose state or price it cannot read yet, and says so. The protocol notes list what is missing.
+
+## Read the page {% #page %}
+
+The **Your services** card shows one row for each service: whether it is on, the time left, the offer the market showed with any sale, and the last result. Below it are the last and next check, the last purchase, what was spent today, and the newest history. Spent today starts again from 0 at midnight UTC, even before the next check. Skipped services show the reason, such as **Already running, renewal is not due**, **The price is above your highest price for it** or **No offer for it in the market**.
+
+## Settings {% #settings %}
+
+{% settings plugin="overseers" /%}

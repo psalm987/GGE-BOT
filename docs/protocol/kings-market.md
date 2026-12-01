@@ -73,6 +73,19 @@ Overseer prices are not in the game data, and P13 must read them from the game. 
 
 Code 440 reads as the server asking for a ruby confirmation before it spends. If a hire can refuse with it, the client has a second step that P13 must copy. That is a guess from the name.
 
+## What the Overseers module sends
+
+The Overseers module (`plugins/overseers.js`) takes every game shape from `overseersProtocol.js`. That file holds only shapes a live trace has confirmed, and none of the four below is confirmed yet, so each function answers "unknown". The module starts with its master switch off and Log only on. It never sends a purchase while Log only is on, and it never sends one while a hire request is unconfirmed.
+
+| Step | What the module needs | State in code and what the module does |
+|---|---|---|
+| Read the running services | The `boi` reply's `BO` entry for each running service: which `T` is which service, and the time left. | Not confirmed. `readState` returns nothing, so every switched-on service is skipped with "Could not read whether it is running". |
+| Read the price | Where the market's price, duration and sale badge come from. Opening the window sends no read for them. | Not confirmed. `readOffers` returns nothing, so a due service is skipped with "No offer for it in the market". |
+| Hire or renew | The request for each of the nine services: `ovs {T, PO}` for the six overseers, and the marauder, drill instructor and tax collector requests. | Not confirmed. `hire` returns nothing, so with Log only off the module writes "It would buy, but the game's hire command is not confirmed yet" and sends nothing. |
+| Ruby confirmation | Whether a hire can refuse with code 440 and what the client sends next. | Not confirmed. The module treats any non-zero reply as a refusal, counts nothing as spent, waits and does not retry at once. |
+
+A shape goes into `overseersProtocol.js` only with the capture line it came from. Log only stays on by default after that, so the operator first reads the lines the module writes and then turns it off.
+
 ## Event shops
 
 ### Buy
