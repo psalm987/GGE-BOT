@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest"
 import { OVERSEER_SERVICES, type OverseersStatus } from "@gge/contracts"
-import { durationParts, newestFirst, overseerRows } from "../src/overseers-model.ts"
+import { durationParts, newestFirst, overseerRows, spentToday } from "../src/overseers-model.ts"
 
 const NOW = 1_800_000_000_000
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
 const status = (over: Partial<OverseersStatus> = {}): OverseersStatus => ({
-    logOnly: true, master: true, checkedAt: NOW - 60_000, nextCheckAt: NOW + 30 * 60_000, lastBoughtAt: null, spentToday: 0, dailyRubies: 5000,
+    logOnly: true, master: true, checkedAt: NOW - 60_000, nextCheckAt: NOW + 30 * 60_000, lastBoughtAt: null, spentToday: 0, spentResetsAt: NOW + 6 * HOUR, dailyRubies: 5000,
     services: OVERSEER_SERVICES.map(({ id }) => ({ id, enabled: false, due: null, active: null, endsAt: null, offer: null })),
     history: [], ...over,
 })
@@ -69,6 +69,22 @@ describe("the rows", () => {
         const rows = overseerRows(status({ services: [{ id: "food", enabled: true, due: false, active: true, endsAt: NOW + DAY, offer: null }] }), () => false, NOW)
         expect(rows.find(row => row.id === "food")!.notDue).toBe(true)
         expect(rows.find(row => row.id === "wood")!.notDue).toBe(false)
+    })
+})
+
+describe("spent today", () => {
+    test("shows the worker's total while its UTC day is still running", () => {
+        expect(spentToday(status({ spentToday: 1200 }), NOW)).toBe(1200)
+    })
+
+    test("is 0 from midnight UTC on, even before the next check reports", () => {
+        const reported = status({ spentToday: 1200, spentResetsAt: NOW + HOUR })
+        expect(spentToday(reported, NOW + HOUR - 1)).toBe(1200)
+        expect(spentToday(reported, NOW + HOUR)).toBe(0)
+    })
+
+    test("is 0 with no report yet", () => {
+        expect(spentToday(null, NOW)).toBe(0)
     })
 })
 

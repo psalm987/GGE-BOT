@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { OverseerHistoryEntry, OverseerServiceId, OverseersStatus } from "@gge/contracts"
 import { ParchmentCard } from "@gge/ui"
-import { durationParts, newestFirst, overseerRows, type DurationPart, type OverseerRow } from "../overseers-model.ts"
+import { durationParts, newestFirst, overseerRows, spentToday, type DurationPart, type OverseerRow } from "../overseers-model.ts"
 import "./overseers.css"
 
 const HISTORY_SHOWN = 10
@@ -73,7 +73,7 @@ export function OverseersCard({ status, savedOn }: { status: OverseersStatus | n
                 <div><dt>{t("overseers.summary.lastCheck")}</dt><dd>{at(status?.checkedAt ?? null)}</dd></div>
                 <div><dt>{t("overseers.summary.nextCheck")}</dt><dd>{at(status?.nextCheckAt ?? null)}</dd></div>
                 <div><dt>{t("overseers.summary.lastBought")}</dt><dd>{at(status?.lastBoughtAt ?? null)}</dd></div>
-                <div><dt>{t("overseers.summary.spent")}</dt><dd>{t("overseers.summary.spentOf", { spent: number.format(status?.spentToday ?? 0), limit: number.format(status?.dailyRubies ?? 0) })}</dd></div>
+                <div><dt>{t("overseers.summary.spent")}</dt><dd>{t("overseers.summary.spentOf", { spent: number.format(spentToday(status, now)), limit: number.format(status?.dailyRubies ?? 0) })}</dd></div>
             </dl>
             <h3 className="gge-display gge-live-kingdom-name">{t("overseers.history.title")}</h3>
             {!status?.history.length ? <p className="gge-ovs-empty">{t("overseers.history.empty")}</p> : (

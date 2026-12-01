@@ -26,7 +26,7 @@ No service is switched on at first. Nothing is bought for a service you did not 
 
 ## How it works {% #how-it-works %}
 
-1. Nothing happens while **Turn on the overseer manager** is off. It is off at first, so the bot sends no request to the game.
+1. Nothing happens while **Master switch: let the bot read the market and buy** is off. It is a second switch, apart from the Overseers switch in the **Status** card, and both must be on. The master switch is off at first, so turning the module on alone sends no request to the game.
 2. A few minutes after your bot signs in, and then at the time you set under **Check the market every**, the bot reads which of your services are running and how much time each has left.
 3. A service is due when it has run out, or when it has less time left than you set. A time of 0 renews it only after it has run out.
 4. For a due service the bot reads the price and duration the market shows now. It never uses a price it has remembered or one from a screenshot, and it writes down a sale when the market shows one.
@@ -46,7 +46,11 @@ If the game does not answer a purchase, or the service is not running afterwards
 
 ## Log only {% #log-only %}
 
-{% term id="log-only" %}**Log only**{% /term %} is on at first. With it on, the bot reads the market and writes what it would buy, with the price, and sends no purchase. Look through the log first. Turn **Log only** off only when the lines look right.
+{% term id="log-only" %}**Log only**{% /term %} is on at first. With it on, the bot reads the market and writes what it would buy, with the price, and sends no purchase. It counts each purchase it writes down against the day's limit and your ruby balance, so it never lists more than a live run would buy.
+
+Log only holds back purchases only. It still reads the game: once the requests that read your running services and the market are confirmed, the bot sends them even with Log only on, because the lines it writes come from those reads. Today they are not confirmed, so it sends none.
+
+Look through the log first. Turn **Log only** off only when the lines look right.
 
 ## What is not confirmed yet {% #not-confirmed %}
 
@@ -54,7 +58,7 @@ The game's requests for hiring and renewing these services have not been capture
 
 ## Read the page {% #page %}
 
-The **Your services** card shows one row for each service: whether it is on, the time left, the offer the market showed with any sale, and the last result. Below it are the last and next check, the last purchase, what was spent today, and the newest history. Skipped services show the reason, such as **Already running, renewal is not due**, **The price is above your highest price for it** or **No offer for it in the market**.
+The **Your services** card shows one row for each service: whether it is on, the time left, the offer the market showed with any sale, and the last result. Below it are the last and next check, the last purchase, what was spent today, and the newest history. Spent today starts again from 0 at midnight UTC, even before the next check. Skipped services show the reason, such as **Already running, renewal is not due**, **The price is above your highest price for it** or **No offer for it in the market**.
 
 ## Settings {% #settings %}
 

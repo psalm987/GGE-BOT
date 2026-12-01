@@ -78,8 +78,13 @@ function spentToday(ledger, now) {
     return ledger?.day === dayOf(now) && Number.isFinite(ledger.spent) && ledger.spent > 0 ? ledger.spent : 0
 }
 
+function dayEndsAt(now) {
+    const day = new Date(now)
+    return Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + 1)
+}
+
 function addSpend(ledger, now, rubies) {
     return { day: dayOf(now), spent: Math.max(0, spentToday(ledger, now) + rubies) }
 }
 
-module.exports = { SERVICES, DEFAULTS, nameKey, reasonKey, readSettings, isDue, decide, spentToday, addSpend }
+module.exports = { SERVICES, DEFAULTS, nameKey, reasonKey, readSettings, isDue, decide, spentToday, dayEndsAt, addSpend }

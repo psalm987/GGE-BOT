@@ -1,4 +1,4 @@
-const { SERVICES, nameKey, reasonKey, readSettings, isDue, decide, spentToday, addSpend } = require("../overseers.js")
+const { SERVICES, nameKey, reasonKey, readSettings, isDue, decide, spentToday, dayEndsAt, addSpend } = require("../overseers.js")
 
 const heading = key => ({ type: "Label", key })
 const CATEGORY_HEADINGS = { production: "overseerCategoryProduction", other: "overseerCategoryOther" }
@@ -99,13 +99,14 @@ function card() {
         nextCheckAt,
         lastBoughtAt: lastBoughtAt(),
         spentToday: spentToday(ledger, now),
+        spentResetsAt: dayEndsAt(now),
         dailyRubies: settings.dailyRubies,
         services: settings.services.map(setting => {
             const state = states.get(setting.id)
             return {
                 id: setting.id, enabled: setting.auto, due: state ? isDue(setting, state) ?? null : null,
                 active: state?.active ?? null,
-                endsAt: state?.active && state.secondsLeft !== null ? state.at + state.secondsLeft * 1000 : null,
+                endsAt: state?.active && state.secondsLeft !== null ? Math.round(state.at + state.secondsLeft * 1000) : null,
                 offer: offers.get(setting.id) ?? null,
             }
         }),
@@ -224,6 +225,7 @@ async function check(active) {
 
     let rubies = Number(playerInfo.rubies)
     let bought = 0
+    let written = 0
     for (const setting of wanted) {
         if (!active())
             return bought
@@ -237,19 +239,17 @@ async function check(active) {
             skipped(setting, "notVerified")
             continue
         }
-        const verdict = decide({ setting, settings, state, offer: offers.get(setting.id), rubies, spent: spentToday(ledger, Date.now()) })
+        const verdict = decide({ setting, settings, state, offer: offers.get(setting.id), rubies, spent: spentToday(ledger, Date.now()) + written })
         if (verdict.action == "skip") {
             if (verdict.reason != "notDue")
                 skipped(setting, verdict.reason, verdict.price)
             continue
         }
-        if (settings.logOnly) {
-            wouldBuy(setting, "logOnly", verdict)
-            continue
-        }
-        const request = protocol.hire(setting, offers.get(setting.id))
+        const request = settings.logOnly ? undefined : protocol.hire(setting, offers.get(setting.id))
         if (!request) {
-            wouldBuy(setting, "unconfirmed", verdict)
+            wouldBuy(setting, settings.logOnly ? "logOnly" : "unconfirmed", verdict)
+            rubies -= verdict.price
+            written += verdict.price
             continue
         }
         const { spent, ok } = await buy(setting, verdict, state, request, active)

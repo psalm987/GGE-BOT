@@ -45,3 +45,6 @@ export function overseerRows(status: OverseersStatus | null, savedOn: (id: Overs
 }
 
 export const newestFirst = (history: readonly OverseerHistoryEntry[], count: number) => [...history].sort((a, b) => b.at - a.at).slice(0, count)
+
+/** What was spent in the UTC day the worker last counted, or 0 once that day has ended, so the card never carries yesterday's total past midnight. */
+export const spentToday = (status: OverseersStatus | null, now: number) => status && now < status.spentResetsAt ? status.spentToday : 0

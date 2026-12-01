@@ -420,6 +420,35 @@ describe("log only", () => {
         await start(10)
         expect(bot.sent.filter(([cmd]) => cmd == "mkt")).toHaveLength(1)
     })
+
+    const two = {
+        options: { marauderAuto: true, marauderBelow: 6, foodAuto: true, foodBelow: 6 },
+        running: { marauder: { active: true, left: 2 * HOUR }, food: { active: true, left: 2 * HOUR } },
+        offers: { marauder: offer(), food: offer() },
+    }
+    const verdicts = card => card.history.map(({ id, outcome, reason }) => [id, outcome, reason])
+
+    test("counts what it writes down against the day's limit, so it never lists more than a live run would buy", async () => {
+        const live = setup({ ...two, options: { ...two.options, dailyRubies: 1000 }, hire: (p, g) => { g.running[p.S] = { active: true, left: 7 * 24 * HOUR }; return { result: 0 } } })
+        await live.start(10)
+        const preview = setup({ ...two, options: { ...two.options, dailyRubies: 1000, logOnly: true } })
+        await preview.start(10)
+        expect(verdicts(live.card())).toEqual([["marauder", "bought", null], ["food", "skipped", "overDaily"]])
+        expect(verdicts(preview.card())).toEqual([["marauder", "wouldBuy", "logOnly"], ["food", "skipped", "overDaily"]])
+        expect(preview.card().spentToday).toBe(0)
+    })
+
+    test("counts what it writes down against the ruby balance to keep, as a live run would", async () => {
+        const preview = setup({ ...two, rubies: 51_000, options: { ...two.options, logOnly: true } })
+        await preview.start(10)
+        expect(verdicts(preview.card())).toEqual([["marauder", "wouldBuy", "logOnly"], ["food", "skipped", "belowFloor"]])
+    })
+
+    test("counts a purchase held back for want of a confirmed command the same way", async () => {
+        const preview = setup({ ...two, confirmed: false, options: { ...two.options, dailyRubies: 1000 } })
+        await preview.start(10)
+        expect(verdicts(preview.card())).toEqual([["marauder", "wouldBuy", "unconfirmed"], ["food", "skipped", "overDaily"]])
+    })
 })
 
 describe("the game commands the live trace has not confirmed", () => {
@@ -458,6 +487,21 @@ describe("the status card", () => {
         expect(card().services.filter(s => s.enabled).map(s => s.id)).toEqual(["food"])
         expect(card().services.find(s => s.id == "food")).toMatchObject({ active: true, offer: { price: 600, seconds: 7 * 24 * HOUR, discount: null } })
         expect(card()).toMatchObject({ dailyRubies: 5000, master: true, logOnly: false })
+    })
+
+    test("rounds the end time to a whole millisecond when the game's seconds left are fractional, so the contract still accepts it", async () => {
+        const { start, card } = setup({ ...food, running: { food: { active: true, left: 2 * HOUR + 0.0004 } } })
+        await start(10)
+        const row = card().services.find(s => s.id == "food")
+        expect(Number.isInteger(row.endsAt)).toBe(true)
+        expect(OverseersStatus.safeParse(card()).error).toBeUndefined()
+    })
+
+    test("names the end of the UTC day its spent total counts, so a reader can tell when it resets", async () => {
+        const { start, card } = setup({ ...food, memory: { ledger: { day: "2031-02-03", spent: 600 } } })
+        await start(10)
+        expect(card().spentResetsAt).toBe(Date.parse("2031-02-04T00:00:00Z"))
+        expect(domain.dayEndsAt(Date.parse("2031-12-31T23:59:59Z"))).toBe(Date.parse("2032-01-01T00:00:00Z"))
     })
 
     test("shows the next check, and the history is kept in the plugin's memory", async () => {
