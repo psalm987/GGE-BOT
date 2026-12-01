@@ -376,6 +376,8 @@
     "stationBattleReport": "Přišla zpráva o bitvě pro ",
     "stationRecallNoReport": "Do 60 sekund od dopadu nepřišla žádná zpráva o bitvě, proto jsou jednotky přesto svolány domů do ",
     "stationRestored": "Jednotky umístěné před restartem bota jsou znovu sledovány a později svolány domů do ",
+    "stationWaitingForCommander": "Čeká se na velitele na cestě domů, který vyvede jednotky z ",
+    "stationNameShared": "Jiný z vašich hradů má stejné jméno, takže zpráva o bitvě nemůže určit tento. Jednotky jsou svolány domů 60 sekund po dopadu do ",
     "dryRunCds": "Jen záznam, umístění neodesláno: ",
     "dryRunMcm": "Jen záznam, svolání neodesláno pro ",
     "dryRunMos": "Jen záznam, otevření bran neodesláno: ",

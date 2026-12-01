@@ -374,6 +374,8 @@
     "stationBattleReport": "Csatajelentés érkezett ehhez: ",
     "stationRecallNoReport": "A becsapódás után 60 másodpercen belül nem érkezett csatajelentés, ezért a bot mégis hazahívja a csapatokat ide: ",
     "stationRestored": "A bot újraindítása előtt állomásozó csapatokat a bot újra követi, és később hazahívja ide: ",
+    "stationWaitingForCommander": "Várakozás egy hazafelé tartó parancsnokra, aki kivezeti a csapatokat innen: ",
+    "stationNameShared": "Egy másik várad ugyanezt a nevet viseli, így a csatajelentés nem tudja ezt megnevezni. A bot 60 másodperccel a becsapódás után hazahívja a csapatokat ide: ",
     "dryRunCds": "Csak napló, az állomásoztatás nincs elküldve: ",
     "dryRunMcm": "Csak napló, a visszahívás nincs elküldve: ",
     "dryRunMos": "Csak napló, a kapunyitás nincs elküldve: ",

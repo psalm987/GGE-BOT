@@ -375,6 +375,8 @@
     "stationBattleReport": "Relatório de batalha recebido para ",
     "stationRecallNoReport": "Nenhum relatório de batalha chegou em 60 segundos após o impacto, então as tropas são chamadas de volta mesmo assim para ",
     "stationRestored": "As tropas estacionadas antes do reinício do bot voltam a ser acompanhadas e serão chamadas de volta mais tarde para ",
+    "stationWaitingForCommander": "Aguardando um comandante a caminho de casa para tirar as tropas de ",
+    "stationNameShared": "Outro dos seus castelos tem o mesmo nome, então um relatório de batalha não consegue indicar este. As tropas são chamadas de volta 60 segundos após o impacto para ",
     "dryRunCds": "Só registrado, estacionamento não enviado: ",
     "dryRunMcm": "Só registrado, chamada de volta não enviada para ",
     "dryRunMos": "Só registrado, abertura de portões não enviada: ",

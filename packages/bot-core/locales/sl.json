@@ -376,6 +376,8 @@
     "stationBattleReport": "Prejeto poročilo o bitki za ",
     "stationRecallNoReport": "V 60 sekundah po udaru ni prišlo poročilo o bitki, zato so čete vseeno poklicane domov v ",
     "stationRestored": "Čete, nameščene pred ponovnim zagonom bota, se spet spremljajo in bodo pozneje poklicane domov v ",
+    "stationWaitingForCommander": "Čaka se poveljnik na poti domov, ki bo odpeljal čete iz ",
+    "stationNameShared": "Drug vaš grad ima enako ime, zato poročilo o bitki ne more določiti tega. Čete so poklicane domov 60 sekund po udaru v ",
     "dryRunCds": "Samo dnevnik, namestitev ni poslana: ",
     "dryRunMcm": "Samo dnevnik, odpoklic ni poslan za ",
     "dryRunMos": "Samo dnevnik, odprtje vrat ni poslano: ",

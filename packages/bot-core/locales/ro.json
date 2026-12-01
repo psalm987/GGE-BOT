@@ -375,6 +375,8 @@
     "stationBattleReport": "Raport de luptă primit pentru ",
     "stationRecallNoReport": "Niciun raport de luptă nu a venit în 60 de secunde de la impact, așa că trupele sunt chemate acasă oricum de la ",
     "stationRestored": "Trupele staționate înainte de repornirea botului sunt urmărite din nou și chemate acasă mai târziu de la ",
+    "stationWaitingForCommander": "Se așteaptă un comandant aflat în drum spre casă care să scoată trupele din ",
+    "stationNameShared": "Un alt castel al tău are același nume, așa că un raport de luptă nu îl poate indica pe acesta. Trupele sunt chemate acasă la 60 de secunde după impact de la ",
     "dryRunCds": "Doar în jurnal, staționare netrimisă: ",
     "dryRunMcm": "Doar în jurnal, rechemare netrimisă pentru ",
     "dryRunMos": "Doar în jurnal, deschiderea porților netrimisă: ",

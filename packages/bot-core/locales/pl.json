@@ -376,6 +376,8 @@
     "stationBattleReport": "Otrzymano raport z bitwy dla ",
     "stationRecallNoReport": "W ciągu 60 sekund od uderzenia nie przyszedł raport z bitwy, więc wojska i tak są odwoływane do domu do ",
     "stationRestored": "Wojska stacjonujące przed ponownym uruchomieniem bota są znów śledzone i zostaną później odwołane do domu do ",
+    "stationWaitingForCommander": "Czekam na dowódcę wracającego do domu, który wyprowadzi wojska z ",
+    "stationNameShared": "Inny z twoich zamków ma tę samą nazwę, więc raport z bitwy nie może wskazać tego. Wojska są odwoływane do domu 60 sekund po uderzeniu do ",
     "dryRunCds": "Tylko dziennik, nie wysłano stacjonowania: ",
     "dryRunMcm": "Tylko dziennik, nie wysłano odwołania dla ",
     "dryRunMos": "Tylko dziennik, nie wysłano otwarcia bram: ",

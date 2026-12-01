@@ -376,6 +376,8 @@
     "stationBattleReport": "Prišla správa o bitke pre ",
     "stationRecallNoReport": "Do 60 sekúnd od dopadu neprišla správa o bitke, preto je vojsko aj tak odvolané domov do ",
     "stationRestored": "Vojsko rozmiestnené pred reštartom bota je znova sledované a neskôr bude odvolané domov do ",
+    "stationWaitingForCommander": "Čaká sa na veliteľa na ceste domov, ktorý vyvedie vojsko z ",
+    "stationNameShared": "Iný z vašich hradov má rovnaký názov, takže správa o bitke nemôže určiť tento. Vojsko je odvolané domov 60 sekúnd po dopade do ",
     "dryRunCds": "Len záznam, rozmiestnenie neodoslané: ",
     "dryRunMcm": "Len záznam, odvolanie neodoslané pre ",
     "dryRunMos": "Len záznam, otvorenie brán neodoslané: ",

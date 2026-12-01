@@ -36,15 +36,15 @@ The bot never moves troops sooner than 5 seconds after it first sees an attack. 
 The battle report shows that the fight at your castle is over. The bot reads the report's title, which names your castle, and then calls the troops home after 2 to 6 seconds, as a person who reads the report first. Your {% term id="log" %}log{% /term %} shows the report, then the recall.
 
 - With two attacks on the castle, the bot waits for the report of each one.
-- A report about another castle, or an old report, does not count.
+- A report about another castle, or an old report, does not count. A report names a castle only by its {% term id="kingdom" %}kingdom{% /term %}, type and name. If another of your castles has the same name, the bot can't tell their reports apart, so it waits 60 seconds after the landing. Your log says so when the attack shows up.
 - If no report comes, the bot calls the troops home 60 seconds after the last attack lands. Your log says that no report came.
 - If an attack is called off, no report follows, so the bot waits 60 seconds after it is called off.
 - If a new attack on the castle shows up first, the troops stay away until that attack is over too.
-- If the game refuses a recall, the bot tries once more 1.5 to 3 seconds later.
+- If the game refuses a recall, the bot tries once more 1.5 to 3 seconds later. If the game refuses it again, or never answers, the bot keeps the station in its memory. After the next restart it calls those troops home, if the game still lists the station.
 
-Troops that come home before a new attack shows up leave again before it lands, while there is time. They leave even when they get home after the usual lead time.
+Troops that come home before a new attack shows up leave again before it lands, while there is time. The bot moves them as soon as their march home ends, even when they get home after the usual lead time. If the commander that led them home is not free yet, the bot waits for it, and your log says so. The game frees a commander a few seconds after its march ends, so an attack that lands in those seconds finds the troops home. Troops that get home while the castle's sets are leaving go out after the last set.
 
-If the bot restarts while troops are away, it finds their stations again after it signs in. It calls them home 60 seconds later, or after a new attack on the castle is over.
+If the bot restarts while troops are away, it finds their stations again after it signs in. It calls them home 60 seconds later, or after a new attack on the castle is over. If the game does not send its list of marches, the bot keeps the stations for the restart after that.
 
 ## Troops leave in sets of 10 types {% #sets %}
 

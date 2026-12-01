@@ -374,6 +374,8 @@
     "stationBattleReport": "Lahinguraport saabus sihtkohale ",
     "stationRecallNoReport": "60 sekundi jooksul pärast rünnaku saabumist lahinguraportit ei tulnud, seega kutsutakse väed siiski koju sihtkohta ",
     "stationRestored": "Enne boti taaskäivitamist paigutatud vägesid jälgitakse taas ja need kutsutakse hiljem koju sihtkohta ",
+    "stationWaitingForCommander": "Ootan koduteel olevat komandöri, kes juhiks väed lossist välja: ",
+    "stationNameShared": "Teisel sinu lossil on sama nimi, seega ei saa lahinguraport seda lossi määrata. Väed kutsutakse koju 60 sekundit pärast rünnaku saabumist sihtkohta ",
     "dryRunCds": "Ainult logi, paigutust ei saadetud: ",
     "dryRunMcm": "Ainult logi, tagasikutsumist ei saadetud: ",
     "dryRunMos": "Ainult logi, väravate avamist ei saadetud: ",

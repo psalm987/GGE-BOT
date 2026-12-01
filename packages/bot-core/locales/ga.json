@@ -377,6 +377,8 @@
     "stationBattleReport": "Tuairisc chatha faighte do ",
     "stationRecallNoReport": "Níor tháinig tuairisc chatha laistigh de 60 soicind ón ionsaí, mar sin glaoitear na trúpaí abhaile ar aon nós chuig ",
     "stationRestored": "Leantar arís na trúpaí a bhí lonnaithe sular atosaíodh an bota, agus glaofar abhaile iad níos déanaí chuig ",
+    "stationWaitingForCommander": "Ag fanacht le ceannasaí ar a bhealach abhaile chun na trúpaí a threorú amach as ",
+    "stationNameShared": "Tá an t-ainm céanna ar cheann eile de do chaisleáin, mar sin ní féidir le tuairisc chatha an ceann seo a ainmniú. Glaoitear na trúpaí abhaile 60 soicind tar éis an ionsaithe chuig ",
     "dryRunCds": "Logleabhar amháin, lonnú gan seoladh: ",
     "dryRunMcm": "Logleabhar amháin, glaoch abhaile gan seoladh do ",
     "dryRunMos": "Logleabhar amháin, oscailt geataí gan seoladh: ",

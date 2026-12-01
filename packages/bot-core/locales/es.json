@@ -375,6 +375,8 @@
     "stationBattleReport": "Informe de batalla recibido para ",
     "stationRecallNoReport": "No llegó ningún informe de batalla en los 60 segundos tras el impacto, así que las tropas se llaman de vuelta igualmente a ",
     "stationRestored": "Las tropas estacionadas antes de reiniciar el bot vuelven a seguirse y se llaman de vuelta más tarde a ",
+    "stationWaitingForCommander": "Esperando a un comandante que vuelve a casa para sacar las tropas de ",
+    "stationNameShared": "Otro de tus castillos tiene el mismo nombre, así que un informe de batalla no puede señalar este. Las tropas se llaman de vuelta 60 segundos después del impacto a ",
     "dryRunCds": "Solo registro, estacionamiento no enviado: ",
     "dryRunMcm": "Solo registro, llamada de vuelta no enviada para ",
     "dryRunMos": "Solo registro, apertura de puertas no enviada: ",

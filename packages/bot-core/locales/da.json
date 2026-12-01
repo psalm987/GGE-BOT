@@ -374,6 +374,8 @@
     "stationBattleReport": "Kamprapport modtaget for ",
     "stationRecallNoReport": "Ingen kamprapport kom inden for 60 sekunder efter angrebet ramte, så tropperne kaldes hjem alligevel til ",
     "stationRestored": "Tropper udstationeret før botten genstartede følges igen og kaldes hjem senere til ",
+    "stationWaitingForCommander": "Venter på en kommandør på vej hjem til at føre tropperne ud af ",
+    "stationNameShared": "Et andet af dine slotte har samme navn, så en kamprapport kan ikke udpege dette. Tropperne kaldes hjem 60 sekunder efter angrebet ramte til ",
     "dryRunCds": "Kun logget, udstationering ikke sendt: ",
     "dryRunMcm": "Kun logget, tilbagekaldelse ikke sendt for ",
     "dryRunMos": "Kun logget, portåbning ikke sendt: ",

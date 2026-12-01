@@ -375,6 +375,8 @@
     "stationBattleReport": "Saņemts kaujas ziņojums par ",
     "stationRecallNoReport": "60 sekunžu laikā pēc trieciena kaujas ziņojums nepienāca, tāpēc karavīri tik un tā tiek sasaukti mājās uz ",
     "stationRestored": "Pirms bota restartēšanas izvietotie karavīri atkal tiek izsekoti un vēlāk tiks sasaukti mājās uz ",
+    "stationWaitingForCommander": "Gaida komandieri, kas atgriežas mājās, lai izvestu karavīrus no ",
+    "stationNameShared": "Citai tavai pilij ir tāds pats nosaukums, tāpēc kaujas ziņojums nevar norādīt šo. Karavīri tiek sasaukti mājās 60 sekundes pēc trieciena uz ",
     "dryRunCds": "Tikai žurnāls, izvietošana nav nosūtīta: ",
     "dryRunMcm": "Tikai žurnāls, atsaukšana nav nosūtīta priekš ",
     "dryRunMos": "Tikai žurnāls, vārtu atvēršana nav nosūtīta: ",

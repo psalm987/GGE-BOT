@@ -375,6 +375,8 @@
     "stationBattleReport": "Primljeno izvješće o bitci za ",
     "stationRecallNoReport": "Izvješće o bitci nije stiglo u roku od 60 sekundi od udara, pa se trupe ipak pozivaju kući u ",
     "stationRestored": "Trupe stacionirane prije ponovnog pokretanja bota ponovno se prate i kasnije pozivaju kući u ",
+    "stationWaitingForCommander": "Čeka se zapovjednik na putu kući koji će izvesti trupe iz ",
+    "stationNameShared": "Drugi vaš dvorac ima isto ime, pa izvješće o bitci ne može odrediti ovaj. Trupe se pozivaju kući 60 sekundi nakon udara u ",
     "dryRunCds": "Samo zapisnik, stacioniranje nije poslano: ",
     "dryRunMcm": "Samo zapisnik, opoziv nije poslan za ",
     "dryRunMos": "Samo zapisnik, otvaranje vrata nije poslano: ",

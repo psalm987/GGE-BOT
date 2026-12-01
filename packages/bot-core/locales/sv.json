@@ -374,6 +374,8 @@
     "stationBattleReport": "Stridsrapport mottagen för ",
     "stationRecallNoReport": "Ingen stridsrapport kom inom 60 sekunder efter nedslaget, så trupperna kallas hem ändå till ",
     "stationRestored": "Trupper som var stationerade innan boten startade om följs igen och kallas hem senare till ",
+    "stationWaitingForCommander": "Väntar på en anförare på väg hem för att leda ut trupperna från ",
+    "stationNameShared": "Ett annat av dina slott har samma namn, så en stridsrapport kan inte peka ut det här. Trupperna kallas hem 60 sekunder efter nedslaget till ",
     "dryRunCds": "Endast logg, stationering inte skickad: ",
     "dryRunMcm": "Endast logg, hemkallning inte skickad för ",
     "dryRunMos": "Endast logg, portöppning inte skickad: ",

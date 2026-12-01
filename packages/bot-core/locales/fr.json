@@ -375,6 +375,8 @@
     "stationBattleReport": "Rapport de bataille reçu pour ",
     "stationRecallNoReport": "Aucun rapport de bataille n'est arrivé dans les 60 secondes suivant l'impact, les troupes sont donc rappelées quand même vers ",
     "stationRestored": "Les troupes stationnées avant le redémarrage du bot sont de nouveau suivies et seront rappelées plus tard vers ",
+    "stationWaitingForCommander": "En attente d'un commandant sur le chemin du retour pour mener les troupes hors de ",
+    "stationNameShared": "Un autre de vos châteaux porte le même nom, un rapport de bataille ne peut donc pas désigner celui-ci. Les troupes sont rappelées 60 secondes après l'impact vers ",
     "dryRunCds": "Journal seulement, stationnement non envoyé : ",
     "dryRunMcm": "Journal seulement, rappel non envoyé pour ",
     "dryRunMos": "Journal seulement, ouverture des portes non envoyée : ",

@@ -375,6 +375,8 @@
     "stationBattleReport": "Rapporto di battaglia ricevuto per ",
     "stationRecallNoReport": "Nessun rapporto di battaglia è arrivato entro 60 secondi dall'impatto, quindi le truppe vengono richiamate comunque a ",
     "stationRestored": "Le truppe di stanza prima del riavvio del bot sono di nuovo seguite e verranno richiamate più tardi a ",
+    "stationWaitingForCommander": "In attesa di un comandante sulla via del ritorno per guidare le truppe fuori da ",
+    "stationNameShared": "Un altro dei tuoi castelli ha lo stesso nome, quindi un rapporto di battaglia non può indicare questo. Le truppe vengono richiamate 60 secondi dopo l'impatto a ",
     "dryRunCds": "Solo log, posizionamento non inviato: ",
     "dryRunMcm": "Solo log, richiamo non inviato per ",
     "dryRunMos": "Solo log, apertura delle porte non inviata: ",

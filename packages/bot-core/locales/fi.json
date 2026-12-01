@@ -374,6 +374,8 @@
     "stationBattleReport": "Taisteluraportti vastaanotettu kohteelle ",
     "stationRecallNoReport": "Taisteluraporttia ei tullut 60 sekunnin kuluessa iskusta, joten joukot kutsutaan silti kotiin kohteeseen ",
     "stationRestored": "Ennen botin uudelleenkäynnistystä sijoitettuja joukkoja seurataan taas, ja ne kutsutaan myöhemmin kotiin kohteeseen ",
+    "stationWaitingForCommander": "Odotetaan kotimatkalla olevaa komentajaa johtamaan joukot pois linnasta ",
+    "stationNameShared": "Toisella linnallasi on sama nimi, joten taisteluraportti ei voi osoittaa tätä. Joukot kutsutaan kotiin 60 sekuntia iskun jälkeen kohteeseen ",
     "dryRunCds": "Vain loki, sijoitusta ei lähetetty: ",
     "dryRunMcm": "Vain loki, kotiinkutsua ei lähetetty: ",
     "dryRunMos": "Vain loki, porttien avausta ei lähetetty: ",

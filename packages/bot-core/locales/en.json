@@ -374,6 +374,8 @@
     "stationBattleReport": "Battle report received for ",
     "stationRecallNoReport": "No battle report came within 60 seconds of the landing, so the troops are called home anyway to ",
     "stationRestored": "Troops stationed before the bot restarted are tracked again and called home later to ",
+    "stationWaitingForCommander": "Waiting for a commander on its way home to lead the troops out of ",
+    "stationNameShared": "Another of your castles has the same name, so a battle report can't name this one. The troops come home 60 seconds after the landing to ",
     "dryRunCds": "Log only, station not sent: ",
     "dryRunMcm": "Log only, recall not sent for ",
     "dryRunMos": "Log only, gate opening not sent: ",

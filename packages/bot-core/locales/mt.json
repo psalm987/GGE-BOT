@@ -377,6 +377,8 @@
     "stationBattleReport": "Wasal rapport tal-battalja għal ",
     "stationRecallNoReport": "Ebda rapport tal-battalja ma wasal fi żmien 60 sekonda mill-attakk, għalhekk it-truppi xorta tissejħu d-dar lejn ",
     "stationRestored": "It-truppi stazzjonati qabel ma l-bot reġa' beda qed jiġu segwiti mill-ġdid u jissejħu d-dar aktar tard lejn ",
+    "stationWaitingForCommander": "Qed nistenna kmandant fi triqtu lejn id-dar biex imexxi t-truppi 'l barra minn ",
+    "stationNameShared": "Kastell ieħor tiegħek għandu l-istess isem, għalhekk rapport tal-battalja ma jistax jindika dan. It-truppi jissejħu d-dar 60 sekonda wara l-attakk lejn ",
     "dryRunCds": "Reġistru biss, stazzjonar mhux mibgħut: ",
     "dryRunMcm": "Reġistru biss, tfakkira mhux mibgħuta għal ",
     "dryRunMos": "Reġistru biss, ftuħ tal-bibien mhux mibgħut: ",

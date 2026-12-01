@@ -374,6 +374,8 @@
     "stationBattleReport": "Kampfbericht erhalten für ",
     "stationRecallNoReport": "Innerhalb von 60 Sekunden nach dem Einschlag kam kein Kampfbericht, daher werden die Truppen trotzdem heimgerufen nach ",
     "stationRestored": "Vor dem Neustart des Bots stationierte Truppen werden wieder verfolgt und später heimgerufen nach ",
+    "stationWaitingForCommander": "Warte auf einen Feldherrn auf dem Heimweg, um die Truppen herauszuführen aus ",
+    "stationNameShared": "Eine andere Eurer Burgen trägt denselben Namen, daher kann ein Kampfbericht diese nicht benennen. Die Truppen werden 60 Sekunden nach dem Einschlag heimgerufen nach ",
     "dryRunCds": "Nur protokolliert, Stationierung nicht gesendet: ",
     "dryRunMcm": "Nur protokolliert, Zurückrufen nicht gesendet für ",
     "dryRunMos": "Nur protokolliert, Toröffnung nicht gesendet: ",

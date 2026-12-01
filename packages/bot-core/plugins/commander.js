@@ -293,6 +293,8 @@ function takeFreeCommander(commanderWhitelist, plugin) {
 
 /** Whether `plugin` may send `lord`: by the commander map, or with no map by its commander list. Never takes it. */
 const mayUse = (commanderWhitelist, plugin, lord) => drawFor(commanderWhitelist, plugin).allows(lord)
+/** As `mayUse`, for the account's commander with this id, as a march names it. */
+const mayUseCommander = (commanderWhitelist, plugin, lordID) => commanders.some(lord => lord.lordID == lordID && mayUse(commanderWhitelist, plugin, lord))
 
 /** How many of the commanders `plugin` may send are free right now. Never takes one. */
 function freeCommanderCount(commanderWhitelist, plugin) {
@@ -447,6 +449,7 @@ module.exports = {
     isSuspended,
     commitSend,
     mayUse,
+    mayUseCommander,
     freeCommanderCount,
     heldCommanderCount,
     mappedOut,

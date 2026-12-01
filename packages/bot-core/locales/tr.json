@@ -374,6 +374,8 @@
     "stationBattleReport": "Savaş raporu alındı: ",
     "stationRecallNoReport": "Saldırının inişinden sonra 60 saniye içinde savaş raporu gelmedi, bu yüzden birlikler yine de eve çağrılıyor: ",
     "stationRestored": "Bot yeniden başlamadan önce konuşlandırılan birlikler yeniden izleniyor ve daha sonra eve çağrılacak: ",
+    "stationWaitingForCommander": "Birlikleri şu kaleden çıkarmak için eve dönen bir komutan bekleniyor: ",
+    "stationNameShared": "Kalelerinden biri aynı ada sahip, bu yüzden savaş raporu bu kaleyi belirleyemez. Birlikler saldırının inişinden 60 saniye sonra eve çağrılıyor: ",
     "dryRunCds": "Yalnızca günlük, konuşlandırma gönderilmedi: ",
     "dryRunMcm": "Yalnızca günlük, geri çağırma gönderilmedi: ",
     "dryRunMos": "Yalnızca günlük, kapı açma gönderilmedi: ",

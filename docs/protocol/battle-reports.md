@@ -91,9 +91,11 @@ Auto Station reads only the `sne` entry. It sends no `mmr` and no `bls`, so the 
 | Header part | Must be |
 |---|---|
 | `ownerID` | The player |
-| `kingdomID` and `areaType` | The castle's |
-| `areaName` | The castle's name. A name may hold a `+`, so the rest of the header after the owner is the name. |
+| `kingdomID` and `areaType` | The castle's, the area type as it was when the attack was first seen |
+| `areaName` | The castle's name when the attack was first seen. A name may hold a `+`, so the rest of the header after the owner is the name. No other castle of the player may have that name, as the header carries no castle id or position. |
 | `<age>` (entry index 5) | Small enough that the report came no sooner than 15 s before the castle's first landing |
+
+A march's map data can overwrite a castle's own area info, so Auto Station keeps the area type and name from when the attack was first seen, and every castle's name from the castle list (`gcl`). With two castles of one name no report counts for either, and the troops are called home 60 s after the last landing.
 
 Each message id counts once. Once every attack on the castle that landed has a report, the last of them heard no sooner than 15 s before the last landing, and no attack is on its way, the troops are called home 2 to 6 s later (`reported` and `recallTime` in `plugins/autoStation.js`). Without a report they are called home 60 s after the last landing, as before. An attack called off gets no report, so the recall waits 60 s after it.
 
