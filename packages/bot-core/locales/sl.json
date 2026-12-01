@@ -1631,7 +1631,7 @@
     "eventShopsSkipCap": "Preskočen paket, ki bi presegel omejitev porabe za ta dogodek: ",
     "eventShops": "Trgovine dogodkov",
     "assetMonitor": "Spremljanje sredstev",
-    "assetMonitor.description": "Spremlja prestolnice in metropole, ki jih imaš. Ko drug igralec zavzame eno od njih, pošlje en čistilni napad iz gradu, ki ga izbereš, s tvojo vojsko iz Stolpov. Samo dnevnik je vklopljen, dokler ga ne izklopiš, in dokler je vklopljen, se ne pošlje noben napad.",
+    "assetMonitor.description": "Spremlja prestolnice in metropole, ki jih imaš. Ko drug igralec zavzame eno od njih, pošlje en čistilni napad iz gradu, ki ga izbereš, s tvojo vojsko iz Stolpov. Samo dnevnik je vklopljen, dokler ga ne izklopiš. Tudi izklopljen ne pošlje ničesar, dokler niso potrjeni ukazi igre za ta napad.",
     "assetLogOnly": "Samo dnevnik: čistilni napad zapiši v dnevnik namesto da ga pošlješ",
     "assetMonitor.assetLogOnly.help": "Vklopljeno, dokler ga ne izklopiš. Dokler je vklopljeno, se nič ne napade, dnevnik pa pokaže, kaj bi bilo očiščeno in s katero vojsko. Ko je izklopljeno, bot še vedno ne pošlje ničesar, dokler ukazi igre za napad na prestolnice in metropole niso potrjeni, in dnevnik to pove.",
     "assetProtect": "Ne prekini zaščite",
@@ -1643,6 +1643,7 @@
     "statusAssetStarting": "Zaganja se.",
     "statusAssetNone": "Na tem računu ni bilo najdene nobene prestolnice ali metropole. Iskanje se nadaljuje.",
     "statusAssetWatching": "Spremljane prestolnice ali metropole: {{assets}}. Nič ni zavzeto.",
+    "statusAssetUnreadable": "Ni mogoče ugotoviti, čigavo je sredstvo {{asset}}, zato se o njem nič ne odloča.",
     "statusAssetHeldProtected": "Sredstvo {{asset}} je zavzeto, vendar je tvoja zaščita vklopljena ali je ni bilo mogoče prebrati, Ne prekini zaščite pa je vklopljeno. Noben napad se ne pošlje.",
     "statusAssetHeldNoSource": "Sredstvo {{asset}} je zavzeto, vendar noben grad v njegovem kraljestvu ne more poslati napada. Izberi grad, iz katerega naj se napade.",
     "statusAssetHeldCap": "Sredstvo {{asset}} je zavzeto, vendar je dnevna omejitev napadov računa porabljena. Čiščenje počaka, da se sprosti prostor.",
@@ -1662,5 +1663,12 @@
     "assetCap": "Ni poslano: dnevna omejitev napadov računa je porabljena. Sredstvo: ",
     "assetCleared": "Čistilni napad je poslan. Sredstvo, grad in vojska: ",
     "assetRefused": "Igra je zavrnila čistilni napad. Sredstvo, zavrnitev in dosedanji poskusi: ",
-    "assetGaveUp": "Čiščenje tega zavzetja je opuščeno, ker je igra trikrat zavrnila napad. Sredstvo: "
+    "assetGaveUp": "Čiščenje tega zavzetja je opuščeno, ker je igra trikrat zavrnila napad. Sredstvo: ",
+    "assetOwnerUnreadable": "Ni mogoče ugotoviti, čigava je ta prestolnica ali metropola, zato se o njej nič ne odloča. Sredstvo: ",
+    "assetKindCapital": "prestolnica",
+    "assetKindMetropolis": "metropola",
+    "assetArmyAutofill": "samodejno polnjenje",
+    "assetArmyWaves": "valovi: ",
+    "assetArmyPreset": "prednastavitev",
+    "assetArmyCustom": "po meri"
 }

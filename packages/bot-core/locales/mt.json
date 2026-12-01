@@ -1633,7 +1633,7 @@
     "eventShopsSkipCap": "Inqabeż pakkett li kien jaqbeż il-limitu tan-nefqa għal dan l-avveniment: ",
     "eventShops": "Ħwienet tal-avvenimenti",
     "assetMonitor": "Sorveljanza tal-possedimenti",
-    "assetMonitor.description": "Iħares il-kapitali u l-metropoli li għandek. Meta plejer ieħor jaqbad waħda minnhom, jibgħat attakk wieħed ta' ħelsien mill-kastell li tagħżel, bl-armata tiegħek issettjata bħal għat-Torrijiet. Reġistru biss jibqa' mixgħul sakemm titfih, u waqt li jkun mixgħul ma jintbagħat ebda attakk.",
+    "assetMonitor.description": "Iħares il-kapitali u l-metropoli li għandek. Meta plejer ieħor jaqbad waħda minnhom, jibgħat attakk wieħed ta' ħelsien mill-kastell li tagħżel, bl-armata tiegħek issettjata bħal għat-Torrijiet. Reġistru biss jibqa' mixgħul sakemm titfih. Anke mitfi, ma jintbagħat xejn sakemm il-kmandi tal-logħba għal dan l-attakk ma jiġux ikkonfermati.",
     "assetLogOnly": "Reġistru biss: ikteb l-attakk ta' ħelsien fir-reġistru minflok ma tibagħtu",
     "assetMonitor.assetLogOnly.help": "Mixgħul sakemm titfih. Waqt li jkun mixgħul, xejn ma jiġi attakkat, u r-reġistru juri x'jiġi meħlus u b'liema armata. Meta jkun mitfi, il-bot xorta ma jibgħat xejn sakemm il-kmandi tal-logħba għall-attakk fuq kapitali u metropoli ma jiġux ikkonfermati, u r-reġistru jgħid hekk.",
     "assetProtect": "Tkissirx il-protezzjoni",
@@ -1645,6 +1645,7 @@
     "statusAssetStarting": "Qed jibda.",
     "statusAssetNone": "Ma nstabet ebda kapitali jew metropoli f'dan il-kont. Dan jibqa' jfittex.",
     "statusAssetWatching": "Kapitali jew metropoli mħarsa: {{assets}}. Xejn mhu maqbud.",
+    "statusAssetUnreadable": "Ma jistax jinstab min għandu l-possediment {{asset}}, għalhekk ma jiġi deċiż xejn dwaru.",
     "statusAssetHeldProtected": "Il-possediment {{asset}} huwa maqbud, iżda l-protezzjoni tiegħek hija mixgħula jew ma setgħetx tinqara, u Tkissirx il-protezzjoni huwa mixgħul. Ma jintbagħat ebda attakk.",
     "statusAssetHeldNoSource": "Il-possediment {{asset}} huwa maqbud, iżda ebda kastell fir-renju tiegħu ma jista' jibgħat l-attakk. Agħżel kastell biex tattakka minnu.",
     "statusAssetHeldCap": "Il-possediment {{asset}} huwa maqbud, iżda l-limitu ta' kuljum tal-attakki tal-kont spiċċa. Il-ħelsien jistenna sakemm ikun hemm post.",
@@ -1664,5 +1665,12 @@
     "assetCap": "Mhux mibgħut: il-limitu ta' kuljum tal-attakki tal-kont spiċċa. Possediment: ",
     "assetCleared": "Intbagħat l-attakk ta' ħelsien. Possediment, kastell u armata: ",
     "assetRefused": "Il-logħba rrifjutat l-attakk ta' ħelsien. Possediment, ir-rifjut u t-tentattivi s'issa: ",
-    "assetGaveUp": "Il-bot qata' qalbu milli jeħles din il-qabda wara li l-logħba rrifjutat l-attakk tliet darbiet. Possediment: "
+    "assetGaveUp": "Il-bot qata' qalbu milli jeħles din il-qabda wara li l-logħba rrifjutat l-attakk tliet darbiet. Possediment: ",
+    "assetOwnerUnreadable": "Ma jistax jinstab min għandu din il-kapitali jew metropoli, għalhekk ma jiġi deċiż xejn dwarha. Possediment: ",
+    "assetKindCapital": "kapitali",
+    "assetKindMetropolis": "metropoli",
+    "assetArmyAutofill": "mili awtomatiku",
+    "assetArmyWaves": "mewġ: ",
+    "assetArmyPreset": "issettjar minn qabel",
+    "assetArmyCustom": "personalizzat"
 }

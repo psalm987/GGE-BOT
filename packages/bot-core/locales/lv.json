@@ -1629,7 +1629,7 @@
     "eventShopsSkipCap": "Izlaista pakete, kas pārsniegtu šī pasākuma tēriņu ierobežojumu: ",
     "eventShops": "Notikumu veikali",
     "assetMonitor": "Īpašumu uzraudzība",
-    "assetMonitor.description": "Novēro tavas galvaspilsētas un metropoles. Kad cits spēlētājs ieņem kādu no tām, tas sūta vienu atbrīvošanas uzbrukumu no tevis izvēlētās pils ar armiju, kas iestatīta kā Torņiem. Tikai žurnāls ir ieslēgts, līdz tu to izslēdz, un, kamēr tas ir ieslēgts, neviens uzbrukums netiek sūtīts.",
+    "assetMonitor.description": "Novēro tavas galvaspilsētas un metropoles. Kad cits spēlētājs ieņem kādu no tām, tas sūta vienu atbrīvošanas uzbrukumu no tevis izvēlētās pils ar armiju, kas iestatīta kā Torņiem. Tikai žurnāls ir ieslēgts, līdz tu to izslēdz. Pat izslēgts tas neko nesūta, kamēr nav apstiprinātas spēles komandas šim uzbrukumam.",
     "assetLogOnly": "Tikai žurnāls: ierakstīt atbrīvošanas uzbrukumu žurnālā, to nesūtot",
     "assetMonitor.assetLogOnly.help": "Ieslēgts, līdz tu to izslēdz. Kamēr tas ir ieslēgts, nekam netiek uzbrukts, un žurnāls rāda, kas tiktu atbrīvots un ar kādu armiju. Kad tas ir izslēgts, bots joprojām neko nesūta, kamēr spēles galvaspilsētu un metropoļu uzbrukuma komandas nav apstiprinātas, un žurnāls to norāda.",
     "assetProtect": "Nepārtraukt aizsardzību",
@@ -1641,6 +1641,7 @@
     "statusAssetStarting": "Startē.",
     "statusAssetNone": "Šajā kontā nav atrasta neviena galvaspilsēta vai metropole. Meklēšana turpinās.",
     "statusAssetWatching": "Novērotās galvaspilsētas vai metropoles: {{assets}}. Nekas nav ieņemts.",
+    "statusAssetUnreadable": "Nevar noskaidrot, kam pieder īpašums {{asset}}, tāpēc par to nekas netiek lemts.",
     "statusAssetHeldProtected": "Īpašums {{asset}} ir ieņemts, bet tava aizsardzība ir ieslēgta vai to nevarēja nolasīt, un Nepārtraukt aizsardzību ir ieslēgts. Uzbrukums netiek sūtīts.",
     "statusAssetHeldNoSource": "Īpašums {{asset}} ir ieņemts, bet neviena pils tā karaļvalstī nevar sūtīt uzbrukumu. Izvēlies pili, no kuras uzbrukt.",
     "statusAssetHeldCap": "Īpašums {{asset}} ir ieņemts, bet konta dienas uzbrukumu ierobežojums ir izsmelts. Atbrīvošana gaida, kamēr būs vieta.",
@@ -1660,5 +1661,12 @@
     "assetCap": "Nav nosūtīts: konta dienas uzbrukumu ierobežojums ir izsmelts. Īpašums: ",
     "assetCleared": "Atbrīvošanas uzbrukums nosūtīts. Īpašums, pils un armija: ",
     "assetRefused": "Spēle atteica atbrīvošanas uzbrukumu. Īpašums, atteikums un mēģinājumi līdz šim: ",
-    "assetGaveUp": "Atbrīvošana šai ieņemšanai pārtraukta, jo spēle trīs reizes atteica uzbrukumu. Īpašums: "
+    "assetGaveUp": "Atbrīvošana šai ieņemšanai pārtraukta, jo spēle trīs reizes atteica uzbrukumu. Īpašums: ",
+    "assetOwnerUnreadable": "Nevar noskaidrot, kam pieder šī galvaspilsēta vai metropole, tāpēc par to nekas netiek lemts. Īpašums: ",
+    "assetKindCapital": "galvaspilsēta",
+    "assetKindMetropolis": "metropole",
+    "assetArmyAutofill": "automātiska aizpilde",
+    "assetArmyWaves": "viļņi: ",
+    "assetArmyPreset": "sagatave",
+    "assetArmyCustom": "pielāgota"
 }

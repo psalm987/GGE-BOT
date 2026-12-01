@@ -1631,7 +1631,7 @@
     "eventShopsSkipCap": "Preskočený balík, ktorý by prekročil limit výdavkov pre tento event: ",
     "eventShops": "Obchody udalostí",
     "assetMonitor": "Sledovanie hradov",
-    "assetMonitor.description": "Sleduje hlavné mestá a metropoly, ktoré vlastníš. Keď niektoré dobyje iný hráč, pošle jeden čistiaci útok z hradu, ktorý vyberieš, s tvojou armádou z Veží. Len záznam je zapnutý, kým ho nevypneš, a kým je zapnutý, neodošle sa žiadny útok.",
+    "assetMonitor.description": "Sleduje hlavné mestá a metropoly, ktoré vlastníš. Keď niektoré dobyje iný hráč, pošle jeden čistiaci útok z hradu, ktorý vyberieš, s tvojou armádou z Veží. Len záznam je zapnutý, kým ho nevypneš. Aj keď je vypnutý, nič sa neodošle, kým nebudú potvrdené herné príkazy pre tento útok.",
     "assetLogOnly": "Len záznam: zapísať čistiaci útok do záznamu namiesto jeho odoslania",
     "assetMonitor.assetLogOnly.help": "Zapnuté, kým to nevypneš. Kým je to zapnuté, na nič sa neútočí a záznam ukazuje, čo by sa vyčistilo a akou armádou. Keď je to vypnuté, bot stále nič neodošle, kým nie sú potvrdené herné príkazy na útok na hlavné mestá a metropoly, a záznam to uvádza.",
     "assetProtect": "Neprerušiť ochranu",
@@ -1643,6 +1643,7 @@
     "statusAssetStarting": "Spúšťa sa.",
     "statusAssetNone": "Na tomto účte sa nenašlo žiadne hlavné mesto ani metropola. Hľadanie pokračuje.",
     "statusAssetWatching": "Sledované hlavné mestá alebo metropoly: {{assets}}. Nič nie je dobyté.",
+    "statusAssetUnreadable": "Nedá sa zistiť, komu patrí majetok {{asset}}, preto sa o ňom nič nerozhoduje.",
     "statusAssetHeldProtected": "Majetok {{asset}} je dobytý, ale tvoja ochrana je zapnutá alebo sa nedala prečítať a Neprerušiť ochranu je zapnuté. Žiadny útok sa neodošle.",
     "statusAssetHeldNoSource": "Majetok {{asset}} je dobytý, ale žiadny hrad v jeho kráľovstve nemôže poslať útok. Vyber hrad, z ktorého sa má útočiť.",
     "statusAssetHeldCap": "Majetok {{asset}} je dobytý, ale denný limit útokov účtu je vyčerpaný. Čistenie čaká na voľné miesto.",
@@ -1662,5 +1663,12 @@
     "assetCap": "Neodoslané: denný limit útokov účtu je vyčerpaný. Majetok: ",
     "assetCleared": "Čistiaci útok odoslaný. Majetok, hrad a armáda: ",
     "assetRefused": "Hra odmietla čistiaci útok. Majetok, odmietnutie a doterajšie pokusy: ",
-    "assetGaveUp": "Čistenie tohto dobytia ukončené po tom, čo hra trikrát odmietla útok. Majetok: "
+    "assetGaveUp": "Čistenie tohto dobytia ukončené po tom, čo hra trikrát odmietla útok. Majetok: ",
+    "assetOwnerUnreadable": "Nedá sa zistiť, komu patrí toto hlavné mesto alebo metropola, preto sa o ňom nič nerozhoduje. Majetok: ",
+    "assetKindCapital": "hlavné mesto",
+    "assetKindMetropolis": "metropola",
+    "assetArmyAutofill": "automatické vyplnenie",
+    "assetArmyWaves": "vlny: ",
+    "assetArmyPreset": "predvoľba",
+    "assetArmyCustom": "vlastná"
 }

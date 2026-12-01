@@ -1629,7 +1629,7 @@
     "eventShopsSkipCap": "Saltato un pacchetto che supererebbe il limite di spesa per questo evento: ",
     "eventShops": "Negozi degli eventi",
     "assetMonitor": "Monitor dei possedimenti",
-    "assetMonitor.description": "Sorveglia le capitali e le metropoli che possiedi. Quando un altro giocatore ne conquista una, invia un attacco di liberazione dal castello che scegli, con la tua milizia impostata come per Torri. Solo log resta attivo finché non lo disattivi, e mentre è attivo non viene inviato alcun attacco.",
+    "assetMonitor.description": "Sorveglia le capitali e le metropoli che possiedi. Quando un altro giocatore ne conquista una, invia un attacco di liberazione dal castello che scegli, con la tua milizia impostata come per Torri. Solo log resta attivo finché non lo disattivi. Anche se è disattivato, non viene inviato nulla finché i comandi del gioco per questo attacco non sono confermati.",
     "assetLogOnly": "Solo log: scrive l'attacco di liberazione nel log invece di inviarlo",
     "assetMonitor.assetLogOnly.help": "Attivo finché non lo disattivi. Mentre è attivo non si attacca nulla, e il log mostra cosa verrebbe liberato e con quale milizia. Se è disattivato, il bot continua a non inviare nulla finché i comandi di attacco del gioco per capitali e metropoli non sono confermati, e il log lo indica.",
     "assetProtect": "Non interrompere sotto protezione",
@@ -1641,6 +1641,7 @@
     "statusAssetStarting": "Avvio in corso.",
     "statusAssetNone": "Nessuna capitale o metropoli trovata su questo account. La ricerca continua.",
     "statusAssetWatching": "Capitali o metropoli sorvegliate: {{assets}}. Nulla è conquistato.",
+    "statusAssetUnreadable": "Non si riesce a capire a chi appartenga il possedimento {{asset}}, quindi non si decide nulla su di esso.",
     "statusAssetHeldProtected": "Il possedimento {{asset}} è conquistato, ma la tua protezione è attiva o non si è potuta leggere, e Non interrompere sotto protezione è attivo. Nessun attacco viene inviato.",
     "statusAssetHeldNoSource": "Il possedimento {{asset}} è conquistato, ma nessun castello nel suo regno può inviare l'attacco. Scegli un castello da cui attaccare.",
     "statusAssetHeldCap": "Il possedimento {{asset}} è conquistato, ma il limite giornaliero di attacchi dell'account è esaurito. La liberazione aspetta che ci sia spazio.",
@@ -1660,5 +1661,12 @@
     "assetCap": "Non inviato: il limite giornaliero di attacchi dell'account è esaurito. Possedimento: ",
     "assetCleared": "Attacco di liberazione inviato. Possedimento, castello e milizia: ",
     "assetRefused": "Il gioco ha rifiutato l'attacco di liberazione. Possedimento, rifiuto e tentativi finora: ",
-    "assetGaveUp": "Rinuncia a liberare questa conquista dopo che il gioco ha rifiutato l'attacco tre volte. Possedimento: "
+    "assetGaveUp": "Rinuncia a liberare questa conquista dopo che il gioco ha rifiutato l'attacco tre volte. Possedimento: ",
+    "assetOwnerUnreadable": "Non si riesce a capire a chi appartenga questa capitale o metropoli, quindi non si decide nulla al riguardo. Possedimento: ",
+    "assetKindCapital": "capitale",
+    "assetKindMetropolis": "metropoli",
+    "assetArmyAutofill": "riempimento automatico",
+    "assetArmyWaves": "ondate: ",
+    "assetArmyPreset": "preimpostazione",
+    "assetArmyCustom": "personalizzata"
 }

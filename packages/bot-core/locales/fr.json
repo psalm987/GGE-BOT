@@ -1629,7 +1629,7 @@
     "eventShopsSkipCap": "Paquet ignoré, il dépasserait le plafond de dépense de cet événement : ",
     "eventShops": "Boutiques d'événements",
     "assetMonitor": "Surveillance des possessions",
-    "assetMonitor.description": "Surveille les capitales et les cités marchandes que vous possédez. Quand un autre joueur en capture une, envoie une attaque de libération depuis le château que vous choisissez, avec votre armée réglée comme pour Tours. Journal seulement reste activé jusqu'à ce que vous le désactiviez, et aucune attaque n'est envoyée tant qu'il est activé.",
+    "assetMonitor.description": "Surveille les capitales et les cités marchandes que vous possédez. Quand un autre joueur en capture une, envoie une attaque de libération depuis le château que vous choisissez, avec votre armée réglée comme pour Tours. Journal seulement reste activé jusqu'à ce que vous le désactiviez. Même désactivé, rien n'est envoyé tant que les commandes du jeu pour cette attaque ne sont pas confirmées.",
     "assetLogOnly": "Journal seulement : écrire l'attaque de libération dans le journal au lieu de l'envoyer",
     "assetMonitor.assetLogOnly.help": "Activé jusqu'à ce que vous le désactiviez. Tant qu'il est activé, rien n'est attaqué, et le journal montre ce qui serait libéré et avec quelle armée. Désactivé, le bot n'envoie toujours rien tant que les commandes d'attaque de capitale et de cité marchande du jeu ne sont pas confirmées, et le journal l'indique.",
     "assetProtect": "Ne pas rompre sous protection",
@@ -1641,6 +1641,7 @@
     "statusAssetStarting": "Démarrage.",
     "statusAssetNone": "Aucune capitale ni cité marchande trouvée sur ce compte. La recherche continue.",
     "statusAssetWatching": "Capitales ou cités marchandes surveillées : {{assets}}. Rien n'est capturé.",
+    "statusAssetUnreadable": "Impossible de savoir à qui appartient la possession {{asset}}, donc rien n'est décidé à son sujet.",
     "statusAssetHeldProtected": "La possession {{asset}} est capturée, mais votre protection est active ou n'a pas pu être lue, et Ne pas rompre sous protection est activé. Aucune attaque n'est envoyée.",
     "statusAssetHeldNoSource": "La possession {{asset}} est capturée, mais aucun château de son royaume ne peut envoyer l'attaque. Choisissez un château d'où attaquer.",
     "statusAssetHeldCap": "La possession {{asset}} est capturée, mais la limite quotidienne d'attaques du compte est épuisée. La libération attend qu'il y ait de la place.",
@@ -1660,5 +1661,12 @@
     "assetCap": "Non envoyé : la limite quotidienne d'attaques du compte est épuisée. Possession : ",
     "assetCleared": "Attaque de libération envoyée. Possession, château et armée : ",
     "assetRefused": "Le jeu a refusé l'attaque de libération. Possession, refus et essais jusqu'ici : ",
-    "assetGaveUp": "Abandon de la libération de cette capture après trois refus de l'attaque par le jeu. Possession : "
+    "assetGaveUp": "Abandon de la libération de cette capture après trois refus de l'attaque par le jeu. Possession : ",
+    "assetOwnerUnreadable": "Impossible de savoir à qui appartient cette capitale ou cité marchande, donc rien n'est décidé à son sujet. Possession : ",
+    "assetKindCapital": "capitale",
+    "assetKindMetropolis": "cité marchande",
+    "assetArmyAutofill": "remplissage automatique",
+    "assetArmyWaves": "vagues : ",
+    "assetArmyPreset": "préréglage",
+    "assetArmyCustom": "personnalisée"
 }

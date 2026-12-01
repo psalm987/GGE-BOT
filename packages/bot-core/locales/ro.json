@@ -1629,7 +1629,7 @@
     "eventShopsSkipCap": "S-a sărit un pachet care ar depăși limita de cheltuieli pentru acest eveniment: ",
     "eventShops": "Magazine de evenimente",
     "assetMonitor": "Monitorizarea bunurilor",
-    "assetMonitor.description": "Urmărește capitalele și metropolele pe care le deții. Când alt jucător capturează una, trimite un singur atac de curățare din castelul pe care îl alegi, cu armata ta din Turnuri. Doar jurnal rămâne activ până îl dezactivezi și cât timp e activ nu se trimite niciun atac.",
+    "assetMonitor.description": "Urmărește capitalele și metropolele pe care le deții. Când alt jucător capturează una, trimite un singur atac de curățare din castelul pe care îl alegi, cu armata ta din Turnuri. Doar jurnal rămâne activ până îl dezactivezi. Chiar și dezactivat, nu se trimite nimic până nu sunt confirmate comenzile jocului pentru acest atac.",
     "assetLogOnly": "Doar jurnal: scrie atacul de curățare în jurnal în loc să-l trimită",
     "assetMonitor.assetLogOnly.help": "Activ până îl dezactivezi. Cât timp e activ, nu se atacă nimic, iar jurnalul arată ce s-ar curăța și cu ce armată. Când e dezactivat, botul tot nu trimite nimic până când comenzile de atac ale jocului pentru capitale și metropole nu sunt confirmate, iar jurnalul spune asta.",
     "assetProtect": "Nu întrerupe protecția",
@@ -1641,6 +1641,7 @@
     "statusAssetStarting": "Pornește.",
     "statusAssetNone": "Nicio capitală sau metropolă găsită pe acest cont. Căutarea continuă.",
     "statusAssetWatching": "Capitale sau metropole urmărite: {{assets}}. Nimic nu este capturat.",
+    "statusAssetUnreadable": "Nu se poate afla cui aparține bunul {{asset}}, așa că nu se decide nimic despre el.",
     "statusAssetHeldProtected": "Bunul {{asset}} este capturat, dar protecția ta este activă sau nu a putut fi citită, iar Nu întrerupe protecția este activ. Nu se trimite niciun atac.",
     "statusAssetHeldNoSource": "Bunul {{asset}} este capturat, dar niciun castel din regatul lui nu poate trimite atacul. Alege un castel din care să ataci.",
     "statusAssetHeldCap": "Bunul {{asset}} este capturat, dar limita zilnică de atacuri a contului s-a epuizat. Curățarea așteaptă să se elibereze loc.",
@@ -1660,5 +1661,12 @@
     "assetCap": "Netrimis: limita zilnică de atacuri a contului s-a epuizat. Bun: ",
     "assetCleared": "S-a trimis atacul de curățare. Bun, castel și armată: ",
     "assetRefused": "Jocul a refuzat atacul de curățare. Bun, refuzul și încercările de până acum: ",
-    "assetGaveUp": "S-a renunțat la curățarea acestei capturări după ce jocul a refuzat atacul de trei ori. Bun: "
+    "assetGaveUp": "S-a renunțat la curățarea acestei capturări după ce jocul a refuzat atacul de trei ori. Bun: ",
+    "assetOwnerUnreadable": "Nu se poate afla cui aparține această capitală sau metropolă, așa că nu se decide nimic despre ea. Bun: ",
+    "assetKindCapital": "capitală",
+    "assetKindMetropolis": "metropolă",
+    "assetArmyAutofill": "umplere automată",
+    "assetArmyWaves": "valuri: ",
+    "assetArmyPreset": "presetare",
+    "assetArmyCustom": "personalizat"
 }

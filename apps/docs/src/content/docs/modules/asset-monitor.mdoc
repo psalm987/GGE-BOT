@@ -18,32 +18,34 @@ sources:
 **This module sends no attack yet.** The game commands for attacking a capital or metropolis, and for reading an occupation, have not been confirmed on a live account. Until they are, the module only writes to the {% term id="log" %}log{% /term %} what it would clear and with which army, even with {% term id="log-only" %}**Log only**{% /term %} switched off. See [What is not confirmed yet](#unconfirmed).
 {% /aside %}
 
-{% aside type="caution" id="breaks-peace" %}
-The {% term id="plugin" %}plugin{% /term %} carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key="client:plugins.breaksPeaceBody" /%} A clearing attack may end your protection. **Don't break while protected** is on by default and keeps the bot from sending one while you are protected.
+{% aside type="note" id="breaks-peace" %}
+While the module sends nothing, its settings do not show the {% ui key="client:plugins.breaksPeace" /%} tag, because running it cannot end your {% term id="protection" %}protection{% /term %}. The tag will appear once the module can send a real attack. A clearing attack may then end your protection, and **Don't break while protected** is on by default to keep the bot from sending one while you are protected.
 {% /aside %}
 
 ## How it works {% #how-it-works %}
 
 1. The bot finds the capitals and metropolises in your castle list. Each one is watched.
-2. Every few minutes it reads each watched asset once and checks who owns it. The default is every 5 minutes.
-3. When another player owns it, the bot writes a warning to the log and records the capture.
+2. Every few minutes it reads each watched asset once and checks who owns it. The default is every 5 minutes. When it reads more than one asset, it waits a few seconds between the reads, like a person would.
+3. When another player owns it, the bot writes a warning to the log and records the capture. If the bot can't tell that the game's owner field means the owner for an asset, it decides nothing about that asset and says so once in the log. See [What is not confirmed yet](#unconfirmed).
 4. The bot then checks, in this order, whether it may send the attack. The first reason that holds it back wins.
 5. If nothing holds it back, the bot takes a {% term id="commander-game" %}commander{% /term %} from your list and sends one attack from the castle you picked.
 6. That is the only attack for this capture. The bot sends no second one, even if the asset stays captured. When the asset is yours again, the next capture starts fresh.
 
 A capture that is already there when the bot starts is handled the same way. The bot keeps what it has done, so a restart in the same capture does not send again.
 
+If you give up a capital or metropolis, or lose it before the bot saw the capture, the bot forgets it once it leaves your castle list. Its next owner is not reported as a capture. A capture the bot did see stays on record until it is cleared or given up.
+
 ## What holds an attack back {% #holds %}
 
-The bot checks these in order. The status of the plugin says which one applies.
+The bot checks these in order. The status of the {% term id="plugin" %}plugin{% /term %} says which one applies.
 
-1. **You are protected.** With **Don't break while protected** on, the bot asks the game about your protection. If the game says you have beginner protection or peace, or does not answer, the bot sends nothing. It writes a warning to the log once and tries again at the next check.
-2. **No castle can send it.** The attack leaves from the castle you pick in **Castle to attack from**. If that castle is in another {% term id="kingdom" %}kingdom{% /term %}, or is the captured asset itself, the bot uses the {% term id="main-castle" %}main castle{% /term %} of the asset's kingdom. If the kingdom has none, the bot waits.
-3. **The daily cap is used up.** The attack counts toward your {% term id="attack-cap" %}attack cap{% /term %} and the account's {% term id="daily-attack-limit" %}daily attack limit{% /term %}, like every attack module. The bot waits for room.
-4. **Log only is on.** The bot writes the attack it would send, with the castle and the army, and sends nothing.
-5. **The command is not confirmed.** The bot writes what it would clear and says why it can't.
+1. **Log only is on.** The bot writes the attack it would send, with the castle and the army, and sends nothing. It does not ask the game about your protection, so it sends no protection check while Log only is on.
+2. **The command is not confirmed.** The bot writes what it would clear and says why it can't. It sends no protection check here either.
+3. **You are protected.** With **Don't break while protected** on, the bot asks the game about your protection. If the game says you have beginner protection or peace, or does not answer, the bot sends nothing. It writes a warning to the log once and tries again at the next check.
+4. **No castle can send it.** The attack leaves from the castle you pick in **Castle to attack from**. If that castle is in another {% term id="kingdom" %}kingdom{% /term %}, or is the captured asset itself, the bot uses the {% term id="main-castle" %}main castle{% /term %} of the asset's kingdom. If the kingdom has none, the bot waits.
+5. **The daily cap is used up.** The attack counts toward your {% term id="attack-cap" %}attack cap{% /term %} and the account's {% term id="daily-attack-limit" %}daily attack limit{% /term %}, like every attack module. The bot waits for room.
 
-The bot checks protection, Log only and the cap again right before the attack goes out, because they can change while it waits for a commander.
+The bot checks all of these again right before the attack goes out, because they can change while it waits for a commander.
 
 ## Choose the army {% #army %}
 
@@ -57,7 +59,8 @@ Commanders come from the same pool as every other attack module. If every comman
 
 ## Read the status {% #status %}
 
-- **Watching** a number of assets. Nothing is captured.
+- **Watching** your capitals and metropolises. Nothing is captured.
+- **Can't tell who owns** the capital or metropolis at a position. The bot decides nothing about it. See [What is not confirmed yet](#unconfirmed).
 - **No capital or metropolis found on this account.** The bot keeps looking.
 - **Your protection is on or could not be read.** The asset is captured and the bot is holding back.
 - **Log only is on.** The asset is captured and the log shows the attack it would send.
@@ -68,11 +71,12 @@ Commanders come from the same pool as every other attack module. If every comman
 
 ## What is not confirmed yet {% #unconfirmed %}
 
-The module was built from the game's own client files and from live captures that do not include a capital or metropolis. Four things are still open, and the {% term id="log" %}log{% /term %} line **Not sent** says so while any of them is:
+The module was built from the game's own client files and from live captures that do not include a capital or metropolis. Five things are still open, and the {% term id="log" %}log{% /term %} line **Not sent** says so while any of them is:
 
 - Which game request opens the attack screen on a capital or a metropolis, and which sends the clearing attack.
 - Whether the clearing attack is a normal attack or a conquer attack.
-- How an occupation of your asset shows in the game's data. The bot reads the area's owner, and a siege message only makes the next check come sooner.
+- How an occupation of your asset shows in the game's data. The bot reads the area's owner, and a siege message only makes the next check come sooner. The owner may stay you for the whole siege, so the bot may notice a capture only once the asset is lost.
+- Whether the game's owner field means the owner for a capital or a metropolis. It does for ordinary castles. Before the bot trusts it for an asset, it checks that the same field in your castle list holds your own player id. If it does not, the bot decides nothing about that asset and says so once in the log.
 - Whether attacking an area you own counts as an attack for protection and peace.
 
 Until the operator's trace answers these, the module stays in this state. The test account owns no capital or metropolis, so the trace needs an account that does.

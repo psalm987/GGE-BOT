@@ -28,17 +28,23 @@ describe("the plan: settings and options", () => {
         expect(byKey("assetProtect")).toMatchObject({ type: "Checkbox", default: true })
         expect(byKey("armyMode")).toMatchObject({ type: "ArmyMode", default: "autofill" })
         expect(byKey("commanderWhiteList")).toBeDefined()
-        expect(mod.breaksPeace).toBe(true)
         expect(mod.checks).toBeDefined()
+    })
+
+    test("the plugin is not tagged as ending protection while it sends nothing, and is once a confirmed command exists", () => {
+        expect(loadModule("plugins/assetMonitor.js", { mainThread: true }).mod.breaksPeace).toBe(false)
+        const confirmed = loadModule("plugins/assetMonitor.js", { mainThread: true, extra: { "./assetMonitorPlan.js": CONFIRMED } })
+        expect(confirmed.mod.breaksPeace).toBe(true)
     })
 
     test("every option, status and log key is in en.json", () => {
         const keys = ["assetMonitor", "assetMonitor.description", "assetMonitor.assetLogOnly.help", "assetMonitor.assetProtect.help"]
         for (const def of realPlan.optionDefs())
             keys.push(def.key)
-        for (const word of ["Starting", "None", "Watching", "HeldProtected", "HeldNoSource", "HeldCap", "LogOnly", "Unconfirmed", "Cleared", "GaveUp", "WaitingPeace", "WaitingTroops", "WaitingRetry"])
+        keys.push("assetKindCapital", "assetKindMetropolis", "assetArmyAutofill", "assetArmyWaves", "assetArmyPreset", "assetArmyCustom")
+        for (const word of ["Starting", "None", "Watching", "Unreadable", "HeldProtected", "HeldNoSource", "HeldCap", "LogOnly", "Unconfirmed", "Cleared", "GaveUp", "WaitingPeace", "WaitingTroops", "WaitingRetry"])
             keys.push(`statusAsset${word}`)
-        for (const word of ["Captured", "Regained", "WouldClear", "Unconfirmed", "ProtectedHold", "NoSource", "Cap", "Cleared", "Refused", "GaveUp"])
+        for (const word of ["Captured", "Regained", "WouldClear", "Unconfirmed", "ProtectedHold", "NoSource", "Cap", "Cleared", "Refused", "GaveUp", "OwnerUnreadable"])
             keys.push(`asset${word}`)
         for (const key of keys)
             expect(en[key], key).toEqual(expect.any(String))
@@ -66,19 +72,36 @@ const ALL = { capital: true, metropolis: true }
 describe("the plan: which assets are watched", () => {
     test("owned capitals (3) and metropolises (22) are watched, and main castles, outposts and kingdom castles are not", () => {
         const castles = [castle(1, 0, 1, 500, 500), castle(2, 0, 3, 700, 700, "Cap"), castle(3, 1, 12, 5, 5), castle(4, 0, 22, 810, 820, "Metro"), castle(5, 0, 4, 9, 9)]
-        expect(realPlan.assetsOf(castles, ALL)).toEqual([
-            { key: "0:700:700", kind: "capital", kingdom: 0, x: 700, y: 700, id: 2, name: "Cap" },
-            { key: "0:810:820", kind: "metropolis", kingdom: 0, x: 810, y: 820, id: 4, name: "Metro" },
+        expect(realPlan.assetsOf(castles, ALL, ME)).toEqual([
+            { key: "0:700:700", kind: "capital", kingdom: 0, x: 700, y: 700, id: 2, name: "Cap", readable: true },
+            { key: "0:810:820", kind: "metropolis", kingdom: 0, x: 810, y: 820, id: 4, name: "Metro", readable: true },
         ])
-        expect(realPlan.assetsOf(castles, { capital: false, metropolis: true }).map(a => a.kind)).toEqual(["metropolis"])
+        expect(realPlan.assetsOf(castles, { capital: false, metropolis: true }, ME).map(a => a.kind)).toEqual(["metropolis"])
     })
 
-    test("an asset remembered from before stays watched after it leaves the castle list, so a captured one is not forgotten", () => {
-        const first = realPlan.mergeLedger(undefined, realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL))
-        const later = realPlan.mergeLedger(first, [])
+    test("the owner read is trusted for an asset only when the castle list's own owner field is the account's id", () => {
+        const odd = { id: 2, kingdomID: 0, areaInfo: { type: 3, x: 700, y: 700, extraData: [2, 0, 0, 0, 0, 0, 0, "Cap"] } }
+        expect(realPlan.assetsOf([odd], ALL, ME)[0].readable).toBe(false)
+        expect(realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL, THEM)[0].readable).toBe(false)
+        expect(realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL, undefined)[0].readable).toBe(false)
+        const untrusted = Object.values(realPlan.mergeLedger(undefined, realPlan.assetsOf([odd], ALL, ME)))[0]
+        expect(realPlan.observe(untrusted, { who: "other", id: THEM }, NOW)).toEqual(untrusted)
+        const proven = realPlan.mergeLedger(realPlan.mergeLedger(undefined, realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL, ME)), realPlan.assetsOf([odd], ALL, ME))
+        expect(proven["0:700:700"].readable).toBe(true)
+    })
+
+    test("an asset that leaves the castle list stays only while its capture is open, so a given-up capital is not reported as a capture later", () => {
+        const listed = realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL, ME)
+        const first = realPlan.mergeLedger(undefined, listed)
+        expect(realPlan.mergeLedger(first, listed)).toEqual(first)
+        expect(realPlan.mergeLedger(first, [])).toEqual({})
+        const captured = { "0:700:700": { ...first["0:700:700"], phase: "captured" } }
+        const later = realPlan.mergeLedger(captured, [])
         expect(Object.keys(later)).toEqual(["0:700:700"])
         expect(realPlan.watched(later, { kinds: { capital: false, metropolis: true } })).toEqual([])
         expect(realPlan.watched(later, { kinds: ALL })).toHaveLength(1)
+        for (const phase of ["cleared", "gaveUp", "ours"])
+            expect(realPlan.mergeLedger({ "0:700:700": { ...captured["0:700:700"], phase } }, [])).toEqual({})
     })
 })
 
@@ -94,7 +117,7 @@ describe("the plan: what the owner info says", () => {
 })
 
 describe("the plan: one clearing attack per capture", () => {
-    const fresh = () => Object.values(realPlan.mergeLedger(undefined, realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL)))[0]
+    const fresh = () => Object.values(realPlan.mergeLedger(undefined, realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL, ME)))[0]
     const other = { who: "other", id: THEM, name: "Raider" }
 
     test("a first sight of our own asset starts a quiet record", () => {
@@ -139,7 +162,7 @@ describe("the plan: one clearing attack per capture", () => {
 })
 
 describe("the plan: when a capture is cleared", () => {
-    const captured = () => realPlan.observe(Object.values(realPlan.mergeLedger(undefined, realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL)))[0], { who: "other", id: THEM }, NOW)
+    const captured = () => realPlan.observe(Object.values(realPlan.mergeLedger(undefined, realPlan.assetsOf([castle(2, 0, 3, 700, 700)], ALL, ME)))[0], { who: "other", id: THEM }, NOW)
     const ctx = (more = {}) => ({
         settings: { logOnly: false, protect: true }, protectedNow: false, capLeft: true, source: { id: 1 }, command: { fields: {} }, ...more,
     })
@@ -154,16 +177,24 @@ describe("the plan: when a capture is cleared", () => {
         expect(realPlan.decide(captured(), ctx())).toEqual({ act: "send", reason: "send" })
     })
 
-    test("protection, an unanswered protection check, no source castle, the cap, Log only and an unconfirmed command each hold the send, in that order", () => {
+    test("Log only, an unconfirmed command, protection, an unanswered protection check, no source castle and the cap each hold the send, in that order", () => {
         const reasons = more => realPlan.decide(captured(), ctx(more))
-        expect(reasons({ protectedNow: true })).toEqual({ act: "hold", reason: "protected" })
+        const worst = { protectedNow: true, source: undefined, capLeft: false }
+        expect(reasons({ ...worst, settings: { logOnly: true, protect: true }, command: undefined })).toEqual({ act: "hold", reason: "logOnly" })
+        expect(reasons({ ...worst, command: undefined })).toEqual({ act: "hold", reason: "unconfirmed" })
+        expect(reasons(worst)).toEqual({ act: "hold", reason: "protected" })
         expect(reasons({ protectedNow: undefined })).toEqual({ act: "hold", reason: "protected" })
-        expect(reasons({ protectedNow: true, source: undefined, capLeft: false, settings: { logOnly: true, protect: true } })).toEqual({ act: "hold", reason: "protected" })
-        expect(reasons({ source: undefined, capLeft: false, settings: { logOnly: true, protect: false } })).toEqual({ act: "hold", reason: "noSource" })
-        expect(reasons({ capLeft: false, settings: { logOnly: true, protect: false } })).toEqual({ act: "hold", reason: "cap" })
-        expect(reasons({ settings: { logOnly: true, protect: false } })).toEqual({ act: "hold", reason: "logOnly" })
-        expect(reasons({ settings: { logOnly: true, protect: true } })).toEqual({ act: "hold", reason: "logOnly" })
-        expect(reasons({ command: undefined })).toEqual({ act: "hold", reason: "unconfirmed" })
+        expect(reasons({ source: undefined, capLeft: false })).toEqual({ act: "hold", reason: "noSource" })
+        expect(reasons({ capLeft: false })).toEqual({ act: "hold", reason: "cap" })
+    })
+
+    test("the game is asked about protection only when the decision can reach that check", () => {
+        const asks = more => realPlan.asksProtection(captured(), ctx(more))
+        expect(asks()).toBe(true)
+        expect(asks({ settings: { logOnly: true, protect: true } })).toBe(false)
+        expect(asks({ command: undefined })).toBe(false)
+        expect(asks({ settings: { logOnly: false, protect: false } })).toBe(false)
+        expect(realPlan.asksProtection({ ...captured(), phase: "ours" }, ctx())).toBe(false)
     })
 
     test("with Don't break while protected off, protection does not hold the send", () => {
@@ -174,10 +205,12 @@ describe("the plan: when a capture is cleared", () => {
         expect(realPlan.CLEAR_COMMAND).toBeUndefined()
     })
 
-    test("the army is named in words for the log: autofill, a game preset, or a written plan", () => {
-        expect(realPlan.armyLabel({ mode: "autofill" })).toBe("autofill")
-        expect(realPlan.armyLabel({ mode: "waves", waves: { waves: [{ kind: "preset", preset: 2 }] } })).toBe("waves: preset 2")
-        expect(realPlan.armyLabel({ mode: "waves", waves: { waves: [{ kind: "custom" }, { kind: "preset", preset: 5 }] } })).toBe("waves: custom, preset 5")
+    test("the army is named in translatable words for the log: autofill, a game preset, or a written plan", () => {
+        const say = parts => parts.map(part => en[part] ?? part).join("")
+        expect(say(realPlan.armyParts({ mode: "autofill" }))).toBe("autofill")
+        expect(say(realPlan.armyParts({ mode: "waves", waves: { waves: [{ kind: "preset", preset: 2 }] } }))).toBe("waves: preset 2")
+        expect(say(realPlan.armyParts({ mode: "waves", waves: { waves: [{ kind: "custom" }, { kind: "preset", preset: 5 }] } }))).toBe("waves: custom, preset 5")
+        expect(say(realPlan.assetParts({ kind: "metropolis", x: 810, y: 820 }))).toBe("metropolis 810:820")
     })
 })
 
@@ -295,7 +328,7 @@ describe("detecting a capture", () => {
         const capital = times("700:700"), metropolis = times("810:820")
         expect(capital.length).toBeGreaterThan(24 * 60 / 5 * 0.85)
         expect(capital.length).toBeLessThan(24 * 60 / 4 + 2)
-        expect(metropolis).toHaveLength(capital.length)
+        expect(Math.abs(metropolis.length - capital.length)).toBeLessThanOrEqual(1)
         for (const list of [capital, metropolis])
             list.slice(1).forEach((at, i) => expect(at - list[i]).toBeGreaterThanOrEqual(4 * MINUTE))
         expect(bot.sent.map(([cmd]) => cmd).filter(cmd => ["uap", "adi", "cra"].includes(cmd))).toEqual([])
@@ -430,7 +463,7 @@ describe("what stays log only", () => {
         expect(world.sent("cra")).toEqual([])
         expect(world.pool.asked).toEqual([])
         const [would] = world.logged("assetWouldClear")
-        expect(JSON.parse(would.slice(2).join(""))).toMatchObject({ asset: "capital 700:700", from: "Keep", army: "autofill" })
+        expect(would.slice(2)).toEqual(["assetKindCapital", " 700:700", ", ", "Keep", ", ", "assetArmyAutofill"])
         expect(world.logged("assetWouldClear")).toHaveLength(1)
         expect(world.status()).toMatchObject({ state: "waiting", reasonKey: "statusAssetLogOnly" })
     })
@@ -452,7 +485,7 @@ describe("what stays log only", () => {
         expect(world.sent("cra")).toEqual([])
         expect(world.pool.asked).toEqual([])
         const [unconfirmed] = world.logged("assetUnconfirmed")
-        expect(JSON.parse(unconfirmed.slice(2).join(""))).toMatchObject({ asset: "capital 700:700", army: "autofill" })
+        expect(unconfirmed.slice(2)).toEqual(["assetKindCapital", " 700:700", ", ", "Keep", ", ", "assetArmyAutofill"])
         expect(world.logged("assetUnconfirmed")).toHaveLength(1)
         expect(world.status()).toMatchObject({ reasonKey: "statusAssetUnconfirmed" })
     })
@@ -608,6 +641,126 @@ describe("the commander pool and the account's cap", () => {
         expect(world.sent("cra").length).toBe(3)
         await run(HOUR)
         expect(world.sent("cra").length).toBe(3)
+    })
+})
+
+describe("an owner read that cannot be trusted", () => {
+    test("when the castle list's owner field is not the account's id, the monitor reads nothing, decides nothing and says so once", async () => {
+        const world = assetGame()
+        world.castleOf(CAPITAL.id).areaInfo.extraData[1] = 0
+        world.game.owner = THEM
+        await run(HOUR)
+        expect(world.game.reads).toEqual([])
+        expect(world.game.attacks).toEqual([])
+        expect(world.logged("assetCaptured")).toEqual([])
+        expect(world.logged("assetOwnerUnreadable")).toHaveLength(1)
+        expect(world.logged("assetOwnerUnreadable")[0].slice(2)).toEqual(["assetKindCapital", " 700:700"])
+        expect(world.status()).toMatchObject({ reasonKey: "statusAssetUnreadable", params: { asset: "700:700" } })
+    })
+
+    test("one unreadable asset does not stop the others from being watched", async () => {
+        const world = assetGame({ castles: ["capital", "metropolis"] })
+        world.castleOf(CAPITAL.id).areaInfo.extraData[1] = 0
+        await run(6 * MINUTE)
+        expect(new Set(world.game.reads.map(read => `${read.AX1}:${read.AY1}`))).toEqual(new Set(["810:820"]))
+    })
+})
+
+describe("Log only and the unconfirmed command do not ask about protection", () => {
+    test("a captured asset in Log only, with Don't break while protected on, sends no protection check over 24 hours and logs the would-be attack once", async () => {
+        const world = assetGame({ options: { assetLogOnly: true, assetProtect: true } })
+        world.game.owner = THEM
+        await run(24 * HOUR)
+        expect(world.sent("uap")).toEqual([])
+        expect(world.logged("assetWouldClear")).toHaveLength(1)
+        expect(world.game.attacks).toEqual([])
+    })
+
+    test("an unconfirmed command with Log only off sends no protection check over 24 hours either", async () => {
+        const world = assetGame({ plan: realPlan, options: { assetProtect: true } })
+        world.game.owner = THEM
+        await run(24 * HOUR)
+        expect(world.sent("uap")).toEqual([])
+        expect(world.logged("assetUnconfirmed")).toHaveLength(1)
+    })
+
+    test("with a confirmed command and Log only off, protection is asked about at each check while the capture stays held", async () => {
+        const world = assetGame({ options: { assetProtect: true }, protection: { NS: 3600, PMT: 0, PMS: 0 } })
+        world.game.owner = THEM
+        await run(HOUR)
+        expect(world.sent("uap").length).toBeGreaterThan(5)
+    })
+})
+
+describe("a capital the player gave up", () => {
+    test("is forgotten when it leaves the castle list unseen, so its next owner is not reported as a capture", async () => {
+        const world = assetGame()
+        await run(6 * MINUTE)
+        const readsBefore = world.game.reads.length
+        world.protocols.castles.splice(world.protocols.castles.findIndex(c => c.id == CAPITAL.id), 1)
+        world.game.owner = THEM
+        await run(HOUR)
+        expect(world.game.reads.length).toBe(readsBefore)
+        expect(world.logged("assetCaptured")).toEqual([])
+        expect(world.game.attacks).toEqual([])
+        expect(world.memoryWrites().at(-1)).toEqual({})
+        expect(world.status()).toMatchObject({ reasonKey: "statusAssetNone" })
+    })
+
+    test("a capture the monitor saw stays after the asset leaves the list until it is cleared, and is forgotten after that", async () => {
+        const world = assetGame({ options: { assetLogOnly: true } })
+        await run(6 * MINUTE)
+        world.game.owner = THEM
+        await run(7 * MINUTE)
+        expect(world.logged("assetCaptured")).toHaveLength(1)
+        world.protocols.castles.splice(world.protocols.castles.findIndex(c => c.id == CAPITAL.id), 1)
+        await run(HOUR)
+        expect(Object.values(world.memoryWrites().at(-1))).toMatchObject([{ phase: "captured" }])
+        expect(world.game.attacks).toEqual([])
+        world.bot.botConfig.plugins.assetMonitor.assetLogOnly = false
+        await run(7 * MINUTE)
+        expect(world.game.attacks).toHaveLength(1)
+        await run(HOUR)
+        expect(world.game.attacks).toHaveLength(1)
+        expect(world.memoryWrites().at(-1)).toEqual({})
+    })
+})
+
+describe("the log and the status read plainly", () => {
+    test("log lines carry translatable words and readable parts, not JSON, and the status names the place by its position", async () => {
+        const world = assetGame({ options: { assetLogOnly: true } })
+        await run(6 * MINUTE)
+        world.game.owner = THEM
+        await run(7 * MINUTE)
+        const [captured] = world.logged("assetCaptured")
+        expect(captured.slice(2, 5)).toEqual(["assetKindCapital", " 700:700", ", "])
+        expect(captured[5]).toMatch(/^(Raider|99)$/)
+        for (const [, , ...parts] of world.logs)
+            for (const part of parts)
+                expect(String(part)).not.toMatch(/[{}"]/)
+        expect(world.status()).toMatchObject({ reasonKey: "statusAssetLogOnly", params: { asset: "700:700" } })
+        world.game.owner = ME
+        await run(7 * MINUTE)
+        expect(world.logged("assetRegained")[0].slice(2)).toEqual(["assetKindCapital", " 700:700"])
+    })
+
+    test("the status wording has no English kind word and no count that needs a plural", () => {
+        for (const key of Object.keys(en).filter(key => key.startsWith("statusAsset")))
+            expect(en[key], key).not.toMatch(/^(capital|metropolis)/)
+        expect(en.statusAssetWatching).toContain("{{assets}}")
+    })
+})
+
+describe("one check spaces its reads like a person", () => {
+    test("two watched assets are read at least 1.5 seconds apart, and the pause is not added before the first read", async () => {
+        const world = assetGame({ castles: ["capital", "metropolis"] })
+        await run(30 * MINUTE)
+        const times = world.game.reads.map(read => read.at)
+        const gaps = times.slice(1).map((at, i) => at - times[i]).filter(gap => gap < MINUTE)
+        expect(gaps.length).toBeGreaterThan(3)
+        for (const gap of gaps)
+            expect(gap).toBeGreaterThanOrEqual(1500)
+        expect(times[0] - NOW).toBeLessThan(45 * SECOND)
     })
 })
 

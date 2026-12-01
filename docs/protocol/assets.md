@@ -72,6 +72,12 @@ Where the bot can read the occupation is not known. The candidates, none of them
 3. A field in the `gcl` or `dcl` entry, or in the map's owner info for the area.
 4. A battle report (`sne`, type 6) for the defence that was lost. Its header format is in [battle-reports.md](battle-reports.md).
 
+### What the Asset Monitor relies on
+
+The Asset Monitor reads who owns a capital or metropolis from the second item of `extraData` in the `gaa` reply for the one tile (`extraData[1]`, the owner id, as for a castle). That is **unconfirmed for types 3 and 22**: no trace has shown a `gaa` for either type. The monitor therefore trusts the read for an asset only when `extraData[1]` of the castle list's own entry for that asset equals the account's `playerID`. If it does not, the monitor treats the owner read as unusable for that asset, logs once and decides nothing. The check is kept once it has passed, because the list may show another owner after a capture.
+
+The owner may also stay the player for the whole siege, since the client says the attacker must hold the area before it changes hands. Detection by owner may then flip only once the asset is lost, and the asset may leave the castle list at the same time. The monitor drops an asset from its record when it leaves the list without a capture recorded, so a capital the player gave up is not reported as a capture when someone else takes it.
+
 ## The attack and conquer screens
 
 The client opens a screen before it sends an army. The bot already sends `adi`, `abi` and `aci` ([attacks.md](attacks.md#the-attack-screen)). The client has more screens, by area. Their request classes come from `cmd-names.json`. Their fields come from the screens we did capture.
@@ -175,4 +181,5 @@ The trace answered one of the seven questions and part of another. The capture s
 | What are the fields of `ali`, `cci` and `cti`, and of their replies? | Only `aci` is captured. |
 | How does an occupation of your own capital show: a `css` push, a `gam` movement type, a castle list field, an owner info field or a message? | The Asset Monitor has to see it to act. Without an occupied asset on the test account, record the attacker's side on any capital or outpost instead. |
 | What do `ATT` and `ICA` hold in a `cra` sent from the **Capture** button, and in an attack on an occupied area you own? | They decide whether the clearing attack is a normal attack or a conquer attack. |
-| Does an attack on an area you own refuse with 132 while you have peace, and does it end beginner protection? | `breaksPeace` and the "Don't break while protected" default depend on it. |
+| Does an attack on an area you own refuse with 132 while you have peace, and does it end beginner protection? | `breaksPeace` and the "Don't break while protected" default depend on it. The plugin carries `breaksPeace` only once `CLEAR_COMMAND` is set, because it sends nothing before that. |
+| Is `extraData[1]` of a `gaa` reply the owner id for a type 3 or type 22 area? Does it change when an occupation starts, or only when it ends? | The monitor reads the owner there, and checks it against the castle list before it trusts it. |

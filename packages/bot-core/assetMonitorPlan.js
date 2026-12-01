@@ -45,19 +45,33 @@ function readSettings(options) {
     }
 }
 
-const assetsOf = (castles, kinds) => castles.flatMap(castle => {
+/**
+ * The capitals and metropolises in the castle list. `readable` says the list's own owner field (second among the extra
+ * data) is the account's id, which is the only proof that the same field means "owner" in a read of the area's tile.
+ * `mergeLedger` keeps it once proven, because the list may show another owner after a capture.
+ */
+const assetsOf = (castles, kinds, me) => castles.flatMap(castle => {
     const kind = KIND_OF_AREA[castle.areaInfo?.type]
     if (!kind || !kinds[kind])
         return []
     const { x, y, extraData } = castle.areaInfo
-    return [{ key: `${castle.kingdomID}:${x}:${y}`, kind, kingdom: castle.kingdomID, x, y, id: castle.id, name: String(extraData?.[7] ?? "") }]
+    const readable = Number(me) > 0 && Number(extraData?.[1]) === Number(me)
+    return [{ key: `${castle.kingdomID}:${x}:${y}`, kind, kingdom: castle.kingdomID, x, y, id: castle.id, name: String(extraData?.[7] ?? ""), readable }]
 })
 
-/** The ledger with every asset the castle list holds now added. An asset that left the list stays, so its capture is not forgotten. */
+/**
+ * The ledger with every asset the castle list holds now added. An asset that left the list stays only while its capture
+ * is open, so that capture is not forgotten. One the player gave up or lost unseen, or whose capture is cleared or
+ * given up, is dropped, so the next owner of that spot is not reported as a capture.
+ */
 function mergeLedger(ledger, assets) {
-    const next = { ...ledger }
-    for (const asset of assets)
-        next[asset.key] = { ...(next[asset.key] ?? { phase: "ours", episode: 0, tries: 0, attacks: 0 }), ...asset }
+    const listed = new Set(assets.map(asset => asset.key))
+    const next = Object.fromEntries(Object.entries(ledger ?? {}).filter(([key, entry]) => listed.has(key) || entry.phase == "captured"))
+    for (const asset of assets) {
+        const before = next[asset.key] ?? { phase: "ours", episode: 0, tries: 0, attacks: 0 }
+        const readable = Boolean(asset.readable || before.readable)
+        next[asset.key] = { ...before, ...asset, readable, ...readable && { unreadableSaid: undefined } }
+    }
     return next
 }
 
@@ -78,6 +92,8 @@ function ownerOf(area, owners, me) {
 }
 
 function observe(entry, reading, now) {
+    if (!entry.readable)
+        return entry
     if (reading.who == "ours")
         return entry.phase == "ours" && entry.tries == 0 ? entry : { ...entry, phase: "ours", tries: 0, attacks: 0, said: undefined }
     if (reading.who != "other")
@@ -92,18 +108,21 @@ function decide(entry, ctx) {
     if (entry.phase != "captured")
         return { act: "none" }
     const hold = reason => ({ act: "hold", reason })
+    if (ctx.settings.logOnly)
+        return hold("logOnly")
+    if (!ctx.command)
+        return hold("unconfirmed")
     if (ctx.settings.protect && ctx.protectedNow !== false)
         return hold("protected")
     if (!ctx.source)
         return hold("noSource")
     if (!ctx.capLeft)
         return hold("cap")
-    if (ctx.settings.logOnly)
-        return hold("logOnly")
-    if (!ctx.command)
-        return hold("unconfirmed")
     return { act: "send", reason: "send" }
 }
+
+/** Whether `decide` can reach the protection check. Log only and an unconfirmed command hold first, so the game is not asked then. */
+const asksProtection = (entry, ctx) => entry.phase == "captured" && ctx.settings.protect && !ctx.settings.logOnly && Boolean(ctx.command)
 
 function afterAttack(entry, outcome) {
     if (outcome.sent)
@@ -114,10 +133,16 @@ function afterAttack(entry, outcome) {
     return { ...entry, tries, phase: tries >= MAX_TRIES ? "gaveUp" : entry.phase }
 }
 
-function armyLabel(army) {
+const KIND_KEY = Object.freeze({ capital: "assetKindCapital", metropolis: "assetKindMetropolis" })
+
+/** A log line's words for an asset, as separate parts so that the log translates the kind: "capital", " 700:700". */
+const assetParts = entry => [KIND_KEY[entry.kind], ` ${entry.x}:${entry.y}`]
+
+/** A log line's words for the army: autofill, or each wave as a game preset or a written plan. Keys translate, the rest shows as is. */
+function armyParts(army) {
     if (army.mode != "waves")
-        return "autofill"
-    return `waves: ${army.waves.waves.map(wave => wave.kind == "preset" ? `preset ${wave.preset}` : "custom").join(", ")}`
+        return ["assetArmyAutofill"]
+    return ["assetArmyWaves", ...army.waves.waves.flatMap((wave, i) => [...i ? [", "] : [], ...wave.kind == "preset" ? ["assetArmyPreset", ` ${wave.preset}`] : ["assetArmyCustom"]])]
 }
 
-module.exports = { KIND_OF_AREA, AREA_OF_KIND, CLEAR_COMMAND, MAX_TRIES, optionDefs, readSettings, assetsOf, mergeLedger, watched, ownerOf, observe, decide, afterAttack, armyLabel }
+module.exports = { KIND_OF_AREA, AREA_OF_KIND, CLEAR_COMMAND, MAX_TRIES, optionDefs, readSettings, assetsOf, mergeLedger, watched, ownerOf, observe, decide, asksProtection, afterAttack, assetParts, armyParts }

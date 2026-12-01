@@ -7,7 +7,8 @@
 const plan = require("../assetMonitorPlan.js")
 
 if (require("node:worker_threads").isMainThread)
-    return module.exports = { pluginOptions: plan.optionDefs(), checks: require("../commanderOptions.js").commanderChecks, breaksPeace: true }
+    // Nothing is sent while the command is unconfirmed, so the shared "ends your protection" banner would be false.
+    return module.exports = { pluginOptions: plan.optionDefs(), checks: require("../commanderOptions.js").commanderChecks, breaksPeace: plan.CLEAR_COMMAND !== undefined }
 
 const path = require("node:path")
 const { castles, AreaType, ClientCommands } = require("../protocols.js")
@@ -38,7 +39,7 @@ const memory = pluginMemory(__filename)
 let ledger = memory.get("assets") ?? {}
 const tiles = new Map()
 
-const label = entry => `${entry.kind} ${entry.x}:${entry.y}`
+const place = entry => `${entry.x}:${entry.y}`
 const remember = () => memory.set("assets", ledger)
 const update = entry => { ledger[entry.key] = entry }
 
@@ -67,9 +68,10 @@ const capLeft = () => {
 
 async function gate(entry) {
     const settings = plan.readSettings(optionsNow())
-    const protectedNow = settings.protect ? await accountProtected(entry.kingdom) : false
     const source = sourceFor(entry, settings)
-    return { settings, source, verdict: plan.decide(entry, { settings, protectedNow, capLeft: capLeft(), source, command: plan.CLEAR_COMMAND }) }
+    const ctx = { settings, capLeft: capLeft(), source, command: plan.CLEAR_COMMAND }
+    const protectedNow = plan.asksProtection(entry, ctx) ? await accountProtected(entry.kingdom) : false
+    return { settings, source, verdict: plan.decide(entry, { ...ctx, protectedNow }) }
 }
 
 function autofillWaves(attackInfo, inventory, room, autofill) {
@@ -123,18 +125,18 @@ function sayHeld(entry, reason, source, army) {
     if (entry.said == reason)
         return
     update({ ...entry, said: reason })
-    const from = source ? castleName(source) : undefined
-    const about = JSON.stringify({ asset: label(entry), from, army: army && plan.armyLabel(army) })
+    const asset = plan.assetParts(entry)
+    const plans = [...asset, ...source ? [", ", castleName(source)] : [], ...army ? [", ", ...plan.armyParts(army)] : []]
     if (reason == "protected")
-        console.warn("assetProtectedHold", JSON.stringify({ asset: label(entry), by: entry.by?.name ?? entry.by?.id }))
+        console.warn("assetProtectedHold", ...asset, ", ", String(entry.by?.name ?? entry.by?.id ?? ""))
     else if (reason == "noSource")
-        console.warn("assetNoSource", label(entry))
+        console.warn("assetNoSource", ...asset)
     else if (reason == "cap")
-        console.warn("assetCap", label(entry))
+        console.warn("assetCap", ...asset)
     else if (reason == "logOnly")
-        console.log("assetWouldClear", about)
+        console.log("assetWouldClear", ...plans)
     else if (reason == "unconfirmed")
-        console.warn("assetUnconfirmed", about)
+        console.warn("assetUnconfirmed", ...plans)
 }
 
 function armyOf(options) {
@@ -150,7 +152,7 @@ async function handleCaptured(entry) {
     if (!army)
         return reports[0]
     const { source, verdict } = await gate(entry)
-    const asset = label(entry)
+    const asset = place(entry)
     if (verdict.act == "hold") {
         sayHeld(ledger[entry.key], verdict.reason, source, army)
         return [...HELD_STATUS[verdict.reason], { asset }]
@@ -175,12 +177,12 @@ async function handleCaptured(entry) {
     const next = plan.afterAttack(ledger[entry.key], outcome)
     update(next)
     if (outcome.sent) {
-        console.log("assetCleared", JSON.stringify({ asset, from: castleName(source), army: plan.armyLabel(army) }))
+        console.log("assetCleared", ...plan.assetParts(entry), ", ", castleName(source), ", ", ...plan.armyParts(army))
         return ["running", "statusAssetCleared", { asset }]
     }
-    console.warn("assetRefused", JSON.stringify({ asset, error: outcome.error, tries: next.tries }))
+    console.warn("assetRefused", ...plan.assetParts(entry), ", ", outcome.error, ", ", String(next.tries))
     if (next.phase == "gaveUp") {
-        console.error("assetGaveUp", asset)
+        console.error("assetGaveUp", ...plan.assetParts(entry))
         return ["error", "statusAssetGaveUp", { asset, tries: plan.MAX_TRIES }]
     }
     if (outcome.error == "NO_MORE_TROOPS")
@@ -193,19 +195,30 @@ async function handleCaptured(entry) {
 async function cycle() {
     const settings = plan.readSettings(optionsNow())
     const wait = () => boxMullerRandom(0.9 * settings.minutes * MINUTE, 1.1 * settings.minutes * MINUTE)
-    ledger = plan.mergeLedger(ledger, plan.assetsOf(castles, settings.kinds))
+    ledger = plan.mergeLedger(ledger, plan.assetsOf(castles, { capital: true, metropolis: true }, playerInfo.playerID))
     const list = plan.watched(ledger, settings)
     if (list.length == 0) {
+        remember()
         reportStatus("waiting", "statusAssetNone")
         return wait()
     }
+    let reads = 0
     for (const asset of list) {
         const before = ledger[asset.key]
+        if (!before.readable) {
+            if (!before.unreadableSaid) {
+                console.warn("assetOwnerUnreadable", ...plan.assetParts(before))
+                update({ ...before, unreadableSaid: true })
+            }
+            continue
+        }
+        if (reads++)
+            await pause(1500, 4000)
         const next = plan.observe(before, await readOwner(before), Date.now())
         if (before.phase == "ours" && next.phase == "captured")
-            console.warn("assetCaptured", JSON.stringify({ asset: label(next), by: next.by?.name ?? next.by?.id }))
+            console.warn("assetCaptured", ...plan.assetParts(next), ", ", String(next.by?.name ?? next.by?.id ?? ""))
         if (before.phase != "ours" && next.phase == "ours")
-            console.log("assetRegained", label(next))
+            console.log("assetRegained", ...plan.assetParts(next))
         update(next)
     }
     remember()
@@ -215,12 +228,13 @@ async function cycle() {
         if (entry.phase == "captured")
             headlines.push(await handleCaptured(entry))
         else if (entry.phase == "gaveUp")
-            headlines.push(["error", "statusAssetGaveUp", { asset: label(entry), tries: plan.MAX_TRIES }])
+            headlines.push(["error", "statusAssetGaveUp", { asset: place(entry), tries: plan.MAX_TRIES }])
         else
-            headlines.push(["running", "statusAssetCleared", { asset: label(entry) }])
+            headlines.push(["running", "statusAssetCleared", { asset: place(entry) }])
     }
     remember()
-    reportStatus(...headlines[0] ?? ["running", "statusAssetWatching", { assets: list.length }])
+    const unreadable = list.filter(entry => !entry.readable)
+    reportStatus(...headlines[0] ?? (unreadable.length ? ["waiting", "statusAssetUnreadable", { asset: place(unreadable[0]) }] : ["running", "statusAssetWatching", { assets: list.length }]))
     return wait()
 }
 

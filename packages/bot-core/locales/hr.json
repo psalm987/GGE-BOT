@@ -1629,7 +1629,7 @@
     "eventShopsSkipCap": "Preskočen paket koji bi prešao ograničenje potrošnje za ovaj događaj: ",
     "eventShops": "Trgovine događaja",
     "assetMonitor": "Nadzor posjeda",
-    "assetMonitor.description": "Prati prijestolnice i metropole koje posjeduješ. Kad drugi igrač osvoji jednu od njih, šalje jedan napad za oslobađanje iz dvorca koji odabereš, s vojskom postavljenom kao za Tornjeve. Samo zapisnik ostaje uključen dok ga ne isključiš, a dok je uključen ne šalje se nijedan napad.",
+    "assetMonitor.description": "Prati prijestolnice i metropole koje posjeduješ. Kad drugi igrač osvoji jednu od njih, šalje jedan napad za oslobađanje iz dvorca koji odabereš, s vojskom postavljenom kao za Tornjeve. Samo zapisnik ostaje uključen dok ga ne isključiš. Čak i isključen, ništa se ne šalje dok se ne potvrde naredbe igre za ovaj napad.",
     "assetLogOnly": "Samo zapisnik: upiši napad za oslobađanje u zapisnik umjesto da ga šalješ",
     "assetMonitor.assetLogOnly.help": "Uključeno dok ga ne isključiš. Dok je uključeno, ništa se ne napada, a zapisnik pokazuje što bi se oslobodilo i kojom vojskom. Kad je isključeno, bot i dalje ništa ne šalje dok naredbe igre za napad na prijestolnicu i metropolu nisu potvrđene, i zapisnik to navodi.",
     "assetProtect": "Ne prekidaj zaštitu",
@@ -1641,6 +1641,7 @@
     "statusAssetStarting": "Pokretanje.",
     "statusAssetNone": "Na ovom računu nije pronađena nijedna prijestolnica ni metropola. Traženje se nastavlja.",
     "statusAssetWatching": "Praćene prijestolnice ili metropole: {{assets}}. Ništa nije osvojeno.",
+    "statusAssetUnreadable": "Ne može se utvrditi kome pripada posjed {{asset}}, pa se o njemu ništa ne odlučuje.",
     "statusAssetHeldProtected": "Posjed {{asset}} je osvojen, ali tvoja zaštita je uključena ili se nije mogla pročitati, a Ne prekidaj zaštitu je uključeno. Ne šalje se nijedan napad.",
     "statusAssetHeldNoSource": "Posjed {{asset}} je osvojen, ali nijedan dvorac u njegovom kraljevstvu ne može poslati napad. Odaberi dvorac iz kojeg se napada.",
     "statusAssetHeldCap": "Posjed {{asset}} je osvojen, ali dnevno ograničenje napada računa je potrošeno. Oslobađanje čeka dok ne bude mjesta.",
@@ -1660,5 +1661,12 @@
     "assetCap": "Nije poslano: dnevno ograničenje napada računa je potrošeno. Posjed: ",
     "assetCleared": "Poslan je napad za oslobađanje. Posjed, dvorac i vojska: ",
     "assetRefused": "Igra je odbila napad za oslobađanje. Posjed, odbijanje i dosadašnji pokušaji: ",
-    "assetGaveUp": "Bot je odustao od oslobađanja ovog osvajanja nakon što je igra tri puta odbila napad. Posjed: "
+    "assetGaveUp": "Bot je odustao od oslobađanja ovog osvajanja nakon što je igra tri puta odbila napad. Posjed: ",
+    "assetOwnerUnreadable": "Ne može se utvrditi kome pripada ova prijestolnica ili metropola, pa se o njoj ništa ne odlučuje. Posjed: ",
+    "assetKindCapital": "prijestolnica",
+    "assetKindMetropolis": "metropola",
+    "assetArmyAutofill": "automatsko popunjavanje",
+    "assetArmyWaves": "valovi: ",
+    "assetArmyPreset": "predložak",
+    "assetArmyCustom": "prilagođeno"
 }
