@@ -11,6 +11,7 @@ const en = require("../locales/en.json")
 const stationFrames = require("./fixtures/protocol/station.json")
 const gateFrames = require("./fixtures/protocol/open-gate-mos.json")
 const costTables = require("./fixtures/protocol/cost-tables.json")
+const dailyFrames = require("./fixtures/protocol/daily-20261121.json")
 
 afterEach(() => {
     vi.restoreAllMocks()
@@ -120,10 +121,22 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         ...(listed.travelingUnits && { TU: Object.entries(listed.travelingUnits).map(([wod, n]) => [Number(wod), n]) }),
     })) })) })
     bot.xtHandler.emit("dcl", castleList(), 0)
+    /** Each castle's barracks and hospital lists as the game holds them, with when they were shown. */
+    const lists = new Map()
     /** The game puts the player in `castle` and shows its barracks and hospital lists, as `jaa` carries them. */
     const join = ({ castle = 0, barracks = IDLE_BARRACKS, hospital = IDLE_HOSPITAL } = {}) => {
         const [KID, AID] = castles[castle]
+        lists.set(castle, { barracks, hospital, at: Date.now() })
         bot.xtHandler.emit("jaa", { grc: { KID, AID }, ...(barracks && { spl0: barracks }), ...(hospital && { spl2: hospital }) }, 0)
+    }
+    /**
+     * The game's reply to an order the bot gives in the castle the player is in, `bup` from the Recruit plugin or `hru`
+     * from the Heal plugin, carrying the list after the order. The game holds that list from then on.
+     */
+    const order = (cmd, spl, castle = 0) => {
+        const held = lists.get(castle) ?? {}
+        lists.set(castle, { ...held, [spl.LID == 2 ? "hospital" : "barracks"]: spl, at: Date.now() })
+        bot.xtHandler.emit(cmd, { spl, gcu: { C1: 0, C2: rubies } }, 0)
     }
     if (queues)
         castles.forEach((_, castle) => join({ castle }))
@@ -160,7 +173,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const sent = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const sentAt = cmd => times.filter(([c]) => c == cmd).map(([, at]) => at)
     const keys = () => logs.map(([key]) => key)
-    return { bot, attack, ownMarch, join, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies, castleList, listed, stock: stockOf, snapshots }
+    return { bot, attack, ownMarch, join, order, sent, sentAt, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies, castleList, listed, stock: stockOf, snapshots }
 }
 
 describe("the catalog entry", () => {
@@ -1315,6 +1328,25 @@ describe("the gates", () => {
     test("stay shut when the hospital finishes healing soldiers before the landing", async () => {
         const run = strandedRun()
         run.join({ hospital: { LID: 2, PIDL: [[ARCHER, 40, 570, 1, 0, 77], [-1]] } })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsMayBeHome")
+    })
+
+    test("stay shut when the bot's own recruit order, given after the castle was joined, finishes soldiers before the landing", async () => {
+        const run = strandedRun()
+        run.join()
+        const { spl } = dailyFrames.bup_1.reply.payload
+        run.order("bup", { ...spl, PS: { ...spl.PS, RCT: 570, ICT: 570 }, TCT: 570 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsMayBeHome")
+    })
+
+    test("stay shut when the bot's own heal, given after the castle was joined, heals soldiers before the landing", async () => {
+        const run = strandedRun()
+        run.join()
+        run.order("hru", { LID: 2, PIDL: [[ARCHER, 40, 570, 1, 0, 77], [-1]] })
         await vi.advanceTimersByTimeAsync(700 * S)
         expect(run.sent("mos")).toEqual([])
         expect(run.keys()).toContain("stationGateTroopsMayBeHome")
