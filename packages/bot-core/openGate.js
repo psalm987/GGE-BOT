@@ -9,4 +9,13 @@ function openGateCost(gate, openGateCount) {
     return 10 * Math.round(gate.base * n ** (1.1 + n / 10) / 10)
 }
 
-module.exports = { GATE_LENGTHS, openGateCost }
+/**
+ * The castles whose gates Auto Station paid to open for an attack still on its way, by `kingdom:id`. They were paid
+ * for because no soldier could be in the castle when it lands, so Recruit and Heal put none there meanwhile.
+ */
+const paidFor = new Set()
+const keyOf = castle => `${castle.kingdomID}:${castle.id}`
+const gatesPaidFor = castle => paidFor.has(keyOf(castle))
+const setGatesPaidFor = (castle, paid) => paid ? paidFor.add(keyOf(castle)) : paidFor.delete(keyOf(castle))
+
+module.exports = { GATE_LENGTHS, openGateCost, gatesPaidFor, setGatesPaidFor }

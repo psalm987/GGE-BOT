@@ -47,6 +47,8 @@ The kingdom lists leave out {% term id="berimond" %}Berimond{% /term %}, which g
 
 With **Use time skips** on, when a transfer is still on its way into a kingdom that needs more, the bot spends {% term id="time-skip" %}time skips{% /term %} to land it so the next transfer can leave. Your account settings decide which skips it may spend. It is off by default.
 
+With **Use time skips** on, [Auto Station](/modules/alert-autostation/) keeps the gates of a kingdom castle shut while a transfer with soldiers is on its way into it, since a skip could land it before the attack. While **Auto Station** has paid to open a castle's gates for an attack on its way, the bot sends no transfer into it until the attack is over.
+
 ## Test with Log only {% #log-only %}
 
 Turn on **Log only: write the transfers to the log instead of sending them**. The bot plans each transfer and writes it to the {% term id="log" %}log{% /term %}, but sends nothing and spends no skips.

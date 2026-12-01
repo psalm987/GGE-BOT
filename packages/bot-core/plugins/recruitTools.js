@@ -29,6 +29,7 @@ const { UNITS_LIST, TOOLS_LIST, orderListOf, priceOf } = require("../orderable.j
 const stock = require("./stock.js")
 const { BUP_REFUSALS, refusalMemory } = require("../refusals.js")
 const { askAllianceHelp, HELP_RECRUIT } = require("../allianceHelp.js")
+const { gatesPaidFor } = require("../openGate.js")
 const loadItem = require("../paths.js").loadItem
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
@@ -93,14 +94,14 @@ function cantMake(castle, unit) {
 const reportedCantMake = new Map()
 
 /** Outcomes of one row, best first. */
-const OUTCOMES = ["ordered", "met", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused", "levelLocked", "notOrderable", "noBuilding", "buildingLevel", "noCastle", "noAnswer"]
+const OUTCOMES = ["ordered", "met", "gatesOpen", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused", "levelLocked", "notOrderable", "noBuilding", "buildingLevel", "noCastle", "noAnswer"]
 /** The blockers in the order the status names them when nothing was ordered. */
-const BLOCKERS = ["notOrderable", "noCastle", "noBuilding", "buildingLevel", "levelLocked", "noAnswer", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused"]
+const BLOCKERS = ["notOrderable", "noCastle", "noBuilding", "buildingLevel", "levelLocked", "gatesOpen", "noAnswer", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused"]
 const STATUS_KEY = {
     notOrderable: "statusRecruitToolsNotOrderable", noCastle: "statusRecruitToolsNoCastle", noAnswer: "statusRecruitToolsNoAnswer", queueUnknown: "statusRecruitToolsQueueUnknown",
     queueFull: "statusRecruitToolsQueueFull", coinFloor: "statusRecruitToolsCoinFloor", noResources: "statusRecruitToolsNoResources", refused: "statusRecruitToolsRefused",
     noBuilding: "statusRecruitToolsNoBuilding", buildingLevel: "statusRecruitToolsBuildingLevel",
-    tooMany: "statusRecruitToolsTooMany", levelLocked: "statusRecruitToolsLevelLocked",
+    tooMany: "statusRecruitToolsTooMany", levelLocked: "statusRecruitToolsLevelLocked", gatesOpen: "statusRecruitToolsGatesOpen",
 }
 
 const fewMinutes = () => boxMullerRandom(60_000, 3 * 60_000)
@@ -188,9 +189,17 @@ async function cycle(active) {
         return { count, blocker }
     }
 
-    for (const { castle, indexes } of places.values()) {
+    for (const { castle, indexes: rowsHere } of places.values()) {
         if (!active())
             return
+        const gated = gatesPaidFor(castle)
+        if (gated && rowsHere.some(i => rows[i].list == UNITS_LIST)) {
+            console.log("gatesOpenNoSoldiers", castle.kingdomID, castle.id)
+            rowsHere.filter(i => rows[i].list == UNITS_LIST).forEach(i => outcomes[i].add("gatesOpen"))
+        }
+        const indexes = gated ? rowsHere.filter(i => rows[i].list != UNITS_LIST) : rowsHere
+        if (indexes.length == 0)
+            continue
         await setCastle(castle, async () => {
             for (const list of [UNITS_LIST, TOOLS_LIST]) {
                 const mine = indexes.filter(i => {

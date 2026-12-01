@@ -71,6 +71,17 @@ function hasOwnOpenRequest(type, castleID) {
     return listed || Date.now() - (ownPending.get(`${type}:${castleID}`) ?? -Infinity) < OWN_PENDING_MS
 }
 
+/**
+ * Whether members may still speed up this player's `type` work in the castle: a request of it is listed and short of
+ * helpers, or was asked and is not listed yet.
+ */
+function mayStillBeHelped(type, castleID) {
+    const listed = [...requests.values()].filter(r => r.playerID == playerInfo.playerID && r.type == type && r.castleID == castleID && r.expiresAt > Date.now())
+    if (listed.length > 0)
+        return listed.some(r => r.helpers < (helpersNeeded.get(type) ?? Infinity))
+    return Date.now() - (ownPending.get(`${type}:${castleID}`) ?? -Infinity) < OWN_PENDING_MS
+}
+
 const CONFIRM_MS = 10_000
 const REFUSED_WAIT_MS = 60 * 60_000
 const ALREADY_OPEN = 273, BATCH_DONE = 2, NOT_IN_CASTLE = 53
@@ -151,4 +162,4 @@ async function askAllianceHelp(castle, { type, id, ticket, dryRun = false }) {
     return "refused"
 }
 
-module.exports = { HELP_HEAL, HELP_RECRUIT, askAllianceHelp, hasOwnOpenRequest, helpable, inAlliance }
+module.exports = { HELP_HEAL, HELP_RECRUIT, askAllianceHelp, hasOwnOpenRequest, mayStillBeHelped, helpable, inAlliance }
