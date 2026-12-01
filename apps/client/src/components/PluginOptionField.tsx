@@ -181,6 +181,12 @@ function KingdomSelect({ value, onChange, label, exclude = [] }: { value?: numbe
         options={KINGDOM_IDS.filter(kingdom => !exclude.includes(kingdom)).map(kingdom => ({ value: kingdom, label: kingdomName(kingdom) }))} />
 }
 
+/**
+ * More columns than this don't fit a card at 1440 px as one line, so each row of such a table becomes a box whose
+ * fields, each under its own name, wrap onto as many lines as the card needs.
+ */
+const MAX_TABLE_COLUMNS = 6
+
 /** A table the player adds rows to: per castle, kingdom, tool or troop, with numbers and choices. */
 function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: RowColumn[]; castles: AccountCastle[]; scope: string; value?: RowValue[]; onChange?: (v: RowValue[]) => void; id?: string }) {
     const { t } = useTranslation("client")
@@ -196,22 +202,29 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
             else next[key] = cell
             return next
         }))
-    const template = `${columns.map(c => c.type === "number" ? "minmax(96px, 0.6fr)" : "minmax(120px, 1fr)").join(" ")} 44px`
+    const boxed = columns.length > MAX_TABLE_COLUMNS
+    const template = boxed ? "repeat(auto-fill, minmax(150px, 1fr))"
+        : `${columns.map(c => c.type === "number" ? "minmax(96px, 0.6fr)" : "minmax(120px, 1fr)").join(" ")} 44px`
+    const rowStyle: CSSProperties = boxed
+        ? { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "end", padding: 12, border: `1px solid ${palette.rule}`, borderRadius: 8 }
+        : { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "center" }
+    const cellName = { color: palette.muted, fontSize: 13 }
     return (
         <div id={id}>
             {value.length === 0
                 ? <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{t("plugins.rows.empty")}</Typography.Paragraph>
-                : <div style={{ display: "grid", gap: 8, marginBottom: 8, overflowX: "auto" }}>
-                    <div aria-hidden style={{ display: "grid", gridTemplateColumns: template, gap: 8, color: palette.muted, fontSize: 13 }}>
+                : <div style={{ display: "grid", gap: 8, marginBottom: 8, overflowX: boxed ? undefined : "auto" }}>
+                    {!boxed && <div aria-hidden style={{ display: "grid", gridTemplateColumns: template, gap: 8, ...cellName }}>
                         {columns.map(c => <span key={c.key}>{header(c)}</span>)}
                         <span />
-                    </div>
+                    </div>}
                     {value.map((row, index) => (
-                        <div key={index} style={{ display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "center" }}>
+                        <div key={index} style={rowStyle}>
                             {columns.map(c => {
                                 const label = t("plugins.rows.cell", { column: header(c), row: index + 1 })
                                 return (
-                                    <div key={c.key}>
+                                    <div key={c.key} style={boxed ? { display: "grid", gap: 4, minWidth: 0 } : undefined}>
+                                        {boxed && <span aria-hidden style={cellName}>{header(c)}</span>}
                                         {c.type === "castle" ? <CastleSelect castles={castles} aria-label={label} value={row[c.key] as CastleRef | undefined} onChange={v => set(index, c.key, v)} />
                                             : c.type === "kingdom" ? <KingdomSelect label={label} value={row[c.key] as number | undefined} exclude={c.exclude} onChange={v => set(index, c.key, v)} />
                                             : c.type === "number" ? <InputNumber aria-label={label} min={c.min} max={c.max} value={row[c.key] as number | undefined} style={{ width: "100%" }}
@@ -223,7 +236,7 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
                                 )
                             })}
                             <Button type="text" icon={<DeleteOutlined />} aria-label={t("plugins.rows.remove", { row: index + 1 })}
-                                style={{ minWidth: 44, height: 44 }} onClick={() => onChange?.(value.filter((_, i) => i !== index))} />
+                                style={{ minWidth: 44, height: 44, justifySelf: boxed ? "end" : undefined }} onClick={() => onChange?.(value.filter((_, i) => i !== index))} />
                         </div>
                     ))}
                 </div>}
