@@ -118,8 +118,9 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
             answer("jaa", { KID: p.KID, grc: { KID: p.KID, AID: p.CID }, gca: { BD: [], scl: { OIDL: [] } }, gpa: {},
                 ...(held.barracks && { spl0: listAfter(held.barracks, passed) }), ...(held.hospital && { spl2: listAfter(held.hospital, passed) }) })
         }
-        if (cmd == "mos")
-            answer("mos", (replies.mosBody ?? (body => body))({ gcu: { C1: 0, C2: rubies }, CID: p.CID, KID: p.KID, RPT: p.CD == 0 ? 6 * 3600 : 12 * 3600 }), replies.mos ?? 0)
+        const mos = cmd == "mos" ? replies.mos ?? 0 : undefined
+        if (cmd == "mos" && mos != "silent")
+            answer("mos", (replies.mosBody ?? (body => body))({ gcu: { C1: 0, C2: rubies }, CID: p.CID, KID: p.KID, RPT: p.CD == 0 ? 6 * 3600 : 12 * 3600 }), mos)
     }
     const parentPort = {
         postMessage: ([action, payload]) => action == PluginStatus ? reports.push(payload) : action == Notify ? notices.push(payload)
@@ -1478,6 +1479,39 @@ describe("the gates", () => {
         expect(run.sent("mos")).toHaveLength(1)
     })
 
+    test("stay shut when a march of ours landing after the attack carries a unit the items file doesn't know", async () => {
+        const run = strandedRun()
+        run.ownMarch({ id: 901, lands: 900, soldiers: { 999: 50 } })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toEqual([])
+        expect(run.keys()).toContain("stationGateTroopsMayBeHome")
+    })
+
+    test("soldiers coming from another of our castles are not this castle's soldiers away or on the road", async () => {
+        const [KID, cid, areaType, x, y, name] = CASTLES[0]
+        const [, from, fromType, fromX, fromY, fromName] = CASTLES[1]
+        const fromOutpost = run => run.bot.xtHandler.emit("gam", {
+            O: [{ OID: ME, N: "Ada", AID: ALLIANCE }],
+            M: [{
+                M: { MID: 905, T: 1, KID, OID: ME, SID: ME, TID: ME, TT: 900, PT: 0, HBW: -1, TA: [areaType, x, y, cid, 0, 0, 0, 0, 0, 0, name], SA: [fromType, fromX, fromY, from, 0, 0, 0, 0, 0, 0, fromName] },
+                A: [[ARCHER, 300]],
+            }],
+        }, 0)
+        const hidden = strandedRun()
+        hidden.listed.travelingUnits = { [ARCHER]: 300 }
+        fromOutpost(hidden)
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(hidden.sent("mos"), "200 of the Keep's own soldiers are on a march the bot doesn't see").toEqual([])
+        expect(hidden.keys()).toContain("stationGateTroopsMayBeHome")
+
+        const none = autoStation({ ...onlyRamsHome, options: sixHours })
+        fromOutpost(none)
+        none.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(none.sent("mos"), "none of the Keep's own soldiers are away").toEqual([])
+        expect(none.keys()).toContain("stationGateNoneAway")
+    })
+
     test("stay shut when the castle list shows more of its soldiers on the road than the marches the bot sees carry", async () => {
         const run = strandedRun()
         run.listed.travelingUnits = { [ARCHER]: 300 }
@@ -1618,6 +1652,19 @@ describe("the gates", () => {
         expect(run.sent("mos")).toHaveLength(1)
         expect(run.keys()).toContain("stationGateUnsure")
         expect(run.notices.at(-1).data).toMatchObject({ castle: "Ada's Keep", outcome: "gates_unsure", rubies: 450 })
+        run.ownMarch({ id: 902, lands: 3 * 3600 })
+        run.attack({ id: 43, lands: 3600 })
+        await vi.advanceTimersByTimeAsync(3700 * S)
+        expect(run.sent("mos"), "6 hours have not passed").toHaveLength(1)
+        expect(run.keys()).toContain("stationGateMayBeOpen")
+    })
+
+    test("a `mos` the game never answers is reported as uncertain, since it may have charged, and never paid for again in that time", async () => {
+        const run = strandedRun({ replies: { mos: "silent" } })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+        expect(run.keys()).toContain("stationGateNoAnswer")
+        expect(run.notices.filter(n => n.kind == "station_result").map(n => n.data)).toEqual([expect.objectContaining({ castle: "Ada's Keep", outcome: "gates_unsure", rubies: 450 })])
         run.ownMarch({ id: 902, lands: 3 * 3600 })
         run.attack({ id: 43, lands: 3600 })
         await vi.advanceTimersByTimeAsync(3700 * S)
