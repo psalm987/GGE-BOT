@@ -86,7 +86,6 @@ function mayStillBeHelped(type, castleID) {
 const CONFIRM_MS = 10_000
 const REFUSED_WAIT_MS = 60 * 60_000
 const ALREADY_OPEN = 273, BATCH_DONE = 2, NOT_IN_CASTLE = 53
-/** What the ask inside the castle gives when its gates were paid for meanwhile, so nothing was sent. */
 const GATES_PAID = Symbol("gatesPaid")
 
 /**
@@ -140,7 +139,6 @@ async function askAllianceHelp(castle, { type, id, ticket, dryRun = false }) {
     let code
     for (let tries = 0; tries < 2; tries++) {
         try {
-            // Auto Station pays for gates inside setCastle, so in here the castle's flag is final.
             code = await setCastle(castle, () => gatesPaidFor(castle) ? GATES_PAID : sendAsk(params))
         } catch {
             code = undefined

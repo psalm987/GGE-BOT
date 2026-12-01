@@ -56,10 +56,7 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
  * Auto Station against a stand-in game. The real incoming-attack detector reads the `gam` frames; the game answers
  * `ain`, `cds`, `mcm`, `dcl` and `mos` after 50 ms, the way `replies` say. Stationed troops leave their castle's list
  * until they are recalled. A `cds` reply of "silent" is a command the game never got; "gone" moves the troops out and
- * never says so. `replies.mcm` is a refusal code for every recall, or a function of the recall's number from 0. Each
- * castle was joined at the start with nothing in its barracks or hospital, unless `queues` is false. `memory` is what
- * the runner kept for the plugin from an earlier run, and `away` the stations the game lists when asked with `gam`,
- * each `{ id, castle, lord }`.
+ * never says so. Each castle was joined at the start with nothing in its barracks or hospital, unless `queues` is false.
  */
 function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0, openGateSeconds,
     rubies = 100_000, commanders = [{ ID: 1, VIS: 0, N: "Hal" }], replies = {}, alliance = ALLIANCE, stationMarch = 120, unitList = units, castles = CASTLES, queues = true,
@@ -176,10 +173,6 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     if (loaded)
         load()
 
-    /**
-     * The battle report of a fight at `castle` as a `sne` push lists it, `age` seconds old: `[id, 6, header, "", -1, age, 0, 0, 0]`,
-     * the header naming the castle attacked and its owner (docs/protocol/battle-reports.md).
-     */
     const battleReport = ({ id = 5000, castle = 0, owner = ME, age = 0, name } = {}) => {
         const [KID, , areaType, , , castleName] = castles[castle]
         bot.xtHandler.emit("sne", { MSG: [[id, 6, `${areaType}+0+3#${KID}+${owner}+${name ?? castleName}`, "", -1, age, 0, 0, 0]] }, 0)
@@ -1478,7 +1471,6 @@ describe("coming home after the battle report", () => {
 })
 
 describe("after the bot restarts", () => {
-    /** The memory a run leaves when it stops 30 seconds after its troops left for the attack landing at 600 s. */
     const stoppedWhileStationed = async () => {
         const run = autoStation()
         run.attack({ lands: 600 })

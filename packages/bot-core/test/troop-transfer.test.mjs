@@ -32,8 +32,7 @@ const troopRule = (toKingdom, fromKingdom, below, upTo, extra = {}) => ({ toKing
 
 /**
  * The plugin against a game holding `world`. `kut` is answered with `onKut(params)`'s code (0 by default) and, on 0, a
- * kpi whose transfer into the target takes `transferSeconds`. `msk` is answered with `onSkip(params)`'s code and a kpi
- * whose UT is `afterSkip(params)`, no transfer left by default. `inFlight` is the kpi's UT at login.
+ * kpi whose transfer into the target takes `transferSeconds`. `inFlight` is the kpi's UT at login.
  */
 function run({ options = {}, world = WORLD, inFlight = [], movements = [], onKut = () => 0, onSkip = () => 0, afterSkip = () => undefined, transferSeconds = 3600, skips = {}, onDcl } = {}) {
     vi.useFakeTimers()

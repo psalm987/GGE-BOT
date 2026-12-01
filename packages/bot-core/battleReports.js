@@ -24,7 +24,8 @@ function battleReportHeader(message) {
         return undefined
     // A name may hold a "+" itself, so the rest of the header is the name.
     const areaName = name.length > 0 ? name.join("+") : undefined
-    return { messageID, areaType, subtypeAttack, subtypeResult, kingdomID: Number(kingdomID), ownerID: Number(ownerID), areaName }
+    const ageSeconds = Number(message[5]) || 0
+    return { messageID, areaType, subtypeAttack, subtypeResult, kingdomID: Number(kingdomID), ownerID: Number(ownerID), areaName, ageSeconds }
 }
 
 /** `MESSAGE_TYPE_SPY_PLAYER` and `MESSAGE_TYPE_SPY_NPC` in the client, per Lazy Lord's reportCleaner.js: spy reports on a player's target and on an NPC's. */
