@@ -1202,6 +1202,24 @@ describe("coming home", () => {
         expect(run.sent("mos")).toEqual([])
     })
 
+    test("the army called home before a new attack is seen leaves again before it lands, while the army still away stays", async () => {
+        const run = evacuation(11)
+        await vi.advanceTimersByTimeAsync(660.1 * S)
+        expect(run.sent("mcm")).toHaveLength(1)
+        run.attack({ id: 43, lands: 400 })
+        await vi.advanceTimersByTimeAsync(345 * S)
+        expect(run.stock.get(KEEP)[700], "the first army's soldiers came home and left again").toBe(0)
+        expect(run.sent("mcm"), "the second army stays while the new attack is on its way").toHaveLength(1)
+        const [first, , again] = run.sent("cds")
+        expect(run.sent("cds")).toHaveLength(3)
+        expect(again.A, "the first army's 10 troop types, 1,000 soldiers").toEqual(first.A)
+        expect(run.sentAt("cds")[2]).toBeLessThan(START + (660.1 + 400) * S)
+        await vi.advanceTimersByTimeAsync(130 * S)
+        expect(run.sent("mcm"), "both armies away are called home once the new attack is over").toHaveLength(3)
+        expect(new Set(run.sent("mcm").map(frame => frame.MID)).size, "each army recalled once").toBe(3)
+        expect(run.sent("mos")).toEqual([])
+    })
+
     test("an attack called off before the troops leave moves nothing and frees the castle", async () => {
         const { bot, attack, sent, commander } = autoStation()
         attack({ lands: 600 })
