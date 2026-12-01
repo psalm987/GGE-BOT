@@ -3,7 +3,6 @@ import { bthBlacksmith } from "./bthBlacksmith.ts"
 import { castleManager } from "./castleManager.ts"
 import { coinFarmer } from "./coinFarmer.ts"
 import { equipmentManager } from "./equipmentManager.ts"
-import { eventShops } from "./eventShops.ts"
 import type { Preview } from "./fields.ts"
 import { foodManager } from "./foodManager.ts"
 import { influenceFarming } from "./influenceFarming.ts"
@@ -25,7 +24,6 @@ export const PREVIEWS: Readonly<Record<string, Preview>> = {
     "overseers": overseers,
     "food-manager": foodManager,
     "leveller": leveller,
-    "blacksmith-event-shops": eventShops,
     "coin-farmer": coinFarmer,
     "bth-blacksmith": bthBlacksmith,
     "influence-farming": influenceFarming,
