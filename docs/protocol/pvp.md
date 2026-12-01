@@ -22,7 +22,7 @@ This page says "commander" for the first and "General" for the second.
 
 The trace did not open the screen on an outpost (type 4) or a kingdom castle (type 12), so the request for those two stays unconfirmed. The class name is the only evidence that they use `aci`.
 
-The bot sends a different request for a main castle. `screenCommand` in `plugins/attack/attack.js` sends `aci` for type 17, `abi` for type 11, no screen for type 24, and `adi` for every other type, which includes types 1, 3, 4, 12 and 22. P10 must send `aci` for a type 1 target. Landmarks have their own screens ([assets.md](assets.md#the-attack-and-conquer-screens)).
+`screenCommand` in `plugins/attack/attack.js` sends `aci` for type 17 and, since P10, for type 1 (a player's main castle). It sends `abi` for type 11, no screen for type 24, and `adi` for every other type, which includes types 3, 4, 12 and 22. Type 1 had `adi` before. No other plugin attacks a player's main castle, so only the Player attacks plugin (`attackCastleLords.js`) is affected. Outposts and kingdom castles keep `adi` until a trace shows what the client sends. Landmarks have their own screens ([assets.md](assets.md#the-attack-and-conquer-screens)).
 
 The request on a player's main castle in the Great Empire. The positions are masked:
 
@@ -172,3 +172,7 @@ The trace of 2026-11-29 and 2026-11-30 answered most of them. The capture steps 
 | Question | Why it matters |
 |---|---|
 | What are the fields of `eeq` and its reply? Low priority. Read them from the client code, because the trace does not equip an item. | Recognising the command in a trace. The bot never sends it. |
+
+## What the Player attacks plugin sends
+
+`plugins/attack/attackCastleLords.js` reads each ready profile's target with `gaa` (a one-spot read of the map) and the Generals roster with `gie`. It sends nothing else while Log only is on or while `PLAYER_ATTACK_CONFIRMED` in `playerAttackPlan.js` is false, and that constant is false. The `cra` for a player target is the open question: the captured fields are an NPC target's, and the trace sent no attack on a player. Only a captured `cra` on a player's main castle lets the constant change. With it true and Log only off, the plugin would send, in order and for a type 1 target only, `gla {LID, GID}` when the commander carries another General, `aci`, then `cra` built as for an NPC target with the wave plan of the profile. The attack screen and the General assignment are confirmed. The `cra` fields for a player target are not.

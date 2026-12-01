@@ -1308,5 +1308,7 @@
   "overseers.history.empty": "Midagi pole veel ostetud ega vahele jäetud.",
   "overseers.history.when": "Millal",
   "overseers.history.result": "Tulemus",
-  "overseers.history.rubies": "Rubiinid"
+  "overseers.history.rubies": "Rubiinid",
+  "modules.attack-castle-lords.name": "Rünnakud mängijatele",
+  "modules.attack-castle-lords.description": "Salvestab ründeprofiilid teiste mängijate losside vastu ja saadab need. Valib ainult kindrali ega varusta kunagi varustust. Ainult logi on alguses sees ja midagi ei saadeta, kuni mängu käsk on kinnitamata."
 }

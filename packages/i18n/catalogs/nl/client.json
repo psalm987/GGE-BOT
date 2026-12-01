@@ -1308,5 +1308,7 @@
   "overseers.history.empty": "Er is nog niets gekocht of overgeslagen.",
   "overseers.history.when": "Wanneer",
   "overseers.history.result": "Resultaat",
-  "overseers.history.rubies": "Robijnen"
+  "overseers.history.rubies": "Robijnen",
+  "modules.attack-castle-lords.name": "Spelersaanvallen",
+  "modules.attack-castle-lords.description": "Slaat aanvalsprofielen op tegen de kastelen van andere spelers en stuurt ze. Kiest alleen de Generaal en rust nooit uitrusting uit. Alleen loggen staat in het begin aan en er wordt niets gestuurd zolang het spelcommando onbevestigd is."
 }

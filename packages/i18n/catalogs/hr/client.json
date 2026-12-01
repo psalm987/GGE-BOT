@@ -1338,5 +1338,7 @@
   "overseers.history.empty": "Još ništa nije kupljeno ni preskočeno.",
   "overseers.history.when": "Kada",
   "overseers.history.result": "Rezultat",
-  "overseers.history.rubies": "Rubini"
+  "overseers.history.rubies": "Rubini",
+  "modules.attack-castle-lords.name": "Napadi na igrače",
+  "modules.attack-castle-lords.description": "Sprema profile napada protiv dvoraca drugih igrača i šalje ih. Bira samo Generala i nikad ne opremi opremu. Samo zapisnik je isprva uključen i ništa se ne šalje dok je naredba igre nepotvrđena."
 }

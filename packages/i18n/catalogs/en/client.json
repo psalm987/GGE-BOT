@@ -1308,5 +1308,7 @@
   "overseers.history.empty": "Nothing has been bought or skipped yet.",
   "overseers.history.when": "When",
   "overseers.history.result": "Result",
-  "overseers.history.rubies": "Rubies"
+  "overseers.history.rubies": "Rubies",
+  "modules.attack-castle-lords.name": "Player attacks",
+  "modules.attack-castle-lords.description": "Saves attack profiles against other players' castles and sends them. It picks the General only and never equips gear. Log only is on at first, and nothing is sent while the game command is unconfirmed."
 }

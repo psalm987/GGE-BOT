@@ -1368,5 +1368,7 @@
   "overseers.history.empty": "Kol kas nieko nenupirkta ir nepraleista.",
   "overseers.history.when": "Kada",
   "overseers.history.result": "Rezultatas",
-  "overseers.history.rubies": "Rubinai"
+  "overseers.history.rubies": "Rubinai",
+  "modules.attack-castle-lords.name": "Puolimai prieš žaidėjus",
+  "modules.attack-castle-lords.description": "Išsaugo puolimo profilius prieš kitų žaidėjų pilis ir juos siunčia. Pasirenka tik Generolą ir niekada neaprengia įrangos. „Tik žurnalas“ iš pradžių įjungtas, ir nieko nesiunčiama, kol žaidimo komanda nepatvirtinta."
 }

@@ -1398,5 +1398,7 @@
   "overseers.history.empty": "Għadu ma nxtara jew inqabeż xejn.",
   "overseers.history.when": "Meta",
   "overseers.history.result": "Riżultat",
-  "overseers.history.rubies": "Rubini"
+  "overseers.history.rubies": "Rubini",
+  "modules.attack-castle-lords.name": "Attakki fuq plejers",
+  "modules.attack-castle-lords.description": "Jiffranka profili tal-attakk kontra l-kastelli ta' plejers oħra u jibgħathom. Jagħżel biss il-Ġeneral u qatt ma jgħammar tagħmir. Reġistru biss huwa mixgħul fil-bidu u ma jinbagħat xejn sakemm il-kmand tal-logħba ma jiġix ikkonfermat."
 }

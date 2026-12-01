@@ -1308,5 +1308,7 @@
   "overseers.history.empty": "Bisher wurde nichts gekauft oder übersprungen.",
   "overseers.history.when": "Wann",
   "overseers.history.result": "Ergebnis",
-  "overseers.history.rubies": "Rubine"
+  "overseers.history.rubies": "Rubine",
+  "modules.attack-castle-lords.name": "Spielerangriffe",
+  "modules.attack-castle-lords.description": "Speichert Angriffsprofile gegen die Burgen anderer Spieler und sendet sie. Wählt nur den General und rüstet nie Ausrüstung aus. „Nur protokollieren“ ist zuerst an, und solange der Spielbefehl unbestätigt ist, wird nichts gesendet."
 }

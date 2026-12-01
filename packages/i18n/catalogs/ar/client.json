@@ -1428,5 +1428,7 @@
   "overseers.history.empty": "لم يُشترَ أو يُتخطَّ شيء بعد.",
   "overseers.history.when": "متى",
   "overseers.history.result": "النتيجة",
-  "overseers.history.rubies": "الياقوت"
+  "overseers.history.rubies": "الياقوت",
+  "modules.attack-castle-lords.name": "هجمات اللاعبين",
+  "modules.attack-castle-lords.description": "يحفظ ملفات هجوم ضد قلاع اللاعبين الآخرين ويرسلها. يختار الـGeneral فقط ولا يلبس أي عتاد. «تسجيل فقط» مفعّل في البداية، ولا يُرسل شيء ما دام أمر اللعبة غير مؤكد."
 }

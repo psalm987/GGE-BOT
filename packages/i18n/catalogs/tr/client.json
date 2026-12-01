@@ -1308,5 +1308,7 @@
   "overseers.history.empty": "Henüz hiçbir şey satın alınmadı ya da atlanmadı.",
   "overseers.history.when": "Ne zaman",
   "overseers.history.result": "Sonuç",
-  "overseers.history.rubies": "Yakut"
+  "overseers.history.rubies": "Yakut",
+  "modules.attack-castle-lords.name": "Oyuncu saldırıları",
+  "modules.attack-castle-lords.description": "Diğer oyuncuların kalelerine karşı saldırı profillerini kaydeder ve gönderir. Yalnızca Generali seçer ve hiçbir zaman ekipman kuşandırmaz. Yalnızca günlük başta açıktır ve oyun komutu doğrulanmadığı sürece hiçbir şey gönderilmez."
 }

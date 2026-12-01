@@ -152,6 +152,7 @@ export const MODULES: readonly ModuleDef[] = [
     live("send-resources", "utility", "wheelbarrow", ["sendResources"]),
     live("castle-builder", "utility", "stone-wall", ["build", "buildSupply"], "per-plugin"),
     live("alert-autostation", "pvp", "siren", ["autoStation"]),
+    live("attack-castle-lords", "pvp", "sword-clash", ["attackCastleLords"]),
     soon("asset-monitor", "pvp", "open-treasure-chest"),
     live("discord-attacks", "discord", "sword-clash", ["incomingAttacks", "outgoingAttacks"], "per-plugin"),
     live("discord-events", "discord", "trumpet-flag", ["fortress", "aquaIsland", "aquaTower"], "per-plugin"),

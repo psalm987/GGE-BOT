@@ -545,9 +545,10 @@ async function openAttackDialog() {
 /**
  * The request the client sends when the player opens the attack screen on a target of `areaType`. Fortresses have
  * their own, and a storm resource island's names no source castle, so it has none (Lazy Lord's attack.js
- * attackScreenCommand; medium confidence, their code only).
+ * attackScreenCommand; medium confidence, their code only). A player's main castle (type 1) sends `aci`, as the client
+ * does (live trace of 29 Nov 2026, docs/protocol/pvp.md). An outpost or kingdom castle is unconfirmed and keeps `adi`.
  */
-const screenCommand = areaType => areaType == 11 ? "abi" : areaType == 17 ? "aci" : areaType == 24 ? undefined : "adi"
+const screenCommand = areaType => areaType == 11 ? "abi" : areaType == 17 || areaType == 1 ? "aci" : areaType == 24 ? undefined : "adi"
 
 /**
  * Opens the attack screen from `castle` on `areaInfo`, as the client does before every attack, and reads what the

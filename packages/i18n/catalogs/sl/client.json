@@ -1368,5 +1368,7 @@
   "overseers.history.empty": "Še nič ni bilo kupljeno ali preskočeno.",
   "overseers.history.when": "Kdaj",
   "overseers.history.result": "Rezultat",
-  "overseers.history.rubies": "Rubini"
+  "overseers.history.rubies": "Rubini",
+  "modules.attack-castle-lords.name": "Napadi na igralce",
+  "modules.attack-castle-lords.description": "Shrani profile napada proti gradovom drugih igralcev in jih pošilja. Izbere samo Generala in nikoli ne opremi opreme. Samo dnevnik je na začetku vklopljen in nič se ne pošlje, dokler je ukaz igre nepotrjen."
 }
