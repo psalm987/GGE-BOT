@@ -1591,8 +1591,22 @@ let joinedAt = 0
  * that name no castle with NOT_IN_OWNED_CASTLE. Lazy Lord found this live and joins again past 2 minutes (medium).
  */
 const JOIN_FRESH_MS = 2 * 60 * 1000
-/** The production lists each castle's join showed: `${kingdomID}:${castleID}` to LID to `{ spl, at }`. */
+/**
+ * The production lists each castle's join showed, or a later reply to an order given in it:
+ * `${kingdomID}:${castleID}` to LID to `{ spl, at }`.
+ */
 const joinQueues = new Map()
+
+/** The list an order's reply carries names no castle: it is the newest list of the castle the order went to, the one the player is in. */
+function noteOrderedList(spl, lid) {
+    if (!currentCastle || !Number.isInteger(lid))
+        return
+    const key = `${currentCastle.kingdomID}:${currentCastle.id}`
+    joinQueues.set(key, (joinQueues.get(key) ?? new Map()).set(lid, { spl, at: Date.now() }))
+}
+// `bup` (Recruit, Toolsmith) answers with the list it ordered on, `hru` (Heal) with the hospital list (docs/protocol/heal.md).
+xtHandler.on("bup", (obj, result) => result == 0 && noteOrderedList(obj?.spl, obj?.spl?.LID))
+xtHandler.on("hru", (obj, result) => result == 0 && obj?.spl && noteOrderedList(obj.spl, obj.spl.LID ?? 2))
 
 // Every jaa moves the player, asked for or not: currentCastle follows it, and is undefined outside the account's castles.
 xtHandler.on("jaa", (obj, result) => {
@@ -1615,7 +1629,8 @@ const forgetCurrentCastle = () => { currentCastle = undefined }
 // ggeBot.js emits this when the game refuses a command with NOT_IN_OWNED_CASTLE (53).
 xtHandler.on("notInOwnedCastle", forgetCurrentCastle)
 /**
- * The production list `lid` of a castle as its last join showed it, `{ spl, at }`, or undefined when no join showed it.
+ * The production list `lid` of a castle as its last join, or a later order's reply, showed it, `{ spl, at }`, or
+ * undefined when neither showed it.
  * LID 0 is the barracks, 1 the siege workshop and 2 the hospital, per Lazy Lord (medium).
  */
 const castleQueue = (kingdomID, castleID, lid) => joinQueues.get(`${kingdomID}:${castleID}`)?.get(Number(lid))

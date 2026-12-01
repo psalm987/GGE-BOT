@@ -680,9 +680,9 @@ const EMPTY_SLOTS = [-1, -2]
 
 /**
  * When soldiers the barracks of `castle` finish or its hospital heals can be home at the earliest, from the castle's
- * last join: the order in production, since a queued one starts after it, and each healing batch. Infinity when
- * nothing is being made or healed. NaN when a list the castle may have is missing, changed since the join or in a
- * shape the bot can't read.
+ * last join or a later order's reply: the order in production, since a queued one starts after it, and each healing
+ * batch. Infinity when nothing is being made or healed. NaN when a list the castle may have is missing, changed since
+ * or in a shape the bot can't read.
  */
 function producedAt(castle) {
     const fresh = lid => {
