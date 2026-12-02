@@ -528,7 +528,7 @@ function onAttack(/** @type {import("./incoming.js").IncomingAttack} */ attack) 
         notifyOwner("incoming_attack", { attacker: attack.attacker.name, castle: threat.name, arrival: new Date(attack.arrivesAt).toISOString() },
             `${keyOf(castle)}:${attack.movementId}`)
         noteNames()
-        if (sharesName(threat))
+        if (recallAfterReport() && sharesName(threat))
             console.warn("stationNameShared", threat.name)
     }
     threat.attacks.set(attack.movementId, attack)
@@ -1176,18 +1176,23 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
     return { destination, reason }
 }
 
+/** Whether a march is that of an army Auto Station called home, whose commander counts against the limit until it ends. */
+const recalledMarch = march => [...threats.values()].some(t => [...t.held, ...t.armies].some(army => army.recall == "done" && army.movementId == march.id))
+
 /**
  * Waits for a commander Auto Station may send whose march home ends early enough for the troops to leave before the
- * attack lands, such as the one that led them home. The game frees it a few seconds after the march ends. Undefined
+ * attack lands, such as the one that led them home. The game frees it a few seconds after the march ends. Under the
+ * limit it waits for an army it called home instead, whose commander stops counting when that march ends. Undefined
  * when none is on its way, or the one that came went to a more urgent castle.
  */
 async function commanderComingHome(/** @type {Threat} */ threat) {
     const deadline = () => firstLanding(threat) - LAST_TRY_MS
     const coming = () => movements.filter(march => march.owner?.ownerID == playerInfo.playerID && march.targetOwner?.ownerID == playerInfo.playerID &&
-        march.endsAt + GAME_FREES_AFTER_MS < deadline() && mayUseCommander(setting("commanderWhiteList"), __filename, march.lord?.lordID))
-    if (dryRun() || capped() || coming().length == 0)
+        march.endsAt + GAME_FREES_AFTER_MS < deadline() &&
+        (capped() ? recalledMarch(march) : mayUseCommander(setting("commanderWhiteList"), __filename, march.lord?.lordID)))
+    if (dryRun() || coming().length == 0)
         return
-    console.log("stationWaitingForCommander", threat.name)
+    console.log(capped() ? "stationWaitingForRoom" : "stationWaitingForCommander", threat.name)
     // The bot frees a commander 10 s after its march ends (MOVEMENT_DONE_AFTER_MS in protocols.js). The movement list
     // shows sooner whether the game has freed it.
     const look = later(Math.min(...coming().map(march => march.endsAt)) + GAME_FREES_AFTER_MS - Date.now(), () => syncMovements().catch(() => {}))
@@ -1285,19 +1290,15 @@ function troopsHome(castle) {
         evacuateAgain(threat)
 }
 movementEvents.on("return", movement => {
-    if (movement.owner?.ownerID != playerInfo.playerID)
-        return
-    const army = [...threats.values()].flatMap(t => [...t.held, ...t.armies]).find(a => a.recall == "done" && a.movementId == movement.id)
-    if (army)
-        cameHome(army)
     const threat = [...threats.values()].find(t => t.castle.kingdomID == movement.kingdomID && isAt(movement.targetAttack, t.castle))
-    if (threat)
+    if (movement.owner?.ownerID == playerInfo.playerID && threat)
         troopsHome(threat.castle)
 })
 
 /**
- * An army called home is home once its march home is over and the pool has freed its commander. From then on that
- * commander no longer counts against the limit, even while its castle evacuates again.
+ * An army called home is home once its march home ends, and its commander no longer counts against the limit. The
+ * pool hands that commander out only once its march is over in the movement list, as the game holds it a few seconds
+ * longer. A castle the limit left without a commander may claim one now.
  */
 function cameHome(/** @type {Army} */ army) {
     for (const threat of threats.values()) {
@@ -1305,6 +1306,7 @@ function cameHome(/** @type {Army} */ army) {
         threat.armies = threat.armies.filter(other => other != army)
     }
     rememberAway()
+    ask()
 }
 
 async function callHome(movementId) {
@@ -1363,11 +1365,9 @@ async function recallArmy(/** @type {Threat} */ threat, /** @type {Army} */ army
     if (home && commander && !(home.lord?.lordID >= 0))
         home.lord = commander
     if (!home)
-        later(homeIn + GAME_FREES_AFTER_MS, () => {
-            cameHome(army)
-            freeIfHome(commander?.lordID)
-        })
+        later(homeIn + GAME_FREES_AFTER_MS, () => freeIfHome(commander?.lordID))
     later(homeIn + 1000, async () => {
+        cameHome(army)
         if (await readCastleList())
             troopsHome(castle)
     })
