@@ -1420,7 +1420,7 @@ describe("external events", () => {
 })
 
 describe("attack plugin cap", () => {
-    const attackKeys = ["raidA", "raidB", "raidC", "raidD", "raidE"]
+    const attackKeys = ["raidA", "raidB", "raidC", "raidD", "raidE", "raidF", "raidG", "raidH", "raidI"]
     const capped: PluginRegistry = {
         catalog: [...catalog, ...attackKeys.map(key => ({ key, force: false, hidden: false, options: [], category: "attack" as const }))],
         filenames: new Map([...registry.filenames, ...attackKeys.map(key => [key, `plugins/attack/${key}`] as const)]),
@@ -1431,7 +1431,7 @@ describe("attack plugin cap", () => {
 
     test("an account over its cap never starts and says why", async () => {
         const id = await addAccount("ok-cap-over")
-        await enableAttacks(id, 5)
+        await enableAttacks(id, 9)
         await reconcileCapped()
         await until(async () => (await status(id))?.actualState === "error")
         expect(await status(id)).toMatchObject({ lastError: "TOO_MANY_ATTACK_PLUGINS" })
@@ -1441,13 +1441,13 @@ describe("attack plugin cap", () => {
     test("a per-user override of none lets it run", async () => {
         await db.update(users).set({ attackPluginCap: "none" }).where(eq(users.id, ownerId))
         const id = await addAccount("ok-cap-none")
-        await enableAttacks(id, 5)
+        await enableAttacks(id, 9)
         await reconcileCapped()
         await until(async () => (await status(id))?.actualState === "running")
     })
 
     test("lowering the cap stops a running bot that is now over it", async () => {
-        await db.update(users).set({ attackPluginCap: "6" }).where(eq(users.id, ownerId))
+        await db.update(users).set({ attackPluginCap: "8" }).where(eq(users.id, ownerId))
         const id = await addAccount("ok-cap-lowered")
         await enableAttacks(id, 5)
         await reconcileCapped()
@@ -1724,7 +1724,7 @@ describe("run windows", () => {
         const reconcileWith = async (plugins: PluginRegistry, now: Date) => supervisor.reconcile(await loadSpecs(db, plugins, now))
 
         test("a refused account that goes to sleep is marked stopped once, with the error gone", async () => {
-            const raids = ["raidA", "raidB", "raidC", "raidD", "raidE"]
+            const raids = ["raidA", "raidB", "raidC", "raidD", "raidE", "raidF", "raidG", "raidH", "raidI"]
             const capped: PluginRegistry = {
                 catalog: [...catalog, ...raids.map(key => ({ key, force: false, hidden: false, options: [], category: "attack" as const }))],
                 filenames: new Map([...registry.filenames, ...raids.map(key => [key, `plugins/attack/${key}`] as const)]),

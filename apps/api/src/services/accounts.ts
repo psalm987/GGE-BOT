@@ -43,7 +43,7 @@ export async function attackLimitFor(db: Pick<Db, "select">, userId: string): Pr
         db.select({ cap: users.attackPluginCap }).from(users).where(eq(users.id, userId)),
         db.select({ cap: appSettings.attackPluginCap }).from(appSettings),
     ])
-    return attackPluginLimit(user?.cap ?? settings?.cap ?? "4")
+    return attackPluginLimit(user?.cap ?? settings?.cap ?? "8")
 }
 
 /** `accountId` is null for an account that does not exist yet, which owns no presets. */

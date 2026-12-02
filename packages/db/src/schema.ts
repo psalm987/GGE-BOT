@@ -34,7 +34,7 @@ export const audience = pgEnum("audience", ["client", "admin"])
 export const desiredState = pgEnum("desired_state", ["running", "stopped"])
 export const emailTokenPurpose = pgEnum("email_token_purpose", ["verify_email", "reset_password", "change_email"])
 /** How many attack plugins one account may run at once; "none" means no limit. */
-export const attackPluginCap = pgEnum("attack_plugin_cap", ["4", "6", "none"])
+export const attackPluginCap = pgEnum("attack_plugin_cap", ["4", "8", "none"])
 export const actualState = pgEnum("actual_state", ["starting", "running", "stopped", "auth_failed", "banned", "error", "crash_loop"])
 
 export const users = pgTable("users", {
@@ -551,7 +551,7 @@ export const announcementDismissals = pgTable("announcement_dismissals", {
 /** Deployment-wide settings an admin can change. One row. */
 export const appSettings = pgTable("app_settings", {
     id: smallint("id").primaryKey().default(1),
-    attackPluginCap: attackPluginCap("attack_plugin_cap").notNull().default("4"),
+    attackPluginCap: attackPluginCap("attack_plugin_cap").notNull().default("8"),
     /** Off: every player's limit is users.max_bots and plans restrict nobody. On: the limit comes from the player's plan. */
     billingLive: boolean("billing_live").notNull().default(false),
     trialDays: integer("trial_days").notNull().default(7),

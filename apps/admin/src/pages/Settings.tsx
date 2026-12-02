@@ -13,7 +13,7 @@ export function useAttackCapOptions() {
     const { t } = useTranslation("admin")
     return [
         { value: "4", label: t("attackCap.n", { count: 4 }) },
-        { value: "6", label: t("attackCap.n", { count: 6 }) },
+        { value: "8", label: t("attackCap.n", { count: 8 }) },
         { value: "none", label: t("attackCap.none") },
     ] as const
 }
