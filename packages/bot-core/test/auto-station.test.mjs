@@ -60,7 +60,8 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
  * Auto Station against a stand-in game. The real incoming-attack detector reads the `gam` frames; the game answers
  * `ain`, `cds`, `mcm`, `gam`, `dcl` and `mos` after 50 ms, the way `replies` say, and never when a reply is "silent".
  * Stationed troops leave their castle's list until their march home ends. A `cds` reply of "silent" is a command the
- * game never got; "gone" moves the troops out and never says so. Each castle was joined at the start with nothing in
+ * game never got; "gone" moves the troops out and never says so. With `mcmBare` the game calls an army home and its
+ * reply names no march. `gam` lists the marches home under way. Each castle was joined at the start with nothing in
  * its barracks or hospital, unless `queues` is false. `busySends` lists each `cds` naming a commander the game still
  * holds: out with a station, or on its march home until GAME_FREES seconds after it ends. `awayAtSends` gives, for each
  * `cds`, how many commanders are away with troops counting the one it names: stationed, or on a march home not yet over.
@@ -92,7 +93,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const listed = { openGateCount, openGateSeconds, travelingUnits: undefined }
     const stockOf = new Map(castles.map(([, id]) => [id, { ...inventory }]))
     const marches = new Map()
-    const heldUntil = new Map(), busySends = [], homeBy = new Map(), awayAtSends = []
+    const heldUntil = new Map(), busySends = [], homeBy = new Map(), awayAtSends = [], marchesHome = []
     const move = ({ SID, A }, sign) => A.forEach(([wod, n]) => stockOf.get(SID)[wod] += sign * n)
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
@@ -132,14 +133,18 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
                 homeBy.set(march.LID, Date.now() + 50 + RETURN_MARCH * S)
             }
             marches.delete(p.MID)
-            answer("mcm", { A: { M: { MID: p.MID, T: 2, KID: 0, OID: ME, SID: 3, TID: ME, TT: RETURN_MARCH, PT: 0, HBW: -1, TA: [1, 100, 200, KEEP], SA: [1, ALLY_X, ALLY_Y, 555] } } })
+            const home = { MID: p.MID, T: 2, KID: 0, OID: ME, SID: 3, TID: ME, TT: RETURN_MARCH, PT: 0, HBW: -1, TA: [1, 100, 200, KEEP], SA: [1, ALLY_X, ALLY_Y, 555] }
+            if (march)
+                marchesHome.push({ home, lord: march.LID, from: Date.now() + 50 })
+            answer("mcm", replies.mcmBare ? {} : { A: { M: home } })
         }
         if (cmd == "gam" && replies.gam != "silent")
-            answer("gam", { O: owners, M: away.map(({ id, castle = 0, lord = 1 }) => {
+            answer("gam", { O: owners, M: [...away.map(({ id, castle = 0, lord = 1 }) => {
                 const [KID, cid, areaType, x, y] = castles[castle]
                 return { M: { MID: id, T: 1, KID, OID: ME, SID: ME, TID: 3, TT: stationMarch, PT: stationMarch + 600, HBW: -1, TA: [1, ALLY_X, ALLY_Y, 555], SA: [areaType, x, y, cid] },
                     UM: { L: { ID: lord }, TWD: 12 * 3600, PWD: 600 } }
-            }) })
+            }), ...marchesHome.filter(({ from }) => Date.now() < from + RETURN_MARCH * S)
+                .map(({ home, lord, from }) => ({ M: { ...home, PT: Math.max(0, (Date.now() - from) / S) }, UM: { L: { ID: lord } } }))] })
         if (cmd == "dcl" && replies.dcl != "silent")
             answer("dcl", typeof replies.dcl == "function" ? replies.dcl(castleList()) : castleList())
         if (cmd == "jca" && replies.jca != "silent") {
@@ -1294,6 +1299,62 @@ describe("coming home", () => {
         expect(leftHome(run), "a third army stays home each time: the second army is away throughout").toEqual([
             ["stationSetsLeftHomeCap", "Ada's Keep", 1], ["stationSetsLeftHomeCap", "Ada's Keep", 1]])
         expect(run.sent("cds")).toHaveLength(3)
+    })
+
+    test("with a limit of 2 commanders, no army leaves with a commander still stationed, whatever the gaps between armies", async () => {
+        const runs = []
+        for (let seed = 1; seed <= 40; seed++) {
+            seeded(seed * 7919)
+            const run = evacuation(21, { options: { stationMaxCommanders: 2 } })
+            await vi.advanceTimersByTimeAsync(660.1 * S)
+            run.attack({ id: 43, lands: 400 })
+            await vi.advanceTimersByTimeAsync(399.8 * S)
+            runs.push({ seed, busySends: run.busySends.length, leftHome: leftHome(run).length, stations: run.sent("cds").length, mostAway: Math.max(...run.awayAtSends) })
+            vi.restoreAllMocks()
+            vi.useRealTimers()
+        }
+        expect(runs.filter(run => run.busySends != 0 || run.leftHome != 2 || run.stations != 3 || run.mostAway > 2)).toEqual([])
+    })
+
+    test("with a limit of 1 commander, another castle's troops wait for an army called home to arrive, even once its castle's threat is over", async () => {
+        const run = castlesWith(5, { options: { stationMaxCommanders: 1 } })
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        await vi.advanceTimersByTimeAsync(600.1 * S)
+        run.attack({ id: 2, castle: 1, lands: 199.9 })
+        await vi.advanceTimersByTimeAsync(180 * S)
+        const home = (run.sentAt("mcm")[0] - START) / S + 0.05 + RETURN_MARCH
+        expect(run.sent("mcm"), "the Keep's army is called home 60 seconds after the landing").toHaveLength(1)
+        expect(stations(run).map(([, castle]) => castle), "the Outpost's troops wait while that army marches home").toEqual([KEEP])
+        await vi.advanceTimersByTimeAsync(19.8 * S)
+        expect(stations(run).map(([, castle]) => castle)).toEqual([KEEP, OUTPOST])
+        expect(stations(run)[1][0], "they leave once it is home").toBeGreaterThan(home)
+        expect(run.awayAtSends, "never 2 commanders away at once").toEqual([1, 1])
+        expect(soldiersHome(run, OUTPOST), "and are out before the attack lands").toBe(0)
+        expect(run.busySends).toEqual([])
+    })
+
+    test("a recall whose reply names no march keeps the commander until the game's list shows his march home is over", async () => {
+        const run = castlesWith(5, { lords: 1, stationMarch: 30, replies: { mcmBare: true } })
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        await vi.advanceTimersByTimeAsync(600.1 * S)
+        run.attack({ id: 2, castle: 1, lands: 199.9 })
+        await vi.advanceTimersByTimeAsync(199.7 * S)
+        const home = (run.sentAt("mcm")[0] - START) / S + 0.05 + RETURN_MARCH
+        expect(stations(run).map(([, castle]) => castle)).toEqual([KEEP, OUTPOST])
+        expect(stations(run)[1][0], "the Outpost's troops leave with him once the game has freed him").toBeGreaterThan(home + GAME_FREES)
+        expect(run.busySends).toEqual([])
+        expect(soldiersHome(run, OUTPOST)).toBe(0)
+    })
+
+    test("a recall whose reply names no march, with no movement list either, keeps the commander busy", async () => {
+        const run = castlesWith(5, { lords: 1, stationMarch: 30, replies: { mcmBare: true, gam: "silent" } })
+        run.attack({ id: 1, castle: 0, lands: 600 })
+        await vi.advanceTimersByTimeAsync(600.1 * S)
+        run.attack({ id: 2, castle: 1, lands: 199.9 })
+        await vi.advanceTimersByTimeAsync(199.7 * S)
+        expect(stations(run).map(([, castle]) => castle), "nothing says he is home, so no army leaves with him").toEqual([KEEP])
+        expect(run.busySends).toEqual([])
+        expect(run.keys()).toContain("stationNoCommander")
     })
 
     test("the army still away is called home when that new attack is called off before the troops leave again", async () => {
