@@ -126,7 +126,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
             optionsKey: JSON.stringify(plugins),
             statusChannel,
             ...(proxyRequired && !proxy && { refusal: NO_PROXY_FREE }),
-            ...overCap(registry, saved, attackPluginLimit(attackPluginCap ?? defaults?.attackPluginCap ?? "4")),
+            ...overCap(registry, saved, attackPluginLimit(attackPluginCap ?? defaults?.attackPluginCap ?? "8")),
         })
     }
     return { specs, sleeping, staleErrors, nextChange }

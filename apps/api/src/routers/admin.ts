@@ -191,13 +191,13 @@ export const adminRouter = os.router({
     settings: {
         get: os.settings.get.use(admin).handler(async ({ context: { db } }) => {
             const [row] = await db.select({ attackPluginCap: appSettings.attackPluginCap }).from(appSettings)
-            return { attackPluginCap: row?.attackPluginCap ?? "4" }
+            return { attackPluginCap: row?.attackPluginCap ?? "8" }
         }),
         setAttackPluginCap: os.settings.setAttackPluginCap.use(admin).handler(async ({ context: { db, user }, input }) => {
             const [before] = await db.select({ cap: appSettings.attackPluginCap }).from(appSettings)
             await db.insert(appSettings).values({ id: 1, attackPluginCap: input.cap })
                 .onConflictDoUpdate({ target: appSettings.id, set: { attackPluginCap: input.cap, updatedAt: new Date() } })
-            await audit(db, { actorId: user.id, action: "admin.settings.attack_plugin_cap", meta: { from: before?.cap ?? "4", to: input.cap } })
+            await audit(db, { actorId: user.id, action: "admin.settings.attack_plugin_cap", meta: { from: before?.cap ?? "8", to: input.cap } })
         }),
     },
     billing: {

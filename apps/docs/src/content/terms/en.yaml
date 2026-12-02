@@ -42,9 +42,9 @@ terms:
     term: Attack cap
     aliases: [attack plugin limit]
     category: bot
-    short: The most attack plugins one game account may have on at once. GGE Command sets it for your user, as 4, 6 or no limit.
+    short: The most attack plugins one game account may have on at once. GGE Command sets it for your user, as 4, 8 or no limit.
     long: >-
-      Attack plugins send armies, so GGE Command limits how many can be on together. Your cap is 4 unless GGE Command set 6 or no limit for you. It does not depend on your plan. It applies to each of your game accounts on its own, so two accounts with a cap of 4 can each have 4 attack plugins on. If you switch on more than the cap allows, the settings do not save. An account that already has too many does not start.
+      Attack plugins send armies, so GGE Command limits how many can be on together. Your cap is 8 unless GGE Command set 4 or no limit for you. It does not depend on your plan. It applies to each of your game accounts on its own, so two accounts with a cap of 8 can each have 8 attack plugins on. If you switch on more than the cap allows, the settings do not save. An account that already has too many does not start.
       Think of it like seats at a table. Everyone is welcome, but only so many can sit down at once.
     seeAlso: [plugin, daily-attack-limit]
   - id: proxy

@@ -224,7 +224,7 @@ export const PluginCatalogEntry = z.object({
 })
 
 /** How many attack plugins one account may run at once. Set by an admin: a global default and a per-user override. */
-export const AttackPluginCap = z.enum(["4", "6", "none"])
+export const AttackPluginCap = z.enum(["4", "8", "none"])
 export type AttackPluginCap = z.infer<typeof AttackPluginCap>
 
 /** The number of attack plugins a cap allows; null means no limit. */

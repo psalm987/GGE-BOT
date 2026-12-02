@@ -72,7 +72,7 @@ The pause between attacks, the {% term id="daily-attack-limit" %}daily attack li
 
 ## The attack cap {% #attack-cap %}
 
-Your {% term id="attack-cap" %}attack cap{% /term %} is the most attack plugins one account can have on at once. It is 4, 6 or no limit. GGE Command sets it for your user, and it applies to each of your accounts on its own. If no one changed it, it is 4.
+Your {% term id="attack-cap" %}attack cap{% /term %} is the most attack plugins one account can have on at once. It is 4, 8 or no limit. GGE Command sets it for your user, and it applies to each of your accounts on its own. If no one changed it, it is 8.
 
 The cap counts plugins, not modules. Several modules share it because many modules hold more than one attack plugin:
 
@@ -82,7 +82,7 @@ The cap counts plugins, not modules. Several modules share it because many modul
 - Storms, Khan and {% ui key="client:modules.green-berimond.name" /%} have 1 each. The **Mead replace** tab of Storms does not count.
 - Armourer, Blade Coast, {% ui key="client:modules.berimond.name" /%}, {% term id="virtual-preset" %}Virtual presets{% /term %} and the modules outside Attacks and gear do not count.
 
-So with a cap of 4, all four Towers kingdoms leave room for nothing else. The {% ui key="client:module.status" /%} card of each attack module shows how many attack plugins are on and your cap. When you reach the cap, the other switches lock and show {% ui key="client:plugins.attackLimitReached" /%}.
+So with a cap of 4, all four Towers kingdoms leave room for nothing else, while the default cap of 8 leaves room for four more. The {% ui key="client:module.status" /%} card of each attack module shows how many attack plugins are on and your cap. When you reach the cap, the other switches lock and show {% ui key="client:plugins.attackLimitReached" /%}.
 
 If you save more attack plugins than the cap allows, the save fails. If an account already has too many on, its bot does not start.
 

@@ -133,7 +133,7 @@ describe("attack plugin cap", () => {
     })
 
     test("maps each cap to a limit", () => {
-        expect([attackPluginLimit("4"), attackPluginLimit("6"), attackPluginLimit("none")]).toEqual([4, 6, null])
+        expect([attackPluginLimit("4"), attackPluginLimit("8"), attackPluginLimit("none")]).toEqual([4, 8, null])
     })
 
     test("rejects more attack plugins than the limit and counts only attack plugins", () => {
