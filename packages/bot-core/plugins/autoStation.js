@@ -45,8 +45,8 @@ const { castles, movements, movementEvents, castleQueue, setCastle, syncMovement
 const { battleReportHeader } = require("../battleReports.js")
 const { pluginMemory } = require("../pluginMemory.js")
 const { parseQueue } = require("./stock.js")
-const { claimFirst, wouldClaim, releaseClaim, isClaimed, isSuspended, freeCommanderCount, heldCommanderCount, commanderRefused, commanderHome,
-    mappedOut, mayUseCommander } = require("./commander.js")
+const { claimFirst, wouldClaim, releaseClaim, isClaimed, isSuspended, freeCommanderCount, heldCommanderCount, commanderRefused, commanderStationed,
+    commanderHome, mappedOut, mayUseCommander } = require("./commander.js")
 const { lockCastle, unlockCastle } = require("../castleLock.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../ggeBot.js")
 const { statusReporter, notifyOwner } = require("../pluginStatus.js")
@@ -171,6 +171,7 @@ const isAttackTroop = info =>
  * @typedef {Object} Army
  * @property {import("../protocols.js").ClassTypes.Lord} [commander]
  * @property {Number|null} movementId
+ * @property {Number} homeBy when it is home at the latest if nobody calls it home: after its stay and the way back
  * @property {"sent"|"done"|"failed"} [recall] its recall: sent with no answer yet, accepted, or given up for this run
  */
 /** @type {Map<String, Threat>} by kingdom and castle id */
@@ -215,10 +216,16 @@ function freeIfHome(lordID) {
 }
 /** The commanders that are, or may be, away with troops no threat tracks any more, until a march home or the end of the station time. */
 const untracked = new Set()
-/** The commander of troops whose return no tracked march will announce comes home when the station time is up at the latest. */
-function freeWhenStationEnds(lordID) {
+const stayMs = () => Number(setting("stationHours")) * 3600 * 1000
+/** When an army that leaves now is home at the latest: after its whole stay and the way there and back. */
+const homeByAfter = tripMs => Date.now() + stayMs() + 2 * tripMs
+/**
+ * The commander of troops whose return no tracked march will announce comes home when a station time from now is up,
+ * and no sooner than `homeBy`, when its army is home at the latest.
+ */
+function freeWhenStationEnds(lordID, homeBy = -Infinity) {
     untracked.add(lordID)
-    later(Number(setting("stationHours")) * 3600 * 1000, () => {
+    later(Math.max(stayMs(), homeBy - Date.now()), () => {
         untracked.delete(lordID)
         freeIfHome(lordID)
     })
@@ -257,6 +264,12 @@ function schedule() {
 }
 
 const cap = () => Number(setting("stationMaxCommanders")) || Infinity
+/**
+ * The armies called home whose march home is not over. Their castle's threat can end first, and their commanders
+ * count against the limit until the march does.
+ * @type {Set<Army>}
+ */
+const comingHome = new Set()
 /** Claims that wait for a commander to come home. None belongs to a castle: `give` decides who gets the one that comes. */
 let waiting = []
 /**
@@ -265,7 +278,8 @@ let waiting = []
  */
 function taken() {
     const withThreats = [...threats.values()].flatMap(t => [t.commander, t.leaving, ...[...t.held, ...t.armies].map(army => army.commander)])
-    return waiting.length + new Set([...untracked, ...withThreats.filter(Boolean).map(commander => commander.lordID)]).size
+    const away = [...withThreats, ...[...comingHome].map(army => army.commander)]
+    return waiting.length + new Set([...untracked, ...away.filter(Boolean).map(commander => commander.lordID)]).size
 }
 const firstNotOut = threat => threat.armies.length == 0
 /** Who goes first, for a commander and for a turn to start an army: a castle's first army, then whoever leaves first. */
@@ -1162,7 +1176,10 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
                     next++
                 continue
             }
-            threat.armies.push({ commander: sent.commander, movementId: sent.movementId })
+            const homeBy = homeByAfter(sent.tripMs)
+            if (!dryRun())
+                commanderStationed(sent.commander.lordID, homeBy)
+            threat.armies.push({ commander: sent.commander, movementId: sent.movementId, homeBy })
             rememberAway()
             threat.tripMs ??= sent.tripMs
             destination ??= destinations[next]
@@ -1177,7 +1194,7 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
 }
 
 /** Whether a march is that of an army Auto Station called home, whose commander counts against the limit until it ends. */
-const recalledMarch = march => [...threats.values()].some(t => [...t.held, ...t.armies].some(army => army.recall == "done" && army.movementId == march.id))
+const recalledMarch = march => [...comingHome].some(army => army.movementId == march.id)
 
 /**
  * Waits for a commander Auto Station may send whose march home ends early enough for the troops to leave before the
@@ -1290,9 +1307,14 @@ function troopsHome(castle) {
         evacuateAgain(threat)
 }
 movementEvents.on("return", movement => {
+    if (movement.owner?.ownerID != playerInfo.playerID)
+        return
     const threat = [...threats.values()].find(t => t.castle.kingdomID == movement.kingdomID && isAt(movement.targetAttack, t.castle))
-    if (movement.owner?.ownerID == playerInfo.playerID && threat)
+    if (threat)
         troopsHome(threat.castle)
+    const army = [...comingHome].find(army => army.movementId == movement.id)
+    if (army)
+        cameHome(army)
 })
 
 /**
@@ -1301,6 +1323,7 @@ movementEvents.on("return", movement => {
  * longer. A castle the limit left without a commander may claim one now.
  */
 function cameHome(/** @type {Army} */ army) {
+    comingHome.delete(army)
     for (const threat of threats.values()) {
         threat.held = threat.held.filter(other => other != army)
         threat.armies = threat.armies.filter(other => other != army)
@@ -1331,7 +1354,7 @@ async function recallArmy(/** @type {Threat} */ threat, /** @type {Army} */ army
     if (!(movementId >= 0)) {
         console.warn("stationRecallUnknown", name)
         army.recall = "failed"
-        return freeWhenStationEnds(commander?.lordID)
+        return freeWhenStationEnds(commander?.lordID, army.homeBy)
     }
     army.recall = "sent"
     let answer = await callHome(movementId)
@@ -1351,22 +1374,28 @@ async function recallArmy(/** @type {Threat} */ threat, /** @type {Army} */ army
         console.warn("stationRecallRefused", name, " ", err[result] ?? result)
         giveUpRecall(threat, army)
         rememberAway()
-        return freeWhenStationEnds(commander?.lordID)
+        return freeWhenStationEnds(commander?.lordID, army.homeBy)
     }
     army.recall = "done"
+    comingHome.add(army)
     rememberAway()
     console.log("stationRecalled", name)
-    const march = obj.A?.M
-    const homeIn = (Number(march?.TT) - Number(march?.PT)) * 1000 || 0
+    const marchHome = () => movements.find(m => m.id == movementId && m.owner?.ownerID == playerInfo.playerID && m.targetOwner?.ownerID == playerInfo.playerID)
+    // A reply that carries no march leaves the list without the march home, which the game's own list has.
+    if (!obj.A?.M)
+        await syncMovements().catch(() => false)
+    const home = marchHome()
+    // Nothing says when the army is home: its commander stays busy and counted until the march's end is announced.
+    if (!home)
+        return void later(army.homeBy - Date.now(), () => cameHome(army))
     // The reply for a station the bot no longer lists names no commander, so the march home gets it here. The commander
     // is then freed as on any march home: once the movement list no longer shows the march, else MOVEMENT_DONE_AFTER_MS
     // after it ends. The game frees it about 6 s after the march ends and refuses it as busy until then.
-    const home = movements.find(m => m.id == movementId)
-    if (home && commander && !(home.lord?.lordID >= 0))
+    if (commander && !(home.lord?.lordID >= 0))
         home.lord = commander
-    if (!home)
-        later(homeIn + GAME_FREES_AFTER_MS, () => freeIfHome(commander?.lordID))
-    later(homeIn + 1000, async () => {
+    if (commander)
+        commanderStationed(commander.lordID, home.endsAt)
+    later(home.endsAt - Date.now() + 1000, async () => {
         cameHome(army)
         if (await readCastleList())
             troopsHome(castle)
@@ -1382,7 +1411,7 @@ async function recall(/** @type {Threat} */ threat) {
     threat.phase = "recalling"
     report()
     let called = 0
-    // A called army stays listed, so its commander counts against the limit until its march home ends.
+    // A called army's commander counts against the limit until its march home ends, even once the threat is over.
     for (const army of stillAway(threat)) {
         if (called > 0)
             await new Promise(resolve => later(humanGap(RECALL_GAP_MIN_MS, RECALL_GAP_MAX_MS), resolve))
@@ -1436,7 +1465,13 @@ function takeBack(entry) {
     if (["gated", "unprotected", "empty"].includes(threat.phase))
         threat.phase = "stationed"
     const known = new Set([...threat.held, ...threat.armies].map(army => army.movementId))
-    threat.held.push(...stations.filter(m => !known.has(m.id)).map(m => ({ commander: m.lord, movementId: m.id })))
+    for (const station of stations.filter(m => !known.has(m.id))) {
+        // The later of the list's end of the stay and a whole stay from now, as the list may name no stay.
+        const homeBy = Math.max(station.endsAt + station.totalTime, homeByAfter(station.totalTime))
+        if (station.lord?.lordID >= 0)
+            commanderStationed(station.lord.lordID, homeBy)
+        threat.held.push({ commander: station.lord, movementId: station.id, homeBy })
+    }
     console.log("stationRestored", threat.name)
     plan(threat)
 }

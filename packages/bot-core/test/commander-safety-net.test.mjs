@@ -104,7 +104,7 @@ test("the movement list is asked for at most every 30 seconds", async () => {
     expect(commanders.syncs).toHaveLength(1)
 })
 
-test("a commander stationed with troops stays busy once the movement list drops his station, until his march home ends", async () => {
+test("a commander stationed with troops stays busy once the movement list drops its station, until its march home ends", async () => {
     const commanders = pool()
     const lord = commanders.take()
     const station = commanders.send(lord.lordID, { arrivesIn: 2 * MINUTE })
@@ -119,7 +119,7 @@ test("a commander stationed with troops stays busy once the movement list drops 
     expect(isFree(commanders, lord.lordID)).toBe(true)
 })
 
-test("a stationed commander the bot never saw come home is free again 60 seconds after his army is home at the latest", async () => {
+test("a stationed commander the bot never saw come home is free again 60 seconds after its army is home at the latest", async () => {
     const commanders = pool()
     const lord = commanders.take()
     commanders.lose(commanders.send(lord.lordID, { arrivesIn: MINUTE }))

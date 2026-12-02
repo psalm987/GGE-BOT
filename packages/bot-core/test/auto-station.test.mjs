@@ -1333,7 +1333,7 @@ describe("coming home", () => {
         expect(run.busySends).toEqual([])
     })
 
-    test("a recall whose reply names no march keeps the commander until the game's list shows his march home is over", async () => {
+    test("a recall whose reply names no march keeps the commander until the game's list shows its march home is over", async () => {
         const run = castlesWith(5, { lords: 1, stationMarch: 30, replies: { mcmBare: true } })
         run.attack({ id: 1, castle: 0, lands: 600 })
         await vi.advanceTimersByTimeAsync(600.1 * S)
@@ -1341,7 +1341,7 @@ describe("coming home", () => {
         await vi.advanceTimersByTimeAsync(199.7 * S)
         const home = (run.sentAt("mcm")[0] - START) / S + 0.05 + RETURN_MARCH
         expect(stations(run).map(([, castle]) => castle)).toEqual([KEEP, OUTPOST])
-        expect(stations(run)[1][0], "the Outpost's troops leave with him once the game has freed him").toBeGreaterThan(home + GAME_FREES)
+        expect(stations(run)[1][0], "the Outpost's troops leave with it once the game has freed it").toBeGreaterThan(home + GAME_FREES)
         expect(run.busySends).toEqual([])
         expect(soldiersHome(run, OUTPOST)).toBe(0)
     })
@@ -1352,7 +1352,7 @@ describe("coming home", () => {
         await vi.advanceTimersByTimeAsync(600.1 * S)
         run.attack({ id: 2, castle: 1, lands: 199.9 })
         await vi.advanceTimersByTimeAsync(199.7 * S)
-        expect(stations(run).map(([, castle]) => castle), "nothing says he is home, so no army leaves with him").toEqual([KEEP])
+        expect(stations(run).map(([, castle]) => castle), "nothing says it is home, so no army leaves with it").toEqual([KEEP])
         expect(run.busySends).toEqual([])
         expect(run.keys()).toContain("stationNoCommander")
     })

@@ -7,6 +7,10 @@
 const path = require("node:path")
 const Module = require("node:module")
 const { EventEmitter } = require("node:events")
+const { mock } = require("node:test")
+
+// The safety net logs each reclaim, and check.sh reads this script's output as JSON.
+console.debug = () => {}
 
 const commanderPath = path.join(__dirname, "..", "..", "plugins", "commander.js")
 // commander.js keeps part of its state here, so a fresh pool needs a fresh copy of it too.
@@ -124,8 +128,8 @@ async function main() {
         results.freeUnusedIsNoop = !(await settled(waiter))
     }
 
-    // A5: a commander's return movement frees it (commander.js:40-47, model:
-    // MarchReturns).
+    // A5: a commander's return movement frees it (the "return" handler in
+    // commander.js, model: MarchReturns).
     {
         const { pool, movementEvents } = loadPool()
         const a = await pool.waitForCommanderAvailable()
@@ -327,6 +331,63 @@ async function main() {
         const known = pool.isSuspended(got.lordID) && pool.heldCommanderCount(undefined, AUTO_STATION) === 1
         pool.freeCommander(got.lordID)
         results.takenFromLoopIsKnown = heldBefore === 2 && known && !pool.isSuspended(got.lordID)
+    }
+
+    // C1-C4 run the safety net on a mocked clock. The pool has one commander
+    // and no movement list, as when the list has dropped a station whose
+    // "cds" reply named no stay. `stations` is the station's march as the
+    // "outgoing" event carries it: 2 minutes there, to another player's castle.
+    const MINUTE = 60_000, HOUR = 60 * MINUTE
+    const stationedPool = hold => {
+        mock.timers.enable({ apis: ["setInterval", "Date"], now: 0 })
+        const { pool, claim, movementEvents, returns } = loadPool([1])
+        const { lordID } = claim()
+        movementEvents.emit("outgoing", { owner: { ownerID: 7 }, targetOwner: { ownerID: 3 }, lord: { lordID }, endsAt: 2 * MINUTE, totalTime: 2 * MINUTE })
+        if (hold !== undefined)
+            pool.commanderStationed(lordID, hold)
+        const busy = () => pool.freeCommanderCount(undefined, AUTO_STATION) === 0
+        return { pool, returns, busy }
+    }
+
+    // C1: with no hold the safety net frees a stationed commander 60 s after
+    // one more trip (model: Reclaim is enabled under "stationSkipsHold").
+    {
+        const { busy } = stationedPool()
+        mock.timers.tick(6 * MINUTE)
+        results.netFreesAStationWithNoHold = !busy()
+        mock.timers.reset()
+    }
+
+    // C2: the safety net leaves a commander held as stationed alone (model:
+    // Reclaim needs l \notin pool.stationed).
+    {
+        const { busy } = stationedPool(12 * HOUR)
+        mock.timers.tick(6 * HOUR)
+        results.stationedOutlivesTheNet = busy()
+        mock.timers.reset()
+    }
+
+    // C3: the march home ends the hold (model: Home clears pool.stationed).
+    {
+        const { busy, returns } = stationedPool(12 * HOUR)
+        mock.timers.tick(HOUR)
+        const before = busy()
+        returns(1)
+        results.returnEndsStationHold = before && !busy()
+        mock.timers.reset()
+    }
+
+    // C4: a refusal by the game does not end the hold (model: Refused keeps
+    // pool.stationed), and the hold ends 60 s after the army is home at the
+    // latest, which the model leaves out as it has no clock.
+    {
+        const { pool, busy } = stationedPool(HOUR)
+        pool.commanderRefused(1)
+        mock.timers.tick(HOUR + MINUTE / 2)
+        const before = busy()
+        mock.timers.tick(MINUTE)
+        results.stationHoldOutlivesRefusalAndExpires = before && !busy()
+        mock.timers.reset()
     }
 
     console.log(JSON.stringify(results))

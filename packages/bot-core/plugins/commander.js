@@ -40,6 +40,11 @@ const homeBy = new Map()
 const refusedUntil = new Map()
 /** Commanders a defence holds for a castle under attack. Only `releaseClaim`, its march or a refusal ends the claim. */
 const claimed = new Set()
+/**
+ * lordID -> until when a commander stationed with troops stays busy, whatever the movement list shows. Only its march
+ * home (`commanderHome`) ends the hold sooner.
+ */
+const stationedUntil = new Map()
 
 /** A plugin gives up the commander it was handed. A plugin the defence took it from gives up nothing. */
 function freeCommander(lordID) {
@@ -57,6 +62,7 @@ function commanderHome(lordID) {
     claimed.delete(lordID)
     homeBy.delete(lordID)
     refusedUntil.delete(lordID)
+    stationedUntil.delete(lordID)
     handOut(lordID)
 }
 
@@ -66,6 +72,7 @@ function release(lordID) {
     claimed.delete(lordID)
     homeBy.delete(lordID)
     refusedUntil.delete(lordID)
+    stationedUntil.delete(lordID)
     busySince.delete(lordID)
     const index = usedCommanders.findIndex(e => e == lordID)
     if (index == -1)
@@ -86,6 +93,16 @@ function useCommander(lordID) {
 
     return lordID
 }
+/**
+ * A plugin stationed this commander with troops at another castle, where it stays until the plugin calls the army home
+ * or the stay runs out. The movement list can't tell: a station whose reply named no stay (`UM.TWD`) leaves the list
+ * at its arrival. So the commander stays busy until its march home ends, and at the latest until HOME_GRACE_MS after
+ * `homeBy`, when its army is home even if the stay ran out and the bot never saw the march. A later call moves `homeBy`.
+ */
+function commanderStationed(lordID, homeBy) {
+    useCommander(lordID)
+    stationedUntil.set(lordID, homeBy + HOME_GRACE_MS)
+}
 /** Marks a commander handed to a plugin, which frees it or sends it. */
 function handOut(lordID) {
     useCommander(lordID)
@@ -100,6 +117,7 @@ function handOut(lordID) {
  * - REFUSED_BUSY_MS after the game refused it as busy (LORD_IS_USED);
  * - HOME_GRACE_MS after its army should have been home, when the bot saw the march leave;
  * - RECLAIM_AFTER_MS after it was marked busy otherwise.
+ * A commander stationed with troops is left alone until `commanderStationed`'s time: no march shows it is still away.
  * Unlike Lazy Lord's, a commander a plugin holds is never freed: our attack queue can hold one longer than 10 minutes
  * (the 30-minute CANT_START_NEW_ARMIES pause, the hourly limit), and freeing it would lend it to a second plugin.
  */
@@ -117,6 +135,8 @@ setInterval(() => {
             busySince.set(lordID, now)
             continue
         }
+        if (now < stationedUntil.get(lordID))
+            continue
         const due = refusedUntil.get(lordID) ?? (homeBy.has(lordID) ? homeBy.get(lordID) + HOME_GRACE_MS : (busySince.get(lordID) ?? now) + RECLAIM_AFTER_MS)
         if (now < due)
             continue
@@ -456,6 +476,7 @@ module.exports = {
     parseWhitelist,
     useCommander,
     commanderRefused,
+    commanderStationed,
     commanderHome,
     freeCommander
 }
