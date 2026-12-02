@@ -84,6 +84,27 @@ The client marked the message read (`mmr`) before it asked for the log, which di
 
 A player's attack gives a `subtypeAttack` that is not known. The Khan defence gave 2, our own glory attacks gave 0, and the live defence against a game attacker gave 0.
 
+### What Auto Station does with it
+
+Auto Station reads only the `sne` entry. It sends no `mmr` and no `bls`, so the report stays unread for the player. A type 6 entry counts as the report of an attack on a castle Auto Station emptied when all of these hold:
+
+| Header part | Must be |
+|---|---|
+| `ownerID` | The player |
+| `kingdomID` and `areaType` | The castle's, the area type as it was when the attack was first seen |
+| `areaName` | The castle's name when the attack was first seen. A name may hold a `+`, so the rest of the header after the owner is the name. No other castle of the player in that kingdom and of that area type may have that name, as the header carries no castle id or position. |
+| `<age>` (entry index 5) | Small enough that the report came no sooner than 15 s before the castle's first landing |
+
+A march's map data can overwrite a castle's own area info, so Auto Station keeps the area type and name from when the attack was first seen, and every castle's kingdom, area type and name from the castle list (`gcl`). With two castles of one name in one kingdom and of one area type, no report counts for either, and the troops are called home 60 s after the last landing. Castles of one name in different kingdoms, or of different area types, keep their reports apart.
+
+Each message id counts once. With the option `stationRecallAfterReport` off, Auto Station still notes each report but calls nothing home on it, so switching the option on while the troops are away uses the reports that came. Once every attack on the castle that landed has a report, the last of them heard no sooner than 15 s before the last landing, and no attack is on its way, the troops are called home 2 to 6 s later (`reported` and `recallTime` in `plugins/autoStation.js`). Without a report they are called home 60 s after the last landing, as before. An attack called off gets no report, so the recall waits 60 s after it.
+
+Assumed, not confirmed by a capture:
+
+- A player's attack on the castle gives the defender a type 6 `sne` push while the player is online, as the Khan taunt and our own glory attacks did. If it comes as `nmg` instead, or not at all, the 60 s fallback calls the troops home.
+- One landed attack gives one report. More reports than attacks can call the troops home before the last attack's own report, though never before the last landing. Fewer leave the fallback to call them.
+- Any report on the castle counts, whatever its `subtypeAttack`, since a player's is unknown. An NPC's attack on the same castle in the same minutes may stand in for the player's report.
+
 The client has more message commands, from `cmd-names.json`. None of them is needed to read a report.
 
 | Command | Client class or reply |

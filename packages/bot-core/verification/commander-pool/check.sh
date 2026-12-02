@@ -54,7 +54,9 @@ for key in fastPathMarksUsed waitsWhenAllUsed freeWakesFirstWaiterOnly \
            takenHandleStaysOutWhileMarching releaseRestoresHolder \
            homeRestoresHolder releaseFreesWhenHolderLetGo \
            reservedServedBeforeWaiters castlesNeverShare \
-           calledOffReservationTakesNothing takenFromLoopIsKnown; do
+           calledOffReservationTakesNothing takenFromLoopIsKnown \
+           netFreesAStationWithNoHold stationedOutlivesTheNet \
+           returnEndsStationHold stationHoldOutlivesRefusalAndExpires; do
     report "$key" true "$(conf_value "$key")"
 done
 report sameRunReacquireGetsWokenCommander false "$(conf_value sameRunReacquireGetsWokenCommander)"
@@ -97,6 +99,7 @@ broken:claim-keeps-the-attacks-handle|{p1}|{s1}|claimKeepsHandle|NoBusyLordSent|
 broken:march-ends-the-suspension|{p1}|{s1}|marchEndsSuspension|NoDoubleBooking|violated
 broken:march-ends-the-suspension|{p1}|{s1}|marchEndsSuspension|NoBusyLordSent|violated
 broken:hand-over-before-leaving|{p1}|{s1, s2}|handOverBeforeLeaving|TakenOnlyWhenLeaving|violated
+broken:station-skips-the-hold|{p1}|{s1}|stationSkipsHold|NoBusyLordSent|violated
 '
 
 echo "TLC $TLA_VERSION on CommanderPool.tla (Lords = {l1, l2}, Plugins = {p1, p2, p3})"

@@ -134,6 +134,20 @@ test("asks nothing outside an alliance", async () => {
     expect(ahrs()).toEqual([])
 })
 
+test("asks nothing for a castle whose gates were paid for while it waited to get in, and asks once they are shut", async () => {
+    const { mod, castle, ahrs, ask } = run()
+    const { setCastle } = require("../protocols.js")
+    const { setGatesPaidFor } = require("../openGate.js")
+    setCastle(castle, () => new Promise(resolve => setTimeout(() => resolve(setGatesPaidFor(castle, true)), 6000)))
+    const answer = mod.askAllianceHelp(castle, { type: HEAL, id: 9, ticket: 9 })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(await answer).toBe("skipped")
+    expect(ahrs()).toEqual([])
+    setGatesPaidFor(castle, false)
+    expect(await ask({ type: HEAL, id: 9, ticket: 9 })).toBe("asked")
+    expect(ahrs()).toEqual([{ ID: 9, T: HEAL }])
+})
+
 test("a dry run logs the ask and sends nothing", async () => {
     const { ask, ahrs } = run()
     expect(await ask({ type: RECRUIT, id: 0, ticket: 1, dryRun: true })).toBe("dryRun")

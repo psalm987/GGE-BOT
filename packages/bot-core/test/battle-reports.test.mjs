@@ -21,8 +21,13 @@ describe("the header of a battle report", () => {
 
     test("a baron report reads into the area, the result and the owner, with or without the area name", () => {
         expect(battleReportHeader([324177420, 6, "27+0+0#0+-601", ""])).toEqual(
-            { messageID: 324177420, areaType: 27, subtypeAttack: 0, subtypeResult: 0, kingdomID: 0, ownerID: -601 })
-        expect(battleReportHeader([1, 6, "1+2+1#0+2190967+BlackBuck"])).toMatchObject({ areaType: 1, subtypeAttack: 2, subtypeResult: 1, ownerID: 2190967 })
+            { messageID: 324177420, areaType: 27, subtypeAttack: 0, subtypeResult: 0, kingdomID: 0, ownerID: -601, ageSeconds: 0 })
+        expect(battleReportHeader([1, 6, "1+2+1#0+2190967+BlackBuck"])).toMatchObject({ areaType: 1, subtypeAttack: 2, subtypeResult: 1, ownerID: 2190967, areaName: "BlackBuck" })
+    })
+
+    test("a defence report names the castle, a '+' in its name included, and says how old it is", () => {
+        expect(battleReportHeader([327062399, 6, "1+0+3#0+2000001+Keep+2", "", -1, 68962, 0, 0, 0]))
+            .toMatchObject({ kingdomID: 0, ownerID: 2000001, areaName: "Keep+2", ageSeconds: 68962 })
     })
 
     test("a header that doesn't parse is not a battle report", () => {

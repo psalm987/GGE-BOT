@@ -32,10 +32,9 @@ const troopRule = (toKingdom, fromKingdom, below, upTo, extra = {}) => ({ toKing
 
 /**
  * The plugin against a game holding `world`. `kut` is answered with `onKut(params)`'s code (0 by default) and, on 0, a
- * kpi whose transfer into the target takes `transferSeconds`. `msk` is answered with `onSkip(params)`'s code and a kpi
- * with no transfer left. `inFlight` is the kpi's UT at login.
+ * kpi whose transfer into the target takes `transferSeconds`. `inFlight` is the kpi's UT at login.
  */
-function run({ options = {}, world = WORLD, inFlight = [], movements = [], onKut = () => 0, onSkip = () => 0, transferSeconds = 3600, skips = {}, onDcl } = {}) {
+function run({ options = {}, world = WORLD, inFlight = [], movements = [], onKut = () => 0, onSkip = () => 0, afterSkip = () => undefined, transferSeconds = 3600, skips = {}, onDcl } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.botConfig.plugins.troopTransfer = { state: true, ...options }
@@ -56,7 +55,7 @@ function run({ options = {}, world = WORLD, inFlight = [], movements = [], onKut
         }
         if (cmd == "msk") {
             const code = onSkip(p)
-            reply("msk", code == 0 ? { kpi: {} } : {}, code)
+            reply("msk", code == 0 ? { kpi: { UT: afterSkip(p) } } : {}, code)
         }
     }
     const parentPort = { postMessage: message => message[0] == PluginStatus && reports.push(message[1]), on() {} }
@@ -296,5 +295,23 @@ describe("a kingdom castle whose gates Auto Station paid to open", () => {
         expect(skipsSent()).toHaveLength(1)
         expect(kuts()).toEqual([])
         expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusTroopTransferGatesOpen" })
+    })
+
+    test("keeps the skip it picked but never sent when the gates are paid for between two skips, says the gates are open, and uses that skip once they shut", async () => {
+        const target = { kingdomID: 1, id: 20 }
+        let skips = 0
+        const { kuts, skipsSent, status } = run({
+            options: { troopRules: [troopRule(1, 0, 500, 1000)], useTimeSkips: true }, inFlight: [{ KID: 1, RS: 80 * 60, I: [[BOW, 10]] }], skips: { MS4: 2 },
+            onSkip: () => { setGatesPaidFor(target, skips++ == 0); return 0 },
+            afterSkip: () => skips == 1 ? [{ KID: 1, RS: 45 * 60, I: [[BOW, 10]] }] : undefined,
+        })
+        const { setGatesPaidFor } = require("../openGate.js")
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(skipsSent(), "the second skip was picked, then the gates were paid for").toHaveLength(1)
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusTroopTransferGatesOpen" })
+        setGatesPaidFor(target, false)
+        await vi.advanceTimersByTimeAsync(30 * MINUTE)
+        expect(skipsSent(), "the 30-minute skip still counts as the game's last one").toHaveLength(2)
+        expect(kuts()).toEqual([kut(10, 0, 1, [[SPEAR, 900]])])
     })
 })

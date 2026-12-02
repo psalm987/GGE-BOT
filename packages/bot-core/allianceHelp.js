@@ -3,6 +3,7 @@ const { xtHandler, sendXT, playerInfo } = require("./ggeBot.js")
 const { loadItem } = require("./paths.js")
 const { pause } = require("./pacing.js")
 const { setCastle, forgetCurrentCastle } = require("./protocols.js")
+const { gatesPaidFor } = require("./openGate.js")
 
 /** The help request types the bot asks for, by `ahr`'s `T` (items/alliancehelprequests.json). */
 const HELP_HEAL = 2, HELP_RECRUIT = 6
@@ -85,6 +86,7 @@ function mayStillBeHelped(type, castleID) {
 const CONFIRM_MS = 10_000
 const REFUSED_WAIT_MS = 60 * 60_000
 const ALREADY_OPEN = 273, BATCH_DONE = 2, NOT_IN_CASTLE = 53
+const GATES_PAID = Symbol("gatesPaid")
 
 /**
  * Sends `ahr` and resolves to the game's code: 0 when the game pushes the new request (`ahh`, this player, the type,
@@ -119,8 +121,9 @@ const refusedUntil = new Map()
  * snapshot of the barracks, and the bot never asks twice for one ticket. Call it outside setCastle: it enters the
  * castle itself, since the request names none.
  *
- * Resolves to "skipped" when nothing was sent (no alliance, a request open, the ticket asked already, or an hour's
- * wait after a refusal), "dryRun", "asked", "unconfirmed" (the game said nothing), "alreadyOpen", "batchDone" or "refused".
+ * Resolves to "skipped" when nothing was sent (no alliance, a request open, the ticket asked already, an hour's wait
+ * after a refusal, or gates Auto Station paid for), "dryRun", "asked", "unconfirmed" (the game said nothing),
+ * "alreadyOpen", "batchDone" or "refused".
  */
 async function askAllianceHelp(castle, { type, id, ticket, dryRun = false }) {
     const where = `${type}:${castle.kingdomID}:${castle.id}`
@@ -136,7 +139,7 @@ async function askAllianceHelp(castle, { type, id, ticket, dryRun = false }) {
     let code
     for (let tries = 0; tries < 2; tries++) {
         try {
-            code = await setCastle(castle, () => sendAsk(params))
+            code = await setCastle(castle, () => gatesPaidFor(castle) ? GATES_PAID : sendAsk(params))
         } catch {
             code = undefined
             break
@@ -144,6 +147,10 @@ async function askAllianceHelp(castle, { type, id, ticket, dryRun = false }) {
         if (code != NOT_IN_CASTLE)
             break
         forgetCurrentCastle()
+    }
+    if (code == GATES_PAID) {
+        asked.delete(`${where}:${ticket}`)
+        return "skipped"
     }
     if (code === 0 || code === undefined || code == ALREADY_OPEN)
         ownPending.set(`${type}:${castle.id}`, Date.now())

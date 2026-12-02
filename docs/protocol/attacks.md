@@ -88,6 +88,8 @@ A commander counts as free again once the bot sees its army come home. Every 15 
 - 60 seconds after its army should have been home: the march's end, plus its travel time again for an attack;
 - 10 minutes after it was marked busy otherwise.
 
+A commander Auto Station stationed is the exception. The movement list can drop its station while it is still away ([stationing.md](stationing.md#recall-troops)), so Auto Station tells the pool it is stationed (`commanderStationed`) and when its army is home at the latest. The pool keeps it busy until its march home ends. If the bot never sees that march, the pool frees it 60 seconds after that latest time.
+
 Lazy Lord also frees a commander a plugin has held for 10 minutes. We do not: our queue can hold one longer (the 30-minute pause, the hourly limit), and freeing it would lend it to a second plugin.
 
 On `LORD_IS_USED` the plugin reports its commander with `commanderRefused` instead of freeing it. Freed, it went to the next waiting plugin, which was refused too. The refusal also asks for the movement list (`gam`) 10 seconds later, at most every 30 seconds. `syncMovements` in `protocols.js` ends the player's own marches the reply does not list.

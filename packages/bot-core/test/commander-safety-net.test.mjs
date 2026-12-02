@@ -32,8 +32,13 @@ function pool() {
     }
     /** Takes the movement off the list without the "return" event the bot missed. */
     const lose = movement => movements.splice(movements.indexOf(movement), 1)
+    /** The march home ends: it leaves the list and the bot hears of it. */
+    const arrive = movement => {
+        lose(movement)
+        movementEvents.emit("return", movement)
+    }
     const take = () => mod.takeFreeCommander("")
-    return { ...mod, send, lose, take, syncs }
+    return { ...mod, send, lose, arrive, take, syncs }
 }
 
 const isFree = (commanders, lordID) => {
@@ -97,6 +102,42 @@ test("the movement list is asked for at most every 30 seconds", async () => {
     commanders.commanderRefused(b.lordID)
     await vi.advanceTimersByTimeAsync(20_000)
     expect(commanders.syncs).toHaveLength(1)
+})
+
+test("a commander stationed with troops stays busy once the movement list drops its station, until its march home ends", async () => {
+    const commanders = pool()
+    const lord = commanders.take()
+    const station = commanders.send(lord.lordID, { arrivesIn: 2 * MINUTE })
+    commanders.commanderStationed(lord.lordID, Date.now() + 12 * 60 * MINUTE)
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    commanders.lose(station)
+    await vi.advanceTimersByTimeAsync(6 * 60 * MINUTE)
+    expect(isFree(commanders, lord.lordID), "6 hours on, no march listed").toBe(false)
+    const home = commanders.send(lord.lordID, { arrivesIn: 2 * MINUTE, home: true })
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    commanders.arrive(home)
+    expect(isFree(commanders, lord.lordID)).toBe(true)
+})
+
+test("a stationed commander the bot never saw come home is free again 60 seconds after its army is home at the latest", async () => {
+    const commanders = pool()
+    const lord = commanders.take()
+    commanders.lose(commanders.send(lord.lordID, { arrivesIn: MINUTE }))
+    commanders.commanderStationed(lord.lordID, Date.now() + 60 * MINUTE)
+    await vi.advanceTimersByTimeAsync(60.5 * MINUTE)
+    expect(isFree(commanders, lord.lordID)).toBe(false)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(isFree(commanders, lord.lordID)).toBe(true)
+})
+
+test("a refusal by the game does not end a stationed commander's hold early", async () => {
+    const commanders = pool()
+    const lord = commanders.take()
+    commanders.lose(commanders.send(lord.lordID, { arrivesIn: MINUTE }))
+    commanders.commanderStationed(lord.lordID, Date.now() + 60 * MINUTE)
+    commanders.commanderRefused(lord.lordID)
+    await vi.advanceTimersByTimeAsync(30 * MINUTE)
+    expect(isFree(commanders, lord.lordID)).toBe(false)
 })
 
 test("a commander marked busy with no army, no holder and no refusal is free again after 10 minutes", async () => {

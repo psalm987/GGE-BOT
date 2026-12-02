@@ -27,9 +27,32 @@ The plugin carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key
 3. 30 seconds before the troops leave, the bot stops sending new attacks from that castle.
 4. At the time in **Move the troops out this long before the attack lands**, the bot sends the troops to an alliance castle as a {% term id="station" %}station{% /term %}. A {% term id="commander-game" %}commander{% /term %} from your list leads them. The default is 60 seconds before the first attack lands.
 5. You get a second alert that says whether the troops got out.
-6. The bot calls the troops home 60 seconds after the last attack on that castle lands. Attacks from the castle start again.
+6. The bot waits for the battle report of each attack on that castle. A few seconds after the last report, it calls the troops home. With **Bring troops home right after the battle report** off, it calls them home 60 seconds after the last attack lands. Attacks from the castle start again.
 
 The bot never moves troops sooner than 5 seconds after it first sees an attack. If the attack lands sooner than your lead time, the troops leave as early as they can.
+
+## Call the troops home after the battle report {% #recall %}
+
+**Bring troops home right after the battle report** is on by default. The battle report shows that the fight at your castle is over. The bot reads the report's title, which names your castle, and then calls the troops home after 2 to 6 seconds, as a person who reads the report first. Your {% term id="log" %}log{% /term %} shows the report, then the recall.
+
+- With two attacks on the castle, the bot waits for the report of each one.
+- A report about another castle, or an old report, does not count. A report names a castle only by its {% term id="kingdom" %}kingdom{% /term %}, type and name. If another of your castles of the same type in the same kingdom has the same name, the bot can't tell their reports apart, so it waits 60 seconds after the landing. Your log says so when the attack shows up. A castle of the same name in another kingdom, or of another type, makes no difference.
+- If no report comes, the bot calls the troops home 60 seconds after the last attack lands. Your log says that no report came.
+- If an attack is called off, no report follows, so the bot waits 60 seconds after it is called off.
+- If a new attack on the castle shows up first, the troops stay away until that attack is over too.
+- If the game refuses a recall, the bot tries once more 1.5 to 3 seconds later. If the game refuses it again, or never answers, the bot keeps the station in its memory. After the next restart it calls those troops home, if the game still lists the station.
+
+Turn the switch off to have the bot call the troops home 60 seconds after the last attack lands, or 60 seconds after the last attack is called off. The battle report then calls nothing home. A change applies at once, also to troops that are away now.
+
+Troops that come home before a new attack shows up leave again before it lands, while there is time. The bot moves them as soon as their march home ends, even when they get home after the usual lead time. A free commander leads them. If none is free, the bot waits for the one that led them home, which the game frees a few seconds after the march ends, and your log says so. Troops that get home while the castle's sets are leaving go out after the last set.
+
+The bot sees the troops home when it reads your castle list, 1 second after their march home ends. It then needs 5 seconds before troops leave, and they must leave at least 2 seconds before the attack lands. So an attack that lands up to 8 seconds after the troops get home finds them home. This is the same with one commander or many, and with or without a limit in **Most commanders away on stations at once**.
+
+{% aside type="caution" id="recall-trade-off" %}
+The switch decides when those 8 seconds come. With it on, the troops get home about a minute sooner. An attacker who sends a new attack after the report can land it in the 8 seconds after they get home and find them home, while with the switch off they would still be away. With it off, the troops get home a minute later, and the same 8 seconds come after that later homecoming.
+{% /aside %}
+
+If the bot restarts while troops are away, it finds their stations again after it signs in. It calls them home 60 seconds later, or after a new attack on the castle is over. If the game does not send its list of marches, the bot keeps the stations for the restart after that.
 
 ## Troops leave in sets of 10 types {% #sets %}
 
@@ -128,13 +151,13 @@ If the bot still has no commander when a set must leave, it takes one that an at
 
 A castle with no troops to move gets no commander. If the game says the commander is busy, the bot takes another one and tries the same castle again. It sends at most 3 station commands for the first set of a castle and 2 for each later set, each 5 to 10 seconds after the last army the account started.
 
-**Most commanders away on stations at once** stops the bot from tying up all your commanders. It counts the commanders the bot holds for sets and the ones away with stationed troops, over all your castles under attack. A commander called home counts until its march home ends, so its troops can leave again with it if another attack comes. A commander whose station command got no clear answer counts as away until its march home or the end of the station time. Each set of troops needs a commander, so a limit of 1 sends only the first set of one castle. With a limit of 3 and two castles of three sets each, both castles send their first set, and one of them sends a second. The default is 0, which means no limit. If no commander can go with a castle's first set, the bot can't station its troops, and your {% term id="log" %}log{% /term %} says so. The troops are home, so the bot does not open the gates.
+**Most commanders away on stations at once** stops the bot from tying up all your commanders. It counts the commanders the bot holds for sets and the ones away with stationed troops, over all your castles under attack. A commander called home counts until its march home ends. If another attack comes, its troops can then leave again with a free commander, or with that commander once the game frees it a few seconds later. When the limit leaves a castle without a commander and an army the bot called home gets back in time, the bot waits for that army, and your log says so. The castle's troops then leave as soon as that army's march home ends. A commander whose station command got no clear answer counts as away until its march home or the end of the station time. Each set of troops needs a commander, so a limit of 1 sends only the first set of one castle. With a limit of 3 and two castles of three sets each, both castles send their first set, and one of them sends a second. The default is 0, which means no limit. If no commander can go with a castle's first set, the bot can't station its troops, and your {% term id="log" %}log{% /term %} says so. The troops are home, so the bot does not open the gates.
 
 The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not use VIP commanders yet.
 
 ## If the bot can't call the troops home {% #station-hours %}
 
-**Hours to station if the bot can't call the troops home** is how long the station lasts. Normally the bot calls the troops back long before. If it can't, for example because the bot stopped, the troops come home on their own when these hours end. Stations of 12 hours or less are free. The default is 12.
+**Hours to station if the bot can't call the troops home** is how long the station lasts. Normally the bot calls the troops back long before. If it can't, for example because the bot stopped and did not start again, the troops come home on their own when these hours end. Stations of 12 hours or less are free. The default is 12.
 
 ## Test with a dry run {% #dry-run %}
 

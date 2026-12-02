@@ -1305,9 +1305,12 @@ async function newMovement(movement) {
     const e = movements.find(e => e.id == movement.id)
     if(e) {
         const sightingChanged = e.canSeeArmy != movement.canSeeArmy
-        // The same id listed again, such as a march turned home, can end at another time.
-        const endedAt = e.endsAt
+        // The same id listed again, such as a march turned home, can end at another time. A listing that names no
+        // commander keeps the one the march had, which is freed when the march ends.
+        const endedAt = e.endsAt, lord = e.lord
         Object.assign(e, movement)
+        if (!Number.isFinite(e.lord.lordID))
+            e.lord = lord
         if (e.endsAt != endedAt)
             endWhenDone(e)
         if(sightingChanged)
