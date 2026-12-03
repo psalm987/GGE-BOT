@@ -48,7 +48,9 @@ const { parseQueue } = require("./stock.js")
 const { claimFirst, wouldClaim, releaseClaim, isClaimed, isSuspended, freeCommanderCount, heldCommanderCount, commanderRefused, commanderStationed,
     commanderHome, mappedOut, mayUseCommander } = require("./commander.js")
 const { lockCastle, unlockCastle } = require("../castleLock.js")
-const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../ggeBot.js")
+const { parentPort } = require("node:worker_threads")
+const ActionType = require("../actions.json")
+const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig, status } = require("../ggeBot.js")
 const { statusReporter, notifyOwner } = require("../pluginStatus.js")
 const { lognormalDelay } = require("../timing.js")
 const { armyGap, ARMY_GAP_MAX_MS } = require("../armyGap.js")
@@ -187,7 +189,24 @@ function later(ms, run) {
 }
 
 const PHASE_ORDER = ["evacuating", "threatened", "recalling", "stationed", "restored", "unprotected", "gated", "empty"]
+let sentPlans
+/** Each threatened castle's plan for the live map, in the worker's status report as `autoStation` (AutoStationStatus in @gge/contracts). */
+function reportPlans() {
+    const time = at => Number.isFinite(at) ? Math.round(at) : null
+    const plans = { dryRun: dryRun(), threats: [...threats.values()].slice(0, 50).map(threat => ({
+        kingdom: threat.castle.kingdomID, castleId: threat.castle.id, name: threat.name.slice(0, 64), x: threat.castle.areaInfo.x, y: threat.castle.areaInfo.y,
+        phase: threat.phase, attacks: threat.attacks.size, landsAt: threat.attacks.size > 0 ? time(firstLanding(threat)) : null,
+        leavesAt: time(threat.evacuateAt), recallAt: time(threat.recallAt), troopsLeftHome: Boolean(threat.leftTroopsHome),
+    })) }
+    const json = JSON.stringify(plans)
+    if (json == sentPlans)
+        return
+    sentPlans = json
+    status.autoStation = plans
+    parentPort.postMessage([ActionType.StatusUser, status])
+}
 function report() {
+    reportPlans()
     const [threat] = [...threats.values()].sort((a, b) => PHASE_ORDER.indexOf(a.phase) - PHASE_ORDER.indexOf(b.phase) || a.evacuateAt - b.evacuateAt)
     const castle = threat?.name
     if (!threat) {
