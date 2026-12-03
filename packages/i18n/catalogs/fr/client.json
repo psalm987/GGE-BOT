@@ -1216,6 +1216,7 @@
   "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Laisser le Conseiller nomade du jeu gérer les camps nomades pour vous.",
   "module.soon.title": "À venir",
   "problems.action.cra": "une attaque",
+  "problems.action.cds": "un stationnement de troupes",
   "problems.action.abi": "l'ouverture de l'écran d'attaque",
   "problems.action.adi": "l'ouverture de l'écran d'attaque",
   "problems.action.aci": "l'ouverture de l'écran d'attaque",

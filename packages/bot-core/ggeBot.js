@@ -184,7 +184,7 @@ function fatal(reason) {
  * @param {function(object,number)} func 
  * @returns {Promise<[obj: object, result: Number]>}
  */
-const waitForResult = (key, timeout, func, quietErrors) => metrics.time("bot_game_rtt_seconds", { command: key }, waitForReply(key, timeout, func, quietErrors))
+const waitForResult = (key, timeout, func, quietErrors, keepOnProblems) => metrics.time("bot_game_rtt_seconds", { command: key }, waitForReply(key, timeout, func, quietErrors, keepOnProblems))
 
 /** A refusal from the game, at the level its class says: severe is an error, "not now" has its own level, anything else a warning. */
 function logRefusal(key, msg) {
@@ -209,8 +209,11 @@ function checkForIssues(result) {
         return fatal("CANT_START_NEW_ARMIES")
 }
 
-/** `quietErrors` names the refusals the caller expects and handles itself, which are not logged. */
-const waitForReply = (key, timeout, func, quietErrors = []) => new Promise((resolve, reject) => {
+/**
+ * `quietErrors` names the refusals the caller expects and handles itself, which are not logged and stay off the
+ * Problems list. With `keepOnProblems` the caller only logs them in its own words, and they still go on the list.
+ */
+const waitForReply = (key, timeout, func, quietErrors = [], keepOnProblems = false) => new Promise((resolve, reject) => {
     if (timeout == undefined)
         return reject(`waitForResult: No timeout specified`)
 
@@ -244,7 +247,7 @@ const waitForReply = (key, timeout, func, quietErrors = []) => new Promise((reso
             checkForIssues(result)
         if (!func(Object(data), Number(_result)))
             return
-        if (_result != 0 && quietErrors.includes(msg))
+        if (_result != 0 && quietErrors.includes(msg) && !keepOnProblems)
             expectedFrame = inboundFrame
         if (_result != 0 && !quietErrors.includes(msg))
             logRefusal(key, msg)

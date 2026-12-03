@@ -1234,7 +1234,9 @@ async function driveStationSettings(page) {
     await page.screenshot({ path: `${shots}/auto-station-1440.png` })
 
     assert(await dialog.getByText("Log only: write the station, recall and gate commands to the log instead of sending them").isVisible(), "Log only shows with every other option")
-    assert(await dialog.getByRole("checkbox", { name: "Watch outposts" }).isChecked(), "outposts are watched by default")
+    assert(await dialog.getByRole("checkbox", { name: "Watch your outposts and move their troops out when attacked" }).isChecked(), "your outposts are watched by default")
+    assert(await dialog.getByText("Auto: alliance members' outposts can take in the troops too", { exact: true }).isVisible(), "the Auto outpost switch names alliance members' outposts")
+    assert(await dialog.getByText("Auto: alliance outposts may take the troops too", { exact: true }).count() === 0, "the old outpost label is gone")
     await axe(page, "auto station page with Log only 1440")
     await page.screenshot({ path: `${shots}/auto-station-log-only-1440.png` })
 

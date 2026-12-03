@@ -108,17 +108,19 @@ The plugin acts only on attacks on your own castles. Attacks on your alliance me
 
 **Auto: the nearest alliance castle under protection** picks castles of your alliance members in the same {% term id="kingdom" %}kingdom{% /term %}, nearest first. The owner must have at least the protection in **Auto: the castle's owner must have at least this much protection left**. The default is 1 hour. Turn on **Auto: alliance members' outposts can take in the troops too** to allow their {% term id="outpost" %}outposts{% /term %} as well. This switch is about where the troops go, not about your own outposts. Auto needs you to be in an alliance.
 
-**Fixed: the castles listed below** uses your own list in **Fixed: castles to send the troops to, tried in this order**. Each row has a **Kingdom**, an **X** and a **Y**. For an attack in one kingdom, the bot tries only the rows for that kingdom, from the top down. Each row must be a castle of another member of your alliance. The game refuses any other place, your own castles and outposts included.
+**Fixed: the castles listed below** uses your own list in **Fixed: castles to send the troops to, tried in this order**. Each row has a **Kingdom**, an **X** and a **Y**. For an attack in one kingdom, the bot tries only the rows for that kingdom, from the top down. If no row is for that kingdom, the bot uses the Auto choice there. Each row must be a castle of another member of your alliance. The game refuses any other place, your own castles and outposts included.
 
-The bot checks each row when it starts and each time you change the rows. It reads the map around the row once and looks at what stands there. A row it can't use is named in your {% term id="log" %}log{% /term %} and in the {% ui key="client:module.status" /%} card, before any attack comes, with the reason:
+The bot checks each row when it starts, each time you change the rows, and when the game tells it your alliance. It reads the map around the row once and looks at what stands there. A row it can't use is named in your {% term id="log" %}log{% /term %} and in the {% ui key="client:module.status" /%} card, before any attack comes, with the reason:
 
 - No player's castle stands there. Check the coordinates and the kingdom.
 - It is one of your own castles or outposts. Troops can only be stationed with another alliance member.
 - The castle belongs to a player outside your alliance.
 
-The bot skips those rows. If the map does not answer, the bot keeps the row and tries it.
+The bot skips those rows. If the map does not answer, the bot keeps the row and tries it. Until the bot knows your alliance, it names no row as outside it.
 
-If the game refuses every row it tries, or no row can be used, the bot falls back to the Auto choice, the nearest protected alliance castle. It reads your alliance only then. A castle that refused the troops is not asked again while the attacks on that castle last, also not by the Auto choice. If nothing is left to try, your log says in one line that every castle tried refused the troops.
+If the game refuses every row it tries, or no row can be used, the bot falls back to the Auto choice, the nearest protected alliance castle. It reads your alliance only then. With three rows or more, the last of the 3 tries goes to the Auto choice, so Auto is tried even when rows are left. A castle that refused the troops is not asked again while they move out, also not by the Auto choice. When troops move out again for a later attack, every castle is asked again, because a castle that was full may have room now. If nothing is left to try, your log says in one line that every castle tried refused the troops.
+
+Each refused station also shows in {% ui key="client:overview.problems.title" /%} on the account's overview, for example **Stationing troops was refused because there was nothing at that spot any more**. A map read for the check that the game refuses shows there as **A look at the map**.
 
 The bot tries up to 3 castles for the first set. If the game refuses one, it tries the next. A refused try starts no army, so the next try waits only 1.5 to 3 seconds, and at least until 5 to 10 seconds after the last army your account did start. If the game does not answer at all, the bot reads your castle list. If the troops are still in the castle, it goes on as after a refusal. If they are gone, it counts them as stationed. If the list does not tell, the bot tries nothing more for that attack, so it never sends the same troops twice. It does the same when a refusal comes while another castle's station command has no answer yet, because the game does not say which of the two it refused.
 
@@ -197,7 +199,7 @@ These alerts are not emailed by default, because attacks can come many times a d
 
 ## Read the status {% #status %}
 
-The {% ui key="client:module.status" /%} card shows what the plugin is doing now. For example, **Watching** a number of **castles for attacks by players** means all is quiet. **Nothing could protect the troops of** a castle means the troops stayed home because no station worked. Open the logs to see why. A line that names a fixed destination, such as **No player's castle stands at the fixed destination**, means that row can't take troops. Fix or remove the row. Below the plugin's line, the card lists what opening each castle's gates costs now.
+The {% ui key="client:module.status" /%} card shows what the plugin is doing now. For example, **Watching** a number of **castles for attacks by players** means all is quiet. **Nothing could protect the troops of** a castle means the troops stayed home because no station worked. Open the logs to see why. A line that names a fixed destination and its kingdom, such as **No player's castle stands at the fixed destination**, means that row can't take troops. Fix or remove the row. Below the plugin's line, the card lists what opening each castle's gates costs now.
 
 ## Related errors {% #errors %}
 

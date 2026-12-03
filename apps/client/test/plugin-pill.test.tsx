@@ -18,6 +18,6 @@ const reason = (language: string, report: PluginState) =>
 
 test("a status that names a kingdom by its id shows the kingdom's name in the reader's language", () => {
     const report = { plugin: "autoStation", state: "running", reasonKey: "statusStationFixedNoCastle", params: { at: "938:461", kingdom: 2 } } as PluginState
-    expect(reason("en", report)).toContain("938:461 in Everwinter Glacier")
-    expect(reason("de", report)).toContain("Der Immerwinter-Gletscher")
+    expect(reason("en", report)).toBe("No player's castle stands at the fixed destination 938:461 (Everwinter Glacier), so troops won't be sent there. Check its coordinates and kingdom.")
+    expect(reason("de", report)).toContain("938:461 (Der Immerwinter-Gletscher)")
 })
