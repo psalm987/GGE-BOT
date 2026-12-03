@@ -1,0 +1,65 @@
+import { createElement } from "react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { Form } from "antd"
+import { renderToStaticMarkup } from "react-dom/server"
+import { I18nextProvider } from "react-i18next"
+import { describe, expect, test, vi } from "vitest"
+import type { GameItem, PluginCatalogEntry, PluginOptionDef, RowColumn, RowValue } from "@gge/contracts"
+import bot from "../../../packages/bot-core/locales/en.json"
+import client from "../../../packages/i18n/catalogs/en/client.json"
+import common from "../../../packages/i18n/catalogs/en/common.json"
+import { createServerI18n } from "../../../packages/i18n/src/server.ts"
+
+vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
+const { orpc } = await import("../src/api.ts")
+const { PluginOptionField, itemSearch } = await import("../src/components/PluginOptionField.tsx")
+const i18n = createServerI18n({ en: { client, common, bot } })
+
+const item = (id: number, name: string, blocked: GameItem["blocked"]): GameItem =>
+    ({ id, kind: "tool", nameKey: `${name}_name`, name, localName: name, level: null, fameBonus: null, blocked, image: null, variant: null, attackTargets: null })
+const ironRam = item(641, "Iron ram", { make: "rubies", buy: "notSold" })
+const batteringRam = item(611, "Battering ram", { make: null, buy: null })
+
+function toolRows(rows: RowValue[]) {
+    const columns: RowColumn[] = [{ key: "tool", type: "tool", source: "make" }, { key: "stock", type: "number", min: 0, max: 10_000 }]
+    const def = { type: "Rows", key: "toolTargets", columns, default: [] } as PluginOptionDef
+    const queries = new QueryClient()
+    queries.setQueryData(orpc.catalog.gameItems.queryKey({ input: { kinds: ["tool", "banner", "supportTool"], locale: "en" } }), [batteringRam, ironRam])
+    return renderToStaticMarkup(
+        <I18nextProvider i18n={i18n}>
+            <QueryClientProvider client={queries}>
+                <Form initialValues={{ options: { toolTargets: rows } }}>
+                    <PluginOptionField entry={{ key: "toolsmith", options: [def] } as unknown as PluginCatalogEntry} def={def} castles={[]} hidden={false} />
+                </Form>
+            </QueryClientProvider>
+        </I18nextProvider>,
+    )
+}
+
+describe("an item picker's search box", () => {
+    const input = (active: string) => renderToStaticMarkup(createElement(itemSearch.components.input, { role: "combobox", "aria-activedescendant": active }))
+
+    test("names no active option when antd has none to point at, as after a search that matches only greyed items", () => {
+        expect(input("r_e__list_-1")).not.toContain("aria-activedescendant")
+    })
+
+    test("still names the option antd made active", () => {
+        expect(input("r_e__list_0")).toContain('aria-activedescendant="r_e__list_0"')
+    })
+})
+
+describe("a tool row whose saved item the plugin can no longer order", () => {
+    test("still shows the item, with the reason it is greyed out, and marks the field", () => {
+        const markup = toolRows([{ tool: 641, stock: 100 }])
+        expect(markup).toContain("Iron ram #641")
+        expect(markup).toContain("Costs rubies")
+        expect(markup).toContain("ant-select-status-warning")
+    })
+
+    test("shows an item it can order without a reason or a mark", () => {
+        const markup = toolRows([{ tool: 611, stock: 100 }])
+        expect(markup).toContain("Battering ram #611")
+        expect(markup).not.toContain("Costs rubies")
+        expect(markup).not.toContain("ant-select-status-warning")
+    })
+})
