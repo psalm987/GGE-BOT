@@ -82,7 +82,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         bot.botConfig.pluginMemory = { autoStation: memory }
     const owners = [{ OID: RAIDER, N: "Raider", AID: 2, AN: "Wolves" }, { OID: ME, N: "Ada", AID: alliance }, { OID: 3, N: "Ally", AID: ALLIANCE }]
     // The plugin's memory as the runner keeps it: what the last run left, then each write.
-    const reports = [], notices = [], logs = [], snapshots = [], kept = structuredClone(memory ?? {})
+    const reports = [], notices = [], logs = [], snapshots = [], plans = [], kept = structuredClone(memory ?? {})
     let recalls = 0
     const answer = (cmd, body, result = 0, after = 50) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), after)
     // The real wait gives up after 5 times its timeout (ggeBot.js waitForReply); the stand-in does too.
@@ -169,7 +169,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     }
     const parentPort = {
         postMessage: ([action, payload]) => action == PluginStatus ? reports.push(payload) : action == Notify ? notices.push(payload)
-            : action == StatusUser ? snapshots.push(structuredClone(payload.readBack))
+            : action == StatusUser ? (snapshots.push(structuredClone(payload.readBack)), plans.push(structuredClone(payload.autoStation)))
             : action == PluginMemory ? payload.value === null ? delete kept[payload.key] : kept[payload.key] = payload.value : undefined,
         on() {},
     }
@@ -246,7 +246,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         bot.events.emit("configModified")
     }
     return { bot, attack, ownMarch, battleReport, join, order, lists, sent, sentAt, quiet, busySends, awayAtSends, set, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies,
-        castleList, listed, stock: stockOf, snapshots, memory: () => structuredClone(kept), load }
+        castleList, listed, stock: stockOf, snapshots, plans, memory: () => structuredClone(kept), load }
 }
 
 describe("the catalog entry", () => {
@@ -2822,6 +2822,34 @@ describe("its status line", () => {
         attack()
         await vi.advanceTimersByTimeAsync(541 * S)
         expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusStationUnprotected", params: { castle: "Ada's Keep" } })
+    })
+})
+
+describe("its plan for the live map", () => {
+    const keep = { kingdom: 0, castleId: KEEP, name: "Ada's Keep", x: 100, y: 200 }
+
+    test("reports each threatened castle with when the attack lands, when the troops leave and when they come home", async () => {
+        const { attack, plans } = autoStation()
+        expect(plans.at(-1)).toEqual({ dryRun: false, threats: [] })
+
+        attack({ lands: 600 })
+        expect(plans.at(-1)).toEqual({ dryRun: false, threats: [{ ...keep, phase: "threatened", attacks: 1,
+            landsAt: 1_800_000_000_000 + 600 * S, leavesAt: 1_800_000_000_000 + 540 * S, recallAt: null, troopsLeftHome: false }] })
+        await vi.advanceTimersByTimeAsync(541 * S)
+        expect(plans.at(-1).threats).toMatchObject([{ phase: "stationed", attacks: 1 }])
+        await vi.advanceTimersByTimeAsync(60 * S)
+        expect(plans.at(-1).threats).toMatchObject([{ phase: "stationed", attacks: 0, landsAt: null, recallAt: 1_800_000_000_000 + 660 * S }])
+        await vi.advanceTimersByTimeAsync(61 * S)
+        expect(plans.at(-1)).toEqual({ dryRun: false, threats: [] })
+    })
+
+    test("says when the player's dry run is on, and sends no report that says nothing new", async () => {
+        const { attack, plans } = autoStation({ options: { stationDryRun: true } })
+        attack({ lands: 600 })
+        const sent = plans.length
+        attack({ lands: 600 })
+        expect(plans.length).toBe(sent)
+        expect(plans.at(-1)).toMatchObject({ dryRun: true, threats: [{ phase: "threatened" }] })
     })
 })
 
