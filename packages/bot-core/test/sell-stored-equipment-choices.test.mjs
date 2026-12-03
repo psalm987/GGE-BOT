@@ -52,3 +52,36 @@ test("loose gems sell up to the level set, and not at all when unticked", async 
     expect(await run({ sellGemMaxLevel: 5 })).toEqual([1, 1])
     expect(await run({ sellLooseGems: false })).toEqual([])
 })
+
+const worn = (id, wearer) => [id, 1, wearer, 1, "", 0, 0, -1]
+const KINDS = [worn(1, 2), worn(2, 1), worn(3, 2), worn(4, 1), worn(5, undefined), worn(6, 0)]
+
+test("with no kind choice saved every kind sells, as before the choice existed", async () => {
+    expect((await sold({}, { stored: KINDS })).equipment).toEqual([1, 2, 3, 4, 5, 6])
+    expect((await sold({ sellWearer: 0 }, { stored: KINDS })).equipment).toEqual([1, 2, 3, 4, 5, 6])
+})
+
+test("commanders only keeps castellan pieces and pieces of unknown kind", async () => {
+    expect((await sold({ sellWearer: 1 }, { stored: KINDS })).equipment).toEqual([1, 3])
+})
+
+test("castellans only keeps commander pieces and pieces of unknown kind", async () => {
+    expect((await sold({ sellWearer: 2 }, { stored: KINDS })).equipment).toEqual([2, 4])
+})
+
+test("a kind choice saved as text is read like a number", async () => {
+    expect((await sold({ sellWearer: "2" }, { stored: KINDS })).equipment).toEqual([2, 4])
+})
+
+test("the kind choice does not touch gems", async () => {
+    const gemItems = [{ gemID: 9, gemColorID: 1, gemLevelID: 1 }]
+    const { gems } = await sold({ sellWearer: 1, sellGrey: false, sellGreen: false }, { stored: [], gemList: [[9, 2]], gemItems })
+    expect(gems).toEqual([9, 9])
+})
+
+test("it logs how many pieces it kept because their kind is unknown", async () => {
+    const logs = []
+    vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
+    await sold({ sellWearer: 1 }, { stored: KINDS })
+    expect(logs).toContainEqual(["equipmentKindUnknown", 2])
+})
