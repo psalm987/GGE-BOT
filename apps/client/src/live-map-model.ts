@@ -78,7 +78,6 @@ export function kingdomMap(kingdom: number, castles: readonly AccountCastle[], m
 /** At most this deep a zoom, as a share of the kingdom's frame. */
 const MAX_ZOOM = 16
 
-/** Keeps a view inside the frame. */
 const clampView = (view: View, frame: View): View => ({
     ...view,
     x: Math.min(Math.max(view.x, frame.x), frame.x + frame.w - view.w),
@@ -144,7 +143,7 @@ export function planSentence(threat: StationThreat): { key: string; params: Reco
 
 export type WhyKey = Exclude<StationPhase, "stationed" | "restored"> | "stationedWaiting" | "stationedRecall"
 
-/** Which reason the map gives for a threat's plan. Troops from an earlier run are stationed troops like any other. */
+/** Which reason the map gives for a threat's plan. */
 export function whyOf({ phase, attacks, recallAt }: StationThreat): WhyKey {
     if (phase === "stationed" || phase === "restored") return attacks === 0 && recallAt !== null ? "stationedRecall" : "stationedWaiting"
     return phase

@@ -8,8 +8,7 @@ import * as z from "zod"
 export const StationPhase = z.enum(["threatened", "evacuating", "stationed", "recalling", "gated", "unprotected", "empty", "restored"])
 export type StationPhase = z.infer<typeof StationPhase>
 
-/** A time in ms since the epoch. */
-const at = z.number().int()
+const epochMs = z.number().int()
 
 /** One castle Auto Station protects, and what it plans for the castle's troops. */
 export const StationThreat = z.object({
@@ -22,11 +21,11 @@ export const StationThreat = z.object({
     /** Attacks on the castle still on their way. */
     attacks: z.number().int().min(0),
     /** When the first of them lands; null once none is on its way. */
-    landsAt: at.nullable(),
+    landsAt: epochMs.nullable(),
     /** When the troops leave; null when no time is set. */
-    leavesAt: at.nullable(),
+    leavesAt: epochMs.nullable(),
     /** When the stationed troops are called home; null while it isn't set. */
-    recallAt: at.nullable(),
+    recallAt: epochMs.nullable(),
     /** Some troops stayed home after the troops left. */
     troopsLeftHome: z.boolean(),
 })
