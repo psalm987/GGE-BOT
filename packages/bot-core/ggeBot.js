@@ -14,6 +14,7 @@ const ggeConfig = require("./config.js")
 const ActionType = require("./actions.json")
 const err = require("./err.json")
 const { errorClass } = require("./errClass.js")
+const { refusalLine } = require("./refusalLog.js")
 const metrics = require("./metrics.js")
 const { jittered, loginTiming } = require("./timing.js")
 const { pause } = require("./pacing.js")
@@ -189,7 +190,7 @@ const waitForResult = (key, timeout, func, quietErrors) => metrics.time("bot_gam
 /** A refusal from the game, at the level its class says: severe is an error, "not now" has its own level, anything else a warning. */
 function logRefusal(key, msg) {
     const log = { severe: console.error, notNow: console.notNow }[errorClass(msg)] ?? console.warn
-    log(key, msg)
+    log(...refusalLine(key, msg))
 }
 
 /** Counts inbound game frames, so a reply that several waiting plugins hear is judged once. */

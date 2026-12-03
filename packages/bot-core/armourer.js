@@ -10,6 +10,7 @@ const { events } = require("./ggeBot.js")
 const { ask, chore } = require("./chores.js")
 const { pause, boxMullerRandom } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
+const { reportAction } = require("./pluginStatus.js")
 
 const ARMOURER_EVENT = 27
 
@@ -138,8 +139,10 @@ function keepStocked(name, stocks, kingdom, options, logKeys) {
             kingdom, batch: BATCH, dryRun: Boolean(options.dryRun), active,
             coinFloor: Number(options.armourerCoinFloor) || 0, spendCap: Number(options.armourerSpendCap) || 0,
         })
-        if (bought > 0)
+        if (bought > 0) {
+            reportAction(__filename, "bought", { shop: "armourer", plugin: null, item: null, amount: bought, cost: spent, dryRun: Boolean(options.dryRun) })
             console.info(logKeys[0], bought, " ", logKeys[1], spent)
+        }
         return boxMullerRandom(25 * 60_000, 35 * 60_000)
     }, boxMullerRandom(3 * 60_000, 8 * 60_000)))
 }

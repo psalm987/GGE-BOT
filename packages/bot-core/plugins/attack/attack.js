@@ -28,11 +28,13 @@ if (require('node:worker_threads').isMainThread) {
 }
 
 const { RateLimiter } = require('limiter')
+const { getCallSites } = require("node:util")
 const { resources, ClassTypes, movementEvents, lookTurn } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
 const { isCastleLocked } = require("../../castleLock.js")
 const { commitSend } = require("../../commanderSends.js")
 const { loadItem } = require("../../paths.js")
+const { reportAction } = require("../../pluginStatus.js")
 const stables = loadItem("horses")
 /** The items file's units, for the defence tools a spy report names. */
 const unitRows = loadItem("units")
@@ -522,6 +524,9 @@ async function resyncUnits() {
     await snapshot.catch(() => {})
 }
 
+/** The script that called sendAttack, which logs the attack once it is sent: the feed links the attack to that line. */
+const callerFile = () => getCallSites(4).map(site => site.scriptName).find(file => file && file != __filename) ?? __filename
+
 const slotTotal = slots => (slots ?? []).reduce((n, slot) => n + (Number(slot?.[1]) || 0), 0)
 const attackShape = attackInfo => ({
     waves: (attackInfo.A ?? []).map(wave => Object.fromEntries(["L", "M", "R"].map(side =>
@@ -755,6 +760,7 @@ let reportCleanup
  * With `context.deleteReports` the plugin's own report of this attack is deleted when it comes in won (reportCleanup.js).
  */
 async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, ...context } = {}) {
+    const caller = callerFile()
     const kingdom = String(kingdomID)
     if (isCastleLocked(kingdomID, attackInfo.SX, attackInfo.SY)) {
         metrics.count("bot_attacks_total", { result: "castle_locked", kingdom })
@@ -791,6 +797,12 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         throw err[result]
     }
     metrics.count("bot_attacks_total", { result: "sent", kingdom })
+    const { waves, courtyard } = attackShape(attackInfo)
+    const sides = waves.flatMap(wave => Object.values(wave))
+    reportAction(caller, "attackSent", {
+        kingdom: Number(kingdomID), x: Number(x), y: Number(y),
+        troops: courtyard + sides.reduce((n, side) => n + side.units, 0), tools: sides.reduce((n, side) => n + side.tools, 0),
+    })
     const oneWaySeconds = Number(obj.AAM?.M?.TT)
     if (oneWaySeconds > 0)
         metrics.observe("bot_attack_round_trip_seconds", { kingdom }, 2 * oneWaySeconds)

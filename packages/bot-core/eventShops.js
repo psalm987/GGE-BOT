@@ -6,7 +6,7 @@ const { ask, chore } = require("./chores.js")
 const { boxMullerRandom, pause } = require("./pacing.js")
 const eventGate = require("./eventGate.js")
 const { mainCastle } = require("./armourer.js")
-const { statusReporter } = require("./pluginStatus.js")
+const { statusReporter, reportAction } = require("./pluginStatus.js")
 const { pluginMemory } = require("./pluginMemory.js")
 const plan = require("./eventShopPlan.js")
 const loadItem = require("./paths.js").loadItem
@@ -123,6 +123,7 @@ function start(filename, shopKey) {
                 if (result === 0) {
                     if (shop.currency && Number.isFinite(resources[shop.currency]))
                         resources[shop.currency] -= planned.cost
+                    reportAction(__filename, "bought", { shop: "eventShop", plugin: name, item: null, amount: planned.amount, cost: planned.cost })
                     console.log("eventShopsBought", JSON.stringify(order))
                     done(planned)
                     if (i < orders.length - 1)
@@ -177,8 +178,10 @@ function start(filename, shopKey) {
         let bought = 0, spent = 0
 
         if (settings.logOnly) {
-            for (const planned of orders)
+            for (const planned of orders) {
+                reportAction(__filename, "bought", { shop: "eventShop", plugin: name, item: null, amount: planned.amount, cost: planned.cost, dryRun: true })
                 console.log("eventShopsLogOnly", JSON.stringify(shop.command ? orderOf(planned) : { PID: planned.pid, AMT: planned.amount, cost: planned.cost }))
+            }
             lastPass = ["waiting", "statusEventShopsLogOnly", { count: orders.length }]
             reportStatus(...lastPass)
         } else if (!shop.command) {
