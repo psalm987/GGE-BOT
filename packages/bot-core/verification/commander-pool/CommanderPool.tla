@@ -508,7 +508,9 @@ StationResponds(st) ==
 (* Macrotask: the threat ends before the troops left, or no castle took    *)
 (* them: end() and evacuate() call giveBack() (autoStation.js `giveBack`), *)
 (* and ask() calls off a wait no castle needs (the last loop of            *)
-(* autoStation.js `ask`).                                                  *)
+(* autoStation.js `ask`). sendSets() calls giveBack() too while the Auto   *)
+(* choice is read, and a castle's Auto try claims again from "idle"        *)
+(* through ClaimLeaving.                                                   *)
 GiveUp(st) ==
     /\ NoPendingJobs
     /\ pool.spc[st] \in {"reserved", "claimed", "leaving"}

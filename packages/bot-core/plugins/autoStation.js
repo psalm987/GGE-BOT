@@ -343,6 +343,18 @@ function mayTakeHeld(threat) {
         .filter(t => t.phase == "threatened" && !t.commander && t.evacuateAt < homeAt(threat) && setsFor(t.castle) > 0).length
     return heldCommanderCount(setting("commanderWhiteList"), __filename) > firsts
 }
+/**
+ * Whether the one Auto try of a castle whose rows all refused may take a commander now. The try comes after every
+ * other castle's need: it takes one only while a commander is free or held by an attack for each other castle under
+ * attack that has none yet, whenever that castle's troops leave, as a station the try starts may keep its commander
+ * past that castle's landing.
+ */
+function maySpareForAutoTry(threat) {
+    const others = [...threats.values()]
+        .filter(t => t != threat && !t.commander && (t.wants || t.phase == "threatened" && setsFor(t.castle) > 0)).length
+    const list = setting("commanderWhiteList")
+    return taken() + others < cap() && freeCommanderCount(list, __filename) + heldCommanderCount(list, __filename) > others
+}
 /** The castles that want a commander and have none, the most urgent first. */
 const lacking = () => [...threats.values()].filter(t => t.wants && !t.commander && mayAsk(t)).sort(byUrgency)
 /** Whether the limit, and not a shortage of commanders, leaves a castle without one. A dry run holds none and waits for none. */
@@ -1225,8 +1237,9 @@ async function retryPaced(answeredAt, deadline) {
  * Sends the sets one army at a time to `choices` in order. A destination that refused the first army, or was full
  * for a later one, is not asked again in this run. With `auto`, the first refusal of the first army starts the read of
  * the Auto choice in the background. When every try for the first army was refused, one more goes to the nearest Auto
- * castle not tried yet, if the read is in by then. Returns the castle that took the first, how many destinations it
- * knew, and why the run stopped early: "tooLate", "noCommander", "cap", "refused", "noAnswer" or "calledOff".
+ * castle not tried yet, if the read is in by then and a commander is to spare (`maySpareForAutoTry`). Returns the
+ * castle that took the first, how many destinations it knew, and why the run stopped early: "tooLate", "noCommander",
+ * "cap", "refused", "noAnswer" or "calledOff".
  */
 async function sendSets(/** @type {Threat} */ threat, sets, choices, auto) {
     const { castle } = threat
@@ -1244,6 +1257,8 @@ async function sendSets(/** @type {Threat} */ threat, sets, choices, auto) {
         autoRead = undefined
         if (destination || !read)
             return false
+        // No commander waits with the castle for the read: another castle under attack may need it meanwhile.
+        giveBack(threat)
         const places = await new Promise(resolve => {
             const timer = later(deadline() - Date.now(), () => resolve([]))
             read.then(found => {
@@ -1270,11 +1285,13 @@ async function sendSets(/** @type {Threat} */ threat, sets, choices, auto) {
             reason = !searching && !(await paced(lastSentAt, deadline())) ? "tooLate" : over()
             if (reason)
                 break nextSet
+            const autoTry = next === autoAt
+            if (autoTry && !maySpareForAutoTry(threat))
+                break
             if (!(destination ? await commanderBy(threat, deadline, over) : commanderNow(threat))) {
                 reason = threat.attacks.size == 0 ? over() : capped() ? "cap" : "noCommander"
                 break nextSet
             }
-            const autoTry = next === autoAt
             const sent = await station(threat, destinations[next], troops, pick)
             if (sent.unsent) {
                 reason = over()
