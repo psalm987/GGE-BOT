@@ -46,13 +46,12 @@ export async function attackLimitFor(db: Pick<Db, "select">, userId: string): Pr
     return attackPluginLimit(user?.cap ?? settings?.cap ?? "8")
 }
 
-/** `accountId` is null for an account that does not exist yet, which owns no presets. */
-async function validSettings(db: Db, ownerId: string, accountId: string | null, settings: PluginSettings) {
+async function validSettings(db: Db, ownerId: string, existingAccountId: string | null, settings: PluginSettings) {
     const catalog = await loadCatalog(db)
     try {
         const valid = normalizePluginSettings(catalog, settings, await attackLimitFor(db, ownerId))
-        await keepOwnPresets(db, catalog, accountId, valid)
-        await assertChoicesVerified(db, ownerId, await newChannelChoices(db, catalog, accountId, valid))
+        await keepOwnPresets(db, catalog, ownerId, valid)
+        await assertChoicesVerified(db, ownerId, await newChannelChoices(db, catalog, existingAccountId, valid))
         return valid
     } catch (error) {
         if (error instanceof PluginSettingsError)
@@ -69,8 +68,7 @@ async function newChannelChoices(db: Db, catalog: PluginCatalogEntry[], accountI
     return channelChoices(catalog, settings).filter(choice => !kept.has(`${choice.where}=${choice.channel}`))
 }
 
-/** A Waves option may name a virtual preset only if it belongs to this same account. */
-async function keepOwnPresets(db: Db, catalog: PluginCatalogEntry[], accountId: string | null, settings: PluginSettings) {
+async function keepOwnPresets(db: Db, catalog: PluginCatalogEntry[], ownerId: string, settings: PluginSettings) {
     const wavesKeys = new Map(catalog.map(entry => [entry.key, entry.options.filter(def => def.type === "Waves").map(def => def.key)]))
     const named = Object.entries(settings).flatMap(([pluginKey, setting]) => (wavesKeys.get(pluginKey) ?? []).flatMap(optionKey => {
         const value = setting.options[optionKey] as { kind?: string; presetId?: string } | undefined
@@ -78,8 +76,8 @@ async function keepOwnPresets(db: Db, catalog: PluginCatalogEntry[], accountId: 
     }))
     if (!named.length)
         return
-    const own = new Set(accountId === null ? [] : (await db.select({ id: virtualPresets.id }).from(virtualPresets).where(and(
-        eq(virtualPresets.accountId, accountId), inArray(virtualPresets.id, named.map(n => n.presetId))))).map(r => r.id))
+    const own = new Set((await db.select({ id: virtualPresets.id }).from(virtualPresets).where(and(
+        eq(virtualPresets.ownerId, ownerId), inArray(virtualPresets.id, named.map(n => n.presetId))))).map(r => r.id))
     const stranger = named.find(n => !own.has(n.presetId))
     if (stranger)
         throw new PluginSettingsError({ code: "PLUGIN_OPTION_ARMY", params: { where: stranger.where } })

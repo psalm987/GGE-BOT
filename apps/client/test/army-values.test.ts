@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
-import { MAX_WAVES, emptyCustomWave, emptyPlan, emptyWave, type AutofillSource, type PluginOptionDef } from "@gge/contracts"
-import { autofillOf, filledSlots, planCounts, pluginsSending, withAddedWave, withCourtyard, withSlot, withSupportTool, withWave, withWaveCopiedToRest, withoutWave } from "../src/army-values.ts"
+import { MAX_WAVES, emptyCustomWave, emptyPlan, emptyWave, type AutofillSource, type PluginOptionDef, type PluginSettings } from "@gge/contracts"
+import { accountsSending, autofillOf, filledSlots, planCounts, withAddedWave, withCourtyard, withSlot, withSupportTool, withWave, withWaveCopiedToRest, withoutWave } from "../src/army-values.ts"
 
 const barons: AutofillSource = {
     sides: { left: "attackLeft", front: "attackMiddle", right: "attackRight", courtyard: "attackCourtyard" },
@@ -45,15 +45,21 @@ test("changing a slot makes a preset wave custom and leaves the plan it came fro
     expect(plan).toEqual(emptyPlan())
 })
 
-test("a virtual preset is sent by the plugins whose stored waves name it, on either army mode", () => {
+test("a virtual preset is sent by the plugins whose stored waves name it, on any of the player's accounts and either army mode", () => {
     const sent = { kind: "virtual" as const, presetId: "0b4e7c1e-2f43-4a3e-9d7e-5a0f3c2b1a10" }
-    const plugins = {
-        attackKhan: { enabled: true, options: { waves: sent, armyMode: "waves" } },
-        attackNomads: { enabled: false, options: { waves: sent } },
-        attackSamurai: { enabled: true, options: { waves: emptyPlan(), castle: { kingdom: 0, id: 1 } } },
-        attackForeign: { enabled: true, options: { waves: { ...sent, presetId: "9b4e7c1e-2f43-4a3e-9d7e-5a0f3c2b1a10" } } },
-    }
-    expect(pluginsSending(plugins, sent.presetId)).toEqual(["attackKhan", "attackNomads"])
+    const accounts: { name: string; plugins: PluginSettings }[] = [
+        { name: "Ironhold", plugins: {
+            attackKhan: { enabled: true, options: { waves: sent, armyMode: "waves" } },
+            attackNomads: { enabled: false, options: { waves: sent } },
+            attackSamurai: { enabled: true, options: { waves: emptyPlan(), castle: { kingdom: 0, id: 1 } } },
+        } },
+        { name: "Thornwall", plugins: { attackForeign: { enabled: true, options: { waves: { ...sent, presetId: "9b4e7c1e-2f43-4a3e-9d7e-5a0f3c2b1a10" } } } } },
+        { name: "Ravenmoor", plugins: { attackBarons: { enabled: true, options: { backup: sent } } } },
+    ]
+    expect(accountsSending(accounts, sent.presetId)).toEqual([
+        { name: "Ironhold", plugins: ["attackKhan", "attackNomads"] },
+        { name: "Ravenmoor", plugins: ["attackBarons"] },
+    ])
 })
 
 test("waves are added up to 25, removed down to one, and a wave copies into every wave after it", () => {
