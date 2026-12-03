@@ -3,44 +3,52 @@ import { useQuery } from "@tanstack/react-query"
 import { Button, Checkbox, Col, ConfigProvider, Form, Input, InputNumber, Select, Slider, Typography } from "antd"
 import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { BLADE_COAST_EXCLUDED_KINGDOMS, KINGDOM_IDS, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, OVERSEER_SERVICES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
+import { BLADE_COAST_EXCLUDED_KINGDOMS, COLUMN_KINDS, KINGDOM_IDS, LocaleCode, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, OVERSEER_SERVICES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type ItemSource, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
 import { palette } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { EMPTY_SETUP, missingPicks, unitOptions } from "../blade-coast.ts"
 import { addCastle, addRow, buildingOptions, castleOfPart, countOf, offeredTo, requirementOf, unplannedCastles } from "../build-plan.ts"
 import { castleKey, castleOptions, toCastle } from "../castle-options.ts"
-import { itemCode, itemLabel, itemOptionFilter, itemOptionLabel } from "../item-names.ts"
+import { itemBlock, itemCode, itemLabel, itemOptionFilter, itemOptionLabel, itemSearchText } from "../item-names.ts"
 import { previewKey as previewKeyOf } from "../previews/keys.ts"
 import { ArmyModeField, WavesField } from "./ArmyFields.tsx"
 import { CommanderMapField } from "./CommanderMapField.tsx"
 import { DiscordChannelInput } from "./DiscordChannelInput.tsx"
 
 const KIND: Record<ItemCatalog, GameItemKind> = { banners: "banner", tools: "tool", troops: "troop", supportTools: "supportTool" }
-const COLUMN_KIND = { tool: "tool", troop: "troop" } as const
 
-/** `label` is the option's accessible name and search text, name and code; `text` and `code` are what the open list shows apart. */
-export type ItemOption = { value: number; label: string; text?: string; code?: number }
+/**
+ * `label` is the option's accessible name, name and code; `search` adds the English name; `text`, `reason` and `code`
+ * are what the open list shows apart. A `disabled` option is one the plugin can't get, and `reason` says why.
+ */
+export type ItemOption = { value: number; label: string; search?: string; text?: string; code?: number; disabled?: boolean; reason?: string }
 
 /** An item select's search, over each option's label: name, level, "#403" and "403". */
 export const itemSearch = { showSearch: { filterOption: itemOptionFilter } }
 
-/** An option of an item select: the name, then the code muted at the right edge. */
+/** An option of an item select: the name, then why it is greyed out, then the code muted at the right edge. */
 export const renderItemOption = (option: { data: ItemOption }) => option.data.code === undefined
     ? option.data.label
     : (
         <span style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
             <span>{option.data.text}</span>
+            {option.data.reason && <span style={{ marginInlineStart: "auto", fontSize: 13 }}>{option.data.reason}</span>}
             <span aria-hidden style={{ color: palette.muted, fontVariantNumeric: "tabular-nums" }}>{itemCode(option.data.code)}</span>
         </span>
     )
 
-export function useGameItems(kind: GameItemKind) {
-    const { t } = useTranslation("game")
-    const { t: tc } = useTranslation("client")
-    const items = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kind } }), staleTime: Infinity }).data ?? []
+/** The game's items of `kinds` in the player's language. With `source`, an option the plugin can't get that way is greyed out with the reason. */
+export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
+    const { t, i18n } = useTranslation("client")
+    const locale = LocaleCode.catch("en").parse(i18n.resolvedLanguage)
+    const items = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kinds, locale } }), staleTime: Infinity }).data ?? []
     // Levels of one item share its name in the game's strings, so the level tells them apart, and the variant tells apart what still shares both.
-    const nameOf = (item: GameItem) => itemLabel(t(item.nameKey, { defaultValue: item.name }), item, tc)
-    const optionOf = (item: GameItem): ItemOption => ({ value: item.id, label: itemOptionLabel(nameOf(item), item.id), text: nameOf(item), code: item.id })
+    const nameOf = (item: GameItem) => itemLabel(item.localName, item, t)
+    const optionOf = (item: GameItem): ItemOption => {
+        const label = itemOptionLabel(nameOf(item), item.id)
+        const block = itemBlock(item, source)
+        return { value: item.id, label, search: itemSearchText(label, item.name), text: nameOf(item), code: item.id, ...block && { disabled: true, reason: t(`plugins.item.blocked.${block}`) } }
+    }
     return { items, nameOf, optionOf, byId: new Map(items.map(item => [item.id, item])) }
 }
 
@@ -96,7 +104,7 @@ function CopyToAllButton({ optionKey, label }: { optionKey: string; label: strin
  */
 function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatalog; value?: number[]; onChange?: (v: number[]) => void; id?: string }) {
     const { t } = useTranslation("client")
-    const { items, nameOf, optionOf, byId } = useGameItems(KIND[catalog])
+    const { items, nameOf, optionOf, byId } = useGameItems([KIND[catalog]])
     const [said, say] = useState("")
     const rows = useRef(new Map<number, HTMLLIElement>())
     const name = (itemId: number) => { const item = byId.get(itemId); return item ? itemOptionLabel(nameOf(item), itemId) : t("plugins.list.unknownItem", { id: itemId }) }
@@ -168,11 +176,11 @@ const emptyRow = (columns: RowColumn[]) => Object.fromEntries(columns.flatMap(c 
 
 export const rowsComplete = (columns: RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(c => row[c.key] !== undefined && row[c.key] !== null))
 
-/** `orderable` lists only what a plugin may order with coins or resources. */
-function ItemSelect({ kind, orderable, value, onChange, label }: { kind: GameItemKind; orderable?: boolean; value?: number; onChange: (v: number | undefined) => void; label: string }) {
-    const { items, optionOf } = useGameItems(kind)
+/** Every item of the column's kinds; with `source`, what the plugin can't get that way is greyed out with the reason. */
+function ItemSelect({ kinds, source, value, onChange, label }: { kinds: GameItemKind[]; source?: ItemSource; value?: number; onChange: (v: number | undefined) => void; label: string }) {
+    const { items, optionOf } = useGameItems(kinds, source)
     return <Select {...itemSearch} aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}
-        options={items.filter(item => !orderable || item.orderList !== null).map(optionOf)} />
+        options={items.map(optionOf)} />
 }
 
 function KingdomSelect({ value, onChange, label, exclude = [] }: { value?: number; onChange: (v: number | undefined) => void; label: string; exclude?: readonly number[] }) {
@@ -232,7 +240,7 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
                                                 onChange={v => set(index, c.key, v ?? undefined)} />
                                             : c.type === "choice" ? <Select aria-label={label} value={row[c.key] as number | undefined} style={{ width: "100%" }} onChange={v => set(index, c.key, v)}
                                                 options={c.selection.map((choice, value) => ({ value, label: tb(choice, { defaultValue: choice }) }))} />
-                                            : <ItemSelect kind={COLUMN_KIND[c.type]} orderable={c.orderable} label={label} value={row[c.key] as number | undefined} onChange={v => set(index, c.key, v)} />}
+                                            : <ItemSelect kinds={COLUMN_KINDS[c.type]} source={c.source} label={label} value={row[c.key] as number | undefined} onChange={v => set(index, c.key, v)} />}
                                     </div>
                                 )
                             })}

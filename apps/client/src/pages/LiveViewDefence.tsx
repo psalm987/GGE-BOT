@@ -9,7 +9,7 @@ import { defencePanel, rageMeter, type SlotCell } from "../live-view-model.ts"
 /** A soldier's or tool's name from the game items catalog. One the catalog doesn't list is "Tool 110" or "Unit 271", as `fallback` says. */
 export function useUnitName() {
     const { t } = useTranslation("client")
-    const catalogs = [useGameItems("troop"), useGameItems("tool"), useGameItems("supportTool"), useGameItems("banner")]
+    const catalogs = [useGameItems(["troop"]), useGameItems(["tool"]), useGameItems(["supportTool"]), useGameItems(["banner"])]
     return (wodID: number, fallback: "tool" | "unit" = "unit") => {
         for (const catalog of catalogs) {
             const item = catalog.byId.get(wodID)

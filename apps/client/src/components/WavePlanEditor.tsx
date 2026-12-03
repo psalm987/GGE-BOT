@@ -77,12 +77,12 @@ export function WavePlanEditor({ value, onChange, disabled, gamePresets = [], ta
 }) {
     const { t } = useTranslation("client")
     const unknown = (id: number) => t("plugins.list.unknownItem", { id })
-    const toolCatalog = useGameItems("tool"), bannerCatalog = useGameItems("banner")
-    const supportCatalog = useGameItems("supportTool")
+    const toolCatalog = useGameItems(["tool"]), bannerCatalog = useGameItems(["banner"])
+    const supportCatalog = useGameItems(["supportTool"])
     const barredTools = toolsForTargets([...toolCatalog.items, ...bannerCatalog.items], targets)
     const barredSupport = toolsForTargets(supportCatalog.items, targets)
     const tools = restrictedOptions(unknown, [toolCatalog, bannerCatalog], barredTools, name => t("waves.tool.notAllowed", { name }))
-    const troops = itemOptions(unknown, useGameItems("troop"))
+    const troops = itemOptions(unknown, useGameItems(["troop"]))
     const supportTools = restrictedOptions(unknown, [supportCatalog], barredSupport, name => t("waves.tool.notAllowed", { name }))
     const names = new Map(gamePresets.map(({ preset, name }) => [preset, name]))
     // Every slot is offered, so a plan can be set up before the bot has read the game's list.

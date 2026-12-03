@@ -1,4 +1,4 @@
-import type { GameItem, GameItemBonus, GameItemVariant } from "@gge/contracts"
+import type { GameItem, GameItemBonus, GameItemVariant, ItemBlock, ItemSource } from "@gge/contracts"
 
 type Translate = (key: string, params: Record<string, string | number>) => string
 
@@ -29,8 +29,19 @@ export const itemCode = (id: number) => `#${id}`
 /** A picker option's label: the item's label, then its code, so the option's accessible name and its search text carry both. */
 export const itemOptionLabel = (label: string, id: number) => `${label} ${itemCode(id)}`
 
-/** Search over an option's label. Every word typed must appear, so "war 3", "#403" and "403" all find what they name. */
-export function itemOptionFilter(input: string, option?: { label?: unknown }) {
-    const text = typeof option?.label === "string" ? option.label.toLowerCase() : ""
+/** An option's search text: its label, then the item's English name when the label is in another language. */
+export const itemSearchText = (label: string, englishName: string) => label.includes(englishName) ? label : `${label} ${englishName}`
+
+/**
+ * Search over an option's search text, else its label. Every word typed must appear, so "war 3", "#403" and "403" all
+ * find what they name.
+ */
+export function itemOptionFilter(input: string, option?: { label?: unknown; search?: unknown }) {
+    const searched = option?.search ?? option?.label
+    const text = typeof searched === "string" ? searched.toLowerCase() : ""
     return input.toLowerCase().split(/\s+/).filter(Boolean).every(word => text.includes(word))
 }
+
+/** Why the picker greys an item out: its block for the way the column's plugin gets items. Undefined when nothing greys it. */
+export const itemBlock = (item: Pick<GameItem, "blocked">, source: ItemSource | undefined): ItemBlock | undefined =>
+    source ? item.blocked[source] ?? undefined : undefined
