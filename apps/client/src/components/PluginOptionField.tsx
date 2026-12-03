@@ -482,7 +482,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
             return (
                 <Col {...full}>
                     <Form.Item name={name} label={label} extra={extraOf(help)}>
-                        <ArmyModeField label={label} source={def.autofill} defs={entry.options} wavesKey={entry.options.find(other => other.type === "Waves")?.key} accountId={accountId} />
+                        <ArmyModeField label={label} source={def.autofill} defs={entry.options} wavesKey={entry.options.find(other => other.type === "Waves")?.key} />
                     </Form.Item>
                 </Col>
             )

@@ -48,7 +48,7 @@ export const DataExport = z.object({
     pluginMemory: z.array(z.object({ accountId: z.uuid(), plugin: z.string(), data: z.unknown(), updatedAt: z.date() })),
     /** The game's refusals the runner keeps per account. */
     problems: z.array(AccountProblem.extend({ accountId: z.uuid() })),
-    /** The wave plans of the accounts above, by `accountId`. */
+    /** The wave plans every account above can send. */
     virtualPresets: z.array(VirtualPreset),
     notifications: z.array(Notification),
     /** What the player did, as the audit log recorded it. */

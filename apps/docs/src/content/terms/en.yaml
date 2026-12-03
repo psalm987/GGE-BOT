@@ -213,9 +213,9 @@ terms:
     image: battle-gear
     term: Virtual preset
     category: bot
-    short: A set of attack waves saved in GGE Command under a name. Any attack module of the same game account can send it.
+    short: A set of attack waves saved in GGE Command under a name. Any attack module on any of your game accounts can send it.
     long: >-
-      Virtual presets live in GGE Command, not in the game, which is why they are called virtual. Each game account keeps up to 30. When you edit a preset, every module that sends it gets the change.
+      Virtual presets live in GGE Command, not in the game, which is why they are called virtual. You keep up to 30, shared by all your game accounts. When you edit a preset, every module that sends it gets the change.
       Think of it like a saved playlist. You make it once and play it from any speaker in the house.
     seeAlso: [wave, autofill]
   - id: autofill

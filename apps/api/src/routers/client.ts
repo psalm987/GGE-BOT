@@ -129,7 +129,7 @@ export const clientRouter = os.router({
         }),
     },
     virtualPresets: {
-        list: os.virtualPresets.list.use(verified).handler(({ context: { db, user }, input }) => listVirtualPresets(db, user.id, input.accountId)),
+        list: os.virtualPresets.list.use(verified).handler(({ context: { db, user } }) => listVirtualPresets(db, user.id)),
         create: os.virtualPresets.create.use(verified).handler(({ context: { db, user }, input }) => createVirtualPreset(db, user.id, input)),
         update: os.virtualPresets.update.use(verified).handler(({ context: { db, user }, input }) => updateVirtualPreset(db, user.id, input)),
         remove: os.virtualPresets.remove.use(verified).handler(({ context: { db, user }, input }) => removeVirtualPreset(db, user.id, input.id)),

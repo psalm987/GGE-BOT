@@ -44,7 +44,7 @@ export const ERRORS = {
     ACCOUNT_DUPLICATE: [],
     VIRTUAL_PRESET_NOT_FOUND: [],
     VIRTUAL_PRESET_DUPLICATE: [],
-    VIRTUAL_PRESET_IN_USE: [],
+    VIRTUAL_PRESET_IN_USE: ["account", "plugin"],
     VIRTUAL_PRESET_LIMIT: ["max"],
     PLAN_NOT_FOUND: [],
     PACKAGE_NOT_FOUND: [],

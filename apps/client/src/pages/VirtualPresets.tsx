@@ -7,7 +7,7 @@ import { Link } from "react-router"
 import { MAX_VIRTUAL_PRESETS, emptyPlan, type ManualPlan, type ModuleDef, type VirtualPreset } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
-import { planCounts, pluginsSending } from "../army-values.ts"
+import { accountsSending, planCounts } from "../army-values.ts"
 import { WavePlanEditor } from "../components/WavePlanEditor.tsx"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
@@ -17,7 +17,6 @@ import "./module.css"
 /** The preset on the editor: a new one has no id yet. */
 type Draft = { id?: string; name: string; plan: ManualPlan }
 
-/** The account's virtual presets: a list, and the wave editor for the one being written. */
 export function VirtualPresets({ module }: { module: ModuleDef }) {
     const { t } = useTranslation("client")
     const { t: tc } = useTranslation("common")
@@ -25,7 +24,7 @@ export function VirtualPresets({ module }: { module: ModuleDef }) {
     const { message, modal } = App.useApp()
     const accounts = useQuery({ ...orpc.accounts.list.queryOptions(), refetchInterval: pollInterval(useRealtimeState()) })
     const { account, choose } = useAccountChoice(accounts.data)
-    const presets = useQuery({ ...orpc.virtualPresets.list.queryOptions({ input: { accountId: account?.id ?? "" } }), enabled: Boolean(account) })
+    const presets = useQuery(orpc.virtualPresets.list.queryOptions())
     const [draft, setDraft] = useState<Draft | null>(null)
     const [dirty, setDirty] = useState(false)
     const [nameMissing, setNameMissing] = useState(false)
@@ -63,11 +62,11 @@ export function VirtualPresets({ module }: { module: ModuleDef }) {
         const name = draft.name.trim()
         if (!name) return setNameMissing(true)
         if (draft.id) update.mutate({ id: draft.id, name, plan: draft.plan })
-        else create.mutate({ accountId: account.id, name, plan: draft.plan })
+        else create.mutate({ name, plan: draft.plan })
     }
-    const sentBy = (preset: VirtualPreset) => pluginsSending(account?.plugins ?? {}, preset.id).map(key => tb(key, { defaultValue: key })).join(", ")
+    const sentBy = (preset: VirtualPreset) => accountsSending(accounts.data ?? [], preset.id)
+        .map(({ name, plugins }) => t("presets.accountModules", { account: name, modules: plugins.map(key => tb(key, { defaultValue: key })).join(", ") })).join("; ")
     function confirmRemove(preset: VirtualPreset) {
-        // The API refuses this too; saying which modules send the preset is what the player needs to free it.
         if (sentBy(preset)) return void modal.info({ title: t("presets.inUseTitle"), content: t("presets.inUse", { name: preset.name, modules: sentBy(preset) }) })
         modal.confirm({
             title: t("presets.deleteTitle", { name: preset.name }), content: t("presets.deleteBody"), okText: t("presets.delete"), okButtonProps: { danger: true },
@@ -87,7 +86,8 @@ export function VirtualPresets({ module }: { module: ModuleDef }) {
             <ModuleHead module={module} accounts={accounts.data ?? []} account={account} onPick={id => id !== account?.id && guarded(() => choose(id))} />
             {!account && <Alert type="info" showIcon title={t("presets.noAccount")} action={<Link to="/?add=1"><Button size="small">{t("module.addAccount")}</Button></Link>} />}
             {account && (
-                <ParchmentCard title={t("presets.title", { name: account.name })}>
+                <ParchmentCard title={t("presets.title")}>
+                    <Typography.Paragraph type="secondary">{t("presets.shared", { name: account.name })}</Typography.Paragraph>
                     <div className="gge-preset-actions">
                         <Button type="primary" icon={<PlusOutlined />} disabled={full} className="gge-press" aria-describedby={full ? "preset-limit" : undefined}
                             onClick={() => guarded(() => setDraft({ name: "", plan: emptyPlan() }))}>{t("presets.new")}</Button>
@@ -107,7 +107,7 @@ export function VirtualPresets({ module }: { module: ModuleDef }) {
                                     <Button icon={<EditOutlined />} aria-label={t("presets.editNamed", { name: preset.name })}
                                         onClick={() => guarded(() => setDraft({ id: preset.id, name: preset.name, plan: preset.plan }))}>{t("presets.edit")}</Button>
                                     <Button icon={<CopyOutlined />} aria-label={t("presets.duplicateNamed", { name: preset.name })} disabled={full || duplicate.isPending}
-                                        onClick={() => duplicate.mutate({ accountId: account.id, name: copyName(preset.name), plan: preset.plan })}>{t("presets.duplicate")}</Button>
+                                        onClick={() => duplicate.mutate({ name: copyName(preset.name), plan: preset.plan })}>{t("presets.duplicate")}</Button>
                                     <Button danger icon={<DeleteOutlined />} aria-label={t("presets.deleteNamed", { name: preset.name })}
                                         onClick={() => confirmRemove(preset)}>{t("presets.delete")}</Button>
                                 </li>

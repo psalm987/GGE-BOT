@@ -67,8 +67,8 @@ async function addAccount(name: string, running = true) {
     }).returning()
     return account!.id
 }
-const addPreset = async (accountId: string, name: string, plan: ManualPlan) =>
-    (await db.insert(virtualPresets).values({ accountId, name, plan }).returning())[0]!.id
+const addPreset = async (name: string, plan: ManualPlan, owner = ownerId) =>
+    (await db.insert(virtualPresets).values({ ownerId: owner, name, plan }).returning())[0]!.id
 const useWaves = (accountId: string, options: Record<string, unknown>) =>
     db.insert(pluginSettings).values({ accountId, pluginKey: "raid", enabled: true, options })
 const virtual = (presetId: string) => ({ kind: "virtual", presetId })
@@ -89,10 +89,10 @@ async function until<T>(check: () => Promise<T> | T, ms = 5000): Promise<T> {
 }
 
 describe("virtual presets in a bot's spec", () => {
-    test("every Waves option naming a preset of the account is swapped for the preset's plan, whatever the option's key", async () => {
+    test("every Waves option naming a preset of the player is swapped for the preset's plan, whatever the option's key", async () => {
         const id = await addAccount("ok-swap")
-        const wall = await addPreset(id, "Wall", planWith(3))
-        const gate = await addPreset(id, "Gate", planWith(9))
+        const wall = await addPreset("Wall", planWith(3))
+        const gate = await addPreset("Gate", planWith(9))
         await useWaves(id, { waves: virtual(wall), backup: virtual(gate) })
         expect((await specOf(id)).plugins.raid).toMatchObject({ waves: planWith(3), backup: planWith(9) })
     })
@@ -105,30 +105,44 @@ describe("virtual presets in a bot's spec", () => {
 
     test("a preset that is gone stays a virtual reference, for the bot to stop that plugin over", async () => {
         const id = await addAccount("ok-gone")
-        const wall = await addPreset(id, "Wall", planWith(3))
+        const wall = await addPreset("Wall", planWith(3))
         await useWaves(id, { waves: virtual(wall) })
         await db.delete(virtualPresets).where(eq(virtualPresets.id, wall))
         expect((await specOf(id)).plugins.raid!.waves).toEqual(virtual(wall))
     })
 
-    test("a preset of another account is never used", async () => {
+    test("one preset of the player is swapped in on every account of theirs that sends it", async () => {
+        const first = await addAccount("ok-first")
+        const second = await addAccount("ok-second")
+        const wall = await addPreset("Wall", planWith(3))
+        await useWaves(first, { waves: virtual(wall) })
+        await useWaves(second, { backup: virtual(wall) })
+        expect((await specOf(first)).plugins.raid).toMatchObject({ waves: planWith(3) })
+        expect((await specOf(second)).plugins.raid).toMatchObject({ backup: planWith(3) })
+    })
+
+    test("a preset of another player is never used", async () => {
         const id = await addAccount("ok-mine")
-        const other = await addAccount("ok-other", false)
-        const theirs = await addPreset(other, "Theirs", planWith(8))
-        await useWaves(id, { waves: virtual(theirs) })
-        expect((await specOf(id)).plugins.raid!.waves).toEqual(virtual(theirs))
+        const [stranger] = await db.insert(users).values({ username: `stranger-${Math.random().toString(36).slice(2)}`, passwordHash: "x" }).returning()
+        try {
+            const theirs = await addPreset("Theirs", planWith(8), stranger!.id)
+            await useWaves(id, { waves: virtual(theirs) })
+            expect((await specOf(id)).plugins.raid!.waves).toEqual(virtual(theirs))
+        } finally {
+            await db.delete(users).where(eq(users.id, stranger!.id))
+        }
     })
 
     test("a stored plan that no longer parses is left as a virtual reference", async () => {
         const id = await addAccount("ok-rot")
-        const rotten = (await db.insert(virtualPresets).values({ accountId: id, name: "Rotten", plan: { kind: "manual", waves: 1 } }).returning())[0]!.id
+        const rotten = (await db.insert(virtualPresets).values({ ownerId, name: "Rotten", plan: { kind: "manual", waves: 1 } }).returning())[0]!.id
         await useWaves(id, { waves: virtual(rotten) })
         expect((await specOf(id)).plugins.raid!.waves).toEqual(virtual(rotten))
     })
 
     test("editing or deleting a preset changes the spec's optionsKey and not its restartKey, so a running bot is told, not relogged", async () => {
         const id = await addAccount("ok-keys")
-        const wall = await addPreset(id, "Wall", planWith(3))
+        const wall = await addPreset("Wall", planWith(3))
         await useWaves(id, { waves: virtual(wall) })
         const before = await specOf(id)
         await db.update(virtualPresets).set({ plan: planWith(4) }).where(eq(virtualPresets.id, wall))
@@ -144,7 +158,7 @@ describe("virtual presets in a bot's spec", () => {
 describe("a preset change reaching a running bot", () => {
     test("an edit and a delete are pushed into the running worker without a new login", async () => {
         const id = await addAccount("ok-live")
-        const wall = await addPreset(id, "Wall", planWith(3))
+        const wall = await addPreset("Wall", planWith(3))
         await useWaves(id, { waves: virtual(wall) })
         const reconcile = async () => supervisor.reconcile(await loadSpecs(db, registry))
         await reconcile()
@@ -162,7 +176,6 @@ describe("a preset change reaching a running bot", () => {
     })
 
     test("creating, editing and deleting a preset each wake the runner", async () => {
-        const id = await addAccount("ok-wake", false)
         const listener = new pg.Client({ connectionString: inject("databaseUrl") })
         await listener.connect()
         let notifications = 0
@@ -176,7 +189,7 @@ describe("a preset change reaching a running bot", () => {
         }
         let preset = ""
         try {
-            expect(await notifiedBy(async () => { preset = await addPreset(id, "Wall", planWith(1)) }), "created").toBe(1)
+            expect(await notifiedBy(async () => { preset = await addPreset("Wall", planWith(1)) }), "created").toBe(1)
             expect(await notifiedBy(() => db.update(virtualPresets).set({ plan: planWith(2) }).where(eq(virtualPresets.id, preset))), "edited").toBe(1)
             expect(await notifiedBy(() => db.delete(virtualPresets).where(eq(virtualPresets.id, preset))), "deleted").toBe(1)
         } finally {
