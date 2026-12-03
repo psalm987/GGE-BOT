@@ -1203,34 +1203,47 @@ async function retryPaced(answeredAt, deadline) {
 }
 
 /**
- * Sends the sets one army at a time, to `firstChoices` in order and then to those `more` names, which it asks for once
- * the first run out, or for the last try at the first army. A destination that refused the first army, or was full for
- * a later one, is not asked again in this run. Returns the castle that took the first, how many destinations it knew,
- * and why the run stopped early: "tooLate", "noCommander", "cap", "refused", "noAnswer" or "calledOff".
+ * Sends the sets one army at a time to `choices` in order. A destination that refused the first army, or was full
+ * for a later one, is not asked again in this run. With `auto`, the first refusal of the first army starts the read of
+ * the Auto choice in the background. When every try for the first army was refused, one more goes to the nearest Auto
+ * castle not tried yet, if the read is in by then. Returns the castle that took the first, how many destinations it
+ * knew, and why the run stopped early: "tooLate", "noCommander", "cap", "refused", "noAnswer" or "calledOff".
  */
-async function sendSets(/** @type {Threat} */ threat, sets, firstChoices, more) {
+async function sendSets(/** @type {Threat} */ threat, sets, choices, auto) {
     const { castle } = threat
     // An earlier attack seen while the armies go out brings the deadline forward.
     const deadline = () => firstLanding(threat) - LAST_TRY_MS
     const over = () => threat.hit ? "tooLate" : threat.attacks.size == 0 ? "calledOff" : Date.now() > deadline() ? "tooLate" : undefined
     // Named when the army's turn comes: a more urgent army may have taken the commander while this one waited.
     const pick = () => over() ? undefined : commanderNow(threat)
-    const destinations = []
-    const add = places => destinations.push(...places.filter(place => !destinations.some(known => spotOf(known) == spotOf(place))))
-    add(firstChoices)
-    const hasDestination = async (at, lastTry) => {
-        if (more && (at >= destinations.length || lastTry)) {
-            const ask = more, known = destinations.length
-            more = undefined
-            add(await ask())
-            // The last try goes to the Auto choice ahead of the fixed rows not tried yet.
-            destinations.splice(at, 0, ...destinations.splice(known))
-        }
-        return at < destinations.length
-    }
+    const destinations = [...choices]
     let next = 0, destination, reason, lastSentAt = -Infinity, answeredAt = -Infinity
+    /** The read of the Auto choice from its start until its one try is placed, and where that try stands in `destinations`. */
+    let autoRead, autoAt
+    const placeAutoTry = async () => {
+        const read = autoRead
+        autoRead = undefined
+        if (destination || !read)
+            return false
+        const places = await new Promise(resolve => {
+            const timer = later(deadline() - Date.now(), () => resolve([]))
+            read.then(found => {
+                clearTimeout(timer)
+                resolve(found)
+            })
+        })
+        const tried = destinations.slice(0, next).map(spotOf)
+        const place = places.find(at => !tried.includes(spotOf(at)))
+        if (!place || over())
+            return false
+        autoAt = next
+        destinations.splice(next, Infinity, place)
+        return true
+    }
+    const hasTry = async sends => !destination && next === autoAt
+        || sends < (destination ? MAX_SENDS_LATER : MAX_SENDS) && next < destinations.length || placeAutoTry()
     nextSet: for (const [index, troops] of sets.entries()) {
-        for (let sends = 0; sends < (destination ? MAX_SENDS_LATER : MAX_SENDS) && await hasDestination(next, !destination && sends == MAX_SENDS - 1);) {
+        for (let sends = 0; await hasTry(sends);) {
             // A refused army started none, so the search for a castle to take the first army waits a short pause, not the gap between armies.
             const searching = !destination && sends > 0
             if (searching)
@@ -1263,6 +1276,10 @@ async function sendSets(/** @type {Threat} */ threat, sets, firstChoices, more) 
                 continue
             }
             if (sent.refused) {
+                if (!destination && auto) {
+                    autoRead = auto()
+                    auto = undefined
+                }
                 // A later army goes where the first went, unless that castle is full.
                 if (!destination || sent.full)
                     next++
@@ -1331,8 +1348,10 @@ async function evacuate(/** @type {Threat} */ threat) {
         else if (!commander)
             console.warn("stationNoCommander", name)
         const fixed = Number(setting("stationDestination")) == 1
-        const firstChoices = !commander ? [] : fixed ? fixedFor(castle) : await autoFor(castle)
-        run = await sendSets(threat, sets, firstChoices, commander && fixed ? () => autoFor(castle, true) : undefined)
+        const rows = commander && fixed ? fixedFor(castle) : []
+        // A kingdom with no row that can take troops uses the Auto choice as Auto mode does.
+        const choices = !commander ? [] : rows.length ? rows : await autoFor(castle, fixed)
+        run = await sendSets(threat, sets, choices, rows.length ? () => autoFor(castle, true) : undefined)
         if (commander && run.known == 0)
             console.warn("stationNoDestination", name)
         else if (commander && !run.destination && run.reason == "refused")
