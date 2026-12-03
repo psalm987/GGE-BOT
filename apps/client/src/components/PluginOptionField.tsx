@@ -24,15 +24,28 @@ function ComboboxInput({ "aria-activedescendant": active, ...props }: ComponentP
     return <input {...props} aria-activedescendant={active?.endsWith("_list_-1") ? undefined : active} />
 }
 
+/** antd's own placements, plus a sideways shift: a list wider than its select, in a row near either edge, stays on the screen. */
+const onScreen = (points: [string, string], offsetY: number) =>
+    ({ points, offset: [0, offsetY], overflow: { adjustX: true, adjustY: true, shiftX: true, shiftY: true }, htmlRegion: "visible" as const, dynamicInset: true })
+
 /**
  * An item select's search, over each option's label: name, level, "#403" and "403". Its list may grow wider than a
- * narrow select, up to the screen less its margins, so an item's name, reason and code fit.
+ * narrow select, up to the screen less its margins, so an item's name, reason and code fit. The width is a number,
+ * since `false` would also turn off the list's virtual scrolling and draw every one of hundreds of troops.
  */
 export const itemSearch = {
     showSearch: { filterOption: itemOptionFilter },
     components: { input: ComboboxInput },
-    popupMatchSelectWidth: false,
-    styles: { popup: { root: { width: "min(28rem, calc(100vw - 32px))" } } },
+    popupMatchSelectWidth: 448,
+    styles: { popup: { root: { maxWidth: "calc(100vw - 32px)" } } },
+    builtinPlacements: {
+        bottomLeft: onScreen(["tl", "bl"], 4),
+        bottomRight: onScreen(["tr", "br"], 4),
+        topLeft: onScreen(["bl", "tl"], -4),
+        topRight: onScreen(["br", "tr"], -4),
+    },
+    // antd's empty list is a listbox with no options, which fails axe; with none, a search that matches nothing closes the list.
+    notFoundContent: null,
 }
 
 export const renderItemOption = (option: { data: ItemOption }) => option.data.code === undefined
@@ -40,7 +53,7 @@ export const renderItemOption = (option: { data: ItemOption }) => option.data.co
     : (
         <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12, whiteSpace: "normal", overflowWrap: "anywhere" }}>
             <span>{option.data.text}</span>
-            {option.data.reason && <span style={{ marginInlineStart: "auto", fontSize: 13 }}>{option.data.reason}</span>}
+            {option.data.reason && <span style={{ marginInlineStart: "auto", fontSize: 13, color: palette.muted }}>{option.data.reason}</span>}
             <span aria-hidden style={{ color: palette.muted, fontVariantNumeric: "tabular-nums" }}>{itemCode(option.data.code)}</span>
         </span>
     )
