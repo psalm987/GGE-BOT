@@ -2529,10 +2529,11 @@ async function driveSessionGains(page) {
 }
 
 /**
- * The Recruit, tools and heal page: live with its two row tables, the pickers listing only what the plugin may order
- * (checked against the game's units file: nothing that costs rubies, components or tokens), healing still to come,
- * rows saved and read back through the API and after a reload, and axe at 1440, 390 and in Arabic. The runner is off,
- * so nothing is ordered.
+ * The Recruit, tools and heal page: a tab each for Recruit and tools and Heal troops, both live. On the Recruit and
+ * tools tab: its two row tables, the pickers listing only what the plugin may order (checked against the game's units
+ * file: nothing that costs rubies), greyed items with their reason and a search box that never points at a missing
+ * option, rows saved and read back through the API and after a reload, and axe at 1440, 390 and in Arabic. The runner
+ * is off, so nothing is ordered.
  */
 async function driveRecruitTools(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
@@ -2541,23 +2542,26 @@ async function driveRecruitTools(page) {
     await rpc(page, "account/setLocale", { locale: null })
     await storePluginSettings({ accountName: "Ironhold", plugin: "recruitTools", enabled: true,
         options: { troopTargets: [{ castle: { kingdom: 0, id: 1002 }, troop: 308, stock: 500, batch: 50 }], coinFloor: 250000 } })
-    const form = page.locator(".gge-content")
+    // Heal troops has its own tab with its own coin floor, so a label is looked up in the open tab only.
+    const form = page.locator(".gge-content").getByRole("tabpanel")
     const table = title => form.locator(".ant-form-item").filter({ has: page.locator("label", { hasText: title }) })
+    const troopsNamed = () => table("Troop targets").getByText(/#308\b/).first().waitFor({ timeout: 60_000 })
     const open = async () => {
         await page.goto(`${CLIENT_URL}/m/recruit-tools-heal?account=${ironhold.id}`)
         await page.locator(".gge-module-plugin-row").first().waitFor()
-        await page.waitForTimeout(300)
+        await troopsNamed()
     }
     const shown = async (scope, label) => (await scope.getByLabel(label).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).replace(/\s+/g, " ").trim()
     const pick = (scope, label, text, type = false) => selectOption(page, scope.getByLabel(label), label, text, { type })
 
     await page.setViewportSize(WIDE_VIEW)
     await openModule(page, "Recruit, tools and heal")
+    await troopsNamed()
     const troops = table("Troop targets"), tools = table("Tool targets")
-    assert(await page.getByText("Ask for it", { exact: true }).count() === 0 && await page.getByRole("switch", { name: "Recruit and tools" }).isVisible(), "the page is live: a switch for Recruit and tools and no ask link")
-    const heal = page.locator("[data-soon=heal]")
-    assert((await heal.innerText()).startsWith("Healing") && (await heal.innerText()).includes("Coming soon"), "healing is listed as coming soon")
-    assert(await page.getByText("Still to come", { exact: true }).isVisible(), "under a Still to come card")
+    assert(await page.getByText("Ask for it", { exact: true }).count() === 0 && await page.getByRole("switch", { name: "Recruit and tools" }).isVisible() && await page.getByRole("switch", { name: "Heal troops" }).isVisible(), "the page is live: a switch each for Recruit and tools and Heal troops, and no ask link")
+    const tabs = await page.getByRole("tab").allInnerTexts()
+    assert(tabs.length === 2 && tabs[0].startsWith("Recruit and tools") && tabs[1].startsWith("Heal troops"), `a tab each for Recruit and tools and Heal troops: ${tabs.join(", ")}`)
+    assert(await page.locator("li[data-soon]").count() === 0, "nothing on the page is listed as still to come")
     assert((await shown(troops, "Castle, row 1")).startsWith("Outpost · Ironhold Watch") && /halberdier/i.test(await shown(troops, "Troop, row 1")), `the stored troop row shows its castle and troop: ${await shown(troops, "Castle, row 1")} / ${await shown(troops, "Troop, row 1")}`)
     assert(await troops.getByLabel("Stock, row 1").inputValue() === "500" && await troops.getByLabel("Per order, row 1").inputValue() === "50", "and its stock and per-order amount")
     assert(await form.getByLabel("Keep at least this many coins").inputValue().then(v => v.replace(/\D/g, "")) === "250000", "the coin floor shows what was stored")
@@ -2572,6 +2576,7 @@ async function driveRecruitTools(page) {
     assert(await tools.getByLabel("Per order, row 1").inputValue() === "80" && await tools.getByLabel("Stock, row 1").inputValue() === "1000", "a new tool row starts at 1000 in stock and 80 per order, the most one order holds")
     const openList = ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
     await tools.getByLabel("Tool, row 1").click()
+    await page.locator(`${openList} .ant-select-item-option`).first().waitFor()
     await page.keyboard.type("glory tower")
     assert(await page.locator(`${openList} .ant-select-item-option:not(.ant-select-item-option-disabled)`).count() > 0, "the tool picker offers the glory tower, which is built from components")
     await page.keyboard.press("Escape")
@@ -2579,6 +2584,15 @@ async function driveRecruitTools(page) {
     await page.keyboard.type("iron ram")
     const ironRam = page.locator(`${openList} .ant-select-item-option-disabled`).first()
     assert((await ironRam.innerText()).includes("Costs rubies"), "the iron ram is listed greyed out because it costs rubies")
+    await page.keyboard.press("Escape")
+    await tools.getByLabel("Tool, row 1").click()
+    await page.keyboard.type("#641")
+    await page.locator(`${openList} .ant-select-item-option-disabled`).first().waitFor()
+    const pointsAt = await tools.getByLabel("Tool, row 1").evaluate(el => { const id = el.getAttribute("aria-activedescendant"); return id === null || document.getElementById(id) !== null })
+    assert(pointsAt, "with only a greyed item matching, the search box points at no missing option")
+    await axe(page, "recruit tool picker matching only a greyed item")
+    await page.keyboard.press("Enter")
+    assert(!(await shown(tools, "Tool, row 1")).includes("#641"), "Enter on the greyed iron ram picks nothing")
     await page.keyboard.press("Escape")
     await pick(tools, "Castle, row 1", "Ironhold Watch")
     await pick(tools, "Tool, row 1", "Battering ram", true)
