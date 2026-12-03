@@ -1,0 +1,77 @@
+---
+title: Live map
+description: Watch what your bot does right now. Your castles on a map of each kingdom, marches on the move, attacks on you with Auto Station's plan, and each module's work.
+appRoute: /m/live-map
+sources:
+  - apps/client/src/pages/LiveMap.tsx
+  - apps/client/src/pages/LiveMapBoard.tsx
+  - apps/client/src/live-map-model.ts
+  - packages/contracts/src/auto-station.ts
+  - packages/bot-core/plugins/autoStation.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="treasure-map" size=32 /%}Want to watch your bot at work? Live map draws what the bot is doing for one account, and it moves while you watch. It only shows. Nothing on this page changes anything in the game.
+
+{% terms_on_page /%}
+
+The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. Open {% ui key="client:modules.live-map.name" /%} in the sidebar and pick the account at the top. The map is the bot's own drawing from what the game tells it, not a picture of the game.
+
+## The map {% #map %}
+
+The first card shows one {% term id="kingdom" %}kingdom{% /term %} at a time. The buttons above the map switch between the kingdoms where you have a castle or a march. A red dot on a button means a player is attacking you in that kingdom. The map opens on the kingdom where the next attack lands.
+
+- Each of your castles is a small keep at its place, with its name under it. A red keep is under attack.
+- Each march is a line from where it left to where it goes. A dot moves along the line as the march gets closer.
+- An attack on you is a red arrow that points at your castle.
+- An army that stays at its target, such as troops you sent to {% term id="station" %}station{% /term %}, waits at the end of its line until its stay ends.
+
+{% ui key="client:liveMap.legend.title" /%}, under the map, says what each line means. Each kind of march has its own colour and its own dashes, so you can tell them apart without colour too.
+
+| Line | What it is |
+| --- | --- |
+| {% ui key="client:liveMap.legend.incoming" /%} | Another player's attack on one of your castles. |
+| {% ui key="client:liveMap.legend.attack" /%} | An attack you or your bot sent. |
+| {% ui key="client:liveMap.legend.station" /%} | Your troops on their way to stand in another castle. |
+| {% ui key="client:liveMap.legend.return" /%} | An army on its way home, also one called back early. |
+| {% ui key="client:liveMap.legend.transfer" /%} | Troops or goods moved between castles. |
+| {% ui key="client:liveMap.legend.support" /%} | Friendly troops on their way to you. |
+| {% ui key="client:liveMap.legend.other" /%} | A march of another member of your alliance. |
+
+Under the legend, every march in the kingdom is listed in words, the next to land first, with a countdown.
+
+### Move and zoom {% #move-and-zoom %}
+
+- Drag the map to move it. On a phone, use one finger.
+- Pinch to zoom. With a mouse, select the map first, then scroll. You can also hold Ctrl and scroll.
+- The {% ui key="client:liveMap.map.zoomIn" /%} and {% ui key="client:liveMap.map.zoomOut" /%} buttons zoom too. {% ui key="client:liveMap.map.fit" /%} frames all your castles and marches again.
+- With the map selected, the arrow keys move it, + and - zoom, and 0 frames everything again.
+
+If your device asks for less motion, the dots move once a second instead of smoothly.
+
+## Attacks on your castles {% #attacks %}
+
+The second card lists each castle a player is attacking. For each castle it shows:
+
+- Each attack on it, with who sent it, a countdown and the time it lands. The first to land is at the top.
+- What [Auto Station](/modules/alert-autostation/) plans for the castle's troops, in the same words as its status line.
+- Why, in one more sentence. For example, the troops leave 60 seconds before the first attack lands, so the attackers find no troops to beat.
+
+{% ui key="client:liveMap.threats.show" /%} switches the map to the castle's kingdom.
+
+A castle stays on the list while Auto Station keeps its troops away, also after the attacks have landed. It leaves the list when the troops are home again.
+
+When Auto Station is off, the card says that nothing moves the troops. When Auto Station is on but has no plan for a castle, the card says so too. It may not watch that kind of castle, which you choose in its settings. When its **Log only** setting is on, the card says so. In this {% term id="log-only" %}dry run{% /term %}, Auto Station only writes in the {% term id="log" %}logs{% /term %} what it would do.
+
+## What each module is doing {% #modules %}
+
+The third card has one small card for each {% term id="module" %}module{% /term %} with a plugin at work. Each shows the plugin's status, such as {% ui key="client:plugins.state.running" /%} or {% ui key="client:plugins.state.waiting" /%}, and the plugin's own sentence about what it is doing. Select a module's name to open its page.
+
+A plugin shows here only while it is on and the bot is running. When the bot is stopped, the card asks you to start it.
+
+## How fresh the page is {% #freshness %}
+
+- The page updates by itself. It takes the newest report from the bot at most once a second.
+- Marches move and count down between reports, from the times the game gave for them.
+- A report carries at most 50 marches, the ones worth showing first. The same marches show on [Live view](/modules/live-view/#marches).
+- The page asks the game for nothing. The bot does the reading, so keep the bot started to see it move.
