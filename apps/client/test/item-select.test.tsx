@@ -12,7 +12,7 @@ import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 const { orpc } = await import("../src/api.ts")
-const { PluginOptionField, itemSearch } = await import("../src/components/PluginOptionField.tsx")
+const { PluginOptionField, itemSearch, renderItemOption } = await import("../src/components/PluginOptionField.tsx")
 const i18n = createServerI18n({ en: { client, common, bot } })
 
 const item = (id: number, name: string, blocked: GameItem["blocked"]): GameItem =>
@@ -61,5 +61,17 @@ describe("a tool row whose saved item the plugin can no longer order", () => {
         expect(markup).toContain("Battering ram #611")
         expect(markup).not.toContain("Costs rubies")
         expect(markup).not.toContain("ant-select-status-warning")
+    })
+})
+
+describe("an item picker's list on a phone", () => {
+    test("may grow wider than its narrow select, up to the screen less its margins", () => {
+        expect(itemSearch.popupMatchSelectWidth).toBe(false)
+        expect(itemSearch.styles.popup.root.width).toBe("min(28rem, calc(100vw - 32px))")
+    })
+
+    test("wraps an item's name, reason and code onto more lines instead of cutting them off", () => {
+        const markup = renderToStaticMarkup(renderItemOption({ data: { value: 641, label: "", text: "Iron ram", code: 641, reason: "Costs rubies" } }))
+        expect(markup).toMatch(/^<span style="[^"]*flex-wrap:wrap[^"]*white-space:normal/)
     })
 })
