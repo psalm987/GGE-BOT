@@ -30,10 +30,6 @@ export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
     })
 }
 
-/**
- * The game's items of the given kinds for the settings pickers, named in `locale` where the game has a name in it and
- * in English where it hasn't: banners alone strongest first, anything else by that name.
- */
 export function loadGameItems(db: Db, { kinds, locale }: { kinds: GameItemKind[]; locale: LocaleCode }) {
     const localName = sql<string>`coalesce(${gameItems.names}->>${locale}, ${gameItems.name})`
     const byName = [asc(localName), asc(gameItems.id)]

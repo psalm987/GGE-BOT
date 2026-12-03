@@ -1,8 +1,3 @@
-/**
- * Which troops and tools a plugin may order, and what each one costs, from the game's units file. Pure, so the runner
- * and the item lever (apps/runner/scripts/list-items.ts) read the same rule the plugins follow.
- */
-
 /** The production list of the barracks and the one both workshops share (docs/protocol/recruit-tools.md). */
 const UNITS_LIST = 0
 const TOOLS_LIST = 1
@@ -10,10 +5,6 @@ const TOOLS_LIST = 1
 /** What a unit costs in the castle's own stock, by items-file field. Wood, stone and the rest come out of the castle. */
 const CASTLE_COSTS = { costWood: "wood", costStone: "stone", costFood: "food", costCoal: "coal", costOil: "oil", costGlass: "glass", costIron: "iron", costHoney: "honey", costMead: "mead", costAqua: "aqua" }
 
-/**
- * What a unit costs from the account's own balances, by items-file field, under the name `protocols.js` gives each
- * balance: coins from `gcu`, the Toolsmith's components and the dragon hoard's goods from `sce`.
- */
 const ACCOUNT_COSTS = {
     costC1: "coins",
     costComponent1: "screws", costComponent2: "blackPowder", costComponent3: "saws", costComponent4: "drills",
@@ -21,10 +12,8 @@ const ACCOUNT_COSTS = {
     costDragonGlassArrows: "dragonGlassArrows", costTwinFlameAxes: "twinFlameAxes", costDragonScaleArmor: "dragonScaleArmor", costDragonScaleArrows: "dragonScaleArrows",
 }
 
-/** The rubies price. Any item with one is never ordered, whatever else it costs. */
 const RUBY_COST = "costC2"
 
-/** The buildings a plugin orders from, by the `name` the items give a unit, with the list each fills and what it makes. */
 const PRODUCERS = {
     Barracks: { list: UNITS_LIST, makes: unit => unit.role == "melee" || unit.role == "ranged" },
     Workshop: { list: TOOLS_LIST, makes: unit => unit.typ == "Attack" || unit.typ == "Defence" },
@@ -59,7 +48,7 @@ function orderOf(unit) {
 
 /**
  * What one `unit` costs, as `[holder, resource, amount]`: holder "castle" for a castle resource, "account" for coins
- * and the account's other balances. Empty for a unit `orderOf` blocks, so nothing it can't pay is ever counted as paid.
+ * and the account's other balances. Empty for a unit `orderOf` blocks.
  */
 const priceOf = unit => orderOf(unit).blocked ? [] : costFields(unit).map(field =>
     field in CASTLE_COSTS ? ["castle", CASTLE_COSTS[field], Number(unit[field])] : ["account", ACCOUNT_COSTS[field], Number(unit[field])])

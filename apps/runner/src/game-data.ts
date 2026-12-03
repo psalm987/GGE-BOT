@@ -7,7 +7,7 @@ import type { ServerNames } from "./gge-tracker.ts"
 const BASE = "https://empire-html5.goodgamestudios.com"
 const exists = (p: string) => access(p).then(() => true, () => false)
 
-/** The name of the game's language file for an app locale. The game calls Norwegian "no", and has no Irish or Maltese file. */
+/** The game calls Norwegian "no", and has no Irish or Maltese file. */
 export const gameLanguageOf = (locale: LocaleCode) => locale === "nb" ? "no" : locale
 
 const isJson = (text: string) => {
@@ -19,10 +19,7 @@ const isJson = (text: string) => {
     }
 }
 
-/**
- * Writes the game's language file of every app locale the game lists into `langDir`. A file the CDN doesn't serve
- * (the version list names some it no longer has) is skipped, except English, which names everything else.
- */
+/** The CDN's version list names some language files it no longer serves. */
 async function fetchLanguages(langDir: string, fetch: typeof globalThis.fetch, log: Pick<Console, "warn">) {
     const { languages } = await (await fetch(`${BASE}/config/languages/version.json`)).json() as { languages: Record<string, unknown> }
     for (const language of new Set(LocaleCode.options.map(gameLanguageOf))) {
@@ -39,11 +36,7 @@ async function fetchLanguages(langDir: string, fetch: typeof globalThis.fetch, l
     }
 }
 
-/**
- * Brings items/, lang/ and 1.xml in dataDir up to date with the game's CDN, and says whether the items changed. When
- * the CDN is unreachable it keeps the cached copy, and only fails if there is none.
- */
-export async function refreshGameData(dataDir: string, { fetch = globalThis.fetch, log = console as Pick<Console, "warn"> } = {}): Promise<boolean> {
+export async function refreshGameData(dataDir: string, { fetch = globalThis.fetch, log = console as Pick<Console, "warn"> } = {}): Promise<{ itemsChanged: boolean }> {
     const itemsDir = path.join(dataDir, "items")
     const langDir = path.join(dataDir, "lang")
     const serversFile = path.join(dataDir, "1.xml")
@@ -66,12 +59,12 @@ export async function refreshGameData(dataDir: string, { fetch = globalThis.fetc
             await fetchLanguages(langDir, fetch, log)
         if (changed || !await exists(serversFile))
             await writeFile(serversFile, await (await fetch(`${BASE}/config/network/1.xml`)).text())
-        return changed
+        return { itemsChanged: changed }
     } catch (error) {
         if (!await exists(serversFile) || !await exists(path.join(itemsDir, "units.json")))
             throw error
         log.warn("Game CDN unreachable; using cached game data", error)
-        return false
+        return { itemsChanged: false }
     }
 }
 

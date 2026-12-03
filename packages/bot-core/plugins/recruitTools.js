@@ -44,11 +44,6 @@ const units = new Map(loadItem("units").map(unit => [Number(unit.wodID), unit]))
 const asRows = value => Array.isArray(value) ? value : []
 const asNumber = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Number(value) : fallback
 
-/**
- * The rows of both lists as `{ list, wodID, unit, ref, stock, batch }`. A row that isn't a whole castle, item and
- * number is left out. A row whose item `orderOf` doesn't send to its list is kept with `unit`
- * and answers "notOrderable", so a ruby price a stored row slipped in never reaches the game.
- */
 function targetRows() {
     const read = (list, key, item) => asRows(pluginOptions[key]).map(row => ({
         list, wodID: Number(row[item]), ref: row.castle, stock: Number(row.stock), batch: Number(row.batch),
@@ -169,7 +164,6 @@ async function cycle(active) {
 
     const stockOf = (holder, castle) => holder == "castle" ? castle : resources
     const spentKey = (holder, resource, castle) => holder == "castle" ? `${castle.id}:${resource}` : resource
-    /** What the castle or the account has of a price's resource right now, after the orders a dry run only logged. */
     const available = (holder, resource, castle) => Number(stockOf(holder, castle)[resource]) - (drySpent.get(spentKey(holder, resource, castle)) ?? 0)
     const spend = (holder, resource, castle, amount) => {
         const key = spentKey(holder, resource, castle)
@@ -178,12 +172,14 @@ async function cycle(active) {
         else if (resource != "coins")
             stockOf(holder, castle)[resource] -= amount
     }
-    /** Coins keep the coin floor and castle resources the resource floor. The account's components and dragon goods have none. */
     const floorOf = (holder, resource) => resource == "coins" ? coinFloor : holder == "castle" ? resourceFloor : 0
     /** How many of `unit` the castle can pay for above the floors, and which floor stops it when that is 0. */
     function affordable(unit, castle) {
+        const prices = priceOf(unit)
+        if (prices.length == 0)
+            return { count: 0, blocker: "notOrderable" }
         let count = Infinity, blocker
-        for (const [holder, resource, price] of priceOf(unit)) {
+        for (const [holder, resource, price] of prices) {
             const have = available(holder, resource, castle)
             const left = Math.floor(((Number.isFinite(have) ? have : 0) - floorOf(holder, resource)) / price)
             if (left < count) {

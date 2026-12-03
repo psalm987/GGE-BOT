@@ -71,10 +71,8 @@ const skills = (() => {
     }
 })()
 
-/** What one tool costs, as `[stock, resource, amount]` where stock is the castle or the account's resources. */
 const costOf = (unit, castle) => priceOf(unit).map(([holder, resource, amount]) => [holder == "castle" ? castle : resources, resource, amount])
 
-/** Whether the workshops make `unit` for a price the bot may pay (orderable.js): never for rubies. */
 const buildable = unit => orderOf(unit).list === TOOLS_LIST
 
 /** The tools in `wodID`'s upgrade chain, lowest level first. */

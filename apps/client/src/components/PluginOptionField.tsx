@@ -17,16 +17,11 @@ import { DiscordChannelInput } from "./DiscordChannelInput.tsx"
 
 const KIND: Record<ItemCatalog, GameItemKind> = { banners: "banner", tools: "tool", troops: "troop", supportTools: "supportTool" }
 
-/**
- * `label` is the option's accessible name, name and code; `search` adds the English name; `text`, `reason` and `code`
- * are what the open list shows apart. A `disabled` option is one the plugin can't get, and `reason` says why.
- */
 export type ItemOption = { value: number; label: string; search?: string; text?: string; code?: number; disabled?: boolean; reason?: string }
 
 /** An item select's search, over each option's label: name, level, "#403" and "403". */
 export const itemSearch = { showSearch: { filterOption: itemOptionFilter } }
 
-/** An option of an item select: the name, then why it is greyed out, then the code muted at the right edge. */
 export const renderItemOption = (option: { data: ItemOption }) => option.data.code === undefined
     ? option.data.label
     : (
@@ -37,7 +32,6 @@ export const renderItemOption = (option: { data: ItemOption }) => option.data.co
         </span>
     )
 
-/** The game's items of `kinds` in the player's language. With `source`, an option the plugin can't get that way is greyed out with the reason. */
 export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
     const { t, i18n } = useTranslation("client")
     const locale = LocaleCode.catch("en").parse(i18n.resolvedLanguage)
@@ -176,7 +170,6 @@ const emptyRow = (columns: RowColumn[]) => Object.fromEntries(columns.flatMap(c 
 
 export const rowsComplete = (columns: RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(c => row[c.key] !== undefined && row[c.key] !== null))
 
-/** Every item of the column's kinds; with `source`, what the plugin can't get that way is greyed out with the reason. */
 function ItemSelect({ kinds, source, value, onChange, label }: { kinds: GameItemKind[]; source?: ItemSource; value?: number; onChange: (v: number | undefined) => void; label: string }) {
     const { items, optionOf } = useGameItems(kinds, source)
     return <Select {...itemSearch} aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}

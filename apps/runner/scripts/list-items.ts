@@ -4,15 +4,6 @@ import { homedir } from "node:os"
 import path from "node:path"
 import { blocksOf, isUnit, kindOf, nameKeyFinder, readLanguages } from "../src/game-items.ts"
 
-/**
- * Lists every unit of the game's units file once, as tab-separated lines: its id, the building the file names, its
- * kind in the pickers ("-" when no picker offers it), its level, its name key and English name, its prices, and why a
- * plugin can or can't make it or buy it from the armourer. A summary of the reasons follows on stderr.
- *
- * Usage: node apps/runner/scripts/list-items.ts [dataDir] [--summary]
- * dataDir defaults to GGE_DATA_DIR, else the verify skill's seed (~/.cache/gge-bot-verify/seed).
- */
-
 const require = createRequire(import.meta.url)
 const { armourerTools } = require("@gge/bot-core/orderable.js") as { armourerTools: (packages: unknown) => Set<number> }
 

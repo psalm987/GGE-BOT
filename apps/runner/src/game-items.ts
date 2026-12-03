@@ -105,32 +105,25 @@ export function variantsOf(entries: Entry[]): Map<number, GameItemVariant> {
 
 type Strings = Record<string, string>
 
-/** A JSON file of the game data, or undefined when it is missing or isn't JSON. */
 const readJson = (file: string): Promise<unknown> => readFile(file, "utf8").then(text => JSON.parse(text) as unknown, () => undefined)
 
-/** The game's language file of each app locale it has one for. */
 export async function readLanguages(dataDir: string): Promise<Partial<Record<LocaleCode, Strings>>> {
     const files = await Promise.all(LocaleCode.options.map(async locale => [locale, await readJson(path.join(dataDir, "lang", `${gameLanguageOf(locale)}.json`))] as const))
     return Object.fromEntries(files.filter((file): file is [LocaleCode, Strings] => Boolean(file[1]) && typeof file[1] === "object"))
 }
 
-/**
- * Finds the language key of a unit's name in the English file: the type's own spelling, then with its first letter
- * lower case, then any key that differs from it only in case ("ScaleBoundGuardian" is named by "ScaleboundGuardian_name").
- */
+/** The game's name keys don't always share a unit type's case: "ScaleBoundGuardian" is named by "ScaleboundGuardian_name". */
 export function nameKeyFinder(english: Strings) {
     const byLowerCase = new Map(Object.keys(english).filter(key => key.endsWith("_name")).map(key => [key.toLowerCase(), key]))
     return (type: string) => [`${type}_name`, `${type[0]!.toLowerCase()}${type.slice(1)}_name`].find(key => key in english)
         ?? byLowerCase.get(`${type}_name`.toLowerCase()) ?? `${type}_name`
 }
 
-/** Why a plugin can't make `unit` (orderable.js), and whether the armourer sells it for coins. */
 export function blocksOf(unit: Unit, armourer: Set<number>): ItemBlocks {
     const order = orderOf(unit)
     return { make: "blocked" in order ? order.blocked : null, buy: armourer.has(unit.wodID) ? null : "notSold" }
 }
 
-/** The game's soldiers, tools and banners from its items file, named from its language files. */
 export async function readGameItems(dataDir: string): Promise<PublishedGameItem[]> {
     const units = await readJson(path.join(dataDir, "items", "units.json"))
     if (!Array.isArray(units))

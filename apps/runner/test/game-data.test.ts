@@ -7,7 +7,6 @@ import { refreshGameData } from "../src/game-data.ts"
 const dirs: string[] = []
 afterEach(async () => { await Promise.all(dirs.splice(0).map(dir => rm(dir, { recursive: true }))) })
 
-/** The game's CDN at items version `version`: Italian and Norwegian files, Ukrainian listed but missing, Irish not listed. */
 function cdn(version: string) {
     const asked: string[] = []
     const fetch = async (url: string | URL | Request) => {
@@ -32,7 +31,7 @@ const quiet = { warn() {} }
 test("downloads the items and the language file of every app locale the game has, and says the data changed", async () => {
     const dataDir = await mkdtemp(path.join(tmpdir(), "gge-data-"))
     dirs.push(dataDir)
-    expect(await refreshGameData(dataDir, { ...cdn("790.09"), log: quiet })).toBe(true)
+    expect(await refreshGameData(dataDir, { ...cdn("790.09"), log: quiet })).toEqual({ itemsChanged: true })
     expect((await readdir(path.join(dataDir, "lang"))).sort()).toEqual(["en.json", "it.json", "no.json"])
     expect(JSON.parse(await readFile(path.join(dataDir, "lang", "it.json"), "utf8"))).toEqual({ Ram_name: "Ariete" })
     expect(JSON.parse(await readFile(path.join(dataDir, "items", "units.json"), "utf8"))).toEqual([{ wodID: 1 }])
@@ -43,9 +42,9 @@ test("a second look at the same version downloads nothing more and says nothing 
     dirs.push(dataDir)
     await refreshGameData(dataDir, { ...cdn("790.09"), log: quiet })
     const same = cdn("790.09")
-    expect(await refreshGameData(dataDir, { ...same, log: quiet })).toBe(false)
+    expect(await refreshGameData(dataDir, { ...same, log: quiet })).toEqual({ itemsChanged: false })
     expect(same.asked).toEqual(["/default/items/ItemsVersion.properties"])
-    expect(await refreshGameData(dataDir, { ...cdn("791.01"), log: quiet })).toBe(true)
+    expect(await refreshGameData(dataDir, { ...cdn("791.01"), log: quiet })).toEqual({ itemsChanged: true })
 })
 
 test("an unreachable CDN keeps the cached data and says nothing changed", async () => {
@@ -53,5 +52,5 @@ test("an unreachable CDN keeps the cached data and says nothing changed", async 
     dirs.push(dataDir)
     await refreshGameData(dataDir, { ...cdn("790.09"), log: quiet })
     const down = (async () => { throw new Error("offline") }) as typeof globalThis.fetch
-    expect(await refreshGameData(dataDir, { fetch: down, log: quiet })).toBe(false)
+    expect(await refreshGameData(dataDir, { fetch: down, log: quiet })).toEqual({ itemsChanged: false })
 })

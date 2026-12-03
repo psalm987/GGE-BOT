@@ -9,7 +9,6 @@ import { LocaleCode } from "./schemas.ts"
 export const GameItemKind = z.enum(["banner", "tool", "supportTool", "troop"])
 export type GameItemKind = z.infer<typeof GameItemKind>
 
-/** The kinds a Rows column of tools or troops offers. Every tool the workshops make is a tool column's, banners and support tools too. */
 export const COLUMN_KINDS: Record<Extract<RowColumn["type"], "tool" | "troop">, GameItemKind[]> = {
     tool: ["tool", "banner", "supportTool"],
     troop: ["troop"],

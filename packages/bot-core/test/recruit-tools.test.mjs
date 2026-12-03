@@ -28,7 +28,6 @@ const units = [
 ]
 const SCEAT = 245, DRAGON = 900
 
-/** The account balances `sce` carries, by the game's currency key. */
 const currencies = [["CO1", "Component1"], ["CO6", "Component6"], ["DGA", "DragonGlassArrows"]].map(([JSONKey, Name]) => ({ JSONKey, Name }))
 
 const SLOTS = 2

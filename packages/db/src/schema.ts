@@ -228,19 +228,16 @@ export const pluginCatalog = pgTable("plugin_catalog", {
     updatedAt: updatedAt(),
 })
 
-/** Published by the runner from the game's items file, at boot and when the game updates; `kind` is a `GameItemKind`. */
 export const gameItems = pgTable("game_items", {
     /** The item's wodID. */
     id: integer("id").primaryKey(),
     kind: text("kind").notNull(),
     nameKey: text("name_key").notNull(),
     name: text("name").notNull(),
-    /** The name in each app locale the game has a language file for, by locale code. */
     names: jsonb("names").$type<Partial<Record<Locale, string>>>().notNull(),
     level: integer("level"),
     /** The glory bonus in whole percent. */
     fameBonus: integer("fame_bonus"),
-    /** Why a plugin can't make the item or buy it from the armourer; null for a way it can. */
     blocked: jsonb("blocked").$type<ItemBlocks>().notNull(),
     /** The game CDN asset path, without the extension. */
     image: text("image"),
