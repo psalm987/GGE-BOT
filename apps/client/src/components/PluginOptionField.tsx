@@ -1,7 +1,7 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
 import { Button, Checkbox, Col, ConfigProvider, Form, Input, InputNumber, Select, Slider, Typography } from "antd"
-import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import { createContext, useContext, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { BLADE_COAST_EXCLUDED_KINGDOMS, COLUMN_KINDS, KINGDOM_IDS, LocaleCode, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, OVERSEER_SERVICES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type ItemSource, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
 import { palette } from "@gge/ui"
@@ -19,8 +19,13 @@ const KIND: Record<ItemCatalog, GameItemKind> = { banners: "banner", tools: "too
 
 export type ItemOption = { value: number; label: string; search?: string; text?: string; code?: number; disabled?: boolean; reason?: string }
 
+/** antd names option -1 as the active one when no option can be (a search that matches nothing, or only greyed items), an id no element has. */
+function ComboboxInput({ "aria-activedescendant": active, ...props }: ComponentProps<"input">) {
+    return <input {...props} aria-activedescendant={active?.endsWith("_list_-1") ? undefined : active} />
+}
+
 /** An item select's search, over each option's label: name, level, "#403" and "403". */
-export const itemSearch = { showSearch: { filterOption: itemOptionFilter } }
+export const itemSearch = { showSearch: { filterOption: itemOptionFilter }, components: { input: ComboboxInput } }
 
 export const renderItemOption = (option: { data: ItemOption }) => option.data.code === undefined
     ? option.data.label
@@ -41,7 +46,9 @@ export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
     const optionOf = (item: GameItem): ItemOption => {
         const label = itemOptionLabel(nameOf(item), item.id)
         const block = itemBlock(item, source)
-        return { value: item.id, label, search: itemSearchText(label, item.name), text: nameOf(item), code: item.id, ...block && { disabled: true, reason: t(`plugins.item.blocked.${block}`) } }
+        const reason = block && t(`plugins.item.blocked.${block}`)
+        // The label is the option's accessible name and a saved item's text in its field, so a greyed item's carries its reason.
+        return { value: item.id, label: reason ? `${label}, ${reason}` : label, search: itemSearchText(label, item.name), text: nameOf(item), code: item.id, ...reason && { disabled: true, reason } }
     }
     return { items, nameOf, optionOf, byId: new Map(items.map(item => [item.id, item])) }
 }
@@ -170,10 +177,12 @@ const emptyRow = (columns: RowColumn[]) => Object.fromEntries(columns.flatMap(c 
 
 export const rowsComplete = (columns: RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(c => row[c.key] !== undefined && row[c.key] !== null))
 
+/** A saved item the plugin can no longer order stays, greyed with its reason and the field marked, until the player picks another. */
 function ItemSelect({ kinds, source, value, onChange, label }: { kinds: GameItemKind[]; source?: ItemSource; value?: number; onChange: (v: number | undefined) => void; label: string }) {
-    const { items, optionOf } = useGameItems(kinds, source)
+    const { items, optionOf, byId } = useGameItems(kinds, source)
+    const saved = value === undefined ? undefined : byId.get(value)
     return <Select {...itemSearch} aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}
-        options={items.map(optionOf)} />
+        status={saved && itemBlock(saved, source) ? "warning" : undefined} options={items.map(optionOf)} />
 }
 
 function KingdomSelect({ value, onChange, label, exclude = [] }: { value?: number; onChange: (v: number | undefined) => void; label: string; exclude?: readonly number[] }) {
