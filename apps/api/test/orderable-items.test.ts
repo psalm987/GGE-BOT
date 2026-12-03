@@ -31,7 +31,7 @@ describe("a tool the plugin can't order", () => {
         expect(await refusal(p.api.accounts.create(newAccount(targets("toolsmith", 641))))).toEqual({
             code: "BAD_REQUEST",
             message: "toolsmith.targets[0].tool: the bot can't order Iron ram #641. Costs rubies.",
-            data: { code: "PLUGIN_OPTION_ITEM_BLOCKED", params: { where: "toolsmith.targets[0].tool", item: "Iron ram #641", context: "rubies" } },
+            data: { code: "PLUGIN_OPTION_BLOCKED_ITEM", params: { where: "toolsmith.targets[0].tool", item: "Iron ram #641", context: "rubies" } },
         })
         expect(await p.api.accounts.list()).toEqual([])
     })
@@ -39,7 +39,7 @@ describe("a tool the plugin can't order", () => {
     test("is refused when added to an account that didn't have it", async () => {
         const p = await api.player()
         const account = await p.api.accounts.create(newAccount(targets("toolsmith", 611)))
-        expect((await refusal(p.api.accounts.update({ id: account.id, plugins: targets("toolsmith", 641) })))?.data).toMatchObject({ code: "PLUGIN_OPTION_ITEM_BLOCKED" })
+        expect((await refusal(p.api.accounts.update({ id: account.id, plugins: targets("toolsmith", 641) })))?.data).toMatchObject({ code: "PLUGIN_OPTION_BLOCKED_ITEM" })
         expect((await p.api.accounts.list())[0]!.plugins.toolsmith!.options.targets).toEqual([{ tool: 611, stock: 100 }])
     })
 

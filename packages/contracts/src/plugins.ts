@@ -579,6 +579,24 @@ export function channelChoices(catalog: PluginCatalogEntry[], settings: PluginSe
 }
 
 /**
+ * Every tool or troop picked in a Rows column the plugin orders from (`source`), named the way plugin option refusals
+ * name them. `column` is the same for every row of one column.
+ */
+export function orderedItems(catalog: PluginCatalogEntry[], settings: PluginSettings) {
+    const defs = new Map(catalog.map(entry => [entry.key, entry.options]))
+    return Object.entries(settings).flatMap(([pluginKey, setting]) => (defs.get(pluginKey) ?? []).flatMap(def => def.type !== "Rows" ? [] : def.columns.flatMap(column => {
+        const rows = setting.options[def.key]
+        if ((column.type !== "tool" && column.type !== "troop") || !column.source || !Array.isArray(rows))
+            return []
+        const source = column.source
+        return (rows as (RowValue | null)[]).flatMap((row, i) => {
+            const item = row?.[column.key]
+            return typeof item === "number" ? [{ where: `${pluginKey}.${def.key}[${i}].${column.key}`, column: `${pluginKey}.${def.key}.${column.key}`, item, source }] : []
+        })
+    })))
+}
+
+/**
  * What a bot worker reads as botConfig.plugins: every enabled plugin (force
  * plugins always) with option defaults under the saved values. Settings for
  * plugins no longer in the catalog are ignored.
