@@ -64,10 +64,16 @@ export function withSlot(wave: Wave, side: WaveSide, row: "tools" | "units", ind
     return { ...custom, [side]: { ...custom[side], [row]: replaced(custom[side][row], index, slot) } }
 }
 
-/** The plugins of an account whose stored settings send this virtual preset, whatever army mode they are on. */
-export const pluginsSending = (plugins: PluginSettings, presetId: string) =>
+const pluginsSending = (plugins: PluginSettings, presetId: string) =>
     Object.entries(plugins).flatMap(([key, setting]) => Object.values(setting.options).some(value =>
         typeof value === "object" && value !== null && "kind" in value && value.kind === "virtual" && value.presetId === presetId) ? [key] : [])
+
+/** The player's accounts whose stored settings send this virtual preset, each with the plugins that do, whatever army mode they are on. */
+export const accountsSending = (accounts: { name: string; plugins: PluginSettings }[], presetId: string) =>
+    accounts.flatMap(account => {
+        const plugins = pluginsSending(account.plugins, presetId)
+        return plugins.length ? [{ name: account.name, plugins }] : []
+    })
 
 /**
  * The tools a plugin that attacks `targets` can send, and the ids of those it can't. A plugin that names no target is

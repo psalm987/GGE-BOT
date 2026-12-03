@@ -117,20 +117,19 @@ export type GamePreset = z.infer<typeof GamePreset>
 /** The in-game presets a plan names. The bot sends only those the game lists. */
 export const serverPresetsIn = (plan: ManualPlan) => [...new Set(plan.waves.flatMap(wave => wave.kind === "preset" && wave.preset > 0 ? [wave.preset] : []))]
 
-/** A virtual preset: a named plan the account's attack modules can pick. */
+/** A virtual preset: a named plan the attack modules of every account of its player can pick. */
 export const VirtualPresetName = z.string().trim().min(1).max(60)
 export const VirtualPreset = z.object({
     id: z.uuid(),
-    accountId: z.uuid(),
     name: VirtualPresetName,
     plan: ManualPlan,
     createdAt: z.date(),
     updatedAt: z.date(),
 })
 export type VirtualPreset = z.infer<typeof VirtualPreset>
-export const CreateVirtualPreset = z.object({ accountId: z.uuid(), name: VirtualPresetName, plan: ManualPlan })
+export const CreateVirtualPreset = z.object({ name: VirtualPresetName, plan: ManualPlan })
 export const UpdateVirtualPreset = z.object({ id: z.uuid(), name: VirtualPresetName, plan: ManualPlan })
-/** How many virtual presets one account keeps. */
+/** How many virtual presets one player keeps across all their accounts. */
 export const MAX_VIRTUAL_PRESETS = 30
 
 const key = z.string().min(1)

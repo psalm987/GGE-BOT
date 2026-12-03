@@ -26,9 +26,9 @@ function useAutofillSummary() {
     }
 }
 
-/** The account's virtual presets; none while no account is picked. */
-export function useVirtualPresets(accountId: string | undefined): VirtualPreset[] {
-    return useQuery({ ...orpc.virtualPresets.list.queryOptions({ input: { accountId: accountId ?? "" } }), enabled: accountId !== undefined }).data ?? []
+/** The player's virtual presets, which every one of their accounts can send. */
+export function useVirtualPresets(): VirtualPreset[] {
+    return useQuery(orpc.virtualPresets.list.queryOptions()).data ?? []
 }
 
 /** The in-game presets the bot last saw the game list for the account; none until it has read them. */
@@ -52,8 +52,8 @@ function usePlanSummary(presets: VirtualPreset[]) {
  * The Autofill or Waves switch of a plugin, with a line that sums up the side that is on. It reads the plugin's other
  * options from the form around it. `wavesKey` is the plugin's Waves option.
  */
-export function ArmyModeField({ value = "autofill", onChange, label, source, defs, wavesKey, accountId }: {
-    value?: ArmyMode; onChange?: (mode: ArmyMode) => void; label: string; source: AutofillSource; defs: PluginOptionDef[]; wavesKey: string | undefined; accountId: string | undefined
+export function ArmyModeField({ value = "autofill", onChange, label, source, defs, wavesKey }: {
+    value?: ArmyMode; onChange?: (mode: ArmyMode) => void; label: string; source: AutofillSource; defs: PluginOptionDef[]; wavesKey: string | undefined
 }) {
     const { t } = useTranslation("client")
     const form = Form.useFormInstance<{ options: OptionValues }>()
@@ -61,7 +61,7 @@ export function ArmyModeField({ value = "autofill", onChange, label, source, def
     // A Segmented ignores the disabled form around it, unlike the other fields.
     const { componentDisabled } = ConfigProvider.useConfig()
     const autofillSummary = useAutofillSummary()
-    const planSummary = usePlanSummary(useVirtualPresets(accountId))
+    const planSummary = usePlanSummary(useVirtualPresets())
     const plan = wavesKey === undefined ? undefined : options[wavesKey] as WavePlan | undefined
     return (
         <div className="gge-army-mode">
@@ -73,7 +73,7 @@ export function ArmyModeField({ value = "autofill", onChange, label, source, def
 }
 
 /**
- * A plugin's wave plan: written here, or one of the account's virtual presets. An unset option shows an empty plan,
+ * A plugin's wave plan: written here, or one of the player's virtual presets. An unset option shows an empty plan,
  * which is saved once the player changes it. While the plugin is on Autofill the field is `collapsed` and draws
  * nothing, so a page of several plugins stays light. `targets` is what the plugin attacks, which narrows the tools offered.
  */
@@ -81,7 +81,7 @@ export function WavesField({ value, onChange, id, collapsed, accountId, targets 
     value?: WavePlan | null; onChange?: (plan: WavePlan) => void; id?: string; collapsed: boolean; accountId: string | undefined; targets?: AttackTarget[]
 }) {
     const { t } = useTranslation("client")
-    const presets = useVirtualPresets(accountId)
+    const presets = useVirtualPresets()
     const gamePresets = useGamePresets(accountId)
     // The plan written here survives a look at the virtual presets and back.
     const written = useRef<ManualPlan | null>(null)
