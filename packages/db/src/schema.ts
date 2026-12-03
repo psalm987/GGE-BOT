@@ -199,7 +199,6 @@ export const pluginSettings = pgTable("plugin_settings", {
     options: jsonb("options").notNull().default({}),
 }, t => [primaryKey({ columns: [t.accountId, t.pluginKey] })])
 
-/** A named wave plan the attack plugins of every account of its player can pick by id; `plan` is a `ManualPlan`, parsed again on every read. */
 export const virtualPresets = pgTable("virtual_presets", {
     id: uuid("id").primaryKey().defaultRandom(),
     ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),

@@ -68,7 +68,6 @@ const pluginsSending = (plugins: PluginSettings, presetId: string) =>
     Object.entries(plugins).flatMap(([key, setting]) => Object.values(setting.options).some(value =>
         typeof value === "object" && value !== null && "kind" in value && value.kind === "virtual" && value.presetId === presetId) ? [key] : [])
 
-/** The player's accounts whose stored settings send this virtual preset, each with the plugins that do, whatever army mode they are on. */
 export const accountsSending = (accounts: { name: string; plugins: PluginSettings }[], presetId: string) =>
     accounts.flatMap(account => {
         const plugins = pluginsSending(account.plugins, presetId)

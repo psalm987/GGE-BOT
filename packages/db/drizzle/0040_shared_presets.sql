@@ -15,7 +15,6 @@ BEGIN
 	ALTER TABLE "virtual_presets" ADD COLUMN "owner_id" uuid;
 	UPDATE "virtual_presets" p SET "owner_id" = a."owner_id" FROM "game_accounts" a WHERE a."id" = p."account_id";
 
-	-- Names were unique per account and are now unique per player: the oldest keeps its name, a later one takes its account's.
 	FOR clash IN
 		SELECT p."id", p."owner_id", p."name", a."name" AS account
 		FROM "virtual_presets" p JOIN "game_accounts" a ON a."id" = p."account_id"

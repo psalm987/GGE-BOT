@@ -17,7 +17,6 @@ import "./module.css"
 /** The preset on the editor: a new one has no id yet. */
 type Draft = { id?: string; name: string; plan: ManualPlan }
 
-/** The player's virtual presets, shared by all their accounts: a list, and the wave editor for the one being written. The picked account lends the editor its in-game preset names. */
 export function VirtualPresets({ module }: { module: ModuleDef }) {
     const { t } = useTranslation("client")
     const { t: tc } = useTranslation("common")
@@ -68,7 +67,6 @@ export function VirtualPresets({ module }: { module: ModuleDef }) {
     const sentBy = (preset: VirtualPreset) => accountsSending(accounts.data ?? [], preset.id)
         .map(({ name, plugins }) => t("presets.accountModules", { account: name, modules: plugins.map(key => tb(key, { defaultValue: key })).join(", ") })).join("; ")
     function confirmRemove(preset: VirtualPreset) {
-        // The API refuses this too; saying which accounts and modules send the preset is what the player needs to free it.
         if (sentBy(preset)) return void modal.info({ title: t("presets.inUseTitle"), content: t("presets.inUse", { name: preset.name, modules: sentBy(preset) }) })
         modal.confirm({
             title: t("presets.deleteTitle", { name: preset.name }), content: t("presets.deleteBody"), okText: t("presets.delete"), okButtonProps: { danger: true },

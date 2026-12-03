@@ -117,7 +117,6 @@ export type GamePreset = z.infer<typeof GamePreset>
 /** The in-game presets a plan names. The bot sends only those the game lists. */
 export const serverPresetsIn = (plan: ManualPlan) => [...new Set(plan.waves.flatMap(wave => wave.kind === "preset" && wave.preset > 0 ? [wave.preset] : []))]
 
-/** A virtual preset: a named plan the attack modules of every account of its player can pick. */
 export const VirtualPresetName = z.string().trim().min(1).max(60)
 export const VirtualPreset = z.object({
     id: z.uuid(),

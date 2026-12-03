@@ -26,7 +26,6 @@ function useAutofillSummary() {
     }
 }
 
-/** The player's virtual presets, which every one of their accounts can send. */
 export function useVirtualPresets(): VirtualPreset[] {
     return useQuery(orpc.virtualPresets.list.queryOptions()).data ?? []
 }
@@ -72,11 +71,6 @@ export function ArmyModeField({ value = "autofill", onChange, label, source, def
     )
 }
 
-/**
- * A plugin's wave plan: written here, or one of the player's virtual presets. An unset option shows an empty plan,
- * which is saved once the player changes it. While the plugin is on Autofill the field is `collapsed` and draws
- * nothing, so a page of several plugins stays light. `targets` is what the plugin attacks, which narrows the tools offered.
- */
 export function WavesField({ value, onChange, id, collapsed, accountId, targets }: {
     value?: WavePlan | null; onChange?: (plan: WavePlan) => void; id?: string; collapsed: boolean; accountId: string | undefined; targets?: AttackTarget[]
 }) {
