@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Resultaat",
   "overseers.history.rubies": "Robijnen",
   "modules.attack-castle-lords.name": "Spelersaanvallen",
-  "modules.attack-castle-lords.description": "Slaat aanvalsprofielen op tegen de kastelen van andere spelers en stuurt ze. Kiest alleen de Generaal en rust nooit uitrusting uit. Alleen loggen staat in het begin aan en er wordt niets gestuurd zolang het spelcommando onbevestigd is."
+  "modules.attack-castle-lords.description": "Slaat aanvalsprofielen op tegen de kastelen van andere spelers en stuurt ze. Kiest alleen de Generaal en rust nooit uitrusting uit. Alleen loggen staat in het begin aan en er wordt niets gestuurd zolang het spelcommando onbevestigd is.",
+  "nav.trackers": "Trackers",
+  "trackers.intro": "Kies een trackersite om die hier te bekijken. GGE Command stuurt deze sites niets over jou of je accounts.",
+  "trackers.choose": "Trackersite",
+  "trackers.frameTitle": "{{name}}, getoond in GGE Command",
+  "trackers.refused": "{{name}} staat niet toe dat andere sites het tonen, dus het kan niet in GGE Command worden geopend.",
+  "trackers.blank": "Blijft de pagina leeg? Sommige sites weigeren hier getoond te worden.",
+  "trackers.openTab": "Open {{name}} in een nieuw tabblad"
 }

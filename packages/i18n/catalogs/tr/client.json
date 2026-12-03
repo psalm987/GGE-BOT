@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Sonuç",
   "overseers.history.rubies": "Yakut",
   "modules.attack-castle-lords.name": "Oyuncu saldırıları",
-  "modules.attack-castle-lords.description": "Diğer oyuncuların kalelerine karşı saldırı profillerini kaydeder ve gönderir. Yalnızca Generali seçer ve hiçbir zaman ekipman kuşandırmaz. Yalnızca günlük başta açıktır ve oyun komutu doğrulanmadığı sürece hiçbir şey gönderilmez."
+  "modules.attack-castle-lords.description": "Diğer oyuncuların kalelerine karşı saldırı profillerini kaydeder ve gönderir. Yalnızca Generali seçer ve hiçbir zaman ekipman kuşandırmaz. Yalnızca günlük başta açıktır ve oyun komutu doğrulanmadığı sürece hiçbir şey gönderilmez.",
+  "nav.trackers": "Takipçiler",
+  "trackers.intro": "Burada görmek için bir takipçi sitesi seçin. GGE Command bu sitelere sizin veya hesaplarınız hakkında hiçbir şey göndermez.",
+  "trackers.choose": "Takipçi sitesi",
+  "trackers.frameTitle": "{{name}}, GGE Command içinde gösteriliyor",
+  "trackers.refused": "{{name}} diğer sitelerin kendisini göstermesine izin vermez, bu yüzden GGE Command içinde açılamaz.",
+  "trackers.blank": "Sayfa boş mu kalıyor? Bazı siteler burada gösterilmeyi reddeder.",
+  "trackers.openTab": "{{name}} sitesini yeni sekmede aç"
 }

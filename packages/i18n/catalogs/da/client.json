@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Resultat",
   "overseers.history.rubies": "Rubiner",
   "modules.attack-castle-lords.name": "Spillerangreb",
-  "modules.attack-castle-lords.description": "Gemmer angrebsprofiler mod andre spilleres borge og sender dem. Vælger kun Generalen og udruster aldrig noget. Kun log er slået til fra start, og intet sendes, mens spillets kommando er ubekræftet."
+  "modules.attack-castle-lords.description": "Gemmer angrebsprofiler mod andre spilleres borge og sender dem. Vælger kun Generalen og udruster aldrig noget. Kun log er slået til fra start, og intet sendes, mens spillets kommando er ubekræftet.",
+  "nav.trackers": "Trackere",
+  "trackers.intro": "Vælg et trackersted for at se det her. GGE Command sender ikke noget om dig eller dine konti til disse steder.",
+  "trackers.choose": "Trackersted",
+  "trackers.frameTitle": "{{name}}, vist i GGE Command",
+  "trackers.refused": "{{name}} tillader ikke, at andre sider viser det, så det kan ikke åbnes i GGE Command.",
+  "trackers.blank": "Forbliver siden tom? Nogle sider nægter at blive vist her.",
+  "trackers.openTab": "Åbn {{name}} i en ny fane"
 }

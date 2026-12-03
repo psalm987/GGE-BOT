@@ -1410,5 +1410,12 @@
   "overseers.history.result": "Riżultat",
   "overseers.history.rubies": "Rubini",
   "modules.attack-castle-lords.name": "Attakki fuq plejers",
-  "modules.attack-castle-lords.description": "Jiffranka profili tal-attakk kontra l-kastelli ta' plejers oħra u jibgħathom. Jagħżel biss il-Ġeneral u qatt ma jgħammar tagħmir. Reġistru biss huwa mixgħul fil-bidu u ma jinbagħat xejn sakemm il-kmand tal-logħba ma jiġix ikkonfermat."
+  "modules.attack-castle-lords.description": "Jiffranka profili tal-attakk kontra l-kastelli ta' plejers oħra u jibgħathom. Jagħżel biss il-Ġeneral u qatt ma jgħammar tagħmir. Reġistru biss huwa mixgħul fil-bidu u ma jinbagħat xejn sakemm il-kmand tal-logħba ma jiġix ikkonfermat.",
+  "nav.trackers": "Trackers",
+  "trackers.intro": "Agħżel sit tat-traċċar biex tarah hawn. GGE Command ma jibgħat xejn dwarek jew dwar il-kontijiet tiegħek lil dawn is-siti.",
+  "trackers.choose": "Sit tat-traċċar",
+  "trackers.frameTitle": "{{name}}, murija ġewwa GGE Command",
+  "trackers.refused": "{{name}} ma jħalliex siti oħra juruh, għalhekk ma jistax jinfetaħ ġewwa GGE Command.",
+  "trackers.blank": "Il-paġna tibqa' vojta? Xi siti jirrifjutaw li jintwerew hawn.",
+  "trackers.openTab": "Iftaħ {{name}} f'tab ġdid"
 }

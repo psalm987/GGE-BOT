@@ -1380,5 +1380,12 @@
   "overseers.history.result": "Výsledok",
   "overseers.history.rubies": "Rubíny",
   "modules.attack-castle-lords.name": "Útoky na hráčov",
-  "modules.attack-castle-lords.description": "Ukladá útočné profily proti hradom iných hráčov a posiela ich. Vyberá len Generála a nikdy nevybavuje výstroj. Len záznam je spočiatku zapnuté a kým nie je príkaz hry potvrdený, nič sa neposiela."
+  "modules.attack-castle-lords.description": "Ukladá útočné profily proti hradom iných hráčov a posiela ich. Vyberá len Generála a nikdy nevybavuje výstroj. Len záznam je spočiatku zapnuté a kým nie je príkaz hry potvrdený, nič sa neposiela.",
+  "nav.trackers": "Trackery",
+  "trackers.intro": "Vyberte stránku trackera, ktorá sa tu zobrazí. GGE Command týmto stránkam neposiela nič o vás ani o vašich účtoch.",
+  "trackers.choose": "Stránka trackera",
+  "trackers.frameTitle": "{{name}}, zobrazené v GGE Command",
+  "trackers.refused": "{{name}} nedovoľuje iným stránkam, aby ho zobrazovali, preto sa nedá otvoriť v GGE Command.",
+  "trackers.blank": "Stránka zostáva prázdna? Niektoré stránky odmietajú byť tu zobrazené.",
+  "trackers.openTab": "Otvoriť {{name}} na novej karte"
 }

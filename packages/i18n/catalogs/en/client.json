@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Result",
   "overseers.history.rubies": "Rubies",
   "modules.attack-castle-lords.name": "Player attacks",
-  "modules.attack-castle-lords.description": "Saves attack profiles against other players' castles and sends them. It picks the General only and never equips gear. Log only is on at first, and nothing is sent while the game command is unconfirmed."
+  "modules.attack-castle-lords.description": "Saves attack profiles against other players' castles and sends them. It picks the General only and never equips gear. Log only is on at first, and nothing is sent while the game command is unconfirmed.",
+  "nav.trackers": "Trackers",
+  "trackers.intro": "Pick a tracker site to view it here. GGE Command sends these sites nothing about you or your accounts.",
+  "trackers.choose": "Tracker site",
+  "trackers.frameTitle": "{{name}}, shown inside GGE Command",
+  "trackers.refused": "{{name}} does not allow other sites to show it, so it cannot open inside GGE Command.",
+  "trackers.blank": "Page stays blank? Some sites refuse to be shown here.",
+  "trackers.openTab": "Open {{name}} in a new tab"
 }

@@ -1410,5 +1410,12 @@
   "overseers.history.result": "Toradh",
   "overseers.history.rubies": "Rubaí",
   "modules.attack-castle-lords.name": "Ionsaithe ar imreoirí",
-  "modules.attack-castle-lords.description": "Sábhálann sé próifílí ionsaithe in aghaidh chaisleáin imreoirí eile agus seolann sé iad. Roghnaíonn sé an Ginearál amháin agus ní fheistíonn sé trealamh choíche. Tá Logleabhar amháin ar siúl ar dtús agus ní sheoltar faic fad atá ordú an chluiche gan deimhniú."
+  "modules.attack-castle-lords.description": "Sábhálann sé próifílí ionsaithe in aghaidh chaisleáin imreoirí eile agus seolann sé iad. Roghnaíonn sé an Ginearál amháin agus ní fheistíonn sé trealamh choíche. Tá Logleabhar amháin ar siúl ar dtús agus ní sheoltar faic fad atá ordú an chluiche gan deimhniú.",
+  "nav.trackers": "Rianóirí",
+  "trackers.intro": "Roghnaigh suíomh rianaithe le féachaint air anseo. Ní sheolann GGE Command faic fút féin ná faoi do chuntais chuig na suíomhanna seo.",
+  "trackers.choose": "Suíomh rianaithe",
+  "trackers.frameTitle": "{{name}}, léirithe laistigh de GGE Command",
+  "trackers.refused": "Ní ligeann {{name}} do shuíomhanna eile é a thaispeáint, mar sin ní féidir é a oscailt laistigh de GGE Command.",
+  "trackers.blank": "An bhfuil an leathanach fós bán? Diúltaíonn roinnt suíomhanna a bheith le feiceáil anseo.",
+  "trackers.openTab": "Oscail {{name}} i gcluaisín nua"
 }

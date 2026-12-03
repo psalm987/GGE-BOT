@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Tulemus",
   "overseers.history.rubies": "Rubiinid",
   "modules.attack-castle-lords.name": "Rünnakud mängijatele",
-  "modules.attack-castle-lords.description": "Salvestab ründeprofiilid teiste mängijate losside vastu ja saadab need. Valib ainult kindrali ega varusta kunagi varustust. Ainult logi on alguses sees ja midagi ei saadeta, kuni mängu käsk on kinnitamata."
+  "modules.attack-castle-lords.description": "Salvestab ründeprofiilid teiste mängijate losside vastu ja saadab need. Valib ainult kindrali ega varusta kunagi varustust. Ainult logi on alguses sees ja midagi ei saadeta, kuni mängu käsk on kinnitamata.",
+  "nav.trackers": "Trackerid",
+  "trackers.intro": "Vali jälgimissait, et seda siin vaadata. GGE Command ei saada neile saitidele sinu ega sinu kontode kohta mitte midagi.",
+  "trackers.choose": "Jälgimissait",
+  "trackers.frameTitle": "{{name}}, kuvatud GGE Commandi sees",
+  "trackers.refused": "{{name}} ei luba teistel saitidel seda kuvada, seega ei saa seda GGE Commandi sees avada.",
+  "trackers.blank": "Leht jääb tühjaks? Mõned saidid keelduvad siin kuvamast.",
+  "trackers.openTab": "Ava {{name}} uuel vahekaardil"
 }

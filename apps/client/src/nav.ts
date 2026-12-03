@@ -1,9 +1,9 @@
 import { createElement } from "react"
-import { CrownOutlined, ProfileOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons"
+import { BarChartOutlined, CrownOutlined, ProfileOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons"
 import { MODULES, MODULE_GROUPS, type ModuleGroup } from "@gge/contracts"
 import { Icon, type NavItem } from "@gge/ui"
 
-export const PAGES = { accounts: "/", logs: "/logs", plan: "/plan", settings: "/settings" } as const
+export const PAGES = { accounts: "/", logs: "/logs", plan: "/plan", settings: "/settings", trackers: "/trackers" } as const
 export type PageKey = keyof typeof PAGES
 
 export const moduleKey = (id: string) => `m:${id}`
@@ -25,16 +25,19 @@ export function buildNav({ client, common }: Labels, planVisible: boolean, catal
         overview: { first: [page("accounts", client("nav.overview"), TeamOutlined)], last: [page("logs", client("nav.logs"), ProfileOutlined)] },
         settings: { last: [...planVisible ? [page("plan", client("nav.plan"), CrownOutlined)] : [], page("settings", common("nav.settings"), SettingOutlined)] },
     }
-    return MODULE_GROUPS.map(group => ({
-        key: `group:${group}`,
-        label: client(`modules.group.${group}`),
-        children: [
-            ...extras[group]?.first ?? [],
-            ...MODULES.filter(module => module.group === group && (!module.devOnly || module.plugins.some(key => catalogKeys.has(key)))).map((module): NavItem => ({
-                key: moduleKey(module.id), label: client(`modules.${module.id}.name`), href: `/m/${module.id}`,
-                icon: createElement(Icon, { icon: module.icon }), ...module.status === "soon" && { tag: client("modules.soonTag") },
-            })),
-            ...extras[group]?.last ?? [],
-        ],
-    }))
+    return MODULE_GROUPS.flatMap((group): NavItem[] => [
+        ...group === "utility" ? [page("trackers", client("nav.trackers"), BarChartOutlined)] : [],
+        {
+            key: `group:${group}`,
+            label: client(`modules.group.${group}`),
+            children: [
+                ...extras[group]?.first ?? [],
+                ...MODULES.filter(module => module.group === group && (!module.devOnly || module.plugins.some(key => catalogKeys.has(key)))).map((module): NavItem => ({
+                    key: moduleKey(module.id), label: client(`modules.${module.id}.name`), href: `/m/${module.id}`,
+                    icon: createElement(Icon, { icon: module.icon }), ...module.status === "soon" && { tag: client("modules.soonTag") },
+                })),
+                ...extras[group]?.last ?? [],
+            ],
+        },
+    ])
 }

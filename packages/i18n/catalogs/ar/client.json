@@ -1440,5 +1440,12 @@
   "overseers.history.result": "النتيجة",
   "overseers.history.rubies": "الياقوت",
   "modules.attack-castle-lords.name": "هجمات اللاعبين",
-  "modules.attack-castle-lords.description": "يحفظ ملفات هجوم ضد قلاع اللاعبين الآخرين ويرسلها. يختار الـGeneral فقط ولا يلبس أي عتاد. «تسجيل فقط» مفعّل في البداية، ولا يُرسل شيء ما دام أمر اللعبة غير مؤكد."
+  "modules.attack-castle-lords.description": "يحفظ ملفات هجوم ضد قلاع اللاعبين الآخرين ويرسلها. يختار الـGeneral فقط ولا يلبس أي عتاد. «تسجيل فقط» مفعّل في البداية، ولا يُرسل شيء ما دام أمر اللعبة غير مؤكد.",
+  "nav.trackers": "المتتبعات",
+  "trackers.intro": "اختر موقع متتبع لعرضه هنا. لا يرسل GGE Command إلى هذه المواقع أي شيء عنك أو عن حساباتك.",
+  "trackers.choose": "موقع المتتبع",
+  "trackers.frameTitle": "{{name}}، معروض داخل GGE Command",
+  "trackers.refused": "لا يسمح {{name}} للمواقع الأخرى بعرضه، لذلك لا يمكن فتحه داخل GGE Command.",
+  "trackers.blank": "هل تبقى الصفحة فارغة؟ بعض المواقع ترفض العرض هنا.",
+  "trackers.openTab": "افتح {{name}} في علامة تبويب جديدة"
 }

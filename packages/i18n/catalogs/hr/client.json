@@ -1350,5 +1350,12 @@
   "overseers.history.result": "Rezultat",
   "overseers.history.rubies": "Rubini",
   "modules.attack-castle-lords.name": "Napadi na igrače",
-  "modules.attack-castle-lords.description": "Sprema profile napada protiv dvoraca drugih igrača i šalje ih. Bira samo Generala i nikad ne opremi opremu. Samo zapisnik je isprva uključen i ništa se ne šalje dok je naredba igre nepotvrđena."
+  "modules.attack-castle-lords.description": "Sprema profile napada protiv dvoraca drugih igrača i šalje ih. Bira samo Generala i nikad ne opremi opremu. Samo zapisnik je isprva uključen i ništa se ne šalje dok je naredba igre nepotvrđena.",
+  "nav.trackers": "Trackeri",
+  "trackers.intro": "Odaberite stranicu trackera da je vidite ovdje. GGE Command tim stranicama ne šalje ništa o vama ni o vašim računima.",
+  "trackers.choose": "Stranica trackera",
+  "trackers.frameTitle": "{{name}}, prikazano unutar GGE Commanda",
+  "trackers.refused": "{{name}} ne dopušta drugim stranicama da ga prikazuju pa se ne može otvoriti unutar GGE Commanda.",
+  "trackers.blank": "Stranica ostaje prazna? Neke stranice odbijaju biti prikazane ovdje.",
+  "trackers.openTab": "Otvori {{name}} u novoj kartici"
 }
