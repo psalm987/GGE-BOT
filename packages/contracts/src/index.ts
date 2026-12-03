@@ -132,15 +132,15 @@ export const clientContract = {
         problems: oc.input(Id).output(z.array(AccountProblem)),
     },
     /**
-     * Named wave plans an account's attack plugins can pick. Every call is scoped to the caller's accounts: another player's
-     * account answers ACCOUNT_NOT_FOUND and their preset VIRTUAL_PRESET_NOT_FOUND, as if it did not exist.
+     * Named wave plans the attack plugins of all the caller's accounts can pick. Every call is scoped to the caller: another
+     * player's preset answers VIRTUAL_PRESET_NOT_FOUND, as if it did not exist.
      */
     virtualPresets: {
-        list: oc.input(z.object({ accountId: z.uuid() })).output(z.array(VirtualPreset)),
-        /** Refused with VIRTUAL_PRESET_LIMIT past MAX_VIRTUAL_PRESETS, and VIRTUAL_PRESET_DUPLICATE for a name the account already has (any case). */
+        list: oc.output(z.array(VirtualPreset)),
+        /** Refused with VIRTUAL_PRESET_LIMIT once the caller keeps MAX_VIRTUAL_PRESETS, and VIRTUAL_PRESET_DUPLICATE for a name they already use (any case). */
         create: oc.input(CreateVirtualPreset).output(VirtualPreset),
         update: oc.input(UpdateVirtualPreset).output(VirtualPreset),
-        /** Refused with VIRTUAL_PRESET_IN_USE while a plugin of the account stores it as its waves. */
+        /** Refused with VIRTUAL_PRESET_IN_USE, naming an account and plugin, while a plugin of any of the caller's accounts stores it as its waves. */
         remove: oc.input(Id).output(z.void()),
     },
     /** Tokens for the Centrifugo websocket at /connection/websocket. Both answer NOT_IMPLEMENTED on a deployment without Centrifugo. */

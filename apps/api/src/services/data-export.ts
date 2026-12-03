@@ -41,7 +41,7 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         ofAccounts(() => db.select().from(pluginMemory).where(inArray(pluginMemory.accountId, ids)).orderBy(asc(pluginMemory.accountId), asc(pluginMemory.plugin))),
         ofAccounts(() => db.select({ accountId: botProblems.accountId, plugin: botProblems.plugin, command: botProblems.command, error: botProblems.error, count: botProblems.count, firstAt: botProblems.firstAt, lastAt: botProblems.lastAt })
             .from(botProblems).where(inArray(botProblems.accountId, ids)).orderBy(asc(botProblems.accountId), asc(botProblems.id))),
-        ofAccounts(() => db.select().from(virtualPresets).where(inArray(virtualPresets.accountId, ids)).orderBy(asc(virtualPresets.accountId), asc(virtualPresets.createdAt), asc(virtualPresets.id))),
+        db.select().from(virtualPresets).where(eq(virtualPresets.ownerId, userId)).orderBy(asc(virtualPresets.createdAt), asc(virtualPresets.id)),
         ofAccounts(() => db.select({ id: botRuns.id, accountId: botRuns.accountId, startedAt: botRuns.startedAt, endedAt: botRuns.endedAt, endReason: botRuns.endReason, error: botRuns.error })
             .from(botRuns).where(inArray(botRuns.accountId, ids)).orderBy(asc(botRuns.id))),
         ofAccounts(() => db.select({ accountId: botLogs.accountId, ts: botLogs.ts, level: botLogs.level, message: botLogs.message })

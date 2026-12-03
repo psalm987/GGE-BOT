@@ -1,6 +1,6 @@
 ---
 title: Virtual presets
-description: Save attack waves under a name, then send them from any attack module of the same account. Up to 30 presets per account.
+description: Save attack waves under a name, then send them from any attack module on any of your accounts. Up to 30 presets in all.
 appRoute: /m/virtual-presets
 sources:
   - apps/client/src/pages/VirtualPresets.tsx
@@ -10,23 +10,29 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="battle-gear" size=32 /%}Same army, many targets? A {% term id="virtual-preset" %}virtual preset{% /term %} is a set of attack {% term id="wave" %}waves{% /term %} saved under a name. Any attack {% term id="module" %}module{% /term %} of the same account can send it, so you write the waves once and use them on many pages.
+{% icon id="battle-gear" size=32 /%}Same army, many targets? A {% term id="virtual-preset" %}virtual preset{% /term %} is a set of attack {% term id="wave" %}waves{% /term %} saved under a name. Any attack {% term id="module" %}module{% /term %} on any of your accounts can send it, so you write the waves once and use them on many pages and accounts.
 
 {% terms_on_page /%}
 
 Virtual presets live in GGE Command, not in the game. That is why they are called virtual. The page has no {% term id="plugin" %}plugin{% /term %} of its own, so it does not count toward your {% term id="attack-cap" %}attack cap{% /term %}.
 
-{% screenshot id="virtual-presets" alt="The Virtual presets page for one account: the New preset button, a count of 1 of 30 presets, and a preset named Ranged first with a summary of its waves and the Edit, Duplicate and Delete buttons." /%}
+{% screenshot id="virtual-presets" alt="The Virtual presets page: the New preset button, a count of 1 of 30 presets, and a preset named Ranged first with a summary of its waves and the Edit, Duplicate and Delete buttons." /%}
 
 ## Make a preset {% #make %}
 
-1. Open {% ui key="client:modules.virtual-presets.name" /%} in the sidebar and pick the account at the top. Presets belong to one account.
+1. Open {% ui key="client:modules.virtual-presets.name" /%} in the sidebar. Every one of your accounts shows the same presets. The account you pick at the top only gives the wave editor its in-game preset names.
 2. Choose {% ui key="client:presets.new" /%}.
-3. Give the preset a name, such as "Towers, ranged first". Each name can be used once per account.
+3. Give the preset a name, such as "Towers, ranged first". Each name can be used once among your presets.
 4. Write the waves in the wave editor, as described below.
 5. Choose {% ui key="common:action.save" /%}.
 
-An account keeps up to 30 presets. The page shows how many you have, and {% ui key="client:presets.new" /%} is locked when you reach 30.
+You keep up to 30 presets across all your accounts. The page shows how many you have, and {% ui key="client:presets.new" /%} is locked when you reach 30. If you have more than 30, you keep them all, and {% ui key="client:presets.new" /%} stays locked until you have fewer than 30.
+
+## Presets on several accounts {% #accounts %}
+
+Each account sends a preset with its own army. The troops and {% term id="tool" %}tools{% /term %} a preset names must be in the castle of the account that sends it. As with waves you write on a module page, the bot waits while that castle holds less than a slot needs. A wave set to an in-game preset sends the preset saved in the game on the sending account, so the same slot can hold different troops on two accounts.
+
+Presets made before they were shared now show on all your accounts. If two of your accounts had a preset with the same name, the newer one now ends with its account's name in brackets, such as "Wall (Ravenmoor)". Removing an account keeps your presets.
 
 ## The wave editor {% #wave-editor %}
 
@@ -50,7 +56,7 @@ The bot sends what the preset holds at the time of each attack. If you change a 
 
 ## Use a preset in a module {% #use %}
 
-1. Open an attack module and pick the same account.
+1. Open an attack module and pick any of your accounts.
 2. Set **Army** to {% ui key="client:army.mode.waves" /%}.
 3. Under **Waves**, switch from {% ui key="client:waves.source.manual" /%} to {% ui key="client:waves.source.virtual" /%}, and pick the preset.
 4. Save the module.
@@ -67,7 +73,7 @@ Choose {% ui key="client:presets.duplicate" /%} next to a preset. The copy gets 
 
 Choose {% ui key="client:presets.delete" /%} and confirm. This can't be undone.
 
-You can't delete a preset that a module still sends. The page tells you which modules send it, and each preset in the list shows **Sent by** with those modules. Open each one, pick other waves there, and save. Then delete the preset.
+You can't delete a preset that a module on any of your accounts still sends. The page tells you which accounts and modules send it, and each preset in the list shows **Sent by** with those accounts and modules. Open each one, pick other waves there, and save. Then delete the preset.
 
 {% aside type="note" id="why-in-use" %}
 A module keeps no copy of the preset's waves. It reads them from the preset. If the preset were gone, the module would have nothing to send.
@@ -77,8 +83,8 @@ If a preset does go missing, for example after a delete in another browser tab, 
 
 ## Related errors {% #errors %}
 
-- [VIRTUAL_PRESET_IN_USE](/errors/#virtual-preset-in-use): a module still sends the preset you tried to delete.
-- [VIRTUAL_PRESET_LIMIT](/errors/#virtual-preset-limit): the account already has 30 presets.
-- [VIRTUAL_PRESET_DUPLICATE](/errors/#virtual-preset-duplicate): the account already has a preset with that name.
+- [VIRTUAL_PRESET_IN_USE](/errors/#virtual-preset-in-use): a module on one of your accounts still sends the preset you tried to delete.
+- [VIRTUAL_PRESET_LIMIT](/errors/#virtual-preset-limit): you already have 30 presets across your accounts.
+- [VIRTUAL_PRESET_DUPLICATE](/errors/#virtual-preset-duplicate): you already have a preset with that name.
 - [VIRTUAL_PRESET_NOT_FOUND](/errors/#virtual-preset-not-found): the preset was deleted, maybe in another tab.
 - [PLUGIN_OPTION_ARMY](/errors/#plugin-option-army): a module's army setting can't be read.

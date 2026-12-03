@@ -54,6 +54,14 @@ for (const key of source.options.keys())
 const loggingScripts = sourceFiles().filter(file => /console\.(log|info|warn|error|notNow)\(|mngLog\(/.test(fs.readFileSync(file, "utf8")))
     .map(file => path.basename(file, ".js"))
 
+/**
+ * Keys the client builds from the catalog: a card's title (`<plugin>.<card>.title`) and a Rows option's own words for an empty list and its add button (`<plugin>.<option>.empty`, `.add`), which fall back to the client's wording when the catalog has none.
+ */
+const catalogDriven = new Set(plugins.flatMap(plugin => plugin.options.flatMap(def => [
+    ...def.card ? [`${plugin.key}.${def.card}.title`] : [],
+    ...def.type == "Rows" && def.key ? [`${plugin.key}.${def.key}.empty`, `${plugin.key}.${def.key}.add`] : [],
+])))
+
 const missing = keys => [...keys].filter(key => !has(en, key)).sort()
 
 describe("every key the bot can use is in en.json", () => {
@@ -108,7 +116,7 @@ describe("en.json holds nothing nobody uses", () => {
         const named = new Set([
             ...[...source.literals, ...externalLiterals()].filter(identifier),
             ...plugins.map(p => p.key), ...loggingScripts, ...source.logs.keys(), ...source.statuses.keys(),
-            ...optionKeys.keys(), ...selectChoices, ...errNames,
+            ...optionKeys.keys(), ...selectChoices, ...errNames, ...catalogDriven,
         ])
         const unused = Object.keys(en).filter(key => {
             const stem = key.replace(/_(zero|one|two|few|many|other)$/, "")
@@ -117,6 +125,13 @@ describe("en.json holds nothing nobody uses", () => {
             return !named.has(stem) && !(key in UNUSED_ALLOWED)
         })
         expect(unused.sort()).toEqual([])
+    })
+    test("only a card's title and a Rows option's empty and add words count as named by the client", () => {
+        expect(catalogDriven.has("attackCastleLords.targets.title")).toBe(true)
+        expect(catalogDriven.has("attackCastleLords.profiles.add")).toBe(true)
+        expect(catalogDriven.has("attackCastleLords.profiles.bogus")).toBe(false)
+        expect(catalogDriven.has("attackCastleLords.playerLogOnly.empty")).toBe(false)
+        expect(catalogDriven.has("attackCastleLords.nocard.title")).toBe(false)
     })
     test("an allowlist entry still names a key that exists and is unused", () => {
         expect(Object.keys(UNUSED_ALLOWED).filter(key => !(key in en))).toEqual([])
