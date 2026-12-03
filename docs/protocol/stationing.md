@@ -30,6 +30,20 @@ Stationing is free for up to 12 hours. The free time is 24 hours when the target
 
 A castle that is not yours and whose owner is in your alliance (`CastleMapobjectVO.canBeSupported`, G@2317177). An outpost has its own rule (G@2305223). It must belong to a player and be held by you or an alliance member.
 
+### Fixed destinations
+
+Auto Station checks each row of `stationFixedDestinations` against that rule before any attack: when the bot starts, and when a settings change touches the rows or the destination choice. It reads the map once per row, as a `gaa` of the 7 by 7 square around it (`whyNotAt` in `plugins/autoStation.js`), since the game may not answer for a single empty tile ([carts.md](carts.md#check-the-target-gaa)). The tile's `AI` entry is `[type, x, y, castleId, ownerId, ...]` ([pvp.md](pvp.md)) and its owner is in `OI`, with the alliance as `AID`.
+
+| What the read shows | Verdict |
+|---|---|
+| No area at the tile, or an area that is not a player's castle (types 1, 3, 4, 12, 22) | No player's castle there |
+| Your own castle | Your own castle, unless it is an outpost |
+| A castle whose owner's `AID` is not your alliance, or you are in none | Outside your alliance |
+| An alliance member's castle, or your own outpost | Usable |
+| No answer, or no owner entry with an `AID` | Unknown: the row is kept |
+
+A row with a verdict is skipped, logged once (`stationFixedNoCastle`, `stationFixedOwn`, `stationFixedNotAlliance`) and named in the plugin status. When the game refuses every row it tries, or no row is left, Auto Station falls back to the Auto choice, the nearest protected alliance castle from `ain`, which it asks for only then. A destination that refused a castle's first army (for any reason but `LORD_IS_USED`), or was full for a later one, is not asked again while that castle's threat lasts, by a fixed row or by the Auto choice. With nothing left it logs `stationAllRefused` once. `station` passes every refusal of `cds` to `waitForResult` as handled, so the connection logs no raw `cdsINVALID_POSITION` beside the plain `stationRefused` line, and the refusal stays off the Problems list.
+
 The client can send `sdi {TX, TY, SX, SY}` (`C2SSupportDefenceInfoVO`, G@8369567) before `cds`. The reply has the source castle id (`SCID`), the target (`gaa`), your inventory (`gui`) and the unit limits for the yard and wall (`UYL`, `AUYL`, `UWL`).
 
 ### Supporting drops your own protection
@@ -153,6 +167,8 @@ A castle attackers cannot hit is an `AP` entry in your kingdom whose member has 
 | The server accepts `cds` without a prior `sdi` | medium | Station 1 cheap unit with `WT: 1` without `sdi`, then recall it. |
 | Free hours and the ruby rate | high | |
 | Who can be supported | high on the client | |
+| A `gaa` reply's `OI` entry carries the owner's alliance as `AID` | medium: `gam` owner entries do, and the map shows alliance names | Log one `gaa` over an alliance member's castle. |
+| `cds` to your own outpost is accepted | low: the client rule says an outpost held by you may be supported | Station 1 cheap unit in your own outpost with `WT: 1`, then recall it. |
 | Supporting drops your own protection | high on the client | |
 | Stationed troops are `gam` movements with `M.T == 1` | high | The same station-and-recall check. |
 | `mcm` recalls a stationed army | high on the client, medium on the server | The same station-and-recall check. |
