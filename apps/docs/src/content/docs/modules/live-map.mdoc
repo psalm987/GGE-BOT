@@ -1,11 +1,14 @@
 ---
 title: Live map
-description: Watch what your bot does right now. Your castles on a map of each kingdom, marches on the move, attacks on you with Auto Station's plan, and each module's work.
+description: Watch your bot at work. Your castles on a map of each kingdom, marches on the move, attacks on you with Auto Station's plan, and what the bot just did.
 appRoute: /m/live-map
 sources:
   - apps/client/src/pages/LiveMap.tsx
   - apps/client/src/pages/LiveMapBoard.tsx
   - apps/client/src/live-map-model.ts
+  - apps/client/src/action-feed.ts
+  - packages/contracts/src/action-feed.ts
+  - apps/runner/src/action-feed.ts
   - packages/contracts/src/auto-station.ts
   - packages/bot-core/plugins/autoStation.js
   - packages/contracts/src/modules.ts
@@ -63,15 +66,30 @@ A castle stays on the list while Auto Station keeps its troops away, also after 
 
 When Auto Station is off, the card says that nothing moves the troops. When Auto Station is on but has no plan for a castle, the card says so too. It may not watch that kind of castle, which you choose in its settings. When its **Log only** setting is on, the card says so. In this {% term id="log-only" %}dry run{% /term %}, Auto Station only writes in the {% term id="log" %}logs{% /term %} what it would do.
 
+## What the bot just did {% #feed %}
+
+The third card lists what the bot did lately, newest first, in plain words. It shows:
+
+- Each attack the game accepted, with its target, its kingdom and how many troops and {% term id="tool" %}tools{% /term %} it carried.
+- Troops Auto Station moved out of a castle, and where to. Troops it called home.
+- Gates it opened with {% term id="ruby" %}rubies{% /term %}, and what they cost.
+- Purchases in an event's shop, from the Overseers and at the armourer, with what they cost.
+- Each request the game refused, in the same words as the account's {% ui key="client:overview.problems.title" /%} list on the [dashboard](/war-room/dashboard/). A refusal that comes again right away shows once, with how often.
+
+Each entry says how long ago it happened. Select {% ui key="client:liveMap.feed.log" /%} to open the {% term id="log" %}logs{% /term %} on the line that tells of it, among the account's other lines from the same part of the bot. An entry without its own line has {% ui key="client:liveMap.feed.logs" /%} instead, which opens those lines.
+
+When **Log only** is on, an entry says what the bot would have done, and nothing happened in the game. The card keeps the last 50 entries, also after the bot stops. When the bot is stopped, the card says that this is what it did last.
+
 ## What each module is doing {% #modules %}
 
-The third card has one small card for each {% term id="module" %}module{% /term %} with a plugin at work. Each shows the plugin's status, such as {% ui key="client:plugins.state.running" /%} or {% ui key="client:plugins.state.waiting" /%}, and the plugin's own sentence about what it is doing. Select a module's name to open its page.
+The fourth card has one small card for each {% term id="module" %}module{% /term %} with a plugin at work. Each shows the plugin's status, such as {% ui key="client:plugins.state.running" /%} or {% ui key="client:plugins.state.waiting" /%}, and the plugin's own sentence about what it is doing. Select a module's name to open its page.
 
 A plugin shows here only while it is on and the bot is running. When the bot is stopped, the card asks you to start it.
 
 ## How fresh the page is {% #freshness %}
 
 - The page updates by itself. It takes the newest report from the bot at most once a second.
+- The bot sends what it just did at most once a second, so a new entry can take a second to show.
 - Marches move and count down between reports, from the times the game gave for them.
 - A report carries at most 50 marches, the ones worth showing first. The same marches show on [Live view](/modules/live-view/#marches).
 - The page asks the game for nothing. The bot does the reading, so keep the bot started to see it move.
