@@ -7,10 +7,7 @@ import type { ModuleState } from "../module-values.ts"
 import { cardOf, type OptionValues } from "../plugin-values.ts"
 import { PluginOptionField } from "./PluginOptionField.tsx"
 
-/**
- * One plugin's options as a form: the description, the peace warning and every option, with the values kept by the caller.
- * With `card`, only that card's options, in a card of their own. Without it, the options no card asked for.
- */
+/** One plugin's options as a form: the description, the peace warning and every option, with the values kept by the caller. */
 export function PluginSection({ entry, state, disabled, castles, accountId, register, onOptions, inForm, card }: {
     entry: PluginCatalogEntry; state: ModuleState; disabled: boolean; accountId: string | undefined; card?: string
     castles: AccountCastle[]

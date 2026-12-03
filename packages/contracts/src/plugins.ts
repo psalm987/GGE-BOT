@@ -7,7 +7,7 @@ const key = z.string().min(1)
 const army = ArmyMode.optional()
 /** Shows the option only while the Select option it names holds one of the listed choices. */
 const showWhen = z.object({ key, in: z.array(z.number().int()).min(1) }).optional()
-/** Draws the option in its own card under the module's Status card, titled by the plugin's `<plugin>.<card>.title` text, instead of among the plugin's other options. An option in a card must not depend on one outside it. */
+/** Draws the option in its own card under the module's Status card, titled by the plugin's `<plugin>.<card>.title` text, instead of among the plugin's other options. */
 const card = key.optional()
 
 /** One of the player's castles, as a bot reports it: the castle's object id within its kingdom. */

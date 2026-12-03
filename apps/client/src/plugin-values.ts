@@ -49,8 +49,6 @@ export function toPluginSettings(catalog: PluginCatalogEntry[], values: PluginFo
     return out
 }
 
-/** The card an option asks to be drawn in, if any. */
 export const cardOf = (def: PluginOptionDef): string | undefined => "card" in def && typeof def.card === "string" ? def.card : undefined
 
-/** The cards a plugin's options ask for, each once, in the order the options name them. */
 export const cardsOf = (entry: PluginCatalogEntry): string[] => [...new Set(entry.options.flatMap(def => cardOf(def) ?? []))]

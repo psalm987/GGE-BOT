@@ -79,6 +79,12 @@ test("the Player attacks module is live under PvP, counts as an attack plugin, b
     expect(JSON.stringify(entry.options).toLowerCase()).not.toMatch(/equip|gear/)
 })
 
+test("no option drawn in a card depends on another option, since each card is a form of its own", () => {
+    const carded = readPluginRegistry({ discordHub: true }).catalog.flatMap(entry => entry.options.filter(def => "card" in def && def.card).map(def => ({ plugin: entry.key, def })))
+    expect(carded.length).toBeGreaterThan(0)
+    expect(carded.filter(({ def }) => "showWhen" in def && def.showWhen || "army" in def && def.army).map(({ plugin, def }) => `${plugin}.${def.key}`)).toEqual([])
+})
+
 test("the Player attacks targets and Log only share one card, with kingdom, X, Y and castle type leading each target", () => {
     const entry = readPluginRegistry({ discordHub: true }).catalog.find(e => e.key === "attackCastleLords")!
     expect(entry.options.filter(def => "card" in def).map(def => [def.key, "card" in def && def.card])).toEqual([["playerLogOnly", "targets"], ["profiles", "targets"]])

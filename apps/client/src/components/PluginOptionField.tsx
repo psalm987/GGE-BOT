@@ -209,7 +209,6 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
         ? { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "end", padding: 12, border: `1px solid ${palette.rule}`, borderRadius: 8 }
         : { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "center" }
     const cellName = { color: palette.muted, fontSize: 13 }
-    /** A plugin may word the empty state and the add button itself with `<plugin>.<option>.empty` and `.add`. */
     const words = (name: "empty" | "add") => tb(`${scope}.${name}`, { defaultValue: t(`plugins.rows.${name}`) })
     return (
         <div id={id}>
