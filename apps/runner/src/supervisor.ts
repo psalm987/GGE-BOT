@@ -1,5 +1,8 @@
 import { createRequire } from "node:module"
-import { BotNotice, EventStarted, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type PluginFinishReason, type PluginMemory } from "@gge/contracts"
+import {
+    BotActionReport, BotNotice, EventStarted, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type FeedAction, type PluginFinishReason, type PluginMemory,
+} from "@gge/contracts"
+import type { ActionFeed, QueuedLine } from "./action-feed.ts"
 import type { BotSpec, Wanted } from "./specs.ts"
 import type { AccountEnding, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
@@ -10,6 +13,7 @@ import { CRASHED, EVENT_SERVER_NOT_FOUND, LOGIN_COOLDOWN, LOGIN_NOT_SAVED, OUT_O
 
 const require = createRequire(import.meta.url)
 const Action = require("@gge/bot-core/actions.json") as Record<string, number>
+const { isRefusalLine } = require("@gge/bot-core/refusalLog.js") as { isRefusalLine(parts: unknown, command: string, error: string): boolean }
 
 /** The part of worker_threads.Worker the supervisor uses. */
 export interface WorkerLike {
@@ -186,6 +190,7 @@ type Bot = {
     exited?: Promise<void>
     /** What the bot gained since the player started it, counted from each worker's status reports. */
     session?: StoredSession
+    justLogged?: { line: QueuedLine; parts: unknown }
 }
 
 export type SupervisorDeps = {
@@ -201,7 +206,7 @@ export type SupervisorDeps = {
         endAccount(accountId: string, ending: AccountEnding): Promise<void>
         proxyOk(proxyId: string): Promise<void>
         proxyFailed(proxyId: string, error: string, options: { counts: boolean }): Promise<void>
-        log(accountId: string, level: number, parts: unknown, message: string): void
+        log(accountId: string, level: number, parts: unknown, message: string): QueuedLine
         /** The account's stored session, which a starting bot carries on with while it is open. */
         session?(accountId: string): Promise<unknown>
         noteRefusal(accountId: string, refusal: GameRefusal): void
@@ -211,6 +216,8 @@ export type SupervisorDeps = {
         wheelSpins?(accountId: string): Promise<unknown>
         /** What each plugin kept on the account in earlier runs, which a starting bot is handed. */
         pluginMemory?(accountId: string): Promise<PluginMemory>
+        /** The live map's feed earlier runs left, which a starting bot's actions are added to. */
+        recentActions?(accountId: string): Promise<FeedAction[]>
         rememberForPlugin(accountId: string, write: PluginMemoryWrite): Promise<boolean>
         loginHolds(): Promise<(GameLogin & LoginHold)[]>
         /** Saves the game login's next login, unless a later one is saved already. */
@@ -247,6 +254,8 @@ export type SupervisorDeps = {
     eventAlerts?: Pick<EventAlerts, "start">
     /** The shared gge-tracker.com timetables: answers each worker's Action.GgeTracker requests for its account. */
     ggeTracker?: Pick<GgeTracker, "answer">
+    /** Each account's latest actions for the live map's feed, linked to their log lines. */
+    actionFeed?: Pick<ActionFeed, "seed" | "report" | "refused" | "logged">
 }
 
 export function workerDataFor(spec: BotSpec, password: string, ggeConfig: Record<string, unknown>, proxyUrl?: string) {
@@ -574,7 +583,7 @@ export class Supervisor {
         await this.deps.store.setStatus(id, { actualState: "starting", lastError: null, bannedUntil: null, pluginStates: {}, session: bot.session })
         if (superseded())
             return
-        const [attackHistory, wheelSpins, pluginMemory] = await Promise.all([
+        const [attackHistory, wheelSpins, pluginMemory, actions] = await Promise.all([
             this.deps.store.recentAttacks?.(id).catch(error => {
                 this.log.warn("reading the last 24 hours of attacks failed; the daily limits start from nothing", error)
                 return undefined
@@ -587,9 +596,15 @@ export class Supervisor {
                 this.log.warn("reading the plugins' memory failed; they start from nothing", error)
                 return undefined
             }),
+            this.deps.store.recentActions?.(id).catch(error => {
+                this.log.warn("reading the live map's feed failed; it starts from nothing", error)
+                return undefined
+            }),
         ])
         if (superseded())
             return
+        if (actions)
+            this.deps.actionFeed?.seed(id, actions)
         const { plugins } = bot.spec
         workerData = { ...workerData, plugins, ...(attackHistory && { attackHistory }), ...(wheelSpins !== undefined && { wheelSpins }), ...(pluginMemory && { pluginMemory }) }
 
@@ -624,16 +639,29 @@ export class Supervisor {
 
     private onMessage(bot: Bot, worker: WorkerLike, [type, payload, extra]: unknown[]) {
         const id = bot.spec.accountId
-        const { store } = this.deps
+        const { store, actionFeed } = this.deps
         bot.lastBeat = this.now()
+        const previous = bot.justLogged
+        bot.justLogged = undefined
         switch (type) {
             case Action.Heartbeat:
                 if ((payload as { phase?: string }).phase === "running")
                     this.track(store.touchHeartbeat(id))
                 break
-            case Action.GetLogs:
-                store.log(id, Number(payload), extra, this.deps.renderLog(extra))
+            case Action.GetLogs: {
+                const line = store.log(id, Number(payload), extra, this.deps.renderLog(extra))
+                bot.justLogged = { line, parts: extra }
+                actionFeed?.logged(id, line)
                 break
+            }
+            case Action.BotAction: {
+                const action = BotActionReport.safeParse(payload)
+                if (action.success)
+                    actionFeed?.report(id, action.data)
+                else
+                    this.log.warn("dropped an invalid action", id)
+                break
+            }
             case Action.Metrics:
                 this.deps.onMetrics?.(payload as never)
                 break
@@ -701,9 +729,11 @@ export class Supervisor {
             }
             case Action.GameRefusal: {
                 const refusal = GameRefusal.safeParse(payload)
-                if (refusal.success)
+                if (refusal.success) {
                     store.noteRefusal(id, refusal.data)
-                else
+                    const { command, error } = refusal.data
+                    actionFeed?.refused(id, refusal.data, previous && isRefusalLine(previous.parts, command, error) ? previous.line : null)
+                } else
                     this.log.warn("dropped an invalid game refusal", id)
                 break
             }

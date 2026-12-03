@@ -21,6 +21,7 @@ import { assignProxies } from "./proxies.ts"
 import { createMetrics, serveMetrics, type MetricBatch } from "./metrics.ts"
 import { edgeDelayMs, loadSpecs } from "./specs.ts"
 import { createStore } from "./store.ts"
+import { createActionFeed } from "./action-feed.ts"
 import { LIVENESS, Supervisor } from "./supervisor.ts"
 import { loadVerifiedChannels, VerifiedChannels } from "./verified-channels.ts"
 
@@ -32,6 +33,7 @@ const VERSION = process.env.GGE_VERSION ?? "dev"
 const env = parseEnv()
 const db = createDb(env.DATABASE_URL)
 const store = createStore(db)
+const actionFeed = createActionFeed({ write: (accountId, actions) => store.setActions(accountId, actions), beforeWrite: () => store.flush() })
 const ggeConfig = workerConfig(env)
 
 const verifiedChannels = new VerifiedChannels(loadVerifiedChannels(db))
@@ -66,6 +68,7 @@ const supervisor = new Supervisor({
     spawn: workerData => new Worker(ggeBotPath, { workerData, resourceLimits: { maxOldGenerationSizeMb: env.WORKER_MAX_OLD_MB } }),
     onMetrics: (batch: MetricBatch) => applyMetrics(batch),
     store,
+    actionFeed,
     openSealed: sealed => openSealed(env.SEAL_PRIVATE_KEY, sealed),
     renderLog: createLogRenderer(),
     ggeConfig,
@@ -79,7 +82,7 @@ const lock = await acquireRunnerLock(db.$pool, {
         // Postgres has already freed the lock and another runner may log these accounts in, so stop ours first.
         console.error("Lost the runner lock's connection; stopping every bot and exiting.", error)
         await Promise.race([
-            supervisor.stopAll("runner_lost").then(() => store.flush()).catch(e => console.error("stopping the bots failed", e)),
+            supervisor.stopAll("runner_lost").then(() => actionFeed.flush()).then(() => store.flush()).catch(e => console.error("stopping the bots failed", e)),
             new Promise(resolve => setTimeout(resolve, 20_000)),
         ])
         process.exit(1)
@@ -169,6 +172,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const)
         clearTimeout(edgeTimer)
         metricsServer.close()
         await supervisor.stopAll("deploy")
+        await actionFeed.flush()
         await store.flush()
         await lock.release()
         await status.flush()

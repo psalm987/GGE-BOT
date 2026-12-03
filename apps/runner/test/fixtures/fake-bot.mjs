@@ -108,6 +108,16 @@ switch (mode) {
             post([29, { id: 2, kind: "stormForts" }])
         }
     // falls through
+    case "actions":
+        if (mode === "actions") {
+            post([32, { kind: "recalled", tag: "autoStation", at: Date.now(), dryRun: false, castle: "Keep" }])
+            post([5, 0, ["[12:00] ", "[", "attackKhan", "] ", "waiting"]])
+            post([5, 0, ["[12:00] ", "[", "autoStation", "] ", "stationRecalled", "Keep"]])
+            post([5, 1, ["[12:00] ", "[", "ggeBot", "] ", "cra", "LORD_IS_USED"]])
+            post([28, { plugin: "attackKhan", command: "cra", error: "LORD_IS_USED", at: Date.now() }])
+            post([32, { kind: "recalled", tag: "autoStation" }])
+        }
+    // falls through
     case "refusal":
         if (mode === "refusal") {
             post([28, { plugin: "attackKhan", command: "cra", error: "LORD_IS_USED", at: Date.now() }])

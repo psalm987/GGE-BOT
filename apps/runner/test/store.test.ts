@@ -47,7 +47,7 @@ test("a status change is published to the owner with the whole status", async ()
     const [saved] = await db.select().from(botStatus).where(eq(botStatus.accountId, accountId))
     expect(events).toEqual([{
         v: 1, kind: "status", accountId,
-        status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: saved!.heartbeatAt, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null },
+        status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: saved!.heartbeatAt, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null, actions: [] },
     }])
     expect(saved!.heartbeatAt).toBeInstanceOf(Date)
 })
@@ -105,7 +105,7 @@ test("ending an account saves why, stops it and notifies its owner, in that orde
     })
     const events = (await published(userChannel(ownerId))).map(data => UserEvent.parse(data))
     expect(events).toEqual([
-        { v: 1, kind: "status", accountId, status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null } },
+        { v: 1, kind: "status", accountId, status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null, actions: [] } },
         { v: 1, kind: "account", accountId, desiredState: "stopped" },
         { v: 1, kind: "notification", notification: Notification.parse({ id: row!.id, kind: "banned", data: row!.data, accountId, createdAt: row!.createdAt, readAt: null }) },
     ])
@@ -429,4 +429,30 @@ test("the runner stopping an account for good ends its session", async () => {
     await store.setStatus(accountId, { session: startSession(T0) })
     await store.endAccount(accountId, { actualState: "banned", lastError: "IS_BANNED", notification: { kind: "banned", bannedUntil: null, runId: 1 } })
     expect(((await sessionOf(accountId)) as { endedAt: number | null }).endedAt).not.toBeNull()
+})
+
+test("a queued log line learns its id once it is written", async () => {
+    const line = store.log(accountId, 0, ["[12:00] ", "[", "autoStation", "] ", "stationRecalled", "Keep"], "Recalled Keep")
+    expect(line).toEqual({ tag: "autoStation" })
+    await store.flush()
+    const [row] = await db.select().from(botLogs).where(eq(botLogs.accountId, accountId))
+    expect(line).toEqual({ tag: "autoStation", id: row!.id })
+})
+
+test("the live map's feed is saved, published with the status, and read back by a starting bot", async () => {
+    await store.setStatus(accountId, { actualState: "running" })
+    const actions = [{ kind: "recalled", tag: "autoStation", at: 1_800_000_000_000, dryRun: false, castle: "Keep", log: { id: 3, tag: "autoStation" } }] as const
+    await store.setActions(accountId, [...actions])
+    await store.setStatus(accountId, { resources: { cash: 5 } })
+
+    const events = (await published(userChannel(ownerId))).map(data => UserEvent.parse(data))
+    expect(events.map(event => event.kind === "status" && event.status.actions)).toEqual([[], actions, actions])
+    expect(await store.recentActions(accountId)).toEqual(actions)
+})
+
+test("a feed for an account with no status yet, or one deleted meanwhile, is dropped", async () => {
+    await store.setActions(accountId, [])
+    await store.setActions(randomUUID(), [])
+    expect(await published(userChannel(ownerId))).toEqual([])
+    expect(await store.recentActions(accountId)).toEqual([])
 })

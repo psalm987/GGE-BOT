@@ -2,11 +2,12 @@ import { createRequire } from "node:module"
 import { and, asc, eq, gt, gte, inArray, isNull, lt, sql } from "drizzle-orm"
 import {
     PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
-    type BotChannelEvent, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
+    type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
 } from "@gge/contracts"
 import {
     botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
 } from "@gge/db"
+import type { QueuedLine } from "./action-feed.ts"
 import type { StoredSession } from "./farm-session.ts"
 import { logTag } from "./log-render.ts"
 
@@ -59,7 +60,7 @@ const logParts = (parts: unknown) => Array.isArray(parts) ? parts as (string | n
 
 /** One plugin's request refused with one error, as often as it came between two flushes. */
 type ProblemRow = Omit<GameRefusal, "at"> & { accountId: string; count: number; firstAt: Date; lastAt: Date }
-type Batch = { logs: { accountId: string; level: number; message: string; parts: unknown }[]; problems: Map<string, ProblemRow> }
+type Batch = { logs: { accountId: string; level: number; message: string; parts: unknown; line: QueuedLine }[]; problems: Map<string, ProblemRow> }
 const emptyBatch = (): Batch => ({ logs: [], problems: new Map() })
 
 export function createStore(db: Db, { flushMs = 500 } = {}) {
@@ -71,11 +72,13 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
 
     async function insertLogs(batch: Batch["logs"]) {
         const ids = await existing(batch.map(l => l.accountId))
-        const rows = batch.filter(l => ids.has(l.accountId)).map(l => ({ ...l, plugin: logTag(l.parts) }))
+        const kept = batch.filter(l => ids.has(l.accountId))
+        const rows = kept.map(({ accountId, level, message, parts, line }) => ({ accountId, level, message, parts, plugin: line.tag }))
         if (!rows.length)
             return
         await db.transaction(async tx => {
             const inserted = await tx.insert(botLogs).values(rows).returning({ id: botLogs.id, accountId: botLogs.accountId, ts: botLogs.ts })
+            inserted.forEach((row, i) => { kept[i]!.line.id = row.id })
             await publishMany(tx, inserted.map((row, i) => ({
                 channel: botChannel(row.accountId),
                 data: {
@@ -216,6 +219,23 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         },
 
         /** The account's stored session with its readings; the supervisor decides whether a starting bot carries on with it. */
+        /** Saves the live map's feed and publishes it with the status; does nothing for an account without a status row. */
+        async setActions(accountId: string, actions: FeedAction[]) {
+            await db.transaction(async tx => {
+                const [status] = await tx.update(botStatus).set({ actions }).where(eq(botStatus.accountId, accountId)).returning()
+                if (!status)
+                    return
+                const [account] = await tx.select({ ownerId: gameAccounts.ownerId }).from(gameAccounts).where(eq(gameAccounts.id, accountId))
+                await publish(tx, userChannel(account!.ownerId), statusEvent(status))
+            })
+        },
+
+        /** The feed earlier runs left, which a starting bot's actions are added to. */
+        async recentActions(accountId: string): Promise<FeedAction[]> {
+            const [row] = await db.select().from(botStatus).where(eq(botStatus.accountId, accountId))
+            return row ? publicStatus(row).actions : []
+        },
+
         async session(accountId: string): Promise<unknown> {
             const [row] = await db.select({ session: botStatus.session }).from(botStatus).where(eq(botStatus.accountId, accountId))
             return row?.session
@@ -400,9 +420,12 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             })
         },
 
-        log(accountId: string, level: number, parts: unknown, message: string) {
-            pending.logs.push({ accountId, level, parts, message })
+        /** Queues a worker's log line. The line it returns gets its id once it is written. */
+        log(accountId: string, level: number, parts: unknown, message: string): QueuedLine {
+            const line: QueuedLine = { tag: logTag(parts) }
+            pending.logs.push({ accountId, level, parts, message, line })
             flushSoon()
+            return line
         },
 
         /** The game refused one of the account's requests. Repeats before the next flush are counted, not written one by one. */

@@ -4,10 +4,11 @@ import { fileURLToPath } from "node:url"
 import { Worker } from "node:worker_threads"
 import { and, asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
-import { UserEvent, userChannel, type PluginCatalogEntry, type Schedule } from "@gge/contracts"
+import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
 import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, planPeriods, pluginSettings, servers, users, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
+import { createActionFeed } from "../src/action-feed.ts"
 import { DiscordHub } from "../src/discord-hub.ts"
 import { GgeTracker } from "../src/gge-tracker.ts"
 import { humanizeFor, parseEnv, workerConfig } from "../src/env.ts"
@@ -172,6 +173,30 @@ describe("game refusals", () => {
         expect(await db.select({ plugin: botProblems.plugin, command: botProblems.command, error: botProblems.error }).from(botProblems).where(eq(botProblems.accountId, id)))
             .toEqual([{ plugin: "attackKhan", command: "cra", error: "LORD_IS_USED" }])
         expect(warnings).toEqual([["dropped an invalid game refusal", id]])
+    })
+})
+
+describe("the live map's feed", () => {
+    test("links each action to the next line its script logs and a refusal to the line it came with, adds them to what earlier runs left, and drops a malformed one with a warning", async () => {
+        const warnings: unknown[][] = []
+        const actionFeed = createActionFeed({ write: (accountId, actions) => store.setActions(accountId, actions), beforeWrite: () => store.flush() })
+        supervisor = makeSupervisor({ actionFeed, logger: { warn: (...args) => void warnings.push(args), error() {} } })
+        const id = await addAccount("actions-a")
+        const earlier: FeedAction = { kind: "gatesBought", tag: "autoStation", at: 1_700_000_000_000, dryRun: false, castle: "Keep", rubies: 450, log: { id: 1, tag: "autoStation" } }
+        await db.insert(botStatus).values({ accountId: id, actions: [earlier] })
+        await reconcile()
+
+        const saved = await until(async () => {
+            const actions = (await status(id))?.actions as FeedAction[] | null
+            return actions?.length === 3 && actions.every(action => action.log) ? actions : undefined
+        })
+        const lineId = async (message: string) => (await db.select().from(botLogs).where(and(eq(botLogs.accountId, id), eq(botLogs.message, message))))[0]!.id
+        expect(saved!.map(action => [action.kind, action.log])).toEqual([
+            ["refused", { id: await lineId("[12:00] [ggeBot] craLORD_IS_USED"), tag: "ggeBot" }],
+            ["recalled", { id: await lineId("[12:00] [autoStation] stationRecalledKeep"), tag: "autoStation" }],
+            ["gatesBought", earlier.log],
+        ])
+        expect(warnings).toEqual([["dropped an invalid action", id]])
     })
 })
 
