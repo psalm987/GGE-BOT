@@ -75,9 +75,56 @@ When an order finishes the game pushes `rue {"AID", "SID", "WID", "NUA", "RUA"}`
 
 1. It orders only when there is room: `PS` is `{}`, or a slot of `QS` is shown free. A free slot is one that holds nothing but `SI`, with `RUT` other than 0.
 2. It trusts an order only when the reply shows it: the item in `PS` when nothing was, otherwise one free slot fewer. A reply that shows neither ends the plugin's orders for that list.
-3. It never orders an item that costs rubies, a Sceat component, a token or an event good. Only `costC1` and the castle resources `costWood`, `costStone` and the like count as a price the plugin may pay.
-4. It keeps the account's coins above the coin floor and each castle resource above the resource floor.
-5. It never sends `ups`, which unlocks a slot for rubies.
+3. It never orders an item that costs rubies (`costC2`), whatever else the item costs. `packages/bot-core/orderable.js` holds the rule, and the Toolsmith plugin follows the same rule.
+4. It pays only prices it can read a balance for, and orders nothing while that balance is unknown. Coins come from `gcu`. Wood, stone and the other castle resources come from the castle. The Toolsmith's components (`costComponent1` to `costComponent8`) and the dragon hoard's goods (`costDragonGlassArrows`, `costTwinFlameAxes`, `costDragonScaleArmor`, `costDragonScaleArrows`) come from the account's `sce` balances.
+5. It keeps the account's coins above the coin floor and each castle resource above the resource floor. Components and dragon goods have no floor.
+6. It never sends `ups`, which unlocks a slot for rubies.
+
+## Every troop and tool
+
+The lever `node apps/runner/scripts/list-items.ts [dataDir]` lists every unit of the game's `items/units.json` once. Each line gives the unit's id, the building the file names, its kind in the pickers, its level, its name key and English name, its prices, and why a plugin can or can't make it (`make`) or buy it from the armourer (`buy`). A count of each reason follows on stderr. The runner publishes the same verdicts to the pickers, which grey out an item the plugin can't get, with the reason.
+
+The run below is on items version 789.02, the dev seed of 2026-11-14.
+
+| `make` | Units | Buildings | Meaning |
+|---|---|---|---|
+| `ok` | 416 | 207 `Barracks`, 101 `Workshop`, 108 `Dworkshop` | Ordered with `bup` into list 0 or 1 and paid as rule 4 says |
+| `rubies` | 217 | 2 `Barracks`, 6 `Workshop`, 5 `Dworkshop`, 43 `Elitetool`, 96 `Eventtool`, 65 `Eventunit` | Costs rubies. Never ordered |
+| `rewardOnly` | 284 | 78 `Elitetool`, 27 `Eventtool`, 165 `Eventunit`, 2 `Keep`, 8 `Kingdomunit`, 1 `QuickAttack`, 2 `Unknown`, 1 `Workshop` (the Warwagon, 567) | Has no price. Events and rewards give it |
+| `otherBuilding` | 94 | 69 `Eventtool`, 25 `Eventunit` | Has a price without rubies, but the barracks and the workshops don't make it. The 66 tools priced in Sceat and legendary tokens and the event troops sold for coins are here. No order command for them is confirmed |
+| `unknownPrice` | 0 | | A barracks or workshop item priced in something the bot can't count |
+
+Of the 1,011 units, 1,010 are in a picker: 475 troops, 396 tools, 53 banners and 86 support tools. Unit 665 (`Unknown`, "Soldiers") is neither a troop nor a tool. The armourer sells 10 of them for coins (`buy` `ok`). The other 1,001 are greyed out in the Armourer module's picker as `notSold`.
+
+Before this run, the pickers left out most of these items:
+
+- The Recruit and tools pickers listed 173 items, those paid only with coins and castle resources. They now list every item and offer 416 of them.
+- A tool column listed kind `tool` only. The 11 glory towers and the War banner and Banner are kind `banner`, and the 44 workshop support tools are kind `supportTool`, so none of them showed. A tool column now lists all three kinds.
+- The Toolsmith offered 10 workshop tools that cost only rubies, such as the Iron ram (641) for 14 rubies, and would have ordered them. It now refuses them as "not orderable".
+- The 11 dragon troops named by `ScaleBoundGuardian` showed their type, not a name. Their name key is `ScaleboundGuardian_name`, which differs only in case. The runner now finds such a key.
+
+### Glory tower
+
+"Glory tower" is `SceatFameShield` (`SceatFameShield_name`, Italian "Torre della gloria"), units 256 to 266. These are the 11 levels of a siege workshop tool (`Workshop`, `typ` `Attack`, building level 4). Each level costs 1 saw (`costComponent3`) and 1 metal plate (`costComponent8`) and adds 1 to 3 percent glory (`fameBonus`). The glory bonus made each level kind `banner`, so the Toolsmith's tool picker never listed it and showed "No data". Its components price also hid it from the Recruit and tools picker. Both pickers now offer it, and both plugins order it with `bup` list 1 and pay for it with the account's saws and metal plates. Sceat skills unlock levels 2 to 11, as [tools.md](tools.md) describes. The game also names a Sceat skill "Glory tower" (`dialog_legendTemple_sceat_27_name`), the skill that unlocks those levels. The event banner 779, "The glory of Berimond", costs 124 rubies and is greyed out.
+
+### Price kinds
+
+| Price | Order command | Balance | Status |
+|---|---|---|---|
+| Coins, `costC1` | `bup` list 0 or 1, captured (`bup_1`) | `gcu.C1`, captured | Confirmed |
+| Castle resources, `costWood` and the like | `bup` list 1, captured (`bup_2`) | the castle's `grc` and `dcl`, captured | Confirmed |
+| Components, `costComponent1` to `costComponent8` | `bup` list 1, which both workshops share ([tools.md](tools.md)). The Toolsmith already ordered Sceat tools this way | `sce` `CO1` to `CO8`, as [crafting.md](crafting.md) maps them | Used. No component order was captured |
+| Dragon goods, `costDragonGlassArrows`, `costTwinFlameAxes`, `costDragonScaleArmor`, `costDragonScaleArrows` | `bup` list 0, the barracks list. These are `Barracks` troops | `sce` `DGA`, `TFA`, `DSAM` and `DSAW` (`items/currencies.json`). `sce` pushes balances, as [dethrone.md](dethrone.md) shows | Used. No dragon troop order was captured |
+| Sceat and legendary tokens, `costSceatToken`, `costLegendaryToken` | Not known. Only `Eventtool` units have them | `sce` `STP` and `LT` | Greyed out as `otherBuilding` |
+| Rubies, `costC2` | | | Never ordered |
+
+A refused order of a used price kind is logged and held back like any other refusal, so a wrong guess costs one order.
+
+### Game data on the server
+
+The runner reads `items/`, `lang/` and `1.xml` from its data folder (`GGE_DATA_DIR`, `/data` in the image). With `REFRESH_GAME_DATA` on, the default, it checks the game's `ItemsVersion.properties` when it starts and then every hour. When the version changes, it downloads the new items and the language file of each app locale the game serves, then publishes the items to the pickers again. A bot reads the new items when it next starts. The game serves 20 of the 27 translated locales. Irish and Maltese have no file, and the version list names files for Ukrainian, Latvian, Croatian, Slovenian and Estonian that the CDN doesn't serve (version 152, answered 403 or 404 on 2026-12-03). Those locales show English names. The game calls Norwegian `no`.
+
+On 2026-12-03 the CDN was at items version 790.09. The dev seed (`~/.cache/gge-bot-verify/seed`) was at 789.02, because the dev stack runs with `REFRESH_GAME_DATA=false`.
 
 ## Not known
 
@@ -85,7 +132,8 @@ When an order finishes the game pushes `rue {"AID", "SID", "WID", "NUA", "RUA"}`
 |---|---|---|
 | The shape of a filled queue slot in `QS` | Not captured. Both captures had every slot free. The plugin treats any slot with more than `SI` as occupied, reads its order from `P` or from `WID` and `TUA` when it can, and otherwise reads the list as unknown and orders nothing | Queue 3 orders into list 0 and read `spl` |
 | The most `AMT` one order may hold for a troop | Not captured. A tool order holds at most 80 (`TOOLS_LIMIT`). The plugin's per-order amount for troops is the player's setting | Order a large amount of a cheap troop |
-| Which troops the barracks list accepts | Only 308 was captured. The plugin lists every `Barracks` troop paid with coins, including relic and research levels, and reads a refusal as "refused" | Order one of each kind |
+| Which troops the barracks list accepts | Only 308 was captured. The plugin offers every `Barracks` troop without a ruby price, including relic and research levels and the dragon troops, and reads a refusal as "refused" | Order one of each kind, and one dragon troop |
+| A tool paid with components | Not captured. The plugin orders it with `bup` list 1 like any workshop tool | Order 1 glory tower (256) and read `sce` for the saw and the metal plate |
 | Kingdom limits on an item | The items file's `kIDs` is `1,2,3` for the ram and the ladder, yet a ladder was ordered in the Great Empire (`SID` 0). `kIDs` is therefore not used | Order a ram in kingdom 4 and 10 |
 | Healing. `hru {"U", "A"}` | Not captured, so the plugin does not heal | Heal 1 troop and record the call |
 | A refusal's result code | No refusal was captured. The plugin logs the code and treats 10 and 11 as short of money | Order more than the castle can pay |

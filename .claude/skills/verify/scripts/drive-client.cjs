@@ -1067,7 +1067,7 @@ async function drivePluginSettings(page) {
     // Starts from the seeded settings even after a run that failed before putting them back.
     const seeded = { ...ironhold.plugins, devSettingsPreview: { enabled: true, options: {} } }
     await rpc(page, "accounts/update", { id: ironhold.id, plugins: seeded })
-    const banners = await rpc(page, "catalog/gameItems", { kind: "banner" })
+    const banners = await rpc(page, "catalog/gameItems", { kinds: ["banner"], locale: "en" })
     const bannerName = id => banners.find(b => b.id === id).name
     const saveBar = page.locator(".gge-savebar")
     const noToggleOrChecks = async what => {
@@ -1538,7 +1538,7 @@ async function driveWaveTargets(page) {
     const { targets } = (await rpc(page, "plugins/catalog")).find(entry => entry.key === plugin)
     assert(Array.isArray(targets) && targets.length > 0 && targets.every(target => target.kingdom === 1), `the catalog names what ${plugin} attacks: ${JSON.stringify(targets)}`)
     const hits = item => !item.attackTargets || item.attackTargets.some(a => targets.some(b => a.kingdom === b.kingdom && a.areaType === b.areaType))
-    const tools = await rpc(page, "catalog/gameItems", { kind: "tool" })
+    const tools = await rpc(page, "catalog/gameItems", { kinds: ["tool"], locale: "en" })
     const barred = tools.find(item => !hits(item)), allowed = tools.find(item => item.attackTargets && hits(item)) ?? tools.find(hits)
     assert(barred && allowed, `the dev items hold a tool barred at the fortress (#${barred?.id} ${barred?.name}) and one allowed there (#${allowed?.id} ${allowed?.name})`)
 
@@ -1736,7 +1736,7 @@ async function driveArmies(page) {
 
     await save()
     let options = await stored()
-    const troop = (await rpc(page, "catalog/gameItems", { kind: "troop" }))[0]
+    const troop = (await rpc(page, "catalog/gameItems", { kinds: ["troop"], locale: "en" }))[0]
     assert(options.armyMode === "waves" && options.waves.kind === "manual", "the API stores Waves mode and a written plan")
     assert(JSON.stringify(options.waves.waves[0].left.units[0]) === JSON.stringify({ item: troop.id, amount: 40 }), `wave 1's left flank holds 40 of ${ranged}`)
     assert(options.waves.waves[0].left.tools[0].amount === 10 && options.waves.waves[0].front.units[5].amount === 9999, `the tool slot (${ladder}) keeps its starting 10, and the last front slot its 9999`)
@@ -2562,18 +2562,23 @@ async function driveRecruitTools(page) {
     assert(await troops.getByLabel("Stock, row 1").inputValue() === "500" && await troops.getByLabel("Per order, row 1").inputValue() === "50", "and its stock and per-order amount")
     assert(await form.getByLabel("Keep at least this many coins").inputValue().then(v => v.replace(/\D/g, "")) === "250000", "the coin floor shows what was stored")
 
-    const items = async kind => rpc(page, "catalog/gameItems", { kind })
-    const orderable = [...await items("troop"), ...await items("tool")].filter(item => item.orderList !== null)
+    const items = async kinds => rpc(page, "catalog/gameItems", { kinds, locale: "en" })
+    const orderable = [...await items(["troop"]), ...await items(["tool", "banner", "supportTool"])].filter(item => item.blocked.make === null)
     const units = require(`${process.env.GGE_DATA_DIR ?? process.env.HOME + "/.cache/gge-bot-verify/seed"}/items/units.json`)
-    const priced = new Set(["costC1", "costWood", "costStone", "costFood", "costCoal", "costOil", "costGlass", "costIron", "costHoney", "costMead", "costAqua"])
-    const bad = orderable.filter(item => Object.entries(units.find(u => Number(u.wodID) === item.id) ?? {}).some(([field, value]) => field.startsWith("cost") && Number(value) > 0 && !priced.has(field)))
-    assert(orderable.length > 100 && bad.length === 0, `${orderable.length} items can be picked and none costs rubies, components or tokens`)
+    const ruby = orderable.filter(item => Number(units.find(u => Number(u.wodID) === item.id)?.costC2) > 0)
+    assert(orderable.length > 300 && ruby.length === 0, `${orderable.length} items can be picked and none costs rubies`)
 
     await tools.getByRole("button", { name: "Add row" }).click()
     assert(await tools.getByLabel("Per order, row 1").inputValue() === "80" && await tools.getByLabel("Stock, row 1").inputValue() === "1000", "a new tool row starts at 1000 in stock and 80 per order, the most one order holds")
+    const openList = ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
     await tools.getByLabel("Tool, row 1").click()
-    await page.keyboard.type("Sceat")
-    assert(await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").count() === 0, "the tool picker lists no Sceat tool, which is built from components")
+    await page.keyboard.type("glory tower")
+    assert(await page.locator(`${openList} .ant-select-item-option:not(.ant-select-item-option-disabled)`).count() > 0, "the tool picker offers the glory tower, which is built from components")
+    await page.keyboard.press("Escape")
+    await tools.getByLabel("Tool, row 1").click()
+    await page.keyboard.type("iron ram")
+    const ironRam = page.locator(`${openList} .ant-select-item-option-disabled`).first()
+    assert((await ironRam.innerText()).includes("Costs rubies"), "the iron ram is listed greyed out because it costs rubies")
     await page.keyboard.press("Escape")
     await pick(tools, "Castle, row 1", "Ironhold Watch")
     await pick(tools, "Tool, row 1", "Battering ram", true)
@@ -2585,7 +2590,7 @@ async function driveRecruitTools(page) {
     const levels = await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").allInnerTexts()
     assert(levels.length > 1 && new Set(levels).size === levels.length, `the levels of one troop have names that tell them apart: ${levels.slice(0, 3).join(", ")}`)
     await page.keyboard.press("Escape")
-    await page.getByText("Only troops paid with coins are listed.", { exact: false }).waitFor()
+    await page.getByText("Troops the barracks can't make without rubies are shown greyed out", { exact: false }).waitFor()
     await page.waitForTimeout(500)
     await axe(page, "recruit and tools rows 1440")
     await page.screenshot({ path: `${out}/83-recruit-tools-1440.png`, fullPage: true })
