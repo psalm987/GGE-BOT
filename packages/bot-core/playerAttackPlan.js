@@ -21,13 +21,13 @@ const COURTYARD_SLOTS = 8
 const SUPPORT_TOOL_SLOTS = 3
 
 const COLUMNS = [
-    { key: "playerState", type: "choice", selection: ["playerStatePaused", "playerStateReady"] },
     { key: "playerKingdom", type: "kingdom", exclude: EXCLUDED_KINGDOMS },
     { key: "playerX", type: "number", min: 0, max: MAX_COORDINATE, default: 0 },
     { key: "playerY", type: "number", min: 0, max: MAX_COORDINATE, default: 0 },
     { key: "playerCastleType", type: "choice", selection: ["playerCastleMain", "playerCastleOutpost", "playerCastleKingdom"] },
+    { key: "playerState", type: "choice", selection: ["playerStatePaused", "playerStateReady"] },
     { key: "sourceCastle", type: "castle" },
-    /** The choice's index is the commander's number, so 0 is any of the commanders picked above. */
+    /** The choice's index is the commander's number, so 0 is any of the commanders picked in the commander tiles. */
     { key: "playerCommander", type: "choice", selection: ["playerCommanderAny", ...Array.from({ length: MAX_COMMANDER }, (_, index) => String(index + 1))] },
     { key: "playerGeneral", type: "number", min: 0, max: 1_000_000, default: 0 },
     { key: "playerPreset", type: "number", min: 0, max: SERVER_PRESETS, default: 0 },

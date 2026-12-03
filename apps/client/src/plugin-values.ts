@@ -1,4 +1,4 @@
-import { holdsValue, readLegacy, type OptionValue, type PluginCatalogEntry, type PluginSetting, type PluginSettings, type ValueOptionDef } from "@gge/contracts"
+import { holdsValue, readLegacy, type OptionValue, type PluginCatalogEntry, type PluginOptionDef, type PluginSetting, type PluginSettings, type ValueOptionDef } from "@gge/contracts"
 
 export type OptionValues = Record<string, OptionValue | undefined>
 export type PluginFormValues = Record<string, { enabled: boolean; options: OptionValues }>
@@ -48,3 +48,9 @@ export function toPluginSettings(catalog: PluginCatalogEntry[], values: PluginFo
     }
     return out
 }
+
+/** The card an option asks to be drawn in, if any. */
+export const cardOf = (def: PluginOptionDef): string | undefined => "card" in def && typeof def.card === "string" ? def.card : undefined
+
+/** The cards a plugin's options ask for, each once, in the order the options name them. */
+export const cardsOf = (entry: PluginCatalogEntry): string[] => [...new Set(entry.options.flatMap(def => cardOf(def) ?? []))]
