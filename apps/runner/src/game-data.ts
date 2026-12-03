@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, writeFile } from "node:fs/promises"
+import { access, mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { XMLParser } from "fast-xml-parser"
 import { LocaleCode } from "@gge/contracts"
@@ -19,21 +19,32 @@ const isJson = (text: string) => {
     }
 }
 
+/** A bot that starts while the runner refreshes reads the old file or the new one, never half of one. */
+async function writeWhole(file: string, text: string) {
+    await writeFile(`${file}.tmp`, text)
+    await rename(`${file}.tmp`, file)
+}
+
 /** The CDN's version list names some language files it no longer serves. */
-async function fetchLanguages(langDir: string, fetch: typeof globalThis.fetch, log: Pick<Console, "warn">) {
-    const { languages } = await (await fetch(`${BASE}/config/languages/version.json`)).json() as { languages: Record<string, unknown> }
+async function refreshLanguages(langDir: string, fetch: typeof globalThis.fetch, log: Pick<Console, "warn">) {
+    const listed = await (await fetch(`${BASE}/config/languages/version.json`)).text()
+    const listFile = path.join(langDir, "version.json")
+    if (listed === await readFile(listFile, "utf8").catch(() => undefined) && await exists(path.join(langDir, "en.json")))
+        return
+    const { languages } = JSON.parse(listed) as { languages: Record<string, unknown> }
     for (const language of new Set(LocaleCode.options.map(gameLanguageOf))) {
         if (languages[language] === undefined)
             continue
         const response = await fetch(`${BASE}/config/languages/${languages[language]}/${language}.json`)
         const text = await response.text()
         if (response.ok && isJson(text))
-            await writeFile(path.join(langDir, `${language}.json`), text)
+            await writeWhole(path.join(langDir, `${language}.json`), text)
         else if (language === "en")
             throw new Error(`the game's English language file answered ${response.status}`)
         else
             log.warn("Game language file not served", language, response.status)
     }
+    await writeWhole(listFile, listed)
 }
 
 export async function refreshGameData(dataDir: string, { fetch = globalThis.fetch, log = console as Pick<Console, "warn"> } = {}): Promise<{ itemsChanged: boolean }> {
@@ -52,13 +63,14 @@ export async function refreshGameData(dataDir: string, { fetch = globalThis.fetc
             const items = await (await fetch(`${BASE}/default/items/items_v${number}.json`)).json() as Record<string, unknown>
             for (const [key, value] of Object.entries(items))
                 if (/^[A-Za-z_]+$/.test(key))
-                    await writeFile(path.join(itemsDir, `${key}.json`), JSON.stringify(value))
-            await writeFile(versionFile, version)
+                    await writeWhole(path.join(itemsDir, `${key}.json`), JSON.stringify(value))
         }
-        if (changed || !await exists(path.join(langDir, "en.json")))
-            await fetchLanguages(langDir, fetch, log)
+        await refreshLanguages(langDir, fetch, log)
         if (changed || !await exists(serversFile))
-            await writeFile(serversFile, await (await fetch(`${BASE}/config/network/1.xml`)).text())
+            await writeWhole(serversFile, await (await fetch(`${BASE}/config/network/1.xml`)).text())
+        // Written last, so a refresh that fails partway runs again on the next check.
+        if (changed)
+            await writeFile(versionFile, version)
         return { itemsChanged: changed }
     } catch (error) {
         if (!await exists(serversFile) || !await exists(path.join(itemsDir, "units.json")))
