@@ -492,10 +492,10 @@ describe("fixed destinations", () => {
         expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: `Ally (${ALLY_X}:${ALLY_Y})` })
     })
 
-    test("one on your own castle is named, and one on your own outpost is not", async () => {
+    test("one on your own castle or outpost is named", async () => {
         const run = autoStation({ options: fixed([100, 200], [150, 250]), map: [[0, 100, 200, 1, ME], [0, 150, 250, 4, ME]] })
         await vi.advanceTimersByTimeAsync(1 * S)
-        expect(warned(run)).toEqual([["stationFixedOwn", "100:200"]])
+        expect(warned(run)).toEqual([["stationFixedOwn", "100:200"], ["stationFixedOwn", "150:250"]])
         expect(run.status()).toMatchObject({ reasonKey: "statusStationFixedOwn", params: { at: "100:200" } })
     })
 

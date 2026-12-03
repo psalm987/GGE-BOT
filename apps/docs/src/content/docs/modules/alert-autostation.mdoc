@@ -108,12 +108,12 @@ The plugin acts only on attacks on your own castles. Attacks on your alliance me
 
 **Auto: the nearest alliance castle under protection** picks castles of your alliance members in the same {% term id="kingdom" %}kingdom{% /term %}, nearest first. The owner must have at least the protection in **Auto: the castle's owner must have at least this much protection left**. The default is 1 hour. Turn on **Auto: alliance members' outposts can take in the troops too** to allow their {% term id="outpost" %}outposts{% /term %} as well. This switch is about where the troops go, not about your own outposts. Auto needs you to be in an alliance.
 
-**Fixed: the castles listed below** uses your own list in **Fixed: castles to send the troops to, tried in this order**. Each row has a **Kingdom**, an **X** and a **Y**. For an attack in one kingdom, the bot tries only the rows for that kingdom, from the top down. Each row must be a castle of another member of your alliance, or an outpost that you or a member holds. The game refuses any other place.
+**Fixed: the castles listed below** uses your own list in **Fixed: castles to send the troops to, tried in this order**. Each row has a **Kingdom**, an **X** and a **Y**. For an attack in one kingdom, the bot tries only the rows for that kingdom, from the top down. Each row must be a castle of another member of your alliance. The game refuses any other place, your own castles and outposts included.
 
 The bot checks each row when it starts and each time you change the rows. It reads the map around the row once and looks at what stands there. A row it can't use is named in your {% term id="log" %}log{% /term %} and in the {% ui key="client:module.status" /%} card, before any attack comes, with the reason:
 
 - No player's castle stands there. Check the coordinates and the kingdom.
-- It is one of your own castles. Troops can only be stationed with another alliance member.
+- It is one of your own castles or outposts. Troops can only be stationed with another alliance member.
 - The castle belongs to a player outside your alliance.
 
 The bot skips those rows. If the map does not answer, the bot keeps the row and tries it.

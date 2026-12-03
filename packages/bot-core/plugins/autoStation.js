@@ -128,7 +128,7 @@ const GATES_UNPAID = { overCap: "gates_over_cap", noRubies: "gates_no_rubies" }
 /** A market cart's movement, which carries goods and no soldiers. */
 const MARKET_TYPE = 4
 const SOLDIER_ROLES = ["melee", "ranged"]
-/** Every refusal of a `cds`, and no answer, is logged in plain words with the destination, so the connection logs none. */
+/** Every refusal of a `cds` that err.json names, and no answer, is logged in plain words with the destination, so the connection logs none. */
 const CDS_HANDLED = [...Object.values(err), "TIMED_OUT"]
 /** The area types of a player's castle, which troops may be stationed in when an alliance member holds it. */
 const PLAYER_CASTLE_TYPES = [AreaType.mainCastle, AreaType.outpost, AreaType.externalKingdom, AreaType.capital, AreaType.metropolis]
@@ -156,7 +156,7 @@ const isAttackTroop = info =>
  * @property {Number} areaType the castle's area type when the threat began, for the same reason
  * @property {"threatened"|"evacuating"|"stationed"|"recalling"|"gated"|"unprotected"|"empty"|"restored"} phase
  * @property {Map<Number, import("./incoming.js").IncomingAttack>} attacks the attacks still on their way
- * @property {Set<String>} refused the destinations, as `x:y`, that refused its troops, which are not asked again
+ * @property {Set<String>} refused the destinations, as `x:y`, that refused its first army or were full for a later one, which are not asked again
  * @property {Number} evacuateAt
  * @property {Number} [recallAt]
  * @property {Number} landedCount
@@ -672,9 +672,9 @@ async function whyNotAt({ stationKingdom: kingdom, stationX: x, stationY: y }) {
     if (!area || !PLAYER_CASTLE_TYPES.includes(area.type))
         return "noCastle"
     const ownerID = Number(area.extraData[1])
-    // An outpost may be supported when you or an alliance member holds it (stationing.md).
+    // The client offers no support to your own outpost while you hold another castle in its kingdom, as any source castle is.
     if (ownerID == playerInfo.playerID)
-        return area.type == AreaType.outpost ? undefined : "own"
+        return "own"
     const owner = reply.ownerInfo?.find(info => info.ownerID == ownerID)
     if (!owner || Number.isNaN(owner.allianceID))
         return
@@ -1202,9 +1202,9 @@ async function retryPaced(answeredAt, deadline) {
 
 /**
  * Sends the sets one army at a time, to `firstChoices` in order and then to those `more` names, which it asks for only
- * once the first run out. A destination that refused this castle's troops is never asked again. Returns the castle
- * that took the first, how many destinations it knew, and why the run stopped early: "tooLate", "noCommander", "cap",
- * "refused", "noAnswer" or "calledOff".
+ * once the first run out. A destination that refused the first army, or was full for a later one, is not asked again
+ * while the threat lasts. Returns the castle that took the first, how many destinations it knew, and why the run
+ * stopped early: "tooLate", "noCommander", "cap", "refused", "noAnswer" or "calledOff".
  */
 async function sendSets(/** @type {Threat} */ threat, sets, firstChoices, more) {
     const { castle } = threat
@@ -1327,7 +1327,6 @@ async function evacuate(/** @type {Threat} */ threat) {
             console.warn(LEFT_HOME.cap, name, " ", sets.length)
         else if (!commander)
             console.warn("stationNoCommander", name)
-        // Fixed rows go first, then the Auto choice, asked for only once every row refused or failed its check.
         const fixed = Number(setting("stationDestination")) == 1
         const firstChoices = !commander ? [] : fixed ? fixedFor(castle) : await autoFor(castle)
         run = await sendSets(threat, sets, firstChoices, commander && fixed ? () => autoFor(castle, true) : undefined)

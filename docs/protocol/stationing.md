@@ -37,9 +37,9 @@ Auto Station checks each row of `stationFixedDestinations` against that rule bef
 | What the read shows | Verdict |
 |---|---|
 | No area at the tile, or an area that is not a player's castle (types 1, 3, 4, 12, 22) | No player's castle there |
-| Your own castle | Your own castle, unless it is an outpost |
+| Your own castle or outpost | Your own castle |
 | A castle whose owner's `AID` is not your alliance, or you are in none | Outside your alliance |
-| An alliance member's castle, or your own outpost | Usable |
+| An alliance member's castle | Usable |
 | No answer, or no owner entry with an `AID` | Unknown: the row is kept |
 
 A row with a verdict is skipped, logged once (`stationFixedNoCastle`, `stationFixedOwn`, `stationFixedNotAlliance`) and named in the plugin status. When the game refuses every row it tries, or no row is left, Auto Station falls back to the Auto choice, the nearest protected alliance castle from `ain`, which it asks for only then. A destination that refused a castle's first army (for any reason but `LORD_IS_USED`), or was full for a later one, is not asked again while that castle's threat lasts, by a fixed row or by the Auto choice. With nothing left it logs `stationAllRefused` once. `station` passes every refusal of `cds` to `waitForResult` as handled, so the connection logs no raw `cdsINVALID_POSITION` beside the plain `stationRefused` line, and the refusal stays off the Problems list.
@@ -168,7 +168,7 @@ A castle attackers cannot hit is an `AP` entry in your kingdom whose member has 
 | Free hours and the ruby rate | high | |
 | Who can be supported | high on the client | |
 | A `gaa` reply's `OI` entry carries the owner's alliance as `AID` | medium: `gam` owner entries do, and the map shows alliance names | Log one `gaa` over an alliance member's castle. |
-| `cds` to your own outpost is accepted | low: the client rule says an outpost held by you may be supported | Station 1 cheap unit in your own outpost with `WT: 1`, then recall it. |
+| Your own outpost can't be supported from a castle in its kingdom | high on the client: `OutpostMapobjectVO.canBeSupported` refuses an own outpost while `canBeTroupsSended()`, which holds whenever you have more than one castle in that kingdom (`hasOutpostsInKingdom`). "Held by you" means conquered by you (`isConqueredByMe`) | |
 | Supporting drops your own protection | high on the client | |
 | Stationed troops are `gam` movements with `M.T == 1` | high | The same station-and-recall check. |
 | `mcm` recalls a stationed army | high on the client, medium on the server | The same station-and-recall check. |
