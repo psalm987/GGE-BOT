@@ -24,13 +24,21 @@ function ComboboxInput({ "aria-activedescendant": active, ...props }: ComponentP
     return <input {...props} aria-activedescendant={active?.endsWith("_list_-1") ? undefined : active} />
 }
 
-/** An item select's search, over each option's label: name, level, "#403" and "403". */
-export const itemSearch = { showSearch: { filterOption: itemOptionFilter }, components: { input: ComboboxInput } }
+/**
+ * An item select's search, over each option's label: name, level, "#403" and "403". Its list may grow wider than a
+ * narrow select, up to the screen less its margins, so an item's name, reason and code fit.
+ */
+export const itemSearch = {
+    showSearch: { filterOption: itemOptionFilter },
+    components: { input: ComboboxInput },
+    popupMatchSelectWidth: false,
+    styles: { popup: { root: { width: "min(28rem, calc(100vw - 32px))" } } },
+}
 
 export const renderItemOption = (option: { data: ItemOption }) => option.data.code === undefined
     ? option.data.label
     : (
-        <span style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+        <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12, whiteSpace: "normal", overflowWrap: "anywhere" }}>
             <span>{option.data.text}</span>
             {option.data.reason && <span style={{ marginInlineStart: "auto", fontSize: 13 }}>{option.data.reason}</span>}
             <span aria-hidden style={{ color: palette.muted, fontVariantNumeric: "tabular-nums" }}>{itemCode(option.data.code)}</span>
