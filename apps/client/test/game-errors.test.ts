@@ -24,7 +24,8 @@ test("each problem says how serious its error is", () => {
 
 test("Auto Station's refused station reads as a sentence in English", () => {
     const catalog: Record<string, string> = client
+    const word = (key: string) => catalog[key] ?? key
     const [row] = problemRows([{ ...problem("cds", "INVALID_POSITION"), plugin: "autoStation" }], key => key in catalog)
-    expect(catalog["overview.problems.refused"].replace("{{action}}", catalog[row.action]).replace("{{reason}}", catalog[row.reason]))
+    expect(word("overview.problems.refused").replace("{{action}}", word(row?.action ?? "")).replace("{{reason}}", word(row?.reason ?? "")))
         .toBe("Stationing troops was refused because there was nothing at that spot any more.")
 })
