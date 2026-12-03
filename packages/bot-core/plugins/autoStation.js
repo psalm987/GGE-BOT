@@ -1274,6 +1274,7 @@ async function sendSets(/** @type {Threat} */ threat, sets, choices, auto) {
                 reason = threat.attacks.size == 0 ? over() : capped() ? "cap" : "noCommander"
                 break nextSet
             }
+            const autoTry = next === autoAt
             const sent = await station(threat, destinations[next], troops, pick)
             if (sent.unsent) {
                 reason = over()
@@ -1292,6 +1293,9 @@ async function sendSets(/** @type {Threat} */ threat, sets, choices, auto) {
             }
             if (sent.commanderBusy) {
                 commanderRefused(sent.commander.lordID)
+                // The Auto try is one command whatever the answer, so a busy commander ends it.
+                if (autoTry)
+                    next++
                 continue
             }
             if (sent.refused) {
