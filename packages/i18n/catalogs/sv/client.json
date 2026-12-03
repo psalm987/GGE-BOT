@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "Slottet har inga trupper hemma som Autostationering skulle flytta.",
   "liveMap.plan.off": "Autostationering är av, så ingenting flyttar trupperna i säkerhet.",
   "liveMap.plan.noPlan": "Autostationering har ingen plan för det här slottet. Den kanske inte bevakar den här sortens slott, eller så har den inte sett anfallet än.",
+  "liveMap.plan.stopped": "Autostationering körs inte, eftersom boten är stoppad. Det här är planerna från dess senaste körning.",
   "liveMap.plan.settings": "Inställningar för Autostationering",
   "liveMap.modules.title": "Vad varje modul gör",
   "liveMap.modules.botStopped": "Starta botten för att se vad varje modul gör.",

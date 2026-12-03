@@ -2,7 +2,7 @@ import { AimOutlined, MinusOutlined, PlusOutlined } from "@ant-design/icons"
 import { Button } from "antd"
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { MARCH_LAYERS, marchAt, panView, zoomView, type KingdomMap, type MapMarch, type MarchStyle, type Point, type View } from "../live-map-model.ts"
+import { MARCH_LAYERS, castleLabels, marchAt, panView, zoomView, type KingdomMap, type MapMarch, type MarchStyle, type Point, type View } from "../live-map-model.ts"
 
 /** A castle in our own drawing: a crenellated keep with a door. */
 const KEEP_PATH = "M-8 8V-4H-8V-8H-5V-5H-2V-8H2V-5H5V-8H8V8H2V3A2 2 0 0 0-2 3V8Z"
@@ -52,18 +52,20 @@ function useWidth(element: React.RefObject<Element | null>) {
 
 /** Moves each march's dot every frame, outside React. */
 function useMarchMotion(marches: readonly MapMarch[], dots: React.RefObject<Map<number, SVGGElement>>, moving: boolean) {
+    const latest = useRef(marches)
+    latest.current = marches
     useEffect(() => {
         if (!moving) return
         let frame = requestAnimationFrame(function step() {
             const now = Date.now()
-            for (const march of marches) {
+            for (const march of latest.current) {
                 const { x, y } = marchAt(march, now)
                 dots.current.get(march.id)?.setAttribute("transform", `translate(${x} ${y})`)
             }
             frame = requestAnimationFrame(step)
         })
         return () => cancelAnimationFrame(frame)
-    }, [marches, dots, moving])
+    }, [dots, moving])
 }
 
 function gridLines(view: View) {
@@ -80,7 +82,7 @@ function gridLines(view: View) {
  * attacks on the account as red arrows. Drag or the arrow keys pan; the buttons, + and −, a pinch, or the wheel while
  * the map has focus or with Ctrl or Cmd held, zoom.
  */
-export function MapBoard({ map, now, label }: { map: KingdomMap; now: number; label: string }) {
+export function MapBoard({ map, now, live, label }: { map: KingdomMap; now: number; live: boolean; label: string }) {
     const { t } = useTranslation("client")
     const svg = useRef<SVGSVGElement>(null)
     const dots = useRef(new Map<number, SVGGElement>())
@@ -92,7 +94,7 @@ export function MapBoard({ map, now, label }: { map: KingdomMap; now: number; la
     viewRef.current = view
     const width = useWidth(svg)
     const reduced = useReducedMotion()
-    useMarchMotion(map.marches, dots, !reduced && map.marches.some(m => m.arrivesAt > now))
+    useMarchMotion(map.marches, dots, live && !reduced && map.marches.some(m => m.arrivesAt > now))
 
     const unitsPerPixel = view.w / (width > 0 ? width : UNMEASURED_WIDTH)
     const toMap = (clientX: number, clientY: number): Point => {
@@ -148,6 +150,7 @@ export function MapBoard({ map, now, label }: { map: KingdomMap; now: number; la
 
     const { xs, ys } = gridLines(view)
     const arrow = 7 * unitsPerPixel
+    const labels = castleLabels(map.castles, unitsPerPixel)
     return (
         <div className="gge-map-board">
             <svg ref={svg} className="gge-map" role="img" tabIndex={0} aria-label={label} aria-describedby="gge-map-hint"
@@ -181,7 +184,7 @@ export function MapBoard({ map, now, label }: { map: KingdomMap; now: number; la
                         <title>{`${castle.name} (${castle.x}:${castle.y})`}</title>
                         {castle.attacked && <circle className="gge-map-alarm" r="14" />}
                         <path className="gge-map-keep" data-attacked={castle.attacked || undefined} d={KEEP_PATH} />
-                        <text className="gge-map-name" y="20">{castle.name}</text>
+                        {labels.has(castle.id) && <text className="gge-map-name" y={labels.get(castle.id)}>{castle.name}</text>}
                     </g>
                 ))}
             </svg>

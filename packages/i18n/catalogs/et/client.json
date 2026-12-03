@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "Lossis pole kodus vägesid, mida automaatne paigutus liigutaks.",
   "liveMap.plan.off": "Automaatne paigutus on väljas, nii et miski ei vii vägesid ohu eest ära.",
   "liveMap.plan.noPlan": "Automaatsel paigutusel pole selle lossi jaoks plaani. Võib-olla ei jälgi see sellist tüüpi losse või pole rünnakut veel näinud.",
+  "liveMap.plan.stopped": "Automaatne paigutus ei tööta, sest bot on peatatud. Need on plaanid selle viimasest käivitusest.",
   "liveMap.plan.settings": "Automaatse paigutuse seaded",
   "liveMap.modules.title": "Mida iga moodul teeb",
   "liveMap.modules.botStopped": "Käivita bot, et näha, mida iga moodul teeb.",

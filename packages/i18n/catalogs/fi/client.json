@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "Linnalla ei ole kotona joukkoja, joita automaattinen sijoitus siirtäisi.",
   "liveMap.plan.off": "Automaattinen sijoitus on pois päältä, joten mikään ei siirrä joukkoja turvaan.",
   "liveMap.plan.noPlan": "Automaattisella sijoituksella ei ole suunnitelmaa tälle linnalle. Se ei ehkä valvo tämäntyyppisiä linnoja, tai se ei ole vielä nähnyt hyökkäystä.",
+  "liveMap.plan.stopped": "Automaattinen sijoitus ei ole käynnissä, koska botti on pysäytetty. Nämä ovat sen viimeisen ajon suunnitelmat.",
   "liveMap.plan.settings": "Automaattisen sijoituksen asetukset",
   "liveMap.modules.title": "Mitä kukin moduuli tekee",
   "liveMap.modules.botStopped": "Käynnistä botti nähdäksesi, mitä kukin moduuli tekee.",

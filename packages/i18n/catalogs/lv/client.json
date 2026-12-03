@@ -1121,6 +1121,7 @@
   "liveMap.why.empty": "Pilij mājās nav karavīru, ko Automātiskā izvietošana pārvietotu.",
   "liveMap.plan.off": "Automātiskā izvietošana ir izslēgta, tāpēc nekas neaizved karavīrus drošībā.",
   "liveMap.plan.noPlan": "Automātiskajai izvietošanai nav plāna šai pilij. Varbūt tā neuzrauga šāda veida pilis vai vēl nav redzējusi uzbrukumu.",
+  "liveMap.plan.stopped": "Automātiskā izvietošana nedarbojas, jo bots ir apturēts. Šie ir plāni no tā pēdējās darbības reizes.",
   "liveMap.plan.settings": "Automātiskās izvietošanas iestatījumi",
   "liveMap.modules.title": "Ko dara katrs modulis",
   "liveMap.modules.botStopped": "Palaid botu, lai redzētu, ko dara katrs modulis.",

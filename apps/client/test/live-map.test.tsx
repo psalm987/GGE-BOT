@@ -7,6 +7,7 @@ import bot from "../../../packages/bot-core/locales/en.json"
 import client from "../../../packages/i18n/catalogs/en/client.json"
 import common from "../../../packages/i18n/catalogs/en/common.json"
 import { createServerI18n } from "../../../packages/i18n/src/server.ts"
+import { MarchRoute } from "../src/components/MarchRoute.tsx"
 import { LiveMapView } from "../src/pages/LiveMap.tsx"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
@@ -41,9 +42,9 @@ const account = (over: Partial<NonNullable<PublicAccount["status"]>> = {}, autoS
 })
 const readBack: ReadBack = { at: AT, castles: [], movements: [raid, sent], movementCount: 2 }
 
-const page = (shown: PublicAccount) => {
+const page = (shown: PublicAccount, wallClock = AT) => {
     vi.useFakeTimers()
-    vi.setSystemTime(AT)
+    vi.setSystemTime(wallClock)
     return renderToStaticMarkup(
         <I18nextProvider i18n={i18n}>
             <MemoryRouter><LiveMapView account={shown} readBack={readBack} /></MemoryRouter>
@@ -91,5 +92,48 @@ describe("the Live map page", () => {
         const html = page(account({ actualState: "stopped" }))
         expect(html).toContain(client["liveMap.modules.botStopped"])
         expect(html).not.toContain(client["modules.auto-feast.name"])
+    })
+
+    test("says the figures are the bot's last known while it is stopped", () => {
+        const html = page(account({ actualState: "stopped" }), AT + 3600 * S)
+        expect(html).toContain("The bot is stopped. These are the figures from its last run, an hour ago.")
+        expect(html).not.toContain("Updated")
+    })
+
+    test("shows no live station plan for a stopped bot, even though its last run left one behind", () => {
+        const html = page(account({ actualState: "stopped" }), AT + 3600 * S)
+        expect(html).not.toContain("Its troops leave at")
+        expect(html).not.toContain("That is 60 seconds before")
+        expect(html).toContain(client["liveMap.plan.stopped"].replace("'", "&#x27;"))
+    })
+
+    test("freezes a stopped bot's march clocks where its last report left them", () => {
+        const html = page(account({ actualState: "stopped" }), AT + 3600 * S)
+        expect(html).toContain("Lands in 2:00")
+        expect(html).toContain("Lands in 10:00")
+    })
+
+    test("says when the figures were updated while the bot runs", () => {
+        const html = page(account(), AT + 30 * S)
+        expect(html).toContain("Updated a few seconds ago.")
+        expect(html).not.toContain("last run")
+    })
+})
+
+describe("a march's route", () => {
+    const from = { type: 1, x: 1, y: 2, name: "A" }
+    const to = { type: 1, x: 3, y: 4, name: "B" }
+    const route = async (lng: string) => {
+        await i18n.changeLanguage(lng)
+        try {
+            return renderToStaticMarkup(<I18nextProvider i18n={i18n}><MarchRoute from={from} to={to} /></I18nextProvider>)
+        } finally { await i18n.changeLanguage("en") }
+    }
+
+    test("points right when the page reads left to right", async () => expect(await route("en")).toContain("→"))
+    test("points left when the page reads right to left", async () => {
+        const html = await route("ar")
+        expect(html).toContain("←")
+        expect(html).not.toContain("→")
     })
 })

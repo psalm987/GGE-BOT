@@ -1151,6 +1151,7 @@
   "liveMap.why.empty": "Hrad nemá doma žádné jednotky, které by Automatické umístění přesunulo.",
   "liveMap.plan.off": "Automatické umístění je vypnuté, takže jednotky nic neodvede do bezpečí.",
   "liveMap.plan.noPlan": "Automatické umístění nemá pro tento hrad žádný plán. Možná takový druh hradu nehlídá, nebo útok ještě nezaznamenalo.",
+  "liveMap.plan.stopped": "Automatické umístění neběží, protože bot je zastavený. Toto jsou plány z jeho posledního běhu.",
   "liveMap.plan.settings": "Nastavení Automatického umístění",
   "liveMap.modules.title": "Co dělá každý modul",
   "liveMap.modules.botStopped": "Spusťte bota, abyste viděli, co dělá každý modul.",

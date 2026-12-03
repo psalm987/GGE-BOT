@@ -1181,6 +1181,7 @@
   "liveMap.why.empty": "Níl aon trúpaí sa bhaile sa chaisleán a bhogfadh Auto Station.",
   "liveMap.plan.off": "Tá Auto Station as, mar sin ní bhogann aon rud na trúpaí go háit shábháilte.",
   "liveMap.plan.noPlan": "Níl aon phlean ag Auto Station don chaisleán seo. B'fhéidir nach bhfaireann sé an cineál seo caisleáin, nó nach bhfaca sé an t-ionsaí fós.",
+  "liveMap.plan.stopped": "Níl Auto Station ag rith, mar tá an bot stoptha. Seo na pleananna óna rith deireanach.",
   "liveMap.plan.settings": "Socruithe Auto Station",
   "liveMap.modules.title": "Cad atá gach modúl ag déanamh",
   "liveMap.modules.botStopped": "Tosaigh an bot chun a fheiceáil cad atá gach modúl ag déanamh.",

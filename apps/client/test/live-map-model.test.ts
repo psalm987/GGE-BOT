@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest"
 import type { AccountCastle, AutoStationStatus, PluginSettings, PluginStates, ReadBackMovement, StationThreat } from "@gge/contracts"
 import {
-    MARCH_LAYERS, firstKingdom, kingdomMap, leadTime, mapKingdoms, marchAt, marchClock, marchStyle, moduleCards, panView, planSentence, threatPlans, whyOf, zoomView,
+    MARCH_LAYERS, firstKingdom, kingdomMap, leadTime, mapKingdoms, marchAt, marchClock, marchStyle, moduleCards, castleLabels, panView, planSentence, threatPlans, whyOf, zoomView,
 } from "../src/live-map-model.ts"
+import type { MapCastle } from "../src/live-map-model.ts"
 
 const AT = 1_800_000_000_000
 const S = 1000
@@ -135,7 +136,7 @@ describe("what Auto Station plans for each threatened castle", () => {
     const status = (threats: StationThreat[], dryRun = false): AutoStationStatus => ({ dryRun, threats })
 
     test("pairs each threatened castle with the attacks on it, soonest first", () => {
-        const plans = threatPlans([incoming(2, KEEP, 700 * S), incoming(1, KEEP, 600 * S)], status([threat()]), true, [KEEP], AT)
+        const plans = threatPlans([incoming(2, KEEP, 700 * S), incoming(1, KEEP, 600 * S)], status([threat()]), "on", [KEEP], AT)
         expect(plans).toHaveLength(1)
         expect(plans[0]!.castle).toEqual({ kingdom: 0, name: KEEP.name, x: KEEP.x, y: KEEP.y })
         expect(plans[0]!.attacks.map(a => a.id)).toEqual([1, 2])
@@ -144,27 +145,33 @@ describe("what Auto Station plans for each threatened castle", () => {
 
     test("lists the castle that is attacked first at the top", () => {
         const later = threat({ castleId: OUTPOST.id, name: OUTPOST.name, x: OUTPOST.x, y: OUTPOST.y, landsAt: AT + 900 * S })
-        const plans = threatPlans([incoming(1, KEEP, 600 * S), incoming(2, OUTPOST, 900 * S)], status([later, threat()]), true, [KEEP, OUTPOST], AT)
+        const plans = threatPlans([incoming(1, KEEP, 600 * S), incoming(2, OUTPOST, 900 * S)], status([later, threat()]), "on", [KEEP, OUTPOST], AT)
         expect(plans.map(p => p.castle.name)).toEqual([KEEP.name, OUTPOST.name])
     })
 
     test("keeps a castle whose troops are away after the attacks landed", () => {
         const away = threat({ phase: "stationed", attacks: 0, landsAt: null, recallAt: AT + 60 * S })
-        expect(threatPlans([], status([away]), true, [KEEP], AT).map(p => [p.castle.name, p.attacks.length])).toEqual([[KEEP.name, 0]])
+        expect(threatPlans([], status([away]), "on", [KEEP], AT).map(p => [p.castle.name, p.attacks.length])).toEqual([[KEEP.name, 0]])
     })
 
     test("says Auto Station is off for an attack while it is switched off", () => {
-        const plans = threatPlans([incoming(1, OUTPOST, 60 * S)], null, false, [KEEP, OUTPOST], AT)
+        const plans = threatPlans([incoming(1, OUTPOST, 60 * S)], null, "off", [KEEP, OUTPOST], AT)
         expect(plans.map(p => [p.castle.name, p.plan.kind])).toEqual([[OUTPOST.name, "off"]])
     })
 
     test("says it has no plan for an attacked castle it doesn't list", () => {
-        const plans = threatPlans([incoming(1, OUTPOST, 60 * S)], status([]), true, [KEEP, OUTPOST], AT)
+        const plans = threatPlans([incoming(1, OUTPOST, 60 * S)], status([]), "on", [KEEP, OUTPOST], AT)
         expect(plans.map(p => [p.castle.name, p.plan.kind])).toEqual([[OUTPOST.name, "noPlan"]])
     })
 
+    test("shows no plan from a stopped bot's last run, and says Auto Station isn't running", () => {
+        const plans = threatPlans([incoming(1, KEEP, 600 * S)], status([threat()]), "stopped", [KEEP], AT)
+        expect(plans.map(p => [p.castle.name, p.plan.kind])).toEqual([[KEEP.name, "stopped"]])
+        expect(threatPlans([], status([threat({ phase: "stationed", attacks: 0 })]), "stopped", [KEEP], AT)).toEqual([])
+    })
+
     test("leaves out an attack that has landed", () => {
-        expect(threatPlans([incoming(1, OUTPOST, -1 * S)], status([]), true, [OUTPOST], AT)).toEqual([])
+        expect(threatPlans([incoming(1, OUTPOST, -1 * S)], status([]), "on", [OUTPOST], AT)).toEqual([])
     })
 
     test.each([
@@ -219,5 +226,46 @@ describe("what each module is doing now", () => {
 
     test("leaves out a plugin the player has switched off since it last reported", () => {
         expect(moduleCards(states, on(["autoStation"])).map(card => card.module.id)).toEqual(["alert-autostation"])
+    })
+})
+
+describe("where each castle's name goes", () => {
+    const at = (id: number, x: number, y: number, over: Partial<MapCastle> = {}): MapCastle => ({ ...KEEP, id, name: `Castle ${id}`, x, y, attacked: false, ...over })
+    const boxes = (castles: MapCastle[], upp: number) => {
+        const placed = castleLabels(castles, upp)
+        return castles.flatMap(c => {
+            const dy = placed.get(c.id)
+            if (dy === undefined) return []
+            const w = c.name.length * 7
+            return [{ id: c.id, left: c.x / upp - w / 2, right: c.x / upp + w / 2, top: c.y / upp + dy - 11, bottom: c.y / upp + dy + 3 }]
+        })
+    }
+    const overlap = (a: ReturnType<typeof boxes>[number], b: ReturnType<typeof boxes>[number]) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+    test("keeps every name when the castles are far apart", () => {
+        const placed = castleLabels([at(1, 0, 0), at(2, 1000, 1000)], 1)
+        expect([...placed.values()]).toEqual([20, 20])
+    })
+
+    test("moves a name out of the way of a close castle's, and never draws two over each other", () => {
+        const castles = [at(1, 100, 100), at(2, 105, 100), at(3, 110, 100)]
+        const shown = boxes(castles, 1)
+        expect(shown.length).toBeGreaterThanOrEqual(2)
+        for (const a of shown) for (const b of shown) if (a.id < b.id) expect(overlap(a, b)).toBe(false)
+    })
+
+    test("hides the lower-priority name, keeping the attacked castle's", () => {
+        const castles = [at(1, 100, 100), at(2, 100, 100), at(3, 100, 100), at(4, 100, 100, { attacked: true })]
+        const placed = castleLabels(castles, 1)
+        expect(placed.has(4)).toBe(true)
+        expect(placed.size).toBeLessThan(castles.length)
+    })
+
+    test("shows more names as the map zooms in and the castles move apart on screen", () => {
+        const castles = [at(1, 100, 100), at(2, 105, 100), at(3, 110, 100), at(4, 115, 100)]
+        const hidden = (upp: number) => castles.length - castleLabels(castles, upp).size
+        expect(hidden(1)).toBeGreaterThan(0)
+        expect(hidden(0.05)).toBe(0)
     })
 })

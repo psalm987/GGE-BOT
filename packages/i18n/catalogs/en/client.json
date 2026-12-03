@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "The castle has no troops at home that Auto Station would move.",
   "liveMap.plan.off": "Auto Station is off, so nothing moves the troops out of the way.",
   "liveMap.plan.noPlan": "Auto Station has no plan for this castle. It may not watch this kind of castle, or it hasn't seen the attack yet.",
+  "liveMap.plan.stopped": "Auto Station isn't running, because the bot is stopped. These are the plans from its last run.",
   "liveMap.plan.settings": "Auto Station settings",
   "liveMap.modules.title": "What each module is doing",
   "liveMap.modules.botStopped": "Start the bot to see what each module is doing.",

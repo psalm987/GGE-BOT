@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "A kastélyban nincsenek otthon olyan csapatok, amelyeket az Auto Station elmozdítana.",
   "liveMap.plan.off": "Az Auto Station ki van kapcsolva, így semmi sem viszi biztonságba a csapatokat.",
   "liveMap.plan.noPlan": "Ehhez a kastélyhoz az Auto Station nem készített tervet. Lehet, hogy nem figyeli az ilyen típusú kastélyokat, vagy még nem látta a támadást.",
+  "liveMap.plan.stopped": "Az Auto Station nem fut, mert a bot le van állítva. Ezek az utolsó futásának tervei.",
   "liveMap.plan.settings": "Az Auto Station beállításai",
   "liveMap.modules.title": "Melyik modul mit csinál",
   "liveMap.modules.botStopped": "Indítsd el a botot, hogy lásd, melyik modul mit csinál.",

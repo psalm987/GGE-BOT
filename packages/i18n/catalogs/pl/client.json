@@ -1151,6 +1151,7 @@
   "liveMap.why.empty": "W zamku nie ma wojsk, które Auto Station by przeniósł.",
   "liveMap.plan.off": "Auto Station jest wyłączony, więc nic nie zabiera wojsk w bezpieczne miejsce.",
   "liveMap.plan.noPlan": "Auto Station nie ma planu dla tego zamku. Może nie pilnuje tego rodzaju zamków albo jeszcze nie widzi ataku.",
+  "liveMap.plan.stopped": "Auto Station nie działa, bo bot jest zatrzymany. To plany z jego ostatniego uruchomienia.",
   "liveMap.plan.settings": "Ustawienia Auto Station",
   "liveMap.modules.title": "Co robi każdy moduł",
   "liveMap.modules.botStopped": "Uruchom bota, aby zobaczyć, co robi każdy moduł.",

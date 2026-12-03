@@ -1181,6 +1181,7 @@
   "liveMap.why.empty": "Il-kastell m'għandux truppi d-dar li Auto Station kien iċaqlaq.",
   "liveMap.plan.off": "Auto Station huwa mitfi, għalhekk xejn ma jieħu t-truppi f'post sigur.",
   "liveMap.plan.noPlan": "Auto Station m'għandux pjan għal dan il-kastell. Forsi ma jgħassasx dan it-tip ta' kastell, jew għadu ma rax l-attakk.",
+  "liveMap.plan.stopped": "Auto Station mhux qed jaħdem, għax il-bot twaqqaf. Dawn huma l-pjanijiet mill-aħħar tħaddim tiegħu.",
   "liveMap.plan.settings": "Issettjar ta' Auto Station",
   "liveMap.modules.title": "X'qed jagħmel kull modulu",
   "liveMap.modules.botStopped": "Ibda l-bot biex tara x'qed jagħmel kull modulu.",

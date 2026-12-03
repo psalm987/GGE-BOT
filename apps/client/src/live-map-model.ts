@@ -94,16 +94,46 @@ export function zoomView(view: View, factor: number, focus: Point, frame: View):
 /** The view moved by `dx`, `dy` map units, stopping at the frame's edge. */
 export const panView = (view: View, dx: number, dy: number, frame: View): View => clampView({ ...view, x: view.x + dx, y: view.y + dy }, frame)
 
+/** Where a castle's name sits below its keep, and the other slot above it, as screen-pixel baselines. */
+const LABEL_SLOTS = [20, -18]
+const LABEL_HEIGHT = 14
+const LABEL_CHAR_WIDTH = 7
+
+/**
+ * The baseline offset in screen pixels for each castle's name, by castle id. A castle whose name fits nowhere is left out. Attacked castles
+ * choose first, then the rest in order. A name takes the first slot that overlaps no name already placed, so close
+ * castles keep their names where they fit and the rest show as the map zooms in.
+ */
+export function castleLabels(castles: readonly MapCastle[], unitsPerPixel: number): Map<number, number> {
+    const placed: { left: number; right: number; top: number; bottom: number }[] = []
+    const offsets = new Map<number, number>()
+    for (const castle of [...castles].sort((a, b) => Number(b.attacked) - Number(a.attacked))) {
+        const half = castle.name.length * LABEL_CHAR_WIDTH / 2
+        const [cx, cy] = [castle.x / unitsPerPixel, castle.y / unitsPerPixel]
+        const slot = LABEL_SLOTS.find(dy => {
+            const box = { left: cx - half, right: cx + half, top: cy + dy - LABEL_HEIGHT + 3, bottom: cy + dy + 3 }
+            return placed.every(other => box.left >= other.right || other.left >= box.right || box.top >= other.bottom || other.top >= box.bottom)
+        })
+        if (slot === undefined) continue
+        offsets.set(castle.id, slot)
+        placed.push({ left: cx - half, right: cx + half, top: cy + slot - LABEL_HEIGHT + 3, bottom: cy + slot + 3 })
+    }
+    return offsets
+}
+
 export type PlanCastle = { kingdom: number; name: string | null; x: number; y: number }
-/** What happens to a threatened castle's troops: Auto Station's plan, or none because it is off or doesn't list the castle. */
-export type CastlePlan = { kind: "station"; threat: StationThreat } | { kind: "off" } | { kind: "noPlan" }
+/** What happens to a threatened castle's troops: Auto Station's plan, or none because it is off, the bot is stopped, or it doesn't list the castle. */
+export type CastlePlan = { kind: "station"; threat: StationThreat } | { kind: "off" } | { kind: "stopped" } | { kind: "noPlan" }
 export type ThreatPlan = { castle: PlanCastle; attacks: ReadBackMovement[]; plan: CastlePlan }
+
+/** Whether Auto Station is on and the bot running, switched off by the player, or not running because the bot is stopped. */
+export type StationMode = "on" | "off" | "stopped"
 
 /**
  * Each castle under attack, or with troops Auto Station moved away, with the attacks on it soonest first and what
  * happens to its troops. The castle attacked first comes first; castles with no attack on their way come last.
  */
-export function threatPlans(marches: readonly ReadBackMovement[], status: AutoStationStatus | null, stationOn: boolean,
+export function threatPlans(marches: readonly ReadBackMovement[], status: AutoStationStatus | null, station: StationMode,
     castles: readonly AccountCastle[], now: number): ThreatPlan[] {
     const attacks = new Map<string, ReadBackMovement[]>()
     for (const march of marches.filter(m => m.side === "incoming" && m.arrivesAt > now).sort((a, b) => a.arrivesAt - b.arrivesAt)) {
@@ -111,7 +141,7 @@ export function threatPlans(marches: readonly ReadBackMovement[], status: AutoSt
         attacks.set(key, [...attacks.get(key) ?? [], march])
     }
     const named = (kingdom: number, at: Point) => castles.find(c => c.kingdom === kingdom && c.x === at.x && c.y === at.y)?.name ?? null
-    const plans: ThreatPlan[] = (stationOn ? status?.threats ?? [] : []).map(threat => ({
+    const plans: ThreatPlan[] = (station === "on" ? status?.threats ?? [] : []).map(threat => ({
         castle: { kingdom: threat.kingdom, name: threat.name, x: threat.x, y: threat.y },
         attacks: attacks.get(placeKey(threat.kingdom, threat)) ?? [],
         plan: { kind: "station", threat },
@@ -120,7 +150,7 @@ export function threatPlans(marches: readonly ReadBackMovement[], status: AutoSt
     for (const [key, list] of attacks) {
         if (planned.has(key)) continue
         const { kingdom, to } = list[0]!
-        plans.push({ castle: { kingdom, name: named(kingdom, to) ?? to.name, x: to.x, y: to.y }, attacks: list, plan: { kind: stationOn ? "noPlan" : "off" } })
+        plans.push({ castle: { kingdom, name: named(kingdom, to) ?? to.name, x: to.x, y: to.y }, attacks: list, plan: { kind: station === "on" ? "noPlan" : station } })
     }
     const landing = (plan: ThreatPlan) => plan.attacks[0]?.arrivesAt ?? Infinity
     return plans.sort((a, b) => landing(a) - landing(b))

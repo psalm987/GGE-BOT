@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "Die Burg hat keine Truppen zu Hause, die Auto-Stationierung abziehen würde.",
   "liveMap.plan.off": "Auto-Stationierung ist aus, also bringt nichts die Truppen in Sicherheit.",
   "liveMap.plan.noPlan": "Auto-Stationierung hat keinen Plan für diese Burg. Vielleicht überwacht sie diese Art von Burg nicht, oder sie hat den Angriff noch nicht gesehen.",
+  "liveMap.plan.stopped": "Auto-Stationierung läuft nicht, weil der Bot gestoppt ist. Das sind die Pläne aus seinem letzten Lauf.",
   "liveMap.plan.settings": "Einstellungen der Auto-Stationierung",
   "liveMap.modules.title": "Was jedes Modul tut",
   "liveMap.modules.botStopped": "Startet den Bot, um zu sehen, was jedes Modul tut.",

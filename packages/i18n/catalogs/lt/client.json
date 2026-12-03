@@ -1151,6 +1151,7 @@
   "liveMap.why.empty": "Pilyje nėra namie karių, kuriuos Automatinis dislokavimas perkeltų.",
   "liveMap.plan.off": "Automatinis dislokavimas išjungtas, todėl niekas neišveda karių į saugią vietą.",
   "liveMap.plan.noPlan": "Automatinis dislokavimas neturi plano šiai piliai. Galbūt jis nestebi tokio tipo pilių arba dar nepastebėjo puolimo.",
+  "liveMap.plan.stopped": "Automatinis dislokavimas neveikia, nes botas sustabdytas. Tai paskutinio jo veikimo planai.",
   "liveMap.plan.settings": "Automatinio dislokavimo nustatymai",
   "liveMap.modules.title": "Ką daro kiekvienas modulis",
   "liveMap.modules.botStopped": "Paleiskite botą, kad matytumėte, ką daro kiekvienas modulis.",

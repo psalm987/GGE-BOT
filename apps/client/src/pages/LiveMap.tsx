@@ -1,20 +1,21 @@
 import { CaretRightFilled } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
 import { Alert, Button, Segmented, Skeleton, Typography } from "antd"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import type { MarchPlace, ModuleDef, PublicAccount, ReadBack } from "@gge/contracts"
+import type { ModuleDef, PublicAccount, ReadBack } from "@gge/contracts"
 import { CrestEmpty, Icon, ParchmentCard } from "@gge/ui"
 import { useSetDesiredState } from "../account-state.ts"
 import { orpc } from "../api.ts"
+import { MarchRoute } from "../components/MarchRoute.tsx"
 import { PluginStatusPill } from "../components/PluginPanels.tsx"
 import {
-    firstKingdom, kingdomMap, leadTime, mapKingdoms, marchClock, moduleCards, planSentence, threatPlans, whyOf, type MapMarch, type ThreatPlan,
+    firstKingdom, kingdomMap, leadTime, mapKingdoms, marchClock, moduleCards, planSentence, threatPlans, whyOf, type MapMarch, type StationMode, type ThreatPlan,
 } from "../live-map-model.ts"
 import { countdown, marchesUnderWay } from "../live-view-model.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
-import { useNow } from "./LiveView.tsx"
+import { ReportedAt, useNow } from "./LiveView.tsx"
 import { MapBoard, MapLegend, MarchSwatch } from "./LiveMapBoard.tsx"
 import { ModuleHead, useAccountChoice } from "./Module.tsx"
 import "./module.css"
@@ -42,7 +43,6 @@ function useKingdomName() {
     const { t } = useTranslation("client")
     return (kingdom: number) => t(`plugins.kingdom.${kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: kingdom }) })
 }
-const place = (at: MarchPlace) => at.name ? `${at.name} (${at.x}:${at.y})` : `${at.x}:${at.y}`
 
 /** A drawing of what the bot is doing for one account: its castles and marches on a map of each kingdom, the attacks on it with Auto Station's plan, and what each module is doing. */
 export function LiveMap({ module }: { module: ModuleDef }) {
@@ -79,18 +79,24 @@ export function LiveMapView({ account, readBack: latest }: { account: PublicAcco
     const kingdomName = useKingdomName()
     const readBack = useThrottled(latest, REDRAW_MS)
     const castles = account.status?.castles ?? []
-    const now = useNow(1000, true)
-    const marches = marchesUnderWay(readBack, now)
+    const running = account.status?.actualState === "running"
+    const ticking = useNow(1000, running)
+    const reportedAt = readBack.at
+    const now = running ? ticking : reportedAt
+    const marches = useMemo(() => marchesUnderWay(readBack, now), [readBack, now])
     const kingdoms = mapKingdoms(castles, marches)
     const [chosen, setChosen] = useState<number | null>(null)
     const kingdom = chosen !== null && kingdoms.includes(chosen) ? chosen : firstKingdom(kingdoms, marches)
-    const stationOn = Boolean(account.plugins.autoStation?.enabled)
-    const plans = threatPlans(readBack.movements, account.status?.autoStation ?? null, stationOn, castles, now)
+    const station: StationMode = !running ? "stopped" : account.plugins.autoStation?.enabled ? "on" : "off"
+    const plans = threatPlans(readBack.movements, account.status?.autoStation ?? null, station, castles, now)
     const attacked = new Set(marches.filter(m => m.side === "incoming").map(m => m.kingdom))
-    const map = kingdom === undefined ? null : kingdomMap(kingdom, castles, marches)
+    const map = useMemo(() => kingdom === undefined ? null : kingdomMap(kingdom, castles, marches), [kingdom, castles, marches])
     const mapCard = useRef<HTMLDivElement>(null)
     return (
         <>
+            <Typography.Paragraph type="secondary" className="gge-overview-note">
+                <ReportedAt at={reportedAt} running={running} />
+            </Typography.Paragraph>
             <ParchmentCard title={t("liveMap.map.title")}>
                 {kingdom === undefined || !map ? (
                     <Typography.Text type="secondary">{t("liveMap.map.empty")}</Typography.Text>
@@ -103,7 +109,7 @@ export function LiveMapView({ account, readBack: latest }: { account: PublicAcco
                                     label: <span className="gge-map-kingdom">{kingdomName(value)}{attacked.has(value) && <span className="gge-map-alert" role="img" aria-label={t("liveMap.map.underAttack")} />}</span>,
                                 }))} />
                         )}
-                        <MapBoard key={kingdom} map={map} now={now}
+                        <MapBoard key={kingdom} map={map} now={now} live={running}
                             label={t("liveMap.map.label", { kingdom: kingdomName(kingdom) })} />
                         <MapLegend />
                         <MarchList marches={map.marches} now={now} />
@@ -133,7 +139,7 @@ function MarchList({ marches, now }: { marches: MapMarch[]; now: number }) {
                 return (
                     <li key={march.id} data-style={march.style}>
                         <span className="gge-map-march-kind"><MarchSwatch style={march.style} />{t(`liveMap.legend.${march.style}`)}</span>
-                        <span className="gge-map-route"><bdi>{place(march.from)}</bdi> <span aria-hidden>{"→"}</span> <bdi>{place(march.to)}</bdi></span>
+                        <MarchRoute className="gge-map-route" from={march.from} to={march.to} />
                         <span className="gge-map-clock">{t(`liveView.marches.${until}`, { time })}</span>
                     </li>
                 )

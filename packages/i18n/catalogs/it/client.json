@@ -1121,6 +1121,7 @@
   "liveMap.why.empty": "Il castello non ha truppe a casa che il Posizionamento auto sposterebbe.",
   "liveMap.plan.off": "Il Posizionamento auto è disattivato, quindi niente mette al riparo le truppe.",
   "liveMap.plan.noPlan": "Il Posizionamento auto non ha un piano per questo castello. Forse non sorveglia questo tipo di castello, oppure non ha ancora visto l'attacco.",
+  "liveMap.plan.stopped": "Il Posizionamento auto non è in esecuzione, perché il bot è fermo. Questi sono i piani della sua ultima esecuzione.",
   "liveMap.plan.settings": "Impostazioni del Posizionamento auto",
   "liveMap.modules.title": "Cosa sta facendo ogni modulo",
   "liveMap.modules.botStopped": "Avvia il bot per vedere cosa sta facendo ogni modulo.",

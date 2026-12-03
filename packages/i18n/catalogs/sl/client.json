@@ -1151,6 +1151,7 @@
   "liveMap.why.empty": "Grad nima doma čet, ki bi jih Samodejna namestitev premaknila.",
   "liveMap.plan.off": "Samodejna namestitev je izklopljena, zato nič ne umakne čet na varno.",
   "liveMap.plan.noPlan": "Samodejna namestitev za ta grad nima načrta. Morda ne spremlja te vrste gradov ali pa napada še ni opazila.",
+  "liveMap.plan.stopped": "Samodejna namestitev ne deluje, ker je bot ustavljen. To so načrti iz njegovega zadnjega delovanja.",
   "liveMap.plan.settings": "Nastavitve Samodejne namestitve",
   "liveMap.modules.title": "Kaj počne vsak modul",
   "liveMap.modules.botStopped": "Zaženi bota, da vidiš, kaj počne vsak modul.",

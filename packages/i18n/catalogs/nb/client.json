@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "Slottet har ingen tropper hjemme som Auto Station ville flyttet.",
   "liveMap.plan.off": "Auto Station er av, så ingenting flytter troppene i sikkerhet.",
   "liveMap.plan.noPlan": "Auto Station har ingen plan for dette slottet. Den overvåker kanskje ikke denne typen slott, eller den har ikke sett angrepet ennå.",
+  "liveMap.plan.stopped": "Auto Station kjører ikke, fordi boten er stoppet. Dette er planene fra den siste kjøringen.",
   "liveMap.plan.settings": "Innstillinger for Auto Station",
   "liveMap.modules.title": "Hva hver modul gjør",
   "liveMap.modules.botStopped": "Start boten for å se hva hver modul gjør.",

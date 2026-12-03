@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "Kalede, Otomatik Konuşlandırma'nın taşıyacağı birlik evde yok.",
   "liveMap.plan.off": "Otomatik Konuşlandırma kapalı, bu yüzden birlikleri hiçbir şey güvenli bir yere götürmüyor.",
   "liveMap.plan.noPlan": "Otomatik Konuşlandırma'nın bu kale için bir planı yok. Bu tür kaleleri izlemiyor ya da saldırıyı henüz görmemiş olabilir.",
+  "liveMap.plan.stopped": "Otomatik Konuşlandırma çalışmıyor, çünkü bot durdurulmuş. Bunlar botun son çalışmasındaki planlar.",
   "liveMap.plan.settings": "Otomatik Konuşlandırma ayarları",
   "liveMap.modules.title": "Her modül ne yapıyor",
   "liveMap.modules.botStopped": "Her modülün ne yaptığını görmek için botu başlat.",

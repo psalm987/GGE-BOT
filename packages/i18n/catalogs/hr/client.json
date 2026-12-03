@@ -1121,6 +1121,7 @@
   "liveMap.why.empty": "Dvorac nema kod kuće trupa koje bi Automatsko stacioniranje premjestilo.",
   "liveMap.plan.off": "Automatsko stacioniranje je isključeno, pa ništa ne sklanja trupe na sigurno.",
   "liveMap.plan.noPlan": "Automatsko stacioniranje nema plan za ovaj dvorac. Možda ne prati ovu vrstu dvoraca ili još nije vidjelo napad.",
+  "liveMap.plan.stopped": "Automatsko stacioniranje ne radi jer je bot zaustavljen. Ovo su planovi iz njegova zadnjeg rada.",
   "liveMap.plan.settings": "Postavke Automatskog stacioniranja",
   "liveMap.modules.title": "Što radi svaki modul",
   "liveMap.modules.botStopped": "Pokreni bota da vidiš što radi svaki modul.",

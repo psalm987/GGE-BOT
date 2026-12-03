@@ -1121,6 +1121,7 @@
   "liveMap.why.empty": "Le château n'a sur place aucune troupe que le Stationnement auto déplacerait.",
   "liveMap.plan.off": "Le Stationnement auto est désactivé, donc rien ne met les troupes à l'abri.",
   "liveMap.plan.noPlan": "Le Stationnement auto n'a aucun plan pour ce château. Il ne surveille peut-être pas ce type de château, ou il n'a pas encore vu l'attaque.",
+  "liveMap.plan.stopped": "Le Stationnement auto ne tourne pas, car le bot est arrêté. Ce sont les plans de sa dernière exécution.",
   "liveMap.plan.settings": "Réglages du Stationnement auto",
   "liveMap.modules.title": "Ce que fait chaque module",
   "liveMap.modules.botStopped": "Démarrez le bot pour voir ce que fait chaque module.",

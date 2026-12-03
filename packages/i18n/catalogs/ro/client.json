@@ -1121,6 +1121,7 @@
   "liveMap.why.empty": "Castelul nu are acasă trupe pe care Auto Station le-ar muta.",
   "liveMap.plan.off": "Auto Station este oprit, așa că nimic nu pune trupele la adăpost.",
   "liveMap.plan.noPlan": "Auto Station nu are niciun plan pentru acest castel. Poate nu supraveghează acest tip de castel sau nu a văzut încă atacul.",
+  "liveMap.plan.stopped": "Auto Station nu rulează, pentru că botul este oprit. Acestea sunt planurile de la ultima lui rulare.",
   "liveMap.plan.settings": "Setări Auto Station",
   "liveMap.modules.title": "Ce face fiecare modul",
   "liveMap.modules.botStopped": "Pornește botul ca să vezi ce face fiecare modul.",

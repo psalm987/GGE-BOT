@@ -1091,6 +1091,7 @@
   "liveMap.why.empty": "Het kasteel heeft geen troepen thuis die Auto-stationering zou verplaatsen.",
   "liveMap.plan.off": "Auto-stationering staat uit, dus niets brengt de troepen in veiligheid.",
   "liveMap.plan.noPlan": "Auto-stationering heeft geen plan voor dit kasteel. Misschien bewaakt het dit soort kasteel niet, of heeft het de aanval nog niet gezien.",
+  "liveMap.plan.stopped": "Auto-stationering draait niet, omdat de bot is gestopt. Dit zijn de plannen van zijn laatste run.",
   "liveMap.plan.settings": "Instellingen van Auto-stationering",
   "liveMap.modules.title": "Waar elke module mee bezig is",
   "liveMap.modules.botStopped": "Start de bot om te zien waar elke module mee bezig is.",
