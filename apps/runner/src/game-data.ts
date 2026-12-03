@@ -25,35 +25,58 @@ async function writeWhole(file: string, text: string) {
     await rename(`${file}.tmp`, file)
 }
 
-/** The CDN's version list names some language files it no longer serves. */
+/**
+ * Whether the language files changed. The CDN's version list names some language files it no longer serves. A list
+ * or an English file that fails keeps the cached files, for the next check to fetch again.
+ */
 async function refreshLanguages(langDir: string, fetch: typeof globalThis.fetch, log: Pick<Console, "warn">) {
-    const listed = await (await fetch(`${BASE}/config/languages/version.json`)).text()
-    const listFile = path.join(langDir, "version.json")
-    if (listed === await readFile(listFile, "utf8").catch(() => undefined) && await exists(path.join(langDir, "en.json")))
-        return
-    const { languages } = JSON.parse(listed) as { languages: Record<string, unknown> }
-    for (const language of new Set(LocaleCode.options.map(gameLanguageOf))) {
-        if (languages[language] === undefined)
-            continue
-        const response = await fetch(`${BASE}/config/languages/${languages[language]}/${language}.json`)
-        const text = await response.text()
-        if (response.ok && isJson(text))
-            await writeWhole(path.join(langDir, `${language}.json`), text)
-        else if (language === "en")
-            throw new Error(`the game's English language file answered ${response.status}`)
-        else
-            log.warn("Game language file not served", language, response.status)
+    const english = path.join(langDir, "en.json")
+    try {
+        const listed = await (await fetch(`${BASE}/config/languages/version.json`)).text()
+        const listFile = path.join(langDir, "version.json")
+        if (listed === await readFile(listFile, "utf8").catch(() => undefined) && await exists(english))
+            return false
+        const { languages } = JSON.parse(listed) as { languages: Record<string, unknown> }
+        for (const language of new Set(LocaleCode.options.map(gameLanguageOf))) {
+            if (languages[language] === undefined)
+                continue
+            const response = await fetch(`${BASE}/config/languages/${languages[language]}/${language}.json`)
+            const text = await response.text()
+            if (response.ok && isJson(text))
+                await writeWhole(path.join(langDir, `${language}.json`), text)
+            else if (language === "en")
+                throw new Error(`the game's English language file answered ${response.status}`)
+            else
+                log.warn("Game language file not served", language, response.status)
+        }
+        await writeWhole(listFile, listed)
+        return true
+    } catch (error) {
+        if (!await exists(english))
+            throw error
+        log.warn("Game language files unreachable; using cached ones", error)
+        return false
     }
-    await writeWhole(listFile, listed)
 }
 
+/**
+ * Brings the game's files up to date. `itemsChanged` says the published items are out of date: the game's items, or
+ * their names in some language, changed. The items and the languages are fetched apart, so one failing holds back
+ * neither the other nor the next check.
+ */
 export async function refreshGameData(dataDir: string, { fetch = globalThis.fetch, log = console as Pick<Console, "warn"> } = {}): Promise<{ itemsChanged: boolean }> {
-    const itemsDir = path.join(dataDir, "items")
     const langDir = path.join(dataDir, "lang")
+    await mkdir(langDir, { recursive: true })
+    const itemsChanged = await refreshItems(dataDir, fetch, log)
+    const namesChanged = await refreshLanguages(langDir, fetch, log)
+    return { itemsChanged: itemsChanged || namesChanged }
+}
+
+async function refreshItems(dataDir: string, fetch: typeof globalThis.fetch, log: Pick<Console, "warn">) {
+    const itemsDir = path.join(dataDir, "items")
     const serversFile = path.join(dataDir, "1.xml")
     try {
         await mkdir(itemsDir, { recursive: true })
-        await mkdir(langDir, { recursive: true })
         const version = await (await fetch(`${BASE}/default/items/ItemsVersion.properties`)).text()
         const versionFile = path.join(dataDir, "ItemsVersion.properties")
         const cached = await readFile(versionFile, "utf8").catch(() => undefined)
@@ -65,18 +88,17 @@ export async function refreshGameData(dataDir: string, { fetch = globalThis.fetc
                 if (/^[A-Za-z_]+$/.test(key))
                     await writeWhole(path.join(itemsDir, `${key}.json`), JSON.stringify(value))
         }
-        await refreshLanguages(langDir, fetch, log)
         if (changed || !await exists(serversFile))
             await writeWhole(serversFile, await (await fetch(`${BASE}/config/network/1.xml`)).text())
         // Written last, so a refresh that fails partway runs again on the next check.
         if (changed)
             await writeFile(versionFile, version)
-        return { itemsChanged: changed }
+        return changed
     } catch (error) {
         if (!await exists(serversFile) || !await exists(path.join(itemsDir, "units.json")))
             throw error
         log.warn("Game CDN unreachable; using cached game data", error)
-        return { itemsChanged: false }
+        return false
     }
 }
 
