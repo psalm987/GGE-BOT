@@ -55,7 +55,7 @@ control.on("message", m => {
     if (m.type === "send")
         bot.sendXT(m.cmd, JSON.stringify(m.params))
     if (m.type === "wait") {
-        bot.waitForResult(m.key, m.timeout, undefined, m.quietErrors).then(
+        bot.waitForResult(m.key, m.timeout, undefined, m.quietErrors, m.keepOnProblems).then(
             ([, result]) => control.postMessage({ type: "waited", id: m.id, result }),
             error => control.postMessage({ type: "waited", id: m.id, error: String(error) }))
         control.postMessage({ type: "listening", id: m.id })

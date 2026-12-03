@@ -88,7 +88,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const wait = bot.waitForResult
     /** The refusals each wait said it handles itself, which the real connection then leaves out of the log. */
     const quiet = []
-    bot.waitForResult = (key, timeout, filter, quietErrors) => (quiet.push([key, quietErrors]), Promise.race([wait(key, timeout, filter), new Promise((_, reject) => setTimeout(() => reject("TIMED_OUT"), timeout * 5))]))
+    bot.waitForResult = (key, timeout, filter, quietErrors, keepOnProblems) => (quiet.push([key, quietErrors, keepOnProblems]), Promise.race([wait(key, timeout, filter), new Promise((_, reject) => setTimeout(() => reject("TIMED_OUT"), timeout * 5))]))
     /** Each castle's barracks and hospital lists as the game holds them, with when they were shown. */
     const lists = new Map()
     let mid = STATIONED_MID
@@ -484,7 +484,7 @@ describe("fixed destinations", () => {
         await vi.advanceTimersByTimeAsync(1 * S)
         expect(run.sent("gaa")).toHaveLength(1)
         expect(warned(run)).toEqual([["stationFixedNoCastle", "938:461"]])
-        expect(run.status()).toMatchObject({ reasonKey: "statusStationFixedNoCastle", params: { at: "938:461" } })
+        expect(run.status()).toMatchObject({ reasonKey: "statusStationFixedNoCastle", params: { at: "938:461", kingdom: 0 } })
 
         run.attack()
         await vi.advanceTimersByTimeAsync(545 * S)
@@ -544,15 +544,50 @@ describe("fixed destinations", () => {
         expect(run.logs.filter(([key]) => ["stationAllRefused", "stationNoDestination", "stationNoAlliance"].includes(key))).toEqual([["stationAllRefused", "Ada's Keep"]])
     })
 
-    test("a castle that refused is not asked again when troops leave again for attacks on the same castle", async () => {
+    test("a castle full for one attack is asked again when troops leave again for a later attack on the same castle", async () => {
         const run = evacuation(11, { members: [], options: fixed([ALLY_X, ALLY_Y], [400, 400]),
-            map: [[0, ALLY_X, ALLY_Y, 1, 3], [0, 400, 400, 1, 3]], replies: { cds: p => p.TX == ALLY_X ? 131 : 0 } })
+            map: [[0, ALLY_X, ALLY_Y, 1, 3], [0, 400, 400, 1, 3]], replies: { cds: p => p.TX == ALLY_X ? 88 : 0 } })
         await vi.advanceTimersByTimeAsync(660.1 * S)
         expect(run.sent("mcm")).toHaveLength(1)
-        run.replies.cds = () => 0
+        const firstAttack = run.sent("cds").length
+        run.replies.cds = p => p.TX == 400 ? 88 : 0
         run.attack({ id: 43, lands: 400 })
-        await vi.advanceTimersByTimeAsync(345 * S)
-        expect(targets(run), "the first army left again, for the castle that took it").toEqual([[ALLY_X, ALLY_Y], [400, 400], [400, 400], [400, 400]])
+        await vi.advanceTimersByTimeAsync(399 * S)
+        expect(targets(run).slice(firstAttack)[0], "the castle that was full is tried first again").toEqual([ALLY_X, ALLY_Y])
+        expect(soldiersHome(run), "no soldier stays home").toBe(0)
+    })
+
+    test("with three fixed rows, the last of the three tries goes to the Auto choice", async () => {
+        const run = autoStation({ members: [ALLY, FAR], options: fixed([310, 402], [320, 404], [330, 406]),
+            map: [[0, 310, 402, 1, 3], [0, 320, 404, 1, 3], [0, 330, 406, 1, 3]], replies: { cds: p => p.TX == ALLY_X && p.TY == ALLY_Y ? 0 : 131 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(560 * S)
+        expect(targets(run)).toEqual([[310, 402], [320, 404], [ALLY_X, ALLY_Y]])
+        expect(soldiersHome(run)).toBe(0)
+    })
+
+    test("with three fixed rows and no Auto choice, the third try goes to the third row", async () => {
+        const run = autoStation({ members: [], options: fixed([310, 402], [320, 404], [330, 406]),
+            map: [[0, 310, 402, 1, 3], [0, 320, 404, 1, 3], [0, 330, 406, 1, 3]], replies: { cds: p => p.TX == 330 ? 0 : 131 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(560 * S)
+        expect(targets(run)).toEqual([[310, 402], [320, 404], [330, 406]])
+        expect(soldiersHome(run)).toBe(0)
+    })
+
+    test("before the alliance is known no row is outside it, and the rows are checked again once the game names it", async () => {
+        const run = autoStation({ alliance: NaN, members: [], options: fixed([320, 404], [300, 300]), map: [[0, 320, 404, 1, 3], [0, 300, 300, 1, RAIDER]] })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(run.sent("gaa")).toHaveLength(2)
+        expect(warned(run)).toEqual([])
+        run.bot.playerInfo.alliance.id = ALLIANCE
+        run.bot.xtHandler.emit("gal", { AID: ALLIANCE }, 0)
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(run.sent("gaa")).toHaveLength(4)
+        expect(warned(run)).toEqual([["stationFixedNotAlliance", "300:300"]])
+        run.attack()
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(targets(run)).toEqual([[320, 404]])
     })
 
     test("each row is read once when the rows change, and other settings read nothing", async () => {
@@ -574,15 +609,17 @@ describe("fixed destinations", () => {
         expect(run.sent("gaa")).toEqual([])
     })
 
-    test("a refused station logs only its plain line: the connection is told every refusal of a `cds` is handled", async () => {
+    test("a refused station logs only its plain line and stays on the Problems list: the connection logs no refusal of a `cds` but still reports it", async () => {
         const run = autoStation({ replies: { cds: () => 6 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(545 * S)
         expect(run.logs).toContainEqual(["stationRefused", `Ally (${ALLY_X}:${ALLY_Y})`, " ", "INVALID_POSITION"])
-        const quiet = run.quiet.filter(([key]) => key == "cds").map(([, errors]) => errors)
-        expect(quiet.length).toBeGreaterThan(0)
-        for (const errors of quiet)
+        const waits = run.quiet.filter(([key]) => key == "cds")
+        expect(waits.length).toBeGreaterThan(0)
+        for (const [, errors, keepOnProblems] of waits) {
             expect(errors).toEqual(expect.arrayContaining(["INVALID_POSITION", "TOO_MUCH_UNITS", "LORD_IS_USED", "TIMED_OUT"]))
+            expect(keepOnProblems).toBe(true)
+        }
     })
 })
 

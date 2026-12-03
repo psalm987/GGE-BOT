@@ -56,6 +56,18 @@ describe("the game refusing a request the bot sent", () => {
         expect(refusals()).toEqual([])
     }, 15000)
 
+    test("one the waiting plugin logs in its own words stays on the list, and the connection logs no raw line for it", async () => {
+        await loggedIn()
+        const { done } = await bot.startWaitForResult("cds", 1000, Object.values(err), true)
+        await sent("cds")
+        bot.xt("cds", code("INVALID_POSITION"))
+        await done
+        await sleep(200)
+        expect(refusals()).toMatchObject([{ command: "cds", error: "INVALID_POSITION" }])
+        const logged = JSON.stringify(bot.toParent.filter(m => ![ActionType.GameRefusal, ActionType.Metrics, ActionType.Heartbeat].includes(m[0]))) + bot.output
+        expect(logged).not.toMatch(/INVALID_POSITION/)
+    }, 15000)
+
     test("an answer with nothing behind it, a request the bot never sent, or one the bot repeats on its own is left out", async () => {
         await loggedIn()
         bot.xt("gam", code("GENERAL_ERROR"))
