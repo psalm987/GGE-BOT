@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
 import {
     appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, loadPlanOwners, planOwnerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, servers, users, virtualPresets,
     type Db, type OwnerPlan,
@@ -7,7 +7,7 @@ import { sealFor } from "@gge/crypto"
 import {
     NO_PLAN, PLAN_LIMIT, PluginSettingsError, TRIAL_GAME_ACCOUNT_USED, attackPluginLimit, channelChoices, countedAccounts, entitledAccountIds, normalizePluginSettings, planRunsMessage, scheduleState,
     storedSchedule, twinMainIds, userChannel,
-    type GameItem, type GameItemKind, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
+    type GameItem, type GameItemKind, type LocaleCode, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
 } from "@gge/contracts"
 import { isUniqueViolation } from "../context.ts"
 import { claimTrialAccounts } from "./trial-guard.ts"
@@ -30,11 +30,16 @@ export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
     })
 }
 
-/** The game's items of one kind for the settings pickers: banners strongest first, everything else by name. */
-export function loadGameItems(db: Db, kind: GameItemKind) {
-    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, level: gameItems.level, fameBonus: gameItems.fameBonus, orderList: gameItems.orderList, image: gameItems.image, variant: gameItems.variant, attackTargets: gameItems.attackTargets })
-        .from(gameItems).where(eq(gameItems.kind, kind))
-        .orderBy(...kind === "banner" ? [desc(gameItems.fameBonus), asc(gameItems.name), asc(gameItems.id)] : [asc(gameItems.name), asc(gameItems.id)]) as Promise<GameItem[]>
+/**
+ * The game's items of the given kinds for the settings pickers, named in `locale` where the game has a name in it and
+ * in English where it hasn't: banners alone strongest first, anything else by that name.
+ */
+export function loadGameItems(db: Db, { kinds, locale }: { kinds: GameItemKind[]; locale: LocaleCode }) {
+    const localName = sql<string>`coalesce(${gameItems.names}->>${locale}, ${gameItems.name})`
+    const byName = [asc(localName), asc(gameItems.id)]
+    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, localName, level: gameItems.level, fameBonus: gameItems.fameBonus, blocked: gameItems.blocked, image: gameItems.image, variant: gameItems.variant, attackTargets: gameItems.attackTargets })
+        .from(gameItems).where(inArray(gameItems.kind, kinds))
+        .orderBy(...kinds.every(kind => kind === "banner") ? [desc(gameItems.fameBonus), ...byName] : byName) as Promise<GameItem[]>
 }
 
 /** The user's attack plugin cap as a number, or null for no limit: their override, else the global default. */

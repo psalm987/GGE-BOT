@@ -1,23 +1,55 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { XMLParser } from "fast-xml-parser"
+import { LocaleCode } from "@gge/contracts"
 import type { ServerNames } from "./gge-tracker.ts"
 
 const BASE = "https://empire-html5.goodgamestudios.com"
 const exists = (p: string) => access(p).then(() => true, () => false)
 
+/** The name of the game's language file for an app locale. The game calls Norwegian "no", and has no Irish or Maltese file. */
+export const gameLanguageOf = (locale: LocaleCode) => locale === "nb" ? "no" : locale
+
+const isJson = (text: string) => {
+    try {
+        JSON.parse(text)
+        return true
+    } catch {
+        return false
+    }
+}
+
 /**
- * Brings items/, lang/en.json and 1.xml in dataDir up to date with the game's
- * CDN. When the CDN is unreachable it keeps the cached copy, and only fails if
- * there is none.
+ * Writes the game's language file of every app locale the game lists into `langDir`. A file the CDN doesn't serve
+ * (the version list names some it no longer has) is skipped, except English, which names everything else.
  */
-export async function refreshGameData(dataDir: string, { fetch = globalThis.fetch, locale = "en", log = console } = {}) {
+async function fetchLanguages(langDir: string, fetch: typeof globalThis.fetch, log: Pick<Console, "warn">) {
+    const { languages } = await (await fetch(`${BASE}/config/languages/version.json`)).json() as { languages: Record<string, unknown> }
+    for (const language of new Set(LocaleCode.options.map(gameLanguageOf))) {
+        if (languages[language] === undefined)
+            continue
+        const response = await fetch(`${BASE}/config/languages/${languages[language]}/${language}.json`)
+        const text = await response.text()
+        if (response.ok && isJson(text))
+            await writeFile(path.join(langDir, `${language}.json`), text)
+        else if (language === "en")
+            throw new Error(`the game's English language file answered ${response.status}`)
+        else
+            log.warn("Game language file not served", language, response.status)
+    }
+}
+
+/**
+ * Brings items/, lang/ and 1.xml in dataDir up to date with the game's CDN, and says whether the items changed. When
+ * the CDN is unreachable it keeps the cached copy, and only fails if there is none.
+ */
+export async function refreshGameData(dataDir: string, { fetch = globalThis.fetch, log = console as Pick<Console, "warn"> } = {}): Promise<boolean> {
     const itemsDir = path.join(dataDir, "items")
-    const langFile = path.join(dataDir, "lang", `${locale}.json`)
+    const langDir = path.join(dataDir, "lang")
     const serversFile = path.join(dataDir, "1.xml")
     try {
         await mkdir(itemsDir, { recursive: true })
-        await mkdir(path.dirname(langFile), { recursive: true })
+        await mkdir(langDir, { recursive: true })
         const version = await (await fetch(`${BASE}/default/items/ItemsVersion.properties`)).text()
         const versionFile = path.join(dataDir, "ItemsVersion.properties")
         const cached = await readFile(versionFile, "utf8").catch(() => undefined)
@@ -30,16 +62,16 @@ export async function refreshGameData(dataDir: string, { fetch = globalThis.fetc
                     await writeFile(path.join(itemsDir, `${key}.json`), JSON.stringify(value))
             await writeFile(versionFile, version)
         }
-        if (changed || !await exists(langFile)) {
-            const versions = await (await fetch(`${BASE}/config/languages/version.json`)).json() as { languages: Record<string, string> }
-            await writeFile(langFile, await (await fetch(`${BASE}/config/languages/${versions.languages[locale]}/${locale}.json`)).text())
-        }
+        if (changed || !await exists(path.join(langDir, "en.json")))
+            await fetchLanguages(langDir, fetch, log)
         if (changed || !await exists(serversFile))
             await writeFile(serversFile, await (await fetch(`${BASE}/config/network/1.xml`)).text())
+        return changed
     } catch (error) {
         if (!await exists(serversFile) || !await exists(path.join(itemsDir, "units.json")))
             throw error
         log.warn("Game CDN unreachable; using cached game data", error)
+        return false
     }
 }
 

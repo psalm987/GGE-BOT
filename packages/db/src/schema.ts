@@ -18,8 +18,8 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant } from "@gge/contracts"
-import { LOCALE_CODES } from "@gge/i18n"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant, type ItemBlocks } from "@gge/contracts"
+import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
 const localeCodes = sql.raw(LOCALE_CODES.map(code => `'${code}'`).join(", "))
@@ -228,18 +228,20 @@ export const pluginCatalog = pgTable("plugin_catalog", {
     updatedAt: updatedAt(),
 })
 
-/** Published by the runner at boot from the game's items file; `kind` is a `GameItemKind`. */
+/** Published by the runner from the game's items file, at boot and when the game updates; `kind` is a `GameItemKind`. */
 export const gameItems = pgTable("game_items", {
     /** The item's wodID. */
     id: integer("id").primaryKey(),
     kind: text("kind").notNull(),
     nameKey: text("name_key").notNull(),
     name: text("name").notNull(),
+    /** The name in each app locale the game has a language file for, by locale code. */
+    names: jsonb("names").$type<Partial<Record<Locale, string>>>().notNull(),
     level: integer("level"),
     /** The glory bonus in whole percent. */
     fameBonus: integer("fame_bonus"),
-    /** The production list a plugin orders the item from with coins or resources, 0 or 1; null when it can't be ordered that way. */
-    orderList: integer("order_list"),
+    /** Why a plugin can't make the item or buy it from the armourer; null for a way it can. */
+    blocked: jsonb("blocked").$type<ItemBlocks>().notNull(),
     /** The game CDN asset path, without the extension. */
     image: text("image"),
     /** What sets the item apart from others sharing its kind, name and level; null when nothing needs to. */

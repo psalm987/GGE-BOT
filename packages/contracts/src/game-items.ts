@@ -1,5 +1,6 @@
 import * as z from "zod"
-import { AttackTarget } from "./plugins.ts"
+import { AttackTarget, ItemSource, type RowColumn } from "./plugins.ts"
+import { LocaleCode } from "./schemas.ts"
 
 /**
  * What a game item is to the plugins. A tool with a glory bonus is a banner, an offence support tool goes in `AST`,
@@ -7,6 +8,24 @@ import { AttackTarget } from "./plugins.ts"
  */
 export const GameItemKind = z.enum(["banner", "tool", "supportTool", "troop"])
 export type GameItemKind = z.infer<typeof GameItemKind>
+
+/** The kinds a Rows column of tools or troops offers. Every tool the workshops make is a tool column's, banners and support tools too. */
+export const COLUMN_KINDS: Record<Extract<RowColumn["type"], "tool" | "troop">, GameItemKind[]> = {
+    tool: ["tool", "banner", "supportTool"],
+    troop: ["troop"],
+}
+
+/**
+ * Why a plugin can't get an item one way (packages/bot-core/orderable.js). `rubies`: it costs rubies. `rewardOnly`: it
+ * has no price, so only events and rewards give it. `otherBuilding`: the barracks and workshops don't make it.
+ * `unknownPrice`: it costs something the bot doesn't count. `notSold`: the armourer doesn't sell it for coins.
+ */
+export const ItemBlock = z.enum(["rubies", "rewardOnly", "otherBuilding", "unknownPrice", "notSold"])
+export type ItemBlock = z.infer<typeof ItemBlock>
+
+/** Why a plugin can't get the item, for each way it gets items; null where it can. */
+export const ItemBlocks = z.object({ make: ItemBlock.nullable(), buy: ItemBlock.nullable() }) satisfies z.ZodType<Record<ItemSource, ItemBlock | null>>
+export type ItemBlocks = z.infer<typeof ItemBlocks>
 
 /** The bonus fields that can tell apart items sharing a name and level, in the order they are tried. */
 export const GameItemBonus = z.enum([
@@ -29,26 +48,30 @@ export const GameItemVariant = z.discriminatedUnion("kind", [
 export type GameItemVariant = z.infer<typeof GameItemVariant>
 
 /**
- * One item from the game's items file. `nameKey` is the game's own language-file key, rendered through the `game`
- * namespace; `name` is its English text, the fallback until that namespace has catalogs.
+ * One item from the game's items file, as the runner publishes it. `nameKey` is the game's own language-file key,
+ * `name` its English text, and `names` its text in each app locale the game has a language file for.
  * `image` is the game CDN asset path, without the extension.
  */
-export const GameItem = z.object({
+export const PublishedGameItem = z.object({
     id: z.number().int(),
     kind: GameItemKind,
     nameKey: z.string(),
     name: z.string(),
+    names: z.partialRecord(LocaleCode, z.string()),
     level: z.number().int().nullable(),
     /** The glory bonus in whole percent; null for none. */
     fameBonus: z.number().int().nullable(),
-    /** The production list a plugin orders it from with coins or resources: 0 for the barracks, 1 for the workshops. Null when it costs rubies, tokens or anything else a plugin must not spend. */
-    orderList: z.union([z.literal(0), z.literal(1)]).nullable(),
+    blocked: ItemBlocks,
     image: z.string().nullable(),
     /** Where the item may attack, from the game's `allowedToAttack`; `-1` in a pair is any. Null when it may attack anywhere or the field couldn't be read. */
     attackTargets: z.array(AttackTarget).nullable(),
     /** Null when the item's kind, name and level are already unique. */
     variant: GameItemVariant.nullable(),
 })
+export type PublishedGameItem = z.infer<typeof PublishedGameItem>
+
+/** An item as a picker reads it: `localName` is its name in the locale asked for, or the English `name` when the game has none in it. */
+export const GameItem = PublishedGameItem.omit({ names: true }).extend({ localName: z.string() })
 export type GameItem = z.infer<typeof GameItem>
 
 /** Whether an item whose `attackTargets` are given may attack one of a plugin's `targets`. Anything unrestricted, and any plugin that names no target, passes. */
