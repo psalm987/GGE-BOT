@@ -64,14 +64,35 @@ describe("a tool row whose saved item the plugin can no longer order", () => {
     })
 })
 
-describe("an item picker's list on a phone", () => {
-    test("may grow wider than its narrow select, up to the screen less its margins", () => {
-        expect(itemSearch.popupMatchSelectWidth).toBe(false)
-        expect(itemSearch.styles.popup.root.width).toBe("min(28rem, calc(100vw - 32px))")
+describe("an item picker's list", () => {
+    // rc-select draws every option, hundreds of troops, in one scrolling box when popupMatchSelectWidth is false
+    // (@rc-component/select Select.js: realVirtual = virtual !== false && popupMatchSelectWidth !== false).
+    test("draws only the rows in view, however many troops it holds", () => {
+        expect(itemSearch).not.toHaveProperty("virtual", false)
+        expect(itemSearch.popupMatchSelectWidth).not.toBe(false)
+    })
+
+    test("may grow wider than its narrow select, up to 28rem and never past the screen less its margins", () => {
+        expect(itemSearch.popupMatchSelectWidth).toBe(448)
+        expect(itemSearch.styles.popup.root.maxWidth).toBe("calc(100vw - 32px)")
+    })
+
+    test("slides sideways to stay on the screen, opening from either edge of its select, left to right or right to left", () => {
+        for (const placement of ["bottomLeft", "bottomRight", "topLeft", "topRight"] as const)
+            expect(itemSearch.builtinPlacements[placement].overflow, placement).toMatchObject({ adjustY: true, shiftX: true })
+    })
+
+    test("opens no empty list for a search that matches nothing", () => {
+        expect(itemSearch.notFoundContent).toBeNull()
     })
 
     test("wraps an item's name, reason and code onto more lines instead of cutting them off", () => {
         const markup = renderToStaticMarkup(renderItemOption({ data: { value: 641, label: "", text: "Iron ram", code: 641, reason: "Costs rubies" } }))
         expect(markup).toMatch(/^<span style="[^"]*flex-wrap:wrap[^"]*white-space:normal/)
+    })
+
+    test("says why an item is greyed in the secondary text colour, which stays readable where antd greys the rest", () => {
+        const markup = renderToStaticMarkup(renderItemOption({ data: { value: 641, label: "", text: "Iron ram", code: 641, reason: "Costs rubies" } }))
+        expect(markup).toMatch(/<span style="[^"]*color:var\(--gge-muted\)[^"]*">Costs rubies<\/span>/)
     })
 })

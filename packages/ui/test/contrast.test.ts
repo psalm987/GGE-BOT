@@ -132,6 +132,14 @@ describe.each(THEMES)("%s theme", name => {
         }
     })
 
+    test("a greyed option's reason, in secondary text, reads on an open list and on its row when it is the saved pick", () => {
+        const disabled = (theme.getDesignToken(config) as unknown as Record<string, string>).colorBgContainerDisabled!
+        const [r, g, b, alpha] = disabled.match(/[\d.]+/g)!.map(Number) as [number, number, number, number]
+        const savedRow = over(hexOf(`${r}, ${g}, ${b}`), token.colorBgElevated!, alpha)
+        expect(contrast(palette.muted, token.colorBgElevated!), "on the list").toBeGreaterThanOrEqual(4.5)
+        expect(contrast(palette.muted, savedRow), `on the saved pick's row ${savedRow}`).toBeGreaterThanOrEqual(4.5)
+    })
+
     test("the sidebar band: its words, the current page, hover and focus", () => {
         const current = over("#FFFFFF", palette.nav, 0.14)
         const hover = over("#FFFFFF", palette.nav, 0.08)
