@@ -204,7 +204,7 @@ async function driveTowers(page) {
     const ironhold = await account()
     const before = ironhold.plugins
     const stored = async plugin => (await account()).plugins[plugin] ?? { enabled: false, options: {} }
-    for (const preset of await rpc(page, "virtualPresets/list", { accountId: ironhold.id }))
+    for (const preset of await rpc(page, "virtualPresets/list"))
         await rpc(page, "virtualPresets/remove", { id: preset.id })
     for (const [, , plugin] of KINGDOMS.slice(1))
         await storePluginSettings({ accountName: "Ironhold", plugin, enabled: false, options: {} })
@@ -320,11 +320,11 @@ async function driveTowers(page) {
     await page.screenshot({ path: `${out}/70-towers-390.png`, fullPage: true })
     await page.setViewportSize(WIDE_VIEW)
 
-    const made = await rpc(page, "virtualPresets/create", { accountId: ironhold.id, name: "Towers, ranged first", plan: { kind: "manual", waves: Array.from({ length: 4 }, () => ({ kind: "preset", preset: 0 })), ast: [null, null, null], rw: [{ item: 1, amount: 40 }, ...Array(7).fill(null)] } })
+    const made = await rpc(page, "virtualPresets/create", { name: "Towers, ranged first", plan: { kind: "manual", waves: Array.from({ length: 4 }, () => ({ kind: "preset", preset: 0 })), ast: [null, null, null], rw: [{ item: 1, amount: 40 }, ...Array(7).fill(null)] } })
     await page.goto(`${CLIENT_URL}/m/virtual-presets?account=${ironhold.id}`)
     await page.getByRole("button", { name: "Duplicate Towers, ranged first" }).click()
     await page.getByText("Towers, ranged first (copy) added").first().waitFor()
-    const presets = await rpc(page, "virtualPresets/list", { accountId: ironhold.id })
+    const presets = await rpc(page, "virtualPresets/list")
     const copy = presets.find(preset => preset.name === "Towers, ranged first (copy)")
     assert(presets.length === 2 && copy && copy.id !== made.id && JSON.stringify(copy.plan) === JSON.stringify(made.plan), "Duplicate adds a second preset with the same waves under a name of its own")
     await axe(page, "virtual presets with a copy 1440")
@@ -1681,7 +1681,7 @@ async function driveArmies(page) {
     const { armyMode: _mode, waves: _waves, ...otherOptions } = ironhold.plugins[plugin]?.options ?? {}
     const before = { ...ironhold.plugins, ...(ironhold.plugins[plugin] && { [plugin]: { ...ironhold.plugins[plugin], options: otherOptions } }) }
     await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
-    for (const preset of await rpc(page, "virtualPresets/list", { accountId: ironhold.id }))
+    for (const preset of await rpc(page, "virtualPresets/list"))
         await rpc(page, "virtualPresets/remove", { id: preset.id })
     const { pick, segment, saveBar, save, openFortress } = armyHelpers(page)
 
@@ -1782,7 +1782,7 @@ async function driveArmies(page) {
     await page.getByText(`${name} saved`).first().waitFor()
     const row = page.locator(".gge-preset-list li", { hasText: name })
     assert(await row.getByText("Waves written: 1 of 4 · Support tools: 0 · Courtyard rows: 1").count() === 1, "the list shows the new preset and what it holds")
-    const [preset] = await rpc(page, "virtualPresets/list", { accountId: ironhold.id })
+    const [preset] = await rpc(page, "virtualPresets/list")
     assert(preset.name === name && preset.plan.waves[0].kind === "custom" && preset.plan.rw[1] !== null, "the API lists the preset with its plan")
     await atBothWidths(page, "63-virtual-presets-list", "virtual presets list")
 
@@ -1796,15 +1796,15 @@ async function driveArmies(page) {
     assert(options.waves.kind === "virtual" && options.waves.presetId === preset.id, "the API stores the module's plan as that virtual preset")
 
     await sidebar(page, "Virtual presets")
-    await page.locator(".gge-preset-list li", { hasText: name }).getByText("Sent by: Attack fortresses (Burning Sands)").waitFor()
+    await page.locator(".gge-preset-list li", { hasText: name }).getByText("Sent by: Ironhold: Attack fortresses (Burning Sands)").waitFor()
     assert(true, "the list says which module sends the preset")
     await page.getByRole("button", { name: `Delete ${name}` }).click()
     const inUse = page.getByRole("dialog", { name: "This preset is in use" })
-    assert(await inUse.getByText(`${name} is still sent by Attack fortresses (Burning Sands).`, { exact: false }).count() === 1, "deleting a preset a module still sends is stopped, naming the module")
+    assert(await inUse.getByText(`${name} is still sent by Ironhold: Attack fortresses (Burning Sands).`, { exact: false }).count() === 1, "deleting a preset a module still sends is stopped, naming the account and module")
     await page.screenshot({ path: `${out}/65-virtual-preset-in-use-1440.png` })
     await inUse.getByRole("button", { name: "OK" }).click()
     const refused = await rpc(page, "virtualPresets/remove", { id: preset.id })
-    assert((await rpc(page, "virtualPresets/list", { accountId: ironhold.id })).length === 1, `the API refuses it too (${refused?.data?.code ?? refused?.code})`)
+    assert((await rpc(page, "virtualPresets/list")).length === 1, `the API refuses it too (${refused?.data?.code ?? refused?.code})`)
 
     form = await openFortress()
     await segment(form, "Waves come from", "Written here").click()
@@ -1816,7 +1816,7 @@ async function driveArmies(page) {
     await page.getByRole("button", { name: `Delete ${name}` }).click()
     await page.getByRole("dialog", { name: `Delete ${name}?` }).getByRole("button", { name: "Delete" }).click()
     await page.getByText(`${name} deleted`).first().waitFor()
-    assert((await rpc(page, "virtualPresets/list", { accountId: ironhold.id })).length === 0, "once no module sends it the preset deletes")
+    assert((await rpc(page, "virtualPresets/list")).length === 0, "once no module sends it the preset deletes")
 
     // Right to left, and the settings as they were.
     await rpc(page, "account/setLocale", { locale: "ar" })
@@ -2684,7 +2684,7 @@ async function driveUxNarrow(page) {
     const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
-    const clearPresets = async () => { for (const preset of await rpc(page, "virtualPresets/list", { accountId: ironhold.id })) await rpc(page, "virtualPresets/remove", { id: preset.id }) }
+    const clearPresets = async () => { for (const preset of await rpc(page, "virtualPresets/list")) await rpc(page, "virtualPresets/remove", { id: preset.id }) }
     await clearPresets()
     await storePluginSettings({ accountName: "Ironhold", plugin: "attackBarronsGreatEmpire", enabled: true, options: { horse: 3 } })
 
@@ -2728,18 +2728,18 @@ async function driveUxNarrow(page) {
     const newButton = page.getByRole("button", { name: "New preset" })
     assert(await count.innerText() === "0 of 30 presets" && await newButton.isEnabled(), "an empty account reads 0 of 30 presets with New enabled")
     const plan = { kind: "manual", waves: Array.from({ length: 4 }, () => ({ kind: "preset", preset: 0 })), ast: [null, null, null], rw: Array(8).fill(null) }
-    for (let n = 1; n <= 30; n++) { const made = await rpc(page, "virtualPresets/create", { accountId: ironhold.id, name: `Seed ${n}`, plan }); if (!made?.id) throw new Error("FAILED: seeding preset " + n + ": " + JSON.stringify(made)) }
+    for (let n = 1; n <= 30; n++) { const made = await rpc(page, "virtualPresets/create", { name: `Seed ${n}`, plan }); if (!made?.id) throw new Error("FAILED: seeding preset " + n + ": " + JSON.stringify(made)) }
     await page.reload()
     await count.waitFor()
     assert(await count.innerText() === "30 of 30 presets", `thirty presets read 30 of 30 presets (${await count.innerText()})`)
     assert(await newButton.isDisabled(), "New is disabled at the limit")
-    const reason = page.getByText("An account keeps up to 30 virtual presets.")
+    const reason = page.getByText("You keep up to 30 virtual presets across all your accounts.")
     assert(await reason.isVisible() && await newButton.getAttribute("aria-describedby") === await reason.getAttribute("id"), "the reason shows beside New and is tied to the button")
-    const refused = await rpc(page, "virtualPresets/create", { accountId: ironhold.id, name: "One too many", plan })
-    assert((refused?.data?.code ?? refused?.code) !== undefined && (await rpc(page, "virtualPresets/list", { accountId: ironhold.id })).length === 30, "the API refuses a thirty-first preset too")
+    const refused = await rpc(page, "virtualPresets/create", { name: "One too many", plan })
+    assert((refused?.data?.code ?? refused?.code) !== undefined && (await rpc(page, "virtualPresets/list")).length === 30, "the API refuses a thirty-first preset too")
     await axe(page, "virtual presets at the limit 1440")
     await page.screenshot({ path: `${out}/81-ux-narrow-presets-limit-1440.png` })
-    const [last] = await rpc(page, "virtualPresets/list", { accountId: ironhold.id })
+    const [last] = await rpc(page, "virtualPresets/list")
     await rpc(page, "virtualPresets/remove", { id: last.id })
     await page.reload()
     await count.waitFor()

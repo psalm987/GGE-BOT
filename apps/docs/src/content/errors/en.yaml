@@ -115,11 +115,11 @@ PLUGIN_OPTION_ARMY:
 VIRTUAL_PRESET_NOT_FOUND:
   fix: "The preset was deleted, maybe in another tab. Reload the Virtual presets page and pick one from the list, or make a new one."
 VIRTUAL_PRESET_DUPLICATE:
-  fix: "Give the preset a name this account doesn't use yet. Each account keeps one preset per name."
+  fix: "Give the preset a name none of your presets uses yet. Your presets are shared by all your accounts, so each name is used once among them."
 VIRTUAL_PRESET_IN_USE:
-  fix: "A module still sends this preset. Open the module the page names, switch its Waves to another preset or to waves written there, save, and then delete the preset."
+  fix: "A module on one of your accounts still sends this preset. Open the module the message names on that account, switch its Waves to another preset or to waves written there, save, and then delete the preset."
 VIRTUAL_PRESET_LIMIT:
-  fix: "Delete a preset you no longer use on the Virtual presets page, then add the new one."
+  fix: "You keep up to 30 presets across all your accounts. Delete a preset you no longer use on the Virtual presets page, then add the new one. If you have more than 30, delete until you are under 30."
 DISCORD_CHANNEL_UNVERIFIED:
   fix: "Verify the channel first. Next to the channel ID, choose Verify, type the 6-digit code the bot posts there, choose Confirm, and then save."
 DISCORD_CODE_NONE:
