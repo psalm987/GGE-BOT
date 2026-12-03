@@ -6,11 +6,12 @@ import relativeTime from "dayjs/plugin/relativeTime"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { marchProgress, type MarchPlace, type ModuleDef, type PublicAccount, type ReadBack, type SessionGains, type StockForecast, type StockKey } from "@gge/contracts"
+import { marchProgress, type ModuleDef, type PublicAccount, type ReadBack, type SessionGains, type StockForecast, type StockKey } from "@gge/contracts"
 import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { useSetDesiredState } from "../account-state.ts"
 import { orpc } from "../api.ts"
 import { BladeCoastCard } from "../components/BladeCoastCard.tsx"
+import { MarchRoute } from "../components/MarchRoute.tsx"
 import { StartStop } from "../components/StartStop.tsx"
 import {
     SIDE_FILTERS, countdown, forecastTime, isStationed, marchesUnderWay, sessionFigures, sideCounts, storesByKingdom, type CastleStores, type Gain, type SideFilter,
@@ -28,7 +29,7 @@ dayjs.extend(relativeTime)
 const GOOD_LABEL: Partial<Record<StockKey, string>> = { food: "overview.figure.food", mead: "overview.figure.mead", aqua: "overview.figure.aquamarine" }
 
 /** The time now, read again every `everyMs` while `ticking`, so countdowns move between reports. */
-function useNow(everyMs: number, ticking: boolean) {
+export function useNow(everyMs: number, ticking: boolean) {
     const [now, setNow] = useState(() => Date.now())
     useEffect(() => {
         if (!ticking) return
@@ -69,12 +70,22 @@ export function LiveView({ module }: { module: ModuleDef }) {
     )
 }
 
+/** When the bot last read the game: "Updated 5 seconds ago" while it runs, "The bot is stopped. These are the figures from its last run" once it doesn't. */
+export function ReportedAt({ at, running }: { at: number | string | Date; running: boolean }) {
+    const { t } = useTranslation("client")
+    const reported = new Date(at)
+    return (
+        <time dateTime={reported.toISOString()} title={dayjs(reported).format("D MMM YYYY HH:mm:ss")}>
+            {t(running ? "overview.updated" : "overview.lastKnown", { when: dayjs(reported).fromNow() })}
+        </time>
+    )
+}
+
 function Snapshot({ account, readBack }: { account: PublicAccount; readBack: ReadBack }) {
     const { t } = useTranslation("client")
     const running = account.status?.actualState === "running"
     const session = account.status?.session ?? null
     const now = useNow(1000, readBack.movements.length > 0)
-    const reported = new Date(readBack.at)
     return (
         <>
             <ParchmentCard title={t(session && session.endedAt === null ? "liveView.session.title" : "liveView.session.lastTitle")} extra={<StartStop account={account} />}>
@@ -83,9 +94,7 @@ function Snapshot({ account, readBack }: { account: PublicAccount; readBack: Rea
                     : <Typography.Paragraph type="secondary">{t("liveView.session.none")}</Typography.Paragraph>}
                 <Typography.Paragraph type="secondary" className="gge-overview-note gge-live-note">
                     {session && <>{t("liveView.session.basis")} </>}
-                    <time dateTime={reported.toISOString()} title={dayjs(reported).format("D MMM YYYY HH:mm:ss")}>
-                        {t(running ? "overview.updated" : "overview.lastKnown", { when: dayjs(reported).fromNow() })}
-                    </time>
+                    <ReportedAt at={readBack.at} running={running} />
                 </Typography.Paragraph>
             </ParchmentCard>
             <Marches readBack={readBack} now={now} />
@@ -233,7 +242,6 @@ function Marches({ readBack, now }: { readBack: ReadBack; now: number }) {
     const marches = marchesUnderWay(readBack, now)
     const counts = sideCounts(marches)
     const shown = side === "all" ? marches : marches.filter(march => march.side === side)
-    const place = (at: MarchPlace) => at.name ? `${at.name} (${at.x}:${at.y})` : `${at.x}:${at.y}`
     return (
         <ParchmentCard title={`${t("liveView.marches.title")} · ${number.format(marches.length)}`}>
             {marches.length === 0 ? (
@@ -254,7 +262,7 @@ function Marches({ readBack, now }: { readBack: ReadBack; now: number }) {
                                         {march.side !== "own" && <Tag style={{ marginInlineEnd: 0 }}>{t(`liveView.side.${march.side}`)}</Tag>}
                                         <span className="gge-live-kingdom-tag">{t(`plugins.kingdom.${march.kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: march.kingdom }) })}</span>
                                     </span>
-                                    <span className="gge-live-route"><bdi>{place(march.from)}</bdi> <span aria-hidden>{"→"}</span> <bdi>{place(march.to)}</bdi></span>
+                                    <MarchRoute className="gge-live-route" from={march.from} to={march.to} />
                                     <span className="gge-live-march-facts">
                                         {march.sender && <span>{t("liveView.marches.sender", { sender: march.sender })}</span>}
                                         {march.troops !== null && <span>{t("liveView.marches.troops", { formatted: number.format(march.troops) })}</span>}

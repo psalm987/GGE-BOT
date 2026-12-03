@@ -47,7 +47,7 @@ test("a status change is published to the owner with the whole status", async ()
     const [saved] = await db.select().from(botStatus).where(eq(botStatus.accountId, accountId))
     expect(events).toEqual([{
         v: 1, kind: "status", accountId,
-        status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: saved!.heartbeatAt, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, session: null },
+        status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: saved!.heartbeatAt, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null },
     }])
     expect(saved!.heartbeatAt).toBeInstanceOf(Date)
 })
@@ -105,7 +105,7 @@ test("ending an account saves why, stops it and notifies its owner, in that orde
     })
     const events = (await published(userChannel(ownerId))).map(data => UserEvent.parse(data))
     expect(events).toEqual([
-        { v: 1, kind: "status", accountId, status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, session: null } },
+        { v: 1, kind: "status", accountId, status: { actualState: "banned", lastError: "IS_BANNED", bannedUntil, heartbeatAt: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null } },
         { v: 1, kind: "account", accountId, desiredState: "stopped" },
         { v: 1, kind: "notification", notification: Notification.parse({ id: row!.id, kind: "banned", data: row!.data, accountId, createdAt: row!.createdAt, readAt: null }) },
     ])
@@ -237,6 +237,18 @@ test("a status carries the Blade Coast camp of the worker's last report, and non
     await store.setStatus(accountId, { resources: { cash: 1200 } })
     const events = (await published(userChannel(ownerId))).map(data => UserEvent.parse(data))
     expect(events.map(event => event.kind === "status" && event.status.bladeCoast)).toEqual([bladeCoast, null, null])
+})
+
+test("a status carries Auto Station's plan for each threatened castle, and none when the report's is malformed or gone", async () => {
+    const autoStation = {
+        dryRun: false,
+        threats: [{ kingdom: 0, castleId: 1001, name: "Keep", x: 100, y: 200, phase: "threatened", attacks: 1, landsAt: 1_800_000_600_000, leavesAt: 1_800_000_540_000, recallAt: null, troopsLeftHome: false }],
+    }
+    await store.setStatus(accountId, { resources: { cash: 1200, autoStation } })
+    await store.setStatus(accountId, { resources: { cash: 1200, autoStation: { ...autoStation, threats: [{ phase: "panicking" }] } } })
+    await store.setStatus(accountId, { resources: { cash: 1200 } })
+    const events = (await published(userChannel(ownerId))).map(data => UserEvent.parse(data))
+    expect(events.map(event => event.kind === "status" && event.status.autoStation)).toEqual([autoStation, null, null])
 })
 
 test("starting a worker clears the plugin states, and so does recovering from a crash", async () => {

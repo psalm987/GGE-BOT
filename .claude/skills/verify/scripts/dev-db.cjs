@@ -103,7 +103,7 @@ function statusOf(row) {
             food: figure(stored.food), mead: figure(stored.mead), cash: figure(stored.cash), gold: figure(stored.gold),
             aquamarine: figure(stored.aquamarin_name), attackDailyCount: figure(stored.attackDailyCount), reportedAt: stored.reportedAt,
         },
-        readBack: stored?.readBack ?? null, bladeCoast: stored?.bladeCoast ?? null, session: session ?? null,
+        readBack: stored?.readBack ?? null, bladeCoast: stored?.bladeCoast ?? null, autoStation: stored?.autoStation ?? null, session: session ?? null,
     }
 }
 
