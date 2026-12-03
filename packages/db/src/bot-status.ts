@@ -1,4 +1,4 @@
-import { AccountCastle, AutoStationStatus, BladeCoastStatus, GamePreset, OverseersStatus, PluginStates, ReadBack, SessionGains, type PublicAccount } from "@gge/contracts"
+import { ACTIONS_KEPT, AccountCastle, AutoStationStatus, BladeCoastStatus, FeedAction, GamePreset, OverseersStatus, PluginStates, ReadBack, SessionGains, type PublicAccount } from "@gge/contracts"
 import type { botStatus } from "./schema.ts"
 
 const figure = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : null
@@ -16,11 +16,21 @@ function figuresOf(resources: unknown): NonNullable<PublicAccount["status"]>["re
     }
 }
 
+/** The feed entries this build can parse, up to ACTIONS_KEPT; it skips the rest, such as kinds from a newer runner. */
+function actionsOf(actions: unknown): FeedAction[] {
+    if (!Array.isArray(actions))
+        return []
+    return actions.flatMap(entry => {
+        const action = FeedAction.safeParse(entry)
+        return action.success ? [action.data] : []
+    }).slice(0, ACTIONS_KEPT)
+}
+
 /**
  * A bot_status row as the API and the realtime events show it. Castles, in-game presets and the read-back snapshot live
- * in the worker's last resources report; the session is the runner's own.
+ * in the worker's last resources report; the session and the feed are the runner's own.
  */
-export function publicStatus(row: Pick<typeof botStatus.$inferSelect, "actualState" | "heartbeatAt" | "lastError" | "bannedUntil" | "pluginStates" | "resources" | "session">): NonNullable<PublicAccount["status"]> {
+export function publicStatus(row: Pick<typeof botStatus.$inferSelect, "actualState" | "heartbeatAt" | "lastError" | "bannedUntil" | "pluginStates" | "resources" | "session" | "actions">): NonNullable<PublicAccount["status"]> {
     const castles = AccountCastle.array().safeParse((row.resources as { castles?: unknown } | null)?.castles)
     const pluginStates = PluginStates.safeParse(row.pluginStates)
     const commanders = (row.resources as { commanders?: unknown } | null)?.commanders
@@ -42,5 +52,6 @@ export function publicStatus(row: Pick<typeof botStatus.$inferSelect, "actualSta
         overseers: overseers.success ? overseers.data : null,
         autoStation: autoStation.success ? autoStation.data : null,
         session: session.success ? session.data : null,
+        actions: actionsOf(row.actions),
     }
 }
