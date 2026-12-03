@@ -65,10 +65,11 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
  * its barracks or hospital, unless `queues` is false. `busySends` lists each `cds` naming a commander the game still
  * holds: out with a station, or on its march home until GAME_FREES seconds after it ends. `awayAtSends` gives, for each
  * `cds`, how many commanders are away with troops counting the one it names: stationed, or on a march home not yet over.
+ * `map` lists what a `gaa` read shows as [kingdom, x, y, area type, owner id], with each owner's alliance as `owners` has it.
  */
 function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0, openGateSeconds,
     rubies = 100_000, commanders = [{ ID: 1, VIS: 0, N: "Hal" }], replies = {}, alliance = ALLIANCE, stationMarch = 120, unitList = units, castles = CASTLES, queues = true,
-    memory, away = [], loaded = true } = {}) {
+    memory, away = [], loaded = true, map = [] } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(1_800_000_000_000)
     const bot = fakeBot()
@@ -85,7 +86,9 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const answer = (cmd, body, result = 0, after = 50) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), after)
     // The real wait gives up after 5 times its timeout (ggeBot.js waitForReply); the stand-in does too.
     const wait = bot.waitForResult
-    bot.waitForResult = (key, timeout, filter) => Promise.race([wait(key, timeout, filter), new Promise((_, reject) => setTimeout(() => reject("TIMED_OUT"), timeout * 5))])
+    /** The refusals each wait said it handles itself, which the real connection then leaves out of the log. */
+    const quiet = []
+    bot.waitForResult = (key, timeout, filter, quietErrors) => (quiet.push([key, quietErrors]), Promise.race([wait(key, timeout, filter), new Promise((_, reject) => setTimeout(() => reject("TIMED_OUT"), timeout * 5))]))
     /** Each castle's barracks and hospital lists as the game holds them, with when they were shown. */
     const lists = new Map()
     let mid = STATIONED_MID
@@ -101,6 +104,10 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         times.push([cmd, Date.now()])
         if (cmd == "ain")
             answer("ain", { A: { AID: p.AID, M: [member(ME, "Ada", 0, castles.map(([k, id, type, x, y]) => [k, id, x, y, type])), ...members] } })
+        if (cmd == "gaa" && replies.gaa != "silent") {
+            const shown = map.filter(([k, x, y]) => k == p.KID && x >= p.AX1 && x <= p.AX2 && y >= p.AY1 && y <= p.AY2)
+            answer("gaa", { KID: p.KID, AI: shown.map(([, x, y, type, owner]) => [type, x, y, 9000 + x, owner]), OI: owners.filter(o => shown.some(area => area[4] == o.OID)) })
+        }
         if (cmd == "cds") {
             if ((heldUntil.get(p.LID) ?? -Infinity) > Date.now())
                 busySends.push({ at: (Date.now() - START) / S, lord: p.LID, freeAt: (heldUntil.get(p.LID) - START) / S })
@@ -237,7 +244,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         bot.botConfig.plugins.autoStation[key] = value
         bot.events.emit("configModified")
     }
-    return { bot, attack, ownMarch, battleReport, join, order, lists, sent, sentAt, busySends, awayAtSends, set, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies,
+    return { bot, attack, ownMarch, battleReport, join, order, lists, sent, sentAt, quiet, busySends, awayAtSends, set, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies,
         castleList, listed, stock: stockOf, snapshots, memory: () => structuredClone(kept), load }
 }
 
@@ -269,6 +276,14 @@ describe("the catalog entry", () => {
 
     test("brings the troops home right after the battle report unless the player switches it off", () => {
         expect(byKey.stationRecallAfterReport).toMatchObject({ type: "Checkbox", default: true })
+    })
+
+    test("words the two outpost settings so where the troops may go and which outposts are protected can't be confused", () => {
+        expect(en.stationAllowOutposts).toMatch(/alliance members' outposts/)
+        expect(en.stationAllowOutposts).not.toMatch(/\byour\b|\bmy\b/i)
+        expect(en.stationScopeOutposts).toMatch(/your outposts/)
+        for (const key of ["stationAllowOutposts", "stationScopeOutposts", "stationFixedDestinations"])
+            expect(en[`autoStation.${key}.help`], key).toEqual(expect.any(String))
     })
 })
 
@@ -449,11 +464,125 @@ describe("the destination", () => {
 
     test("fixed coordinates for the kingdom are used in order, the second as a backup", async () => {
         const fixed = [{ stationKingdom: 2, stationX: 9, stationY: 9 }, { stationKingdom: 0, stationX: 310, stationY: 402 }, { stationKingdom: 0, stationX: 320, stationY: 404 }]
-        const run = autoStation({ options: { stationDestination: 1, stationFixedDestinations: fixed }, replies: { cds: p => p.TX == 310 ? 131 : 0 } })
+        const map = [[0, 310, 402, 1, 3], [0, 320, 404, 1, 3]]
+        const run = autoStation({ map, options: { stationDestination: 1, stationFixedDestinations: fixed }, replies: { cds: p => p.TX == 310 ? 131 : 0 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(551 * S)
         expect(run.sent("ain")).toEqual([])
         expect(run.sent("cds").map(p => [p.TX, p.TY])).toEqual([[310, 402], [320, 404]])
+    })
+})
+
+describe("fixed destinations", () => {
+    const FAR = member(11, "Far", 10 * 3600, [[0, 601, 400, 400, 1]])
+    const fixed = (...spots) => ({ stationDestination: 1, stationFixedDestinations: spots.map(([x, y]) => ({ stationKingdom: 0, stationX: x, stationY: y })) })
+    const targets = run => run.sent("cds").map(p => [p.TX, p.TY])
+    const warned = run => run.logs.filter(([key]) => key.startsWith("stationFixed"))
+
+    test("one on an empty tile is named in plain words when the bot starts, and the attack goes to the Auto choice instead", async () => {
+        const run = autoStation({ options: fixed([938, 461]) })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(run.sent("gaa")).toHaveLength(1)
+        expect(warned(run)).toEqual([["stationFixedNoCastle", "938:461"]])
+        expect(run.status()).toMatchObject({ reasonKey: "statusStationFixedNoCastle", params: { at: "938:461" } })
+
+        run.attack()
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(targets(run)).toEqual([[ALLY_X, ALLY_Y]])
+        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: `Ally (${ALLY_X}:${ALLY_Y})` })
+    })
+
+    test("one on your own castle is named, and one on your own outpost is not", async () => {
+        const run = autoStation({ options: fixed([100, 200], [150, 250]), map: [[0, 100, 200, 1, ME], [0, 150, 250, 4, ME]] })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(warned(run)).toEqual([["stationFixedOwn", "100:200"]])
+        expect(run.status()).toMatchObject({ reasonKey: "statusStationFixedOwn", params: { at: "100:200" } })
+    })
+
+    test("one on the castle of a player outside the alliance is named", async () => {
+        const run = autoStation({ options: fixed([300, 300]), map: [[0, 300, 300, 1, RAIDER]] })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(warned(run)).toEqual([["stationFixedNotAlliance", "300:300"]])
+        expect(run.status()).toMatchObject({ reasonKey: "statusStationFixedNotAlliance", params: { at: "300:300" } })
+    })
+
+    test("an alliance member's castle passes the check and is used", async () => {
+        const run = autoStation({ options: fixed([320, 404]), map: [[0, 320, 404, 1, 3]] })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(warned(run)).toEqual([])
+        expect(run.status()).toMatchObject({ reasonKey: "statusStationWatching" })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(targets(run)).toEqual([[320, 404]])
+        expect(run.sent("ain")).toEqual([])
+    })
+
+    test("a map that doesn't answer names nothing and keeps the row", async () => {
+        const run = autoStation({ options: fixed([330, 404]), replies: { gaa: "silent" } })
+        await vi.advanceTimersByTimeAsync(60 * S)
+        expect(run.sent("gaa")).toHaveLength(1)
+        expect(warned(run)).toEqual([])
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(targets(run)).toEqual([[330, 404]])
+    })
+
+    test("when every fixed one is refused, the Auto choice takes the troops and never asks a refused castle again", async () => {
+        const run = autoStation({ members: [ALLY, FAR], options: fixed([ALLY_X, ALLY_Y], [320, 404]),
+            map: [[0, ALLY_X, ALLY_Y, 1, 3], [0, 320, 404, 1, 3]], replies: { cds: p => p.TX == 400 ? 0 : 131 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(560 * S)
+        expect(targets(run)).toEqual([[ALLY_X, ALLY_Y], [320, 404], [400, 400]])
+        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: "Far (400:400)" })
+    })
+
+    test("when every fixed one is refused and there is no Auto choice, one plain line says so and nothing more is sent", async () => {
+        const run = autoStation({ members: [], options: fixed([310, 402], [320, 404]), map: [[0, 310, 402, 1, 3], [0, 320, 404, 1, 3]], replies: { cds: () => 131 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(run)).toEqual([[310, 402], [320, 404]])
+        expect(run.logs.filter(([key]) => ["stationAllRefused", "stationNoDestination", "stationNoAlliance"].includes(key))).toEqual([["stationAllRefused", "Ada's Keep"]])
+    })
+
+    test("a castle that refused is not asked again when troops leave again for attacks on the same castle", async () => {
+        const run = evacuation(11, { members: [], options: fixed([ALLY_X, ALLY_Y], [400, 400]),
+            map: [[0, ALLY_X, ALLY_Y, 1, 3], [0, 400, 400, 1, 3]], replies: { cds: p => p.TX == ALLY_X ? 131 : 0 } })
+        await vi.advanceTimersByTimeAsync(660.1 * S)
+        expect(run.sent("mcm")).toHaveLength(1)
+        run.replies.cds = () => 0
+        run.attack({ id: 43, lands: 400 })
+        await vi.advanceTimersByTimeAsync(345 * S)
+        expect(targets(run), "the first army left again, for the castle that took it").toEqual([[ALLY_X, ALLY_Y], [400, 400], [400, 400], [400, 400]])
+    })
+
+    test("each row is read once when the rows change, and other settings read nothing", async () => {
+        const run = autoStation({ options: fixed([310, 402], [320, 404], [330, 406]) })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(run.sent("gaa")).toHaveLength(3)
+        for (let i = 0; i < 10; i++)
+            run.set("stationLeadSeconds", 60 + i)
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(run.sent("gaa")).toHaveLength(3)
+        run.set("stationFixedDestinations", fixed([311, 402], [320, 404], [330, 406]).stationFixedDestinations)
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(run.sent("gaa")).toHaveLength(6)
+    })
+
+    test("Auto mode reads no map", async () => {
+        const run = autoStation({ options: { stationFixedDestinations: fixed([310, 402]).stationFixedDestinations } })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        expect(run.sent("gaa")).toEqual([])
+    })
+
+    test("a refused station logs only its plain line: the connection is told every refusal of a `cds` is handled", async () => {
+        const run = autoStation({ replies: { cds: () => 6 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.logs).toContainEqual(["stationRefused", `Ally (${ALLY_X}:${ALLY_Y})`, " ", "INVALID_POSITION"])
+        const quiet = run.quiet.filter(([key]) => key == "cds").map(([, errors]) => errors)
+        expect(quiet.length).toBeGreaterThan(0)
+        for (const errors of quiet)
+            expect(errors).toEqual(expect.arrayContaining(["INVALID_POSITION", "TOO_MUCH_UNITS", "LORD_IS_USED", "TIMED_OUT"]))
     })
 })
 
