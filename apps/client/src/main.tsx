@@ -23,6 +23,7 @@ import { PlanReturn } from "./pages/PlanReturn.tsx"
 import { Redeem } from "./pages/Redeem.tsx"
 import { ResetPassword } from "./pages/ResetPassword.tsx"
 import { Settings } from "./pages/Settings.tsx"
+import { Trackers } from "./pages/Trackers.tsx"
 import { Signup } from "./pages/Signup.tsx"
 import { VerifyEmail } from "./pages/VerifyEmail.tsx"
 
@@ -45,6 +46,7 @@ function Root() {
                             <Route path="/" element={<RequireAuth><RequireVerified><Dashboard /></RequireVerified></RequireAuth>} />
                             <Route path="/logs" element={<RequireAuth><RequireVerified><Logs /></RequireVerified></RequireAuth>} />
                             <Route path="/m/:id" element={<RequireAuth><RequireVerified><Module /></RequireVerified></RequireAuth>} />
+                            <Route path="/trackers" element={<RequireAuth><RequireVerified><Trackers /></RequireVerified></RequireAuth>} />
                             <Route path="/plan" element={<RequireAuth><RequireVerified><Plan /></RequireVerified></RequireAuth>} />
                             <Route path="/plan/return" element={<RequireAuth><RequireVerified><PlanReturn /></RequireVerified></RequireAuth>} />
                             <Route path="/redeem" element={<Redeem />} />

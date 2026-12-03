@@ -148,6 +148,8 @@ Never sent by the bot, and listed so that a trace can be read:
 
 A lord's gear is its `EQ` list, each item `[id, slot, wearer, rarity, graphic, effects, uniqueID, setID, enchantment, duration, gemID, type, relic data]` (`Lord` in `protocols.js`, high, client). `equipment_slots` names 6 slots: 1 armor, 2 weapon, 3 helmet, 4 artifact, 5 skin and 6 hero. The inventory arrives in the `gei` push (`S2C_GET_EQUIPMENT_INVENTORY`). The refusals, by name, are 214 `EQUIPMENT_NOT_FOUND`, 219 `INVALID_LORD_ID`, 221 `EQUIPMENT_NOT_APPLICABLE`, 222 `LORD_IN_MOVEMENT`, 286 `COOLING_DOWN_EQUIPMENT` and 379 `TARGET_EQUIPMENT_INVENTORY_FULL`.
 
+**Which kind of lord an item is for.** The item's `wearer` field (`item[2]`) is read as the game's `wearerID` from `equipment_wearers`: 2 is a commander and 1 a castellan. Equip sell (`sellStoredEquipment`, option `sellWearer`) filters on it. Confidence is medium. The field list above comes from the client's `Lord` class and `wearerID` is the data's own name for the kind, but no capture of a `gei` reply is on file, so the values stored items carry are unconfirmed. The plugin therefore treats any value other than 1 or 2 as an unknown kind and keeps that piece when one kind is chosen. The default is both kinds, which never reads the field. A capture to settle it needs one `gei {}` reply from an account that holds loose commander gear and loose castellan gear, with the rows of a few pieces of each named by hand.
+
 ## Questions for the live trace
 
 The trace of 2026-11-29 and 2026-11-30 answered most of them. The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).

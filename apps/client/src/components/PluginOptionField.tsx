@@ -209,10 +209,11 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
         ? { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "end", padding: 12, border: `1px solid ${palette.rule}`, borderRadius: 8 }
         : { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "center" }
     const cellName = { color: palette.muted, fontSize: 13 }
+    const words = (name: "empty" | "add") => tb(`${scope}.${name}`, { defaultValue: t(`plugins.rows.${name}`) })
     return (
         <div id={id}>
             {value.length === 0
-                ? <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{t("plugins.rows.empty")}</Typography.Paragraph>
+                ? <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{words("empty")}</Typography.Paragraph>
                 : <div style={{ display: "grid", gap: 8, marginBottom: 8, overflowX: boxed ? undefined : "auto" }}>
                     {!boxed && <div aria-hidden style={{ display: "grid", gridTemplateColumns: template, gap: 8, ...cellName }}>
                         {columns.map(c => <span key={c.key}>{header(c)}</span>)}
@@ -240,7 +241,7 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
                         </div>
                     ))}
                 </div>}
-            <Button icon={<PlusOutlined />} onClick={() => onChange?.([...value, emptyRow(columns)])}>{t("plugins.rows.add")}</Button>
+            <Button icon={<PlusOutlined />} onClick={() => onChange?.([...value, emptyRow(columns)])}>{words("add")}</Button>
         </div>
     )
 }
@@ -469,7 +470,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
         case "Rows":
             return (
                 <Col {...full}>
-                    <Form.Item name={name} label={label} extra={extraOf(help)} rules={[{ validator: (_, rows?: RowValue[]) => rowsComplete(def.columns, rows) ? Promise.resolve() : Promise.reject(new Error(tc("plugins.rows.incomplete"))) }]}>
+                    <Form.Item name={name} label={def.card ? undefined : label} extra={extraOf(help)} rules={[{ validator: (_, rows?: RowValue[]) => rowsComplete(def.columns, rows) ? Promise.resolve() : Promise.reject(new Error(tc("plugins.rows.incomplete"))) }]}>
                         <Rows columns={def.columns} castles={castles} scope={`${plugin}.${def.key}`} />
                     </Form.Item>
                 </Col>
@@ -480,7 +481,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
             return (
                 <Col {...full}>
                     <Form.Item name={name} label={label} extra={extraOf(help)}>
-                        <ArmyModeField label={label} source={def.autofill} defs={entry.options} wavesKey={entry.options.find(other => other.type === "Waves")?.key} accountId={accountId} />
+                        <ArmyModeField label={label} source={def.autofill} defs={entry.options} wavesKey={entry.options.find(other => other.type === "Waves")?.key} />
                     </Form.Item>
                 </Col>
             )

@@ -87,7 +87,8 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
     const ids = rows.map(r => r.account.id)
     const settings = ids.length ? await db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)) : []
 
-    const presets = ids.length ? await db.select().from(virtualPresets).where(inArray(virtualPresets.accountId, ids)) : []
+    const ownerIds = [...new Set(rows.map(r => r.account.ownerId))]
+    const presets = ownerIds.length ? await db.select().from(virtualPresets).where(inArray(virtualPresets.ownerId, ownerIds)) : []
 
     const [defaults] = await db.select({ attackPluginCap: appSettings.attackPluginCap }).from(appSettings)
     const proxyHolder = (accountId: string) => mainOf.get(accountId) ?? accountId
@@ -99,7 +100,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
             .filter(s => s.accountId === account.id)
             .map(s => [s.pluginKey, { enabled: s.enabled, options: s.options as Record<string, OptionValue> }]))
         const plugins: WorkerPlugins = {}
-        const plans = new Map(presets.filter(p => p.accountId === account.id).map(p => [p.id, p.plan]))
+        const plans = new Map(presets.filter(p => p.ownerId === account.ownerId).map(p => [p.id, p.plan]))
         for (const [key, config] of Object.entries(effectivePluginConfig(registry.catalog, saved))) {
             const filename = registry.filenames.get(key)
             const eventOnly = registry.catalog.find(entry => entry.key === key)?.eventOnly

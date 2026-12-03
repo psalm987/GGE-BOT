@@ -21,16 +21,20 @@ sources:
 The plugin carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key="client:plugins.breaksPeaceBody" /%} The bot also holds every attack while your own account is under beginner {% term id="protection" %}protection{% /term %}, so it does not end that protection for you.
 {% /aside %}
 
+## Where to add a target {% #targets %}
+
+Open Player attacks. The **Targets to attack** card is right under **Status**, so you do not need to scroll. It holds **Log only** and your targets. Until you add one, it says "Add the coordinates you want to attack." Press **Add target** and a new target appears, with the {% term id="kingdom" %}kingdom{% /term %}, X, Y and castle type first. The other options, such as **Most attacks a day**, the {% term id="commander-game" %}commanders{% /term %} and the **Waves** plan, are in the cards below it.
+
 ## What a profile holds {% #profiles %}
 
-Each row of **Attack profiles** is one attack:
+Each target on the **Targets to attack** card is one attack profile:
 
-- **State.** A new row starts on **Paused**, and a paused profile is never looked at. Set it to **Ready** when it is complete.
 - **Target {% term id="kingdom" %}kingdom{% /term %}**, **Target X**, **Target Y** and **Castle type**: a {% term id="main-castle" %}main castle{% /term %}, an {% term id="outpost" %}outpost{% /term %} or a kingdom castle. The bot reads the spot from the game and checks that another player's castle of that type stands there.
+- **State.** A new row starts on **Paused**, and a paused profile is never looked at. Set it to **Ready** when it is complete.
 - **Castle to attack from.** The {% term id="source-castle" %}source castle{% /term %} must be in the target's {% term id="kingdom" %}kingdom{% /term %}.
-- **Commander.** The {% term id="commander-game" %}commander{% /term %} to lead the attack. A new row starts on **Any from the picked commanders**: the bot sends any of the commanders you picked in the commander tiles above the profiles, or any commander when you picked none. A number picks one commander, and it must be one of the picked tiles. The numbers are the ones on those tiles. A General needs a commander number, because the bot has to know which commander carries it.
+- **Commander.** The {% term id="commander-game" %}commander{% /term %} to lead the attack. A new row starts on **Any from the picked commanders**: the bot sends any of the commanders you picked in the commander tiles below the targets card, or any commander when you picked none. A number picks one commander, and it must be one of the picked tiles. The numbers are the ones on those tiles. A General needs a commander number, because the bot has to know which commander carries it.
 - **General number.** The bot gives that General to the commander before the attack, only when the commander carries another one. Leave 0 to keep the commander's own. The log lists the General numbers on your account. It gives a General's level when a commander carries that General, because the game sends the level only with the commander. The bot picks the General only. It never equips gear, and it never changes skills or abilities.
-- **Game preset slot**, and **{% term id="wave" %}Waves{% /term %} of the preset**. The slot is one of your in-game attack presets, sent as that many waves. Leave the slot at 0 to use the **Waves** plan below the table, which can be a {% term id="virtual-preset" %}virtual preset{% /term %}.
+- **Game preset slot**, and **{% term id="wave" %}Waves{% /term %} of the preset**. The slot is one of your in-game attack presets, sent as that many waves. Leave the slot at 0 to use the **Waves** plan below the targets card, which can be a {% term id="virtual-preset" %}virtual preset{% /term %}.
 - **Times to attack.** The profile is done once it has attacked that many times.
 
 ## What holds an attack back {% #hold-back %}

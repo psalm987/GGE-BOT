@@ -1,4 +1,4 @@
-import { holdsValue, readLegacy, type OptionValue, type PluginCatalogEntry, type PluginSetting, type PluginSettings, type ValueOptionDef } from "@gge/contracts"
+import { holdsValue, readLegacy, type OptionValue, type PluginCatalogEntry, type PluginOptionDef, type PluginSetting, type PluginSettings, type ValueOptionDef } from "@gge/contracts"
 
 export type OptionValues = Record<string, OptionValue | undefined>
 export type PluginFormValues = Record<string, { enabled: boolean; options: OptionValues }>
@@ -48,3 +48,7 @@ export function toPluginSettings(catalog: PluginCatalogEntry[], values: PluginFo
     }
     return out
 }
+
+export const cardOf = (def: PluginOptionDef): string | undefined => "card" in def && typeof def.card === "string" ? def.card : undefined
+
+export const cardsOf = (entry: PluginCatalogEntry): string[] => [...new Set(entry.options.flatMap(def => cardOf(def) ?? []))]
