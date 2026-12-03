@@ -1350,5 +1350,12 @@
   "overseers.history.result": "Resultado",
   "overseers.history.rubies": "Rubíes",
   "modules.attack-castle-lords.name": "Ataques a jugadores",
-  "modules.attack-castle-lords.description": "Guarda perfiles de ataque contra los castillos de otros jugadores y los envía. Elige solo al General y nunca equipa objetos. Solo registro está activado al principio y no se envía nada mientras el comando del juego no esté confirmado."
+  "modules.attack-castle-lords.description": "Guarda perfiles de ataque contra los castillos de otros jugadores y los envía. Elige solo al General y nunca equipa objetos. Solo registro está activado al principio y no se envía nada mientras el comando del juego no esté confirmado.",
+  "nav.trackers": "Trackers",
+  "trackers.intro": "Elige un sitio de seguimiento para verlo aquí. GGE Command no envía a estos sitios nada sobre ti ni sobre tus cuentas.",
+  "trackers.choose": "Sitio de seguimiento",
+  "trackers.frameTitle": "{{name}}, mostrado dentro de GGE Command",
+  "trackers.refused": "{{name}} no permite que otros sitios lo muestren, así que no se puede abrir dentro de GGE Command.",
+  "trackers.blank": "¿La página sigue en blanco? Algunos sitios se niegan a mostrarse aquí.",
+  "trackers.openTab": "Abrir {{name}} en una pestaña nueva"
 }

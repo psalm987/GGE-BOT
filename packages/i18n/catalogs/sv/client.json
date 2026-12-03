@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Resultat",
   "overseers.history.rubies": "Rubiner",
   "modules.attack-castle-lords.name": "Spelarattacker",
-  "modules.attack-castle-lords.description": "Sparar attackprofiler mot andra spelares slott och skickar dem. Väljer bara Generalen och utrustar aldrig något. Endast logg är på från start, och inget skickas medan spelets kommando är obekräftat."
+  "modules.attack-castle-lords.description": "Sparar attackprofiler mot andra spelares slott och skickar dem. Väljer bara Generalen och utrustar aldrig något. Endast logg är på från start, och inget skickas medan spelets kommando är obekräftat.",
+  "nav.trackers": "Trackers",
+  "trackers.intro": "Välj en trackersajt för att se den här. GGE Command skickar ingenting om dig eller dina konton till de här sajterna.",
+  "trackers.choose": "Trackersajt",
+  "trackers.frameTitle": "{{name}}, visad i GGE Command",
+  "trackers.refused": "{{name}} tillåter inte att andra sajter visar den, så den kan inte öppnas i GGE Command.",
+  "trackers.blank": "Förblir sidan tom? Vissa sajter vägrar att visas här.",
+  "trackers.openTab": "Öppna {{name}} i en ny flik"
 }

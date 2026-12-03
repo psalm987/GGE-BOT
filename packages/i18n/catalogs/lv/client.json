@@ -1350,5 +1350,12 @@
   "overseers.history.result": "Rezultāts",
   "overseers.history.rubies": "Rubīni",
   "modules.attack-castle-lords.name": "Uzbrukumi spēlētājiem",
-  "modules.attack-castle-lords.description": "Saglabā uzbrukuma profilus pret citu spēlētāju pilīm un tos sūta. Izvēlas tikai Ģenerāli un nekad neapbruņo ekipējumu. Tikai žurnāls sākumā ir ieslēgts, un nekas netiek sūtīts, kamēr spēles komanda nav apstiprināta."
+  "modules.attack-castle-lords.description": "Saglabā uzbrukuma profilus pret citu spēlētāju pilīm un tos sūta. Izvēlas tikai Ģenerāli un nekad neapbruņo ekipējumu. Tikai žurnāls sākumā ir ieslēgts, un nekas netiek sūtīts, kamēr spēles komanda nav apstiprināta.",
+  "nav.trackers": "Trakeri",
+  "trackers.intro": "Izvēlieties izsekošanas vietni, lai to skatītu šeit. GGE Command šīm vietnēm nesūta neko par jums vai jūsu kontiem.",
+  "trackers.choose": "Izsekošanas vietne",
+  "trackers.frameTitle": "{{name}}, rādīts GGE Command iekšienē",
+  "trackers.refused": "{{name}} neļauj citām vietnēm to rādīt, tāpēc to nevar atvērt GGE Command iekšienē.",
+  "trackers.blank": "Lapa paliek tukša? Dažas vietnes atsakās šeit rādīties.",
+  "trackers.openTab": "Atvērt {{name}} jaunā cilnē"
 }

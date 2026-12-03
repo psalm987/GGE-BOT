@@ -1,0 +1,4 @@
+.gge-trackers { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; }
+.gge-trackers-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.gge-trackers-frame { flex: 1 1 auto; width: 100%; min-height: 60vh; border: 1px solid var(--ant-color-border, #d9d9d9); border-radius: 8px; background: #fff; }
+.gge-trackers-blank { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

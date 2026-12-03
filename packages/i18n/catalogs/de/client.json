@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Ergebnis",
   "overseers.history.rubies": "Rubine",
   "modules.attack-castle-lords.name": "Spielerangriffe",
-  "modules.attack-castle-lords.description": "Speichert Angriffsprofile gegen die Burgen anderer Spieler und sendet sie. Wählt nur den General und rüstet nie Ausrüstung aus. „Nur protokollieren“ ist zuerst an, und solange der Spielbefehl unbestätigt ist, wird nichts gesendet."
+  "modules.attack-castle-lords.description": "Speichert Angriffsprofile gegen die Burgen anderer Spieler und sendet sie. Wählt nur den General und rüstet nie Ausrüstung aus. „Nur protokollieren“ ist zuerst an, und solange der Spielbefehl unbestätigt ist, wird nichts gesendet.",
+  "nav.trackers": "Tracker",
+  "trackers.intro": "Wählt eine Tracker-Seite aus, um sie hier anzusehen. GGE Command sendet diesen Seiten nichts über Euch oder Eure Konten.",
+  "trackers.choose": "Tracker-Seite",
+  "trackers.frameTitle": "{{name}}, angezeigt in GGE Command",
+  "trackers.refused": "{{name}} erlaubt anderen Seiten nicht, es anzuzeigen, und lässt sich daher nicht in GGE Command öffnen.",
+  "trackers.blank": "Bleibt die Seite leer? Manche Seiten lassen sich hier nicht anzeigen.",
+  "trackers.openTab": "{{name}} in einem neuen Tab öffnen"
 }

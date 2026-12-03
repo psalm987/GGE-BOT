@@ -1350,5 +1350,12 @@
   "overseers.history.result": "Rezultat",
   "overseers.history.rubies": "Rubine",
   "modules.attack-castle-lords.name": "Atacuri asupra jucătorilor",
-  "modules.attack-castle-lords.description": "Salvează profiluri de atac împotriva castelelor altor jucători și le trimite. Alege doar Generalul și nu echipează niciodată echipament. Doar jurnal este activat la început și nu se trimite nimic cât timp comanda jocului este neconfirmată."
+  "modules.attack-castle-lords.description": "Salvează profiluri de atac împotriva castelelor altor jucători și le trimite. Alege doar Generalul și nu echipează niciodată echipament. Doar jurnal este activat la început și nu se trimite nimic cât timp comanda jocului este neconfirmată.",
+  "nav.trackers": "Trackere",
+  "trackers.intro": "Alegeți un site de urmărire pentru a-l vedea aici. GGE Command nu trimite acestor site-uri nimic despre dumneavoastră sau despre conturile dumneavoastră.",
+  "trackers.choose": "Site de urmărire",
+  "trackers.frameTitle": "{{name}}, afișat în GGE Command",
+  "trackers.refused": "{{name}} nu permite altor site-uri să îl afișeze, deci nu se poate deschide în GGE Command.",
+  "trackers.blank": "Pagina rămâne goală? Unele site-uri refuză să fie afișate aici.",
+  "trackers.openTab": "Deschide {{name}} într-o filă nouă"
 }

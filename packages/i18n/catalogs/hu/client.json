@@ -1320,5 +1320,12 @@
   "overseers.history.result": "Eredmény",
   "overseers.history.rubies": "Rubin",
   "modules.attack-castle-lords.name": "Játékos elleni támadások",
-  "modules.attack-castle-lords.description": "Elmenti a támadási profilokat más játékosok kastélyai ellen, és elküldi őket. Csak a Tábornokot választja ki, és soha nem szerel fel felszerelést. A Csak napló kezdetben be van kapcsolva, és semmi sem megy el, amíg a játék parancsa megerősítetlen."
+  "modules.attack-castle-lords.description": "Elmenti a támadási profilokat más játékosok kastélyai ellen, és elküldi őket. Csak a Tábornokot választja ki, és soha nem szerel fel felszerelést. A Csak napló kezdetben be van kapcsolva, és semmi sem megy el, amíg a játék parancsa megerősítetlen.",
+  "nav.trackers": "Trackerek",
+  "trackers.intro": "Válasszon egy követőoldalt, hogy itt megtekinthesse. A GGE Command semmit sem küld ezeknek az oldalaknak Önről vagy a fiókjairól.",
+  "trackers.choose": "Követőoldal",
+  "trackers.frameTitle": "{{name}}, a GGE Commandon belül megjelenítve",
+  "trackers.refused": "A(z) {{name}} nem engedi, hogy más oldalak megjelenítsék, ezért nem nyitható meg a GGE Commandon belül.",
+  "trackers.blank": "Üres marad az oldal? Néhány oldal nem hajlandó itt megjelenni.",
+  "trackers.openTab": "{{name}} megnyitása új lapon"
 }
