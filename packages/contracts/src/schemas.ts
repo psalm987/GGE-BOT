@@ -2,6 +2,7 @@ import * as z from "zod"
 import { LOCALE_CODES } from "@gge/i18n"
 import { PLAN_IDS } from "./plans.ts"
 import { GamePreset } from "./army.ts"
+import { AutoStationStatus } from "./auto-station.ts"
 import { BladeCoastStatus } from "./blade-coast.ts"
 import { OverseersStatus } from "./overseers.ts"
 import { AccountCastle, PluginStates } from "./plugin-checks.ts"
@@ -79,6 +80,8 @@ export const BotStatus = z.object({
     bladeCoast: BladeCoastStatus.nullable().default(null),
     /** The Overseers module from the worker's last report; null while the plugin isn't running. */
     overseers: OverseersStatus.nullable().default(null),
+    /** Auto Station's plan for each castle under player attack, from the worker's last report; null while the plugin isn't running. */
+    autoStation: AutoStationStatus.nullable().default(null),
 })
 
 export const PublicAccount = z.object({
