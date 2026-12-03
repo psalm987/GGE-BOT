@@ -1,0 +1,95 @@
+import { renderToStaticMarkup } from "react-dom/server"
+import { I18nextProvider } from "react-i18next"
+import { MemoryRouter } from "react-router"
+import { afterEach, describe, expect, test, vi } from "vitest"
+import type { PublicAccount, ReadBack, ReadBackMovement } from "@gge/contracts"
+import bot from "../../../packages/bot-core/locales/en.json"
+import client from "../../../packages/i18n/catalogs/en/client.json"
+import common from "../../../packages/i18n/catalogs/en/common.json"
+import { createServerI18n } from "../../../packages/i18n/src/server.ts"
+import { LiveMapView } from "../src/pages/LiveMap.tsx"
+
+vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
+const i18n = createServerI18n({ en: { client, common, bot } })
+const AT = 1_800_000_000_000
+const S = 1000
+
+afterEach(() => vi.useRealTimers())
+
+const KEEP = { kingdom: 0, id: 1001, name: "Ada's Keep", x: 100, y: 200, type: 1 }
+const SANDS = { kingdom: 1, id: 3001, name: "Sand Keep", x: 40, y: 60, type: 12 }
+const raid: ReadBackMovement = {
+    id: 7, side: "incoming", kind: "attack", kingdom: 0, from: { type: 1, x: 300, y: 320, name: "Raider's Hold" }, to: { type: 1, x: 100, y: 200, name: "Ada's Keep" },
+    sender: "Raider", troops: null, totalSeconds: 900, arrivesAt: AT + 600 * S, stationedUntil: null,
+}
+const sent: ReadBackMovement = { ...raid, id: 8, side: "own", from: raid.to, to: { type: 2, x: 160, y: 240, name: null }, sender: null, arrivesAt: AT + 120 * S }
+
+const account = (over: Partial<NonNullable<PublicAccount["status"]>> = {}, autoStationOn = true): PublicAccount => ({
+    id: "00000000-0000-4000-8000-000000000001", name: "Ada", serverId: 1, desiredState: "running", externalEvent: false, createdAt: new Date(AT),
+    isTwin: false, entitled: true, schedule: null, sleepingUntil: null,
+    plugins: { autoStation: { enabled: autoStationOn, options: {} }, feast: { enabled: true, options: {} } },
+    status: {
+        actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, castles: [KEEP, SANDS], commanders: null, gamePresets: [], resources: null,
+        readBack: null, session: null, bladeCoast: null, overseers: null,
+        pluginStates: { autoStation: { state: "running", reasonKey: "statusStationWatching", params: { count: 2 } }, feast: { state: "waiting", reasonKey: null, params: {} } },
+        autoStation: {
+            dryRun: false,
+            threats: [{ kingdom: 0, castleId: 1001, name: "Ada's Keep", x: 100, y: 200, phase: "threatened", attacks: 1, landsAt: AT + 600 * S, leavesAt: AT + 540 * S, recallAt: null, troopsLeftHome: false }],
+        },
+        ...over,
+    },
+})
+const readBack: ReadBack = { at: AT, castles: [], movements: [raid, sent], movementCount: 2 }
+
+const page = (shown: PublicAccount) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(AT)
+    return renderToStaticMarkup(
+        <I18nextProvider i18n={i18n}>
+            <MemoryRouter><LiveMapView account={shown} readBack={readBack} /></MemoryRouter>
+        </I18nextProvider>,
+    )
+}
+
+describe("the Live map page", () => {
+    test("opens on the kingdom under attack and draws its castles, not another kingdom's", () => {
+        const html = page(account())
+        expect(html).toContain("<svg")
+        expect(html).toContain(">Ada&#x27;s Keep</text>")
+        expect(html).not.toContain(">Sand Keep</text>")
+        expect(html).toContain(client["plugins.kingdom.1"])
+    })
+
+    test("draws the attack on the account as a red arrow and every march with its countdown", () => {
+        const html = page(account())
+        expect(html).toContain('class="gge-map-arrow"')
+        expect(html.match(/class="gge-map-march"/g)).toHaveLength(2)
+        expect(html).toContain("Lands in 2:00")
+        expect(html).toContain("Lands in 10:00")
+    })
+
+    test("says what Auto Station plans for the threatened castle, and why", () => {
+        const html = page(account())
+        expect(html).toContain(client["liveMap.threats.attackBy"].replace("{{sender}}", "Raider"))
+        expect(html).toContain("Ada&#x27;s Keep is under attack. Its troops leave at")
+        expect(html).toContain("That is 60 seconds before the first attack lands")
+    })
+
+    test("says Auto Station is off when the player switched it off", () => {
+        const html = page(account({ autoStation: null }, false))
+        expect(html).toContain(client["liveMap.plan.off"])
+    })
+
+    test("has a card for each module at work, in the plugin's own words", () => {
+        const html = page(account())
+        expect(html).toContain(client["modules.alert-autostation.name"])
+        expect(html).toContain(client["modules.auto-feast.name"])
+        expect(html).toContain("Watching 2 castles for attacks by players.")
+    })
+
+    test("asks for the bot to be started before it shows any module's work", () => {
+        const html = page(account({ actualState: "stopped" }))
+        expect(html).toContain(client["liveMap.modules.botStopped"])
+        expect(html).not.toContain(client["modules.auto-feast.name"])
+    })
+})

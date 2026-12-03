@@ -7,6 +7,7 @@ import { CommanderMap, MODULES, type ModuleDef, type PluginCatalogEntry, type Pu
 import { Icon, messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { ComingSoon } from "./ComingSoon.tsx"
+import { LiveMap } from "./LiveMap.tsx"
 import { LiveView } from "./LiveView.tsx"
 import { VirtualPresets } from "./VirtualPresets.tsx"
 import { AppLayout } from "../components/AppLayout.tsx"
@@ -44,6 +45,7 @@ export function Module() {
         <AppLayout activeKey={moduleKey(module.id)} title={title}>
             {module.page === "virtualPresets" ? <VirtualPresets module={module} />
                 : module.page === "liveView" ? <LiveView module={module} />
+                : module.page === "liveMap" ? <LiveMap module={module} />
                 : module.status === "live" ? <LiveModule key={module.id} module={module} /> : <ComingSoon key={module.id} module={module} />}
         </AppLayout>
     )

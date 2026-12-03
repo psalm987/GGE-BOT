@@ -28,7 +28,7 @@ dayjs.extend(relativeTime)
 const GOOD_LABEL: Partial<Record<StockKey, string>> = { food: "overview.figure.food", mead: "overview.figure.mead", aqua: "overview.figure.aquamarine" }
 
 /** The time now, read again every `everyMs` while `ticking`, so countdowns move between reports. */
-function useNow(everyMs: number, ticking: boolean) {
+export function useNow(everyMs: number, ticking: boolean) {
     const [now, setNow] = useState(() => Date.now())
     useEffect(() => {
         if (!ticking) return

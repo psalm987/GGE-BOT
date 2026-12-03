@@ -47,6 +47,7 @@ export const ICON_IDS = [
     "shaking-hands",
     "huts-village",
     "wheelbarrow",
+    "treasure-map",
 ] as const
 export type IconId = (typeof ICON_IDS)[number]
 
@@ -89,7 +90,7 @@ export type ModuleDef = {
     /** Shown only where the catalog holds its plugin, which is a development stack's preview plugin. */
     devOnly?: true
     /** A live module whose page is its own screen instead of plugin settings. It has no plugins. */
-    page?: "virtualPresets" | "liveView"
+    page?: "virtualPresets" | "liveView" | "liveMap"
 }
 
 const live = (id: string, group: ModuleGroup, icon: IconId, plugins: readonly PluginKey[], tabs?: ModuleDef["tabs"]) =>
@@ -105,6 +106,7 @@ const soon = (id: string, group: ModuleGroup, icon: IconId) => ({ id, group, ico
  */
 export const MODULES: readonly ModuleDef[] = [
     page("live-view", "overview", "all-seeing-eye", "liveView"),
+    page("live-map", "overview", "treasure-map", "liveMap"),
     soon("castle-manager", "account", "castle"),
     soon("offer-buyer", "account", "shopping-cart"),
     live("wheel-spin", "account", "tarot-10-wheel-of-fortune", ["wheelSpin"]),
