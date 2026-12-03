@@ -324,6 +324,7 @@ body {
 }
 .gge-term-row:hover { background: rgba(var(--gge-tint), 0.05); }
 .gge-term-row[data-level="2"] { background: rgba(var(--gge-error), 0.05); border-inline-start-color: var(--gge-level-error); }
+.gge-term-row[data-focus] { background: rgba(var(--gge-tint), 0.12); border-inline-start-color: var(--gge-accent); }
 .gge-term[data-compact] .gge-term-row { display: flex; flex-wrap: wrap; column-gap: 1.25ch; padding-block: 5px; }
 .gge-term[data-compact] .gge-term-msg { flex-basis: 100%; }
 .gge-term-time { color: var(--gge-muted); white-space: nowrap; }

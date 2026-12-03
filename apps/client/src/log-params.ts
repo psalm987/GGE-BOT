@@ -32,6 +32,12 @@ export function writeLogParams(filters: LogFilters): URLSearchParams {
     return params
 }
 
+/** The `line` id a link points the Logs page at. Changing a filter drops it. */
+export function readFocusLine(params: URLSearchParams): number | undefined {
+    const line = params.get("line")
+    return line && /^\d+$/.test(line) ? Number(line) : undefined
+}
+
 /** Notifications about what Auto Station saw and did; their log lines are that plugin's, at every level. */
 const STATION_KINDS = new Set<NotificationKind>(["incoming_attack", "station_result"])
 

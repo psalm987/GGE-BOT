@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { I18nextProvider } from "react-i18next"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, test, vi } from "vitest"
-import type { PublicAccount, ReadBack, ReadBackMovement } from "@gge/contracts"
+import type { FeedAction, PublicAccount, ReadBack, ReadBackMovement } from "@gge/contracts"
 import bot from "../../../packages/bot-core/locales/en.json"
 import client from "../../../packages/i18n/catalogs/en/client.json"
 import common from "../../../packages/i18n/catalogs/en/common.json"
@@ -31,7 +31,7 @@ const account = (over: Partial<NonNullable<PublicAccount["status"]>> = {}, autoS
     plugins: { autoStation: { enabled: autoStationOn, options: {} }, feast: { enabled: true, options: {} } },
     status: {
         actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, castles: [KEEP, SANDS], commanders: null, gamePresets: [], resources: null,
-        readBack: null, session: null, bladeCoast: null, overseers: null,
+        readBack: null, session: null, bladeCoast: null, overseers: null, actions: [],
         pluginStates: { autoStation: { state: "running", reasonKey: "statusStationWatching", params: { count: 2 } }, feast: { state: "waiting", reasonKey: null, params: {} } },
         autoStation: {
             dryRun: false,
@@ -117,6 +117,39 @@ describe("the Live map page", () => {
         const html = page(account(), AT + 30 * S)
         expect(html).toContain("Updated a few seconds ago.")
         expect(html).not.toContain("last run")
+    })
+})
+
+describe("the feed of what the bot did", () => {
+    const gates: FeedAction = { kind: "gatesBought", tag: "autoStation", at: AT - 120 * S, dryRun: false, castle: "Ada's Keep", rubies: 1500, log: { id: 42, tag: "autoStation" } }
+    const refused: FeedAction = { kind: "refused", tag: "attackKhan", at: AT - 3 * 3600 * S, command: "cra", error: "LORD_IS_USED", count: 1, log: null }
+    const shown = account({ actions: [gates, refused] })
+
+    test("says in plain words what the bot did, newest first, and how long ago", () => {
+        const html = page(shown)
+        const opened = html.indexOf("Opened the gates of Ada&#x27;s Keep for 1,500 rubies.")
+        const refusal = html.indexOf("An attack was refused because the commander was still away.")
+        expect(opened).toBeGreaterThan(-1)
+        expect(refusal).toBeGreaterThan(opened)
+        expect(html).toContain(">2 minutes ago</time>")
+        expect(html).toContain(">3 hours ago</time>")
+    })
+
+    test("links an entry to its log line, and one without a line to its script's lines", () => {
+        const html = page(shown)
+        expect(html).toMatch(new RegExp(`href="/logs\\?account=${shown.id}&amp;tag=autoStation&amp;line=42"[^>]*>${client["liveMap.feed.log"]}</a>`))
+        expect(html).toMatch(new RegExp(`href="/logs\\?account=${shown.id}&amp;tag=attackKhan"[^>]*>${client["liveMap.feed.logs"]}</a>`))
+    })
+
+    test("says what a stopped bot did last, and that it is stopped", () => {
+        const html = page(account({ actualState: "stopped", actions: [gates] }), AT + 3600 * S)
+        expect(html).toContain(client["liveMap.feed.stopped"])
+        expect(html).toContain("Opened the gates of Ada&#x27;s Keep")
+        expect(page(shown)).not.toContain(client["liveMap.feed.stopped"])
+    })
+
+    test("says when the bot hasn't done anything yet", () => {
+        expect(page(account())).toContain(client["liveMap.feed.empty"])
     })
 })
 
