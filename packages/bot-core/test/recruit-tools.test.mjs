@@ -23,26 +23,32 @@ const units = [
     { wodID: FLAG, type: "Flag", name: "Workshop", typ: "Attack", costC1: "125" },
     { wodID: 245, type: "SceatGate", name: "Workshop", typ: "Attack", costComponent1: "12", costComponent6: "8" },
     { wodID: 702, type: "Rubyram", name: "Workshop", typ: "Attack", costC2: "20" },
+    { wodID: 900, type: "DragonArcher", name: "Barracks", role: "ranged", costDragonGlassArrows: "2" },
+    { wodID: 901, type: "EventGuard", name: "Eventunit", role: "melee", costC1: "50" },
 ]
+const SCEAT = 245, DRAGON = 900
+
+/** The account balances `sce` carries, by the game's currency key. */
+const currencies = [["CO1", "Component1"], ["CO6", "Component6"], ["DGA", "DragonGlassArrows"]].map(([JSONKey, Name]) => ({ JSONKey, Name }))
 
 const SLOTS = 2
 
 /** A castle as the game reports it. `queues` holds each production list's orders as `[wodID, amount]`, the first one in production. */
-const castle = (id, { kingdom = 0, wood = 100_000, stone = 100_000, have = {}, queues = {}, buildings = [] } = {}) =>
-    ({ id, kingdom, wood, stone, have, buildings, queues: { 0: queues[0] ?? [], 1: queues[1] ?? [] } })
+const castle = (id, { kingdom = 0, wood = 100_000, stone = 100_000, have = {}, queues = {}, buildings = [], slots = SLOTS } = {}) =>
+    ({ id, kingdom, wood, stone, have, buildings, slots, queues: { 0: queues[0] ?? [], 1: queues[1] ?? [] } })
 
 /** What `spl` says for one list: the order in production as the capture shows it, two free slots and three that are locked. */
 const splOf = (c, list) => {
     const [first, ...waiting] = c.queues[list]
     return {
         PS: first ? { WID: first[0], TUA: first[1], CBS: 0, RAH: false, PID: 1, RCT: 107, ICT: 107, SPID: 2 } : {},
-        QS: Array.from({ length: 5 }, (_, i) => i < SLOTS ? (waiting[i] ? { P: { WID: waiting[i][0], AMT: waiting[i][1] }, SI: { RUT: -1, VIP: 0 } } : { SI: { RUT: -1, VIP: 0 } }) : { SI: { RUT: 0, VIP: 0 } }),
+        QS: Array.from({ length: 5 }, (_, i) => i < c.slots ? (waiting[i] ? { P: { WID: waiting[i][0], AMT: waiting[i][1] }, SI: { RUT: -1, VIP: 0 } } : { SI: { RUT: -1, VIP: 0 } }) : { SI: { RUT: 0, VIP: 0 } }),
         RM: 0, TCT: first ? 107 : 0, LID: list,
     }
 }
 
 /** The plugin against a game that answers dcl, jca, spl and bup from `world`. With `joinLists` a join also carries the barracks list (`spl0`), as the game sends it. */
-function run({ options = {}, world = [castle(10)], coins = 10_000_000, spl, refuse = () => 0, onBup, unitItems = units, buildingItems = [], onAhr = () => "confirm", joinLists = false } = {}) {
+function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances, spl, refuse = () => 0, onBup, unitItems = units, buildingItems = [], onAhr = () => "confirm", joinLists = false } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.playerID = 7
@@ -87,9 +93,11 @@ function run({ options = {}, world = [castle(10)], coins = 10_000_000, spl, refu
     const parentPort = { postMessage: message => message[0] == PluginStatus && reports.push(message[1]), on() {} }
     vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "warn").mockImplementation((...args) => warns.push(args[0]))
-    loadModule("plugins/recruitTools.js", { bot, parentPort, items: { units: unitItems, buildings: buildingItems }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
+    loadModule("plugins/recruitTools.js", { bot, parentPort, items: { units: unitItems, buildings: buildingItems, currencies }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     bot.events.emit("load")
     bot.xtHandler.emit("gcu", { C1: coins, C2: 5 }, 0)
+    if (balances)
+        bot.xtHandler.emit("sce", Object.entries(balances), 0)
     const bups = () => bot.sent.filter(([cmd]) => cmd == "bup").map(([, p]) => p)
     return { bot, bups, bupAt: () => state.bupAt, status: () => reports.at(-1), logs, warns, world, state }
 }
@@ -106,11 +114,11 @@ describe("the catalog entry", () => {
         expect(mod.pluginOptions.map(o => o.key)).toEqual(["troopTargets", "toolStockTargets", "coinFloor", "resourceFloor", "dryRunOrders", "askAllianceHelp"])
     })
 
-    test("only lists items a plugin may order, and starts with no rows and a coin floor", () => {
+    test("has the picker grey out what the barracks and workshops can't make, and starts with no rows and a coin floor", () => {
         const { mod } = loadModule("plugins/recruitTools.js", { mainThread: true })
         const [troopTargets, toolStockTargets, coinFloor] = mod.pluginOptions
-        expect(troopTargets.columns.find(c => c.type == "troop").orderable).toBe(true)
-        expect(toolStockTargets.columns.find(c => c.type == "tool").orderable).toBe(true)
+        expect(troopTargets.columns.find(c => c.type == "troop").source).toBe("make")
+        expect(toolStockTargets.columns.find(c => c.type == "tool").source).toBe("make")
         expect([troopTargets.default, toolStockTargets.default]).toEqual([[], []])
         expect(coinFloor.default).toBeGreaterThan(0)
         expect(toolStockTargets.columns.find(c => c.key == "batch").max).toBe(80)
@@ -238,13 +246,28 @@ describe("what it never orders", () => {
 
     test.each([
         ["a tool that costs rubies", toolRow(702, 100)],
-        ["a tool built from Sceat components", toolRow(245, 100)],
         ["a troop put in the tool list", toolRow(HALBERD, 100)],
     ])("%s", async (_name, row) => {
         const { bups, status } = run({ options: { toolStockTargets: [row] } })
         await settle()
         expect(bups()).toEqual([])
         expect(status()).toMatchObject({ reasonKey: "statusRecruitToolsNotOrderable" })
+    })
+
+    test("a troop the barracks don't make, though it costs coins", async () => {
+        const { bups, status } = run({ options: { troopTargets: [unitRow(901, 100)] } })
+        await settle()
+        expect(bups()).toEqual([])
+        expect(status()).toMatchObject({ reasonKey: "statusRecruitToolsNotOrderable" })
+    })
+
+    test("no order of any row spends rubies, whatever items the rows name", async () => {
+        const every = { troopTargets: units.map(u => unitRow(u.wodID, 1)), toolStockTargets: units.map(u => toolRow(u.wodID, 1)) }
+        const { bups } = run({ options: every, world: [castle(10, { slots: 5 })], balances: { CO1: 100_000, CO6: 100_000, DGA: 100_000 } })
+        await settle()
+        const ordered = new Set(bups().map(p => p.WID))
+        expect([...ordered].sort()).toEqual([SCEAT, HALBERD, LADDER, RAM, FLAG, DRAGON, 2000].sort())
+        expect(units.filter(u => ordered.has(u.wodID) && Number(u.costC2) > 0)).toEqual([])
     })
 
     test("a tool put in the troop list", async () => {
@@ -305,6 +328,25 @@ describe("the floors", () => {
         const { bups } = run({ options: { toolStockTargets: [toolRow(FLAG, 10, 10)], coinFloor: 0 }, world: [castle(10, { wood: 0, stone: 0 })] })
         await settle()
         expect(bups().map(p => [p.WID, p.AMT])).toEqual([[FLAG, 10]])
+    })
+
+    test("a Sceat tool is paid with the account's components: 120 screws at 12 a tool pay for 10", async () => {
+        const { bups } = run({ options: { toolStockTargets: [toolRow(SCEAT, 80)] }, balances: { CO1: 120, CO6: 1000 } })
+        await settle()
+        expect(bups().map(p => [p.LID, p.WID, p.AMT])).toEqual([[1, SCEAT, 10]])
+    })
+
+    test("a dragon troop is paid with the account's dragon glass arrows: 50 at 2 a troop pay for 25", async () => {
+        const { bups } = run({ options: { troopTargets: [unitRow(DRAGON, 100)] }, balances: { DGA: 50 } })
+        await settle()
+        expect(bups().map(p => [p.LID, p.WID, p.AMT])).toEqual([[0, DRAGON, 25]])
+    })
+
+    test("a balance the game hasn't sent orders nothing, and the status says resources", async () => {
+        const { bups, status } = run({ options: { troopTargets: [unitRow(DRAGON, 100)] } })
+        await settle()
+        expect(bups()).toEqual([])
+        expect(status()).toMatchObject({ reasonKey: "statusRecruitToolsNoResources" })
     })
 
     test("one castle's spending doesn't take another's resources", async () => {

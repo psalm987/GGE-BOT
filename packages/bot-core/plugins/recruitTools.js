@@ -1,6 +1,6 @@
 const rowColumns = (item, batch) => [
     { key: "castle", type: "castle" },
-    { key: item, type: item, orderable: true },
+    { key: item, type: item, source: "make" },
     { key: "stock", type: "number", min: 1, max: 2_000_000_000, default: 1000 },
     { key: "batch", type: "number", min: 1, max: batch, default: Math.min(100, batch) },
 ]
@@ -25,7 +25,7 @@ const { events, botConfig, xtHandler } = require("../ggeBot.js")
 const { setCastle, castleQueue, castles, resources } = require("../protocols.js")
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
-const { UNITS_LIST, TOOLS_LIST, orderListOf, priceOf } = require("../orderable.js")
+const { UNITS_LIST, TOOLS_LIST, orderOf, priceOf } = require("../orderable.js")
 const stock = require("./stock.js")
 const { BUP_REFUSALS, refusalMemory } = require("../refusals.js")
 const { askAllianceHelp, HELP_RECRUIT } = require("../allianceHelp.js")
@@ -46,7 +46,7 @@ const asNumber = (value, fallback) => Number.isFinite(Number(value)) && value !=
 
 /**
  * The rows of both lists as `{ list, wodID, unit, ref, stock, batch }`. A row that isn't a whole castle, item and
- * number is left out. A row whose item can't be ordered from its list with coins or resources is kept with `unit`
+ * number is left out. A row whose item `orderOf` doesn't send to its list is kept with `unit`
  * and answers "notOrderable", so a ruby price a stored row slipped in never reaches the game.
  */
 function targetRows() {
@@ -55,7 +55,7 @@ function targetRows() {
     }))
     return [...read(UNITS_LIST, "troopTargets", "troop"), ...read(TOOLS_LIST, "toolStockTargets", "tool")]
         .filter(row => units.has(row.wodID) && row.stock > 0 && row.batch > 0 && Number.isInteger(row.ref?.kingdom) && Number.isInteger(row.ref?.id))
-        .map(row => ({ ...row, unit: units.get(row.wodID), orderable: orderListOf(units.get(row.wodID)) === row.list }))
+        .map(row => ({ ...row, unit: units.get(row.wodID), orderable: orderOf(units.get(row.wodID)).list === row.list }))
 }
 
 const castleOf = ref => castles.find(castle => castle.kingdomID == ref.kingdom && castle.id == ref.id)
@@ -167,20 +167,25 @@ async function cycle(active) {
         places.set(key, { castle, indexes: [...places.get(key)?.indexes ?? [], i] })
     })
 
-    /** What `castle` has of a price's resource right now, after the orders a dry run only logged. */
-    const available = (resource, castle) => (resource == "coins" ? resources.coins : Number(castle[resource])) - (drySpent.get(`${castle.id}:${resource}`) ?? 0)
-    const spend = (resource, castle, amount) => {
-        const key = `${castle.id}:${resource}`
+    const stockOf = (holder, castle) => holder == "castle" ? castle : resources
+    const spentKey = (holder, resource, castle) => holder == "castle" ? `${castle.id}:${resource}` : resource
+    /** What the castle or the account has of a price's resource right now, after the orders a dry run only logged. */
+    const available = (holder, resource, castle) => Number(stockOf(holder, castle)[resource]) - (drySpent.get(spentKey(holder, resource, castle)) ?? 0)
+    const spend = (holder, resource, castle, amount) => {
+        const key = spentKey(holder, resource, castle)
         if (dryRun)
             drySpent.set(key, (drySpent.get(key) ?? 0) + amount)
         else if (resource != "coins")
-            castle[resource] -= amount
+            stockOf(holder, castle)[resource] -= amount
     }
+    /** Coins keep the coin floor and castle resources the resource floor. The account's components and dragon goods have none. */
+    const floorOf = (holder, resource) => resource == "coins" ? coinFloor : holder == "castle" ? resourceFloor : 0
     /** How many of `unit` the castle can pay for above the floors, and which floor stops it when that is 0. */
     function affordable(unit, castle) {
         let count = Infinity, blocker
-        for (const [resource, price] of priceOf(unit)) {
-            const left = Math.floor(((Number.isFinite(available(resource, castle)) ? available(resource, castle) : 0) - (resource == "coins" ? coinFloor : resourceFloor)) / price)
+        for (const [holder, resource, price] of priceOf(unit)) {
+            const have = available(holder, resource, castle)
+            const left = Math.floor(((Number.isFinite(have) ? have : 0) - floorOf(holder, resource)) / price)
             if (left < count) {
                 count = Math.max(0, left)
                 blocker = resource == "coins" ? "coinFloor" : "noResources"
@@ -307,8 +312,8 @@ async function cycle(active) {
                             if (reply.gcu)
                                 xtHandler.emit("gcu", reply.gcu)
                         }
-                        for (const [resource, price] of priceOf(row.unit))
-                            spend(resource, castle, price * amount)
+                        for (const [holder, resource, price] of priceOf(row.unit))
+                            spend(holder, resource, castle, price * amount)
                         orders++
                         items += amount
                         outcomes[i].add("ordered")
