@@ -66,6 +66,7 @@ const ALLY = member(3, "Ally", 5 * 3600, [[0, 555, ALLY_X, ALLY_Y, 1]])
  * holds: out with a station, or on its march home until GAME_FREES seconds after it ends. `awayAtSends` gives, for each
  * `cds`, how many commanders are away with troops counting the one it names: stationed, or on a march home not yet over.
  * `map` lists what a `gaa` read shows as [kingdom, x, y, area type, owner id], with each owner's alliance as `owners` has it.
+ * `replies.ainAfter` gives how many ms each `ain` reply takes.
  */
 function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 200, [PIKE]: 300, [RAM]: 50 }, openGateCount = 0, openGateSeconds,
     rubies = 100_000, commanders = [{ ID: 1, VIS: 0, N: "Hal" }], replies = {}, alliance = ALLIANCE, stationMarch = 120, unitList = units, castles = CASTLES, queues = true,
@@ -103,7 +104,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         bot.sent.push([cmd, p])
         times.push([cmd, Date.now()])
         if (cmd == "ain")
-            answer("ain", { A: { AID: p.AID, M: [member(ME, "Ada", 0, castles.map(([k, id, type, x, y]) => [k, id, x, y, type])), ...members] } })
+            answer("ain", { A: { AID: p.AID, M: [member(ME, "Ada", 0, castles.map(([k, id, type, x, y]) => [k, id, x, y, type])), ...members] } }, 0, replies.ainAfter?.() ?? 50)
         if (cmd == "gaa" && replies.gaa != "silent") {
             const shown = map.filter(([k, x, y]) => k == p.KID && x >= p.AX1 && x <= p.AX2 && y >= p.AY1 && y <= p.AY2)
             answer("gaa", { KID: p.KID, AI: shown.map(([, x, y, type, owner]) => [type, x, y, 9000 + x, owner]), OI: owners.filter(o => shown.some(area => area[4] == o.OID)) })
@@ -468,8 +469,9 @@ describe("the destination", () => {
         const run = autoStation({ map, options: { stationDestination: 1, stationFixedDestinations: fixed }, replies: { cds: p => p.TX == 310 ? 131 : 0 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(551 * S)
-        expect(run.sent("ain")).toEqual([])
         expect(run.sent("cds").map(p => [p.TX, p.TY])).toEqual([[310, 402], [320, 404]])
+        expect(run.sentAt("ain")).toHaveLength(1)
+        expect(run.sentAt("ain")[0], "the alliance is read only after the first refusal").toBeGreaterThan(run.sentAt("cds")[0])
     })
 })
 
@@ -557,13 +559,81 @@ describe("fixed destinations", () => {
         expect(soldiersHome(run), "no soldier stays home").toBe(0)
     })
 
-    test("with three fixed rows, the last of the three tries goes to the Auto choice", async () => {
-        const run = autoStation({ members: [ALLY, FAR], options: fixed([310, 402], [320, 404], [330, 406]),
-            map: [[0, 310, 402, 1, 3], [0, 320, 404, 1, 3], [0, 330, 406, 1, 3]], replies: { cds: p => p.TX == ALLY_X && p.TY == ALLY_Y ? 0 : 131 } })
+    const rows3 = [[0, 310, 402, 1, 3], [0, 320, 404, 1, 3], [0, 330, 406, 1, 3]]
+    const cdsTimes = run => run.sentAt("cds").map(at => (at - START) / S)
+
+    test("with three fixed rows all refused, a fourth try goes to the Auto choice", async () => {
+        const run = autoStation({ members: [ALLY, FAR], options: fixed([310, 402], [320, 404], [330, 406]), map: rows3, replies: { cds: p => [310, 320, 330].includes(p.TX) ? 131 : 0 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(560 * S)
-        expect(targets(run)).toEqual([[310, 402], [320, 404], [ALLY_X, ALLY_Y]])
+        expect(targets(run)).toEqual([[310, 402], [320, 404], [330, 406], [ALLY_X, ALLY_Y]])
         expect(soldiersHome(run)).toBe(0)
+        expect(run.notices.at(-1).data).toMatchObject({ outcome: "stationed", destination: `Ally (${ALLY_X}:${ALLY_Y})` })
+    })
+
+    for (const [refusal, code] of [["refuses", 131], ["is full", 88]])
+        test(`a third row that would take the troops is asked before the Auto choice, which ${refusal}`, async () => {
+            const run = autoStation({ members: [ALLY], options: fixed([310, 402], [320, 404], [330, 406]), map: rows3,
+                replies: { cds: p => [310, 320].includes(p.TX) ? 131 : p.TX == ALLY_X ? code : 0 } })
+            run.attack()
+            await vi.advanceTimersByTimeAsync(700 * S)
+            expect(targets(run)).toEqual([[310, 402], [320, 404], [330, 406]])
+            expect(soldiersHome(run)).toBe(0)
+        })
+
+    test("a slow alliance read never holds back a fixed row", async () => {
+        let asks = 0
+        const run = autoStation({ members: [ALLY], options: { ...fixed([310, 402], [320, 404], [330, 406]), stationLeadSeconds: 20 }, map: rows3,
+            replies: { cds: p => [310, 320].includes(p.TX) ? 131 : 0, ainAfter: () => asks++ == 0 ? 17 * S : 50 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(run)).toEqual([[310, 402], [320, 404], [330, 406]])
+        expect(cdsTimes(run)[2]).toBeLessThan(590)
+        expect(soldiersHome(run)).toBe(0)
+    })
+
+    test("the Auto try goes once the rows are used up if the alliance read is in before the last moment", async () => {
+        let asks = 0
+        const run = autoStation({ members: [ALLY], options: { ...fixed([310, 402], [320, 404]), stationLeadSeconds: 20 }, map: rows3,
+            replies: { cds: p => [310, 320].includes(p.TX) ? 131 : 0, ainAfter: () => asks++ == 0 ? 10 * S : 50 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(run)).toEqual([[310, 402], [320, 404], [ALLY_X, ALLY_Y]])
+        expect(cdsTimes(run)[2]).toBeLessThanOrEqual(600 - 2)
+        expect(soldiersHome(run)).toBe(0)
+    })
+
+    test("no Auto try goes after the last moment to try, when the alliance read comes too late", async () => {
+        let asks = 0
+        const run = autoStation({ members: [ALLY], options: { ...fixed([310, 402], [320, 404]), stationLeadSeconds: 20 }, map: rows3,
+            replies: { cds: p => [310, 320].includes(p.TX) ? 131 : 0, ainAfter: () => asks++ == 0 ? 30 * S : 50 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(run)).toEqual([[310, 402], [320, 404]])
+        expect(run.keys()).toContain("stationAllRefused")
+        expect(soldiersHome(run)).toBe(500)
+    })
+
+    test("a row that takes the troops gets no command after it, and the first row taking them reads no alliance", async () => {
+        const first = autoStation({ members: [ALLY], options: fixed([310, 402], [320, 404], [330, 406]), map: rows3 })
+        first.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(first)).toEqual([[310, 402]])
+        expect(first.sent("ain")).toEqual([])
+
+        const second = autoStation({ members: [ALLY], options: fixed([310, 402], [320, 404], [330, 406]), map: rows3, replies: { cds: p => p.TX == 310 ? 131 : 0 } })
+        second.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(second)).toEqual([[310, 402], [320, 404]])
+        expect(soldiersHome(second)).toBe(0)
+    })
+
+    test("the Auto try asks no castle a row already asked, and none when Auto names only those", async () => {
+        const run = autoStation({ members: [ALLY], options: fixed([ALLY_X, ALLY_Y], [320, 404], [330, 406]), map: [...rows3, [0, ALLY_X, ALLY_Y, 1, 3]], replies: { cds: () => 131 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(run)).toEqual([[ALLY_X, ALLY_Y], [320, 404], [330, 406]])
+        expect(run.keys()).toContain("stationAllRefused")
     })
 
     test("with three fixed rows and no Auto choice, the third try goes to the third row", async () => {
