@@ -21,7 +21,7 @@ import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } fr
 import { attackPluginsOn, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
 import { mapDecides } from "../commander-map.ts"
 import { moduleKey } from "../nav.ts"
-import { optionsToSave, optionValues, pluginFormValues, type OptionValues } from "../plugin-values.ts"
+import { cardsOf, optionsToSave, optionValues, pluginFormValues, type OptionValues } from "../plugin-values.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
 import "./module.css"
@@ -173,6 +173,12 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
             register={form => form ? forms.current.set(entry.key, form) : forms.current.delete(entry.key)}
             onOptions={options => dispatch({ type: "options", plugin: entry.key, options })} />
     ))
+    const cards = entries.flatMap(entry => cardsOf(entry).map(card => (
+        <PluginSection key={`${entry.key}-${card}-${resetKey}`} entry={entry} card={card} state={state} disabled={readOnly || save.isPending}
+            castles={castles} accountId={account?.id}
+            register={form => form ? forms.current.set(`${entry.key}:${card}`, form) : forms.current.delete(`${entry.key}:${card}`)}
+            onOptions={options => dispatch({ type: "options", plugin: entry.key, options })} />
+    )))
     const changed = new Set(changedPlugins(entries, state))
     const byKingdom = module.tabs === "kingdoms"
     const commanders = sharedCommanders(entries, state.values)
@@ -210,6 +216,7 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
                     onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })} readOnly={readOnly || save.isPending} />)}
                 {account && autoStation && <GateCosts status={account.status} options={optionValues(autoStation, optionsToSave(autoStation, state.values[autoStation.key]?.options))} />}
             </ParchmentCard>
+            {cards}
             {module.id === "overseers" && (
                 <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />
             )}

@@ -7,8 +7,8 @@ if (require("node:worker_threads").isMainThread) {
         targets: [0, 1, 2, 3].flatMap(kingdom => CASTLE_TYPES.map(areaType => ({ kingdom, areaType }))),
         checks: commanderChecks,
         pluginOptions: [
-            { type: "Checkbox", key: "playerLogOnly", default: true },
-            { type: "Rows", key: "profiles", columns: COLUMNS, default: [] },
+            { type: "Checkbox", key: "playerLogOnly", default: true, card: "targets" },
+            { type: "Rows", key: "profiles", columns: COLUMNS, default: [], card: "targets" },
             { type: "Number", key: "maxPerDay", min: 1, max: 200, unit: "attacks", default: 5 },
             ...commanderOptions(),
             horseOption(0),
