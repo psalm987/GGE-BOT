@@ -218,7 +218,6 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             return history
         },
 
-        /** The account's stored session with its readings; the supervisor decides whether a starting bot carries on with it. */
         /** Saves the live map's feed and publishes it with the status; does nothing for an account without a status row. */
         async setActions(accountId: string, actions: FeedAction[]) {
             await db.transaction(async tx => {
@@ -236,6 +235,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             return row ? publicStatus(row).actions : []
         },
 
+        /** The account's stored session with its readings; the supervisor decides whether a starting bot carries on with it. */
         async session(accountId: string): Promise<unknown> {
             const [row] = await db.select({ session: botStatus.session }).from(botStatus).where(eq(botStatus.accountId, accountId))
             return row?.session
