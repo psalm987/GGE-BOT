@@ -177,7 +177,7 @@ terms:
     category: bot
     short: The most attacks one game account sends in 24 hours, across all its attack modules. It is 3,500 unless you change it.
     long: >-
-      Set it on the Account settings tab of a game account. It counts the attacks of every attack module together, and it can never go above 4,000, the game's own limit for 24 hours. When the bot reaches it, it stops attacking for the day. Some modules also have a daily limit of their own.
+      Set it on the Account settings tab of a game account. It counts the attacks of every attack module together, and it can never go above 4,500, the game's own limit for 24 hours. When the bot reaches it, it stops attacking for the day. Some modules also have a daily limit of their own.
       Think of it like a daily step goal. Once you reach it, you sit down for the day.
     seeAlso: [attack-cap]
   - id: event-twin

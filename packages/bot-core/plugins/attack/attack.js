@@ -21,7 +21,7 @@ if (require('node:worker_threads').isMainThread) {
                 key: "attackLimit",
                 default: "3500",
                 min: 1,
-                max: 4000
+                max: 4500
             }
         ]
     }
@@ -269,7 +269,7 @@ if([,""].includes(pluginOptions.attackLimit))
     pluginOptions.attackLimit = 3500
 
 /** The game sends no more than this many attacks for an account in any 24 hours, so no setting may ask for more. */
-const GAME_DAILY_ATTACKS = 4000
+const GAME_DAILY_ATTACKS = 4500
 /**
  * The attacks the account may send today: the player's limit (or, with none, the game's ACTH), never above the game's hard
  * limit. ACTH's exact meaning is unconfirmed, so it does not undercut a limit the player set.
@@ -322,7 +322,7 @@ xtHandler.on("cra", (_, result) => {
 let announced = false
 
 /** Every attack plugin of an account shares this hourly limit. It sits above the pace the default delay gives (one attack about
- * every 6 seconds), so the delay sets the pace and the game's own limits (50 attacks out, 4,000 a day) bound the rest. */
+ * every 6 seconds), so the delay sets the pace and the game's own limits (50 attacks out, 4,500 a day) bound the rest. */
 const SHARED_HOURLY_ATTACKS = 600
 const limiter = new RateLimiter({ tokensPerInterval: SHARED_HOURLY_ATTACKS, interval: "hour" })
 

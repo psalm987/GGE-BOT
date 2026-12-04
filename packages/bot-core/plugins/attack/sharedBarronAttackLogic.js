@@ -39,7 +39,7 @@ const baronOptions = ({ kingdom, attackWaves = 0 }) => [
     { type: "Number", key: "searchRadius", min: 10, max: 100, unit: "clicks", display: "slider", default: 50 },
     { type: "Checkbox", key: "widenSearch", default: false },
     { type: "Label", key: "limitSettings" },
-    { type: "Number", key: "maxPerDay", min: 0, max: 4000, unit: "attacks", display: "slider", default: 0 },
+    { type: "Number", key: "maxPerDay", min: 0, max: 4500, unit: "attacks", display: "slider", default: 0 },
     { type: "Number", key: "attacksPerHour", min: 0, max: 600, unit: "attacks", default: 0 },
     { type: "Label", key: "horseSettings" },
     {

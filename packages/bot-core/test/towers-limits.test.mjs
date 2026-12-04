@@ -102,7 +102,7 @@ describe("the account's limits", () => {
     })
 
     test.each([
-        ["a limit above the game's 4,000 is cut to 4,000", "9000", 99_999, 3999, 4000],
+        ["a limit above the game's 4,500 is cut to 4,500", "9000", 99_999, 4499, 4500],
         ["the player's limit holds even when the game's ACTH is lower", "3500", 1200, 3499, 3500],
         ["the player's limit wins when it is lower", "500", 9999, 499, 500],
     ])("%s", async (_, attackLimit, ACTH, under, cap) => {

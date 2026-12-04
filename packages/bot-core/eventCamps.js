@@ -51,7 +51,7 @@ const eventCampOptions = profile => [
     { type: "Number", key: "targetY", min: 0, max: MAP_MAX, showWhen: { key: "targetMode", in: [SINGLE] } },
     { type: "CastlePicker", key: "sourceCastle", kingdom: profile.kingdom, default: null },
     { type: "Label", key: "limitSettings" },
-    { type: "Number", key: "attacksPerRun", min: 0, max: 4000, unit: "attacks", default: 0 },
+    { type: "Number", key: "attacksPerRun", min: 0, max: 4500, unit: "attacks", default: 0 },
     { type: "Number", key: "scoreShutoff", min: 0, max: 999_999_999, default: 0, legacy: "text" },
     { type: "Number", key: "skipBudgetPerDay", min: 0, max: 5000, default: 0, showWhen: { key: "targetMode", in: SKIPPING } },
     { type: "Label", key: "horseSettings" },
