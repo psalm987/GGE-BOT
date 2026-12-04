@@ -37,8 +37,7 @@ const SLOTS = 2
 const castle = (id, { kingdom = 0, wood = 100_000, stone = 100_000, have = {}, queues = {}, buildings = [], slots = SLOTS, items, gca } = {}) =>
     ({ id, kingdom, wood, stone, have, buildings, slots, items, gca, queues: { 0: queues[0] ?? [], 1: queues[1] ?? [] } })
 
-/** A building the join lists as `[wodID, OID, ...]`: a bare wodID gets an object id of its position, `[wodID, OID]` names its own. */
-const buildingRow = (building, i) => [].concat(building).concat(i + 1).slice(0, 2).concat(Array(9).fill(0))
+const buildingRow = (wodID, i) => [wodID, i + 1, ...Array(9).fill(0)]
 
 /** What `spl` says for one list: the order in production as the capture shows it, two free slots and three that are locked. */
 const splOf = (c, list) => {
@@ -592,6 +591,12 @@ describe("what the game's refusals mean", () => {
         test("the captured join reads the barracks at 90 with no build item", async () => {
             const world = [castle(10, { buildings: [CAPTURED_BARRACKS], gca: { BD: capturedBarracks.BD, CI: capturedBarracks.CI, scl: { OIDL: [] } } })]
             expect((await ordered(world, 500)).slice(0, 3)).toEqual([90, 90, 90])
+        })
+
+        test("the captured join with a legendary item added under the barracks' object id reads 170", async () => {
+            const CI = [...capturedBarracks.CI, { OID: 13, CIL: [{ CID: LEGENDARY, S: 0 }] }]
+            const world = [castle(10, { buildings: [CAPTURED_BARRACKS], gca: { BD: capturedBarracks.BD, CI, scl: { OIDL: [] } } })]
+            expect((await ordered(world, 500)).slice(0, 3)).toEqual([170, 170, 170])
         })
     })
 

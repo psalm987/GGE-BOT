@@ -61,23 +61,20 @@ const buildingItems = new Map(loadItem("buildings").filter(building => building.
 
 const constructionItems = new Map(loadItem("constructionItems").map(item => [Number(item.constructionItemID), item]))
 
-/**
- * What one slot of `castle`'s best barracks takes: the building's `stackSize` plus the `stackSize` of each build item
- * fitted in that building whose group the barracks accepts, or Infinity while no barracks is known. `known` says
- * whether the castle's build items were read, since a join without them can't show what is fitted.
- */
-function barracksSlot(castle) {
-    const sizes = (castle.buildings ?? []).flatMap(building => {
+function bestBarracksSlot(castle) {
+    const slots = (castle.buildings ?? []).flatMap(building => {
         const item = buildingItems.get(building.wodID)
         if (item?.name != "Barracks")
             return []
-        const groups = String(item.constructionItemGroupIDs ?? "").split(",")
+        const accepted = String(item.constructionItemGroupIDs ?? "").split(",")
         const fitted = (castle.constructionItems ?? []).filter(owner => Number(owner.ownerID) == building.ownerID)
             .flatMap(owner => owner.constructionItemSlot).map(slot => constructionItems.get(Number(slot.constructionItemID)))
-            .filter(fit => fit && groups.includes(String(fit.constructionItemGroupID)))
-        return [(Number(item.stackSize) || 0) + fitted.reduce((sum, fit) => sum + (Number(fit.stackSize) || 0), 0)]
+            .filter(fit => fit && accepted.includes(String(fit.constructionItemGroupID)))
+        const buildingSize = Number(item.stackSize) || 0
+        return [{ buildingSize, withItems: buildingSize + fitted.reduce((sum, fit) => sum + (Number(fit.stackSize) || 0), 0) }]
     })
-    return { size: Math.max(0, ...sizes) || Infinity, known: Array.isArray(castle.constructionItems) }
+    const best = slots.sort((a, b) => b.withItems - a.withItems)[0]
+    return { buildingSize: best?.buildingSize ?? 0, withItems: best?.withItems || Infinity, itemsRead: Array.isArray(castle.constructionItems) }
 }
 
 /** What the game's refusals taught about each row, by `rowKey`. */
@@ -87,7 +84,7 @@ const rowKey = row => `${row.list}:${row.ref.kingdom}:${row.ref.id}:${row.wodID}
 /**
  * The most one order of `row` may hold. A barracks row is held to its slot when the castle's build items were read.
  * When they weren't, the slot may be bigger than the building alone shows, so a refusal never lowers the order
- * below the building's own `stackSize`, which the game always takes.
+ * below the building's own `stackSize`, the size orders were held to before build items counted (not captured live).
  */
 function capPerOrder(row, list, castle) {
     const cap = learned.cap(rowKey(row))
@@ -95,8 +92,8 @@ function capPerOrder(row, list, castle) {
         return Math.min(cap, MAX_TOOLS_PER_ORDER)
     if (row.unit.name != "Barracks")
         return cap
-    const { size, known } = barracksSlot(castle)
-    return known || size == Infinity ? Math.min(cap, size) : Math.max(size, cap)
+    const { buildingSize, withItems, itemsRead } = bestBarracksSlot(castle)
+    return itemsRead ? Math.min(cap, withItems) : Math.max(cap, buildingSize)
 }
 
 /**
