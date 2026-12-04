@@ -29,13 +29,13 @@ afterAll(async () => {
     await db.$pool.end()
 })
 
-test("a saved row naming an earlier version reaches the bot as the highest version, and other cells stay", async () => {
+test("a saved row naming an earlier version reaches the bot as the highest version, and rows that then name one castle's item become one", async () => {
     const [account] = await db.insert(gameAccounts).values({ ownerId, name: "latest", serverId: 26, passwordSealed: Buffer.from("sealed"), desiredState: "running" }).returning()
-    const castle = { kingdom: 0, id: 1 }
+    const castle = { kingdom: 0, id: 1 }, outpost = { kingdom: 0, id: 2 }
     await db.insert(pluginSettings).values({ accountId: account!.id, pluginKey: "recruitTools", enabled: true, options: {
-        troopTargets: [{ castle, troop: 9001, stock: 10 }, { castle, troop: 9003, stock: 20 }, { castle, troop: 77, stock: 30 }],
+        troopTargets: [{ castle, troop: 9001, stock: 10 }, { castle: outpost, troop: 9003, stock: 20 }, { castle, troop: 77, stock: 30 }, { castle, troop: 9002, stock: 15 }],
     } })
     expect((await loadSpecs(db, registry)).specs.get(account!.id)!.plugins.recruitTools!.troopTargets).toEqual([
-        { castle, troop: 9003, stock: 10 }, { castle, troop: 9003, stock: 20 }, { castle, troop: 77, stock: 30 },
+        { castle, troop: 9003, stock: 15 }, { castle: outpost, troop: 9003, stock: 20 }, { castle, troop: 77, stock: 30 },
     ])
 })

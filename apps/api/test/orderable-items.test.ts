@@ -91,6 +91,14 @@ describe("a tool a later version replaces", () => {
         expect((await p.api.accounts.update({ id: account.id, plugins: listed!.plugins })).plugins.buyTools!.options.targets).toEqual([{ tool: 902, stock: 40 }])
     })
 
+    test("joins a row that then names the same tool as another, keeping the larger stock", async () => {
+        const p = await api.player()
+        const account = await p.api.accounts.create(newAccount({ toolsmith: { enabled: true, options: { targets: [{ tool: 900, stock: 100 }, { tool: 903, stock: 5 }, { tool: 902, stock: 300 }] } } }))
+        expect(account.plugins.toolsmith!.options.targets).toEqual([{ tool: 902, stock: 300 }, { tool: 903, stock: 5 }])
+        const [row] = await api.db.select().from(pluginSettings).where(eq(pluginSettings.accountId, account.id))
+        expect(row!.options).toEqual({ targets: [{ tool: 902, stock: 300 }, { tool: 903, stock: 5 }] })
+    })
+
     test("stays as saved in a column that picks from what a castle holds", async () => {
         const p = await api.player()
         const account = await p.api.accounts.create(newAccount({ troopTransfer: { enabled: true, options: { tools: [{ tool: 900, stock: 100 }] } } }))

@@ -482,4 +482,26 @@ describe("withLatestItems", () => {
         expect(withLatestItems(shops, saved, latest)).toEqual(saved)
         expect(withLatestItems(shops, saved, new Map())).toBe(saved)
     })
+
+    test("rows the swap leaves naming one castle's item become one row, the first, with the larger stock", () => {
+        const recruit: PluginCatalogEntry[] = [{
+            key: "recruit", force: false, hidden: false, options: [{ type: "Rows", key: "toolStockTargets", default: [], columns: [
+                { key: "castle", type: "castle" }, { key: "tool", type: "tool", source: "make" },
+                { key: "stock", type: "number", min: 1, max: 1000 }, { key: "batch", type: "number", min: 1, max: 80 },
+            ] }],
+        }]
+        const home = { kingdom: 0, id: 1 }, outpost = { kingdom: 0, id: 2 }
+        const rows = (...targets: { castle: { kingdom: number; id: number }; tool: number; stock: number; batch: number }[]) => ({ recruit: { enabled: true, options: { toolStockTargets: targets } } })
+        expect(withLatestItems(recruit, rows(
+            { castle: home, tool: 1, stock: 100, batch: 10 },
+            { castle: outpost, tool: 2, stock: 50, batch: 5 },
+            { castle: { id: 1, kingdom: 0 }, tool: 3, stock: 300, batch: 30 },
+            { castle: home, tool: 2, stock: 200, batch: 20 },
+        ), latest)).toEqual(rows(
+            { castle: home, tool: 3, stock: 300, batch: 10 },
+            { castle: outpost, tool: 3, stock: 50, batch: 5 },
+        ))
+        const ownDuplicates = rows({ castle: home, tool: 5, stock: 1, batch: 1 }, { castle: home, tool: 5, stock: 2, batch: 2 })
+        expect(withLatestItems(recruit, ownDuplicates, latest), "rows that were the same before any swap are the player's to keep").toEqual(ownDuplicates)
+    })
 })
