@@ -853,6 +853,19 @@ describe("fixed destinations", () => {
         expect(run.sent("cds").filter(p => p.SID == 4001)).toHaveLength(1)
     })
 
+    for (const [lords, home] of [[2, { "Ada's Ice Keep": 1500, "Ada's Keep": 0 }], [3, { "Ada's Ice Keep": 500, "Ada's Keep": 0 }], [4, { "Ada's Ice Keep": 0, "Ada's Keep": 0 }]])
+        for (const [at, lands] of [[535, 150], [560, 100]])
+            test(`a kingdom with no row uses the Auto choice only while it leaves enough commanders for the biggest other castle, so a castle of two armies attacked at ${at} s still gets both (${lords} commanders)`, async () => {
+                const run = twoArmies(ICE, lords, { members: [ALLY, ICY], map: rows3, options: { ...fixed([310, 402]), commanderWhiteList: "1-50" } })
+                const { seen, hit } = landings(run, ICE)
+                await vi.advanceTimersByTimeAsync(1 * S)
+                hit({ id: 42, castle: 1, lands: 600 })
+                await vi.advanceTimersByTimeAsync((at - 1) * S)
+                hit({ id: 43, castle: 0, lands })
+                await vi.advanceTimersByTimeAsync(1600 * S)
+                expect(seen).toEqual(home)
+            })
+
     test("a later army that follows the Auto try never takes the last commander, so a castle attacked after it still gets one", async () => {
         const list = HOLDS.slice(0, 2)
         const [, hold1] = list[0]
