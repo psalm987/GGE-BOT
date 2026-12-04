@@ -856,6 +856,8 @@ describe("fixed destinations", () => {
     for (const [lords, home] of [[2, { "Ada's Ice Keep": 1500, "Ada's Keep": 0 }], [3, { "Ada's Ice Keep": 500, "Ada's Keep": 0 }], [4, { "Ada's Ice Keep": 0, "Ada's Keep": 0 }]])
         for (const [at, lands] of [[535, 150], [560, 100]])
             test(`a kingdom with no row uses the Auto choice only while it leaves enough commanders for the biggest other castle, so a castle of two armies attacked at ${at} s still gets both (${lords} commanders)`, async () => {
+                // With 4 commanders the Ice Keep's second army must leave before the Keep is attacked at 535 s: a gap drawn later leaves it home.
+                seeded(1)
                 const run = twoArmies(ICE, lords, { members: [ALLY, ICY], map: rows3, options: { ...fixed([310, 402]), commanderWhiteList: "1-50" } })
                 const { seen, hit } = landings(run, ICE)
                 await vi.advanceTimersByTimeAsync(1 * S)
