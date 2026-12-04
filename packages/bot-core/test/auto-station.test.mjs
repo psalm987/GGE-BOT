@@ -481,8 +481,8 @@ describe("fixed destinations", () => {
     const targets = run => run.sent("cds").map(p => [p.TX, p.TY])
     const warned = run => run.logs.filter(([key]) => key.startsWith("stationFixed"))
 
-    test("one on an empty tile is named in plain words when the bot starts, and the attack goes to the Auto choice instead", async () => {
-        const run = autoStation({ options: fixed([938, 461]) })
+    test("one on an empty tile is named in plain words when the bot starts, and the attack goes to the Auto choice instead, with a second commander to spare", async () => {
+        const run = autoStation({ commanders: commanders(2), options: { ...fixed([938, 461]), commanderWhiteList: "1-50" } })
         await vi.advanceTimersByTimeAsync(1 * S)
         expect(run.sent("gaa")).toHaveLength(1)
         expect(warned(run)).toEqual([["stationFixedNoCastle", "938:461"]])
@@ -530,7 +530,7 @@ describe("fixed destinations", () => {
     })
 
     test("when every fixed one is refused, the Auto choice takes the troops and never asks a refused castle again", async () => {
-        const run = autoStation({ members: [ALLY, FAR], options: fixed([ALLY_X, ALLY_Y], [320, 404]),
+        const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { ...fixed([ALLY_X, ALLY_Y], [320, 404]), commanderWhiteList: "1-50" },
             map: [[0, ALLY_X, ALLY_Y, 1, 3], [0, 320, 404, 1, 3]], replies: { cds: p => p.TX == 400 ? 0 : 131 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(560 * S)
@@ -563,7 +563,7 @@ describe("fixed destinations", () => {
     const cdsTimes = run => run.sentAt("cds").map(at => (at - START) / S)
 
     test("with three fixed rows all refused, a fourth try goes to the Auto choice", async () => {
-        const run = autoStation({ members: [ALLY, FAR], options: fixed([310, 402], [320, 404], [330, 406]), map: rows3, replies: { cds: p => [310, 320, 330].includes(p.TX) ? 131 : 0 } })
+        const run = autoStation({ commanders: commanders(2), members: [ALLY, FAR], options: { ...fixed([310, 402], [320, 404], [330, 406]), commanderWhiteList: "1-50" }, map: rows3, replies: { cds: p => [310, 320, 330].includes(p.TX) ? 131 : 0 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(560 * S)
         expect(targets(run)).toEqual([[310, 402], [320, 404], [330, 406], [ALLY_X, ALLY_Y]])
@@ -594,7 +594,7 @@ describe("fixed destinations", () => {
 
     test("the Auto try goes once the rows are used up if the alliance read is in before the last moment", async () => {
         let asks = 0
-        const run = autoStation({ members: [ALLY], options: { ...fixed([310, 402], [320, 404]), stationLeadSeconds: 20 }, map: rows3,
+        const run = autoStation({ commanders: commanders(2), members: [ALLY], options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50", stationLeadSeconds: 20 }, map: rows3,
             replies: { cds: p => [310, 320].includes(p.TX) ? 131 : 0, ainAfter: () => asks++ == 0 ? 10 * S : 50 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(700 * S)
@@ -605,7 +605,7 @@ describe("fixed destinations", () => {
 
     test("no Auto try goes after the last moment to try, when the alliance read comes too late", async () => {
         let asks = 0
-        const run = autoStation({ members: [ALLY], options: { ...fixed([310, 402], [320, 404]), stationLeadSeconds: 20 }, map: rows3,
+        const run = autoStation({ commanders: commanders(2), members: [ALLY], options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50", stationLeadSeconds: 20 }, map: rows3,
             replies: { cds: p => [310, 320].includes(p.TX) ? 131 : 0, ainAfter: () => asks++ == 0 ? 30 * S : 50 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(700 * S)
@@ -629,7 +629,7 @@ describe("fixed destinations", () => {
     })
 
     test("the Auto try asks no castle a row already asked, and none when Auto names only those", async () => {
-        const run = autoStation({ members: [ALLY], options: fixed([ALLY_X, ALLY_Y], [320, 404], [330, 406]), map: [...rows3, [0, ALLY_X, ALLY_Y, 1, 3]], replies: { cds: () => 131 } })
+        const run = autoStation({ commanders: commanders(2), members: [ALLY], options: { ...fixed([ALLY_X, ALLY_Y], [320, 404], [330, 406]), commanderWhiteList: "1-50" }, map: [...rows3, [0, ALLY_X, ALLY_Y, 1, 3]], replies: { cds: () => 131 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(700 * S)
         expect(targets(run)).toEqual([[ALLY_X, ALLY_Y], [320, 404], [330, 406]])
@@ -735,7 +735,7 @@ describe("fixed destinations", () => {
 
     test("with a commander to spare the Auto try still goes while another castle is under attack", async () => {
         let asks = 0
-        const run = autoStation({ commanders: commanders(2), members: [ALLY], options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" }, map: rows3,
+        const run = autoStation({ commanders: commanders(3), members: [ALLY], options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" }, map: rows3,
             replies: { cds: p => p.SID == KEEP && p.TX != ALLY_X ? 131 : 0, ainAfter: () => asks++ == 0 ? 10 * S : 50 } })
         await vi.advanceTimersByTimeAsync(1 * S)
         run.attack({ id: 42, castle: 0, lands: 600 })
@@ -744,6 +744,92 @@ describe("fixed destinations", () => {
         expect(fromKeep(run)).toEqual([[310, 402], [320, 404], [ALLY_X, ALLY_Y]])
         expect(soldiersHome(run)).toBe(0)
         expect(soldiersHome(run, OUTPOST)).toBe(0)
+    })
+
+    /** The soldiers each castle (an index into `list`) holds the moment its attack lands, for attacks made with `hit`. */
+    const landings = (run, list) => {
+        const seen = {}
+        const hit = ({ id, castle, lands }) => {
+            run.attack({ id, castle, lands })
+            setTimeout(() => seen[list[castle][5]] = soldiersHome(run, list[castle][1]), lands * S + 100)
+        }
+        return { seen, hit }
+    }
+    const lateRead = () => Date.now() > START + 100 * S ? 20 * S : 50
+
+    for (const [lords, home] of [[1, { "Hold 1": 500, "Hold 2": 0 }], [2, { "Hold 1": 0, "Hold 2": 0 }], [3, { "Hold 1": 0, "Hold 2": 0 }]])
+        for (const at of [565, 620])
+            test(`the Auto try never takes the last commander, so a castle attacked at ${at} s, after the try, still gets one (${lords} commanders)`, async () => {
+                const list = HOLDS.slice(0, 2)
+                const [, hold1] = list[0]
+                const run = autoStation({ castles: list, commanders: commanders(lords), members: [ALLY], map: rows3,
+                    options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" },
+                    replies: { cds: p => p.SID == hold1 && p.TX != ALLY_X ? 131 : 0, ainAfter: lateRead } })
+                const { seen, hit } = landings(run, list)
+                await vi.advanceTimersByTimeAsync(1 * S)
+                hit({ id: 42, castle: 0, lands: 600 })
+                await vi.advanceTimersByTimeAsync((at - 1) * S)
+                hit({ id: 43, castle: 1, lands: 60 })
+                await vi.advanceTimersByTimeAsync(1200 * S)
+                expect(seen).toEqual(home)
+                expect(run.sent("cds").filter(p => p.SID == hold1).some(p => p.TX == ALLY_X), "Hold 1's Auto try").toBe(lords > 1)
+            })
+
+    const ICE = [[0, KEEP, 1, 100, 200, "Ada's Keep"], [2, 4001, 12, 50, 50, "Ada's Ice Keep"]]
+    const ICY = member(12, "Icy", 5 * 3600, [[2, 777, 60, 60, 12]])
+    for (const [lords, home] of [[1, { "Ada's Ice Keep": 500, "Ada's Keep": 0 }], [2, { "Ada's Ice Keep": 0, "Ada's Keep": 0 }], [3, { "Ada's Ice Keep": 0, "Ada's Keep": 0 }]])
+        for (const gap of [5, 60])
+            test(`a kingdom with no row uses the Auto choice only with a second commander to spare, kept for a castle with a row landing ${gap} s later (${lords} commanders)`, async () => {
+                const run = autoStation({ castles: ICE, commanders: commanders(lords), members: [ALLY, ICY], map: rows3,
+                    options: { ...fixed([310, 402]), commanderWhiteList: "1-50" } })
+                const { seen, hit } = landings(run, ICE)
+                await vi.advanceTimersByTimeAsync(1 * S)
+                hit({ id: 42, castle: 1, lands: 600 })
+                hit({ id: 43, castle: 0, lands: 600 + gap })
+                await vi.advanceTimersByTimeAsync(1300 * S)
+                expect(seen).toEqual(home)
+                expect(run.sent("cds").filter(p => p.SID == 4001).map(p => [p.TX, p.TY])).toEqual(lords > 1 ? [[60, 60]] : [])
+            })
+
+    /** One castle, its rows refused, the Auto choice accepting, and two commanders, which `setup` may take from Auto Station. */
+    const autoTryWith = async (setup, options = {}) => {
+        const run = autoStation({ commanders: commanders(2), members: [ALLY], map: rows3, options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50", ...options },
+            replies: { cds: p => p.TX == ALLY_X ? 0 : 131 } })
+        await setup(run)
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        return run
+    }
+    const outgoing = (run, lordID) => run.commander.movementEvents.emit("outgoing", { lord: { lordID }, owner: { ownerID: ME }, targetOwner: { ownerID: -1 } })
+
+    test("a commander an attack holds and has not sent counts as the second, as Auto Station may take it back", async () => {
+        const run = await autoTryWith(async run => await run.commander.waitForCommanderAvailable("2"))
+        expect(targets(run)).toEqual([[310, 402], [320, 404], [ALLY_X, ALLY_Y]])
+        expect(soldiersHome(run)).toBe(0)
+    })
+
+    test("a commander out on a march does not count as the second", async () => {
+        const run = await autoTryWith(async run => {
+            await run.commander.waitForCommanderAvailable("2")
+            outgoing(run, 2)
+        })
+        expect(targets(run)).toEqual([[310, 402], [320, 404]])
+        expect(soldiersHome(run)).toBe(500)
+    })
+
+    test("a second commander over the limit on commanders away does not count", async () => {
+        const run = await autoTryWith(async () => {}, { stationMaxCommanders: 1 })
+        expect(targets(run)).toEqual([[310, 402], [320, 404]])
+        expect(soldiersHome(run)).toBe(500)
+    })
+
+    test("with one commander, a kingdom whose only row can't take troops sends nothing and says no castle can take them", async () => {
+        const run = autoStation({ options: fixed([938, 461]) })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("cds")).toEqual([])
+        expect(run.keys()).toContain("stationNoDestination")
     })
 })
 
