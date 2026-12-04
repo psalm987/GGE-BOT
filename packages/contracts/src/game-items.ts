@@ -64,10 +64,7 @@ export const PublishedGameItem = z.object({
     attackTargets: z.array(AttackTarget).nullable(),
     /** Null when the item's kind, name and level are already unique. */
     variant: GameItemVariant.nullable(),
-    /**
-     * The highest version of the item, when a later one on its upgrade chain shares its kind, name and level. Pickers show
-     * only that version, and saved settings name it in place of this item. Null when this item is the one shown.
-     */
+    /** The highest version of the item, when a later one on its upgrade chain shares its kind, name and level; null when this item is it. */
     supersededBy: z.number().int().nullable(),
 })
 export type PublishedGameItem = z.infer<typeof PublishedGameItem>

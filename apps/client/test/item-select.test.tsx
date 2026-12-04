@@ -135,8 +135,8 @@ describe("an item picker's list", () => {
 
 describe("an item a later version replaces", () => {
     function Catalog() {
-        const { items, byId, nameOf } = useGameItems(["tool"])
-        return <output>{JSON.stringify({ offered: items.map(i => i.id), named: [...byId.values()].map(nameOf) })}</output>
+        const { offered, byId, nameOf } = useGameItems(["tool"])
+        return <output>{JSON.stringify({ offered: offered.map(i => i.id), named: [...byId.values()].map(nameOf) })}</output>
     }
 
     test("is offered by no picker, yet keeps its name for what still names it", () => {

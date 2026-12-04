@@ -13,18 +13,17 @@ const TOOL_AMOUNT = 10
 const TROOP_AMOUNT = 100
 
 type Catalog = ReturnType<typeof useGameItems>
-/** A slot's own item that no select offers, such as a version a later one replaces, under its catalog name when it has one. */
-function ownOption(id: number, unknown: (id: number) => string, catalogs: Catalog[]): ItemOption {
+function optionForUnoffered(id: number, unknown: (id: number) => string, catalogs: Catalog[]): ItemOption {
     const catalog = catalogs.find(({ byId }) => byId.has(id))
     return catalog ? catalog.optionOf(catalog.byId.get(id)!) : { value: id, label: unknown(id) }
 }
 
 /** The choices of an item select: the catalogs' items by name, plus the slot's own item when they lack it. */
 function itemOptions(unknown: (id: number) => string, ...catalogs: Catalog[]) {
-    const options: ItemOption[] = catalogs.flatMap(({ items, optionOf }) => items.map((item: GameItem) => optionOf(item)))
+    const options: ItemOption[] = catalogs.flatMap(({ offered, optionOf }) => offered.map((item: GameItem) => optionOf(item)))
     const known = new Set(options.map(option => option.value))
     return (current: number | null | undefined) =>
-        current === null || current === undefined || known.has(current) ? options : [...options, ownOption(current, unknown, catalogs)]
+        current === null || current === undefined || known.has(current) ? options : [...options, optionForUnoffered(current, unknown, catalogs)]
 }
 
 /**
@@ -33,7 +32,7 @@ function itemOptions(unknown: (id: number) => string, ...catalogs: Catalog[]) {
  */
 function restrictedOptions(unknown: (id: number) => string, catalogs: Catalog[], { offered, barred }: ReturnType<typeof toolsForTargets>, notAllowed: (name: string) => string) {
     const names = new Map(catalogs.flatMap(({ byId, nameOf }) => [...byId.values()].map((item): [number, string] => [item.id, nameOf(item)])))
-    const optionOf = new Map(catalogs.flatMap(({ items, optionOf }) => items.map((item): [number, ItemOption] => [item.id, optionOf(item)])))
+    const optionOf = new Map(catalogs.flatMap(({ offered, optionOf }) => offered.map((item): [number, ItemOption] => [item.id, optionOf(item)])))
     const options: ItemOption[] = offered.map(item => optionOf.get(item.id) ?? { value: item.id, label: unknown(item.id) })
     return (current: number | null | undefined) => {
         if (current === null || current === undefined || options.some(option => option.value === current))
@@ -86,8 +85,8 @@ export function WavePlanEditor({ value, onChange, disabled, gamePresets = [], ta
     const unknown = (id: number) => t("plugins.list.unknownItem", { id })
     const toolCatalog = useGameItems(["tool"]), bannerCatalog = useGameItems(["banner"])
     const supportCatalog = useGameItems(["supportTool"])
-    const barredTools = toolsForTargets([...toolCatalog.items, ...bannerCatalog.items], targets)
-    const barredSupport = toolsForTargets(supportCatalog.items, targets)
+    const barredTools = toolsForTargets([...toolCatalog.offered, ...bannerCatalog.offered], targets)
+    const barredSupport = toolsForTargets(supportCatalog.offered, targets)
     const tools = restrictedOptions(unknown, [toolCatalog, bannerCatalog], barredTools, name => t("waves.tool.notAllowed", { name }))
     const troops = itemOptions(unknown, useGameItems(["troop"]))
     const supportTools = restrictedOptions(unknown, [supportCatalog], barredSupport, name => t("waves.tool.notAllowed", { name }))

@@ -68,37 +68,26 @@ function bonusOf(entries: Entry[]): Map<number, GameItemVariant> | null {
 
 const groupsOf = (entries: Entry[]) => Map.groupBy(entries, ({ item }) => `${item.kind}\0${item.name}\0${item.level ?? 0}`).values()
 
-/**
- * The true versions among items sharing a kind, name and level: each item that a later one of the group names as its
- * `downgradeWodID`, mapped to the highest version up that chain. Jade and battleground tools are other items, not versions.
- * Level 0 and no level are the same.
- */
-export function supersededOf(entries: Entry[]): Map<number, number> {
-    const superseded = new Map<number, number>()
+export function latestVersionsOf(entries: Entry[]): Map<number, number> {
+    const latest = new Map<number, number>()
     for (const group of groupsOf(entries)) {
         const versions = group.filter(e => !specialOf(e.unit))
         const upgrades = Map.groupBy(versions, e => numberOrNull(e.unit.downgradeWodID))
-        // Only an item with one upgrade in the group has a highest version; a fork leaves both branches shown.
-        const upgradeOf = (id: number) => upgrades.get(id)?.length === 1 ? upgrades.get(id)![0]!.item.id : undefined
+        const soleUpgradeOf = (id: number) => upgrades.get(id)?.length === 1 ? upgrades.get(id)![0]!.item.id : undefined
         for (const { item: { id } } of versions) {
             let top = id
-            for (const seen = new Set<number>(); upgradeOf(top) !== undefined && !seen.has(top); top = upgradeOf(top)!)
+            for (const seen = new Set<number>(); soleUpgradeOf(top) !== undefined && !seen.has(top); top = soleUpgradeOf(top)!)
                 seen.add(top)
             if (top !== id)
-                superseded.set(id, top)
+                latest.set(id, top)
         }
     }
-    return superseded
+    return latest
 }
 
-/**
- * Tells apart the items that share a kind, name and level, since a picker shows only those. Jade and battleground
- * tools are named first, then the one bonus that differs. Pass only the items a picker shows, without the ones
- * `supersededOf` hides. Level 0 and no level are the same.
- */
 export function variantsOf(entries: Entry[]): Map<number, GameItemVariant> {
     const variants = new Map<number, GameItemVariant>()
-    for (const group of groupsOf(entries)) {
+    for (const group of groupsOf(entries.filter(e => e.item.supersededBy === null))) {
         if (group.length < 2)
             continue
         for (const entry of group) {
@@ -162,9 +151,10 @@ export async function readGameItems(dataDir: string): Promise<PublishedGameItem[
             attackTargets: attackTargetsOf(unit),
         } })
     }
-    const superseded = supersededOf(entries)
-    const variants = variantsOf(entries.filter(e => !superseded.has(e.item.id)))
-    return entries.map(({ item }) => ({ ...item, variant: variants.get(item.id) ?? null, supersededBy: superseded.get(item.id) ?? null }))
+    const latest = latestVersionsOf(entries)
+    const versioned = entries.map(({ unit, item }) => ({ unit, item: { ...item, supersededBy: latest.get(item.id) ?? null } }))
+    const variants = variantsOf(versioned)
+    return versioned.map(({ item }) => ({ ...item, variant: variants.get(item.id) ?? null }))
 }
 
 export async function publishGameItems(db: Db, items: PublishedGameItem[]) {

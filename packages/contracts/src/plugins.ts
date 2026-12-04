@@ -598,8 +598,8 @@ export function orderedItems(catalog: PluginCatalogEntry[], settings: PluginSett
 
 /**
  * The settings with every item that a later version replaces (`latest`, from `GameItem.supersededBy`) swapped for that
- * version, in each Rows tool or troop column and each OrderedList, since their pickers offer only the latest version.
- * An OrderedList that then names an item twice keeps its first place.
+ * version, in each Rows tool or troop column and each OrderedList. An OrderedList that then names an item twice keeps its
+ * first place.
  */
 export function withLatestItems(catalog: PluginCatalogEntry[], settings: PluginSettings, latest: ReadonlyMap<number, number>): PluginSettings {
     if (!latest.size)

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url"
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, expect, inject, test } from "vitest"
 import { createDb, gameItems, type Db } from "@gge/db"
-import { publishGameItems, readGameItems, supersededOf, variantsOf, type Entry } from "../src/game-items.ts"
+import { publishGameItems, readGameItems, latestVersionsOf, variantsOf, type Entry } from "../src/game-items.ts"
 
 const dataDir = fileURLToPath(new URL("./fixtures/game-data", import.meta.url))
 
@@ -58,9 +58,14 @@ const entry = (id: number, unit: Record<string, unknown> = {}, level: number | n
     item: { id, kind: "tool", nameKey: "Ram_name", name: "Ram", names: {}, level, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, supersededBy: null, attackTargets: null },
 })
 
+const versioned = (entries: Entry[]) => {
+    const latest = latestVersionsOf(entries)
+    return entries.map(e => ({ ...e, item: { ...e.item, supersededBy: latest.get(e.item.id) ?? null } }))
+}
+
 test("level 0 and no level are the same level when grouping", () => {
     expect([...variantsOf([entry(1, { ragePointBonus: "1" }, null), entry(2, { ragePointBonus: "2" }, 0), entry(3, { ragePointBonus: "3" }, 5)]).keys()]).toEqual([1, 2])
-    expect(supersededOf([entry(1, {}, null), entry(2, { downgradeWodID: 1 }, 0)])).toEqual(new Map([[1, 2]]))
+    expect(latestVersionsOf([entry(1, {}, null), entry(2, { downgradeWodID: 1 }, 0)])).toEqual(new Map([[1, 2]]))
 })
 
 test("Jade, battleground and bonus variants keep their labels while the versions beside them collapse", () => {
@@ -69,21 +74,19 @@ test("Jade, battleground and bonus variants keep their labels while the versions
         entry(4, { comment1: "Jade", comment2: "tier 2", downgradeWodID: 3 }),
         entry(5, { comment1: "Battleground" }),
     ]
-    const superseded = supersededOf(entries)
-    expect(superseded, "the Jade tool is another item, not a fourth version").toEqual(new Map([[1, 3], [2, 3]]))
-    expect(Object.fromEntries(variantsOf(entries.filter(e => !superseded.has(e.item.id))))).toEqual({ 4: { kind: "jade", tier: 2 }, 5: { kind: "battleground" } })
+    expect(latestVersionsOf(entries), "the Jade tool is another item, not a fourth version").toEqual(new Map([[1, 3], [2, 3]]))
+    expect(Object.fromEntries(variantsOf(versioned(entries))), "the earlier versions get no label").toEqual({ 4: { kind: "jade", tier: 2 }, 5: { kind: "battleground" } })
     const stats = [entry(6, { meleeAttack: "10" }), entry(7, { meleeAttack: "12" }), entry(8, { meleeAttack: "12", downgradeWodID: 7 })]
-    const replaced = supersededOf(stats)
-    expect(Object.fromEntries(variantsOf(stats.filter(e => !replaced.has(e.item.id)))), "the stat variants keep their bonus, and 7 is a version of 8").toEqual({
+    expect(Object.fromEntries(variantsOf(versioned(stats))), "the stat variants keep their bonus, and 7 is a version of 8").toEqual({
         6: { kind: "bonus", bonus: "meleeAttack", value: 10 }, 8: { kind: "bonus", bonus: "meleeAttack", value: 12 },
     })
 })
 
 test("items not on one chain are not versions, and a fork or a loop hides nothing", () => {
-    expect(supersededOf([entry(1), entry(2)]), "same name and level, no chain").toEqual(new Map())
-    expect(supersededOf([entry(1), entry(2, { downgradeWodID: 1 }), entry(3, { downgradeWodID: 1 })]), "two upgrades of 1").toEqual(new Map())
-    expect(supersededOf([entry(1, { downgradeWodID: 2 }), entry(2, { downgradeWodID: 1 })])).toEqual(new Map())
-    expect(supersededOf([entry(1), entry(2, { downgradeWodID: 1 }, 4)]), "an upgrade at another level is that level's item").toEqual(new Map())
+    expect(latestVersionsOf([entry(1), entry(2)]), "same name and level, no chain").toEqual(new Map())
+    expect(latestVersionsOf([entry(1), entry(2, { downgradeWodID: 1 }), entry(3, { downgradeWodID: 1 })]), "two upgrades of 1").toEqual(new Map())
+    expect(latestVersionsOf([entry(1, { downgradeWodID: 2 }), entry(2, { downgradeWodID: 1 })])).toEqual(new Map())
+    expect(latestVersionsOf([entry(1), entry(2, { downgradeWodID: 1 }, 4)]), "an upgrade at another level is that level's item").toEqual(new Map())
 })
 
 test("every item says why a plugin can't make it or buy it from the armourer", async () => {

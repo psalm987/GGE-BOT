@@ -16,7 +16,6 @@ function variantText(variant: GameItemVariant, t: Translate) {
     }
 }
 
-/** An item's name with its level, then in brackets the Jade, battleground or bonus variant that tells it apart from an item sharing both. */
 export function itemLabel(name: string, item: Pick<GameItem, "level" | "variant">, t: Translate) {
     const named = item.level ? `${name} ${t("plugins.item.level", { level: item.level })}` : name
     return item.variant ? `${named} (${variantText(item.variant, t)})` : named

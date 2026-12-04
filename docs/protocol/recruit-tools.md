@@ -123,7 +123,7 @@ Before this run, the pickers left out most of these items:
 
 ### Versions of one item
 
-The pickers show an item's name and level. They add a Jade tier, "Battleground" or a bonus only where different items share both. Some items are true versions of one item. They share a kind, name and level, and each later one names the one before it as its `downgradeWodID`. The runner publishes each earlier version with `supersededBy`, the highest version up that chain (`supersededOf` in `apps/runner/src/game-items.ts`), and no picker offers it. A Jade or battleground tool is never a version. A chain that forks or loops hides nothing.
+The pickers show an item's name and level. They add a Jade tier, "Battleground" or a bonus only where different items share both. Some items are true versions of one item. They share a kind, name and level, and each later one names the one before it as its `downgradeWodID`. The runner publishes each earlier version with `supersededBy`, the highest version up that chain (`latestVersionsOf` in `apps/runner/src/game-items.ts`), and no picker offers it. A Jade or battleground tool is never a version. A chain that forks or loops hides nothing.
 
 A saved setting that names an earlier version reads as the highest version when the API lists an account and when the runner builds a bot's options. A save stores the highest version (`withLatestItems` in `packages/contracts/src/plugins.ts`). This covers each Rows tool or troop column and each OrderedList. Waves plans keep the item they name, because an attack sends what the castle holds.
 
