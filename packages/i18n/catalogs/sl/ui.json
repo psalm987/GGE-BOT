@@ -107,5 +107,6 @@
   "crash.body": "Ta del strani je nehal delovati. Znova naloži ali pojdi na Pregled. Če se ponovi, nam pošlji podrobnosti spodaj.",
   "crash.reload": "Znova naloži",
   "crash.home": "Pojdi na Pregled",
-  "crash.details": "Podrobnosti"
+  "crash.details": "Podrobnosti",
+  "crash.where": "Kje se je zgodilo"
 }

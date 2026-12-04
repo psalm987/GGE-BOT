@@ -107,5 +107,6 @@
   "crash.body": "Ši puslapio dalis nustojo veikti. Įkelkite iš naujo arba eikite į Apžvalgą. Jei tai kartojasi, atsiųskite mums toliau pateiktą informaciją.",
   "crash.reload": "Įkelti iš naujo",
   "crash.home": "Eiti į Apžvalgą",
-  "crash.details": "Išsami informacija"
+  "crash.details": "Išsami informacija",
+  "crash.where": "Kur tai įvyko"
 }

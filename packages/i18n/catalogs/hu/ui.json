@@ -101,5 +101,6 @@
   "crash.body": "Az oldal ezen része leállt. Töltsd újra, vagy lépj az Áttekintésre. Ha újra előfordul, küldd el nekünk az alábbi részleteket.",
   "crash.reload": "Újratöltés",
   "crash.home": "Ugrás az Áttekintésre",
-  "crash.details": "Részletek"
+  "crash.details": "Részletek",
+  "crash.where": "Hol történt"
 }

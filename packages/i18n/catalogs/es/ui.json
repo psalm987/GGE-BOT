@@ -104,5 +104,6 @@
   "crash.body": "Esta parte de la página ha dejado de funcionar. Recarga o ve a Resumen. Si vuelve a pasar, envíanos los detalles de abajo.",
   "crash.reload": "Recargar",
   "crash.home": "Ir a Resumen",
-  "crash.details": "Detalles"
+  "crash.details": "Detalles",
+  "crash.where": "Dónde ocurrió"
 }

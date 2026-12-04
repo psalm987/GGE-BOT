@@ -2397,15 +2397,52 @@ async function driveSearchCrash(page) {
         assert(await crash.getByRole("button", { name: ui["crash.reload"] }).isVisible() && await crash.getByRole("link", { name: ui["crash.home"] }).getAttribute("href") === "/",
             "the message offers Reload and Go to Overview")
         await crash.locator("summary", { hasText: ui["crash.details"] }).click()
-        assert(/TypeError/.test(await crash.locator("pre").innerText()), "the error's own words are under Details")
+        const details = await crash.locator("pre").innerText()
+        assert(/TypeError/.test(details), "the error's own words are under Details")
+        assert(new RegExp(`${ui["crash.where"]}\\n\\s+at \\S+`).test(details), `Details also names the components it happened in, under "${ui["crash.where"]}"`)
         assert(logged.length > 0, "the crash is written to the console")
         await axe(page, "crash message in a page")
         await page.screenshot({ path: `${out}/p30-boundary-page-1440.png` })
         await page.unroute("**/rpc/accounts/list")
+        // The broken answer stays in the query cache, so a reconnect after it went stale fetches a good one first.
+        await page.waitForTimeout(16_000)
+        const refetched = page.waitForResponse(response => response.url().includes("/rpc/accounts/list") && response.ok())
+        await page.context().setOffline(true)
+        await page.waitForTimeout(300)
+        await page.context().setOffline(false)
+        await refetched
+        assert(await crash.isVisible(), "the message stays while the accounts are fetched again")
+        await sidebar.getByRole("link", { name: catalog("en")["modules.live-map.name"], exact: true }).click()
+        await page.waitForTimeout(1500)
+        assert(await crash.count() === 0 && new URL(page.url()).pathname === "/m/live-map" && (await page.locator(".gge-content").innerText()).trim() !== "",
+            "picking the same page again from the sidebar shows it again, with the broken answer gone")
         await sidebar.getByRole("link", { name: catalog("en")["nav.logs"], exact: true }).click()
         await page.waitForURL(/\/logs/)
         await page.waitForTimeout(800)
         assert(await crash.count() === 0 && (await page.locator(".gge-content").innerText()).trim() !== "", "moving to another page from the sidebar shows that page again")
+
+        await page.route("**/rpc/notifications/list", async route => {
+            const response = await route.fetch()
+            const body = await response.json()
+            body.json.items = [null]
+            await route.fulfill({ response, json: body })
+        })
+        await settings()
+        const headerCrash = page.locator("header [role=alert].gge-crash-inline")
+        await headerCrash.waitFor()
+        assert(await crash.count() === 0 && await sidebar.isVisible() && (await page.locator(".gge-content").innerText()).trim() !== "",
+            "a crash in the header's bell shows a warning button in its place, and the page and the sidebar stay")
+        await headerCrash.getByRole("button", { name: ui["crash.details"] }).click()
+        const popover = page.locator(".gge-crash-popover")
+        await popover.waitFor()
+        await popover.locator("summary").click()
+        assert(await popover.getByRole("button", { name: ui["crash.reload"] }).isVisible() && /TypeError/.test(await popover.locator("pre").innerText()),
+            "the warning button opens the message with Reload and the error under Details")
+        await axe(page, "crash warning in the header")
+        await page.evaluate(() => { window.scrollTo(0, 0) })
+        await page.screenshot({ path: `${out}/p30-boundary-header-1440.png` })
+        await page.keyboard.press("Escape")
+        await page.unroute("**/rpc/notifications/list")
 
         await page.route("**/rpc/servers/list", async route => {
             const response = await route.fetch()

@@ -104,5 +104,6 @@
   "crash.body": "Ovaj dio stranice je prestao raditi. Ponovno učitaj ili idi na Pregled. Ako se ponovi, pošalji nam pojedinosti ispod.",
   "crash.reload": "Ponovno učitaj",
   "crash.home": "Idi na Pregled",
-  "crash.details": "Pojedinosti"
+  "crash.details": "Pojedinosti",
+  "crash.where": "Gdje se dogodilo"
 }

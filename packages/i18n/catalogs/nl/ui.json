@@ -101,5 +101,6 @@
   "crash.body": "Dit deel van de pagina werkt niet meer. Laad de pagina opnieuw of ga naar Overzicht. Gebeurt het weer, stuur ons dan de details hieronder.",
   "crash.reload": "Opnieuw laden",
   "crash.home": "Naar Overzicht",
-  "crash.details": "Details"
+  "crash.details": "Details",
+  "crash.where": "Waar het gebeurde"
 }

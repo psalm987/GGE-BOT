@@ -57,7 +57,7 @@ export function AppShell() {
     const phone = !Grid.useBreakpoint().md
     const reconnecting = useRealtimeState() === "polling"
     const planVisible = usePlanVisible()
-    const { pathname } = useLocation()
+    const { pathname, key: locationKey } = useLocation()
     const { t: tb } = useTranslation("bot")
     const verifiedUser = !!me.data?.emailVerified
     const accounts = useQuery({ ...orpc.accounts.list.queryOptions(), enabled: verifiedUser })
@@ -122,7 +122,7 @@ export function AppShell() {
                 {extra}
                 <NotificationBell />
             </>}>
-            <SetChrome.Provider value={setChrome}><ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary></SetChrome.Provider>
+            <SetChrome.Provider value={setChrome}><ErrorBoundary resetKey={locationKey}><Outlet /></ErrorBoundary></SetChrome.Provider>
         </CampaignLayout>
     )
 }

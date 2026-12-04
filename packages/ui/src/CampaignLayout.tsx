@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { LOCALES, LOCALE_CODES } from "@gge/i18n"
 import { CommandPalette, paletteShortcut, usePaletteShortcut, type CommandItem } from "./CommandPalette.tsx"
 import { Crest } from "./Crest.tsx"
+import { ErrorBoundary } from "./ErrorBoundary.tsx"
 import { GroupedNav } from "./GroupedNav.tsx"
 import { LanguagePicker } from "./LanguagePicker.tsx"
 import { setPreference, useLocale, type Preference } from "./i18n/store.ts"
@@ -104,7 +105,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
                 <Layout.Header style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 16, borderBottom: `1px solid ${palette.rule}`, ...(phone && { padding: "0 12px" }) }}>
                     {phone && <Button type="text" icon={<MenuOutlined />} aria-label={t("nav.openMenu")} aria-haspopup="dialog" onClick={() => setDrawerOpen(true)} style={{ height: 44, minWidth: 44 }} />}
                     <Typography.Title level={3} className="gge-display" ellipsis style={{ margin: 0, flex: 1, minWidth: 0, fontSize: phone ? 17 : 20 }}>{title}</Typography.Title>
-                    {extra}
+                    <ErrorBoundary inline resetKey={activeKey}>{extra}</ErrorBoundary>
                     {/* On a phone the header has no room for another button, so the account menu opens it. */}
                     {!phone && (
                         <Button type="text" onClick={() => setPaletteOpen(true)} aria-haspopup="dialog" aria-keyshortcuts={shortcut.aria}

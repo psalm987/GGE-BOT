@@ -101,5 +101,6 @@
   "crash.body": "Sayfanın bu bölümü çalışmayı durdurdu. Yeniden yükle veya Genel bakış'a git. Tekrar olursa aşağıdaki ayrıntıları bize gönder.",
   "crash.reload": "Yeniden yükle",
   "crash.home": "Genel bakış'a git",
-  "crash.details": "Ayrıntılar"
+  "crash.details": "Ayrıntılar",
+  "crash.where": "Nerede oldu"
 }
