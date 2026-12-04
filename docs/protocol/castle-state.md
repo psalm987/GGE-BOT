@@ -28,6 +28,8 @@ The `jaa` reply carries `spl0` to `spl3` at its top level. The client passes eac
 | Update | What `protocols.js` keeps |
 |---|---|
 | `B`, `WS`, `DW`, `H` in a castle list or join | `hasBarracks`, `hasSiegeWorkshop`, `hasDefenseWorkshop`, `hasHospital`. An update without the field keeps the old value. |
+| `gca.BD` | `buildings`, one `BuildingInfo` per row. `wodID` is `BD[0]` and `ownerID` is `BD[1]`. |
+| `gca.CI` | `constructionItems`, the build items fitted in each building, as `[{ownerID, constructionItemSlot: [{constructionItemID}]}]`. `ownerID` is the object id of the building. An update without `CI` keeps the old value. |
 | `hru {gui, gcu}` | `gui` sets the castle's `unitInventory`, `strongHoldInventory`, `hospitalInventory` and `travelingUnits`. An `hru` without `gui` changes no units. |
 
 ## Replies that name no request
@@ -56,3 +58,5 @@ A look at an empty spot, such as a camp that is gone, is refused with `INVALID_P
 | Updates without `B`, `WS`, `DW` or `H` mean "unchanged" | medium | Lazy Lord's source: a castle join leaves them out. |
 | `ssi`, `sbp`, `kgt`, `kut` and `msk` replies name no request, and refusals were misattributed | medium | Lazy Lord's logs, 2026-11-25 and 2026-11-26 (Berimond towers, a refill refused with `TOO_MUCH_UNITS`) |
 | `kut {SCID, SKID, TKID, CID: -1, A: [[wodID, amount]]}` | high | Live capture ([berimond-kingdom.md](berimond-kingdom.md#moving-troops-in-kut-and-msk)) |
+| `gca.CI` names each building by the object id in its `gca.BD` row (`BD[1]` equals `CI[].OID`) | high | Capture of 2026-11-30: all 13 `CI` entries map to a farm or the bakery. See `packages/bot-core/test/fixtures/protocol/barracks-castle-20261130.json` |
+| A castle with no build items sends `CI: []` | medium | Inferred. The game sends other empty lists as `[]`. Not captured. |

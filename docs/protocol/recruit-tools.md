@@ -80,6 +80,20 @@ When an order finishes the game pushes `rue {"AID", "SID", "WID", "NUA", "RUA"}`
 5. It keeps the account's coins above the coin floor and each castle resource above the resource floor. Components and dragon goods have no floor.
 6. It never sends `ups`, which unlocks a slot for rubies.
 
+## How big one troop order is
+
+One order of troops holds at most what one slot of the castle's barracks takes. The plugin works the size out from the castle's `jaa`.
+
+- The building's `stackSize` in `items/buildings.json` is the base. A level 6 barracks (1741) has 90.
+- Each build item fitted in the barracks adds its `stackSize` from `items/constructionItems.json`. The game's text `ci_effect_stackSize` reads "+{0} troops per recruitment queue slot". Items 11 to 14 add 16, 32, 48 and 80.
+- `gca.CI` lists the fitted items as `{OID, CIL: [{CID, S}]}`. `OID` is the object id of the building, the second value of its `gca.BD` row. The plugin counts an item only when the barracks' `constructionItemGroupIDs` names the item's `constructionItemGroupID`. Temporary items such as `elvenFarm` carry a `stackSize` that means something else.
+- Research adds nothing to the size. Research 423 to 426 has effect 113 (`enableConstructionItemRecipes`), which unlocks the item. It counts once it is fitted.
+- With several barracks, the best one counts.
+
+A join that carries no `CI` doesn't show what is fitted. The plugin then trusts the player's own per-order amount and what the game's refusals teach, and never goes below the building's own `stackSize`, which the game always takes. A refusal of 88 or 240 halves the next amount, so a refused 230 is tried again at 150.
+
+The tier 10 subscription carries effect 189, `recruitmentSlotsBonus` (+40). It is a player-level value that no castle data holds, so the plugin leaves it out.
+
 ## Every troop and tool
 
 The lever `node apps/runner/scripts/list-items.ts [dataDir]` lists every unit of the game's `items/units.json` once. Each line gives the unit's id, the building the file names, its kind in the pickers, its level, its name key and English name, its prices, and why a plugin can or can't make it (`make`) or buy it from the armourer (`buy`). A count of each reason follows on stderr. The runner publishes the same verdicts to the pickers, which grey out an item the plugin can't get, with the reason.
@@ -131,7 +145,11 @@ On 2026-12-03 the CDN was at items version 790.09. The dev seed (`~/.cache/gge-b
 | Fact | Status | Confirm with |
 |---|---|---|
 | The shape of a filled queue slot in `QS` | Not captured. Both captures had every slot free. The plugin treats any slot with more than `SI` as occupied, reads its order from `P` or from `WID` and `TUA` when it can, and otherwise reads the list as unknown and orders nothing | Queue 3 orders into list 0 and read `spl` |
-| The most `AMT` one order may hold for a troop | Not captured. A tool order holds at most 80 (`TOOLS_LIMIT`). The plugin's per-order amount for troops is the player's setting | Order a large amount of a cheap troop |
+| The most `AMT` one order may hold for a troop | The plugin caps it at one barracks slot, as [How big one troop order is](#how-big-one-troop-order-is) says. A tool order holds at most 80 (`TOOLS_LIMIT`). The cap for a castle with a fitted build item is worked from data, not captured | Order the base size plus a fitted item, for example 230 |
+| A `jaa` from a castle with a barracks build item fitted | Not captured. In the 2026-11-30 capture the barracks (1741, OID 13) had no entry in `CI` | Read `gca.CI` for a `CID` under the barracks OID |
+| A `jaa` from a castle with no build items | Not captured. The game sends empty lists as `[]`, so `CI: []` is likely, but it may leave `CI` out | Join a castle with no items and read `gca` |
+| Whether the game takes an order of base plus item, for example 230 | Not captured | Order 230 from a level 6 barracks with the 80 item fitted |
+| Whether the tier 10 subscription's `recruitmentSlotsBonus` (+40) is slot capacity | Not known. The plugin leaves it out, so a subscriber's orders stay under what the game takes | Order 40 above the slot size with the subscription active |
 | Which troops the barracks list accepts | Only 308 was captured. The plugin offers every `Barracks` troop without a ruby price, including relic and research levels and the dragon troops, and reads a refusal as "refused" | Order one of each kind, and one dragon troop |
 | A tool paid with components | Not captured. The plugin orders it with `bup` list 1 like any workshop tool | Order 1 glory tower (256) and read `sce` for the saw and the metal plate |
 | Kingdom limits on an item | The items file's `kIDs` is `1,2,3` for the ram and the ladder, yet a ladder was ordered in the Great Empire (`SID` 0). `kIDs` is therefore not used | Order a ram in kingdom 4 and 10 |
