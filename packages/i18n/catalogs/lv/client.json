@@ -499,7 +499,6 @@
   "plugins.item.blocked.notSold": "Ieroču kalējs to nepārdod par monētām",
   "plugins.variant.jade": "Nefrīts {{tier}}",
   "plugins.variant.battleground": "Kaujas lauks",
-  "plugins.variant.version": "{{step}}. versija",
   "plugins.variant.rage": "+{{value}} niknuma",
   "plugins.variant.tablets": "+{{value}} plātņu",
   "plugins.variant.tokens": "+{{value}} žetonu",

@@ -35,14 +35,12 @@ export type GameItemBonus = z.infer<typeof GameItemBonus>
 
 /**
  * What sets an item apart from others of the same kind, name and level. A Jade tool has a tier; a battleground tool is the
- * Maya copy of a workshop defence tool; a bonus is the one field that differs across the group; a version is the item's place
- * along its upgrade chain, the last resort.
+ * Maya copy of a workshop defence tool; a bonus is the one field that differs across the group.
  */
 export const GameItemVariant = z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("jade"), tier: z.number().int() }),
     z.object({ kind: z.literal("battleground") }),
     z.object({ kind: z.literal("bonus"), bonus: GameItemBonus, value: z.number() }),
-    z.object({ kind: z.literal("version"), step: z.number().int() }),
 ])
 export type GameItemVariant = z.infer<typeof GameItemVariant>
 
@@ -66,6 +64,8 @@ export const PublishedGameItem = z.object({
     attackTargets: z.array(AttackTarget).nullable(),
     /** Null when the item's kind, name and level are already unique. */
     variant: GameItemVariant.nullable(),
+    /** The highest version of the item, when a later one on its upgrade chain shares its kind, name and level; null when this item is it. */
+    supersededBy: z.number().int().nullable(),
 })
 export type PublishedGameItem = z.infer<typeof PublishedGameItem>
 

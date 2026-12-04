@@ -74,7 +74,9 @@ export const renderItemOption = (option: { data: ItemOption }) => option.data.co
 export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
     const { t, i18n } = useTranslation("client")
     const locale = LocaleCode.catch("en").parse(i18n.resolvedLanguage)
-    const items = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kinds, locale } }), staleTime: Infinity }).data ?? []
+    const all = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kinds, locale } }), staleTime: Infinity }).data ?? []
+    // A picker that orders the item offers only its latest version; one that picks from stock offers every version a castle may hold.
+    const offered = source ? all.filter(item => !item.supersededBy) : all
     // Levels of one item share its name in the game's strings, so the level tells them apart, and the variant tells apart what still shares both.
     const nameOf = (item: GameItem) => itemLabel(item.localName, item, t)
     const optionOf = (item: GameItem): ItemOption => {
@@ -84,7 +86,7 @@ export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
         // The label is the option's accessible name and a saved item's text in its field, so a greyed item's carries its reason.
         return { value: item.id, label: reason ? `${label}, ${reason}` : label, search: itemSearchText(label, item.name), text: nameOf(item), code: item.id, ...reason && { disabled: true, reason } }
     }
-    return { items, nameOf, optionOf, byId: new Map(items.map(item => [item.id, item])) }
+    return { offered, nameOf, optionOf, byId: new Map(all.map(item => [item.id, item])) }
 }
 
 export function useKingdomName() {
@@ -139,7 +141,7 @@ function CopyToAllButton({ optionKey, label }: { optionKey: string; label: strin
  */
 function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatalog; value?: number[]; onChange?: (v: number[]) => void; id?: string }) {
     const { t } = useTranslation("client")
-    const { items, nameOf, optionOf, byId } = useGameItems([KIND[catalog]])
+    const { offered, nameOf, optionOf, byId } = useGameItems([KIND[catalog]])
     const [said, say] = useState("")
     const search = useItemSearch()
     const rows = useRef(new Map<number, HTMLLIElement>())
@@ -170,7 +172,7 @@ function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatal
         onChange?.(value.filter((_, i) => i !== index))
     }
     const bonus = (itemId: number) => byId.get(itemId)?.fameBonus
-    const addable = items.filter(item => !value.includes(item.id))
+    const addable = offered.filter(item => !value.includes(item.id))
 
     return (
         <div id={id} className="gge-ordered-list">
@@ -214,11 +216,11 @@ export const rowsComplete = (columns: RowColumn[], rows: RowValue[] = []) => row
 
 /** A saved item the plugin can no longer order stays, greyed with its reason and the field marked, until the player picks another. */
 function ItemSelect({ kinds, source, value, onChange, label }: { kinds: GameItemKind[]; source?: ItemSource; value?: number; onChange: (v: number | undefined) => void; label: string }) {
-    const { items, optionOf, byId } = useGameItems(kinds, source)
+    const { offered, optionOf, byId } = useGameItems(kinds, source)
     const search = useItemSearch()
     const saved = value === undefined ? undefined : byId.get(value)
     return <Select {...search}aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}
-        status={saved && itemBlock(saved, source) ? "warning" : undefined} options={items.map(optionOf)} />
+        status={saved && itemBlock(saved, source) ? "warning" : undefined} options={offered.map(optionOf)} />
 }
 
 function KingdomSelect({ value, onChange, label, exclude = [] }: { value?: number; onChange: (v: number | undefined) => void; label: string; exclude?: readonly number[] }) {

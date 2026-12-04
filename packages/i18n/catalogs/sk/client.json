@@ -526,7 +526,6 @@
   "plugins.item.blocked.notSold": "Zbrojnica ho za mince nepredáva",
   "plugins.variant.jade": "Nefrit {{tier}}",
   "plugins.variant.battleground": "Bojisko",
-  "plugins.variant.version": "verzia {{step}}",
   "plugins.variant.rage": "+{{value}} zúrivosti",
   "plugins.variant.tablets": "+{{value}} tabuliek",
   "plugins.variant.tokens": "+{{value}} žetónov",

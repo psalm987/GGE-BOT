@@ -30,7 +30,10 @@ const stock = require("./stock.js")
 const { BUP_REFUSALS, refusalMemory } = require("../refusals.js")
 const { askAllianceHelp, HELP_RECRUIT } = require("../allianceHelp.js")
 const { gatesPaidFor } = require("../openGate.js")
-const loadItem = require("../paths.js").loadItem
+const { versionGroups } = require("../gameItems.js")
+const { unitEffects } = require("../unitUnlocks.js")
+const paths = require("../paths.js")
+const loadItem = paths.loadItem
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
@@ -54,6 +57,40 @@ function targetRows() {
 }
 
 const castleOf = ref => castles.find(castle => castle.kingdomID == ref.kingdom && castle.id == ref.id)
+
+/** Every version of each item that has more than one, earliest first, as the pickers group them (gameItems.js). */
+const versions = versionGroups([...units.values()], (() => {
+    try {
+        return JSON.parse(require("node:fs").readFileSync(require("node:path").join(paths.lang, "en.json"), "utf8"))
+    } catch {
+        return {}
+    }
+})())
+const effectsOf = (name, idField, effectsField = "effects") => new Map(loadItem(name).map(row => [Number(row[idField]), row[effectsField]]))
+const skillEffects = effectsOf("sceatSkills", "skillID"), researchEffects = effectsOf("researches", "researchID")
+const buildingEffects = effectsOf("buildings", "wodID", "areaSpecificEffects")
+/** The account's Sceat skills (`skl` SIDS) and bought research (`rei` BR) as the game last listed them, at login or when asked. */
+const known = { skills: [], research: [] }
+xtHandler.on("skl", reply => Array.isArray(reply?.SIDS) && (known.skills = reply.SIDS.map(Number)))
+xtHandler.on("rei", reply => Array.isArray(reply?.BR) && (known.research = reply.BR.map(Number)))
+
+/**
+ * `row` with the version of its item to order in `castle`. That is the highest version the bot sees unlocked, by a
+ * building standing in the castle (a decoration) or by a Sceat skill or research the account has, and otherwise the
+ * earliest, the one a player picked before the pickers showed only the highest. The game refuses a version the castle
+ * can't make, and a refusal counts against the account, so an unlock the bot can't see is never assumed.
+ */
+function withVersionFor(row, castle) {
+    const candidates = (versions.get(row.wodID) ?? []).filter(id => orderOf(units.get(id)).list === row.list)
+    if (candidates.length < 2)
+        return row
+    const { enabled, disabled } = unitEffects([
+        ...known.skills.map(id => skillEffects.get(id)), ...known.research.map(id => researchEffects.get(id)),
+        ...(castle.buildings ?? []).map(building => buildingEffects.get(building.wodID)),
+    ])
+    const wodID = candidates.findLast((id, i) => i > 0 && enabled.has(id) && !disabled.has(id)) ?? candidates[0]
+    return wodID == row.wodID ? row : { ...row, wodID, unit: units.get(wodID) }
+}
 
 /** The buildings the plugin orders from, by the `name` the items give a unit and its building, with the plain name a status shows. */
 const PRODUCERS = { Barracks: "barracks", Workshop: "siege workshop", Dworkshop: "defence workshop" }
@@ -231,6 +268,8 @@ async function cycle(active) {
         if (indexes.length == 0)
             continue
         await setCastle(castle, async () => {
+            for (const i of indexes)
+                rows[i] = withVersionFor(rows[i], castle)
             for (const list of [UNITS_LIST, TOOLS_LIST]) {
                 const mine = indexes.filter(i => {
                     if (rows[i].list != list)

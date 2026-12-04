@@ -121,6 +121,30 @@ Before this run, the pickers left out most of these items:
 
 "Glory tower" is `SceatFameShield` (`SceatFameShield_name`, Italian "Torre della gloria"), units 256 to 266. These are the 11 levels of a siege workshop tool (`Workshop`, `typ` `Attack`, building level 4). Each level costs 1 saw (`costComponent3`) and 1 metal plate (`costComponent8`) and adds 1 to 3 percent glory (`fameBonus`). The glory bonus made each level kind `banner`, so the Toolsmith's tool picker never listed it and showed "No data". Its components price also hid it from the Recruit and tools picker. Both pickers now offer it, and both plugins order it with `bup` list 1 and pay for it with the account's saws and metal plates. Sceat skills unlock levels 2 to 11, as [tools.md](tools.md) describes. The game also names a Sceat skill "Glory tower" (`dialog_legendTemple_sceat_27_name`), the skill that unlocks those levels. The event banner 779, "The glory of Berimond", costs 124 rubies and is greyed out.
 
+### Versions of one item
+
+The pickers show an item's name and level. They add a Jade tier, "Battleground" or a bonus only where different items share both. Some items are true versions of one item. They share a kind, name and level, and each later one names the one before it as its `downgradeWodID`. The runner publishes each earlier version with `supersededBy`, the highest version up that chain. A Jade or battleground tool is never a version. A chain that forks or loops hides nothing. The rule is `latestVersionsOf` in `packages/bot-core/gameItems.js`, which the runner's catalog (`apps/runner/src/game-items.ts`) and Recruit and tools both read.
+
+A picker that orders an item (a Rows column with a `source`: Recruit and tools, the Toolsmith, the Armourer) offers only the highest version. A saved setting there that names an earlier version reads as the highest version when the API lists an account and when the runner builds a bot's options, and a save stores the highest version (`withLatestItems` in `packages/contracts/src/plugins.ts`). Two rows that then name the same item for the same castle become one row: the first, with the larger stock. A picker that picks from what a castle holds (an OrderedList such as the support tools and banners, a Rows column with no `source` such as Troop transfer, and Waves plans) offers every version and keeps the one saved, because the castle may hold only the earlier one.
+
+Items version 789.02, the dev seed, has no version group. Items version 790.09 has three, all Sceat tools, and no troop group:
+
+| Item | Earlier versions | Highest version |
+|---|---|---|
+| Warwagon level 3 (support tool) | 403 | 709 |
+| Fire trap | 696 | 697 |
+| Wooden hoarding level 10 | 450, 694 | 695 |
+
+The later versions are unlocked differently from the first. Sceat skill 352 enables 450 (`46&450`) and skill 332 enables 403, but no Sceat skill enables 694, 695, 697 or 709. Decorations enable 694 and 695 in the castle they stand in, through `areaSpecificEffects` in `buildings.json`: "Jade - Hoardin Unlock V2" (4566) enables 694, and "Jade - Hoardin Unlock V3" (4567) enables 694 and 695. "Jade - FireTrap Unlock V2" (4569) and "V3" (4570) carry the same effects, naming 694 and 695 rather than 697. Nothing in the items file enables 697 or 709. The units file still gives 694 and 695 `skillUnlockID` 352, and 709 `skillUnlockID` 332, the skills that enable the earlier versions.
+
+The game counts a refusal against the account, so Recruit and tools orders a later version only where it sees what unlocks it. For each castle it orders the highest version that one of these enables (`46&<wodID>`), and otherwise the earliest version, which is what a player could pick before the pickers showed only the highest:
+
+- A building standing in the castle, by its `areaSpecificEffects`. The castle's building list (`gca.BD` in the join, `castle.buildings`) holds its decorations. The captured joins (`.audit/trace`, 2026-11-29 and 2026-11-30) list 84 buildings in the main castle, 30 of them `buildingGroundType` `DECO`, among them sale decorations with their own `areaSpecificEffects`. None of them was an unlock decoration.
+- A Sceat skill the account has. Login data carries `skl` with the active Sceat skills as `SIDS`, and so does each `skl` reply the Toolsmith asks for.
+- A research the account bought. Login data carries `rei` with the bought research as `BR`. 85 research rows enable units in 790.09, none of them a later version.
+
+So in 790.09 Recruit and tools orders 695 in a castle where "Jade - Hoardin Unlock V3" stands, 694 where V2 stands, and 450 anywhere else. It orders 403 for Warwagon level 3 and never 709. A Fire trap can't be ordered at all, since 696 and 697 have no price. The Toolsmith is not affected, because it builds the highest level of a chain that a Sceat skill enables (`levelToBuild` in `packages/bot-core/plugins/toolsmith.js`).
+
 ### Price kinds
 
 | Price | Order command | Balance | Status |
@@ -154,5 +178,6 @@ On 2026-12-03 the CDN was at items version 790.09. The dev seed (`~/.cache/gge-b
 | Which troops the barracks list accepts | Only 308 was captured. The plugin offers every `Barracks` troop without a ruby price, including relic and research levels and the dragon troops, and reads a refusal as "refused" | Order one of each kind, and one dragon troop |
 | A tool paid with components | Not captured. The plugin orders it with `bup` list 1 like any workshop tool | Order 1 glory tower (256) and read `sce` for the saw and the metal plate |
 | Kingdom limits on an item | The items file's `kIDs` is `1,2,3` for the ram and the ladder, yet a ladder was ordered in the Great Empire (`SID` 0). `kIDs` is therefore not used | Order a ram in kingdom 4 and 10 |
+| What unlocks a later version of an item | The items file enables 694 and 695 only by decorations, and 697 and 709 by nothing, though 694, 695 and 709 carry the earlier version's `skillUnlockID` ([Versions of one item](#versions-of-one-item)). Recruit and tools orders a later version only where a decoration, Sceat skill or research it sees enables it, so it never orders 697 or 709 | P28 checks live, read-only, whether the Toolsmith or the recruit list offers 694, 695 or 709 in a castle without an unlock decoration, and captures the join of a castle where an unlock decoration stands, if the account has one |
 | Healing. `hru {"U", "A"}` | Not captured, so the plugin does not heal | Heal 1 troop and record the call |
 | A refusal's result code | No refusal was captured. The plugin logs the code and treats 10 and 11 as short of money | Order more than the castle can pay |

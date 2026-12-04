@@ -242,6 +242,8 @@ export const gameItems = pgTable("game_items", {
     image: text("image"),
     /** What sets the item apart from others sharing its kind, name and level; null when nothing needs to. */
     variant: jsonb("variant").$type<GameItemVariant>(),
+    /** The highest version of the item on its upgrade chain that shares its kind, name and level; null when this item is it. */
+    supersededBy: integer("superseded_by"),
     /** Where the item may attack, from the game's `allowedToAttack`; null when anywhere or unreadable. */
     attackTargets: jsonb("attack_targets").$type<{ kingdom: number; areaType: number }[]>(),
     updatedAt: updatedAt(),

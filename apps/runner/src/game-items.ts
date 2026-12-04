@@ -15,22 +15,17 @@ const { parseAllowedToAttack } = require("@gge/bot-core/attackTargets.js") as { 
 
 export type Unit = Record<string, unknown> & { wodID: number; type: string }
 
-export const isUnit = (unit: unknown): unit is Unit => {
-    const u = unit as Partial<Unit> | null
-    return Number.isInteger(u?.wodID) && typeof u?.type === "string" && u.type !== ""
-}
+type Strings = Record<string, string>
+type ItemIdentity = Pick<PublishedGameItem, "id" | "kind" | "nameKey" | "name" | "level">
 
-/** Support tools take slot type 10; a banner is whatever has a glory bonus; a tool is a plain attack or defence one. */
-export function kindOf(unit: Unit): GameItemKind | null {
-    if (unit.role === "melee" || unit.role === "ranged")
-        return "troop"
-    if (String(unit.slotTypes ?? "").split(",").includes("10"))
-        return "supportTool"
-    if (Number(unit.fameBonus) > 0)
-        return "banner"
-    if (unit.typ === "Attack" || unit.typ === "Defence")
-        return "tool"
-    return null
+export const { kindOf, isUnit, nameKeyFinder, itemOf, specialOf, sameItemKey, latestVersionsOf } = require("@gge/bot-core/gameItems.js") as {
+    kindOf: (unit: Unit) => GameItemKind | null
+    isUnit: (unit: unknown) => unit is Unit
+    nameKeyFinder: (english: Strings) => (type: string) => string
+    itemOf: (unit: Unit, english: Strings, nameKeyOf: (type: string) => string) => ItemIdentity | null
+    specialOf: (unit: Unit) => GameItemVariant | null
+    sameItemKey: (item: Pick<PublishedGameItem, "kind" | "name" | "level">) => string
+    latestVersionsOf: (entries: Entry[]) => Map<number, number>
 }
 
 /** Where the unit may attack; null when it may go anywhere or its `allowedToAttack` can't be read. */
@@ -48,14 +43,6 @@ export type Entry = { unit: Unit; item: PublishedGameItem }
 
 const BONUSES = GameItemBonus.options
 
-/** Jade tools carry their tier as the last digit of the type's second comment; battleground tools are the Maya copies of workshop defence tools. */
-function specialOf({ comment1, comment2 }: Unit): GameItemVariant | null {
-    const tier = /(\d)$/.exec(String(comment2 ?? "").trim())
-    if (String(comment1 ?? "").includes("Jade") && tier)
-        return { kind: "jade", tier: Number(tier[1]) }
-    return String(comment1 ?? "").trim() === "Battleground" ? { kind: "battleground" } : null
-}
-
 /** The first bonus field that every entry has and no two share. */
 function bonusOf(entries: Entry[]): Map<number, GameItemVariant> | null {
     for (const bonus of BONUSES) {
@@ -66,27 +53,9 @@ function bonusOf(entries: Entry[]): Map<number, GameItemVariant> | null {
     return null
 }
 
-/** 1-based place along the upgrade chain, counting only the group's own entries. */
-function versionsOf(entries: Entry[]): Map<number, GameItemVariant> {
-    const ids = new Set(entries.map(e => e.item.id))
-    const down = new Map(entries.map(e => [e.item.id, numberOrNull(e.unit.downgradeWodID)]))
-    const step = (id: number) => {
-        let n = 1
-        for (let below = down.get(id); below != null && ids.has(below) && n <= ids.size; below = down.get(below))
-            n++
-        return n
-    }
-    return new Map(entries.map(e => [e.item.id, { kind: "version", step: step(e.item.id) }]))
-}
-
-/**
- * Tells apart the items that share a kind, name and level, since a picker shows only those. Jade and battleground
- * tools are named first, then the one bonus that differs, then the upgrade chain. Level 0 and no level are the same.
- */
 export function variantsOf(entries: Entry[]): Map<number, GameItemVariant> {
-    const groups = Map.groupBy(entries, ({ item }) => `${item.kind}\0${item.name}\0${item.level ?? 0}`)
     const variants = new Map<number, GameItemVariant>()
-    for (const group of groups.values()) {
+    for (const group of Map.groupBy(entries.filter(e => e.item.supersededBy === null), ({ item }) => sameItemKey(item)).values()) {
         if (group.length < 2)
             continue
         for (const entry of group) {
@@ -97,26 +66,17 @@ export function variantsOf(entries: Entry[]): Map<number, GameItemVariant> {
         const rest = group.filter(e => !variants.has(e.item.id))
         if (rest.length < 2)
             continue
-        for (const [id, variant] of bonusOf(rest) ?? versionsOf(rest))
+        for (const [id, variant] of bonusOf(rest) ?? [])
             variants.set(id, variant)
     }
     return variants
 }
-
-type Strings = Record<string, string>
 
 const readJson = (file: string): Promise<unknown> => readFile(file, "utf8").then(text => JSON.parse(text) as unknown, () => undefined)
 
 export async function readLanguages(dataDir: string): Promise<Partial<Record<LocaleCode, Strings>>> {
     const files = await Promise.all(LocaleCode.options.map(async locale => [locale, await readJson(path.join(dataDir, "lang", `${gameLanguageOf(locale)}.json`))] as const))
     return Object.fromEntries(files.filter((file): file is [LocaleCode, Strings] => Boolean(file[1]) && typeof file[1] === "object"))
-}
-
-/** The game's name keys don't always share a unit type's case: "ScaleBoundGuardian" is named by "ScaleboundGuardian_name". */
-export function nameKeyFinder(english: Strings) {
-    const byLowerCase = new Map(Object.keys(english).filter(key => key.endsWith("_name")).map(key => [key.toLowerCase(), key]))
-    return (type: string) => [`${type}_name`, `${type[0]!.toLowerCase()}${type.slice(1)}_name`].find(key => key in english)
-        ?? byLowerCase.get(`${type}_name`.toLowerCase()) ?? `${type}_name`
 }
 
 export function blocksOf(unit: Unit, armourer: Set<number>): ItemBlocks {
@@ -137,21 +97,20 @@ export async function readGameItems(dataDir: string): Promise<PublishedGameItem[
     for (const unit of units) {
         if (!isUnit(unit))
             continue
-        const kind = kindOf(unit)
-        if (!kind)
+        const item = itemOf(unit, english, nameKeyOf)
+        if (!item)
             continue
-        const { type } = unit
-        const nameKey = nameKeyOf(type)
-        const names = Object.fromEntries(Object.entries(languages).flatMap(([locale, strings]) => typeof strings?.[nameKey] === "string" ? [[locale, strings[nameKey]]] : []))
+        const names = Object.fromEntries(Object.entries(languages).flatMap(([locale, strings]) => typeof strings?.[item.nameKey] === "string" ? [[locale, strings[item.nameKey]]] : []))
         entries.push({ unit, item: {
-            id: unit.wodID, kind, nameKey, name: english[nameKey] ?? type, names,
-            level: numberOrNull(unit.level), fameBonus: numberOrNull(unit.fameBonus), blocked: blocksOf(unit, armourer),
-            image: assets[`${unit.name}_${unit.group}_${type}`] ?? null, variant: null,
+            ...item, names, fameBonus: numberOrNull(unit.fameBonus), blocked: blocksOf(unit, armourer),
+            image: assets[`${unit.name}_${unit.group}_${unit.type}`] ?? null, variant: null, supersededBy: null,
             attackTargets: attackTargetsOf(unit),
         } })
     }
-    const variants = variantsOf(entries)
-    return entries.map(({ item }) => ({ ...item, variant: variants.get(item.id) ?? null }))
+    const latest = latestVersionsOf(entries)
+    const versioned = entries.map(({ unit, item }) => ({ unit, item: { ...item, supersededBy: latest.get(item.id) ?? null } }))
+    const variants = variantsOf(versioned)
+    return versioned.map(({ item }) => ({ ...item, variant: variants.get(item.id) ?? null }))
 }
 
 export async function publishGameItems(db: Db, items: PublishedGameItem[]) {

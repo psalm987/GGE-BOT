@@ -12,11 +12,11 @@ import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 const { orpc } = await import("../src/api.ts")
-const { PluginOptionField, itemSearch, itemSearchHandlers, renderItemOption } = await import("../src/components/PluginOptionField.tsx")
+const { PluginOptionField, itemSearch, itemSearchHandlers, renderItemOption, useGameItems } = await import("../src/components/PluginOptionField.tsx")
 const i18n = createServerI18n({ en: { client, common, bot } })
 
-const item = (id: number, name: string, blocked: GameItem["blocked"]): GameItem =>
-    ({ id, kind: "tool", nameKey: `${name}_name`, name, localName: name, level: null, fameBonus: null, blocked, image: null, variant: null, attackTargets: null })
+const item = (id: number, name: string, blocked: GameItem["blocked"], supersededBy: number | null = null): GameItem =>
+    ({ id, kind: "tool", nameKey: `${name}_name`, name, localName: name, level: null, fameBonus: null, blocked, image: null, variant: null, supersededBy, attackTargets: null })
 const ironRam = item(641, "Iron ram", { make: "rubies", buy: "notSold" })
 const batteringRam = item(611, "Battering ram", { make: null, buy: null })
 
@@ -130,5 +130,27 @@ describe("an item picker's list", () => {
     test("says why an item is greyed in the secondary text colour, which stays readable where antd greys the rest", () => {
         const markup = renderToStaticMarkup(renderItemOption({ data: { value: 641, label: "", text: "Iron ram", code: 641, reason: "Costs rubies" } }))
         expect(markup).toMatch(/<span style="[^"]*color:var\(--gge-muted\)[^"]*">Costs rubies<\/span>/)
+    })
+})
+
+describe("an item a later version replaces", () => {
+    function Catalog({ source }: { source?: "make" }) {
+        const { offered, byId, nameOf } = useGameItems(["tool"], source)
+        return <output>{JSON.stringify({ offered: offered.map(i => i.id), named: [...byId.values()].map(nameOf) })}</output>
+    }
+    const render = (source?: "make") => {
+        const queries = new QueryClient()
+        const earlier = { ...item(610, "Battering ram", { make: null, buy: null }, 611), level: 2 }
+        queries.setQueryData(orpc.catalog.gameItems.queryKey({ input: { kinds: ["tool"], locale: "en" } }), [earlier, { ...batteringRam, level: 2 }])
+        const markup = renderToStaticMarkup(<I18nextProvider i18n={i18n}><QueryClientProvider client={queries}><Catalog source={source} /></QueryClientProvider></I18nextProvider>)
+        return JSON.parse(markup.replace(/^<output>|<\/output>$/g, "").replaceAll("&quot;", '"')) as { offered: number[]; named: string[] }
+    }
+
+    test("is offered by no picker that orders, yet keeps its name for what still names it", () => {
+        expect(render("make")).toEqual({ offered: [611], named: ["Battering ram Level 2", "Battering ram Level 2"] })
+    })
+
+    test("is still offered by a picker that picks from what a castle holds", () => {
+        expect(render().offered).toEqual([610, 611])
     })
 })

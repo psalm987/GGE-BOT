@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "Der Waffenschmied verkauft es nicht für Münzen",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Schlachtfeld",
-  "plugins.variant.version": "Version {{step}}",
   "plugins.variant.rage": "+{{value}} Wut",
   "plugins.variant.tablets": "+{{value}} Tafeln",
   "plugins.variant.tokens": "+{{value}} Marken",

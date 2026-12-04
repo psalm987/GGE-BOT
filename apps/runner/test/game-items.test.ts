@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url"
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, expect, inject, test } from "vitest"
 import { createDb, gameItems, type Db } from "@gge/db"
-import { publishGameItems, readGameItems, variantsOf, type Entry } from "../src/game-items.ts"
+import { publishGameItems, readGameItems, latestVersionsOf, variantsOf, type Entry } from "../src/game-items.ts"
 
 const dataDir = fileURLToPath(new URL("./fixtures/game-data", import.meta.url))
 
@@ -41,19 +41,52 @@ test("items sharing a kind, name and level get a variant, and the rest get none"
     expect(variants.get(660), "no other item shares its name").toBeNull()
 })
 
-test("items with nothing but an upgrade chain to tell them apart are numbered along it", async () => {
-    const variants = new Map((await readGameItems(dataDir)).map(i => [i.id, i.variant]))
-    expect([403, 709].map(id => variants.get(id))).toEqual([{ kind: "version", step: 1 }, { kind: "version", step: 2 }])
-    expect([696, 697].map(id => variants.get(id))).toEqual([{ kind: "version", step: 1 }, { kind: "version", step: 2 }])
-    expect([694, 450, 695].map(id => variants.get(id))).toEqual([{ kind: "version", step: 2 }, { kind: "version", step: 1 }, { kind: "version", step: 3 }])
+test("of the true versions sharing a name and level, only the highest is shown, and the earlier ones name it", async () => {
+    const byId = new Map((await readGameItems(dataDir)).map(i => [i.id, i]))
+    expect([403, 709].map(id => byId.get(id)!.supersededBy)).toEqual([709, null])
+    expect([696, 697].map(id => byId.get(id)!.supersededBy)).toEqual([697, null])
+    expect([694, 450, 695].map(id => byId.get(id)!.supersededBy), "450 is the first of three, 695 the last").toEqual([695, 695, null])
+    expect([403, 709, 696, 697, 694, 450, 695].map(id => byId.get(id)!.variant), "the version shown needs no label").toEqual(Array(7).fill(null))
 })
 
+test("no item is labelled a version", async () => {
+    expect((await readGameItems(dataDir)).filter(i => (i.variant?.kind as string) === "version")).toEqual([])
+})
+
+const entry = (id: number, unit: Record<string, unknown> = {}, level: number | null = 3): Entry => ({
+    unit: { wodID: id, type: "Ram", ...unit },
+    item: { id, kind: "tool", nameKey: "Ram_name", name: "Ram", names: {}, level, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, supersededBy: null, attackTargets: null },
+})
+
+const versioned = (entries: Entry[]) => {
+    const latest = latestVersionsOf(entries)
+    return entries.map(e => ({ ...e, item: { ...e.item, supersededBy: latest.get(e.item.id) ?? null } }))
+}
+
 test("level 0 and no level are the same level when grouping", () => {
-    const entry = (id: number, level: number | null): Entry => ({
-        unit: { wodID: id, type: "Ram", ragePointBonus: String(id) },
-        item: { id, kind: "tool", nameKey: "Ram_name", name: "Ram", names: {}, level, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, attackTargets: null },
+    expect([...variantsOf([entry(1, { ragePointBonus: "1" }, null), entry(2, { ragePointBonus: "2" }, 0), entry(3, { ragePointBonus: "3" }, 5)]).keys()]).toEqual([1, 2])
+    expect(latestVersionsOf([entry(1, {}, null), entry(2, { downgradeWodID: 1 }, 0)])).toEqual(new Map([[1, 2]]))
+})
+
+test("Jade, battleground and bonus variants keep their labels while the versions beside them collapse", () => {
+    const entries = [
+        entry(1), entry(2, { downgradeWodID: 1 }), entry(3, { downgradeWodID: 2 }),
+        entry(4, { comment1: "Jade", comment2: "tier 2", downgradeWodID: 3 }),
+        entry(5, { comment1: "Battleground" }),
+    ]
+    expect(latestVersionsOf(entries), "the Jade tool is another item, not a fourth version").toEqual(new Map([[1, 3], [2, 3]]))
+    expect(Object.fromEntries(variantsOf(versioned(entries))), "the earlier versions get no label").toEqual({ 4: { kind: "jade", tier: 2 }, 5: { kind: "battleground" } })
+    const stats = [entry(6, { meleeAttack: "10" }), entry(7, { meleeAttack: "12" }), entry(8, { meleeAttack: "12", downgradeWodID: 7 })]
+    expect(Object.fromEntries(variantsOf(versioned(stats))), "the stat variants keep their bonus, and 7 is a version of 8").toEqual({
+        6: { kind: "bonus", bonus: "meleeAttack", value: 10 }, 8: { kind: "bonus", bonus: "meleeAttack", value: 12 },
     })
-    expect([...variantsOf([entry(1, null), entry(2, 0), entry(3, 5)]).keys()]).toEqual([1, 2])
+})
+
+test("items not on one chain are not versions, and a fork or a loop hides nothing", () => {
+    expect(latestVersionsOf([entry(1), entry(2)]), "same name and level, no chain").toEqual(new Map())
+    expect(latestVersionsOf([entry(1), entry(2, { downgradeWodID: 1 }), entry(3, { downgradeWodID: 1 })]), "two upgrades of 1").toEqual(new Map())
+    expect(latestVersionsOf([entry(1, { downgradeWodID: 2 }), entry(2, { downgradeWodID: 1 })])).toEqual(new Map())
+    expect(latestVersionsOf([entry(1), entry(2, { downgradeWodID: 1 }, 4)]), "an upgrade at another level is that level's item").toEqual(new Map())
 })
 
 test("every item says why a plugin can't make it or buy it from the armourer", async () => {
@@ -86,6 +119,7 @@ test("publishing replaces the table's contents with the items given", async () =
     const items = await readGameItems(dataDir)
     await publishGameItems(db, items)
     expect((await db.select().from(gameItems).where(eq(gameItems.id, 1299)))[0]!.variant, "stored as given").toEqual({ kind: "jade", tier: 2 })
+    expect((await db.select().from(gameItems).where(eq(gameItems.id, 450)))[0]!.supersededBy).toBe(695)
     await publishGameItems(db, items.filter(i => i.kind === "banner"))
     expect((await db.select().from(gameItems)).map(i => i.id).sort((a, b) => a - b)).toEqual([77, 660])
 })

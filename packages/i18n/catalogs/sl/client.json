@@ -526,7 +526,6 @@
   "plugins.item.blocked.notSold": "Orožar ga ne prodaja za kovance",
   "plugins.variant.jade": "Žad {{tier}}",
   "plugins.variant.battleground": "Bojišče",
-  "plugins.variant.version": "različica {{step}}",
   "plugins.variant.rage": "+{{value}} besa",
   "plugins.variant.tablets": "+{{value}} tablic",
   "plugins.variant.tokens": "+{{value}} žetonov",

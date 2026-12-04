@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
 import {
-    NO_PROXY_FREE, ManualPlan, TOO_MANY_ATTACK_PLUGINS, attackPluginLimit, effectivePluginConfig, enabledAttackPlugins, scheduleState, storedSchedule,
+    NO_PROXY_FREE, ManualPlan, TOO_MANY_ATTACK_PLUGINS, attackPluginLimit, effectivePluginConfig, enabledAttackPlugins, scheduleState, storedSchedule, withLatestItems,
     type OptionValue, type PluginCatalogEntry, type PluginSettings,
 } from "@gge/contracts"
-import { appSettings, botStatus, gameAccounts, loadPlanOwners, planOwnerColumns, pluginSettings, servers, users, virtualPresets, type Db } from "@gge/db"
+import { appSettings, botStatus, gameAccounts, latestItemVersions, loadPlanOwners, planOwnerColumns, pluginSettings, servers, users, virtualPresets, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { planStanding } from "./plan.ts"
 import { enabledProxiesOf, type SpecProxy } from "./proxies.ts"
@@ -86,6 +86,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
     const rows = allowed.filter(r => r.active)
     const ids = rows.map(r => r.account.id)
     const settings = ids.length ? await db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)) : []
+    const latest = ids.length ? await latestItemVersions(db) : new Map<number, number>()
 
     const ownerIds = [...new Set(rows.map(r => r.account.ownerId))]
     const presets = ownerIds.length ? await db.select().from(virtualPresets).where(inArray(virtualPresets.ownerId, ownerIds)) : []
@@ -96,9 +97,9 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
 
     const specs = new Map<string, BotSpec>()
     for (const { account, server, attackPluginCap, statusChannel } of rows) {
-        const saved: PluginSettings = Object.fromEntries(settings
+        const saved: PluginSettings = withLatestItems(registry.catalog, Object.fromEntries(settings
             .filter(s => s.accountId === account.id)
-            .map(s => [s.pluginKey, { enabled: s.enabled, options: s.options as Record<string, OptionValue> }]))
+            .map(s => [s.pluginKey, { enabled: s.enabled, options: s.options as Record<string, OptionValue> }])), latest)
         const plugins: WorkerPlugins = {}
         const plans = new Map(presets.filter(p => p.ownerId === account.ownerId).map(p => [p.id, p.plan]))
         for (const [key, config] of Object.entries(effectivePluginConfig(registry.catalog, saved))) {

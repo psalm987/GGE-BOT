@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "Оръжейникът не го продава за монети",
   "plugins.variant.jade": "Нефрит {{tier}}",
   "plugins.variant.battleground": "Бойно поле",
-  "plugins.variant.version": "версия {{step}}",
   "plugins.variant.rage": "+{{value}} ярост",
   "plugins.variant.tablets": "+{{value}} плочки",
   "plugins.variant.tokens": "+{{value}} жетони",

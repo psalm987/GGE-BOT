@@ -10,6 +10,7 @@ export * from "./notifications.ts"
 export * from "./outbox.ts"
 export * from "./plans.ts"
 export * from "./grafana-role.ts"
+export * from "./game-items.ts"
 export { schema }
 
 export function createDb(connectionString: string) {

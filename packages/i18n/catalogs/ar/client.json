@@ -580,7 +580,6 @@
   "plugins.item.blocked.notSold": "صانع الأسلحة لا يبيعه بالعملات",
   "plugins.variant.jade": "اليشم {{tier}}",
   "plugins.variant.battleground": "ساحة المعركة",
-  "plugins.variant.version": "الإصدار {{step}}",
   "plugins.variant.rage": "+{{value}} غضب",
   "plugins.variant.tablets": "+{{value}} ألواح",
   "plugins.variant.tokens": "+{{value}} رموز",

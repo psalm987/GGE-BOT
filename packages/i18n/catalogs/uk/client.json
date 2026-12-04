@@ -526,7 +526,6 @@
   "plugins.item.blocked.notSold": "Зброяр не продає його за монети",
   "plugins.variant.jade": "Нефрит {{tier}}",
   "plugins.variant.battleground": "Поле бою",
-  "plugins.variant.version": "версія {{step}}",
   "plugins.variant.rage": "+{{value}} люті",
   "plugins.variant.tablets": "+{{value}} табличок",
   "plugins.variant.tokens": "+{{value}} жетонів",

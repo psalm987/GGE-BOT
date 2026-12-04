@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "A fegyverárus nem árulja pénzért",
   "plugins.variant.jade": "Jáde {{tier}}",
   "plugins.variant.battleground": "Csatamező",
-  "plugins.variant.version": "{{step}}. verzió",
   "plugins.variant.rage": "+{{value}} düh",
   "plugins.variant.tablets": "+{{value}} tábla",
   "plugins.variant.tokens": "+{{value}} zseton",

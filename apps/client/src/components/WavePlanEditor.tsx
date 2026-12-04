@@ -15,7 +15,7 @@ const TROOP_AMOUNT = 100
 type Catalog = ReturnType<typeof useGameItems>
 /** The choices of an item select: the catalogs' items by name, plus the slot's own item when they lack it. */
 function itemOptions(unknown: (id: number) => string, ...catalogs: Catalog[]) {
-    const options: ItemOption[] = catalogs.flatMap(({ items, optionOf }) => items.map((item: GameItem) => optionOf(item)))
+    const options: ItemOption[] = catalogs.flatMap(({ offered, optionOf }) => offered.map((item: GameItem) => optionOf(item)))
     const known = new Set(options.map(option => option.value))
     return (current: number | null | undefined) =>
         current === null || current === undefined || known.has(current) ? options : [...options, { value: current, label: unknown(current) }]
@@ -26,8 +26,8 @@ function itemOptions(unknown: (id: number) => string, ...catalogs: Catalog[]) {
  * added back with a note, so a saved plan shows what it holds instead of dropping it.
  */
 function restrictedOptions(unknown: (id: number) => string, catalogs: Catalog[], { offered, barred }: ReturnType<typeof toolsForTargets>, notAllowed: (name: string) => string) {
-    const names = new Map(catalogs.flatMap(({ items, nameOf }) => items.map((item): [number, string] => [item.id, nameOf(item)])))
-    const optionOf = new Map(catalogs.flatMap(({ items, optionOf }) => items.map((item): [number, ItemOption] => [item.id, optionOf(item)])))
+    const names = new Map(catalogs.flatMap(({ offered, nameOf }) => offered.map((item): [number, string] => [item.id, nameOf(item)])))
+    const optionOf = new Map(catalogs.flatMap(({ offered, optionOf }) => offered.map((item): [number, ItemOption] => [item.id, optionOf(item)])))
     const options: ItemOption[] = offered.map(item => optionOf.get(item.id) ?? { value: item.id, label: unknown(item.id) })
     return (current: number | null | undefined) => {
         if (current === null || current === undefined || options.some(option => option.value === current))
@@ -80,8 +80,8 @@ export function WavePlanEditor({ value, onChange, disabled, gamePresets = [], ta
     const unknown = (id: number) => t("plugins.list.unknownItem", { id })
     const toolCatalog = useGameItems(["tool"]), bannerCatalog = useGameItems(["banner"])
     const supportCatalog = useGameItems(["supportTool"])
-    const barredTools = toolsForTargets([...toolCatalog.items, ...bannerCatalog.items], targets)
-    const barredSupport = toolsForTargets(supportCatalog.items, targets)
+    const barredTools = toolsForTargets([...toolCatalog.offered, ...bannerCatalog.offered], targets)
+    const barredSupport = toolsForTargets(supportCatalog.offered, targets)
     const tools = restrictedOptions(unknown, [toolCatalog, bannerCatalog], barredTools, name => t("waves.tool.notAllowed", { name }))
     const troops = itemOptions(unknown, useGameItems(["troop"]))
     const supportTools = restrictedOptions(unknown, [supportCatalog], barredSupport, name => t("waves.tool.notAllowed", { name }))

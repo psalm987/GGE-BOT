@@ -13,11 +13,9 @@ function variantText(variant: GameItemVariant, t: Translate) {
         case "jade": return t("plugins.variant.jade", { tier: variant.tier })
         case "battleground": return t("plugins.variant.battleground", {})
         case "bonus": return t(`plugins.variant.${BONUS_WORD[variant.bonus]}`, { value: variant.value })
-        case "version": return t("plugins.variant.version", { step: variant.step })
     }
 }
 
-/** An item's name with its level, then its variant in brackets, so no two items of a picker read the same. */
 export function itemLabel(name: string, item: Pick<GameItem, "level" | "variant">, t: Translate) {
     const named = item.level ? `${name} ${t("plugins.item.level", { level: item.level })}` : name
     return item.variant ? `${named} (${variantText(item.variant, t)})` : named

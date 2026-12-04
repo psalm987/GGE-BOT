@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "Vapentillverkaren säljer det inte för mynt",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Slagfält",
-  "plugins.variant.version": "version {{step}}",
   "plugins.variant.rage": "+{{value}} raseri",
   "plugins.variant.tablets": "+{{value}} tavlor",
   "plugins.variant.tokens": "+{{value}} marker",

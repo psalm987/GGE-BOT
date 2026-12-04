@@ -1,12 +1,12 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
 import {
-    appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, loadPlanOwners, planOwnerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, servers, users, virtualPresets,
+    appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, latestItemVersions, loadPlanOwners, planOwnerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, servers, users, virtualPresets,
     type Db, type OwnerPlan,
 } from "@gge/db"
 import { sealFor } from "@gge/crypto"
 import {
     NO_PLAN, PLAN_LIMIT, PluginSettingsError, TRIAL_GAME_ACCOUNT_USED, attackPluginLimit, channelChoices, countedAccounts, entitledAccountIds, normalizePluginSettings, orderedItems, planRunsMessage, scheduleState,
-    storedSchedule, twinMainIds, userChannel,
+    storedSchedule, twinMainIds, userChannel, withLatestItems,
     type GameItem, type GameItemKind, type LocaleCode, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
 } from "@gge/contracts"
 import { isUniqueViolation } from "../context.ts"
@@ -33,8 +33,8 @@ export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
 
 export function loadGameItems(db: Db, { kinds, locale }: { kinds: GameItemKind[]; locale: LocaleCode }) {
     const localName = sql<string>`coalesce(${gameItems.names}->>${locale}, ${gameItems.name})`
-    const byName = [asc(localName), asc(gameItems.id)]
-    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, localName, level: gameItems.level, fameBonus: gameItems.fameBonus, blocked: gameItems.blocked, image: gameItems.image, variant: gameItems.variant, attackTargets: gameItems.attackTargets })
+    const byName = [asc(localName), asc(gameItems.level), asc(gameItems.id)]
+    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, localName, level: gameItems.level, fameBonus: gameItems.fameBonus, blocked: gameItems.blocked, image: gameItems.image, variant: gameItems.variant, supersededBy: gameItems.supersededBy, attackTargets: gameItems.attackTargets })
         .from(gameItems).where(inArray(gameItems.kind, kinds))
         .orderBy(...kinds.every(kind => kind === "banner") ? [desc(gameItems.fameBonus), ...byName] : byName) as Promise<GameItem[]>
 }
@@ -49,10 +49,10 @@ export async function attackLimitFor(db: Pick<Db, "select">, userId: string): Pr
 }
 
 async function validSettings(db: Db, ownerId: string, existingAccountId: string | null, settings: PluginSettings) {
-    const catalog = await loadCatalog(db)
+    const [catalog, latest] = await Promise.all([loadCatalog(db), latestItemVersions(db)])
     try {
-        const valid = normalizePluginSettings(catalog, settings, await attackLimitFor(db, ownerId))
-        const stored = await storedSettings(db, existingAccountId)
+        const valid = normalizePluginSettings(catalog, withLatestItems(catalog, settings, latest), await attackLimitFor(db, ownerId))
+        const stored = withLatestItems(catalog, await storedSettings(db, existingAccountId), latest)
         await keepOwnPresets(db, catalog, ownerId, valid)
         await keepOrderableItems(db, catalog, ownerId, stored, valid)
         await assertChoicesVerified(db, ownerId, newChannelChoices(catalog, stored, valid))
@@ -207,10 +207,12 @@ export async function listAccounts(db: Db, where: SQL | undefined, page?: { limi
         ? query.orderBy(desc(gameAccounts.createdAt), gameAccounts.id).limit(page.limit).offset(page.offset)
         : query.orderBy(asc(gameAccounts.createdAt)))
     const ids = rows.map(r => r.account.id)
-    const [settings, standing] = await Promise.all([
+    const [settings, standing, latest] = await Promise.all([
         ids.length ? db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)) : [],
         planStanding(db, [...new Set(rows.map(r => r.account.ownerId))]),
+        latestItemVersions(db),
     ])
+    const catalog = latest.size ? await loadCatalog(db) : []
     const now = new Date()
     return rows.map(({ account, status }) => ({
         id: account.id,
@@ -223,9 +225,9 @@ export async function listAccounts(db: Db, where: SQL | undefined, page?: { limi
         isTwin: standing.twins.has(account.id),
         entitled: standing.entitled.has(account.id),
         ...scheduleOf(account, now),
-        plugins: Object.fromEntries(settings
+        plugins: withLatestItems(catalog, Object.fromEntries(settings
             .filter(s => s.accountId === account.id)
-            .map(s => [s.pluginKey, { enabled: s.enabled, options: s.options as PluginSettings[string]["options"] }])),
+            .map(s => [s.pluginKey, { enabled: s.enabled, options: s.options as PluginSettings[string]["options"] }])), latest),
         status: status && publicStatus(status),
     }))
 }

@@ -597,6 +597,55 @@ export function orderedItems(catalog: PluginCatalogEntry[], settings: PluginSett
 }
 
 /**
+ * The settings with every item that a later version replaces (`latest`, from `GameItem.supersededBy`) swapped for that
+ * version, in each Rows tool or troop column the plugin orders from (`source`). A column or list that picks from what a
+ * castle holds keeps the version it names, since the castle may hold only that one.
+ */
+export function withLatestItems(catalog: PluginCatalogEntry[], settings: PluginSettings, latest: ReadonlyMap<number, number>): PluginSettings {
+    if (!latest.size)
+        return settings
+    const defs = new Map(catalog.map(entry => [entry.key, entry.options]))
+    return Object.fromEntries(Object.entries(settings).map(([pluginKey, setting]) => {
+        const options = { ...setting.options }
+        for (const def of defs.get(pluginKey) ?? []) {
+            const value = def.key === undefined ? undefined : options[def.key]
+            if (def.type === "Rows" && Array.isArray(value))
+                options[def.key] = latestRows(def.columns, value as (RowValue | null)[], latest) as RowValue[]
+        }
+        return [pluginKey, { ...setting, options }]
+    }))
+}
+
+/** The Rows column a plugin orders up to; rows that `latestRows` joins keep the largest. */
+const STOCK = "stock"
+
+/**
+ * `rows` with `withLatestItems`' swap. Rows the swap leaves naming the same item for the same castle become one row,
+ * the first, with the largest stock among them, so the bot never orders one castle's item twice.
+ */
+function latestRows(columns: RowColumn[], rows: (RowValue | null)[], latest: ReadonlyMap<number, number>): (RowValue | null)[] {
+    const items = columns.filter(column => (column.type === "tool" || column.type === "troop") && column.source).map(column => column.key)
+    if (!items.length)
+        return rows
+    const places = columns.filter(column => column.type === "castle" || column.type === "kingdom").map(column => column.key)
+    const swapped = rows.map(row => row && Object.fromEntries(Object.entries(row).map(([key, cell]) => [key, items.includes(key) && typeof cell === "number" ? latest.get(cell) ?? cell : cell])))
+    const sameAs = (i: number) => JSON.stringify([...places, ...items].map(key => {
+        const cell = swapped[i]![key]
+        return typeof cell === "object" ? [cell.kingdom, cell.id] : cell
+    }))
+    const joined = new Map<number, RowValue>()
+    const dropped = new Set<number>()
+    for (const group of Map.groupBy([...rows.keys()].filter(i => rows[i]), sameAs).values()) {
+        if (group.length < 2 || !group.some(i => items.some(key => swapped[i]![key] !== rows[i]![key])))
+            continue
+        const stocks = group.map(i => swapped[i]![STOCK]).filter(stock => typeof stock === "number")
+        joined.set(group[0]!, { ...swapped[group[0]!]!, ...(stocks.length && { [STOCK]: Math.max(...stocks) }) })
+        group.slice(1).forEach(i => dropped.add(i))
+    }
+    return swapped.flatMap((row, i) => dropped.has(i) ? [] : [joined.get(i) ?? row])
+}
+
+/**
  * What a bot worker reads as botConfig.plugins: every enabled plugin (force
  * plugins always) with option defaults under the saved values. Settings for
  * plugins no longer in the catalog are ignored.

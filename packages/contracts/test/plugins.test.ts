@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { BUILD_PLAN_MAX_CASTLES, PluginCatalogEntry, PluginSettingsError, attackPluginLimit, buildingFitsKingdom, effectivePluginConfig, normalizePluginSettings, readLegacy, type BladeCoastSetup, type BuildPlan, type BuildingChoice, type PluginOptionDef } from "../src/index.ts"
+import { BUILD_PLAN_MAX_CASTLES, PluginCatalogEntry, PluginSettingsError, attackPluginLimit, buildingFitsKingdom, effectivePluginConfig, normalizePluginSettings, readLegacy, withLatestItems, type BladeCoastSetup, type BuildPlan, type BuildingChoice, type PluginOptionDef } from "../src/index.ts"
 
 const catalog: PluginCatalogEntry[] = [
     {
@@ -452,5 +452,56 @@ describe("a build plan", () => {
     test("reaches the bot as it was saved, and as an empty plan until the player writes one", () => {
         expect(effectivePluginConfig(catalog, { build: { enabled: true, options: { plan: full } } }).build!.plan).toEqual(full)
         expect(effectivePluginConfig(catalog, { build: { enabled: true, options: {} } }).build).toEqual({ state: true, plan: [] })
+    })
+})
+
+describe("withLatestItems", () => {
+    const shops: PluginCatalogEntry[] = [{
+        key: "shop", force: false, hidden: false, options: [
+            { type: "Rows", key: "targets", default: [], columns: [{ key: "tool", type: "tool", source: "make" }, { key: "troop", type: "troop" }, { key: "stock", type: "number", min: 1, max: 1000 }] },
+            { type: "OrderedList", key: "banners", catalog: "banners", default: [] },
+            { type: "Number", key: "floor", min: 0, max: 1000 },
+        ],
+    }]
+    const latest = new Map([[1, 3], [2, 3], [10, 11]])
+
+    test("swaps each earlier version in a column the plugin orders from, and nothing else", () => {
+        const saved = { shop: { enabled: true, options: { targets: [{ tool: 1, troop: 10, stock: 1 }, { tool: 5, troop: 11, stock: 2 }], banners: [7, 2], floor: 1 } } }
+        expect(withLatestItems(shops, saved, latest)).toEqual({
+            shop: { enabled: true, options: { targets: [{ tool: 3, troop: 10, stock: 1 }, { tool: 5, troop: 11, stock: 2 }], banners: [7, 2], floor: 1 } },
+        })
+    })
+
+    test("a troop column with no source and an ordered list pick from what a castle holds, so they keep the version they name", () => {
+        const saved = { shop: { enabled: true, options: { targets: [{ troop: 10, stock: 1 }], banners: [2, 7, 1] } } }
+        expect(withLatestItems(shops, saved, latest)).toEqual(saved)
+    })
+
+    test("a number that names no earlier version, a plugin not in the catalog and an empty map change nothing", () => {
+        const saved = { shop: { enabled: false, options: { floor: 1, targets: [{ stock: 1 }] } }, gone: { enabled: true, options: { targets: [{ tool: 1 }] } } }
+        expect(withLatestItems(shops, saved, latest)).toEqual(saved)
+        expect(withLatestItems(shops, saved, new Map())).toBe(saved)
+    })
+
+    test("rows the swap leaves naming one castle's item become one row, the first, with the larger stock", () => {
+        const recruit: PluginCatalogEntry[] = [{
+            key: "recruit", force: false, hidden: false, options: [{ type: "Rows", key: "toolStockTargets", default: [], columns: [
+                { key: "castle", type: "castle" }, { key: "tool", type: "tool", source: "make" },
+                { key: "stock", type: "number", min: 1, max: 1000 }, { key: "batch", type: "number", min: 1, max: 80 },
+            ] }],
+        }]
+        const home = { kingdom: 0, id: 1 }, outpost = { kingdom: 0, id: 2 }
+        const rows = (...targets: { castle: { kingdom: number; id: number }; tool: number; stock: number; batch: number }[]) => ({ recruit: { enabled: true, options: { toolStockTargets: targets } } })
+        expect(withLatestItems(recruit, rows(
+            { castle: home, tool: 1, stock: 100, batch: 10 },
+            { castle: outpost, tool: 2, stock: 50, batch: 5 },
+            { castle: { id: 1, kingdom: 0 }, tool: 3, stock: 300, batch: 30 },
+            { castle: home, tool: 2, stock: 200, batch: 20 },
+        ), latest)).toEqual(rows(
+            { castle: home, tool: 3, stock: 300, batch: 10 },
+            { castle: outpost, tool: 3, stock: 50, batch: 5 },
+        ))
+        const ownDuplicates = rows({ castle: home, tool: 5, stock: 1, batch: 1 }, { castle: home, tool: 5, stock: 2, batch: 2 })
+        expect(withLatestItems(recruit, ownDuplicates, latest), "rows that were the same before any swap are the player's to keep").toEqual(ownDuplicates)
     })
 })

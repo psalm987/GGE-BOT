@@ -499,7 +499,6 @@
   "plugins.item.blocked.notSold": "Armurierul nu îl vinde pe monede",
   "plugins.variant.jade": "Jad {{tier}}",
   "plugins.variant.battleground": "Câmpul de luptă",
-  "plugins.variant.version": "versiunea {{step}}",
   "plugins.variant.rage": "+{{value}} furie",
   "plugins.variant.tablets": "+{{value}} tăblițe",
   "plugins.variant.tokens": "+{{value}} jetoane",

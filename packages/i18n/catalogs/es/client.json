@@ -499,7 +499,6 @@
   "plugins.item.blocked.notSold": "El armero no lo vende por monedas",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Campo de batalla",
-  "plugins.variant.version": "versión {{step}}",
   "plugins.variant.rage": "+{{value}} de furia",
   "plugins.variant.tablets": "+{{value}} de tablillas",
   "plugins.variant.tokens": "+{{value}} de fichas",

@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "Ο οπλοποιός δεν το πουλά για νομίσματα",
   "plugins.variant.jade": "Νεφρίτης {{tier}}",
   "plugins.variant.battleground": "Πεδίο μάχης",
-  "plugins.variant.version": "έκδοση {{step}}",
   "plugins.variant.rage": "+{{value}} οργή",
   "plugins.variant.tablets": "+{{value}} πινακίδες",
   "plugins.variant.tokens": "+{{value}} μάρκες",

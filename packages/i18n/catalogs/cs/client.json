@@ -526,7 +526,6 @@
   "plugins.item.blocked.notSold": "Zbrojíř ho za zlaťáky neprodává",
   "plugins.variant.jade": "Nefrit {{tier}}",
   "plugins.variant.battleground": "Bojiště",
-  "plugins.variant.version": "verze {{step}}",
   "plugins.variant.rage": "+{{value}} vzteku",
   "plugins.variant.tablets": "+{{value}} tabulek",
   "plugins.variant.tokens": "+{{value}} žetonů",

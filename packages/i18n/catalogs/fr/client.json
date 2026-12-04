@@ -499,7 +499,6 @@
   "plugins.item.blocked.notSold": "L'armurier ne le vend pas contre des pièces",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Champ de bataille",
-  "plugins.variant.version": "version {{step}}",
   "plugins.variant.rage": "+{{value}} de rage",
   "plugins.variant.tablets": "+{{value}} de tablettes",
   "plugins.variant.tokens": "+{{value}} de jetons",
