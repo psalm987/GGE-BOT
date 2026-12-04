@@ -802,10 +802,10 @@ describe("fixed destinations", () => {
     }
     const outgoing = (run, lordID) => run.commander.movementEvents.emit("outgoing", { lord: { lordID }, owner: { ownerID: ME }, targetOwner: { ownerID: -1 } })
 
-    test("a commander an attack holds and has not sent counts as the second, as Auto Station may take it back", async () => {
+    test("a commander an attack holds and has not sent does not count as the second, as the attack may send it first", async () => {
         const run = await autoTryWith(async run => await run.commander.waitForCommanderAvailable("2"))
-        expect(targets(run)).toEqual([[310, 402], [320, 404], [ALLY_X, ALLY_Y]])
-        expect(soldiersHome(run)).toBe(0)
+        expect(targets(run)).toEqual([[310, 402], [320, 404]])
+        expect(soldiersHome(run)).toBe(500)
     })
 
     test("a commander out on a march does not count as the second", async () => {
@@ -865,6 +865,23 @@ describe("fixed destinations", () => {
                 await vi.advanceTimersByTimeAsync(1600 * S)
                 expect(seen).toEqual(home)
             })
+
+    test("a commander an attack holds unsent is not left for the other castles, as the attack may send it before their troops leave", async () => {
+        const run = autoStation({ castles: ICE, commanders: commanders(2), members: [ALLY, ICY], map: rows3,
+            options: { ...fixed([310, 402]), commanderWhiteList: "1-50" } })
+        const { seen, hit } = landings(run, ICE)
+        await vi.advanceTimersByTimeAsync(0.5 * S)
+        const plugin = await run.commander.waitForCommanderAvailable("1-50")
+        await vi.advanceTimersByTimeAsync(0.5 * S)
+        hit({ id: 42, castle: 1, lands: 600 })
+        await vi.advanceTimersByTimeAsync(564 * S)
+        hit({ id: 43, castle: 0, lands: 150 })
+        await vi.advanceTimersByTimeAsync(5 * S)
+        expect(run.commander.commitSend(plugin.lordID), "the attack sends its commander").toBe(true)
+        await vi.advanceTimersByTimeAsync(1600 * S)
+        expect(seen).toEqual({ "Ada's Ice Keep": 500, "Ada's Keep": 0 })
+        expect(run.sent("cds").filter(p => p.SID == 4001)).toEqual([])
+    })
 
     test("a later army that follows the Auto try never takes the last commander, so a castle attacked after it still gets one", async () => {
         const list = HOLDS.slice(0, 2)
