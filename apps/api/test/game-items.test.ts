@@ -7,33 +7,44 @@ beforeAll(async () => {
     api = await startApi()
     await api.db.delete(gameItems)
     await api.db.insert(gameItems).values([
-        { id: 1, kind: "banner", nameKey: "a_name", name: "Beta banner", fameBonus: 5 },
-        { id: 2, kind: "banner", nameKey: "b_name", name: "Alpha banner", fameBonus: 15 },
-        { id: 3, kind: "banner", nameKey: "c_name", name: "Aardvark banner", fameBonus: 5 },
-        { id: 4, kind: "tool", nameKey: "d_name", name: "Ram" },
-        { id: 5, kind: "tool", nameKey: "e_name", name: "Ladder", level: 2, image: "itemassets/x", orderList: 1, variant: { kind: "jade", tier: 2 }, attackTargets: [{ kingdom: 0, areaType: 29 }] },
+        { id: 1, kind: "banner", nameKey: "a_name", name: "Beta banner", names: {}, fameBonus: 5, blocked: { make: null, buy: null } },
+        { id: 2, kind: "banner", nameKey: "b_name", name: "Alpha banner", names: {}, fameBonus: 15, blocked: { make: null, buy: null } },
+        { id: 3, kind: "banner", nameKey: "c_name", name: "Aardvark banner", names: {}, fameBonus: 5, blocked: { make: null, buy: null } },
+        { id: 4, kind: "tool", nameKey: "d_name", name: "Ram", names: { it: "Ariete" }, blocked: { make: null, buy: null } },
+        { id: 5, kind: "tool", nameKey: "e_name", name: "Ladder", names: { it: "Scala" }, level: 2, image: "itemassets/x", blocked: { make: "rubies", buy: "notSold" }, variant: { kind: "jade", tier: 2 }, attackTargets: [{ kingdom: 0, areaType: 29 }] },
     ])
 })
 afterAll(() => api.close())
 
 test("banners come strongest first, then by name, and only banners", async () => {
     const p = await api.player()
-    expect((await p.api.catalog.gameItems({ kind: "banner" })).map(i => i.id)).toEqual([2, 3, 1])
+    expect((await p.api.catalog.gameItems({ kinds: ["banner"], locale: "en" })).map(i => i.id)).toEqual([2, 3, 1])
 })
 
 test("other kinds come by name with their details", async () => {
     const p = await api.player()
-    expect(await p.api.catalog.gameItems({ kind: "tool" })).toEqual([
-        { id: 5, kind: "tool", nameKey: "e_name", name: "Ladder", level: 2, fameBonus: null, orderList: 1, image: "itemassets/x", variant: { kind: "jade", tier: 2 }, attackTargets: [{ kingdom: 0, areaType: 29 }] },
-        { id: 4, kind: "tool", nameKey: "d_name", name: "Ram", level: null, fameBonus: null, orderList: null, image: null, variant: null, attackTargets: null },
+    expect(await p.api.catalog.gameItems({ kinds: ["tool"], locale: "en" })).toEqual([
+        { id: 5, kind: "tool", nameKey: "e_name", name: "Ladder", localName: "Ladder", level: 2, fameBonus: null, blocked: { make: "rubies", buy: "notSold" }, image: "itemassets/x", variant: { kind: "jade", tier: 2 }, attackTargets: [{ kingdom: 0, areaType: 29 }] },
+        { id: 4, kind: "tool", nameKey: "d_name", name: "Ram", localName: "Ram", level: null, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, attackTargets: null },
     ])
 })
 
+test("names come in the locale asked for, sorted by them, and in English where the game has none", async () => {
+    const p = await api.player()
+    expect((await p.api.catalog.gameItems({ kinds: ["tool"], locale: "it" })).map(i => [i.id, i.localName, i.name])).toEqual([[4, "Ariete", "Ram"], [5, "Scala", "Ladder"]])
+    expect((await p.api.catalog.gameItems({ kinds: ["tool"], locale: "de" })).map(i => i.localName)).toEqual(["Ladder", "Ram"])
+})
+
+test("a tool column asks for several kinds at once", async () => {
+    const p = await api.player()
+    expect((await p.api.catalog.gameItems({ kinds: ["tool", "banner"], locale: "en" })).map(i => i.id)).toEqual([3, 2, 1, 5, 4])
+})
+
 test("a signed-out caller is refused, an admin is not", async () => {
-    await expect(api.client().api.catalog.gameItems({ kind: "banner" })).rejects.toMatchObject({ code: "UNAUTHORIZED" })
-    await expect(api.admin().api.catalog.gameItems({ kind: "banner" })).rejects.toMatchObject({ code: "UNAUTHORIZED" })
+    await expect(api.client().api.catalog.gameItems({ kinds: ["banner"], locale: "en" })).rejects.toMatchObject({ code: "UNAUTHORIZED" })
+    await expect(api.admin().api.catalog.gameItems({ kinds: ["banner"], locale: "en" })).rejects.toMatchObject({ code: "UNAUTHORIZED" })
     const admin = await api.signedInAdmin()
-    expect(await admin.api.catalog.gameItems({ kind: "banner" })).toHaveLength(3)
+    expect(await admin.api.catalog.gameItems({ kinds: ["banner"], locale: "en" })).toHaveLength(3)
 })
 
 test("accounts list shows the plugin states and castles from bot_status", async () => {

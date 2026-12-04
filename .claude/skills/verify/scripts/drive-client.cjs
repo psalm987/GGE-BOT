@@ -1067,7 +1067,7 @@ async function drivePluginSettings(page) {
     // Starts from the seeded settings even after a run that failed before putting them back.
     const seeded = { ...ironhold.plugins, devSettingsPreview: { enabled: true, options: {} } }
     await rpc(page, "accounts/update", { id: ironhold.id, plugins: seeded })
-    const banners = await rpc(page, "catalog/gameItems", { kind: "banner" })
+    const banners = await rpc(page, "catalog/gameItems", { kinds: ["banner"], locale: "en" })
     const bannerName = id => banners.find(b => b.id === id).name
     const saveBar = page.locator(".gge-savebar")
     const noToggleOrChecks = async what => {
@@ -1538,7 +1538,7 @@ async function driveWaveTargets(page) {
     const { targets } = (await rpc(page, "plugins/catalog")).find(entry => entry.key === plugin)
     assert(Array.isArray(targets) && targets.length > 0 && targets.every(target => target.kingdom === 1), `the catalog names what ${plugin} attacks: ${JSON.stringify(targets)}`)
     const hits = item => !item.attackTargets || item.attackTargets.some(a => targets.some(b => a.kingdom === b.kingdom && a.areaType === b.areaType))
-    const tools = await rpc(page, "catalog/gameItems", { kind: "tool" })
+    const tools = await rpc(page, "catalog/gameItems", { kinds: ["tool"], locale: "en" })
     const barred = tools.find(item => !hits(item)), allowed = tools.find(item => item.attackTargets && hits(item)) ?? tools.find(hits)
     assert(barred && allowed, `the dev items hold a tool barred at the fortress (#${barred?.id} ${barred?.name}) and one allowed there (#${allowed?.id} ${allowed?.name})`)
 
@@ -1736,7 +1736,7 @@ async function driveArmies(page) {
 
     await save()
     let options = await stored()
-    const troop = (await rpc(page, "catalog/gameItems", { kind: "troop" }))[0]
+    const troop = (await rpc(page, "catalog/gameItems", { kinds: ["troop"], locale: "en" }))[0]
     assert(options.armyMode === "waves" && options.waves.kind === "manual", "the API stores Waves mode and a written plan")
     assert(JSON.stringify(options.waves.waves[0].left.units[0]) === JSON.stringify({ item: troop.id, amount: 40 }), `wave 1's left flank holds 40 of ${ranged}`)
     assert(options.waves.waves[0].left.tools[0].amount === 10 && options.waves.waves[0].front.units[5].amount === 9999, `the tool slot (${ladder}) keeps its starting 10, and the last front slot its 9999`)
@@ -2529,51 +2529,87 @@ async function driveSessionGains(page) {
 }
 
 /**
- * The Recruit, tools and heal page: live with its two row tables, the pickers listing only what the plugin may order
- * (checked against the game's units file: nothing that costs rubies, components or tokens), healing still to come,
- * rows saved and read back through the API and after a reload, and axe at 1440, 390 and in Arabic. The runner is off,
- * so nothing is ordered.
+ * The Recruit, tools and heal page: a tab each for Recruit and tools and Heal troops, both live. On the Recruit and
+ * tools tab: its two row tables, the pickers listing only what the plugin may order (checked against the game's units
+ * file: nothing that costs rubies), greyed items with their reason and a search box that never points at a missing
+ * option, rows saved and read back through the API and after a reload, and axe at 1440, 390 and in Arabic. The troop
+ * list draws only the rows in view, a search that matches nothing opens no list, and in Arabic at 390 the tool list sits
+ * on the screen. English and Ironhold's settings come back even when a check fails. The runner is off, so nothing is ordered.
  */
 async function driveRecruitTools(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const ironhold = await account()
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
+    try {
+        await recruitToolsLane(page, ironhold, account)
+    } finally {
+        await rpc(page, "account/setLocale", { locale: null })
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
+    }
+}
+
+async function recruitToolsLane(page, ironhold, account) {
     await storePluginSettings({ accountName: "Ironhold", plugin: "recruitTools", enabled: true,
         options: { troopTargets: [{ castle: { kingdom: 0, id: 1002 }, troop: 308, stock: 500, batch: 50 }], coinFloor: 250000 } })
-    const form = page.locator(".gge-content")
-    const table = title => form.locator(".ant-form-item").filter({ has: page.locator("label", { hasText: title }) })
+    // Heal troops has its own tab with its own coin floor, so a label is looked up in the open tab only.
+    const form = page.locator(".gge-content").getByRole("tabpanel")
+    // By the option's key (antd ids a field `<form>_options_<key>`), so a table is found in every language.
+    const table = key => form.locator(".ant-form-item").filter({ has: page.locator(`[id$="_options_${key}"]`) })
+    const troopsNamed = () => table("troopTargets").getByText(/#308\b/).first().waitFor({ timeout: 60_000 })
     const open = async () => {
         await page.goto(`${CLIENT_URL}/m/recruit-tools-heal?account=${ironhold.id}`)
         await page.locator(".gge-module-plugin-row").first().waitFor()
-        await page.waitForTimeout(300)
+        await troopsNamed()
     }
     const shown = async (scope, label) => (await scope.getByLabel(label).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).replace(/\s+/g, " ").trim()
     const pick = (scope, label, text, type = false) => selectOption(page, scope.getByLabel(label), label, text, { type })
 
     await page.setViewportSize(WIDE_VIEW)
     await openModule(page, "Recruit, tools and heal")
-    const troops = table("Troop targets"), tools = table("Tool targets")
-    assert(await page.getByText("Ask for it", { exact: true }).count() === 0 && await page.getByRole("switch", { name: "Recruit and tools" }).isVisible(), "the page is live: a switch for Recruit and tools and no ask link")
-    const heal = page.locator("[data-soon=heal]")
-    assert((await heal.innerText()).startsWith("Healing") && (await heal.innerText()).includes("Coming soon"), "healing is listed as coming soon")
-    assert(await page.getByText("Still to come", { exact: true }).isVisible(), "under a Still to come card")
+    await troopsNamed()
+    const troops = table("troopTargets"), tools = table("toolStockTargets")
+    assert(await page.getByText("Ask for it", { exact: true }).count() === 0 && await page.getByRole("switch", { name: "Recruit and tools" }).isVisible() && await page.getByRole("switch", { name: "Heal troops" }).isVisible(), "the page is live: a switch each for Recruit and tools and Heal troops, and no ask link")
+    const tabs = await page.getByRole("tab").allInnerTexts()
+    assert(tabs.length === 2 && tabs[0].startsWith("Recruit and tools") && tabs[1].startsWith("Heal troops"), `a tab each for Recruit and tools and Heal troops: ${tabs.join(", ")}`)
+    assert(await page.locator("li[data-soon]").count() === 0, "nothing on the page is listed as still to come")
     assert((await shown(troops, "Castle, row 1")).startsWith("Outpost · Ironhold Watch") && /halberdier/i.test(await shown(troops, "Troop, row 1")), `the stored troop row shows its castle and troop: ${await shown(troops, "Castle, row 1")} / ${await shown(troops, "Troop, row 1")}`)
     assert(await troops.getByLabel("Stock, row 1").inputValue() === "500" && await troops.getByLabel("Per order, row 1").inputValue() === "50", "and its stock and per-order amount")
     assert(await form.getByLabel("Keep at least this many coins").inputValue().then(v => v.replace(/\D/g, "")) === "250000", "the coin floor shows what was stored")
 
-    const items = async kind => rpc(page, "catalog/gameItems", { kind })
-    const orderable = [...await items("troop"), ...await items("tool")].filter(item => item.orderList !== null)
+    const items = async kinds => rpc(page, "catalog/gameItems", { kinds, locale: "en" })
+    const orderable = [...await items(["troop"]), ...await items(["tool", "banner", "supportTool"])].filter(item => item.blocked.make === null)
     const units = require(`${process.env.GGE_DATA_DIR ?? process.env.HOME + "/.cache/gge-bot-verify/seed"}/items/units.json`)
-    const priced = new Set(["costC1", "costWood", "costStone", "costFood", "costCoal", "costOil", "costGlass", "costIron", "costHoney", "costMead", "costAqua"])
-    const bad = orderable.filter(item => Object.entries(units.find(u => Number(u.wodID) === item.id) ?? {}).some(([field, value]) => field.startsWith("cost") && Number(value) > 0 && !priced.has(field)))
-    assert(orderable.length > 100 && bad.length === 0, `${orderable.length} items can be picked and none costs rubies, components or tokens`)
+    const ruby = orderable.filter(item => Number(units.find(u => Number(u.wodID) === item.id)?.costC2) > 0)
+    assert(orderable.length > 300 && ruby.length === 0, `${orderable.length} items can be picked and none costs rubies`)
 
     await tools.getByRole("button", { name: "Add row" }).click()
     assert(await tools.getByLabel("Per order, row 1").inputValue() === "80" && await tools.getByLabel("Stock, row 1").inputValue() === "1000", "a new tool row starts at 1000 in stock and 80 per order, the most one order holds")
+    const openList = ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
     await tools.getByLabel("Tool, row 1").click()
-    await page.keyboard.type("Sceat")
-    assert(await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").count() === 0, "the tool picker lists no Sceat tool, which is built from components")
+    await page.locator(`${openList} .ant-select-item-option`).first().waitFor()
+    await page.keyboard.type("glory tower")
+    assert(await page.locator(`${openList} .ant-select-item-option:not(.ant-select-item-option-disabled)`).count() > 0, "the tool picker offers the glory tower, which is built from components")
+    await page.keyboard.press("Escape")
+    await tools.getByLabel("Tool, row 1").click()
+    await page.keyboard.type("iron ram")
+    const ironRam = page.locator(`${openList} .ant-select-item-option-disabled`).first()
+    assert((await ironRam.innerText()).includes("Costs rubies"), "the iron ram is listed greyed out because it costs rubies")
+    await page.keyboard.press("Escape")
+    await tools.getByLabel("Tool, row 1").click()
+    await page.keyboard.type("#641")
+    await page.locator(`${openList} .ant-select-item-option-disabled`).first().waitFor()
+    const pointsAt = await tools.getByLabel("Tool, row 1").evaluate(el => { const id = el.getAttribute("aria-activedescendant"); return id === null || document.getElementById(id) !== null })
+    assert(pointsAt, "with only a greyed item matching, the search box points at no missing option")
+    await axe(page, "recruit tool picker matching only a greyed item")
+    await page.keyboard.press("Enter")
+    assert(!(await shown(tools, "Tool, row 1")).includes("#641"), "Enter on the greyed iron ram picks nothing")
+    await page.keyboard.press("Escape")
+    await tools.getByLabel("Tool, row 1").click()
+    await page.keyboard.type("zzqx")
+    await page.waitForTimeout(400)
+    assert(await page.locator(`${openList} [role=listbox]`).count() === 0, "a search that matches nothing opens no empty list")
+    await axe(page, "recruit tool picker matching nothing")
     await page.keyboard.press("Escape")
     await pick(tools, "Castle, row 1", "Ironhold Watch")
     await pick(tools, "Tool, row 1", "Battering ram", true)
@@ -2581,11 +2617,16 @@ async function driveRecruitTools(page) {
     await troops.getByRole("button", { name: "Add row" }).click()
     await pick(troops, "Castle, row 2", "Frostgate")
     await troops.getByLabel("Troop, row 2").click()
+    await page.locator(`${openList} .ant-select-item-option`).first().waitFor()
+    const troopCount = (await items(["troop"])).length
+    const drawn = await page.locator(`${openList} .ant-select-item-option`).count()
+    assert(drawn > 0 && drawn < 40 && troopCount > 300, `the troop picker draws only the rows in view: ${drawn} of ${troopCount} troops`)
+    await axe(page, "recruit troop picker open, every troop listed")
     await page.keyboard.type("halberdier")
     const levels = await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").allInnerTexts()
     assert(levels.length > 1 && new Set(levels).size === levels.length, `the levels of one troop have names that tell them apart: ${levels.slice(0, 3).join(", ")}`)
     await page.keyboard.press("Escape")
-    await page.getByText("Only troops paid with coins are listed.", { exact: false }).waitFor()
+    await page.getByText("Troops the barracks can't make without rubies are shown greyed out", { exact: false }).waitFor()
     await page.waitForTimeout(500)
     await axe(page, "recruit and tools rows 1440")
     await page.screenshot({ path: `${out}/83-recruit-tools-1440.png`, fullPage: true })
@@ -2615,8 +2656,36 @@ async function driveRecruitTools(page) {
     assert(await overflowOf(page) <= 0, "no horizontal overflow on the Recruit and tools page in Arabic")
     await axe(page, "recruit and tools rows Arabic 1440")
     await page.screenshot({ path: `${out}/83-recruit-tools-ar-1440.png`, fullPage: true })
-    await rpc(page, "account/setLocale", { locale: null })
-    await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
+
+    await page.setViewportSize(PHONE_VIEW)
+    await page.waitForTimeout(400)
+    // Row 1's comboboxes are its castle, then its tool; the labels are in Arabic now.
+    const arTool = tools.getByRole("combobox").nth(1)
+    const onScreen = async (search, what) => {
+        await arTool.scrollIntoViewIfNeeded()
+        await arTool.click()
+        await page.keyboard.type(search)
+        const option = page.locator(`${openList} .ant-select-item-option`).first()
+        await option.waitFor()
+        await page.waitForTimeout(400)
+        const list = await page.locator(openList).first().boundingBox()
+        const row = await option.evaluate(el => ({ sw: el.scrollWidth, cw: el.clientWidth, text: el.innerText.replace(/\s+/g, " ").trim() }))
+        assert(list.x >= 0 && list.x + list.width <= PHONE_VIEW.width + 0.5 && list.width >= 300 && row.sw <= row.cw + 1 && row.text.includes(search),
+            `in Arabic at 390 the list shows ${what} in full on the screen: ${Math.round(list.width)}px from x=${Math.round(list.x)}, "${row.text}"`)
+        return row.text
+    }
+    await onScreen("#256", "the glory tower")
+    assert(await page.locator(openList).first().evaluate(el => getComputedStyle(el).direction) === "rtl", "in Arabic the list reads right to left")
+    await axe(page, "recruit tool picker Arabic 390")
+    await page.screenshot({ path: `${out}/83-recruit-tools-ar-390-list.png` })
+    await page.keyboard.press("Escape")
+    const greyed = await onScreen("#641", "the greyed iron ram")
+    const arClient = require("../../../../packages/i18n/catalogs/ar/client.json")
+    assert(greyed.includes(arClient["plugins.item.blocked.rubies"]), `the greyed iron ram says why in Arabic: "${greyed}"`)
+    await axe(page, "recruit tool picker Arabic 390, greyed item")
+    await page.screenshot({ path: `${out}/83-recruit-tools-ar-390-greyed.png` })
+    await page.keyboard.press("Escape")
+    await page.setViewportSize(WIDE_VIEW)
 }
 
 /**

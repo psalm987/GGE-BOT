@@ -46,7 +46,7 @@ Both workshops share one production list, list 1 (`TOOLS_LIST=1`, D@2689726). Un
 
 One order holds at most 80 tools bought with coins or resources (`TOOLS_LIMIT=80`, D@2689705) and at most `MAXIMUM_PREMIUM_TOOL_STACK_SIZE` tools bought with rubies (G@2822509). The queue has 5 slots (`MAX_SLOTS=5`, D@2689693). `ups {LID: 1}` unlocks a slot for 375 rubies (`UNLOCK_C2`).
 
-A ladder (614) costs 28 wood and 12 stone, and a ram (611) 56 wood and 24 stone.
+A ladder (614) costs 28 wood and 12 stone, and a ram (611) 56 wood and 24 stone. Eleven workshop tools cost only rubies, such as the iron ram (641) for 14. The Toolsmith and Recruit and tools plugins never order them (`orderable.js`, [recruit-tools.md](recruit-tools.md#every-troop-and-tool)).
 
 ## Tool levels
 

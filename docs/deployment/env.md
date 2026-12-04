@@ -62,7 +62,7 @@
 | `GGE_DATA_DIR` | runner | `/data`, the `gamedata` volume with items, language and server list |
 | `FONT_PATH` | runner | DejaVu Sans, installed in the image |
 
-Development-only switches: `COOKIE_SECURE=false` (api) lets cookies work over plain http; `REFRESH_GAME_DATA=false` (runner) skips downloading game data at boot. Never set either in production.
+Development-only switches: `COOKIE_SECURE=false` (api) lets cookies work over plain http; `REFRESH_GAME_DATA=false` (runner) skips downloading game data at boot and the hourly check for a game update. Never set either in production.
 
 The API itself starts without `CENTRIFUGO_TOKEN_SECRET`, as it does under `pnpm dev` when Centrifugo is not installed. It then answers `NOT_IMPLEMENTED` to both `realtime` token calls.
 

@@ -5,7 +5,7 @@ if (require('node:worker_threads').isMainThread)
                 type: "Rows",
                 key: "targets",
                 columns: [
-                    { key: "tool", type: "tool" },
+                    { key: "tool", type: "tool", source: "make" },
                     { key: "stock", type: "number", min: 1, max: 1_000_000, default: 1000 },
                 ],
                 default: []
@@ -15,7 +15,7 @@ if (require('node:worker_threads').isMainThread)
                 key: "castleTargets",
                 columns: [
                     { key: "castle", type: "castle" },
-                    { key: "tool", type: "tool" },
+                    { key: "tool", type: "tool", source: "make" },
                     { key: "stock", type: "number", min: 1, max: 1_000_000, default: 1000 },
                 ],
                 default: []
@@ -43,7 +43,7 @@ const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const stock = require("./stock.js")
 const loadItem = require("../paths.js").loadItem
-const { CASTLE_COSTS } = require("../orderable.js")
+const { TOOLS_LIST, orderOf, priceOf } = require("../orderable.js")
 const { BUP_REFUSALS, refusalMemory } = require("../refusals.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
@@ -71,18 +71,9 @@ const skills = (() => {
     }
 })()
 
-/** A unit's `cost<Name>` fields, as items files carry them. Wood, stone and the rest come out of the castle (CASTLE_COSTS). */
-/** The Sceat tools' components are the account's, under the names protocols.js gives them. */
-const ACCOUNT_COSTS = {
-    costComponent1: "screws", costComponent2: "blackPowder", costComponent3: "saws", costComponent4: "drills",
-    costComponent5: "crowbars", costComponent6: "leatherStrips", costComponent7: "chains", costComponent8: "metalPlates",
-}
+const costOf = (unit, castle) => priceOf(unit).map(([holder, resource, amount]) => [holder == "castle" ? castle : resources, resource, amount])
 
-/** What one tool costs, as `[holder, resource, amount]` where holder is the castle or the account's resources. */
-const costOf = (unit, castle) => [
-    ...Object.entries(CASTLE_COSTS).map(([field, resource]) => [castle, resource, Number(unit[field])]),
-    ...Object.entries(ACCOUNT_COSTS).map(([field, resource]) => [resources, resource, Number(unit[field])]),
-].filter(([, , amount]) => amount > 0)
+const buildable = unit => orderOf(unit).list === TOOLS_LIST
 
 /** The tools in `wodID`'s upgrade chain, lowest level first. */
 function chainOf(wodID) {
@@ -139,15 +130,15 @@ function levelToBuild(wodID, workshop, skillIDs) {
 /** How many of a tool `castle` can pay for, keeping `floor` of each resource. */
 function affordable(unit, castle, floor) {
     const costs = costOf(unit, castle)
-    return costs.length == 0 ? Infinity : Math.min(...costs.map(([holder, resource, cost]) => Math.floor((Number(holder[resource]) - floor) / cost)))
+    return costs.length == 0 ? 0 : Math.min(...costs.map(([holder, resource, cost]) => Math.floor((Number(holder[resource]) - floor) / cost)))
 }
 
 /** Outcomes of one target, best first. */
-const OUTCOMES = ["queued", "met", "queueUnknown", "queueFull", "noResources", "tooMany", "refused", "levelLocked", "noWorkshop"]
+const OUTCOMES = ["queued", "met", "queueUnknown", "queueFull", "noResources", "tooMany", "refused", "levelLocked", "notOrderable", "noWorkshop"]
 /** The blockers in the order the status names them when nothing was queued. */
-const BLOCKERS = ["noWorkshop", "levelLocked", "noResources", "queueUnknown", "queueFull", "tooMany", "refused"]
+const BLOCKERS = ["notOrderable", "noWorkshop", "levelLocked", "noResources", "queueUnknown", "queueFull", "tooMany", "refused"]
 const STATUS_KEY = {
-    noWorkshop: "statusToolsmithNoWorkshop", levelLocked: "statusToolsmithLevelLocked", noResources: "statusToolsmithNoResources", queueFull: "statusToolsmithQueueFull",
+    notOrderable: "statusToolsmithNotOrderable", noWorkshop: "statusToolsmithNoWorkshop", levelLocked: "statusToolsmithLevelLocked", noResources: "statusToolsmithNoResources", queueFull: "statusToolsmithQueueFull",
     queueUnknown: "statusToolsmithQueueUnknown", tooMany: "statusToolsmithTooMany", refused: "statusToolsmithRefused",
 }
 
@@ -192,6 +183,8 @@ async function cycle(active) {
 
     const workshops = castles.filter(castle => Object.values(WORKSHOPS).some(w => castle[w.flag]))
     rows.forEach((row, i) => {
+        if (!buildable(units.get(row.tool)))
+            outcomes[i].add("notOrderable")
         const workshop = WORKSHOPS[units.get(row.tool).name]
         const places = workshops.filter(castle => castle[workshop?.flag] && (!row.castle || row.castle.kingdom == castle.kingdomID && row.castle.id == castle.id))
         if (places.length == 0)
@@ -228,6 +221,10 @@ async function cycle(active) {
                     continue
                 }
                 const built = units.get(level.wodID)
+                if (!buildable(built)) {
+                    outcomes[i].add("notOrderable")
+                    continue
+                }
                 const learnedKey = `${castle.id}:${level.wodID}`
                 const holding = learned.holding(learnedKey)
                 if (holding) {

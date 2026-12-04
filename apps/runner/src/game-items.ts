@@ -2,22 +2,26 @@ import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import path from "node:path"
 import { notInArray, sql } from "drizzle-orm"
-import { GameItemBonus, type AttackTarget, type GameItem, type GameItemKind, type GameItemVariant } from "@gge/contracts"
+import { GameItemBonus, LocaleCode, type AttackTarget, type GameItemKind, type GameItemVariant, type ItemBlock, type ItemBlocks, type PublishedGameItem } from "@gge/contracts"
 import { gameItems, type Db } from "@gge/db"
+import { gameLanguageOf } from "./game-data.ts"
 
 const require = createRequire(import.meta.url)
-const { orderListOf } = require("@gge/bot-core/orderable.js") as { orderListOf: (unit: unknown) => 0 | 1 | null }
+const { orderOf, armourerTools } = require("@gge/bot-core/orderable.js") as {
+    orderOf: (unit: unknown) => { list: 0 | 1 } | { blocked: ItemBlock }
+    armourerTools: (packages: unknown) => Set<number>
+}
 const { parseAllowedToAttack } = require("@gge/bot-core/attackTargets.js") as { parseAllowedToAttack: (value: unknown) => AttackTarget[] | null }
 
-type Unit = Record<string, unknown> & { wodID: number; type: string }
+export type Unit = Record<string, unknown> & { wodID: number; type: string }
 
-const isUnit = (unit: unknown): unit is Unit => {
+export const isUnit = (unit: unknown): unit is Unit => {
     const u = unit as Partial<Unit> | null
     return Number.isInteger(u?.wodID) && typeof u?.type === "string" && u.type !== ""
 }
 
 /** Support tools take slot type 10; a banner is whatever has a glory bonus; a tool is a plain attack or defence one. */
-function kindOf(unit: Unit): GameItemKind | null {
+export function kindOf(unit: Unit): GameItemKind | null {
     if (unit.role === "melee" || unit.role === "ranged")
         return "troop"
     if (String(unit.slotTypes ?? "").split(",").includes("10"))
@@ -40,7 +44,7 @@ const numberOrNull = (value: unknown) => {
     return value === undefined || value === "" || !Number.isFinite(n) ? null : n
 }
 
-export type Entry = { unit: Unit; item: GameItem }
+export type Entry = { unit: Unit; item: PublishedGameItem }
 
 const BONUSES = GameItemBonus.options
 
@@ -99,23 +103,49 @@ export function variantsOf(entries: Entry[]): Map<number, GameItemVariant> {
     return variants
 }
 
-/** The game's soldiers, tools and banners from its items file, named from the English language file. */
-export async function readGameItems(dataDir: string): Promise<GameItem[]> {
-    const units: unknown = JSON.parse(await readFile(path.join(dataDir, "items", "units.json"), "utf8"))
-    const lang = JSON.parse(await readFile(path.join(dataDir, "lang", "en.json"), "utf8").catch(() => "{}")) as Record<string, string>
-    const assets = require("@gge/bot-core/assets.json") as Record<string, string>
+type Strings = Record<string, string>
+
+const readJson = (file: string): Promise<unknown> => readFile(file, "utf8").then(text => JSON.parse(text) as unknown, () => undefined)
+
+export async function readLanguages(dataDir: string): Promise<Partial<Record<LocaleCode, Strings>>> {
+    const files = await Promise.all(LocaleCode.options.map(async locale => [locale, await readJson(path.join(dataDir, "lang", `${gameLanguageOf(locale)}.json`))] as const))
+    return Object.fromEntries(files.filter((file): file is [LocaleCode, Strings] => Boolean(file[1]) && typeof file[1] === "object"))
+}
+
+/** The game's name keys don't always share a unit type's case: "ScaleBoundGuardian" is named by "ScaleboundGuardian_name". */
+export function nameKeyFinder(english: Strings) {
+    const byLowerCase = new Map(Object.keys(english).filter(key => key.endsWith("_name")).map(key => [key.toLowerCase(), key]))
+    return (type: string) => [`${type}_name`, `${type[0]!.toLowerCase()}${type.slice(1)}_name`].find(key => key in english)
+        ?? byLowerCase.get(`${type}_name`.toLowerCase()) ?? `${type}_name`
+}
+
+export function blocksOf(unit: Unit, armourer: Set<number>): ItemBlocks {
+    const order = orderOf(unit)
+    return { make: "blocked" in order ? order.blocked : null, buy: armourer.has(unit.wodID) ? null : "notSold" }
+}
+
+export async function readGameItems(dataDir: string): Promise<PublishedGameItem[]> {
+    const units = await readJson(path.join(dataDir, "items", "units.json"))
+    if (!Array.isArray(units))
+        throw new Error(`no units file in ${dataDir}`)
+    const languages = await readLanguages(dataDir)
+    const english = languages.en ?? {}
+    const nameKeyOf = nameKeyFinder(english)
+    const armourer = armourerTools(await readJson(path.join(dataDir, "items", "packages.json")))
+    const assets = require("@gge/bot-core/assets.json") as Strings
     const entries: Entry[] = []
-    for (const unit of Array.isArray(units) ? units : []) {
+    for (const unit of units) {
         if (!isUnit(unit))
             continue
         const kind = kindOf(unit)
         if (!kind)
             continue
         const { type } = unit
-        const nameKey = [`${type}_name`, `${type[0]!.toLowerCase()}${type.slice(1)}_name`, `${type.toLowerCase()}_name`].find(key => key in lang) ?? `${type}_name`
+        const nameKey = nameKeyOf(type)
+        const names = Object.fromEntries(Object.entries(languages).flatMap(([locale, strings]) => typeof strings?.[nameKey] === "string" ? [[locale, strings[nameKey]]] : []))
         entries.push({ unit, item: {
-            id: unit.wodID, kind, nameKey, name: lang[nameKey] ?? type,
-            level: numberOrNull(unit.level), fameBonus: numberOrNull(unit.fameBonus), orderList: orderListOf(unit),
+            id: unit.wodID, kind, nameKey, name: english[nameKey] ?? type, names,
+            level: numberOrNull(unit.level), fameBonus: numberOrNull(unit.fameBonus), blocked: blocksOf(unit, armourer),
             image: assets[`${unit.name}_${unit.group}_${type}`] ?? null, variant: null,
             attackTargets: attackTargetsOf(unit),
         } })
@@ -124,7 +154,7 @@ export async function readGameItems(dataDir: string): Promise<GameItem[]> {
     return entries.map(({ item }) => ({ ...item, variant: variants.get(item.id) ?? null }))
 }
 
-export async function publishGameItems(db: Db, items: GameItem[]) {
+export async function publishGameItems(db: Db, items: PublishedGameItem[]) {
     await db.transaction(async tx => {
         for (const item of items)
             await tx.insert(gameItems).values({ ...item, updatedAt: new Date() })
