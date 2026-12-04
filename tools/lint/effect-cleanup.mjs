@@ -1,5 +1,3 @@
-// React calls whatever an effect returns as its cleanup. An arrow with an expression body returns that expression,
-// so a call that starts returning a value (Chrome 150 made scrollIntoView return a Promise) crashes the page on cleanup.
 const EFFECTS = new Set(["useEffect", "useLayoutEffect", "useInsertionEffect"])
 const FUNCTIONS = new Set(["ArrowFunctionExpression", "FunctionExpression"])
 

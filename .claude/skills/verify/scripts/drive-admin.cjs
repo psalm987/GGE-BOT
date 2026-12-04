@@ -13,6 +13,8 @@ const out = process.argv[2] ?? path.join(__dirname, "../../../../.verify-evidenc
 require("fs").mkdirSync(out, { recursive: true })
 const base = ADMIN_URL
 const assert = (ok, what) => { if (!ok) throw new Error("FAILED: " + what); console.log("ok:", what) }
+/** The query client's staleTime in an app's api.ts, so a wait for stale data follows the app. */
+const staleTimeOf = app => Number(require("fs").readFileSync(path.join(__dirname, `../../../../apps/${app}/src/api.ts`), "utf8").match(/staleTime: ([\d_]+)/)[1].replaceAll("_", ""))
 
 async function axe(page, name) {
     await page.waitForTimeout(700)
@@ -71,11 +73,6 @@ async function submitCode(page, button, procedure) {
 const nav = (page, name) => page.getByRole("menuitem", { name }).click()
 const confirm = (page, name) => page.locator(".ant-popover").getByRole("button", { name, exact: true }).click()
 
-/**
- * A crash in an admin page, forced by a plan whose end is not a date in the users list answer: the message takes the
- * page's place with the menu still there, Details names the components it happened in, and picking the same page again
- * brings it back.
- */
 async function driveCrash(browser) {
     const ui = JSON.parse(require("fs").readFileSync(path.join(__dirname, "../../../../packages/i18n/catalogs/en/ui.json"), "utf8"))
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -100,7 +97,7 @@ async function driveCrash(browser) {
     await page.screenshot({ path: `${out}/admin-crash-1440.png` })
     await page.unroute("**/admin/rpc/users/list")
     // The broken answer stays in the query cache, so a reconnect after it went stale fetches a good one first.
-    await page.waitForTimeout(16_000)
+    await page.waitForTimeout(staleTimeOf("admin") + 1000)
     const refetched = page.waitForResponse(response => response.url().includes("/admin/rpc/users/list") && response.ok())
     await context.setOffline(true)
     await page.waitForTimeout(300)

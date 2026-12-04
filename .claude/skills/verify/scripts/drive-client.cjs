@@ -13,6 +13,8 @@ const DEV_LOG = process.env.DEV_LOG ?? "/tmp/gge-dev.log"
 const out = process.argv[2] ?? path.join(__dirname, "../../../../.verify-evidence", `${new Date().toISOString().replace(/[:.]/g, "-")}-client`)
 require("fs").mkdirSync(out, { recursive: true })
 const assert = (ok, what) => { if (!ok) throw new Error("FAILED: " + what); console.log("ok:", what) }
+/** The query client's staleTime in an app's api.ts, so a wait for stale data follows the app. */
+const staleTimeOf = app => Number(require("fs").readFileSync(path.join(__dirname, `../../../../apps/${app}/src/api.ts`), "utf8").match(/staleTime: ([\d_]+)/)[1].replaceAll("_", ""))
 
 async function axe(page, name) {
     await page.addScriptTag({ content: axeSource })
@@ -2224,8 +2226,6 @@ async function drivePalette(page, browser) {
     await page.waitForFunction(() => document.documentElement.lang === "en")
     assert(true, "the Automatic entry puts the language back")
 
-    // Chrome 150 and later return a Promise from the scroll methods, and an effect that handed one back to React
-    // crashed the whole app on its next cleanup. This browser is older, so the page gets the newer behaviour first.
     const promising = await browser.newContext({ viewport: WIDE_VIEW })
     await promising.addCookies(await page.context().cookies())
     await promising.addInitScript(() => {
@@ -2245,12 +2245,12 @@ async function drivePalette(page, browser) {
     const newerSearch = newer.getByRole("combobox", { name: "Search pages, accounts, plugins and languages" })
     await newerSearch.waitFor()
     const newerOptions = newer.getByRole("dialog", { name: "Command palette" }).getByRole("option")
-    // A crash takes the options and the search box away, so each step gives up quickly and the assertion below says why.
-    for (let i = 0; i < 6; i++) await newerOptions.nth(i).hover({ timeout: 2000 }).catch(() => {})
+    const unlessCrashedAway = step => step.catch(() => {})
+    for (let i = 0; i < 6; i++) await unlessCrashedAway(newerOptions.nth(i).hover({ timeout: 2000 }))
     for (let i = 0; i < 4; i++) await newer.keyboard.press("ArrowDown")
-    await newerSearch.pressSequentially("live map", { delay: 40, timeout: 4000 }).catch(() => {})
+    await unlessCrashedAway(newerSearch.pressSequentially("live map", { delay: 40, timeout: 4000 }))
     await newer.keyboard.press("Escape")
-    await newer.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "hidden", timeout: 4000 }).catch(() => {})
+    await unlessCrashedAway(newer.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "hidden", timeout: 4000 }))
     await newer.waitForTimeout(500)
     assert(crashes.length === 0 && await newer.locator(".gge-crash").count() === 0,
         `with Promise-returning scroll methods, hovering, arrowing, typing and closing the palette crash nothing${crashes.length ? ` (${crashes.join("; ")})` : ""}`)
@@ -2405,7 +2405,7 @@ async function driveSearchCrash(page) {
         await page.screenshot({ path: `${out}/p30-boundary-page-1440.png` })
         await page.unroute("**/rpc/accounts/list")
         // The broken answer stays in the query cache, so a reconnect after it went stale fetches a good one first.
-        await page.waitForTimeout(16_000)
+        await page.waitForTimeout(staleTimeOf("client") + 1000)
         const refetched = page.waitForResponse(response => response.url().includes("/rpc/accounts/list") && response.ok())
         await page.context().setOffline(true)
         await page.waitForTimeout(300)

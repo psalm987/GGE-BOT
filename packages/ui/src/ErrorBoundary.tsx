@@ -9,7 +9,7 @@ type Props = {
     /** A small warning button with the message in a popover, for a slot as tight as the page header. */
     inline?: boolean
 }
-/** React finds the component stack only after the boundary has caught, so it comes a render after the error. */
+/** React gives the stack only to componentDidCatch, after the fallback rendered, so it comes a render later. */
 type Crash = { error: unknown; componentStack?: string }
 type State = { crash: Crash | null; resetKey: unknown }
 

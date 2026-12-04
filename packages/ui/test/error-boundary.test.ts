@@ -25,8 +25,7 @@ function crashed(resetKey?: string, inline?: boolean) {
     return boundary
 }
 
-/** React's componentDidCatch, with the state update it asks for applied as React would. */
-function caught(boundary: ErrorBoundary, componentStack: string) {
+function afterComponentDidCatch(boundary: ErrorBoundary, componentStack: string) {
     vi.spyOn(console, "error").mockImplementation(() => {})
     boundary.setState = (update: unknown) => {
         const next = typeof update === "function" ? update(boundary.state, boundary.props) : update
@@ -57,7 +56,7 @@ describe("the error boundary", () => {
     })
 
     test("names the components it happened in under Details, so a copied report points at the code", () => {
-        const html = render(caught(crashed(), "\n    at LiveMapView (index.js:458:120)\n    at Module (index.js:458:900)").render())
+        const html = render(afterComponentDidCatch(crashed(), "\n    at LiveMapView (index.js:458:120)\n    at Module (index.js:458:900)").render())
         expect(html).toMatch(new RegExp(`<pre[^>]*>TypeError[^<]*\\n\\n${ui["crash.where"]}\\n    at LiveMapView \\(index.js:458:120\\)\\n    at Module`))
     })
 
