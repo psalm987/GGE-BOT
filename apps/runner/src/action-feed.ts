@@ -8,7 +8,8 @@ const LINK_MS = 60_000
 
 type Refused = Omit<Extract<FeedAction, { kind: "refused" }>, "log">
 type Entry = { action: BotActionReport | Refused; line: QueuedLine | null; waitsForLine: boolean }
-type AccountFeed = { entries: Entry[]; timer?: NodeJS.Timeout; wroteAt: number; writeQueue: Promise<void> }
+/** `writing` is the one write in flight; `dirty` asks for one more once it finishes, of whatever the feed holds then. */
+type AccountFeed = { entries: Entry[]; timer?: NodeJS.Timeout; writing?: Promise<void>; dirty: boolean; doneAt: number }
 
 export type ActionFeedDeps = {
     /** Saves an account's feed, newest first, and publishes it. */
@@ -25,32 +26,47 @@ const feedAction = ({ action, line }: Entry) =>
 
 /**
  * Each account's latest actions for the live map's feed, the ACTIONS_KEPT newest, each linked to the log line that tells
- * of it. A change is written at most once every `intervalMs` (one second by default) per account.
+ * of it. Each account has at most one write in flight, and the next starts `intervalMs` (one second by default) after
+ * it finished, so a slow database never lets writes queue up and publish back to back.
  */
 export function createActionFeed({ write, beforeWrite, intervalMs = 1000, settleMs = 250 }: ActionFeedDeps) {
     const feeds = new Map<string, AccountFeed>()
     const feedOf = (accountId: string) => {
         let feed = feeds.get(accountId)
         if (!feed)
-            feeds.set(accountId, feed = { entries: [], wroteAt: 0, writeQueue: Promise.resolve() })
+            feeds.set(accountId, feed = { entries: [], dirty: false, doneAt: 0 })
         return feed
     }
 
     function writeNow(accountId: string, feed: AccountFeed) {
         clearTimeout(feed.timer)
         feed.timer = undefined
-        feed.wroteAt = Date.now()
-        feed.writeQueue = feed.writeQueue.then(async () => {
-            await beforeWrite()
-            await write(accountId, feed.entries.map(feedAction))
-        }).catch(error => console.error("writing the action feed failed", accountId, error))
-        return feed.writeQueue
+        feed.dirty = false
+        return feed.writing = (async () => {
+            try {
+                await beforeWrite()
+                await write(accountId, feed.entries.map(feedAction))
+            } catch (error) {
+                console.error("writing the action feed failed", accountId, error)
+            }
+            feed.doneAt = Date.now()
+            feed.writing = undefined
+            if (feed.dirty)
+                schedule(accountId, feed)
+        })()
+    }
+
+    function schedule(accountId: string, feed: AccountFeed) {
+        if (feed.writing)
+            feed.dirty = true
+        else
+            feed.timer ??= setTimeout(() => void writeNow(accountId, feed), Math.max(settleMs, feed.doneAt + intervalMs - Date.now()))
     }
 
     function changed(accountId: string, feed: AccountFeed) {
         if (feed.entries.length > ACTIONS_KEPT)
             feed.entries.length = ACTIONS_KEPT
-        feed.timer ??= setTimeout(() => void writeNow(accountId, feed), Math.max(settleMs, feed.wroteAt + intervalMs - Date.now()))
+        schedule(accountId, feed)
     }
 
     return {
@@ -93,7 +109,11 @@ export function createActionFeed({ write, beforeWrite, intervalMs = 1000, settle
 
         /** Writes every change still waiting for its turn, as the runner shuts down. */
         async flush() {
-            await Promise.all([...feeds].map(([accountId, feed]) => feed.timer ? writeNow(accountId, feed) : feed.writeQueue))
+            await Promise.all([...feeds].map(async ([accountId, feed]) => {
+                await feed.writing
+                if (feed.timer)
+                    await writeNow(accountId, feed)
+            }))
         },
     }
 }
