@@ -777,9 +777,9 @@ describe("fixed destinations", () => {
 
     const ICE = [[0, KEEP, 1, 100, 200, "Ada's Keep"], [2, 4001, 12, 50, 50, "Ada's Ice Keep"]]
     const ICY = member(12, "Icy", 5 * 3600, [[2, 777, 60, 60, 12]])
-    for (const [lords, home] of [[1, { "Ada's Ice Keep": 500, "Ada's Keep": 0 }], [2, { "Ada's Ice Keep": 0, "Ada's Keep": 0 }], [3, { "Ada's Ice Keep": 0, "Ada's Keep": 0 }]])
+    for (const [lords, home] of [[1, { "Ada's Ice Keep": 500, "Ada's Keep": 0 }], [2, { "Ada's Ice Keep": 500, "Ada's Keep": 0 }], [3, { "Ada's Ice Keep": 0, "Ada's Keep": 0 }]])
         for (const gap of [5, 60])
-            test(`a kingdom with no row uses the Auto choice only with a second commander to spare, kept for a castle with a row landing ${gap} s later (${lords} commanders)`, async () => {
+            test(`a kingdom with no row uses the Auto choice only while one more commander stays after its own and the one a castle with a row landing ${gap} s later needs (${lords} commanders)`, async () => {
                 const run = autoStation({ castles: ICE, commanders: commanders(lords), members: [ALLY, ICY], map: rows3,
                     options: { ...fixed([310, 402]), commanderWhiteList: "1-50" } })
                 const { seen, hit } = landings(run, ICE)
@@ -788,7 +788,7 @@ describe("fixed destinations", () => {
                 hit({ id: 43, castle: 0, lands: 600 + gap })
                 await vi.advanceTimersByTimeAsync(1300 * S)
                 expect(seen).toEqual(home)
-                expect(run.sent("cds").filter(p => p.SID == 4001).map(p => [p.TX, p.TY])).toEqual(lords > 1 ? [[60, 60]] : [])
+                expect(run.sent("cds").filter(p => p.SID == 4001).map(p => [p.TX, p.TY])).toEqual(lords > 2 ? [[60, 60]] : [])
             })
 
     /** One castle, its rows refused, the Auto choice accepting, and two commanders, which `setup` may take from Auto Station. */
