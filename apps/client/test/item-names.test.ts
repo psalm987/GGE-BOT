@@ -12,7 +12,6 @@ test("an item without a variant is its name, and its level when it has one", () 
 test("the variant follows the name and level in brackets", () => {
     expect(itemLabel("Scaling ladder", { level: null, variant: { kind: "jade", tier: 2 } }, t)).toBe("Scaling ladder (jade 2)")
     expect(itemLabel("Hurling rocks", { level: 0, variant: { kind: "battleground" } }, t)).toBe("Hurling rocks (battleground)")
-    expect(itemLabel("Warwagon", { level: 3, variant: { kind: "version", step: 2 } }, t)).toBe("Warwagon level 3 (version 2)")
 })
 
 test("a bonus is named in plain words, and both attack fields read alike", () => {

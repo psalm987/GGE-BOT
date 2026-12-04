@@ -66,27 +66,39 @@ function bonusOf(entries: Entry[]): Map<number, GameItemVariant> | null {
     return null
 }
 
-/** 1-based place along the upgrade chain, counting only the group's own entries. */
-function versionsOf(entries: Entry[]): Map<number, GameItemVariant> {
-    const ids = new Set(entries.map(e => e.item.id))
-    const down = new Map(entries.map(e => [e.item.id, numberOrNull(e.unit.downgradeWodID)]))
-    const step = (id: number) => {
-        let n = 1
-        for (let below = down.get(id); below != null && ids.has(below) && n <= ids.size; below = down.get(below))
-            n++
-        return n
+const groupsOf = (entries: Entry[]) => Map.groupBy(entries, ({ item }) => `${item.kind}\0${item.name}\0${item.level ?? 0}`).values()
+
+/**
+ * The true versions among items sharing a kind, name and level: each item that a later one of the group names as its
+ * `downgradeWodID`, mapped to the highest version up that chain. Jade and battleground tools are other items, not versions.
+ * Level 0 and no level are the same.
+ */
+export function supersededOf(entries: Entry[]): Map<number, number> {
+    const superseded = new Map<number, number>()
+    for (const group of groupsOf(entries)) {
+        const versions = group.filter(e => !specialOf(e.unit))
+        const upgrades = Map.groupBy(versions, e => numberOrNull(e.unit.downgradeWodID))
+        // Only an item with one upgrade in the group has a highest version; a fork leaves both branches shown.
+        const upgradeOf = (id: number) => upgrades.get(id)?.length === 1 ? upgrades.get(id)![0]!.item.id : undefined
+        for (const { item: { id } } of versions) {
+            let top = id
+            for (const seen = new Set<number>(); upgradeOf(top) !== undefined && !seen.has(top); top = upgradeOf(top)!)
+                seen.add(top)
+            if (top !== id)
+                superseded.set(id, top)
+        }
     }
-    return new Map(entries.map(e => [e.item.id, { kind: "version", step: step(e.item.id) }]))
+    return superseded
 }
 
 /**
  * Tells apart the items that share a kind, name and level, since a picker shows only those. Jade and battleground
- * tools are named first, then the one bonus that differs, then the upgrade chain. Level 0 and no level are the same.
+ * tools are named first, then the one bonus that differs. Pass only the items a picker shows, without the ones
+ * `supersededOf` hides. Level 0 and no level are the same.
  */
 export function variantsOf(entries: Entry[]): Map<number, GameItemVariant> {
-    const groups = Map.groupBy(entries, ({ item }) => `${item.kind}\0${item.name}\0${item.level ?? 0}`)
     const variants = new Map<number, GameItemVariant>()
-    for (const group of groups.values()) {
+    for (const group of groupsOf(entries)) {
         if (group.length < 2)
             continue
         for (const entry of group) {
@@ -97,7 +109,7 @@ export function variantsOf(entries: Entry[]): Map<number, GameItemVariant> {
         const rest = group.filter(e => !variants.has(e.item.id))
         if (rest.length < 2)
             continue
-        for (const [id, variant] of bonusOf(rest) ?? versionsOf(rest))
+        for (const [id, variant] of bonusOf(rest) ?? [])
             variants.set(id, variant)
     }
     return variants
@@ -146,12 +158,13 @@ export async function readGameItems(dataDir: string): Promise<PublishedGameItem[
         entries.push({ unit, item: {
             id: unit.wodID, kind, nameKey, name: english[nameKey] ?? type, names,
             level: numberOrNull(unit.level), fameBonus: numberOrNull(unit.fameBonus), blocked: blocksOf(unit, armourer),
-            image: assets[`${unit.name}_${unit.group}_${type}`] ?? null, variant: null,
+            image: assets[`${unit.name}_${unit.group}_${type}`] ?? null, variant: null, supersededBy: null,
             attackTargets: attackTargetsOf(unit),
         } })
     }
-    const variants = variantsOf(entries)
-    return entries.map(({ item }) => ({ ...item, variant: variants.get(item.id) ?? null }))
+    const superseded = supersededOf(entries)
+    const variants = variantsOf(entries.filter(e => !superseded.has(e.item.id)))
+    return entries.map(({ item }) => ({ ...item, variant: variants.get(item.id) ?? null, supersededBy: superseded.get(item.id) ?? null }))
 }
 
 export async function publishGameItems(db: Db, items: PublishedGameItem[]) {

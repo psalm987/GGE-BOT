@@ -3,7 +3,7 @@ import type { GameItem } from "@gge/contracts"
 import { toolsForTargets } from "../src/army-values.ts"
 
 const item = (id: number, attackTargets: GameItem["attackTargets"]): GameItem =>
-    ({ id, kind: "tool", nameKey: "t_name", name: "Tool", localName: "Tool", level: null, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, attackTargets })
+    ({ id, kind: "tool", nameKey: "t_name", name: "Tool", localName: "Tool", level: null, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, supersededBy: null, attackTargets })
 const SAMURAI_CAMP = [{ kingdom: 0, areaType: 29 }]
 const DAIMYO_CASTLE = [{ kingdom: 0, areaType: 37 }]
 

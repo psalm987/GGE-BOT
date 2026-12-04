@@ -526,7 +526,6 @@
   "plugins.item.blocked.notSold": "Ginklų kalvė jo neparduoda už monetas",
   "plugins.variant.jade": "Nefritas {{tier}}",
   "plugins.variant.battleground": "Mūšio laukas",
-  "plugins.variant.version": "{{step}} versija",
   "plugins.variant.rage": "+{{value}} įniršio",
   "plugins.variant.tablets": "+{{value}} plokštelių",
   "plugins.variant.tokens": "+{{value}} žetonų",

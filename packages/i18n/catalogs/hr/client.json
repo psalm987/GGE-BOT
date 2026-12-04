@@ -499,7 +499,6 @@
   "plugins.item.blocked.notSold": "Oklopnik ga ne prodaje za novčiće",
   "plugins.variant.jade": "Žad {{tier}}",
   "plugins.variant.battleground": "Bojno polje",
-  "plugins.variant.version": "verzija {{step}}",
   "plugins.variant.rage": "+{{value}} bijesa",
   "plugins.variant.tablets": "+{{value}} pločica",
   "plugins.variant.tokens": "+{{value}} žetona",

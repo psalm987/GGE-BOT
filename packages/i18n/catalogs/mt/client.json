@@ -553,7 +553,6 @@
   "plugins.item.blocked.notSold": "L-armier ma jbigħux bil-muniti",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Għalqa tal-battalja",
-  "plugins.variant.version": "verżjoni {{step}}",
   "plugins.variant.rage": "+{{value}} rabja",
   "plugins.variant.tablets": "+{{value}} tabelli",
   "plugins.variant.tokens": "+{{value}} tokens",

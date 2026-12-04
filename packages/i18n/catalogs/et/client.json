@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "Relvasepp ei müü seda müntide eest",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Lahinguväli",
-  "plugins.variant.version": "versioon {{step}}",
   "plugins.variant.rage": "+{{value}} raev",
   "plugins.variant.tablets": "+{{value}} tahvlid",
   "plugins.variant.tokens": "+{{value}} märgid",

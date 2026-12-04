@@ -34,7 +34,7 @@ export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
 export function loadGameItems(db: Db, { kinds, locale }: { kinds: GameItemKind[]; locale: LocaleCode }) {
     const localName = sql<string>`coalesce(${gameItems.names}->>${locale}, ${gameItems.name})`
     const byName = [asc(localName), asc(gameItems.id)]
-    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, localName, level: gameItems.level, fameBonus: gameItems.fameBonus, blocked: gameItems.blocked, image: gameItems.image, variant: gameItems.variant, attackTargets: gameItems.attackTargets })
+    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, localName, level: gameItems.level, fameBonus: gameItems.fameBonus, blocked: gameItems.blocked, image: gameItems.image, variant: gameItems.variant, supersededBy: gameItems.supersededBy, attackTargets: gameItems.attackTargets })
         .from(gameItems).where(inArray(gameItems.kind, kinds))
         .orderBy(...kinds.every(kind => kind === "banner") ? [desc(gameItems.fameBonus), ...byName] : byName) as Promise<GameItem[]>
 }

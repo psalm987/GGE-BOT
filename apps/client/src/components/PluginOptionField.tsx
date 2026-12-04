@@ -74,7 +74,9 @@ export const renderItemOption = (option: { data: ItemOption }) => option.data.co
 export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
     const { t, i18n } = useTranslation("client")
     const locale = LocaleCode.catch("en").parse(i18n.resolvedLanguage)
-    const items = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kinds, locale } }), staleTime: Infinity }).data ?? []
+    const all = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kinds, locale } }), staleTime: Infinity }).data ?? []
+    // A picker offers only an item's highest version; an earlier one keeps its name for what still names it, such as a castle's stock.
+    const items = all.filter(item => item.supersededBy === null)
     // Levels of one item share its name in the game's strings, so the level tells them apart, and the variant tells apart what still shares both.
     const nameOf = (item: GameItem) => itemLabel(item.localName, item, t)
     const optionOf = (item: GameItem): ItemOption => {
@@ -84,7 +86,7 @@ export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
         // The label is the option's accessible name and a saved item's text in its field, so a greyed item's carries its reason.
         return { value: item.id, label: reason ? `${label}, ${reason}` : label, search: itemSearchText(label, item.name), text: nameOf(item), code: item.id, ...reason && { disabled: true, reason } }
     }
-    return { items, nameOf, optionOf, byId: new Map(items.map(item => [item.id, item])) }
+    return { items, nameOf, optionOf, byId: new Map(all.map(item => [item.id, item])) }
 }
 
 export function useKingdomName() {

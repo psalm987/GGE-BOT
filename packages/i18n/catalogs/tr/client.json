@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "Silahtar bunu madeni parayla satmıyor",
   "plugins.variant.jade": "Yeşim {{tier}}",
   "plugins.variant.battleground": "Savaş meydanı",
-  "plugins.variant.version": "sürüm {{step}}",
   "plugins.variant.rage": "+{{value}} öfke",
   "plugins.variant.tablets": "+{{value}} tabletler",
   "plugins.variant.tokens": "+{{value}} jetonlar",

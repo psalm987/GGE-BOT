@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "Aseseppä ei myy sitä kolikoilla",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Taistelukenttä",
-  "plugins.variant.version": "versio {{step}}",
   "plugins.variant.rage": "+{{value}} raivoa",
   "plugins.variant.tablets": "+{{value}} tauluja",
   "plugins.variant.tokens": "+{{value}} merkkejä",

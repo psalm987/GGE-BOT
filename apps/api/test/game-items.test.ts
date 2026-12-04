@@ -24,8 +24,8 @@ test("banners come strongest first, then by name, and only banners", async () =>
 test("other kinds come by name with their details", async () => {
     const p = await api.player()
     expect(await p.api.catalog.gameItems({ kinds: ["tool"], locale: "en" })).toEqual([
-        { id: 5, kind: "tool", nameKey: "e_name", name: "Ladder", localName: "Ladder", level: 2, fameBonus: null, blocked: { make: "rubies", buy: "notSold" }, image: "itemassets/x", variant: { kind: "jade", tier: 2 }, attackTargets: [{ kingdom: 0, areaType: 29 }] },
-        { id: 4, kind: "tool", nameKey: "d_name", name: "Ram", localName: "Ram", level: null, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, attackTargets: null },
+        { id: 5, kind: "tool", nameKey: "e_name", name: "Ladder", localName: "Ladder", level: 2, fameBonus: null, blocked: { make: "rubies", buy: "notSold" }, image: "itemassets/x", variant: { kind: "jade", tier: 2 }, supersededBy: null, attackTargets: [{ kingdom: 0, areaType: 29 }] },
+        { id: 4, kind: "tool", nameKey: "d_name", name: "Ram", localName: "Ram", level: null, fameBonus: null, blocked: { make: null, buy: null }, image: null, variant: null, supersededBy: null, attackTargets: null },
     ])
 })
 

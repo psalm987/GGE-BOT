@@ -472,7 +472,6 @@
   "plugins.item.blocked.notSold": "De wapensmid verkoopt het niet voor munten",
   "plugins.variant.jade": "Jade {{tier}}",
   "plugins.variant.battleground": "Slagveld",
-  "plugins.variant.version": "versie {{step}}",
   "plugins.variant.rage": "+{{value}} woede",
   "plugins.variant.tablets": "+{{value}} tabletten",
   "plugins.variant.tokens": "+{{value}} penningen",

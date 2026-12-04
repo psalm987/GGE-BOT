@@ -553,7 +553,6 @@
   "plugins.item.blocked.notSold": "Ní dhíolann an tArmadóir é ar bhoinn",
   "plugins.variant.jade": "Seide {{tier}}",
   "plugins.variant.battleground": "Machaire catha",
-  "plugins.variant.version": "leagan {{step}}",
   "plugins.variant.rage": "+{{value}} fearg",
   "plugins.variant.tablets": "+{{value}} táibléid",
   "plugins.variant.tokens": "+{{value}} comharthaí",

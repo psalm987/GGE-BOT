@@ -302,6 +302,13 @@
       "when": 1796366236648,
       "tag": "0042_bot_status_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796384270306,
+      "tag": "0043_game_items_superseded_by",
+      "breakpoints": true
     }
   ]
 }
