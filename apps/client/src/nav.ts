@@ -23,10 +23,10 @@ export function buildNav({ client, common }: Labels, planVisible: boolean, catal
     const page = (key: PageKey, label: string, icon: typeof TeamOutlined): NavItem => ({ key, label, icon: createElement(icon), href: PAGES[key] })
     const extras: Partial<Record<ModuleGroup, { first?: NavItem[]; last?: NavItem[] }>> = {
         overview: { first: [page("accounts", client("nav.overview"), TeamOutlined)], last: [page("logs", client("nav.logs"), ProfileOutlined)] },
+        utility: { first: [page("trackers", client("nav.trackers"), BarChartOutlined)] },
         settings: { last: [...planVisible ? [page("plan", client("nav.plan"), CrownOutlined)] : [], page("settings", common("nav.settings"), SettingOutlined)] },
     }
     return MODULE_GROUPS.flatMap((group): NavItem[] => [
-        ...group === "utility" ? [page("trackers", client("nav.trackers"), BarChartOutlined)] : [],
         {
             key: `group:${group}`,
             label: client(`modules.group.${group}`),

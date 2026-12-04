@@ -22,12 +22,12 @@ const memory = (initial?: string) => {
 }
 
 describe("the Trackers sidebar item", () => {
-    test("sits directly above the Utilities group, as a link to /trackers", () => {
+    test("is the first item inside the Utilities group, as a link to /trackers", () => {
         const nav = buildNav(labels, true, allKeys)
-        const at = nav.findIndex(item => item.key === "trackers")
-        expect(nav[at]).toMatchObject({ label: "Trackers", href: "/trackers" })
-        expect(nav[at]!.children).toBeUndefined()
-        expect(nav[at + 1]!.key).toBe("group:utility")
+        expect(nav.some(item => item.key === "trackers")).toBe(false)
+        const utility = nav.find(item => item.key === "group:utility")!
+        expect(utility.children![0]).toMatchObject({ key: "trackers", label: "Trackers", href: "/trackers" })
+        expect(utility.children![0]!.children).toBeUndefined()
         expect(pathOf("trackers")).toBe("/trackers")
     })
 })
