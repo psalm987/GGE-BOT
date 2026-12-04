@@ -96,5 +96,10 @@
   "theme.label": "Téma",
   "theme.dark": "Sötét",
   "theme.light": "Világos",
-  "theme.auto": "Automatikus"
+  "theme.auto": "Automatikus",
+  "crash.title": "Valami hiba történt",
+  "crash.body": "Az oldal ezen része leállt. Töltsd újra, vagy lépj az Áttekintésre. Ha újra előfordul, küldd el nekünk az alábbi részleteket.",
+  "crash.reload": "Újratöltés",
+  "crash.home": "Ugrás az Áttekintésre",
+  "crash.details": "Részletek"
 }

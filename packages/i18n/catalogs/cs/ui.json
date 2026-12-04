@@ -102,5 +102,10 @@
   "theme.label": "Motiv",
   "theme.dark": "Tmavý",
   "theme.light": "Světlý",
-  "theme.auto": "Automaticky"
+  "theme.auto": "Automaticky",
+  "crash.title": "Něco se pokazilo",
+  "crash.body": "Tato část stránky přestala fungovat. Načtěte ji znovu nebo přejděte na Přehled. Pokud se to opakuje, pošlete nám podrobnosti níže.",
+  "crash.reload": "Načíst znovu",
+  "crash.home": "Přejít na Přehled",
+  "crash.details": "Podrobnosti"
 }

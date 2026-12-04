@@ -5,7 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router"
-import { CampaignProvider, initI18n } from "@gge/ui"
+import { CampaignProvider, ErrorBoundary, initI18n } from "@gge/ui"
 import { client, queryClient } from "./api.ts"
 import { RequireAuth } from "./auth.tsx"
 import { AppShell } from "./components/AppLayout.tsx"
@@ -30,32 +30,34 @@ import { VerifyEmail } from "./pages/VerifyEmail.tsx"
 function Root() {
     return (
         <CampaignProvider>
-            <QueryClientProvider client={queryClient}>
-                <BrowserRouter>
-                    {/* Outside <Routes>, so moving between pages keeps the one live connection. */}
-                    <LiveUpdates />
-                    <Routes>
-                        <Route path="/login" element={<Login />} />
-                        <Route path="/signup" element={<Signup />} />
-                        <Route path="/forgot-password" element={<ForgotPassword />} />
-                        <Route path="/reset-password" element={<ResetPassword />} />
-                        <Route path="/verify-email" element={<VerifyEmail />} />
-                        <Route path="/confirm-email-change" element={<ConfirmEmailChange />} />
-                        <Route element={<AppShell />}>
-                            <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
-                            <Route path="/" element={<RequireAuth><RequireVerified><Dashboard /></RequireVerified></RequireAuth>} />
-                            <Route path="/logs" element={<RequireAuth><RequireVerified><Logs /></RequireVerified></RequireAuth>} />
-                            <Route path="/m/:id" element={<RequireAuth><RequireVerified><Module /></RequireVerified></RequireAuth>} />
-                            <Route path="/trackers" element={<RequireAuth><RequireVerified><Trackers /></RequireVerified></RequireAuth>} />
-                            <Route path="/plan" element={<RequireAuth><RequireVerified><Plan /></RequireVerified></RequireAuth>} />
-                            <Route path="/plan/return" element={<RequireAuth><RequireVerified><PlanReturn /></RequireVerified></RequireAuth>} />
-                            <Route path="/redeem" element={<Redeem />} />
-                        </Route>
-                        <Route path="/credits" element={<Credits />} />
-                        <Route path="*" element={<Navigate to="/" replace />} />
-                    </Routes>
-                </BrowserRouter>
-            </QueryClientProvider>
+            <ErrorBoundary>
+                <QueryClientProvider client={queryClient}>
+                    <BrowserRouter>
+                        {/* Outside <Routes>, so moving between pages keeps the one live connection. */}
+                        <LiveUpdates />
+                        <Routes>
+                            <Route path="/login" element={<Login />} />
+                            <Route path="/signup" element={<Signup />} />
+                            <Route path="/forgot-password" element={<ForgotPassword />} />
+                            <Route path="/reset-password" element={<ResetPassword />} />
+                            <Route path="/verify-email" element={<VerifyEmail />} />
+                            <Route path="/confirm-email-change" element={<ConfirmEmailChange />} />
+                            <Route element={<AppShell />}>
+                                <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+                                <Route path="/" element={<RequireAuth><RequireVerified><Dashboard /></RequireVerified></RequireAuth>} />
+                                <Route path="/logs" element={<RequireAuth><RequireVerified><Logs /></RequireVerified></RequireAuth>} />
+                                <Route path="/m/:id" element={<RequireAuth><RequireVerified><Module /></RequireVerified></RequireAuth>} />
+                                <Route path="/trackers" element={<RequireAuth><RequireVerified><Trackers /></RequireVerified></RequireAuth>} />
+                                <Route path="/plan" element={<RequireAuth><RequireVerified><Plan /></RequireVerified></RequireAuth>} />
+                                <Route path="/plan/return" element={<RequireAuth><RequireVerified><PlanReturn /></RequireVerified></RequireAuth>} />
+                                <Route path="/redeem" element={<Redeem />} />
+                            </Route>
+                            <Route path="/credits" element={<Credits />} />
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                    </BrowserRouter>
+                </QueryClientProvider>
+            </ErrorBoundary>
         </CampaignProvider>
     )
 }

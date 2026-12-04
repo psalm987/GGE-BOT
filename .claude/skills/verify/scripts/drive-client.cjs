@@ -2261,6 +2261,157 @@ async function drivePalette(page, browser) {
 }
 
 /**
+ * Search on Settings, where a player's video showed the whole app go black a moment after picking Live map: the header button and
+ * the shortcut, typing, arrows, hovering, the first entry of each group and Live map picked with the mouse, in English and Italian,
+ * with no page error and nothing blank. Then a crash forced in a page, in the palette and in the shell (each by a broken API answer)
+ * shows the message with Reload, Go to Overview and the error under Details, keeping the sidebar where it can.
+ */
+async function driveSearchCrash(page) {
+    const catalog = locale => JSON.parse(require("fs").readFileSync(path.join(__dirname, `../../../../packages/i18n/catalogs/${locale}/client.json`), "utf8"))
+    const ui = JSON.parse(require("fs").readFileSync(path.join(__dirname, "../../../../packages/i18n/catalogs/en/ui.json"), "utf8"))
+    const apple = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
+    const search = page.locator(".gge-cmdk [role=combobox]")
+    const options = page.locator(".gge-cmdk [role=option]")
+    const sidebar = page.locator("nav.gge-nav")
+    const crash = page.locator("[role=alert].gge-crash")
+    const errors = []
+    const onError = error => errors.push(error.message)
+    page.on("pageerror", onError)
+    const alive = async what => {
+        assert(errors.length === 0 && await sidebar.isVisible() && (await page.locator(".gge-content").innerText()).trim() !== "",
+            `${what}: the page and its sidebar stay, with no page error${errors.length ? ` (${errors.join("; ")})` : ""}`)
+    }
+    const open = async how => {
+        if (how === "button") await page.locator("button[aria-keyshortcuts]").click()
+        else await page.keyboard.press(apple ? "Meta+k" : "Control+k")
+        await search.waitFor()
+    }
+    const close = async () => {
+        await page.keyboard.press("Escape")
+        await page.locator(".gge-cmdk .ant-modal").waitFor({ state: "hidden" })
+    }
+    const settings = async () => {
+        await page.goto(`${CLIENT_URL}/settings`)
+        await sidebar.waitFor()
+        await page.waitForTimeout(800)
+    }
+    try {
+        for (const locale of ["en", "it"]) {
+            await rpc(page, "account/setLocale", { locale })
+            await settings()
+            assert(await page.evaluate(() => document.documentElement.lang) === locale, `${locale}: Settings is in ${locale}`)
+            for (const how of ["button", "shortcut"]) {
+                await open(how)
+                await page.waitForTimeout(1500)
+                await alive(`${locale}: Search opened with the ${how} and left open`)
+                const shown = Math.min(await options.count(), 12)
+                for (let i = 0; i < shown; i++) await options.nth(i).hover()
+                for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowDown")
+                await page.keyboard.press("End")
+                await page.keyboard.press("Home")
+                for (const text of ["a", "liv", "città", "Łódź", "ironhold", "attack nomads", "zzzz", ""]) {
+                    await search.fill(text)
+                    await page.keyboard.press("ArrowDown")
+                    await page.keyboard.press("ArrowUp")
+                }
+                await search.fill("zz")
+                await alive(`${locale}: letters, a word, accents, an account, a module, no match and nothing typed, with the ${how}`)
+                await close()
+                await open(how)
+                assert(await search.inputValue() === "", `${locale}: Search opens empty again after closing with text in it`)
+                await close()
+            }
+            const liveMap = catalog(locale)["modules.live-map.name"]
+            await open("button")
+            await page.waitForTimeout(1500)
+            const entry = options.filter({ has: page.locator(".gge-cmdk-label", { hasText: new RegExp(`^${liveMap}$`) }) })
+            await entry.hover()
+            await page.waitForTimeout(300)
+            await entry.click()
+            await page.waitForURL(/\/m\/live-map/)
+            await page.waitForTimeout(1500)
+            await alive(`${locale}: ${liveMap} picked with the mouse from Settings, as in the player's video`)
+            const ownName = locale === "en" ? "English" : "Italiano"
+            for (const [group, query, url] of [["page", "", /\/(\?.*)?$/], ["account", "ironhold", /\/\?account=/], ["plugin", "attack nomads ironhold", /\/m\/nom-sam-daimyo\?account=/], ["language", ownName, /\/settings$/]]) {
+                await settings()
+                await open("button")
+                await search.fill(query)
+                await options.first().waitFor()
+                await page.keyboard.press("Enter")
+                await page.waitForURL(url)
+                await page.waitForTimeout(1200)
+                await alive(`${locale}: Enter on the first ${group} entry`)
+                if (group === "account") await page.keyboard.press("Escape")
+            }
+        }
+        await rpc(page, "account/setLocale", { locale: "en" })
+        page.off("pageerror", onError)
+
+        const logged = []
+        const onConsole = message => { if (message.type() === "error" && /crashed and shows a message instead/.test(message.text())) logged.push(message.text()) }
+        page.on("console", onConsole)
+        await page.route("**/rpc/accounts/list", async route => {
+            const response = await route.fetch()
+            const body = await response.json()
+            for (const account of body.json) account.status = { ...account.status, readBack: { at: Date.now(), castles: [], movements: null, movementCount: 0 } }
+            await route.fulfill({ response, json: body })
+        })
+        await page.goto(`${CLIENT_URL}/m/live-map`)
+        await crash.waitFor()
+        assert(await page.locator(".gge-content [role=alert].gge-crash").isVisible() && await sidebar.isVisible() && await page.locator("button[aria-keyshortcuts]").isVisible(),
+            "a crash in a page shows the message in the page's place, with the sidebar and the header still there")
+        assert(await crash.getByRole("button", { name: ui["crash.reload"] }).isVisible() && await crash.getByRole("link", { name: ui["crash.home"] }).getAttribute("href") === "/",
+            "the message offers Reload and Go to Overview")
+        await crash.locator("summary", { hasText: ui["crash.details"] }).click()
+        assert(/TypeError/.test(await crash.locator("pre").innerText()), "the error's own words are under Details")
+        assert(logged.length > 0, "the crash is written to the console")
+        await axe(page, "crash message in a page")
+        await page.screenshot({ path: `${out}/p30-boundary-page-1440.png` })
+        await page.unroute("**/rpc/accounts/list")
+        await sidebar.getByRole("link", { name: catalog("en")["nav.logs"], exact: true }).click()
+        await page.waitForURL(/\/logs/)
+        await page.waitForTimeout(800)
+        assert(await crash.count() === 0 && (await page.locator(".gge-content").innerText()).trim() !== "", "moving to another page from the sidebar shows that page again")
+
+        await page.route("**/rpc/servers/list", async route => {
+            const response = await route.fetch()
+            const body = await response.json()
+            for (const server of body.json) server.label = { broken: true }
+            await route.fulfill({ response, json: body })
+        })
+        await settings()
+        await page.locator("button[aria-keyshortcuts]").click()
+        await page.locator(".gge-cmdk [role=alert].gge-crash").waitFor()
+        assert(await page.locator(".gge-content").getByRole("alert").count() === 0 && await sidebar.isVisible(),
+            "a crash inside Search shows the message in the dialog and leaves the page and the sidebar as they were")
+        await axe(page, "crash message in Search")
+        await page.screenshot({ path: `${out}/p30-boundary-search-1440.png` })
+        await close()
+        await page.unroute("**/rpc/servers/list")
+
+        await page.route("**/rpc/plugins/catalog", async route => {
+            const response = await route.fetch()
+            await route.fulfill({ response, json: { json: {} } })
+        })
+        await page.goto(`${CLIENT_URL}/settings`)
+        await crash.waitFor()
+        assert(await sidebar.count() === 0 && await crash.getByRole("button", { name: ui["crash.reload"] }).isVisible(),
+            "a crash in the shell itself shows the message with Reload instead of a black page")
+        await axe(page, "crash message for the whole app")
+        await page.screenshot({ path: `${out}/p30-boundary-root-1440.png` })
+        await page.unroute("**/rpc/plugins/catalog")
+        await crash.getByRole("button", { name: ui["crash.reload"] }).click()
+        await sidebar.waitFor()
+        assert(await crash.count() === 0, "Reload brings the app back")
+        page.off("console", onConsole)
+    } finally {
+        page.off("pageerror", onError)
+        await page.unrouteAll({ behavior: "ignoreErrors" })
+        await rpc(page, "account/setLocale", { locale: null })
+    }
+}
+
+/**
  * Towers auto-buy: the Armourer group on a kingdom (switch, minimum tools, coin limits), the old daily tool budget gone from the page
  * and from what is saved, the values saved and read back through the API and after a reload, and axe at 1440, 390 and in Arabic.
  * A config stored with toolBudgetPerDay opens without it. The runner is off, so nothing buys anything.
@@ -4173,6 +4324,17 @@ async function driveBuildSupply(page) {
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
+    if (process.env.DRIVE_ONLY === "search-crash") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("button", { name: "Edit Ironhold" }).waitFor()
+        await driveSearchCrash(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
     if (process.env.DRIVE_ONLY === "sidebar") {
         const demo = await browser.newPage({ viewport: { width: 1440, height: 900 } })
         await demo.goto(`${CLIENT_URL}/login`)
@@ -4600,6 +4762,7 @@ async function driveBuildSupply(page) {
     await driveErrorSplit(seeded)
     await driveDashboardHome(seeded, browser)
     await drivePalette(seeded, browser)
+    await driveSearchCrash(seeded)
     await driveSidebar(seeded)
     await driveUxNarrow(seeded)
     await driveUxStartStop(seeded, browser)
