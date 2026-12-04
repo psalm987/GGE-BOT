@@ -75,7 +75,7 @@ class RollingWindow {
 const DAY = 24 * 60 * 60_000
 const HOUR = 60 * 60_000
 /** The game lets an account send this many attacks in any 24 hours, whatever its own limit says. */
-const GAME_DAILY_ATTACKS = 4000
+const GAME_DAILY_ATTACKS = 4500
 
 /** The tools an attack frame carries in its waves. Support tools ride along with the army and are not counted. */
 const toolsIn = attackInfo => attackInfo.A.reduce((total, wave) =>
