@@ -1037,7 +1037,7 @@
     "troopTargets": "Karių tikslai",
     "toolStockTargets": "Įrankių tikslai",
     "batch": "Vienu užsakymu",
-    "recruitTools.troopTargets.help": "Pasirinkite pilį, karį ir kiek jų laikyti atsargose. Kai pilyje jų mažiau, botas užsako daugiau jos kareivinėse, kaskart iki vieno užsakymo kiekio, kai eilėje yra vietos. Kariai, kurių kareivinės negali paruošti be rubinų, rodomi pilkai su priežastimi.",
+    "recruitTools.troopTargets.help": "Pasirinkite pilį, karį ir kiek jų laikyti atsargose. Kai pilyje jų mažiau, botas užsako daugiau jos kareivinėse, kaskart iki vieno užsakymo kiekio, kai eilėje yra vietos. Kariai, kurių kareivinės negali paruošti be rubinų, rodomi pilkai su priežastimi. Vienas užsakymas niekada neturi daugiau, nei telpa vienoje kareivinių vietoje, įskaitant kareivinėse sumontuotus statybos daiktus.",
     "recruitTools.toolStockTargets.help": "Pasirinkite pilį, įrankį ir kiek jų laikyti atsargose. Kai pilyje jų mažiau, botas užsako daugiau jos dirbtuvėse, ne daugiau nei 80 vienu užsakymu. Įrankiai, kurių dirbtuvės negali pagaminti be rubinų, rodomi pilkai su priežastimi. Įrankininkas daro tą patį su įrankiais, todėl nenustatykite abiejų tam pačiam įrankiui.",
     "recruitToolsRefused": "Žaidimas atmetė užsakymą: ",
     "recruitToolsQueueUnknown": "Nepavyko perskaityti gamybos eilės arba žaidimo atsakymas į užsakymą nerodė, kad jis priimtas, todėl ten daugiau nieko neužsakyta: ",

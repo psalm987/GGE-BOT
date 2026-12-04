@@ -1035,7 +1035,7 @@
     "troopTargets": "Objectifs de troupes",
     "toolStockTargets": "Objectifs d'engins",
     "batch": "Par commande",
-    "recruitTools.troopTargets.help": "Choisissez un château, une troupe et le stock à y garder. Quand le château en a moins, le bot en commande à sa caserne, jusqu'à la quantité par commande chaque fois que la file a de la place. Les troupes que la caserne ne peut pas fabriquer sans rubis apparaissent grisées, avec la raison.",
+    "recruitTools.troopTargets.help": "Choisissez un château, une troupe et le stock à y garder. Quand le château en a moins, le bot en commande à sa caserne, jusqu'à la quantité par commande chaque fois que la file a de la place. Les troupes que la caserne ne peut pas fabriquer sans rubis apparaissent grisées, avec la raison. Une commande ne dépasse jamais ce qu'accepte un emplacement de la caserne, objets de construction posés dans la caserne compris.",
     "recruitTools.toolStockTargets.help": "Choisissez un château, un engin et le stock à y garder. Quand le château en a moins, le bot en commande à son atelier, 80 au plus par commande. Les engins que les ateliers ne peuvent pas fabriquer sans rubis apparaissent grisés, avec la raison. L'Outilleur fait le même travail pour les engins, donc ne les réglez pas tous les deux sur le même engin.",
     "recruitToolsRefused": "Le jeu a refusé une commande : ",
     "recruitToolsQueueUnknown": "Une file de production n'a pas pu être lue, ou la réponse du jeu à une commande ne montrait pas qu'elle avait été prise en compte, donc rien de plus n'y a été commandé : ",

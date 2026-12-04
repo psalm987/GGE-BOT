@@ -1033,7 +1033,7 @@
     "troopTargets": "Troppemål",
     "toolStockTargets": "Redskabsmål",
     "batch": "Pr. bestilling",
-    "recruitTools.troopTargets.help": "Vælg en borg, en enhed og det lager, der skal holdes dér. Når borgen har færre, bestiller botten flere fra dens kaserne, op til mængden pr. bestilling, hver gang køen har plads. Tropper, som kasernen ikke kan lave uden rubiner, vises nedtonet med årsagen.",
+    "recruitTools.troopTargets.help": "Vælg en borg, en enhed og det lager, der skal holdes dér. Når borgen har færre, bestiller botten flere fra dens kaserne, op til mængden pr. bestilling, hver gang køen har plads. Tropper, som kasernen ikke kan lave uden rubiner, vises nedtonet med årsagen. En bestilling rummer aldrig mere, end én plads i kasernen tager, medregnet de byggegenstande, der er sat i kasernen.",
     "recruitTools.toolStockTargets.help": "Vælg en borg, et redskab og det lager, der skal holdes dér. Når borgen har færre, bestiller botten flere fra dens værksted, højst 80 pr. bestilling. Redskaber, som værkstederne ikke kan lave uden rubiner, vises nedtonet med årsagen. Værktøjsmageren gør det samme for redskaber, så lad ikke begge styre det samme redskab.",
     "recruitToolsRefused": "Spillet afviste en bestilling: ",
     "recruitToolsQueueUnknown": "En produktionskø kunne ikke læses, eller spillets svar på en bestilling viste ikke, at den blev modtaget, så der blev ikke bestilt mere dér: ",

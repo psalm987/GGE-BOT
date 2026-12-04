@@ -1033,7 +1033,7 @@
     "troopTargets": "Truppmål",
     "toolStockTargets": "Verktygsmål",
     "batch": "Per beställning",
-    "recruitTools.troopTargets.help": "Välj ett slott, en trupp och hur många som ska finnas där. När slottet har färre beställer boten fler från dess kasern, upp till antalet per beställning varje gång kön har plats. Trupper som kasernen inte kan göra utan rubiner visas nedtonade, med orsaken.",
+    "recruitTools.troopTargets.help": "Välj ett slott, en trupp och hur många som ska finnas där. När slottet har färre beställer boten fler från dess kasern, upp till antalet per beställning varje gång kön har plats. Trupper som kasernen inte kan göra utan rubiner visas nedtonade, med orsaken. En beställning rymmer aldrig mer än en plats i kasernen tar, inklusive byggföremålen som sitter i kasernen.",
     "recruitTools.toolStockTargets.help": "Välj ett slott, ett verktyg och hur många som ska finnas där. När slottet har färre beställer boten fler från dess verkstad, högst 80 per beställning. Verktyg som verkstäderna inte kan göra utan rubiner visas nedtonade, med orsaken. Verktygssmeden gör samma jobb för verktyg, så låt inte båda sköta samma verktyg.",
     "recruitToolsRefused": "Spelet avvisade en beställning: ",
     "recruitToolsQueueUnknown": "En produktionskö kunde inte läsas, eller så visade spelets svar inte att beställningen togs emot, så ingenting mer beställdes där: ",

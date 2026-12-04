@@ -1033,7 +1033,7 @@
     "troopTargets": "Katonacélok",
     "toolStockTargets": "Eszközcélok",
     "batch": "Megrendelésenként",
-    "recruitTools.troopTargets.help": "Válassz egy kastélyt, egy katonát és a készletet, amit ott tartani szeretnél. Ha a kastélyban kevesebb van, a bot a barakkjából rendel még, és valahányszor van hely a sorban, legfeljebb a megrendelésenkénti mennyiséget. Azok a katonák, amelyeket a barakk nem tud rubin nélkül elkészíteni, szürkén és az okkal jelennek meg.",
+    "recruitTools.troopTargets.help": "Válassz egy kastélyt, egy katonát és a készletet, amit ott tartani szeretnél. Ha a kastélyban kevesebb van, a bot a barakkjából rendel még, és valahányszor van hely a sorban, legfeljebb a megrendelésenkénti mennyiséget. Azok a katonák, amelyeket a barakk nem tud rubin nélkül elkészíteni, szürkén és az okkal jelennek meg. Egy megrendelés sosem tartalmaz többet, mint amennyit a barakk egy helye felvesz, beleszámítva a barakkba beépített építési tárgyakat.",
     "recruitTools.toolStockTargets.help": "Válassz egy kastélyt, egy eszközt és a készletet, amit ott tartani szeretnél. Ha a kastélyban kevesebb van, a bot a műhelyéből rendel még, megrendelésenként legfeljebb 80-at. Azok az eszközök, amelyeket a műhelyek nem tudnak rubin nélkül elkészíteni, szürkén és az okkal jelennek meg. Az Eszközkovács ugyanezt végzi az eszközöknél, ezért ne állítsd be mindkettőt ugyanarra az eszközre.",
     "recruitToolsRefused": "A játék elutasított egy megrendelést: ",
     "recruitToolsQueueUnknown": "Egy gyártási sor nem olvasható, vagy a játék válasza nem mutatta, hogy elfogadta a megrendelést, ezért ott nem rendelt többet: ",

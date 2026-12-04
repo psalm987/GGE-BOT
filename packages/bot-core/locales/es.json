@@ -1035,7 +1035,7 @@
     "troopTargets": "Objetivos de tropas",
     "toolStockTargets": "Objetivos de herramientas",
     "batch": "Por pedido",
-    "recruitTools.troopTargets.help": "Elige un castillo, una tropa y las existencias que mantener allí. Cuando el castillo tiene menos, el bot pide más a sus barracas, hasta la cantidad por pedido cada vez que la cola tiene sitio. Las tropas que las barracas no pueden fabricar sin rubíes aparecen en gris, con el motivo.",
+    "recruitTools.troopTargets.help": "Elige un castillo, una tropa y las existencias que mantener allí. Cuando el castillo tiene menos, el bot pide más a sus barracas, hasta la cantidad por pedido cada vez que la cola tiene sitio. Las tropas que las barracas no pueden fabricar sin rubíes aparecen en gris, con el motivo. Un pedido nunca supera lo que admite una ranura de las barracas, contando los objetos de construcción colocados en las barracas.",
     "recruitTools.toolStockTargets.help": "Elige un castillo, una herramienta y las existencias que mantener allí. Cuando el castillo tiene menos, el bot pide más a su taller, como máximo 80 por pedido. Las herramientas que los talleres no pueden fabricar sin rubíes aparecen en gris, con el motivo. La Forja de herramientas hace lo mismo con las herramientas, así que no uses las dos para la misma herramienta.",
     "recruitToolsRefused": "El juego rechazó un pedido: ",
     "recruitToolsQueueUnknown": "No se pudo leer una cola de producción, o la respuesta del juego a un pedido no mostró que se aceptara, así que no se pidió nada más allí: ",

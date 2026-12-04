@@ -1035,7 +1035,7 @@
     "troopTargets": "Ciljevi za trupe",
     "toolStockTargets": "Ciljevi za alate",
     "batch": "Po narudžbi",
-    "recruitTools.troopTargets.help": "Odaberi dvorac, trupu i zalihu koju tamo želiš držati. Kad dvorac ima manje, bot naručuje još u njegovoj vojarni, svaki put do količine po narudžbi kad u redu ima mjesta. Trupe koje vojarna ne može izraditi bez rubina prikazane su sivo, s razlogom.",
+    "recruitTools.troopTargets.help": "Odaberi dvorac, trupu i zalihu koju tamo želiš držati. Kad dvorac ima manje, bot naručuje još u njegovoj vojarni, svaki put do količine po narudžbi kad u redu ima mjesta. Trupe koje vojarna ne može izraditi bez rubina prikazane su sivo, s razlogom. Narudžba nikad ne sadrži više nego što stane u jedno mjesto u vojarni, uključujući građevinske predmete postavljene u vojarnu.",
     "recruitTools.toolStockTargets.help": "Odaberi dvorac, alat i zalihu koju tamo želiš držati. Kad dvorac ima manje, bot naručuje još u njegovoj radionici, najviše 80 po narudžbi. Alati koje radionice ne mogu izraditi bez rubina prikazani su sivo, s razlogom. Alatničar radi isti posao za alate, pa nemoj oba modula usmjeriti na isti alat.",
     "recruitToolsRefused": "Igra je odbila narudžbu: ",
     "recruitToolsQueueUnknown": "Red proizvodnje nije se mogao pročitati ili odgovor igre na narudžbu nije pokazao da je prihvaćena, pa tamo više ništa nije naručeno: ",

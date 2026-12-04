@@ -1033,7 +1033,7 @@
     "troopTargets": "Yksikkötavoitteet",
     "toolStockTargets": "Työkalutavoitteet",
     "batch": "Tilausta kohden",
-    "recruitTools.troopTargets.help": "Valitse linna, yksikkö ja siellä pidettävä varasto. Kun linnassa on vähemmän, botti tilaa lisää sen kasarmista, enintään tilauskohtaisen määrän kerrallaan aina, kun jonossa on tilaa. Yksiköt, joita kasarmi ei voi tehdä ilman rubiineja, näkyvät harmaina syyn kanssa.",
+    "recruitTools.troopTargets.help": "Valitse linna, yksikkö ja siellä pidettävä varasto. Kun linnassa on vähemmän, botti tilaa lisää sen kasarmista, enintään tilauskohtaisen määrän kerrallaan aina, kun jonossa on tilaa. Yksiköt, joita kasarmi ei voi tehdä ilman rubiineja, näkyvät harmaina syyn kanssa. Yksi tilaus ei koskaan sisällä enempää kuin yksi kasarmin paikka ottaa vastaan, mukaan lukien kasarmiin asennetut rakennusesineet.",
     "recruitTools.toolStockTargets.help": "Valitse linna, työkalu ja siellä pidettävä varasto. Kun linnassa on vähemmän, botti tilaa lisää sen verstaasta, enintään 80 tilausta kohden. Työkalut, joita verstaat eivät voi tehdä ilman rubiineja, näkyvät harmaina syyn kanssa. Työkaluseppä tekee saman työn työkaluille, joten älä aseta molempia samalle työkalulle.",
     "recruitToolsRefused": "Peli hylkäsi tilauksen: ",
     "recruitToolsQueueUnknown": "Tuotantojonoa ei voitu lukea tai pelin vastaus tilaukseen ei näyttänyt sitä hyväksytyksi, joten sinne ei tilattu enempää: ",

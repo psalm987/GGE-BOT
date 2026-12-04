@@ -1037,7 +1037,7 @@
     "troopTargets": "Cíle pro jednotky",
     "toolStockTargets": "Cíle pro nástroje",
     "batch": "V jedné zakázce",
-    "recruitTools.troopTargets.help": "Vyberte hrad, jednotku a zásobu, kterou tam chcete držet. Když hrad drží méně, bot objedná další v jeho kasárnách, pokaždé až do množství na jednu zakázku, kdykoli je ve frontě místo. Jednotky, které kasárna bez rubínů nevyrobí, jsou šedé a s důvodem.",
+    "recruitTools.troopTargets.help": "Vyberte hrad, jednotku a zásobu, kterou tam chcete držet. Když hrad drží méně, bot objedná další v jeho kasárnách, pokaždé až do množství na jednu zakázku, kdykoli je ve frontě místo. Jednotky, které kasárna bez rubínů nevyrobí, jsou šedé a s důvodem. Jedna zakázka nikdy nepojme víc, než kolik pojme jeden slot kasáren, včetně stavebních předmětů osazených v kasárnách.",
     "recruitTools.toolStockTargets.help": "Vyberte hrad, nástroj a zásobu, kterou tam chcete držet. Když hrad drží méně, bot objedná další v jeho dílně, nejvýše 80 na jednu zakázku. Nástroje, které dílny bez rubínů nevyrobí, jsou šedé a s důvodem. Výrobce nástrojů dělá pro nástroje totéž, takže nenastavujte oběma stejný nástroj.",
     "recruitToolsRefused": "Hra zakázku odmítla: ",
     "recruitToolsQueueUnknown": "Výrobní frontu se nepodařilo přečíst, nebo odpověď hry na zakázku neukázala, že byla přijata, takže se tam nic dalšího nezadalo: ",

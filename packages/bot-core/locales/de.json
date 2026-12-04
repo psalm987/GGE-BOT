@@ -1033,7 +1033,7 @@
     "troopTargets": "Truppenziele",
     "toolStockTargets": "Werkzeugziele",
     "batch": "Pro Auftrag",
-    "recruitTools.troopTargets.help": "Wählt eine Burg, eine Truppe und den Bestand, der dort gehalten werden soll. Hat die Burg weniger, gibt der Bot in ihrer Kaserne mehr in Auftrag, jedes Mal bis zur Menge pro Auftrag, sobald die Warteschlange Platz hat. Truppen, die die Kaserne nicht ohne Rubine herstellen kann, erscheinen ausgegraut mit dem Grund.",
+    "recruitTools.troopTargets.help": "Wählt eine Burg, eine Truppe und den Bestand, der dort gehalten werden soll. Hat die Burg weniger, gibt der Bot in ihrer Kaserne mehr in Auftrag, jedes Mal bis zur Menge pro Auftrag, sobald die Warteschlange Platz hat. Truppen, die die Kaserne nicht ohne Rubine herstellen kann, erscheinen ausgegraut mit dem Grund. Ein Auftrag umfasst nie mehr, als ein Platz der Kaserne aufnimmt, einschließlich der in der Kaserne eingesetzten Bauobjekte.",
     "recruitTools.toolStockTargets.help": "Wählt eine Burg, ein Werkzeug und den Bestand, der dort gehalten werden soll. Hat die Burg weniger, gibt der Bot in ihrer Werkstatt mehr in Auftrag, höchstens 80 pro Auftrag. Werkzeuge, die die Werkstätten nicht ohne Rubine herstellen können, erscheinen ausgegraut mit dem Grund. Der Werkzeugschmied erledigt dieselbe Aufgabe für Werkzeuge, also stellt nicht bei beiden dasselbe Werkzeug ein.",
     "recruitToolsRefused": "Das Spiel hat einen Auftrag abgelehnt: ",
     "recruitToolsQueueUnknown": "Eine Produktionswarteschlange konnte nicht gelesen werden, oder die Antwort des Spiels hat einen Auftrag nicht als angenommen gezeigt, daher wurde dort nichts weiter in Auftrag gegeben: ",
