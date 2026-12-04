@@ -54,7 +54,7 @@ describe("an attack sent", () => {
         RW: [[10, 120]],
     }
 
-    function attack(reply = () => 0) {
+    function attack(reply = () => 0, host = hostPort()) {
         vi.useFakeTimers()
         vi.setSystemTime(NOW)
         vi.spyOn(console, "warn").mockImplementation(() => {})
@@ -70,7 +70,6 @@ describe("an attack sent", () => {
             }, 100)
         }
         bot.botConfig.plugins.attack = { attackLimit: "", attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }
-        const host = hostPort()
         const { mod } = loadModule("plugins/attack/attack.js", { bot, parentPort: host.port, extra: { "protocols": { resources: {} } } })
         return { ...mod, actions: host.actions }
     }
@@ -81,6 +80,14 @@ describe("an attack sent", () => {
         await vi.advanceTimersByTimeAsync(1_000)
         await sent
         expect(actions()).toEqual([{ kind: "attackSent", tag: THIS_FILE, at: expect.any(Number), dryRun: false, kingdom: 0, x: 610, y: 600, troops: 320, tools: 20 }])
+    })
+
+    test("still counts as sent when reporting it fails, so its commander stays marching", async () => {
+        const failingFeed = { postMessage: ([type]) => { if (type == BotAction) throw new Error("port closed") }, on() {} }
+        const { sendAttack } = attack(() => 0, { port: failingFeed })
+        const sent = sendAttack(army, 0, 610, 600).then(obj => ({ obj }), error => ({ error }))
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(await sent).toEqual({ obj: { AAM: { M: { KID: 0, TA: [0, 610, 600], TT: 210 } } } })
     })
 
     test("is not reported when the game refuses it, nor in a dry run", async () => {
