@@ -135,6 +135,12 @@ describe("the feed of what the bot did", () => {
         expect(html).toContain(">3 hours ago</time>")
     })
 
+    test("says an entry newer than the page's clock happened a few seconds ago, never that it will", () => {
+        const html = page(account({ actions: [{ ...gates, at: AT + 2 * S }] }))
+        expect(html).toContain(">a few seconds ago</time>")
+        expect(html).not.toContain("in a few seconds")
+    })
+
     test("links an entry to its log line, and one without a line to its script's lines", () => {
         const html = page(shown)
         expect(html).toMatch(new RegExp(`href="/logs\\?account=${shown.id}&amp;tag=autoStation&amp;line=42"[^>]*>${client["liveMap.feed.log"]}</a>`))
