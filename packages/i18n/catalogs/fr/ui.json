@@ -99,5 +99,10 @@
   "theme.label": "Thème",
   "theme.dark": "Sombre",
   "theme.light": "Clair",
-  "theme.auto": "Auto"
+  "theme.auto": "Auto",
+  "crash.title": "Un problème est survenu",
+  "crash.body": "Cette partie de la page a cessé de fonctionner. Rechargez la page ou allez à l'Aperçu. Si cela se reproduit, envoyez-nous les détails ci-dessous.",
+  "crash.reload": "Recharger",
+  "crash.home": "Aller à l'Aperçu",
+  "crash.details": "Détails"
 }

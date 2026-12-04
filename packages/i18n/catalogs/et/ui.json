@@ -96,5 +96,10 @@
   "theme.label": "Teema",
   "theme.dark": "Tume",
   "theme.light": "Hele",
-  "theme.auto": "Automaatne"
+  "theme.auto": "Automaatne",
+  "crash.title": "Midagi läks valesti",
+  "crash.body": "See osa lehest lakkas töötamast. Laadi uuesti või mine Ülevaatesse. Kui see kordub, saada meile allolevad üksikasjad.",
+  "crash.reload": "Laadi uuesti",
+  "crash.home": "Mine Ülevaatesse",
+  "crash.details": "Üksikasjad"
 }

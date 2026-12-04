@@ -99,5 +99,10 @@
   "theme.label": "Tema",
   "theme.dark": "Scuro",
   "theme.light": "Chiaro",
-  "theme.auto": "Automatico"
+  "theme.auto": "Automatico",
+  "crash.title": "Qualcosa è andato storto",
+  "crash.body": "Questa parte della pagina ha smesso di funzionare. Ricarica o vai alla Panoramica. Se succede di nuovo, inviaci i dettagli qui sotto.",
+  "crash.reload": "Ricarica",
+  "crash.home": "Vai alla Panoramica",
+  "crash.details": "Dettagli"
 }
