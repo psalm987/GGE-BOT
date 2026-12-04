@@ -19,6 +19,7 @@ beforeAll(async () => {
         { id: 900, kind: "tool", nameKey: "Mantlet_name", name: "Mantlet", names: {}, level: 2, blocked: { make: null, buy: null }, supersededBy: 902 },
         { id: 901, kind: "tool", nameKey: "Mantlet_name", name: "Mantlet", names: {}, level: 2, blocked: { make: null, buy: null }, supersededBy: 902 },
         { id: 902, kind: "tool", nameKey: "Mantlet_name", name: "Mantlet", names: {}, level: 2, blocked: { make: null, buy: null } },
+        { id: 903, kind: "tool", nameKey: "Mantlet_name", name: "Mantlet", names: {}, level: 3, blocked: { make: null, buy: null } },
     ])
 })
 afterAll(() => api.close())
@@ -93,6 +94,13 @@ describe("a tool a later version replaces", () => {
     test("is listed with the version that replaces it, so pickers can leave it out", async () => {
         const p = await api.player()
         const mantlets = (await p.api.catalog.gameItems({ kinds: ["tool"], locale: "en" })).filter(item => item.name === "Mantlet")
-        expect(mantlets.map(item => [item.id, item.supersededBy, item.variant])).toEqual([[900, 902, null], [901, 902, null], [902, null, null]])
+        expect(mantlets.map(item => [item.id, item.supersededBy, item.variant])).toEqual([[900, 902, null], [901, 902, null], [902, null, null], [903, null, null]])
+    })
+
+    test("its highest version keeps its level's place in the list, before the next level's item with an earlier id", async () => {
+        await api.db.insert(gameItems).values({ id: 899, kind: "tool", nameKey: "Mantlet_name", name: "Mantlet", names: {}, level: 4, blocked: { make: null, buy: null } })
+        const p = await api.player()
+        const shown = (await p.api.catalog.gameItems({ kinds: ["tool"], locale: "en" })).filter(item => item.name === "Mantlet" && item.supersededBy === null)
+        expect(shown.map(item => [item.level, item.id])).toEqual([[2, 902], [3, 903], [4, 899]])
     })
 })
