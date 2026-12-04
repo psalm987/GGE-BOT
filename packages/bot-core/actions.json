@@ -30,5 +30,6 @@
     "GameRefusal": 28,
     "GgeTracker": 29,
     "LoginCooldown": 30,
-    "EventStarted": 31
+    "EventStarted": 31,
+    "BotAction": 32
 }

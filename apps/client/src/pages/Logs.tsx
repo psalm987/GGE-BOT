@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Button, Drawer, Grid, Select } from "antd"
 import { useDeferredValue, useId, useMemo, useState, type CSSProperties } from "react"
 import { useTranslation } from "react-i18next"
+import { useSearchParams } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
 import {
     Field, LevelFilter, LogSearch, LogTerminal, TagFilter, activeFilters, filterLines, formatForDownload, messageOf, useLogText, type TerminalAccount,
@@ -10,7 +11,7 @@ import {
 import { orpc } from "../api.ts"
 import { AppLayout } from "../components/AppLayout.tsx"
 import { useLogFeed } from "../log-feed.ts"
-import { useLogFilters, writeLogParams } from "../log-params.ts"
+import { readFocusLine, useLogFilters, writeLogParams } from "../log-params.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 
 const FACETS_MS = 60_000
@@ -51,6 +52,7 @@ export function Logs() {
     const { t } = useTranslation("client")
     const phone = !Grid.useBreakpoint().md
     const { filters, set: update, type, clear } = useLogFilters()
+    const focusLine = readFocusLine(useSearchParams()[0])
     const [drawerOpen, setDrawerOpen] = useState(false)
 
     const poll = pollInterval(useRealtimeState())
@@ -164,7 +166,7 @@ export function Logs() {
                     hasOlder={feed.hasNextPage} loadingOlder={feed.isFetchingNextPage} onLoadOlder={() => void feed.fetchNextPage()}
                     filtered={active > 0} onClearFilters={clear} highlight={q}
                     onTagClick={tag => addTo("plugins", tag)} onAccountClick={id => addTo("accountIds", id)}
-                    followKey={filterKey} />
+                    followKey={filterKey} focusLine={focusLine} />
             </div>
         </AppLayout>
     )

@@ -4,7 +4,7 @@ import { OVERSEER_SERVICES, OverseersStatus, PluginCatalogEntry } from "@gge/con
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
-const { StatusUser, PluginMemory } = require("../actions.json")
+const { StatusUser, PluginMemory, BotAction } = require("../actions.json")
 const domain = require("../overseers.js")
 const en = require("../locales/en.json")
 
@@ -216,7 +216,7 @@ describe("with the master switch off", () => {
 
 describe("a due service", () => {
     test("Food overseer with 2 hours left under a 6 hour threshold is bought once, checked, and logged with its new time left", async () => {
-        const { game, logs, start, said, card, bot } = setup({
+        const { game, logs, start, said, card, bot, posted } = setup({
             ...food,
             hire: (p, g) => { g.running.food = { active: true, left: 7 * 24 * HOUR }; return { result: 0 } },
         })
@@ -224,6 +224,8 @@ describe("a due service", () => {
 
         expect(game.hires).toEqual([{ S: "food", P: 600 }])
         expect(said("overseersBought")).toEqual([["log", "overseersBought", "overseerNameFood", " ", 600, " ", 168]])
+        expect(posted.filter(([type]) => type == BotAction).map(([, action]) => action))
+            .toEqual([{ kind: "bought", tag: "overseers", at: expect.any(Number), dryRun: false, shop: "overseer", plugin: null, item: "overseerNameFood", amount: 1, cost: 600 }])
         expect(card().history[0]).toMatchObject({ id: "food", outcome: "bought", price: 600, reason: null })
         expect(card().spentToday).toBe(600)
         expect(card().lastBoughtAt).toBeGreaterThan(NOW)

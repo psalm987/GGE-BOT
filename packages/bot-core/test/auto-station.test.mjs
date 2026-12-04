@@ -6,7 +6,7 @@ import { PluginCatalogEntry } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot, repo } = require("./harness/load.cjs")
-const { PluginStatus, Notify, StatusUser, PluginMemory } = require("../actions.json")
+const { PluginStatus, Notify, StatusUser, PluginMemory, BotAction } = require("../actions.json")
 const en = require("../locales/en.json")
 const stationFrames = require("./fixtures/protocol/station.json")
 const gateFrames = require("./fixtures/protocol/open-gate-mos.json")
@@ -82,7 +82,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         bot.botConfig.pluginMemory = { autoStation: memory }
     const owners = [{ OID: RAIDER, N: "Raider", AID: 2, AN: "Wolves" }, { OID: ME, N: "Ada", AID: alliance }, { OID: 3, N: "Ally", AID: ALLIANCE }]
     // The plugin's memory as the runner keeps it: what the last run left, then each write.
-    const reports = [], notices = [], logs = [], snapshots = [], plans = [], kept = structuredClone(memory ?? {})
+    const reports = [], notices = [], logs = [], snapshots = [], plans = [], actions = [], kept = structuredClone(memory ?? {})
     let recalls = 0
     const answer = (cmd, body, result = 0, after = 50) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), after)
     // The real wait gives up after 5 times its timeout (ggeBot.js waitForReply); the stand-in does too.
@@ -170,7 +170,8 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const parentPort = {
         postMessage: ([action, payload]) => action == PluginStatus ? reports.push(payload) : action == Notify ? notices.push(payload)
             : action == StatusUser ? (snapshots.push(structuredClone(payload.readBack)), plans.push(structuredClone(payload.autoStation)))
-            : action == PluginMemory ? payload.value === null ? delete kept[payload.key] : kept[payload.key] = payload.value : undefined,
+            : action == PluginMemory ? payload.value === null ? delete kept[payload.key] : kept[payload.key] = payload.value
+            : action == BotAction ? actions.push({ ...payload, nextLogIndex: logs.length }) : undefined,
         on() {},
     }
     for (const level of ["log", "warn", "info", "error"])
@@ -246,7 +247,7 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
         bot.events.emit("configModified")
     }
     return { bot, attack, ownMarch, battleReport, join, order, lists, sent, sentAt, quiet, busySends, awayAtSends, set, reports, status: () => reports.at(-1), notices, logs, keys, commander, stationedAt, replies,
-        castleList, listed, stock: stockOf, snapshots, plans, memory: () => structuredClone(kept), load }
+        castleList, listed, stock: stockOf, snapshots, plans, actions, memory: () => structuredClone(kept), load }
 }
 
 describe("the catalog entry", () => {
@@ -3064,6 +3065,60 @@ describe("dry run", () => {
         await vi.advanceTimersByTimeAsync(700 * S)
         expect([...gates.sent("dcl"), ...gates.sent("mos")], "a dry run asks not even for the castle list").toEqual([])
         expect(gates.logs.find(([key]) => key == "dryRunMos")?.[1]).toBe(JSON.stringify({ ...gateFrames.open_6h.payload, CID: KEEP }))
+    })
+})
+
+describe("the live map's feed", () => {
+    const feed = (run, kind) => run.actions.filter(action => action.kind == kind).map(({ nextLogIndex, ...action }) => ({ ...action, line: run.logs[nextLogIndex]?.[0] }))
+    const at = expect.any(Number)
+
+    test("hears of a station once the game confirms it, with the castle and where the troops went, just before its log line", async () => {
+        const run = autoStation()
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(541 * S)
+        expect(feed(run, "stationed")).toEqual([{
+            kind: "stationed", tag: "autoStation", at, dryRun: false, castle: "Ada's Keep", destination: `Ally (${ALLY_X}:${ALLY_Y})`, line: "stationSent",
+        }])
+    })
+
+    test("hears of a recall the game accepted, and of none it refused", async () => {
+        const run = autoStation()
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(feed(run, "recalled")).toEqual([{ kind: "recalled", tag: "autoStation", at, dryRun: false, castle: "Ada's Keep", line: "stationRecalled" }])
+
+        const refused = autoStation({ replies: { mcm: 2 } })
+        refused.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(feed(refused, "recalled")).toEqual([])
+    })
+
+    test("hears of gates bought with the rubies they cost, and of none the game refused", async () => {
+        const run = autoStation({ inventory: { [RAM]: 50 }, options: { stationGateFallback: 1 } })
+        run.ownMarch({ lands: 900 })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(feed(run, "gatesBought")).toEqual([{ kind: "gatesBought", tag: "autoStation", at, dryRun: false, castle: "Ada's Keep", rubies: 450, line: "stationGateOpened" }])
+
+        const refused = autoStation({ inventory: { [RAM]: 50 }, options: { stationGateFallback: 1 }, replies: { mos: 2 } })
+        refused.ownMarch({ lands: 900 })
+        refused.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(feed(refused, "gatesBought")).toEqual([])
+    })
+
+    test("a dry run's station, recall and gates are marked as only logged", async () => {
+        const run = autoStation({ options: { stationDryRun: true } })
+        run.attack({ id: 1, castle: 0 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(feed(run, "stationed").map(({ dryRun, line }) => [dryRun, line])).toEqual([[true, "stationSent"]])
+        expect(feed(run, "recalled").map(({ dryRun, line }) => [dryRun, line])).toEqual([[true, "dryRunMcm"]])
+
+        const gates = autoStation({ inventory: { [RAM]: 50 }, options: { stationDryRun: true, stationGateFallback: 1 } })
+        gates.ownMarch({ lands: 900 })
+        gates.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(feed(gates, "gatesBought").map(({ dryRun, rubies, line }) => [dryRun, rubies, line])).toEqual([[true, 450, "dryRunMos"]])
     })
 })
 

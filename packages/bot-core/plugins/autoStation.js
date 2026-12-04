@@ -51,7 +51,7 @@ const { lockCastle, unlockCastle } = require("../castleLock.js")
 const { parentPort } = require("node:worker_threads")
 const ActionType = require("../actions.json")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig, status } = require("../ggeBot.js")
-const { statusReporter, notifyOwner } = require("../pluginStatus.js")
+const { statusReporter, notifyOwner, reportAction } = require("../pluginStatus.js")
 const { lognormalDelay } = require("../timing.js")
 const { armyGap, ARMY_GAP_MAX_MS } = require("../armyGap.js")
 const { GATE_LENGTHS, openGateCost, setGatesPaidFor } = require("../openGate.js")
@@ -1158,6 +1158,7 @@ async function pay(/** @type {Threat} */ threat, gate) {
     }
     const request = { CID: castle.id, KID: castle.kingdomID, CD: gate.CD }
     if (dryRun()) {
+        reportAction(__filename, "gatesBought", { castle: name, rubies: cost, dryRun: true })
         console.log("dryRunMos", JSON.stringify(request), " ", cost)
         return { outcome: "gates_opened", rubies: cost, loggedOnly: true }
     }
@@ -1183,6 +1184,7 @@ async function pay(/** @type {Threat} */ threat, gate) {
             console.warn("stationGateUnsure", name, " ", JSON.stringify(obj.RPT ?? null))
             return { outcome: "gates_unsure", rubies: cost }
         }
+        reportAction(__filename, "gatesBought", { castle: name, rubies: cost })
         console.log("stationGateOpened", cost)
         return { outcome: "gates_opened", rubies: cost }
     } catch {
@@ -1427,8 +1429,10 @@ async function evacuate(/** @type {Threat} */ threat) {
         : calledOff || sets.length == 0 ? undefined : "unprotected"
     const rubies = gates?.rubies
 
-    if (destination)
+    if (destination) {
+        reportAction(__filename, "stationed", { castle: name, destination: destination.label, dryRun: dryRun() })
         console.log("stationSent", name, " ", destination.label)
+    }
     if (outcome && !dryRun())
         notifyOwner("station_result", { castle: name, outcome, destination: destination?.label ?? null, rubies: rubies ?? null, left: left || null },
             `${keyOf(castle)}:${threat.evacuateAt}`)
@@ -1520,6 +1524,7 @@ async function recallArmy(/** @type {Threat} */ threat, /** @type {Army} */ army
     if (movementId === null) {
         army.recall = "done"
         cameHome(army)
+        reportAction(__filename, "recalled", { castle: name, dryRun: true })
         return console.log("dryRunMcm", name)
     }
     if (!(movementId >= 0)) {
@@ -1550,6 +1555,7 @@ async function recallArmy(/** @type {Threat} */ threat, /** @type {Army} */ army
     army.recall = "done"
     comingHome.add(army)
     rememberAway()
+    reportAction(__filename, "recalled", { castle: name })
     console.log("stationRecalled", name)
     const marchHome = () => movements.find(m => m.id == movementId && m.owner?.ownerID == playerInfo.playerID && m.targetOwner?.ownerID == playerInfo.playerID)
     // A reply that carries no march leaves the list without the march home, which the game's own list has.

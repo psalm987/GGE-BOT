@@ -1,12 +1,14 @@
 import { CaretRightFilled } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
 import { Alert, Button, Segmented, Skeleton, Typography } from "antd"
+import dayjs from "dayjs"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import type { ModuleDef, PublicAccount, ReadBack } from "@gge/contracts"
+import type { FeedAction, ModuleDef, PublicAccount, ReadBack } from "@gge/contracts"
 import { CrestEmpty, Icon, ParchmentCard } from "@gge/ui"
 import { useSetDesiredState } from "../account-state.ts"
+import { feedLink, feedSentence } from "../action-feed.ts"
 import { orpc } from "../api.ts"
 import { MarchRoute } from "../components/MarchRoute.tsx"
 import { PluginStatusPill } from "../components/PluginPanels.tsx"
@@ -23,6 +25,8 @@ import "./live-map.css"
 
 /** The live channel can bring several reports a second; the map takes the newest at most this often. */
 const REDRAW_MS = 1000
+/** How often the feed's "2 minutes ago" moves on. */
+const FEED_TICK_MS = 15_000
 
 /** `value`, changing at most once every `everyMs`, and always ending on the newest. */
 function useThrottled<T>(value: T, everyMs: number) {
@@ -44,7 +48,7 @@ function useKingdomName() {
     return (kingdom: number) => t(`plugins.kingdom.${kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: kingdom }) })
 }
 
-/** A drawing of what the bot is doing for one account: its castles and marches on a map of each kingdom, the attacks on it with Auto Station's plan, and what each module is doing. */
+/** A drawing of what the bot is doing for one account: its castles and marches on a map of each kingdom, the attacks on it with Auto Station's plan, what the bot just did, and what each module is doing. */
 export function LiveMap({ module }: { module: ModuleDef }) {
     const { t } = useTranslation("client")
     const accounts = useQuery({ ...orpc.accounts.list.queryOptions(), refetchInterval: pollInterval(useRealtimeState()) })
@@ -73,7 +77,7 @@ export function LiveMap({ module }: { module: ModuleDef }) {
     )
 }
 
-/** The map, the attacks on the account and the module cards, for an account the bot has read from the game. */
+/** The map, the attacks on the account, the feed and the module cards, for an account the bot has read from the game. */
 export function LiveMapView({ account, readBack: latest }: { account: PublicAccount; readBack: ReadBack }) {
     const { t } = useTranslation("client")
     const kingdomName = useKingdomName()
@@ -119,6 +123,9 @@ export function LiveMapView({ account, readBack: latest }: { account: PublicAcco
             <ParchmentCard title={t("liveMap.threats.title")}>
                 <Threats plans={plans} now={now} dryRun={account.status?.autoStation?.dryRun ?? false}
                     onShow={plan => { setChosen(plan.castle.kingdom); mapCard.current?.scrollIntoView({ block: "nearest" }) }} />
+            </ParchmentCard>
+            <ParchmentCard title={t("liveMap.feed.title")}>
+                <ActionFeed accountId={account.id} actions={account.status?.actions ?? []} running={running} />
             </ParchmentCard>
             <ParchmentCard title={t("liveMap.modules.title")}>
                 <Modules account={account} />
@@ -201,6 +208,37 @@ function Threats({ plans, now, dryRun, onShow }: { plans: ThreatPlan[]; now: num
                     )
                 })}
             </ul>
+        </>
+    )
+}
+
+/** What the bot just did, newest first and in plain words, each entry linked to the log line that tells of it. A stopped bot's are its last. */
+function ActionFeed({ accountId, actions, running }: { accountId: string; actions: readonly FeedAction[]; running: boolean }) {
+    const { t, i18n } = useTranslation("client")
+    const { t: tb } = useTranslation("bot")
+    const kingdomName = useKingdomName()
+    const now = useNow(FEED_TICK_MS, true)
+    if (!actions.length) return <Typography.Text type="secondary">{t("liveMap.feed.empty")}</Typography.Text>
+    const words = {
+        t: (key: string, params?: Record<string, unknown>) => t(key, params ?? {}),
+        tb: (key: string) => tb(key, { defaultValue: key }),
+        has: (key: string) => i18n.exists(key, { ns: "client" }),
+        kingdomName,
+    }
+    return (
+        <>
+            {!running && <Typography.Paragraph type="secondary" className="gge-map-feed-note">{t("liveMap.feed.stopped")}</Typography.Paragraph>}
+            <ol className="gge-map-feed">
+                {actions.map((action, i) => (
+                    <li key={`${action.at}:${action.kind}:${i}`} data-kind={action.kind} data-dry={action.kind !== "refused" && action.dryRun ? "" : undefined}>
+                        <span className="gge-map-feed-text">{feedSentence(action, words)}</span>
+                        <span className="gge-map-feed-meta">
+                            <time dateTime={new Date(action.at).toISOString()} title={dayjs(action.at).format("D MMM YYYY HH:mm:ss")}>{dayjs(action.at).from(Math.max(now, action.at))}</time>
+                            <Link to={feedLink(accountId, action)}>{t(action.log ? "liveMap.feed.log" : "liveMap.feed.logs")}</Link>
+                        </span>
+                    </li>
+                ))}
+            </ol>
         </>
     )
 }

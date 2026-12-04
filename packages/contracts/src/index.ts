@@ -19,6 +19,7 @@ import {
     AccountProblem, Overview, Page, PublicAccount, PublicUser, Role, Run, RunsInput, SecondFactor, Search, Server, Signup, TotpCode, UpdateAccount, UserStatus,
 } from "./schemas.ts"
 
+export * from "./action-feed.ts"
 export * from "./alerts.ts"
 export * from "./army.ts"
 export * from "./auto-station.ts"

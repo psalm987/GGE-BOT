@@ -31,6 +31,8 @@ export type LogTerminalProps<L extends TerminalLine> = {
     highlight?: string
     /** When this changes (pass the filters), the terminal goes back to the newest line and follows again. */
     followKey?: string
+    /** The id of a line to scroll to and mark; the view pauses on it instead of following new lines. */
+    focusLine?: number
     style?: CSSProperties
 }
 
@@ -105,9 +107,10 @@ type RowProps = {
     highlight?: string
     onTagClick?: (tag: string) => void
     onAccountClick?: (accountId: string) => void
+    focused: boolean
 }
 
-function Row({ line, text, levelWord, account, showAccount, highlight, onTagClick, onAccountClick }: RowProps) {
+function Row({ line, text, levelWord, account, showAccount, highlight, onTagClick, onAccountClick, focused }: RowProps) {
     const { t, i18n } = useTranslation("ui")
     const level = levelOf(line.level).level
     const tagStyle = line.plugin ? { "--gge-tag": `var(--gge-tag-${tagHue(line.plugin)})` } as CSSProperties : undefined
@@ -115,7 +118,7 @@ function Row({ line, text, levelWord, account, showAccount, highlight, onTagClic
     const accountName = account?.name ?? line.accountId.slice(0, 8)
     const accountTitle = account?.serverLabel ? `${accountName} · ${account.serverLabel}` : accountName
     return (
-        <div className="gge-term-row" data-level={line.level}>
+        <div className="gge-term-row" data-level={line.level} data-focus={focused || undefined} aria-current={focused || undefined}>
             <time className="gge-term-time" dateTime={line.ts.toISOString()} title={line.ts.toLocaleString(i18n.language)}>{clock(line.ts)}</time>
             <span className="gge-term-level" data-level={level}><span aria-hidden>{LEVEL_ICONS[level]}</span>{levelWord}</span>
             {!line.plugin ? <span /> : onTagClick ? (
@@ -152,7 +155,7 @@ function Skeleton() {
  */
 export function LogTerminal<L extends TerminalLine>({
     lines, renderText, accounts, showAccount = false, loading = false, error, onRetry, hasOlder = false, loadingOlder = false, onLoadOlder,
-    filtered = false, onClearFilters, onTagClick, onAccountClick, highlight, followKey, style,
+    filtered = false, onClearFilters, onTagClick, onAccountClick, highlight, followKey, focusLine, style,
 }: LogTerminalProps<L>) {
     const { t, i18n } = useTranslation("ui")
     const root = useRef<HTMLDivElement>(null)
@@ -222,14 +225,21 @@ export function LogTerminal<L extends TerminalLine>({
         return element ? element.scrollHeight - element.scrollTop - element.clientHeight : 0
     }
 
+    const focused = useRef<number>(undefined)
     useLayoutEffect(() => {
-        if (follow.mode === "following" && items.length > 1 && distanceFromEnd() > AT_END)
+        const focusIndex = focusLine === undefined || focused.current === focusLine ? -1
+            : items.findIndex(item => item.kind === "line" && item.line.id === focusLine)
+        if (focusIndex >= 0) {
+            focused.current = focusLine
+            setFollow({ mode: "paused", anchor: newestRef.current })
+            virtualizer.scrollToIndex(focusIndex, { align: "center" })
+        } else if (follow.mode === "following" && items.length > 1 && distanceFromEnd() > AT_END)
             virtualizer.scrollToEnd({ behavior: smoothly.current && !reducedMotion() ? "smooth" : "auto" })
         smoothly.current = false
         // Announcing starts once the view sits on the newest line, so the first screenful isn't read out.
         const id = requestAnimationFrame(() => setAtEnd(distanceFromEnd() <= AT_END))
         return () => cancelAnimationFrame(id)
-    }, [items, follow.mode, compact, virtualizer])
+    }, [items, follow.mode, compact, virtualizer, focusLine])
 
     const leave = () => {
         const element = scroller.current
@@ -279,7 +289,7 @@ export function LogTerminal<L extends TerminalLine>({
             )
         const { line } = item
         return <Row line={line} text={renderText(line)} levelWord={levelWords[line.level] ?? levelWords[0]!} account={accounts?.get(line.accountId)}
-            showAccount={showAccount} highlight={highlight} onTagClick={onTagClick} onAccountClick={onAccountClick} />
+            showAccount={showAccount} highlight={highlight} onTagClick={onTagClick} onAccountClick={onAccountClick} focused={line.id === focusLine} />
     }
 
     let body: ReactNode

@@ -27,7 +27,7 @@ const ActionType = require("../actions.json")
 const err = require("../err.json")
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
-const { statusReporter } = require("../pluginStatus.js")
+const { statusReporter, reportAction } = require("../pluginStatus.js")
 const { pluginMemory } = require("../pluginMemory.js")
 const protocol = require("../overseersProtocol.js")
 
@@ -194,6 +194,7 @@ async function buy(setting, offer, state, request, active) {
     cooldowns.delete(setting.id)
     unverified.delete(setting.id)
     record(setting.id, "bought", null, offer.price, offer.discount)
+    reportAction(__filename, "bought", { shop: "overseer", plugin: null, item: nameKey(setting.id), amount: 1, cost: offer.price })
     console.log("overseersBought", nameKey(setting.id), " ", offer.price, ...discountText(offer.discount), " ", Math.round(after.secondsLeft / 360) / 10)
     return { spent: offer.price, ok: true }
 }

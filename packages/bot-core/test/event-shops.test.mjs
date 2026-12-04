@@ -4,7 +4,7 @@ import { PluginCatalogEntry } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
-const { PluginStatus, PluginMemory } = require("../actions.json")
+const { PluginStatus, PluginMemory, BotAction } = require("../actions.json")
 const realPlan = require("../eventShopPlan.js")
 const en = require("../locales/en.json")
 
@@ -35,7 +35,7 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     bot.botConfig.plugins.eventShopSamurai = { state: true, ...options }
     if (kept)
         bot.botConfig.pluginMemory = { eventShopSamurai: kept }
-    const reports = [], logs = [], memory = {}
+    const reports = [], logs = [], memory = {}, actions = []
     const reply = (cmd, body, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), 100)
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
@@ -53,6 +53,8 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
                 reports.push(body)
             if (type == PluginMemory)
                 memory[body.key] = body.value
+            if (type == BotAction)
+                actions.push({ ...body, nextLogIndex: logs.length })
         },
         on() {},
     }
@@ -70,7 +72,8 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     const close = () => bot.xtHandler.emit("sei", { E: [] }, 0)
     open()
     const sentOf = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
-    return { bot, ctl, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory }
+    const feed = () => actions.map(({ nextLogIndex, ...action }) => ({ ...action, line: logs[nextLogIndex]?.[0] }))
+    return { bot, ctl, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory, feed }
 }
 
 const weekly = (more = {}) => ({ shopRule: 3, shopDay: 0, shopHour: 10, shopPackages: LIST, shopLogOnly: false, ...more })
@@ -121,6 +124,22 @@ describe("the weekly schedule", () => {
         const again = run({ options: weekly(), plan: confirmed(), now: MONDAY_10 + 3 * HOUR, kept: { ledger: first.memory.ledger } })
         await vi.advanceTimersByTimeAsync(HOUR)
         expect(again.buys()).toEqual([])
+    })
+})
+
+describe("the live map's feed", () => {
+    const bought = (amount, cost, more = {}) => ({ kind: "bought", tag: "eventShops", at: expect.any(Number), dryRun: false, shop: "eventShop", plugin: "eventShopSamurai", item: null, amount, cost, line: "eventShopsBought", ...more })
+
+    test("hears of each package the game sold, with how many and what it cost, just before its log line", async () => {
+        const { feed } = run({ options: weekly(), plan: confirmed(), onBuy: p => p.PID == 3302 ? 2 : 0 })
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(feed()).toEqual([bought(2, 200)])
+    })
+
+    test("hears of what Log only would buy, marked as only logged", async () => {
+        const { feed } = run({ options: weekly({ shopLogOnly: true }), plan: confirmed() })
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(feed()).toEqual([200, 500, 80, 120, 1000].map(cost => bought(2, cost, { dryRun: true, line: "eventShopsLogOnly" })))
     })
 })
 

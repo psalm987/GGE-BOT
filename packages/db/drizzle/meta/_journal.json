@@ -287,13 +287,20 @@
       "version": "7",
       "when": 1796293741507,
       "tag": "0040_shared_presets",
-        "breakpoints": true
-      },
-      {
+      "breakpoints": true
+    },
+    {
       "idx": 41,
       "version": "7",
       "when": 1796300814950,
       "tag": "0041_game_item_blocks_and_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796366236648,
+      "tag": "0042_bot_status_actions",
       "breakpoints": true
     }
   ]

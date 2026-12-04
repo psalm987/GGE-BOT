@@ -44,4 +44,13 @@ function finishPlugin(filename, reason = "done") {
     parentPort.postMessage([ActionType.PluginFinished, { plugin, reason }])
 }
 
-module.exports = { statusReporter, notifyOwner, finishPlugin }
+/**
+ * Tells the runner what the bot just did, for the live map's feed: a BotActionReport from @gge/contracts, such as
+ * `reportAction(__filename, "recalled", { castle })`. Call it just before the log line that tells of it, from the
+ * script `filename` that writes that line: the runner links the action to that script's next line.
+ */
+function reportAction(filename, kind, details) {
+    parentPort.postMessage([ActionType.BotAction, { kind, tag: path.basename(filename, ".js"), at: Date.now(), dryRun: false, ...details }])
+}
+
+module.exports = { statusReporter, notifyOwner, finishPlugin, reportAction }

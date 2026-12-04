@@ -2,6 +2,7 @@ import * as z from "zod"
 import { LOCALE_CODES } from "@gge/i18n"
 import { PLAN_IDS } from "./plans.ts"
 import { GamePreset } from "./army.ts"
+import { ACTIONS_KEPT, FeedAction } from "./action-feed.ts"
 import { AutoStationStatus } from "./auto-station.ts"
 import { BladeCoastStatus } from "./blade-coast.ts"
 import { OverseersStatus } from "./overseers.ts"
@@ -82,6 +83,8 @@ export const BotStatus = z.object({
     overseers: OverseersStatus.nullable().default(null),
     /** Auto Station's plan for each castle under player attack, from the worker's last report; null while the plugin isn't running. */
     autoStation: AutoStationStatus.nullable().default(null),
+    /** What the bot did lately, newest first, for the live map's feed; kept after the bot stops. Empty for a runner older than the feed. */
+    actions: z.array(FeedAction).max(ACTIONS_KEPT).default([]),
 })
 
 export const PublicAccount = z.object({
