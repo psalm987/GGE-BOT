@@ -1238,6 +1238,7 @@
   "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Оставете Номадския съветник на играта да води лагерите на номадите вместо Вас.",
   "module.soon.title": "Още предстои",
   "problems.action.cra": "атака",
+  "problems.action.cds": "разквартируване на войски",
   "problems.action.abi": "отварянето на екрана за атака",
   "problems.action.adi": "отварянето на екрана за атака",
   "problems.action.aci": "отварянето на екрана за атака",

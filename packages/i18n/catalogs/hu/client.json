@@ -1238,6 +1238,7 @@
   "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "A játék Nomád tanácsadója intézze helyetted a nomádtáborokat.",
   "module.soon.title": "Ami még jön",
   "problems.action.cra": "Támadás",
+  "problems.action.cds": "Csapatok állomásoztatása",
   "problems.action.abi": "A támadási képernyő megnyitása",
   "problems.action.adi": "A támadási képernyő megnyitása",
   "problems.action.aci": "A támadási képernyő megnyitása",

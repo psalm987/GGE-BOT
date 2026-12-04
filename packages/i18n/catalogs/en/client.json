@@ -1238,6 +1238,7 @@
   "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Let the game's Nomad Advisor run the Nomad camps for you.",
   "module.soon.title": "Still to come",
   "problems.action.cra": "An attack",
+  "problems.action.cds": "Stationing troops",
   "problems.action.abi": "Opening the attack screen",
   "problems.action.adi": "Opening the attack screen",
   "problems.action.aci": "Opening the attack screen",
