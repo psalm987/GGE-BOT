@@ -233,7 +233,7 @@ function ActionFeed({ accountId, actions, running }: { accountId: string; action
                     <li key={`${action.at}:${action.kind}:${i}`} data-kind={action.kind} data-dry={action.kind !== "refused" && action.dryRun ? "" : undefined}>
                         <span className="gge-map-feed-text">{feedSentence(action, words)}</span>
                         <span className="gge-map-feed-meta">
-                            <time dateTime={new Date(action.at).toISOString()} title={dayjs(action.at).format("D MMM YYYY HH:mm:ss")}>{dayjs(action.at).from(now)}</time>
+                            <time dateTime={new Date(action.at).toISOString()} title={dayjs(action.at).format("D MMM YYYY HH:mm:ss")}>{dayjs(action.at).from(Math.max(now, action.at))}</time>
                             <Link to={feedLink(accountId, action)}>{t(action.log ? "liveMap.feed.log" : "liveMap.feed.logs")}</Link>
                         </span>
                     </li>
