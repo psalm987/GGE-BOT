@@ -55,16 +55,16 @@
   "gaa_reply": {
     "cmd": "gaa",
     "synthesized": true,
-    "note": "AI rows: type, X, Y, secondsSinceEspionage, daimyoCastles id, seconds until attackable, full wait, skip cost, eventAutoScalingCampID (0: classic), wall, gate and moat bonus. The last row is a castle the player cannot see: parseAreaInfo reads nothing past Y.",
+    "note": "AI rows: type, X, Y, secondsSinceEspionage, daimyoCastles id, seconds until attackable, full wait, skip cost, eventAutoScalingCampID (-1: classic, as gaa_reply_live shows), wall, gate and moat bonus. The last row is a castle the player cannot see: parseAreaInfo reads nothing past Y.",
     "reply": {
       "res": 0,
       "payload": {
         "KID": 0,
         "AI": [
-          [37,695,528,-1,1,0,1800,60,0,110,110,0],
-          [37,687,528,-1,11,600,3600,120,0,110,110,0],
-          [37,695,516,-1,21,0,7200,240,0,110,110,0],
-          [37,698,535,-1,26,0,18000,600,0,110,110,0],
+          [37,695,528,-1,1,0,1800,60,-1,110,110,0],
+          [37,687,528,-1,11,600,3600,120,-1,110,110,0],
+          [37,695,516,-1,21,0,7200,240,-1,110,110,0],
+          [37,698,535,-1,26,0,18000,600,-1,110,110,0],
           [37,701,540]
         ]
       }
@@ -80,6 +80,19 @@
         "KID": 0,
         "AI": [
           [37,695,528,-1,11,0,3600,120,401,110,110,0]
+        ]
+      }
+    }
+  },
+  "gaa_reply_live": {
+    "cmd": "gaa",
+    "note": "CAPTURED: one map entry a player's bot logged on 2026-12-04 during a Samurai event, on the classic difficulty: a rank 4 castle (daimyoCastles id 26) ready to attack. Only the AI row was logged; the rest of the reply is built around it.",
+    "reply": {
+      "res": 0,
+      "payload": {
+        "KID": 0,
+        "AI": [
+          [37,373,281,-1,26,0,0,0,-1,110,110,0]
         ]
       }
     }

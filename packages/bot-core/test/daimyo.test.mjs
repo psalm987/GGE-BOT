@@ -41,6 +41,11 @@ describe("reading a Daimyo castle off the map", () => {
         ])
     })
 
+    test("a castle a live reply gave on the classic difficulty, with -1 for its eventAutoScalingCamps row, reads from its daimyoCastles row", () => {
+        const [area] = mapOf(trace.gaa_reply_live)
+        expect(readDaimyoCastle(area.extraData, rows)).toEqual({ rank: 4, level: 116, campID: 26 })
+    })
+
     test("a castle that names an eventAutoScalingCamps row is read from that row, as the client does", () => {
         const [area] = mapOf(trace.gaa_reply_scaled)
         expect(readDaimyoCastle(area.extraData, rows)).toEqual({ rank: 2, level: 21, campID: 401 })
@@ -96,6 +101,11 @@ describe("Attack Daimyo", () => {
         const { sent, skipped, statuses } = await daimyo({ targetMode: 1, daimyoRank1: false, daimyoRank2: true }, { wait: 10 })
         expect([sent, skipped]).toEqual([[], []])
         expect(statuses.at(-1)).toMatchObject({ state: "waiting", reasonKey: "statusDaimyoCooling", params: { minutes: 10 } })
+    })
+
+    test("the castle of the live reply is attacked when its rank is ticked", async () => {
+        const { sent } = await daimyo({ daimyoRank1: false, daimyoRank4: true }, { areas: mapOf(trace.gaa_reply_live) })
+        expect(targets(sent)).toEqual([[373, 281]])
     })
 
     test("a castle on a scaled difficulty is attacked by the rank of its eventAutoScalingCamps row", async () => {

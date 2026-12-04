@@ -221,15 +221,15 @@ const daimyoRanks = options => DAIMYO_RANKS.filter(rank => options[`daimyoRank${
  * area type and position, `AI` holds: 3 seconds since the last espionage, 4 the castle's id in `daimyoCastles`, 5 the
  * seconds until it can be attacked again, 6 its full cooldown, 7 the skip cost and 8 its `eventAutoScalingCampID`.
  * extraData drops the first three. An entry of type, position and nothing else is a castle the player cannot see.
- * The castle's row is its eventAutoScalingCamps row when it names one, else its daimyoCastles row. No reply of a Daimyo
- * castle's has been captured yet, so anything else in that shape is a problem, not a guess.
+ * The castle's row is its eventAutoScalingCamps row when the id is above 0, else its daimyoCastles row: on the classic
+ * difficulty a live reply gives -1 there. Anything else in that shape is a problem, not a guess.
  */
 function readDaimyoCastle(extraData, { classicRows, scalingRows }) {
     if (extraData.length == 0)
         return { problem: "hidden" }
     const number = value => typeof value == "number" ? value : typeof value == "string" && value.trim() != "" ? Number(value) : NaN
     const [, id, wait, , skipCost, scalingID] = Array.from({ length: 6 }, (_, i) => number(extraData[i]))
-    if (![id, wait, skipCost, scalingID].every(Number.isInteger) || wait < 0 || skipCost < 0 || scalingID < 0)
+    if (![id, wait, skipCost, scalingID].every(Number.isInteger) || wait < 0 || skipCost < 0)
         return { problem: "shape" }
     const scaled = scalingID > 0
     const row = scaled

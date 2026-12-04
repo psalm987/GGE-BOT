@@ -54,11 +54,14 @@ The client build `Game.bundle.7fe30f1649d36a928f2b.js` and `items_v790.06.json`,
 | 8 | 5 | `eventAutoScalingCampID` |
 | 9, 10, 11 | 6, 7, 8 | Wall, gate and moat bonus |
 
-`DaimyoCastleXmlData.getDaimyoCastleByID` takes the castle's `eventAutoScalingCamps` row when `AI[8]` is above 0, and its `daimyoCastles` row by `AI[4]` otherwise. The Attack Daimyo plugin (`attackDaimyo.js`, the `daimyo` profile in `eventCamps.js`) does the same. It reads the rank and level from that row and skips the castles the player cannot see. It attacks nothing if an entry has some other shape or names a castle no row holds. It then reports the problem and logs each entry.
+`DaimyoCastleXmlData.getDaimyoCastleByID` takes the castle's `eventAutoScalingCamps` row when `AI[8]` is above 0, and its `daimyoCastles` row by `AI[4]` otherwise. On the classic difficulty the game sends -1 in `AI[8]`. The Attack Daimyo plugin (`attackDaimyo.js`, the `daimyo` profile in `eventCamps.js`) does the same. It reads the rank and level from that row and skips the castles the player cannot see. It attacks nothing if an entry has some other shape or names a castle no row holds. It then reports the problem and logs each entry.
+
+### A live entry
+
+On 2026-12-04 a player's bot logged one Daimyo castle entry on the classic difficulty: `[37,373,281,-1,26,0,0,0,-1,110,110,0]`, a rank 4 castle ready to attack. It matches the table above. Its `AI[8]` is -1, not 0, and the plugin's first release refused it as an unreadable shape. The plugin's tests now include this entry (`gaa_reply_live` in `test/fixtures/protocol/daimyo-20261120.json`). Only that one row was logged, so a full `gaa` reply and a scaled-difficulty entry are still unseen.
 
 ### Still unknown
 
-- The `gaa` reply for a Daimyo castle has not been seen on the wire. The table above comes from the client's code, and the plugin's tests use a reply built from it.
 - The `cra` reply to a Daimyo attack, and whether it says anything a camp's reply does not.
 - Whether other players' Daimyo castles show on the map, and in what form.
 - What a township needs. The client has `cdd` (`C2SCreateDaimyoDefenseMovementVO`) to send defenders to one.
