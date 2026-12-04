@@ -8,6 +8,8 @@ const { PluginStatus } = require("../actions.json")
 const en = require("../locales/en.json")
 const captured = require("./fixtures/protocol/daily-20261121.json")
 const capturedBarracks = require("./fixtures/protocol/barracks-castle-20261130.json")
+const capturedLists = require("./fixtures/protocol/recruit-lists-20261204.json")
+const { orderOf } = require("../orderable.js")
 
 const MINUTE = 60_000
 
@@ -15,8 +17,8 @@ afterEach(() => vi.useRealTimers())
 
 const HALBERD = 308, LADDER = 614, RAM = 611, FLAG = 660
 const units = [
-    { wodID: HALBERD, type: "Elitehalberd", name: "Barracks", role: "melee", costC1: "180" },
-    { wodID: 2000, type: "Elitehalberd", name: "Barracks", role: "melee", costC1: "185" },
+    { wodID: HALBERD, type: "Elitehalberd", name: "Barracks", role: "melee", buildingLevel: "1", recruitmentTime: "60", costC1: "180" },
+    { wodID: 2000, type: "Elitehalberd", name: "Barracks", role: "melee", buildingLevel: "1", recruitmentTime: "60", costC1: "185" },
     { wodID: 700, type: "Eliteguard", name: "Barracks", role: "ranged", costC1: "300", costC2: "5" },
     { wodID: 701, type: "Rubyguard", name: "Barracks", role: "melee", costC2: "9" },
     { wodID: LADDER, type: "Ladder", name: "Workshop", typ: "Attack", costWood: "28", costStone: "12" },
@@ -24,7 +26,7 @@ const units = [
     { wodID: FLAG, type: "Flag", name: "Workshop", typ: "Attack", costC1: "125" },
     { wodID: 245, type: "SceatGate", name: "Workshop", typ: "Attack", costComponent1: "12", costComponent6: "8" },
     { wodID: 702, type: "Rubyram", name: "Workshop", typ: "Attack", costC2: "20" },
-    { wodID: 900, type: "DragonArcher", name: "Barracks", role: "ranged", costDragonGlassArrows: "2" },
+    { wodID: 900, type: "DragonArcher", name: "Barracks", role: "ranged", buildingLevel: "1", recruitmentTime: "60", costDragonGlassArrows: "2" },
     { wodID: 901, type: "EventGuard", name: "Eventunit", role: "melee", costC1: "50" },
 ]
 const SCEAT = 245, DRAGON = 900
@@ -421,7 +423,7 @@ describe("refusals and the dry run", () => {
 describe("versions of one item", () => {
     const sceat = (wodID, level, extra) => ({ wodID, type: "SceatSuppDefWallAmount", name: "Dworkshop", typ: "Defence", level: String(level), costComponent6: "120", costComponent8: "180", ...extra })
     const warwagon = (wodID, level, extra) => ({ wodID, type: "SceatSuppAttWaves", name: "Workshop", typ: "Attack", slotTypes: "9,10", level: String(level), costComponent7: "230", costComponent8: "140", ...extra })
-    const halberd = (wodID, extra) => ({ wodID, type: "Elitehalberd", name: "Barracks", role: "melee", level: "3", costC1: "198", ...extra })
+    const halberd = (wodID, extra) => ({ wodID, type: "Elitehalberd", name: "Barracks", role: "melee", level: "3", buildingLevel: "1", recruitmentTime: "60", costC1: "198", ...extra })
     const versioned = [
         ...units,
         sceat(449, 9, { upgradeWodID: "450" }), sceat(450, 10, { downgradeWodID: "449", upgradeWodID: "694" }), sceat(694, 10, { downgradeWodID: "450", upgradeWodID: "695" }), sceat(695, 10, { downgradeWodID: "694" }),
@@ -439,7 +441,13 @@ describe("versions of one item", () => {
         currencies: [...currencies, { JSONKey: "CO7", Name: "Component7" }, { JSONKey: "CO8", Name: "Component8" }],
     }
     const balances = { CO6: 100_000, CO7: 100_000, CO8: 100_000 }
-    const versionRun = options => run({ unitItems: versioned, buildingItems: decorations, items, balances, ...options })
+    /** At login the game's `gbd` lists the account's research and Sceat skills, here none. */
+    const versionRun = options => {
+        const started = run({ unitItems: versioned, buildingItems: decorations, items, balances, ...options })
+        started.bot.xtHandler.emit("rei", { BR: [] }, 0)
+        started.bot.xtHandler.emit("skl", { SIDS: [] }, 0)
+        return started
+    }
     const ordered = bups => bups().map(p => [p.AID, p.WID])
 
     test("each castle orders the highest version of Wooden hoarding level 10 that a decoration standing in it unlocks, and the first version without one", async () => {
@@ -544,6 +552,86 @@ describe("why a castle can't make a unit", () => {
 
     test.each(["NoBuilding", "BuildingLevel"])("en.json names statusRecruitTools%s", key => {
         expect(en[`statusRecruitTools${key}`]).toEqual(expect.any(String))
+    })
+})
+
+describe("the castles of the 2026-12-04 capture, whose recruit lists the game showed", () => {
+    const { research, skills, castles: capturedCastles, listed, appOnly, items: { units: unitItems, buildings: buildingItems, researches, sceatSkills } } = capturedLists
+    const world = (added = {}) => capturedCastles.map(({ kingdom, buildings }) => castle(10 + kingdom, { kingdom, buildings: [...buildings, ...added[kingdom] ?? []] }))
+    const idOf = kingdom => 10 + kingdom
+    const unitOf = wodID => unitItems.find(u => u.wodID == wodID)
+    /** The plugin in the captured castles, after the game's `gbd` listed the account's research and Sceat skills, unless `loggedIn` is false. */
+    function replay(rows, { loggedIn = true, tools = [], added } = {}) {
+        const started = run({ options: { troopTargets: rows, toolStockTargets: tools }, world: world(added), unitItems, buildingItems, items: { researches, sceatSkills } })
+        if (loggedIn) {
+            started.bot.xtHandler.emit("rei", { BR: research }, 0)
+            started.bot.xtHandler.emit("skl", { SIDS: skills }, 0)
+        }
+        return started
+    }
+    const rowsOf = (kingdom, wodIDs) => wodIDs.map(wodID => unitRow(wodID, 1, 1, idOf(kingdom), kingdom))
+    const levelSix = capturedCastles.filter(c => appOnly[c.kingdom].length).map(c => c.kingdom)
+
+    test("none of the 61 troops the lists left out is ordered in any castle with a level 6 barracks", async () => {
+        expect(levelSix.map(kingdom => appOnly[kingdom].length)).toEqual([61, 61, 61])
+        const { bups } = replay(levelSix.flatMap(kingdom => rowsOf(kingdom, appOnly[kingdom])))
+        await settle()
+        expect(bups()).toEqual([])
+    })
+
+    const listedTroops = Object.entries(listed).flatMap(([kingdom, lists]) => lists.Barracks.map(wodID => [Number(kingdom), wodID]))
+    test.each(listedTroops)("in kingdom %i, troop %i that the list showed is still ordered, beside the 61 rows before it", async (kingdom, wodID) => {
+        const { bups } = replay([...rowsOf(kingdom, appOnly[kingdom]), ...rowsOf(kingdom, [wodID])])
+        await settle()
+        expect(bups().map(p => [p.SID, p.AID, p.WID])).toEqual([[kingdom, idOf(kingdom), wodID]])
+    })
+
+    const listedTools = Object.entries(listed).flatMap(([kingdom, lists]) => [...lists.Workshop, ...lists.Dworkshop].filter(wodID => !orderOf(unitOf(wodID)).blocked).map(wodID => [Number(kingdom), wodID]))
+    test.each(listedTools)("in kingdom %i, tool %i that the workshop showed is still ordered, beside the 61 troop rows", async (kingdom, wodID) => {
+        const { bups } = replay(rowsOf(kingdom, appOnly[kingdom]), { tools: [toolRow(wodID, 1, 1, idOf(kingdom), kingdom)] })
+        await settle()
+        expect(bups().map(p => p.WID)).toEqual([wodID])
+    })
+
+    test.each([
+        [601, "statusRecruitToolsResearchReplaced", {}],
+        [2000, "statusRecruitToolsResearchLocked", {}],
+        [604, "statusRecruitToolsNotOffered", { building: "barracks", level: "6" }],
+        [75, "statusRecruitToolsNotOffered", { building: "barracks", level: "6" }],
+        [664, "statusRecruitToolsPalaceLocked", {}],
+        [472, "statusRecruitToolsNotOrderable", {}],
+    ])("a row of %i in kingdom 0 says why it is skipped: %s", async (wodID, reasonKey, params) => {
+        const { bups, status, warns } = replay(rowsOf(0, [wodID]))
+        await settle()
+        expect(bups()).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey, params: { item: unitOf(wodID).type, ...params } })
+        expect(en[reasonKey]).toEqual(expect.any(String))
+        if (reasonKey != "statusRecruitToolsNotOrderable")
+            expect(warns).toContain("recruitCantMake")
+    })
+
+    test("with the Great Empire palace in a castle of kingdom 0, kingdom 0 orders the Kingsguard and kingdom 1 still does not", async () => {
+        const PALACE = buildingItems.find(b => b.name == "Palace").wodID
+        const { bups } = replay([...rowsOf(0, [664]), ...rowsOf(1, [664])], { added: { 0: [PALACE] } })
+        await settle()
+        expect(bups().map(p => [p.SID, p.WID])).toEqual([[0, 664]])
+    })
+
+    test("before the game lists the account's research, a troop research decides waits, and is ordered once it does", async () => {
+        const started = replay(rowsOf(0, [628]), { loggedIn: false })
+        await settle()
+        expect(started.bups()).toEqual([])
+        expect(started.status()).toMatchObject({ reasonKey: "statusRecruitToolsResearchUnknown", params: { item: "Elitespeerman" } })
+        started.bot.xtHandler.emit("rei", { BR: research }, 0)
+        started.bot.xtHandler.emit("skl", { SIDS: skills }, 0)
+        await vi.advanceTimersByTimeAsync(30 * MINUTE)
+        expect(started.bups().map(p => p.WID)).toEqual([628])
+    })
+
+    test("a troop no research decides is ordered before the game lists the research", async () => {
+        const { bups } = replay(rowsOf(0, [606]), { loggedIn: false })
+        await settle()
+        expect(bups().map(p => p.WID)).toEqual([606])
     })
 })
 

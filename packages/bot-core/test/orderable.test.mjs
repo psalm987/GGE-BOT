@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest"
 const require = createRequire(import.meta.url)
 const { orderOf, priceOf, armourerTools } = require("../orderable.js")
 
-const troop = (extra = {}) => ({ wodID: 1, type: "Troop", name: "Barracks", role: "melee", ...extra })
+const troop = (extra = {}) => ({ wodID: 1, type: "Troop", name: "Barracks", role: "melee", buildingLevel: "1", recruitmentTime: "30", ...extra })
 const tool = (extra = {}) => ({ wodID: 2, type: "Tool", name: "Workshop", typ: "Attack", ...extra })
 
 describe("where an item is ordered from, or why it can't be", () => {
@@ -23,6 +23,8 @@ describe("where an item is ordered from, or why it can't be", () => {
         ["an event troop for coins", troop({ name: "Eventunit", costC1: "500" }), { blocked: "otherBuilding" }],
         ["a piggy bank for wood", tool({ name: "Eventtool", costWood: "1080" }), { blocked: "otherBuilding" }],
         ["a troop put in a workshop", troop({ name: "Workshop", costC1: "5" }), { blocked: "otherBuilding" }],
+        ["a barracks troop with no building level, as the Forsaken maiden", troop({ costC1: "620", buildingLevel: undefined }), { blocked: "otherBuilding" }],
+        ["a barracks troop with no recruitment time", troop({ costC1: "620", recruitmentTime: undefined }), { blocked: "otherBuilding" }],
         ["a workshop tool with a price the bot doesn't count", tool({ costSceatToken: "4" }), { blocked: "unknownPrice" }],
         ["nothing", undefined, { blocked: "rewardOnly" }],
     ])("%s", (_name, unit, expected) => {
