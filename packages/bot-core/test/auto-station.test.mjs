@@ -831,6 +831,90 @@ describe("fixed destinations", () => {
         expect(run.sent("cds")).toEqual([])
         expect(run.keys()).toContain("stationNoDestination")
     })
+
+    /** Castles holding 15 troop types each, so each makes two armies, with `lords` commanders. */
+    const twoArmies = (castles, lords, rest) => autoStation({ castles, unitList: manyUnits(15), inventory: stock(15), commanders: commanders(lords), ...rest })
+    /** The castle `castleId` holds only 10 of the 15 troop types from now on, so it makes one army. */
+    const oneArmy = (run, castleId) => {
+        manyUnits(15).slice(10).forEach(({ wodID }) => delete run.stock.get(castleId)[wodID])
+        run.bot.xtHandler.emit("dcl", run.castleList(), 0)
+    }
+
+    test("a later army of a kingdom with no row never takes the last commander, so a castle attacked after it still gets one", async () => {
+        const run = twoArmies(ICE, 2, { members: [ALLY, ICY], map: rows3, options: { ...fixed([310, 402]), commanderWhiteList: "1-50" } })
+        oneArmy(run, KEEP)
+        const { seen, hit } = landings(run, ICE)
+        await vi.advanceTimersByTimeAsync(1 * S)
+        hit({ id: 42, castle: 1, lands: 600 })
+        await vi.advanceTimersByTimeAsync(559 * S)
+        hit({ id: 43, castle: 0, lands: 100 })
+        await vi.advanceTimersByTimeAsync(1600 * S)
+        expect(seen).toEqual({ "Ada's Ice Keep": 500, "Ada's Keep": 0 })
+        expect(run.sent("cds").filter(p => p.SID == 4001)).toHaveLength(1)
+    })
+
+    test("a later army that follows the Auto try never takes the last commander, so a castle attacked after it still gets one", async () => {
+        const list = HOLDS.slice(0, 2)
+        const [, hold1] = list[0]
+        const run = twoArmies(list, 2, { members: [ALLY], map: rows3, options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" },
+            replies: { cds: p => p.SID == hold1 && p.TX != ALLY_X ? 131 : 0 } })
+        oneArmy(run, list[1][1])
+        const { seen, hit } = landings(run, list)
+        await vi.advanceTimersByTimeAsync(1 * S)
+        hit({ id: 42, castle: 0, lands: 600 })
+        await vi.advanceTimersByTimeAsync(559 * S)
+        hit({ id: 43, castle: 1, lands: 100 })
+        await vi.advanceTimersByTimeAsync(1600 * S)
+        expect(seen).toEqual({ "Hold 1": 500, "Hold 2": 0 })
+        expect(run.sent("cds").filter(p => p.SID == hold1 && p.TX == ALLY_X)).toHaveLength(1)
+    })
+
+    for (const [twist, lands] of [["after", 100], ["before", 70]])
+        test(`a commander held for another castle under attack is no spare, so a third castle attacked ${twist} that one's landing still gets the last one`, async () => {
+            const list = HOLDS.slice(0, 3)
+            const [, hold1] = list[0]
+            const run = autoStation({ castles: list, commanders: commanders(2), members: [ALLY], map: rows3,
+                options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" },
+                replies: { cds: p => p.SID == hold1 && p.TX != ALLY_X ? 131 : 0 } })
+            const { seen, hit } = landings(run, list)
+            await vi.advanceTimersByTimeAsync(1 * S)
+            hit({ id: 42, castle: 0, lands: 600 })
+            hit({ id: 43, castle: 1, lands: 640 })
+            await vi.advanceTimersByTimeAsync(545 * S)
+            hit({ id: 44, castle: 2, lands })
+            await vi.advanceTimersByTimeAsync(1600 * S)
+            expect(seen).toEqual({ "Hold 1": 500, "Hold 2": 0, "Hold 3": 0 })
+            expect(run.sent("cds").filter(p => p.SID == hold1).map(p => p.TX)).toEqual([310, 320])
+        })
+
+    test("a kingdom with no row looks again after the alliance read, so a commander an attack sent meanwhile is not the spare", async () => {
+        const run = autoStation({ castles: ICE, commanders: commanders(2), members: [ALLY, ICY], map: rows3,
+            options: { ...fixed([310, 402]), commanderWhiteList: "1-50" }, replies: { ainAfter: lateRead } })
+        await vi.advanceTimersByTimeAsync(1 * S)
+        run.attack({ id: 42, castle: 1, lands: 600 })
+        const reads = () => run.sentAt("ain").filter(at => at > START + 100 * S).length
+        while (reads() == 0)
+            await vi.advanceTimersByTimeAsync(1 * S)
+        const plugin = await run.commander.waitForCommanderAvailable("1-50")
+        expect(run.commander.freeCommanderCount("1-50"), "the castle holds the other one").toBe(0)
+        outgoing(run, plugin.lordID)
+        await vi.advanceTimersByTimeAsync(30 * S)
+        expect(run.commander.freeCommanderCount("1-50"), "the castle's commander is free again").toBe(1)
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(run.sent("cds").filter(p => p.SID == 4001)).toEqual([])
+        expect(soldiersHome(run, 4001)).toBe(500)
+    })
+
+    test("a later army whose commander the game refuses at the Auto choice tries one other commander there", async () => {
+        let autoSends = 0
+        const run = twoArmies(CASTLES, 4, { members: [ALLY], map: rows3, options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" },
+            replies: { cds: p => p.TX != ALLY_X ? 131 : autoSends++ == 1 ? 256 : 0 } })
+        run.attack()
+        await vi.advanceTimersByTimeAsync(700 * S)
+        expect(targets(run)).toEqual([[310, 402], [320, 404], [ALLY_X, ALLY_Y], [ALLY_X, ALLY_Y], [ALLY_X, ALLY_Y]])
+        expect(new Set(run.sent("cds").slice(2).map(p => p.LID)).size).toBe(3)
+        expect(soldiersHome(run)).toBe(0)
+    })
 })
 
 describe("what leaves", () => {
