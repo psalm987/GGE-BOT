@@ -569,23 +569,16 @@ describe("what the game's refusals mean", () => {
             expect((await ordered([castle(10, { buildings: [BARRACKS], items: { 1: [LEGENDARY] } })], 200)).slice(0, 3)).toEqual([200, 200, 200])
         })
 
-        test("a join that carries no build items leaves the player's batch alone, so a 230 order goes out against a game that takes 230", async () => {
-            const refuse = p => p.AMT > 230 ? 88 : 0
-            expect((await ordered([castle(10, { buildings: [BARRACKS] })], 230, { refuse })).slice(0, 3)).toEqual([230, 230, 230])
-        })
-
-        test("a join that carries no build items tries a batch of 500, learns from each refusal, and settles on what the game takes", async () => {
-            const refuse = p => p.AMT > 230 ? 88 : 0
+        test("a join that carries no build items holds a batch of 500 to the building's own stackSize from the first order", async () => {
+            const refuse = p => p.AMT > 150 ? 88 : 0
             const amounts = await ordered([castle(10, { buildings: [BARRACKS] })], 500, { refuse })
-            expect(amounts.slice(0, 4)).toEqual([500, 250, 150, 150])
-            expect(amounts.slice(2).every(amount => amount <= 230)).toBe(true)
+            expect(amounts.slice(0, 3)).toEqual([150, 150, 150])
         })
 
-        test("a join that carries no build items never orders below the building's own stackSize, and stops being refused once it gets there", async () => {
+        test("a join that carries no build items orders at most the building's own stackSize, and is never refused for it", async () => {
             const refuse = p => p.AMT > 150 ? 88 : 0
             const amounts = await ordered([castle(10, { buildings: [BARRACKS] })], 230, { refuse })
-            expect(amounts.slice(0, 3)).toEqual([230, 150, 150])
-            expect(amounts.filter(amount => amount > 150)).toHaveLength(1)
+            expect(amounts.slice(0, 3)).toEqual([150, 150, 150])
         })
 
         test("the captured join reads the barracks at 90 with no build item", async () => {

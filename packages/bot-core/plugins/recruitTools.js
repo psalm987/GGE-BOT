@@ -74,7 +74,7 @@ function bestBarracksSlot(castle) {
         return [{ buildingSize, withItems: buildingSize + fitted.reduce((sum, fit) => sum + (Number(fit.stackSize) || 0), 0) }]
     })
     const best = slots.sort((a, b) => b.withItems - a.withItems)[0]
-    return { buildingSize: best?.buildingSize ?? 0, withItems: best?.withItems || Infinity, itemsRead: Array.isArray(castle.constructionItems) }
+    return { buildingSize: best?.buildingSize || Infinity, withItems: best?.withItems || Infinity, itemsRead: Array.isArray(castle.constructionItems) }
 }
 
 /** What the game's refusals taught about each row, by `rowKey`. */
@@ -83,8 +83,8 @@ const rowKey = row => `${row.list}:${row.ref.kingdom}:${row.ref.id}:${row.wodID}
 
 /**
  * The most one order of `row` may hold. A barracks row is held to its slot when the castle's build items were read.
- * When they weren't, the slot may be bigger than the building alone shows, so a refusal never lowers the order
- * below the building's own `stackSize`, the size orders were held to before build items counted (not captured live).
+ * When they weren't, the join most likely carries no fitted item, so the row is held to the building's own `stackSize`
+ * and the bot never orders above what it can't see the game taking.
  */
 function capPerOrder(row, list, castle) {
     const cap = learned.cap(rowKey(row))
@@ -93,7 +93,7 @@ function capPerOrder(row, list, castle) {
     if (row.unit.name != "Barracks")
         return cap
     const { buildingSize, withItems, itemsRead } = bestBarracksSlot(castle)
-    return itemsRead ? Math.min(cap, withItems) : Math.max(cap, buildingSize)
+    return itemsRead ? Math.min(cap, withItems) : Math.min(cap, buildingSize)
 }
 
 /**
