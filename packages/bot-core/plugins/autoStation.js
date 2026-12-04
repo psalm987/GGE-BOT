@@ -344,14 +344,22 @@ function mayTakeHeld(threat) {
     return heldCommanderCount(setting("commanderWhiteList"), __filename) > firsts
 }
 /**
+ * How many commanders Fixed mode's Auto fallback for `threat` leaves to the other castles Auto Station watches: as
+ * many as the biggest of them has armies, and at least one, plus one for each other castle under attack that has none
+ * yet, as the biggest covers only one of them.
+ */
+function reserveForOthers(threat) {
+    const biggest = Math.max(1, ...watched().filter(castle => keyOf(castle) != keyOf(threat.castle)).map(setsFor))
+    const lacking = [...threats.values()].filter(t => t != threat && !t.commander && (t.wants || t.phase == "threatened" && setsFor(t.castle) > 0))
+    return biggest + lacking.length
+}
+/**
  * Whether an army of Fixed mode's Auto fallback may have a commander: a castle's one Auto try once its rows all
- * refused, an army that follows it there, or an army of a kingdom with no usable row. It never takes the last commander
- * Auto Station could use. After its own, the castle's or one it would claim, one more stays free or held unsent by an
- * attack, plus one for each other castle under attack that has none yet. All of them count against the limit.
+ * refused, an army that follows it there, or an army of a kingdom with no usable row. After its own, the castle's or
+ * one it would claim, `reserveForOthers` stay free or held unsent by an attack. All of them count against the limit.
  */
 function maySpareForFallback(threat) {
-    const others = [...threats.values()].filter(t => t != threat && !t.commander && (t.wants || t.phase == "threatened" && setsFor(t.castle) > 0))
-    const needed = (threat.commander ? 0 : 1) + 1 + others.length
+    const needed = (threat.commander ? 0 : 1) + reserveForOthers(threat)
     const list = setting("commanderWhiteList")
     return taken() + needed <= cap() && freeCommanderCount(list, __filename) + heldCommanderCount(list, __filename) >= needed
 }
@@ -1238,9 +1246,10 @@ async function retryPaced(answeredAt, deadline) {
  * for a later one, is not asked again in this run. With `auto`, the first refusal of the first army starts the read of
  * the Auto choice in the background. When every try for the first army was refused, one more goes to the nearest Auto
  * castle not tried yet, if the read is in by then. With `allFallback`, `choices` are themselves Fixed mode's Auto
- * fallback. Each army bound for the fallback has a commander only while one is to spare (`maySpareForFallback`), and
- * waits for none to come home. Returns the castle that took the first, how many destinations it knew, and why the run
- * stopped early: "tooLate", "noCommander", "cap", "refused", "noAnswer" or "calledOff".
+ * fallback. Each army bound for the fallback has a commander only while it leaves enough for the other castles
+ * (`maySpareForFallback`), and waits for none to come home. Returns the castle that took the first, how many
+ * destinations it knew, and why the run stopped early: "tooLate", "noCommander", "cap", "refused", "noAnswer" or
+ * "calledOff".
  */
 async function sendSets(/** @type {Threat} */ threat, sets, choices, auto, allFallback) {
     const { castle } = threat
@@ -1253,7 +1262,7 @@ async function sendSets(/** @type {Threat} */ threat, sets, choices, auto, allFa
     let autoRead, autoAt
     const fallback = () => allFallback || next === autoAt
     const spare = () => !fallback() || maySpareForFallback(threat)
-    // Named when the army's turn comes: a more urgent army may have taken the commander, or another the spare, while this one waited.
+    // Named when the army's turn comes: a more urgent army may have taken the commander, or another castle those the fallback leaves, while this one waited.
     const pick = () => over() || !spare() ? undefined : commanderNow(threat)
     const placeAutoTry = async () => {
         const read = autoRead
@@ -1396,7 +1405,7 @@ async function evacuate(/** @type {Threat} */ threat) {
             console.warn("stationNoCommander", name)
         const fixed = Number(setting("stationDestination")) == 1
         const rows = commander && fixed ? fixedFor(castle) : []
-        // A kingdom with no row that can take troops uses the Auto choice as Auto mode does, while a commander is to spare.
+        // A kingdom with no row that can take troops uses the Auto choice as Auto mode does, while it leaves enough commanders for other castles.
         const choices = !commander ? [] : rows.length ? rows : !fixed || maySpareForFallback(threat) ? await autoFor(castle, fixed) : []
         run = await sendSets(threat, sets, choices, rows.length ? () => autoFor(castle, true) : undefined, fixed && !rows.length)
         if (commander && run.known == 0)

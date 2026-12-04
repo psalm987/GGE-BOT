@@ -900,6 +900,24 @@ describe("fixed destinations", () => {
             expect(run.sent("cds").filter(p => p.SID == hold1).map(p => p.TX)).toEqual([310, 320])
         })
 
+    test("the Auto try leaves one commander for each other castle under attack that has none yet, not only for the biggest", async () => {
+        const list = HOLDS.slice(0, 3)
+        const [, hold1] = list[0]
+        // The game never answers a recall, so a commander the try sends is not home before the other attacks land.
+        const run = autoStation({ castles: list, commanders: commanders(2), members: [ALLY], map: rows3,
+            options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" },
+            replies: { cds: p => p.SID == hold1 && p.TX != ALLY_X ? 131 : 0, mcm: "silent" } })
+        const { seen, hit } = landings(run, list)
+        await vi.advanceTimersByTimeAsync(1 * S)
+        hit({ id: 42, castle: 0, lands: 600 })
+        // They claim a commander 5 minutes before they leave, after the Auto try.
+        hit({ id: 43, castle: 1, lands: 1000 })
+        hit({ id: 44, castle: 2, lands: 1000 })
+        await vi.advanceTimersByTimeAsync(1600 * S)
+        expect(seen).toEqual({ "Hold 1": 500, "Hold 2": 0, "Hold 3": 0 })
+        expect(run.sent("cds").filter(p => p.SID == hold1).map(p => p.TX)).toEqual([310, 320])
+    })
+
     test("a kingdom with no row looks again after the alliance read, so a commander an attack sent meanwhile is not the spare", async () => {
         const run = autoStation({ castles: ICE, commanders: commanders(2), members: [ALLY, ICY], map: rows3,
             options: { ...fixed([310, 402]), commanderWhiteList: "1-50" }, replies: { ainAfter: lateRead } })
@@ -920,7 +938,8 @@ describe("fixed destinations", () => {
 
     test("a later army whose commander the game refuses at the Auto choice tries one other commander there", async () => {
         let autoSends = 0
-        const run = twoArmies(CASTLES, 4, { members: [ALLY], map: rows3, options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" },
+        // Five commanders: the other castles make two armies each, so the retry leaves those two free.
+        const run = twoArmies(CASTLES, 5, { members: [ALLY], map: rows3, options: { ...fixed([310, 402], [320, 404]), commanderWhiteList: "1-50" },
             replies: { cds: p => p.TX != ALLY_X ? 131 : autoSends++ == 1 ? 256 : 0 } })
         run.attack()
         await vi.advanceTimersByTimeAsync(700 * S)
