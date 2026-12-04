@@ -105,5 +105,10 @@
   "theme.label": "Téama",
   "theme.dark": "Dorcha",
   "theme.light": "Geal",
-  "theme.auto": "Uathoibríoch"
+  "theme.auto": "Uathoibríoch",
+  "crash.title": "Chuaigh rud éigin mícheart",
+  "crash.body": "Stop an chuid seo den leathanach ag obair. Athlódáil, nó téigh go dtí Forbhreathnú. Má tharlaíonn sé arís, seol chugainn na sonraí thíos.",
+  "crash.reload": "Athlódáil",
+  "crash.home": "Téigh go dtí Forbhreathnú",
+  "crash.details": "Sonraí"
 }

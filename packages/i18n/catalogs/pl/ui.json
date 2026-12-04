@@ -102,5 +102,10 @@
   "theme.label": "Motyw",
   "theme.dark": "Ciemny",
   "theme.light": "Jasny",
-  "theme.auto": "Automatyczny"
+  "theme.auto": "Automatyczny",
+  "crash.title": "Coś poszło nie tak",
+  "crash.body": "Ta część strony przestała działać. Odśwież stronę albo przejdź do Przeglądu. Jeśli to się powtórzy, wyślij nam szczegóły poniżej.",
+  "crash.reload": "Odśwież",
+  "crash.home": "Przejdź do Przeglądu",
+  "crash.details": "Szczegóły"
 }

@@ -98,6 +98,8 @@ PLUGIN_OPTION_CASTLE:
   fix: "Pick a castle from the list. It must belong to the game account you are editing."
 PLUGIN_OPTION_ITEM:
   fix: "Pick the item from the list in the setting instead of typing it."
+PLUGIN_OPTION_BLOCKED_ITEM:
+  fix: "Pick another item. The list greys out each item the plugin can't order and says why, such as an item that costs rubies. An item you saved before it was greyed out stays in its row until you change it."
 PLUGIN_ATTACK_CAP:
   fix: "Turn some attack plugins off, then save. The Plugins list shows your limit. It does not come from your plan. GGE Command sets it for your user, so yours may differ from a friend's."
 TOO_MANY_ATTACK_PLUGINS:

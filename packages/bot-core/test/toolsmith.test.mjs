@@ -11,15 +11,17 @@ const MINUTE = 60_000
 
 afterEach(() => vi.useRealTimers())
 
-const tool = (wodID, type, extra = {}) => ({ wodID, type, name: "Workshop", level: 1, buildingLevel: 1, ...extra })
+const tool = (wodID, type, extra = {}) => ({ wodID, type, name: "Workshop", typ: "Attack", level: 1, buildingLevel: 1, ...extra })
 const units = [
     tool(611, "Ram", { costWood: 56, costStone: 24 }),
     tool(614, "Ladder", { costWood: 28, costStone: 12 }),
     tool(245, "SceatGate", { costComponent1: 12, costComponent6: 8, upgradeWodID: 246 }),
     tool(246, "SceatGate", { level: 2, costComponent1: 12, costComponent6: 8, downgradeWodID: 245, upgradeWodID: 247, buildingLevel: 2 }),
     tool(247, "SceatGate", { level: 3, costComponent1: 12, costComponent6: 8, downgradeWodID: 246, buildingLevel: 4 }),
-    { wodID: 637, type: "DefenceRocks", name: "Dworkshop", level: 1, buildingLevel: 1, costWood: 40, costStone: 94 },
+    { wodID: 637, type: "DefenceRocks", name: "Dworkshop", typ: "Defence", level: 1, buildingLevel: 1, costWood: 40, costStone: 94 },
     { wodID: 10, type: "Soldier", role: "melee" },
+    tool(641, "Premiumram", { costC2: 14 }),
+    tool(653, "Bag", { costC1: 40 }),
 ]
 const sceatSkills = [
     { skillID: 169, effects: "46&246,84&245" },
@@ -39,7 +41,7 @@ const castle = (id, { kingdom = 0, wood = 100_000, stone = 100_000, workshop = 4
  * The plugin against a game that answers dcl, jca, spl, skl and bup from `world`. `skills` is the answer to skl,
  * or null for a game that stays silent.
  */
-function run({ options = {}, world = [castle(10)], skills = [], movements = [], items = {}, refuse = () => 0, components = { CO1: 100_000, CO6: 100_000 } } = {}) {
+function run({ options = {}, world = [castle(10)], skills = [], movements = [], items = {}, refuse = () => 0, components = { CO1: 100_000, CO6: 100_000 }, coins = 0 } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.playerID = 7
@@ -82,6 +84,7 @@ function run({ options = {}, world = [castle(10)], skills = [], movements = [], 
     loadModule("plugins/toolsmith.js", { bot, parentPort, items: { units, sceatSkills, currencies, ...items } })
     bot.events.emit("load")
     bot.xtHandler.emit("sce", Object.entries(components), 0)
+    bot.xtHandler.emit("gcu", { C1: coins, C2: 500 }, 0)
     for (const movement of movements)
         bot.xtHandler.emit("gam", movement, 0)
     const bups = () => bot.sent.filter(([cmd]) => cmd == "bup").map(([, p]) => p)
@@ -104,7 +107,7 @@ describe("the catalog entry", () => {
     })
 
     test("every status key it reports is in en.json", () => {
-        for (const key of ["Starting", "NoTargets", "NoWorkshop", "LevelLocked", "NoResources", "QueueFull", "TooMany", "Refused", "TargetsMet", "Queued", "NoAnswer", "QueueUnknown"])
+        for (const key of ["Starting", "NoTargets", "NotOrderable", "NoWorkshop", "LevelLocked", "NoResources", "QueueFull", "TooMany", "Refused", "TargetsMet", "Queued", "NoAnswer", "QueueUnknown"])
             expect(en[`statusToolsmith${key}`]).toEqual(expect.any(String))
     })
 })
@@ -257,6 +260,28 @@ describe("spending", () => {
         const { bups } = run({ options: chain, components: { CO1: 12 * 5 + 40, CO6: 8 * 9 + 40 } })
         await vi.advanceTimersByTimeAsync(20 * MINUTE)
         expect(bups().map(p => [p.WID, p.AMT])).toEqual([[245, 5]])
+    })
+
+    test("a tool that costs rubies is never built, and the status says it can't be", async () => {
+        const { bups, status } = run({ options: { targets: [{ tool: 641, stock: 100 }] } })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(bups()).toEqual([])
+        expect(status()).toMatchObject({ reasonKey: "statusToolsmithNotOrderable", params: { tool: "Premiumram" } })
+    })
+
+    test("no order spends rubies, whatever tools the targets name", async () => {
+        const every = { targets: units.map(u => ({ tool: u.wodID, stock: 1 })) }
+        const { bups } = run({ options: every, coins: 100_000 })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        const ordered = new Set(bups().map(p => p.WID))
+        expect([...ordered].sort()).toEqual([245, 611, 614, 653].sort())
+        expect(units.filter(u => ordered.has(u.wodID) && Number(u.costC2) > 0)).toEqual([])
+    })
+
+    test("a coin tool is paid with the account's coins: 400 at 40 a tool pay for 10", async () => {
+        const { bups } = run({ options: { targets: [{ tool: 653, stock: 1000 }] }, coins: 400 })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(bups().map(p => [p.WID, p.AMT])).toEqual([[653, 10]])
     })
 
     test("a game that says it lacks the resources ends the castle's run and is reported", async () => {

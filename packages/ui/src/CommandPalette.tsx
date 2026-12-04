@@ -2,6 +2,7 @@ import { SearchOutlined } from "@ant-design/icons"
 import { Input, Modal, type InputRef } from "antd"
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { ErrorBoundary } from "./ErrorBoundary.tsx"
 
 export type CommandGroup = "pages" | "accounts" | "plugins" | "language" | "session"
 
@@ -71,21 +72,39 @@ export function usePaletteShortcut(onToggle: () => void) {
  */
 export function CommandPalette({ open, onClose, items }: { open: boolean; onClose: () => void; items: readonly CommandItem[] }) {
     const { t } = useTranslation("ui")
-    const id = useId()
     const [query, setQuery] = useState("")
     const [active, setActive] = useState(0)
-    const activeRef = useRef<HTMLDivElement | null>(null)
-    const input = useRef<InputRef>(null)
-    const results = useMemo(() => searchCommands(items, query), [items, query])
-    const current = Math.min(active, results.length - 1)
-    const optionId = (index: number) => `${id}-option-${index}`
 
+    // The dialog keeps its content as it was while it closes, so the search is cleared here rather than inside it.
     useEffect(() => {
         if (open) {
             setQuery("")
             setActive(0)
         }
     }, [open])
+
+    return (
+        <Modal open={open} onCancel={onClose} footer={null} closable={false} destroyOnHidden width={560} className="gge-cmdk" styles={{ body: { padding: 0 } }}
+            title={<span className="gge-sr-only">{t("palette.title")}</span>} keyboard mask={{ closable: true }}>
+            <ErrorBoundary>
+                <PaletteBody items={items} query={query} setQuery={setQuery} active={active} setActive={setActive} onClose={onClose} />
+            </ErrorBoundary>
+        </Modal>
+    )
+}
+
+/** The search box and its results, inside their own error boundary so a crash in them shows its message in the dialog. */
+function PaletteBody({ items, query, setQuery, active, setActive, onClose }: {
+    items: readonly CommandItem[]; query: string; setQuery: (query: string) => void; active: number; setActive: (index: number) => void; onClose: () => void
+}) {
+    const { t } = useTranslation("ui")
+    const id = useId()
+    const activeRef = useRef<HTMLDivElement | null>(null)
+    const input = useRef<InputRef>(null)
+    const results = useMemo(() => searchCommands(items, query), [items, query])
+    const current = Math.min(active, results.length - 1)
+    const optionId = (index: number) => `${id}-option-${index}`
+
     useEffect(() => activeRef.current?.scrollIntoView({ block: "nearest" }), [current, results])
 
     function run(item: CommandItem | undefined) {
@@ -110,38 +129,35 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
     const groups = GROUPS.map(group => ({ group, entries: results.map((item, index) => ({ item, index })).filter(({ item }) => item.group === group) })).filter(({ entries }) => entries.length)
 
     return (
-        <Modal open={open} onCancel={onClose} footer={null} closable={false} destroyOnHidden width={560} className="gge-cmdk" styles={{ body: { padding: 0 } }}
-            title={<span className="gge-sr-only">{t("palette.title")}</span>} keyboard mask={{ closable: true }}>
-            <div onKeyDown={onKeyDown}>
-                <Input
-                    ref={input} autoFocus size="large" variant="borderless" value={query} allowClear prefix={<SearchOutlined aria-hidden />}
-                    role="combobox" aria-expanded aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={results.length ? optionId(current) : undefined}
-                    aria-label={t("palette.search")} placeholder={t("palette.search")} className="gge-cmdk-input"
-                    onChange={event => { setQuery(event.target.value); setActive(0) }} />
-                <div id={`${id}-list`} role="listbox" aria-label={t("palette.results")} className="gge-cmdk-list" tabIndex={-1}>
-                    {groups.map(({ group, entries }) => (
-                        <div key={group} role="group" aria-labelledby={`${id}-group-${group}`}>
-                            <div id={`${id}-group-${group}`} role="presentation" className="gge-cmdk-group">{t(`palette.group.${group}`)}</div>
-                            {entries.map(({ item, index }) => (
-                                <div key={item.id} id={optionId(index)} role="option" aria-selected={index === current} data-active={index === current}
-                                    ref={index === current ? activeRef : undefined} className="gge-cmdk-option"
-                                    onClick={() => run(item)} onMouseMove={() => index !== current && setActive(index)}>
-                                    <span className="gge-cmdk-icon" aria-hidden>{item.icon}</span>
-                                    <span className="gge-cmdk-label">{item.label}</span>
-                                    {item.hint && <small className="gge-cmdk-hint">{item.hint}</small>}
-                                </div>
-                            ))}
-                        </div>
-                    ))}
-                    {results.length === 0 && <div className="gge-cmdk-empty">{t("palette.empty")}</div>}
-                </div>
-                <div className="gge-cmdk-foot" aria-hidden>
-                    <span><kbd className="gge-kbd">{"↑"}</kbd> <kbd className="gge-kbd">{"↓"}</kbd> {t("palette.hintMove")}</span>
-                    <span><kbd className="gge-kbd">{"↵"}</kbd> {t("palette.hintRun")}</span>
-                    <span><kbd className="gge-kbd">{t("palette.keyEsc")}</kbd> {t("palette.hintClose")}</span>
-                </div>
-                <div role="status" className="gge-sr-only">{results.length ? t("palette.count", { count: results.length }) : t("palette.empty")}</div>
+        <div onKeyDown={onKeyDown}>
+            <Input
+                ref={input} autoFocus size="large" variant="borderless" value={query} allowClear prefix={<SearchOutlined aria-hidden />}
+                role="combobox" aria-expanded aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={results.length ? optionId(current) : undefined}
+                aria-label={t("palette.search")} placeholder={t("palette.search")} className="gge-cmdk-input"
+                onChange={event => { setQuery(event.target.value); setActive(0) }} />
+            <div id={`${id}-list`} role="listbox" aria-label={t("palette.results")} className="gge-cmdk-list" tabIndex={-1}>
+                {groups.map(({ group, entries }) => (
+                    <div key={group} role="group" aria-labelledby={`${id}-group-${group}`}>
+                        <div id={`${id}-group-${group}`} role="presentation" className="gge-cmdk-group">{t(`palette.group.${group}`)}</div>
+                        {entries.map(({ item, index }) => (
+                            <div key={item.id} id={optionId(index)} role="option" aria-selected={index === current} data-active={index === current}
+                                ref={index === current ? activeRef : undefined} className="gge-cmdk-option"
+                                onClick={() => run(item)} onMouseMove={() => index !== current && setActive(index)}>
+                                <span className="gge-cmdk-icon" aria-hidden>{item.icon}</span>
+                                <span className="gge-cmdk-label">{item.label}</span>
+                                {item.hint && <small className="gge-cmdk-hint">{item.hint}</small>}
+                            </div>
+                        ))}
+                    </div>
+                ))}
+                {results.length === 0 && <div className="gge-cmdk-empty">{t("palette.empty")}</div>}
             </div>
-        </Modal>
+            <div className="gge-cmdk-foot" aria-hidden>
+                <span><kbd className="gge-kbd">{"↑"}</kbd> <kbd className="gge-kbd">{"↓"}</kbd> {t("palette.hintMove")}</span>
+                <span><kbd className="gge-kbd">{"↵"}</kbd> {t("palette.hintRun")}</span>
+                <span><kbd className="gge-kbd">{t("palette.keyEsc")}</kbd> {t("palette.hintClose")}</span>
+            </div>
+            <div role="status" className="gge-sr-only">{results.length ? t("palette.count", { count: results.length }) : t("palette.empty")}</div>
+        </div>
     )
 }

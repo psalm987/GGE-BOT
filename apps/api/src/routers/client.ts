@@ -183,7 +183,7 @@ export const clientRouter = os.router({
         attackLimit: os.plugins.attackLimit.use(verified).handler(({ context }) => attackLimitFor(context.db, context.user.id)),
     },
     catalog: {
-        gameItems: os.catalog.gameItems.use(verified).handler(({ context, input }) => loadGameItems(context.db, input.kind)),
+        gameItems: os.catalog.gameItems.use(verified).handler(({ context, input }) => loadGameItems(context.db, input)),
     },
     servers: {
         list: os.servers.list.use(verified).handler(({ context }) =>

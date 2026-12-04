@@ -97,6 +97,7 @@ export const ERRORS = {
     PLUGIN_OPTION_ROW: ["where"],
     PLUGIN_OPTION_CASTLE: ["where"],
     PLUGIN_OPTION_ITEM: ["where"],
+    PLUGIN_OPTION_BLOCKED_ITEM: ["where", "item", "context"],
     PLUGIN_OPTION_ARMY: ["where"],
     PLUGIN_OPTION_CHANNEL: ["where", "channel"],
     PLUGIN_ATTACK_CAP: ["count"],

@@ -105,5 +105,10 @@
   "theme.label": "Tema",
   "theme.dark": "Skur",
   "theme.light": "Ċar",
-  "theme.auto": "Awtomatiku"
+  "theme.auto": "Awtomatiku",
+  "crash.title": "Xi ħaġa marret ħażin",
+  "crash.body": "Din il-parti tal-paġna waqfet taħdem. Erġa' tella' l-paġna jew mur fil-Ħarsa ġenerali. Jekk jerġa' jiġri, ibgħatilna d-dettalji t'hawn taħt.",
+  "crash.reload": "Erġa' tella'",
+  "crash.home": "Mur fil-Ħarsa ġenerali",
+  "crash.details": "Dettalji"
 }

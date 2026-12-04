@@ -99,5 +99,10 @@
   "theme.label": "Tema",
   "theme.dark": "Oscuro",
   "theme.light": "Claro",
-  "theme.auto": "Automático"
+  "theme.auto": "Automático",
+  "crash.title": "Algo ha fallado",
+  "crash.body": "Esta parte de la página ha dejado de funcionar. Recarga o ve a Resumen. Si vuelve a pasar, envíanos los detalles de abajo.",
+  "crash.reload": "Recargar",
+  "crash.home": "Ir a Resumen",
+  "crash.details": "Detalles"
 }

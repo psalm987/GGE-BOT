@@ -96,5 +96,10 @@
   "theme.label": "Tema",
   "theme.dark": "Mørkt",
   "theme.light": "Lyst",
-  "theme.auto": "Automatisk"
+  "theme.auto": "Automatisk",
+  "crash.title": "Noget gik galt",
+  "crash.body": "Denne del af siden holdt op med at virke. Genindlæs, eller gå til Overblik. Hvis det sker igen, så send os detaljerne nedenfor.",
+  "crash.reload": "Genindlæs",
+  "crash.home": "Gå til Overblik",
+  "crash.details": "Detaljer"
 }

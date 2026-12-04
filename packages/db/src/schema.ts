@@ -18,8 +18,8 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant } from "@gge/contracts"
-import { LOCALE_CODES } from "@gge/i18n"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant, type ItemBlocks } from "@gge/contracts"
+import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
 const localeCodes = sql.raw(LOCALE_CODES.map(code => `'${code}'`).join(", "))
@@ -227,18 +227,17 @@ export const pluginCatalog = pgTable("plugin_catalog", {
     updatedAt: updatedAt(),
 })
 
-/** Published by the runner at boot from the game's items file; `kind` is a `GameItemKind`. */
 export const gameItems = pgTable("game_items", {
     /** The item's wodID. */
     id: integer("id").primaryKey(),
     kind: text("kind").notNull(),
     nameKey: text("name_key").notNull(),
     name: text("name").notNull(),
+    names: jsonb("names").$type<Partial<Record<Locale, string>>>().notNull(),
     level: integer("level"),
     /** The glory bonus in whole percent. */
     fameBonus: integer("fame_bonus"),
-    /** The production list a plugin orders the item from with coins or resources, 0 or 1; null when it can't be ordered that way. */
-    orderList: integer("order_list"),
+    blocked: jsonb("blocked").$type<ItemBlocks>().notNull(),
     /** The game CDN asset path, without the extension. */
     image: text("image"),
     /** What sets the item apart from others sharing its kind, name and level; null when nothing needs to. */
