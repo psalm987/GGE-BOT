@@ -1037,7 +1037,7 @@
     "troopTargets": "Cilji za čete",
     "toolStockTargets": "Cilji za orodja",
     "batch": "Na naročilo",
-    "recruitTools.troopTargets.help": "Izberi grad, četo in zalogo, ki jo želiš tam obdržati. Ko ima grad manj, bot naroči več v njegovi vojašnici, vsakič do količine na naročilo, ko je v vrsti prostor. Čete, ki jih vojašnica brez rubinov ne more izdelati, so prikazane sivo, z razlogom.",
+    "recruitTools.troopTargets.help": "Izberi grad, četo in zalogo, ki jo želiš tam obdržati. Ko ima grad manj, bot naroči več v njegovi vojašnici, vsakič do količine na naročilo, ko je v vrsti prostor. Čete, ki jih vojašnica brez rubinov ne more izdelati, so prikazane sivo, z razlogom. Eno naročilo nikoli ne vsebuje več, kot sprejme eno mesto v vojašnici, vključno z gradbenimi predmeti, vstavljenimi v vojašnico.",
     "recruitTools.toolStockTargets.help": "Izberi grad, orodje in zalogo, ki jo želiš tam obdržati. Ko ima grad manj, bot naroči več v njegovi delavnici, največ 80 na naročilo. Orodja, ki jih delavnice brez rubinov ne morejo izdelati, so prikazana sivo, z razlogom. Orodjar opravlja isto delo za orodja, zato ju ne nastavi na isto orodje.",
     "recruitToolsRefused": "Igra je zavrnila naročilo: ",
     "recruitToolsQueueUnknown": "Proizvodne vrste ni bilo mogoče prebrati ali pa odgovor igre na naročilo ni pokazal, da je bilo sprejeto, zato tam ni bilo naročeno nič več: ",

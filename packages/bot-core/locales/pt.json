@@ -1035,7 +1035,7 @@
     "troopTargets": "Metas de tropas",
     "toolStockTargets": "Metas de ferramentas",
     "batch": "Por pedido",
-    "recruitTools.troopTargets.help": "Escolha um castelo, uma tropa e o estoque a manter lá. Quando o castelo tem menos, o bot pede mais no quartel dele, até a quantidade por pedido sempre que a fila tiver espaço. Tropas que o quartel não consegue fazer sem rubis aparecem em cinza, com o motivo.",
+    "recruitTools.troopTargets.help": "Escolha um castelo, uma tropa e o estoque a manter lá. Quando o castelo tem menos, o bot pede mais no quartel dele, até a quantidade por pedido sempre que a fila tiver espaço. Tropas que o quartel não consegue fazer sem rubis aparecem em cinza, com o motivo. Um pedido nunca passa do que um espaço do quartel comporta, contando os itens de construção colocados no quartel.",
     "recruitTools.toolStockTargets.help": "Escolha um castelo, uma ferramenta e o estoque a manter lá. Quando o castelo tem menos, o bot pede mais na oficina dele, no máximo 80 por pedido. Ferramentas que as oficinas não conseguem fazer sem rubis aparecem em cinza, com o motivo. O Ferreiro faz o mesmo trabalho para ferramentas, então não aponte os dois para a mesma ferramenta.",
     "recruitToolsRefused": "O jogo recusou um pedido: ",
     "recruitToolsQueueUnknown": "Não foi possível ler uma fila de produção, ou a resposta do jogo a um pedido não mostrou que ele foi aceito, então nada mais foi pedido lá: ",

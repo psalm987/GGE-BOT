@@ -1033,7 +1033,7 @@
     "troopTargets": "Troependoelen",
     "toolStockTargets": "Tuigdoelen",
     "batch": "Per bestelling",
-    "recruitTools.troopTargets.help": "Kies een kasteel, een troep en de voorraad die je daar wilt houden. Heeft het kasteel minder, dan bestelt de bot er meer bij zijn kazerne, telkens tot het aantal per bestelling zodra de wachtrij ruimte heeft. Troepen die de kazerne niet zonder robijnen kan maken, staan grijs in de lijst, met de reden.",
+    "recruitTools.troopTargets.help": "Kies een kasteel, een troep en de voorraad die je daar wilt houden. Heeft het kasteel minder, dan bestelt de bot er meer bij zijn kazerne, telkens tot het aantal per bestelling zodra de wachtrij ruimte heeft. Troepen die de kazerne niet zonder robijnen kan maken, staan grijs in de lijst, met de reden. Een bestelling bevat nooit meer dan één plek van de kazerne aankan, inclusief de bouwitems die in de kazerne zijn geplaatst.",
     "recruitTools.toolStockTargets.help": "Kies een kasteel, een tuig en de voorraad die je daar wilt houden. Heeft het kasteel minder, dan bestelt de bot er meer bij zijn werkplaats, maximaal 80 per bestelling. Tuigen die de werkplaatsen niet zonder robijnen kunnen maken, staan grijs in de lijst, met de reden. De Tuigsmid doet hetzelfde voor tuigen, dus stel ze niet allebei in op hetzelfde tuig.",
     "recruitToolsRefused": "Het spel weigerde een bestelling: ",
     "recruitToolsQueueUnknown": "Een productiewachtrij kon niet worden gelezen, of het antwoord van het spel liet niet zien dat een bestelling was aangenomen, dus daar is niets meer besteld: ",

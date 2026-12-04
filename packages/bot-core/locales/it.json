@@ -1035,7 +1035,7 @@
     "troopTargets": "Obiettivi di truppe",
     "toolStockTargets": "Obiettivi di strumenti",
     "batch": "Per ordine",
-    "recruitTools.troopTargets.help": "Scegli un castello, una truppa e la scorta da tenerci. Quando il castello ne ha meno, il bot ne ordina altre alla sua caserma, fino alla quantità per ordine ogni volta che la coda ha posto. Le truppe che la caserma non può produrre senza rubini sono mostrate in grigio, con il motivo.",
+    "recruitTools.troopTargets.help": "Scegli un castello, una truppa e la scorta da tenerci. Quando il castello ne ha meno, il bot ne ordina altre alla sua caserma, fino alla quantità per ordine ogni volta che la coda ha posto. Le truppe che la caserma non può produrre senza rubini sono mostrate in grigio, con il motivo. Un ordine non supera mai ciò che accetta uno slot della caserma, contando gli oggetti di costruzione montati nella caserma.",
     "recruitTools.toolStockTargets.help": "Scegli un castello, uno strumento e la scorta da tenerci. Quando il castello ne ha meno, il bot ne ordina altri alla sua officina, al massimo 80 per ordine. Gli strumenti che le officine non possono produrre senza rubini sono mostrati in grigio, con il motivo. La Bottega dell'attrezzista fa lo stesso lavoro per gli strumenti, quindi non impostarli entrambi sullo stesso strumento.",
     "recruitToolsRefused": "Il gioco ha rifiutato un ordine: ",
     "recruitToolsQueueUnknown": "Non è stato possibile leggere una coda di produzione, oppure la risposta del gioco a un ordine non lo mostrava accettato, quindi lì non è stato ordinato altro: ",

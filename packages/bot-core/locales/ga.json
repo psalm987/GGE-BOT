@@ -1039,7 +1039,7 @@
     "troopTargets": "Spriocanna trúpaí",
     "toolStockTargets": "Spriocanna uirlisí",
     "batch": "In aghaidh an ordaithe",
-    "recruitTools.troopTargets.help": "Roghnaigh caisleán, trúpa agus an stoc le coinneáil ann. Nuair a bhíonn níos lú ag an gcaisleán, ordaíonn an bot tuilleadh óna bheairic, suas leis an méid in aghaidh an ordaithe gach uair a bhíonn spás sa scuaine. Taispeántar go liath, leis an gcúis, trúpaí nach féidir leis an mbeairic a dhéanamh gan rubaí.",
+    "recruitTools.troopTargets.help": "Roghnaigh caisleán, trúpa agus an stoc le coinneáil ann. Nuair a bhíonn níos lú ag an gcaisleán, ordaíonn an bot tuilleadh óna bheairic, suas leis an méid in aghaidh an ordaithe gach uair a bhíonn spás sa scuaine. Taispeántar go liath, leis an gcúis, trúpaí nach féidir leis an mbeairic a dhéanamh gan rubaí. Ní bhíonn níos mó in ordú ná mar a ghlacann sliotán amháin den bheairic, ag áireamh na n-earraí tógála atá fheistithe sa bheairic.",
     "recruitTools.toolStockTargets.help": "Roghnaigh caisleán, uirlis agus an stoc le coinneáil ann. Nuair a bhíonn níos lú ag an gcaisleán, ordaíonn an bot tuilleadh óna cheardlann, 80 ar a mhéad in aghaidh an ordaithe. Taispeántar go liath, leis an gcúis, uirlisí nach féidir leis na ceardlanna a dhéanamh gan rubaí. Déanann an Gabha uirlisí an jab céanna d’uirlisí, mar sin ná dírigh an dá cheann ar an uirlis chéanna.",
     "recruitToolsRefused": "Dhiúltaigh an cluiche d’ordú: ",
     "recruitToolsQueueUnknown": "Níorbh fhéidir scuaine táirgthe a léamh, nó níor léirigh freagra an chluiche ar ordú gur glacadh leis, mar sin níor ordaíodh aon rud eile ann: ",

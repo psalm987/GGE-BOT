@@ -1039,7 +1039,7 @@
     "troopTargets": "Miri tat-truppi",
     "toolStockTargets": "Miri tal-għodda",
     "batch": "Għal kull ordni",
-    "recruitTools.troopTargets.help": "Agħżel kastell, truppa u l-maħżen li żżomm hemm. Meta l-kastell ikollu inqas, il-bot jordna aktar mill-kwartieri tiegħu, sal-ammont għal kull ordni kull darba li l-kju jkollu post. It-truppi li l-kwartieri ma jistgħux jagħmlu mingħajr rubini jidhru griżi, bir-raġuni.",
+    "recruitTools.troopTargets.help": "Agħżel kastell, truppa u l-maħżen li żżomm hemm. Meta l-kastell ikollu inqas, il-bot jordna aktar mill-kwartieri tiegħu, sal-ammont għal kull ordni kull darba li l-kju jkollu post. It-truppi li l-kwartieri ma jistgħux jagħmlu mingħajr rubini jidhru griżi, bir-raġuni. Ordni waħda qatt ma żżomm aktar minn dak li tieħu pożizzjoni waħda tal-kwartieri, inklużi l-oġġetti tal-bini imqiegħda fil-kwartieri.",
     "recruitTools.toolStockTargets.help": "Agħżel kastell, għodda u l-maħżen li żżomm hemm. Meta l-kastell ikollu inqas, il-bot jordna aktar mill-workshop tiegħu, mhux aktar minn 80 għal kull ordni. L-għodda li l-workshops ma jistgħux jagħmlu mingħajr rubini jidhru griżi, bir-raġuni. Il-Haddied tal-għodda jagħmel l-istess xogħol għall-għodda, mela tużahomx it-tnejn għall-istess għodda.",
     "recruitToolsRefused": "Il-logħba rrifjutat ordni: ",
     "recruitToolsQueueUnknown": "Kju tal-produzzjoni ma setax jinqara, jew it-tweġiba tal-logħba għal ordni ma wrietx li ġiet aċċettata, mela ma ġie ordnat xejn aktar hemm: ",
