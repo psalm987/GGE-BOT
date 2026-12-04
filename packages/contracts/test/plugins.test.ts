@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { BUILD_PLAN_MAX_CASTLES, PluginCatalogEntry, PluginSettingsError, attackPluginLimit, buildingFitsKingdom, effectivePluginConfig, normalizePluginSettings, readLegacy, type BladeCoastSetup, type BuildPlan, type BuildingChoice, type PluginOptionDef } from "../src/index.ts"
+import { BUILD_PLAN_MAX_CASTLES, PluginCatalogEntry, PluginSettingsError, attackPluginLimit, buildingFitsKingdom, effectivePluginConfig, normalizePluginSettings, readLegacy, withLatestItems, type BladeCoastSetup, type BuildPlan, type BuildingChoice, type PluginOptionDef } from "../src/index.ts"
 
 const catalog: PluginCatalogEntry[] = [
     {
@@ -452,5 +452,33 @@ describe("a build plan", () => {
     test("reaches the bot as it was saved, and as an empty plan until the player writes one", () => {
         expect(effectivePluginConfig(catalog, { build: { enabled: true, options: { plan: full } } }).build!.plan).toEqual(full)
         expect(effectivePluginConfig(catalog, { build: { enabled: true, options: {} } }).build).toEqual({ state: true, plan: [] })
+    })
+})
+
+describe("withLatestItems", () => {
+    const shops: PluginCatalogEntry[] = [{
+        key: "shop", force: false, hidden: false, options: [
+            { type: "Rows", key: "targets", default: [], columns: [{ key: "tool", type: "tool", source: "make" }, { key: "troop", type: "troop" }, { key: "stock", type: "number", min: 1, max: 1000 }] },
+            { type: "OrderedList", key: "banners", catalog: "banners", default: [] },
+            { type: "Number", key: "floor", min: 0, max: 1000 },
+        ],
+    }]
+    const latest = new Map([[1, 3], [2, 3], [10, 11]])
+
+    test("swaps each earlier version in a tool or troop column and an ordered list, and nothing else", () => {
+        const saved = { shop: { enabled: true, options: { targets: [{ tool: 1, troop: 10, stock: 1 }, { tool: 5, troop: 11, stock: 2 }], banners: [7, 2], floor: 1 } } }
+        expect(withLatestItems(shops, saved, latest)).toEqual({
+            shop: { enabled: true, options: { targets: [{ tool: 3, troop: 11, stock: 1 }, { tool: 5, troop: 11, stock: 2 }], banners: [7, 3], floor: 1 } },
+        })
+    })
+
+    test("an ordered list naming two versions of one item keeps it once, at the first place", () => {
+        expect(withLatestItems(shops, { shop: { enabled: true, options: { banners: [2, 7, 3, 1] } } }, latest).shop!.options.banners).toEqual([3, 7])
+    })
+
+    test("a number that names no earlier version, a plugin not in the catalog and an empty map change nothing", () => {
+        const saved = { shop: { enabled: false, options: { floor: 1, targets: [{ stock: 1 }] } }, gone: { enabled: true, options: { targets: [{ tool: 1 }] } } }
+        expect(withLatestItems(shops, saved, latest)).toEqual(saved)
+        expect(withLatestItems(shops, saved, new Map())).toBe(saved)
     })
 })

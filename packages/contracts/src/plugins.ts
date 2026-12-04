@@ -597,6 +597,31 @@ export function orderedItems(catalog: PluginCatalogEntry[], settings: PluginSett
 }
 
 /**
+ * The settings with every item that a later version replaces (`latest`, from `GameItem.supersededBy`) swapped for that
+ * version, in each Rows tool or troop column and each OrderedList, since their pickers offer only the latest version.
+ * An OrderedList that then names an item twice keeps its first place.
+ */
+export function withLatestItems(catalog: PluginCatalogEntry[], settings: PluginSettings, latest: ReadonlyMap<number, number>): PluginSettings {
+    if (!latest.size)
+        return settings
+    const defs = new Map(catalog.map(entry => [entry.key, entry.options]))
+    const swap = <T>(item: T) => typeof item === "number" ? latest.get(item) ?? item : item
+    return Object.fromEntries(Object.entries(settings).map(([pluginKey, setting]) => {
+        const options = { ...setting.options }
+        for (const def of defs.get(pluginKey) ?? []) {
+            const value = def.key === undefined ? undefined : options[def.key]
+            if (def.type === "OrderedList" && Array.isArray(value))
+                options[def.key] = [...new Set((value as number[]).map(swap))]
+            if (def.type === "Rows" && Array.isArray(value)) {
+                const itemKeys = new Set(def.columns.flatMap(column => column.type === "tool" || column.type === "troop" ? [column.key] : []))
+                options[def.key] = (value as RowValue[]).map(row => row && Object.fromEntries(Object.entries(row).map(([key, cell]) => [key, itemKeys.has(key) ? swap(cell) : cell])))
+            }
+        }
+        return [pluginKey, { ...setting, options }]
+    }))
+}
+
+/**
  * What a bot worker reads as botConfig.plugins: every enabled plugin (force
  * plugins always) with option defaults under the saved values. Settings for
  * plugins no longer in the catalog are ignored.
