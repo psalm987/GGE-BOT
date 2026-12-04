@@ -356,12 +356,13 @@ function reserveForOthers(threat) {
 /**
  * Whether an army of Fixed mode's Auto fallback may have a commander: a castle's one Auto try once its rows all
  * refused, an army that follows it there, or an army of a kingdom with no usable row. After its own, the castle's or
- * one it would claim, `reserveForOthers` stay free or held unsent by an attack. All of them count against the limit.
+ * one it would claim, `reserveForOthers` stay free. One an attack holds unsent does not count: the attack may send it
+ * before another castle's troops leave. A claim takes a free commander before a held one, so the army's own comes out
+ * of the free ones too. All of them count against the limit.
  */
 function maySpareForFallback(threat) {
     const needed = (threat.commander ? 0 : 1) + reserveForOthers(threat)
-    const list = setting("commanderWhiteList")
-    return taken() + needed <= cap() && freeCommanderCount(list, __filename) + heldCommanderCount(list, __filename) >= needed
+    return taken() + needed <= cap() && freeCommanderCount(setting("commanderWhiteList"), __filename) >= needed
 }
 /** The castles that want a commander and have none, the most urgent first. */
 const lacking = () => [...threats.values()].filter(t => t.wants && !t.commander && mayAsk(t)).sort(byUrgency)
