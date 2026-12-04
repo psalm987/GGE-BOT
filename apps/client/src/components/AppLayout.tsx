@@ -32,7 +32,7 @@ const SetChrome = createContext<(chrome: Chrome) => void>(() => {})
  */
 export function AppLayout({ activeKey, title, extra, accountMenu, children }: Chrome & { children: ReactNode }) {
     const setChrome = useContext(SetChrome)
-    useLayoutEffect(() => setChrome({ activeKey, title, extra, accountMenu }))
+    useLayoutEffect(() => { setChrome({ activeKey, title, extra, accountMenu }) })
     return children
 }
 
