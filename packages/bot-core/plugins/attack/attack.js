@@ -797,12 +797,17 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         throw err[result]
     }
     metrics.count("bot_attacks_total", { result: "sent", kingdom })
-    const { waves, courtyard } = attackShape(attackInfo)
-    const sides = waves.flatMap(wave => Object.values(wave))
-    reportAction(caller, "attackSent", {
-        kingdom: Number(kingdomID), x: Number(x), y: Number(y),
-        troops: courtyard + sides.reduce((n, side) => n + side.units, 0), tools: sides.reduce((n, side) => n + side.tools, 0),
-    })
+    // The attack is on its way: a throw from here on would have the caller free a commander that is marching.
+    try {
+        const { waves, courtyard } = attackShape(attackInfo)
+        const sides = waves.flatMap(wave => Object.values(wave))
+        reportAction(caller, "attackSent", {
+            kingdom: Number(kingdomID), x: Number(x), y: Number(y),
+            troops: courtyard + sides.reduce((n, side) => n + side.units, 0), tools: sides.reduce((n, side) => n + side.tools, 0),
+        })
+    } catch (e) {
+        console.error(e)
+    }
     const oneWaySeconds = Number(obj.AAM?.M?.TT)
     if (oneWaySeconds > 0)
         metrics.observe("bot_attack_round_trip_seconds", { kingdom }, 2 * oneWaySeconds)
