@@ -157,6 +157,51 @@ describe("writes", () => {
         expect(writes.map(write => write.at)).toEqual([T0])
     })
 
+    test("never pile up behind a slow database: one at a time, each published a second after the one before it finished", async () => {
+        const finished: number[] = []
+        let inFlight = 0, mostInFlight = 0
+        const actions = createActionFeed({
+            beforeWrite: async () => {},
+            write: async (accountId, list) => {
+                mostInFlight = Math.max(mostInFlight, ++inFlight)
+                await new Promise(resolve => setTimeout(resolve, Date.now() - T0 < 6000 ? 6000 : 10))
+                inFlight--
+                finished.push(Date.now())
+                writes.push({ accountId, at: Date.now(), actions: list })
+            },
+        })
+        for (let ms = 0; ms < 10_000; ms += 100) {
+            actions.report(ACCOUNT, attack(ms))
+            await vi.advanceTimersByTimeAsync(100)
+        }
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(mostInFlight).toBe(1)
+        expect(finished.length).toBeLessThanOrEqual(6)
+        for (let i = 1; i < finished.length; i++)
+            expect(finished[i]! - finished[i - 1]!).toBeGreaterThanOrEqual(1000)
+        expect(latest()[0]).toMatchObject({ x: 9900 })
+    })
+
+    test("at shutdown wait for the one in flight, then make the one still waiting", async () => {
+        let release = () => {}
+        const actions = createActionFeed({
+            beforeWrite: async () => {},
+            write: async (accountId, list) => {
+                await new Promise<void>(resolve => { release = resolve })
+                writes.push({ accountId, at: Date.now(), actions: list })
+            },
+        })
+        actions.report(ACCOUNT, attack(1))
+        await vi.advanceTimersByTimeAsync(1000)
+        actions.report(ACCOUNT, attack(2))
+        const flushed = actions.flush()
+        release()
+        await vi.advanceTimersByTimeAsync(0)
+        release()
+        await flushed
+        expect(writes.map(write => write.actions.map(action => action.kind === "attackSent" && action.x))).toEqual([[1], [2, 1]])
+    })
+
     test("go on after one fails", async () => {
         const errors: unknown[] = []
         vi.spyOn(console, "error").mockImplementation((...args) => void errors.push(args))
