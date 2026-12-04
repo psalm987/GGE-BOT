@@ -1033,7 +1033,7 @@
     "troopTargets": "Üksuste eesmärgid",
     "toolStockTargets": "Tööriistaeesmärgid",
     "batch": "Tellimuse kohta",
-    "recruitTools.troopTargets.help": "Vali loss, üksus ja varu, mida seal hoida. Kui lossis on vähem, tellib robot lisa selle kasarmust, iga kord kuni tellimuse koguseni, kui järjekorras on ruumi. Üksused, mida kasarm ilma rubiinideta teha ei saa, on hallid ja põhjusega.",
+    "recruitTools.troopTargets.help": "Vali loss, üksus ja varu, mida seal hoida. Kui lossis on vähem, tellib robot lisa selle kasarmust, iga kord kuni tellimuse koguseni, kui järjekorras on ruumi. Üksused, mida kasarm ilma rubiinideta teha ei saa, on hallid ja põhjusega. Üks tellimus ei sisalda kunagi rohkem, kui kasarmu üks koht mahutab, arvestades kasarmusse paigaldatud ehitusesemeid.",
     "recruitTools.toolStockTargets.help": "Vali loss, tööriist ja varu, mida seal hoida. Kui lossis on vähem, tellib robot lisa selle töökojast, kuni 80 tellimuse kohta. Tööriistad, mida töökojad ilma rubiinideta teha ei saa, on hallid ja põhjusega. Tööriistasepp teeb tööriistadega sama tööd, nii et ära sea mõlemat samale tööriistale.",
     "recruitToolsRefused": "Mäng lükkas tellimuse tagasi: ",
     "recruitToolsQueueUnknown": "Tootmisjärjekorda ei saanud lugeda või mängu vastus tellimusele ei näidanud, et see võeti vastu, seega sinna rohkem ei tellitud: ",

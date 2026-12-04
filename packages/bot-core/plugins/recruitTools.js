@@ -59,13 +59,42 @@ const castleOf = ref => castles.find(castle => castle.kingdomID == ref.kingdom &
 const PRODUCERS = { Barracks: "barracks", Workshop: "siege workshop", Dworkshop: "defence workshop" }
 const buildingItems = new Map(loadItem("buildings").filter(building => building.name in PRODUCERS).map(building => [Number(building.wodID), building]))
 
-/** The most soldiers `castle` can order at once: what one slot of its best barracks takes (`stackSize`), or Infinity while that isn't known. */
-const soldiersPerOrder = castle => Math.max(0, ...(castle.buildings ?? []).map(building => buildingItems.get(building.wodID))
-    .filter(item => item?.name == "Barracks").map(item => Number(item.stackSize) || 0)) || Infinity
+const constructionItems = new Map(loadItem("constructionItems").map(item => [Number(item.constructionItemID), item]))
+
+function bestBarracksSlot(castle) {
+    const slots = (castle.buildings ?? []).flatMap(building => {
+        const item = buildingItems.get(building.wodID)
+        if (item?.name != "Barracks")
+            return []
+        const accepted = String(item.constructionItemGroupIDs ?? "").split(",")
+        const fitted = (castle.constructionItems ?? []).filter(owner => Number(owner.ownerID) == building.ownerID)
+            .flatMap(owner => owner.constructionItemSlot).map(slot => constructionItems.get(Number(slot.constructionItemID)))
+            .filter(fit => fit && accepted.includes(String(fit.constructionItemGroupID)))
+        const buildingSize = Number(item.stackSize) || 0
+        return [{ buildingSize, withItems: buildingSize + fitted.reduce((sum, fit) => sum + (Number(fit.stackSize) || 0), 0) }]
+    })
+    const best = slots.sort((a, b) => b.withItems - a.withItems)[0]
+    return { buildingSize: best?.buildingSize || Infinity, withItems: best?.withItems || Infinity, itemsRead: Array.isArray(castle.constructionItems) }
+}
 
 /** What the game's refusals taught about each row, by `rowKey`. */
 const learned = refusalMemory()
 const rowKey = row => `${row.list}:${row.ref.kingdom}:${row.ref.id}:${row.wodID}`
+
+/**
+ * The most one order of `row` may hold. A barracks row is held to its slot when the castle's build items were read.
+ * When they weren't, the join most likely carries no fitted item, so the row is held to the building's own `stackSize`
+ * and the bot never orders above what it can't see the game taking.
+ */
+function capPerOrder(row, list, castle) {
+    const cap = learned.cap(rowKey(row))
+    if (list == TOOLS_LIST)
+        return Math.min(cap, MAX_TOOLS_PER_ORDER)
+    if (row.unit.name != "Barracks")
+        return cap
+    const { buildingSize, withItems, itemsRead } = bestBarracksSlot(castle)
+    return itemsRead ? Math.min(cap, withItems) : Math.min(cap, buildingSize)
+}
 
 /**
  * Why `castle` can't make `unit`, or undefined when it can or when that can't be told. It can be told only when the
@@ -244,7 +273,7 @@ async function cycle(active) {
                 for (const i of mine) {
                     const row = rows[i]
                     const dryKey = `${castle.id}:${row.wodID}`
-                    const perOrder = Math.min(learned.cap(rowKey(row)), list == TOOLS_LIST ? MAX_TOOLS_PER_ORDER : row.unit.name == "Barracks" ? soldiersPerOrder(castle) : Infinity)
+                    const perOrder = capPerOrder(row, list, castle)
                     for (;;) {
                         const deficit = row.stock - stock.toolStock(row.wodID, { castle: { kingdom: castle.kingdomID, id: castle.id } }).total - (dryOrdered.get(dryKey) ?? 0)
                         if (deficit <= 0) {

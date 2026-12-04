@@ -1033,7 +1033,7 @@
     "troopTargets": "Troop targets",
     "toolStockTargets": "Tool targets",
     "batch": "Per order",
-    "recruitTools.troopTargets.help": "Pick a castle, a troop and the stock to keep there. When the castle holds fewer, the bot orders more from its barracks, up to the per-order amount each time the queue has room. Troops the barracks can't make without rubies are shown greyed out, with the reason.",
+    "recruitTools.troopTargets.help": "Pick a castle, a troop and the stock to keep there. When the castle holds fewer, the bot orders more from its barracks, up to the per-order amount each time the queue has room. Troops the barracks can't make without rubies are shown greyed out, with the reason. An order never holds more than one barracks slot takes, counting the build items fitted in the barracks.",
     "recruitTools.toolStockTargets.help": "Pick a castle, a tool and the stock to keep there. When the castle holds fewer, the bot orders more from its workshop, at most 80 per order. Tools the workshops can't make without rubies are shown greyed out, with the reason. The Toolsmith does the same job for tools, so don't point both at the same tool.",
     "recruitToolsRefused": "The game refused an order: ",
     "recruitToolsQueueUnknown": "A production queue couldn't be read, or the game's answer to an order didn't show it taken, so nothing more was ordered there: ",

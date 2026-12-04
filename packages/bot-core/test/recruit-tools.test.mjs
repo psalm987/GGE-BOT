@@ -7,6 +7,7 @@ const { loadModule, fakeBot } = require("./harness/load.cjs")
 const { PluginStatus } = require("../actions.json")
 const en = require("../locales/en.json")
 const captured = require("./fixtures/protocol/daily-20261121.json")
+const capturedBarracks = require("./fixtures/protocol/barracks-castle-20261130.json")
 
 const MINUTE = 60_000
 
@@ -33,8 +34,10 @@ const currencies = [["CO1", "Component1"], ["CO6", "Component6"], ["DGA", "Drago
 const SLOTS = 2
 
 /** A castle as the game reports it. `queues` holds each production list's orders as `[wodID, amount]`, the first one in production. */
-const castle = (id, { kingdom = 0, wood = 100_000, stone = 100_000, have = {}, queues = {}, buildings = [], slots = SLOTS } = {}) =>
-    ({ id, kingdom, wood, stone, have, buildings, slots, queues: { 0: queues[0] ?? [], 1: queues[1] ?? [] } })
+const castle = (id, { kingdom = 0, wood = 100_000, stone = 100_000, have = {}, queues = {}, buildings = [], slots = SLOTS, items, gca } = {}) =>
+    ({ id, kingdom, wood, stone, have, buildings, slots, items, gca, queues: { 0: queues[0] ?? [], 1: queues[1] ?? [] } })
+
+const buildingRow = (wodID, i) => [wodID, i + 1, ...Array(9).fill(0)]
 
 /** What `spl` says for one list: the order in production as the capture shows it, two free slots and three that are locked. */
 const splOf = (c, list) => {
@@ -47,7 +50,7 @@ const splOf = (c, list) => {
 }
 
 /** The plugin against a game that answers dcl, jca, spl and bup from `world`. With `joinLists` a join also carries the barracks list (`spl0`), as the game sends it. */
-function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances, spl, refuse = () => 0, onBup, unitItems = units, buildingItems = [], onAhr = () => "confirm", joinLists = false } = {}) {
+function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances, spl, refuse = () => 0, onBup, unitItems = units, buildingItems = [], constructionItems = [], onAhr = () => "confirm", joinLists = false } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.playerID = 7
@@ -65,7 +68,7 @@ function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances,
         if (cmd == "jca") {
             const c = find(p)
             world.forEach(w => { w.current = w === c })
-            reply("jaa", { KID: c.kingdom, grc: { KID: c.kingdom, AID: c.id, W: c.wood, S: c.stone, AC: inventory(c) }, gca: { BD: c.buildings.map(wodID => [wodID, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), scl: { OIDL: [] } }, gpa: {}, ...(joinLists && { spl0: splOf(c, 0) }) })
+            reply("jaa", { KID: c.kingdom, grc: { KID: c.kingdom, AID: c.id, W: c.wood, S: c.stone, AC: inventory(c) }, gca: c.gca ?? { BD: c.buildings.map(buildingRow), ...(c.items && { CI: Object.entries(c.items).map(([OID, CIDs]) => ({ OID: Number(OID), CIL: CIDs.map(CID => ({ CID, S: 0 })) })) }), scl: { OIDL: [] } }, gpa: {}, ...(joinLists && { spl0: splOf(c, 0) }) })
         }
         if (cmd == "spl") {
             const c = world.find(w => w.current)
@@ -92,7 +95,7 @@ function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances,
     const parentPort = { postMessage: message => message[0] == PluginStatus && reports.push(message[1]), on() {} }
     vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "warn").mockImplementation((...args) => warns.push(args[0]))
-    loadModule("plugins/recruitTools.js", { bot, parentPort, items: { units: unitItems, buildings: buildingItems, currencies }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
+    loadModule("plugins/recruitTools.js", { bot, parentPort, items: { units: unitItems, buildings: buildingItems, constructionItems, currencies }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     bot.events.emit("load")
     bot.xtHandler.emit("gcu", { C1: coins, C2: 5 }, 0)
     if (balances)
@@ -512,9 +515,82 @@ describe("what the game's refusals mean", () => {
 
     test("soldiers are never ordered past what one barracks slot takes at its level", async () => {
         const buildingItems = [{ wodID: 900, name: "Barracks", group: "Building", level: "10", stackSize: "110" }]
-        const { bups } = run({ options: { troopTargets: [unitRow(HALBERD, 10_000, 500)] }, world: [castle(10, { buildings: [900] })], buildingItems })
+        const { bups } = run({ options: { troopTargets: [unitRow(HALBERD, 10_000, 500)] }, world: [castle(10, { buildings: [900], items: {} })], buildingItems })
         await settle()
         expect(bups().map(p => p.AMT)).toEqual([110, 110, 110])
+    })
+
+    describe("the barracks slot, counting build items", () => {
+        const BARRACKS = 901, SECOND_BARRACKS = 902, FARM = 903, CAPTURED_BARRACKS = 1741
+        const groups = "1,2,2001"
+        const buildingItems = [
+            { wodID: BARRACKS, name: "Barracks", group: "Building", level: "10", stackSize: "150", constructionItemGroupIDs: groups },
+            { wodID: SECOND_BARRACKS, name: "Barracks", group: "Building", level: "10", stackSize: "150", constructionItemGroupIDs: groups },
+            { wodID: FARM, name: "Farm", group: "Building", level: "10", constructionItemGroupIDs: "5" },
+            { wodID: CAPTURED_BARRACKS, name: "Barracks", group: "Building", level: "6", stackSize: "90", constructionItemGroupIDs: groups },
+        ]
+        const barracksStack = (constructionItemID, stackSize) => ({ constructionItemID: String(constructionItemID), name: "barracksStacks", constructionItemGroupID: "2", stackSize: String(stackSize) })
+        const constructionItems = [
+            barracksStack(11, 16), barracksStack(12, 32), barracksStack(13, 48), barracksStack(14, 80),
+            { constructionItemID: "30160", name: "elvenFarm", constructionItemGroupID: "3016", stackSize: "40" },
+        ]
+        const LEGENDARY = 14, ELVEN = 30160
+        const ordered = async (world, batch = 500, extra = {}) => {
+            const { bups } = run({ options: { troopTargets: [unitRow(HALBERD, 10_000, batch)] }, world, buildingItems, constructionItems, ...extra })
+            await vi.advanceTimersByTimeAsync(6 * 60 * MINUTE)
+            return bups().map(p => p.AMT)
+        }
+
+        test("a barracks with no build item fitted takes its own stackSize", async () => {
+            expect((await ordered([castle(10, { buildings: [BARRACKS], items: {} })])).slice(0, 3)).toEqual([150, 150, 150])
+        })
+
+        test("a legendary troop build item fitted in the barracks adds its 80", async () => {
+            expect((await ordered([castle(10, { buildings: [BARRACKS], items: { 1: [LEGENDARY] } })])).slice(0, 3)).toEqual([230, 230, 230])
+        })
+
+        test("every build item fitted in the barracks adds up", async () => {
+            expect((await ordered([castle(10, { buildings: [BARRACKS], items: { 1: [11, 12] } })])).slice(0, 3)).toEqual([198, 198, 198])
+        })
+
+        test("an item fitted in another building adds nothing", async () => {
+            expect((await ordered([castle(10, { buildings: [BARRACKS, FARM], items: { 2: [LEGENDARY] } })])).slice(0, 3)).toEqual([150, 150, 150])
+        })
+
+        test("an item whose group the barracks does not accept adds nothing", async () => {
+            expect((await ordered([castle(10, { buildings: [BARRACKS], items: { 1: [ELVEN] } })])).slice(0, 3)).toEqual([150, 150, 150])
+        })
+
+        test("with two barracks the better slot counts", async () => {
+            expect((await ordered([castle(10, { buildings: [BARRACKS, SECOND_BARRACKS], items: { 2: [LEGENDARY] } })])).slice(0, 3)).toEqual([230, 230, 230])
+        })
+
+        test("an order never exceeds the player's own batch", async () => {
+            expect((await ordered([castle(10, { buildings: [BARRACKS], items: { 1: [LEGENDARY] } })], 200)).slice(0, 3)).toEqual([200, 200, 200])
+        })
+
+        test("a join that carries no build items holds a batch of 500 to the building's own stackSize from the first order", async () => {
+            const refuse = p => p.AMT > 150 ? 88 : 0
+            const amounts = await ordered([castle(10, { buildings: [BARRACKS] })], 500, { refuse })
+            expect(amounts.slice(0, 3)).toEqual([150, 150, 150])
+        })
+
+        test("a join that carries no build items orders at most the building's own stackSize, and is never refused for it", async () => {
+            const refuse = p => p.AMT > 150 ? 88 : 0
+            const amounts = await ordered([castle(10, { buildings: [BARRACKS] })], 230, { refuse })
+            expect(amounts.slice(0, 3)).toEqual([150, 150, 150])
+        })
+
+        test("the captured join reads the barracks at 90 with no build item", async () => {
+            const world = [castle(10, { buildings: [CAPTURED_BARRACKS], gca: { BD: capturedBarracks.BD, CI: capturedBarracks.CI, scl: { OIDL: [] } } })]
+            expect((await ordered(world, 500)).slice(0, 3)).toEqual([90, 90, 90])
+        })
+
+        test("the captured join with a legendary item added under the barracks' object id reads 170", async () => {
+            const CI = [...capturedBarracks.CI, { OID: 13, CIL: [{ CID: LEGENDARY, S: 0 }] }]
+            const world = [castle(10, { buildings: [CAPTURED_BARRACKS], gca: { BD: capturedBarracks.BD, CI, scl: { OIDL: [] } } })]
+            expect((await ordered(world, 500)).slice(0, 3)).toEqual([170, 170, 170])
+        })
     })
 
     test("a unit the account can't make yet is asked for once, then left out with the reason shown", async () => {

@@ -1035,7 +1035,7 @@
     "troopTargets": "Ținte de trupe",
     "toolStockTargets": "Ținte de unelte",
     "batch": "Pe comandă",
-    "recruitTools.troopTargets.help": "Alege un castel, o trupă și stocul de păstrat acolo. Când castelul are mai puțin, botul comandă mai multe de la cazarma lui, de fiecare dată până la cantitatea pe comandă, când coada are loc. Trupele pe care cazarma nu le poate face fără rubine apar estompate, cu motivul.",
+    "recruitTools.troopTargets.help": "Alege un castel, o trupă și stocul de păstrat acolo. Când castelul are mai puțin, botul comandă mai multe de la cazarma lui, de fiecare dată până la cantitatea pe comandă, când coada are loc. Trupele pe care cazarma nu le poate face fără rubine apar estompate, cu motivul. O comandă nu conține niciodată mai mult decât primește un loc al cazărmii, inclusiv obiectele de construcție montate în cazarmă.",
     "recruitTools.toolStockTargets.help": "Alege un castel, o unealtă și stocul de păstrat acolo. Când castelul are mai puțin, botul comandă mai multe de la atelierul lui, cel mult 80 pe comandă. Uneltele pe care atelierele nu le pot face fără rubine apar estompate, cu motivul. Făurarul de unelte face același lucru pentru unelte, deci nu le seta pe amândouă pe aceeași unealtă.",
     "recruitToolsRefused": "Jocul a refuzat o comandă: ",
     "recruitToolsQueueUnknown": "O coadă de producție nu a putut fi citită sau răspunsul jocului la o comandă nu a arătat că a fost preluată, deci nu s-a mai comandat nimic acolo: ",

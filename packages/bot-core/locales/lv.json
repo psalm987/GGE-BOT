@@ -1035,7 +1035,7 @@
     "troopTargets": "Karavīru mērķi",
     "toolStockTargets": "Rīku mērķi",
     "batch": "Vienā pasūtījumā",
-    "recruitTools.troopTargets.help": "Izvēlies pili, karavīru veidu un krājumu, ko tur paturēt. Kad pilī to ir mazāk, bots pasūta vēl tās kazarmās, katru reizi, kad rindā ir vieta, ne vairāk kā vienā pasūtījumā iestatīto daudzumu. Karavīri, kurus kazarmas nevar izgatavot bez rubīniem, ir pelēki, ar iemeslu.",
+    "recruitTools.troopTargets.help": "Izvēlies pili, karavīru veidu un krājumu, ko tur paturēt. Kad pilī to ir mazāk, bots pasūta vēl tās kazarmās, katru reizi, kad rindā ir vieta, ne vairāk kā vienā pasūtījumā iestatīto daudzumu. Karavīri, kurus kazarmas nevar izgatavot bez rubīniem, ir pelēki, ar iemeslu. Viens pasūtījums nekad nesatur vairāk, nekā ietilpst vienā kazarmu vietā, ieskaitot kazarmās uzstādītos celtniecības priekšmetus.",
     "recruitTools.toolStockTargets.help": "Izvēlies pili, rīku un krājumu, ko tur paturēt. Kad pilī to ir mazāk, bots pasūta vēl tās darbnīcā, ne vairāk kā 80 vienā pasūtījumā. Rīki, kurus darbnīcas nevar izgatavot bez rubīniem, ir pelēki, ar iemeslu. Rīku kalējs dara to pašu ar rīkiem, tāpēc neiestati abus vienam un tam pašam rīkam.",
     "recruitToolsRefused": "Spēle noraidīja pasūtījumu: ",
     "recruitToolsQueueUnknown": "Nevarēja nolasīt ražošanas rindu vai spēles atbilde uz pasūtījumu neliecināja, ka tas pieņemts, tāpēc tur vairāk nekas netika pasūtīts: ",

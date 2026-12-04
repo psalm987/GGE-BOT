@@ -1037,7 +1037,7 @@
     "troopTargets": "Cele dla jednostek",
     "toolStockTargets": "Cele dla narzędzi",
     "batch": "Na zamówienie",
-    "recruitTools.troopTargets.help": "Wybierz zamek, jednostkę i zapas, który ma tam być. Gdy zamek ma mniej, bot zamawia więcej w jego koszarach, za każdym razem do ilości na zamówienie, gdy w kolejce jest miejsce. Jednostki, których koszary nie zrobią bez rubinów, są wyszarzone z podanym powodem.",
+    "recruitTools.troopTargets.help": "Wybierz zamek, jednostkę i zapas, który ma tam być. Gdy zamek ma mniej, bot zamawia więcej w jego koszarach, za każdym razem do ilości na zamówienie, gdy w kolejce jest miejsce. Jednostki, których koszary nie zrobią bez rubinów, są wyszarzone z podanym powodem. Jedno zamówienie nigdy nie mieści więcej, niż przyjmuje jedno miejsce w koszarach, wliczając przedmioty budowlane umieszczone w koszarach.",
     "recruitTools.toolStockTargets.help": "Wybierz zamek, narzędzie i zapas, który ma tam być. Gdy zamek ma mniej, bot zamawia więcej w jego warsztacie, maksymalnie 80 na zamówienie. Narzędzia, których warsztaty nie zrobią bez rubinów, są wyszarzone z podanym powodem. Wytwórca narzędzi robi to samo dla narzędzi, więc nie ustawiaj obu na to samo narzędzie.",
     "recruitToolsRefused": "Gra odrzuciła zamówienie: ",
     "recruitToolsQueueUnknown": "Nie udało się odczytać kolejki produkcji albo odpowiedź gry nie potwierdziła przyjęcia zamówienia, więc nic więcej tam nie zamówiono: ",
