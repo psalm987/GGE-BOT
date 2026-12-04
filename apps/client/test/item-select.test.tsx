@@ -1,6 +1,6 @@
 import { createElement } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { Form } from "antd"
+import { Form, Select } from "antd"
 import { renderToStaticMarkup } from "react-dom/server"
 import { I18nextProvider } from "react-i18next"
 import { describe, expect, test, vi } from "vitest"
@@ -12,7 +12,7 @@ import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 const { orpc } = await import("../src/api.ts")
-const { PluginOptionField, itemSearch, renderItemOption } = await import("../src/components/PluginOptionField.tsx")
+const { PluginOptionField, itemSearch, itemSearchHandlers, renderItemOption } = await import("../src/components/PluginOptionField.tsx")
 const i18n = createServerI18n({ en: { client, common, bot } })
 
 const item = (id: number, name: string, blocked: GameItem["blocked"]): GameItem =>
@@ -45,6 +45,42 @@ describe("an item picker's search box", () => {
 
     test("still names the option antd made active", () => {
         expect(input("r_e__list_0")).toContain('aria-activedescendant="r_e__list_0"')
+    })
+})
+
+describe("an item picker's typed search", () => {
+    const typed = (text: string) => {
+        const search = { text }
+        const handlers = itemSearchHandlers(next => { search.text = next })
+        handlers.onSearch(text)
+        return { search, handlers }
+    }
+
+    test("clears when the picker loses focus, so a search that matched nothing does not stay as if chosen", () => {
+        const { search, handlers } = typed("zzqx")
+        expect(search.text).toBe("zzqx")
+        handlers.onBlur()
+        expect(search.text).toBe("")
+    })
+
+    test("clears on Escape and on no other key", () => {
+        const { search, handlers } = typed("zzqx")
+        handlers.onKeyDown({ key: "Backspace" })
+        expect(search.text).toBe("zzqx")
+        handlers.onKeyDown({ key: "Escape" })
+        expect(search.text).toBe("")
+    })
+
+    test("clears after an item is chosen", () => {
+        const { search, handlers } = typed("batt")
+        handlers.onSelect()
+        expect(search.text).toBe("")
+    })
+
+    test("is controlled by the picker, which still opens no empty list", () => {
+        expect(itemSearch.notFoundContent).toBeNull()
+        const markup = renderToStaticMarkup(createElement(Select, { showSearch: true, notFoundContent: itemSearch.notFoundContent, ...itemSearchHandlers(() => {}), searchValue: "zzqx", open: false }))
+        expect(markup).toContain('value="zzqx"')
     })
 })
 

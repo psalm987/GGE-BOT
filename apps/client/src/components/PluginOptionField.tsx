@@ -48,6 +48,19 @@ export const itemSearch = {
     notFoundContent: null,
 }
 
+/** The typed search is the picker's own state, so it can be cleared: with no empty list to close, antd would leave a search that matched nothing in the box like a chosen value. */
+export const itemSearchHandlers = (setSearch: (text: string) => void) => ({
+    onSearch: setSearch,
+    onBlur: () => setSearch(""),
+    onSelect: () => setSearch(""),
+    onKeyDown: (event: Pick<KeyboardEvent, "key">) => { if (event.key === "Escape") setSearch("") },
+})
+
+export function useItemSearch() {
+    const [searchValue, setSearchValue] = useState("")
+    return { ...itemSearch, searchValue, ...itemSearchHandlers(setSearchValue) }
+}
+
 export const renderItemOption = (option: { data: ItemOption }) => option.data.code === undefined
     ? option.data.label
     : (
@@ -128,6 +141,7 @@ function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatal
     const { t } = useTranslation("client")
     const { items, nameOf, optionOf, byId } = useGameItems([KIND[catalog]])
     const [said, say] = useState("")
+    const search = useItemSearch()
     const rows = useRef(new Map<number, HTMLLIElement>())
     const name = (itemId: number) => { const item = byId.get(itemId); return item ? itemOptionLabel(nameOf(item), itemId) : t("plugins.list.unknownItem", { id: itemId }) }
 
@@ -181,7 +195,7 @@ function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatal
                     ))}
                 </ol>}
             <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 8 }}>{t("plugins.list.hint")}</Typography.Paragraph>
-            <Select {...itemSearch} value={null} aria-label={t("plugins.list.add")} placeholder={t("plugins.list.add")}
+            <Select {...search} value={null} aria-label={t("plugins.list.add")} placeholder={t("plugins.list.add")}
                 suffixIcon={<PlusOutlined />} style={{ width: "100%" }} disabled={!addable.length}
                 options={addable.map(optionOf)} optionRender={renderItemOption}
                 onChange={(itemId: number) => {
@@ -201,8 +215,9 @@ export const rowsComplete = (columns: RowColumn[], rows: RowValue[] = []) => row
 /** A saved item the plugin can no longer order stays, greyed with its reason and the field marked, until the player picks another. */
 function ItemSelect({ kinds, source, value, onChange, label }: { kinds: GameItemKind[]; source?: ItemSource; value?: number; onChange: (v: number | undefined) => void; label: string }) {
     const { items, optionOf, byId } = useGameItems(kinds, source)
+    const search = useItemSearch()
     const saved = value === undefined ? undefined : byId.get(value)
-    return <Select {...itemSearch} aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}
+    return <Select {...search}aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}
         status={saved && itemBlock(saved, source) ? "warning" : undefined} options={items.map(optionOf)} />
 }
 

@@ -6,7 +6,7 @@ import {
     type ArmySlot, type AttackTarget, type GameItem, type GamePreset, type ManualPlan, type Wave,
 } from "@gge/contracts"
 import { filledSlots, toolsForTargets, withAddedWave, withCourtyard, withSlot, withSupportTool, withWave, withWaveCopiedToRest, withoutWave } from "../army-values.ts"
-import { itemSearch, renderItemOption, useGameItems, type ItemOption } from "./PluginOptionField.tsx"
+import { renderItemOption, useGameItems, useItemSearch, type ItemOption } from "./PluginOptionField.tsx"
 import "./army.css"
 
 const TOOL_AMOUNT = 10
@@ -39,7 +39,8 @@ function restrictedOptions(unknown: (id: number) => string, catalogs: Catalog[],
 
 function ItemPicker({ options, value, onChange, label, disabled, flagged }: { options: ItemOption[]; value: number | null; onChange: (item: number | null) => void; label: string; disabled?: boolean; flagged?: boolean }) {
     const { t } = useTranslation("client")
-    return <Select allowClear {...itemSearch} optionRender={renderItemOption} aria-label={label} placeholder={t("waves.slot.empty")} disabled={disabled} status={flagged ? "warning" : undefined}
+    const search = useItemSearch()
+    return <Select allowClear {...search}optionRender={renderItemOption} aria-label={label} placeholder={t("waves.slot.empty")} disabled={disabled} status={flagged ? "warning" : undefined}
         value={value ?? undefined} options={options} onChange={(item?: number) => onChange(item ?? null)} style={{ width: "100%", minWidth: 0 }} />
 }
 
