@@ -167,7 +167,7 @@ A castle attackers cannot hit is an `AP` entry in your kingdom whose member has 
 | The server accepts `cds` without a prior `sdi` | medium | Station 1 cheap unit with `WT: 1` without `sdi`, then recall it. |
 | Free hours and the ruby rate | high | |
 | Who can be supported | high on the client | |
-| A `gaa` reply's `OI` entry carries the owner's alliance as `AID` | medium: `gam` owner entries do, and the map shows alliance names | Log one `gaa` over an alliance member's castle. |
+| A `gaa` reply's `OI` entry carries the owner's alliance as `AID` | high: on 2026-12-04 (recorder session `20261204-154123-d96c3e`) all 52 owner entries in 5 `gaa` replies carried `AID`. It is `-1` for a player in no alliance. A player in an alliance also has `AN` (the alliance's name) and `AR` (the rank). The test account is in no alliance (`gal.AID` `-1`), so the castle read was another alliance's, not a member's | |
 | Your own outpost can't be supported from a castle in its kingdom | high on the client: `OutpostMapobjectVO.canBeSupported` refuses an own outpost while `canBeTroupsSended()`, which holds whenever you have more than one castle in that kingdom (`hasOutpostsInKingdom`). "Held by you" means conquered by you (`isConqueredByMe`) | |
 | Supporting drops your own protection | high on the client | |
 | Stationed troops are `gam` movements with `M.T == 1` | high | The same station-and-recall check. |

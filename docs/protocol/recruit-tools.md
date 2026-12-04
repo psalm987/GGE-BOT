@@ -164,20 +164,44 @@ The runner reads `items/`, `lang/` and `1.xml` from its data folder (`GGE_DATA_D
 
 On 2026-12-03 the CDN was at items version 790.09. The dev seed (`~/.cache/gge-bot-verify/seed`) was at 789.02, because the dev stack runs with `REFRESH_GAME_DATA=false`.
 
+## What the live game offered
+
+A look-only session on 2026-12-04 (client build 1173021, items 790.09, recorder session `20261204-154123-d96c3e`) opened the recruit and produce dialogs of the test account's four castles and sent no order. The account has a level 6 barracks in kingdoms 0, 1 and 2 and a level 5 barracks in kingdom 3. Its siege and defence workshops are level 3 in kingdom 0 and level 1 elsewhere. Every production list was empty.
+
+- A join from a castle with no build items carries `CI: []`. Kingdom 3's join had it. The other joins listed items under other buildings' `OID`s, none under a barracks.
+- The recruit dialog of a level 6 barracks (1741) with no fitted item lets a player pick at most 90 of a troop, its `stackSize`. The produce dialog lets a player pick at most 80 of a tool. The plugin's caps are the same.
+- A join also carries `spl0` to `spl3`. `spl2` is `{"LID": 2, "PIDL": [[...8 numbers], ...]}`, five rows, which no plugin reads. `spl3` was `{}`.
+- Both workshops listed only items the plugin also offers or greys out. Each list also showed the ruby tools, which the plugin never orders, and two locked items with a "1" badge that were not identified.
+- No workshop listed a Wooden hoarding, Warwagon or Fire trap at any level. They need a level 4 workshop. No castle has an unlock decoration (4566, 4567, 4569 or 4570), and the account has no active Sceat skill (`skl.SIDS` is `[]`).
+
+The recruit list shows each troop once, at the level the account can make. Where the plugin and the game differ, it is always the plugin offering a troop that the list does not show. In each castle with a level 6 barracks the plugin offers 61 such troops:
+
+| Troops | Units | Why the list leaves them out |
+|---|---|---|
+| Veteran halberdier, two-handed swordsman, longbowman and heavy crossbowman, levels 1 to 10 | 2000 to 2019, 2040 to 2059 | `researchLocked` is 1, and the research that enables each level (`46&<wodID>`, for example 331 for 2000) is not in the account's `rei.BR`. The list shows level 0 (308 to 312) |
+| Swordsman, Spearman, Maceman, Crossbowman, Bowman | 601, 602, 603, 607, 608 | The account's research disables them (`84&<wodID>`) |
+| Halberdier, Two-handed swordsman, Longbowman, Heavy crossbowman | 604, 605, 609, 610 | The list shows the veteran troop instead. The level 5 barracks in kingdom 3 shows these four |
+| Kingsguard crossbowman, knight, sentinel and scout | 664, 672, 686, 687 | `palaceLockedByKID` is 0 |
+| Elite Guard knight and crossbowman, Berserker, Spear woman | 75, 76, 22, 23 | Not known |
+| Forsaken maiden, Forlorn ranger, and two gingerbread troops | 472, 473, 477, 478 | Event troops with no `buildingLevel` |
+
+Whether the game refuses a `bup` for a troop its list does not show is not known, because no order was sent. If it does, each such order is a refusal against the account.
+
 ## Not known
 
 | Fact | Status | Confirm with |
 |---|---|---|
-| The shape of a filled queue slot in `QS` | Not captured. Both captures had every slot free. The plugin treats any slot with more than `SI` as occupied, reads its order from `P` or from `WID` and `TUA` when it can, and otherwise reads the list as unknown and orders nothing | Queue 3 orders into list 0 and read `spl` |
+| The shape of a filled queue slot in `QS` | Not captured. Every capture, including the four castles on 2026-12-04, had every slot free. The plugin treats any slot with more than `SI` as occupied, reads its order from `P` or from `WID` and `TUA` when it can, and otherwise reads the list as unknown and orders nothing | Queue 3 orders into list 0 and read `spl` |
 | The most `AMT` one order may hold for a troop | The plugin caps it at one barracks slot, as [How big one troop order is](#how-big-one-troop-order-is) says. A tool order holds at most 80 (`TOOLS_LIMIT`). The cap for a castle with a fitted build item is worked from data, not captured | Order the base size plus a fitted item, for example 230 |
-| A `jaa` from a castle with a barracks build item fitted | Not captured. In the 2026-11-30 capture the barracks (1741, OID 13) had no entry in `CI` | Read `gca.CI` for a `CID` under the barracks OID |
-| A `jaa` from a castle with no build items | Not captured. The game sends empty lists as `[]`, so `CI: []` is likely, but it may leave `CI` out | Join a castle with no items and read `gca` |
+| A `jaa` from a castle with a barracks build item fitted | Not captured. In the 2026-11-30 capture the barracks (1741, OID 13) had no entry in `CI`, and on 2026-12-04 no barracks in the account's four castles had one | Read `gca.CI` for a `CID` under the barracks OID |
 | Whether the game takes an order of base plus item, for example 230 | Not captured | Order 230 from a level 6 barracks with the 80 item fitted |
 | Whether the tier 10 subscription's `recruitmentSlotsBonus` (+40) is slot capacity | Not known. The plugin leaves it out, so a subscriber's orders stay under what the game takes | Order 40 above the slot size with the subscription active |
-| Whether the game takes an order of exactly the building's `stackSize` | Not captured. The items file gives it, and the plugin caps orders at it when a join carries no `CI` | Order 90 from a level 6 barracks (1741) and read the result |
+| Whether the game takes an order of exactly the building's `stackSize` | Not captured. The items file gives it, and the plugin caps orders at it when a join carries no `CI`. The recruit dialog of a level 6 barracks lets a player pick 90 and no more (2026-12-04) | Order 90 from a level 6 barracks (1741) and read the result |
 | Which troops the barracks list accepts | Only 308 was captured. The plugin offers every `Barracks` troop without a ruby price, including relic and research levels and the dragon troops, and reads a refusal as "refused" | Order one of each kind, and one dragon troop |
 | A tool paid with components | Not captured. The plugin orders it with `bup` list 1 like any workshop tool | Order 1 glory tower (256) and read `sce` for the saw and the metal plate |
 | Kingdom limits on an item | The items file's `kIDs` is `1,2,3` for the ram and the ladder, yet a ladder was ordered in the Great Empire (`SID` 0). `kIDs` is therefore not used | Order a ram in kingdom 4 and 10 |
-| What unlocks a later version of an item | The items file enables 694 and 695 only by decorations, and 697 and 709 by nothing, though 694, 695 and 709 carry the earlier version's `skillUnlockID` ([Versions of one item](#versions-of-one-item)). Recruit and tools orders a later version only where a decoration, Sceat skill or research it sees enables it, so it never orders 697 or 709 | P28 checks live, read-only, whether the Toolsmith or the recruit list offers 694, 695 or 709 in a castle without an unlock decoration, and captures the join of a castle where an unlock decoration stands, if the account has one |
+| What unlocks a later version of an item | The items file enables 694 and 695 only by decorations, and 697 and 709 by nothing, though 694, 695 and 709 carry the earlier version's `skillUnlockID` ([Versions of one item](#versions-of-one-item)). Recruit and tools orders a later version only where a decoration, Sceat skill or research it sees enables it, so it never orders 697 or 709 | On 2026-12-04 the test account could not answer it. It has no unlock decoration and no active Sceat skill, and its workshops are below level 4, so no list offered any version of these items. Confirm on an account with Sceat skill 352 or 332 and a level 4 workshop: open the produce dialog in a castle without an unlock decoration and read whether it offers 450 or 694 and 695, and 403 or 709 |
+| What `TCT` counts, the order in production or the whole queue | Not captured. Every list on 2026-12-04 was empty (`PS` `{}`, `TCT` 0), so `TCT` could not be compared with `PS.RCT` | Read `spl` while one order is in production and one waits |
+| Whether the game refuses a troop its recruit list does not show | Not captured. The plugin offers 61 troops the list left out in a castle with a level 6 barracks ([What the live game offered](#what-the-live-game-offered)) | Order 1 Halberdier (604) where the list shows the Veteran halberdier |
 | Healing. `hru {"U", "A"}` | Not captured, so the plugin does not heal | Heal 1 troop and record the call |
 | A refusal's result code | No refusal was captured. The plugin logs the code and treats 10 and 11 as short of money | Order more than the castle can pay |
