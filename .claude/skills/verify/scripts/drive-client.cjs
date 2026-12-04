@@ -2224,6 +2224,38 @@ async function drivePalette(page, browser) {
     await page.waitForFunction(() => document.documentElement.lang === "en")
     assert(true, "the Automatic entry puts the language back")
 
+    // Chrome 150 and later return a Promise from the scroll methods, and an effect that handed one back to React
+    // crashed the whole app on its next cleanup. This browser is older, so the page gets the newer behaviour first.
+    const promising = await browser.newContext({ viewport: WIDE_VIEW })
+    await promising.addCookies(await page.context().cookies())
+    await promising.addInitScript(() => {
+        for (const [owner, name] of [[Element.prototype, "scrollIntoView"], [Element.prototype, "scrollTo"], [Element.prototype, "scrollBy"], [window, "scrollTo"], [window, "scrollBy"]]) {
+            const scroll = owner[name]
+            owner[name] = function (...args) { scroll.apply(this, args); return Promise.resolve() }
+        }
+    })
+    const newer = await promising.newPage()
+    const crashes = []
+    newer.on("console", message => { if (message.text().includes("crashed")) crashes.push(message.text().split("\n")[0]) })
+    newer.on("pageerror", error => crashes.push(error.message))
+    await newer.goto(CLIENT_URL)
+    assert(await newer.evaluate(() => document.body.scrollIntoView() instanceof Promise), "in this page scrollIntoView returns a Promise, as in Chrome 150 and later")
+    await newer.getByRole("button", { name: "Edit Ironhold" }).focus()
+    await newer.keyboard.press(right)
+    const newerSearch = newer.getByRole("combobox", { name: "Search pages, accounts, plugins and languages" })
+    await newerSearch.waitFor()
+    const newerOptions = newer.getByRole("dialog", { name: "Command palette" }).getByRole("option")
+    // A crash takes the options and the search box away, so each step gives up quickly and the assertion below says why.
+    for (let i = 0; i < 6; i++) await newerOptions.nth(i).hover({ timeout: 2000 }).catch(() => {})
+    for (let i = 0; i < 4; i++) await newer.keyboard.press("ArrowDown")
+    await newerSearch.pressSequentially("live map", { delay: 40, timeout: 4000 }).catch(() => {})
+    await newer.keyboard.press("Escape")
+    await newer.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "hidden", timeout: 4000 }).catch(() => {})
+    await newer.waitForTimeout(500)
+    assert(crashes.length === 0 && await newer.locator(".gge-crash").count() === 0,
+        `with Promise-returning scroll methods, hovering, arrowing, typing and closing the palette crash nothing${crashes.length ? ` (${crashes.join("; ")})` : ""}`)
+    await promising.close()
+
     await page.setViewportSize(PHONE_VIEW)
     await page.waitForTimeout(300)
     assert(await trigger.count() === 0, "on a phone the header has no palette button, which would not fit at 320")
@@ -4311,13 +4343,18 @@ async function driveBuildSupply(page) {
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
-    if (process.env.DRIVE_ONLY === "phase4") {
+    if (process.env.DRIVE_ONLY === "phase4" || process.env.DRIVE_ONLY === "palette") {
         const demo = await browser.newPage({ viewport: { width: 1280, height: 860 } })
         await demo.goto(`${CLIENT_URL}/login`)
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("button", { name: "Edit Ironhold" }).waitFor()
+        if (process.env.DRIVE_ONLY === "palette") {
+            await drivePalette(demo, browser)
+            await browser.close()
+            return console.log(`evidence: ${out}`)
+        }
         await driveOverview(demo)
         await driveProblems(demo)
         await driveErrorSplit(demo)
