@@ -31,7 +31,7 @@ const { BUP_REFUSALS, refusalMemory } = require("../refusals.js")
 const { askAllianceHelp, HELP_RECRUIT } = require("../allianceHelp.js")
 const { gatesPaidFor } = require("../openGate.js")
 const { versionGroups } = require("../gameItems.js")
-const { unitEffects } = require("../unitUnlocks.js")
+const { PRODUCERS, recruitRules } = require("../recruitable.js")
 const paths = require("../paths.js")
 const loadItem = paths.loadItem
 
@@ -66,13 +66,13 @@ const versions = versionGroups([...units.values()], (() => {
         return {}
     }
 })())
-const effectsOf = (name, idField, effectsField = "effects") => new Map(loadItem(name).map(row => [Number(row[idField]), row[effectsField]]))
-const skillEffects = effectsOf("sceatSkills", "skillID"), researchEffects = effectsOf("researches", "researchID")
-const buildingEffects = effectsOf("buildings", "wodID", "areaSpecificEffects")
-/** The account's Sceat skills (`skl` SIDS) and bought research (`rei` BR) as the game last listed them, at login or when asked. */
-const known = { skills: [], research: [] }
+const rules = recruitRules({ buildings: loadItem("buildings"), researches: loadItem("researches"), sceatSkills: loadItem("sceatSkills") })
+/** The account's Sceat skills (`skl` SIDS) and bought research (`rei` BR) as the game last listed them, at login or when asked; undefined before. */
+const known = { skills: undefined, research: undefined }
 xtHandler.on("skl", reply => Array.isArray(reply?.SIDS) && (known.skills = reply.SIDS.map(Number)))
 xtHandler.on("rei", reply => Array.isArray(reply?.BR) && (known.research = reply.BR.map(Number)))
+/** The account as recruitable.js reads it: what the game listed and every castle the bot knows. */
+const account = () => ({ ...known, castles })
 
 /**
  * `row` with the version of its item to order in `castle`. That is the highest version the bot sees unlocked, by a
@@ -84,16 +84,11 @@ function withVersionFor(row, castle) {
     const candidates = (versions.get(row.wodID) ?? []).filter(id => orderOf(units.get(id)).list === row.list)
     if (candidates.length < 2)
         return row
-    const { enabled, disabled } = unitEffects([
-        ...known.skills.map(id => skillEffects.get(id)), ...known.research.map(id => researchEffects.get(id)),
-        ...(castle.buildings ?? []).map(building => buildingEffects.get(building.wodID)),
-    ])
+    const { enabled, disabled } = rules.effectsIn(castle, account())
     const wodID = candidates.findLast((id, i) => i > 0 && enabled.has(id) && !disabled.has(id)) ?? candidates[0]
     return wodID == row.wodID ? row : { ...row, wodID, unit: units.get(wodID) }
 }
 
-/** The buildings the plugin orders from, by the `name` the items give a unit and its building, with the plain name a status shows. */
-const PRODUCERS = { Barracks: "barracks", Workshop: "siege workshop", Dworkshop: "defence workshop" }
 const buildingItems = new Map(loadItem("buildings").filter(building => building.name in PRODUCERS).map(building => [Number(building.wodID), building]))
 
 const constructionItems = new Map(loadItem("constructionItems").map(item => [Number(item.constructionItemID), item]))
@@ -133,35 +128,29 @@ function capPerOrder(row, list, castle) {
     return itemsRead ? Math.min(cap, withItems) : Math.min(cap, buildingSize)
 }
 
-/**
- * Why `castle` can't make `unit`, or undefined when it can or when that can't be told. It can be told only when the
- * castle's buildings are known and the items name the producing building's levels: `noBuilding` when the castle has
- * none of that building, `buildingLevel` when its best one is below the level the unit needs.
- */
-function cantMake(castle, unit) {
-    const producer = PRODUCERS[unit.name]
-    if (!producer || !castle.buildings?.length || buildingItems.size == 0)
-        return undefined
-    const levels = castle.buildings.map(building => buildingItems.get(building.wodID)).filter(item => item?.name == unit.name).map(item => Number(item.level))
-    if (levels.length == 0)
-        return { outcome: "noBuilding", building: producer }
-    const needed = Number(unit.buildingLevel)
-    if (needed > 0 && Math.max(...levels) < needed)
-        return { outcome: "buildingLevel", building: producer, level: String(needed) }
-    return undefined
-}
-
 /** The reasons already logged for a castle and unit, so a plan that can't be made says so once, not every check. */
 const reportedCantMake = new Map()
+/** The log line's words after "A castle in your plan can't make" and the unit, for each reason recruitable.js gives. */
+const CANT_MAKE_WORDS = {
+    noBuilding: ({ building }) => ["recruitHasNo", building],
+    buildingLevel: ({ level, building }) => ["recruitNeedsLevel", level, "recruitOfA", building],
+    researchUnknown: () => ["recruitResearchUnknown"],
+    researchReplaced: () => ["recruitResearchReplaced"],
+    researchLocked: () => ["recruitNeedsResearch"],
+    notOffered: ({ building }) => ["recruitNotOffered", building],
+    palaceLocked: () => ["recruitNeedsPalace"],
+}
 
 /** Outcomes of one row, best first. */
-const OUTCOMES = ["ordered", "met", "gatesOpen", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused", "levelLocked", "notOrderable", "noBuilding", "buildingLevel", "noCastle", "noAnswer"]
+const OUTCOMES = ["ordered", "met", "gatesOpen", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused", "levelLocked", "notOrderable", "noBuilding", "buildingLevel", "researchReplaced", "researchLocked", "notOffered", "palaceLocked", "researchUnknown", "noCastle", "noAnswer"]
 /** The blockers in the order the status names them when nothing was ordered. */
-const BLOCKERS = ["notOrderable", "noCastle", "noBuilding", "buildingLevel", "levelLocked", "gatesOpen", "noAnswer", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused"]
+const BLOCKERS = ["notOrderable", "noCastle", "noBuilding", "buildingLevel", "researchReplaced", "researchLocked", "notOffered", "palaceLocked", "levelLocked", "gatesOpen", "researchUnknown", "noAnswer", "queueUnknown", "queueFull", "coinFloor", "noResources", "tooMany", "refused"]
 const STATUS_KEY = {
     notOrderable: "statusRecruitToolsNotOrderable", noCastle: "statusRecruitToolsNoCastle", noAnswer: "statusRecruitToolsNoAnswer", queueUnknown: "statusRecruitToolsQueueUnknown",
     queueFull: "statusRecruitToolsQueueFull", coinFloor: "statusRecruitToolsCoinFloor", noResources: "statusRecruitToolsNoResources", refused: "statusRecruitToolsRefused",
     noBuilding: "statusRecruitToolsNoBuilding", buildingLevel: "statusRecruitToolsBuildingLevel",
+    researchUnknown: "statusRecruitToolsResearchUnknown", researchReplaced: "statusRecruitToolsResearchReplaced",
+    researchLocked: "statusRecruitToolsResearchLocked", notOffered: "statusRecruitToolsNotOffered", palaceLocked: "statusRecruitToolsPalaceLocked",
     tooMany: "statusRecruitToolsTooMany", levelLocked: "statusRecruitToolsLevelLocked", gatesOpen: "statusRecruitToolsGatesOpen",
 }
 
@@ -279,7 +268,7 @@ async function cycle(active) {
                         outcomes[i].add(holding)
                         return false
                     }
-                    const verdict = cantMake(castle, rows[i].unit)
+                    const verdict = rules.whyNot(rows[i].unit, castle, account())
                     if (!verdict)
                         return true
                     outcomes[i].add(verdict.outcome)
@@ -287,10 +276,7 @@ async function cycle(active) {
                     const key = `${castle.kingdomID}:${castle.id}:${rows[i].wodID}`
                     if (reportedCantMake.get(key) != verdict.outcome) {
                         reportedCantMake.set(key, verdict.outcome)
-                        if (verdict.outcome == "noBuilding")
-                            console.warn("recruitCantMake", rows[i].unit.type, "recruitHasNo", verdict.building)
-                        else
-                            console.warn("recruitCantMake", rows[i].unit.type, "recruitNeedsLevel", verdict.level, "recruitOfA", verdict.building)
+                        console.warn("recruitCantMake", rows[i].unit.type, ...CANT_MAKE_WORDS[verdict.outcome](verdict))
                     }
                     return false
                 })

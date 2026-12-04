@@ -15,7 +15,7 @@ const ACCOUNT_COSTS = {
 const RUBY_COST = "costC2"
 
 const PRODUCERS = {
-    Barracks: { list: UNITS_LIST, makes: unit => unit.role == "melee" || unit.role == "ranged" },
+    Barracks: { list: UNITS_LIST, makes: unit => (unit.role == "melee" || unit.role == "ranged") && Number(unit.buildingLevel) > 0 && Number(unit.recruitmentTime) > 0 },
     Workshop: { list: TOOLS_LIST, makes: unit => unit.typ == "Attack" || unit.typ == "Defence" },
     Dworkshop: { list: TOOLS_LIST, makes: unit => unit.typ == "Attack" || unit.typ == "Defence" },
 }
@@ -26,7 +26,8 @@ const costFields = unit => Object.keys(unit).filter(field => field.startsWith("c
  * Where a plugin orders `unit` from, as `{ list }`, or why it can't, as `{ blocked }`:
  * - `rubies`: it costs rubies, alone or beside anything else.
  * - `rewardOnly`: it has no price, so it only comes from events and rewards.
- * - `otherBuilding`: the barracks and the workshops don't make it.
+ * - `otherBuilding`: the barracks and the workshops don't make it. A troop without a `buildingLevel` and a
+ *   `recruitmentTime`, such as the Forsaken maiden, comes from no barracks.
  * - `unknownPrice`: it costs something the bot doesn't count.
  *
  * The items file's `kIDs` lists a kingdom for the ladder and the ram that did not hold: the capture ordered a ladder

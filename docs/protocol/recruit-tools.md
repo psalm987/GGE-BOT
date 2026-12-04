@@ -79,6 +79,7 @@ When an order finishes the game pushes `rue {"AID", "SID", "WID", "NUA", "RUA"}`
 4. It pays only prices it can read a balance for, and orders nothing while that balance is unknown. Coins come from `gcu`. Wood, stone and the other castle resources come from the castle. The Toolsmith's components (`costComponent1` to `costComponent8`) and the dragon hoard's goods (`costDragonGlassArrows`, `costTwinFlameAxes`, `costDragonScaleArmor`, `costDragonScaleArrows`) come from the account's `sce` balances.
 5. It keeps the account's coins above the coin floor and each castle resource above the resource floor. Components and dragon goods have no floor.
 6. It never sends `ups`, which unlocks a slot for rubies.
+7. It never orders a unit that the castle's recruit or produce list would leave out, by the rules in [What Recruit and tools skips](#what-recruit-and-tools-skips).
 
 ## How big one troop order is
 
@@ -102,17 +103,17 @@ The run below is on items version 789.02, the dev seed of 2026-11-14.
 
 | `make` | Units | Buildings | Meaning |
 |---|---|---|---|
-| `ok` | 416 | 207 `Barracks`, 101 `Workshop`, 108 `Dworkshop` | Ordered with `bup` into list 0 or 1 and paid as rule 4 says |
+| `ok` | 404 | 195 `Barracks`, 101 `Workshop`, 108 `Dworkshop` | Ordered with `bup` into list 0 or 1 and paid as rule 4 says, where the castle's list offers it |
 | `rubies` | 217 | 2 `Barracks`, 6 `Workshop`, 5 `Dworkshop`, 43 `Elitetool`, 96 `Eventtool`, 65 `Eventunit` | Costs rubies. Never ordered |
 | `rewardOnly` | 284 | 78 `Elitetool`, 27 `Eventtool`, 165 `Eventunit`, 2 `Keep`, 8 `Kingdomunit`, 1 `QuickAttack`, 2 `Unknown`, 1 `Workshop` (the Warwagon, 567) | Has no price. Events and rewards give it |
-| `otherBuilding` | 94 | 69 `Eventtool`, 25 `Eventunit` | Has a price without rubies, but the barracks and the workshops don't make it. The 66 tools priced in Sceat and legendary tokens and the event troops sold for coins are here. No order command for them is confirmed |
+| `otherBuilding` | 106 | 12 `Barracks`, 69 `Eventtool`, 25 `Eventunit` | Has a price without rubies, but the barracks and the workshops don't make it. The 66 tools priced in Sceat and legendary tokens and the event troops sold for coins are here. No order command for them is confirmed. The 12 `Barracks` troops are those [What Recruit and tools skips](#what-recruit-and-tools-skips) greys out for every account |
 | `unknownPrice` | 0 | | A barracks or workshop item priced in something the bot can't count |
 
 Of the 1,011 units, 1,010 are in a picker: 475 troops, 396 tools, 53 banners and 86 support tools. Unit 665 (`Unknown`, "Soldiers") is neither a troop nor a tool. The armourer sells 10 of them for coins (`buy` `ok`). The other 1,001 are greyed out in the Armourer module's picker as `notSold`.
 
 Before this run, the pickers left out most of these items:
 
-- The Recruit and tools pickers listed 173 items, those paid only with coins and castle resources. They now list every item and offer 416 of them.
+- The Recruit and tools pickers listed 173 items, those paid only with coins and castle resources. They now list every item and offer 404 of them.
 - A tool column listed kind `tool` only. The 11 glory towers and the War banner and Banner are kind `banner`, and the 44 workshop support tools are kind `supportTool`, so none of them showed. A tool column now lists all three kinds.
 - The Toolsmith offered 10 workshop tools that cost only rubies, such as the Iron ram (641) for 14 rubies, and would have ordered them. It now refuses them as "not orderable".
 - The 11 dragon troops named by `ScaleBoundGuardian` showed their type, not a name. Their name key is `ScaleboundGuardian_name`, which differs only in case. The runner now finds such a key.
@@ -143,7 +144,7 @@ The game counts a refusal against the account, so Recruit and tools orders a lat
 - A Sceat skill the account has. Login data carries `skl` with the active Sceat skills as `SIDS`, and so does each `skl` reply the Toolsmith asks for.
 - A research the account bought. Login data carries `rei` with the bought research as `BR`. 85 research rows enable units in 790.09, none of them a later version.
 
-So in 790.09 Recruit and tools orders 695 in a castle where "Jade - Hoardin Unlock V3" stands, 694 where V2 stands, and 450 anywhere else. It orders 403 for Warwagon level 3 and never 709. A Fire trap can't be ordered at all, since 696 and 697 have no price. The Toolsmith is not affected, because it builds the highest level of a chain that a Sceat skill enables (`levelToBuild` in `packages/bot-core/plugins/toolsmith.js`).
+So in 790.09 Recruit and tools orders 695 in a castle where "Jade - Hoardin Unlock V3" stands, 694 where V2 stands, and 450 where the account has Sceat skill 352. It orders 403 for Warwagon level 3 where the account has Sceat skill 332, and never 709. Without the skill it orders neither 450 nor 403, because both are `researchLocked` ([What Recruit and tools skips](#what-recruit-and-tools-skips)). A Fire trap can't be ordered at all, since 696 and 697 have no price. The Toolsmith is not affected, because it builds the highest level of a chain that a Sceat skill enables (`levelToBuild` in `packages/bot-core/plugins/toolsmith.js`).
 
 ### Price kinds
 
@@ -174,18 +175,44 @@ A look-only session on 2026-12-04 (client build 1173021, items 790.09, recorder 
 - Both workshops listed only items the plugin also offers or greys out. Each list also showed the ruby tools, which the plugin never orders, and two locked items with a stock badge: 245 Armored Ram and 256 Armored Siege Tower in the siege workshop, 300 Fire Bomb and 315 Trebuchet in the defence workshop, matching the castle's `gui` stock. Only kingdom 0's workshops and kingdom 3's siege workshop were read to the end; the other lists were read on their first pages, where every unread entry was locked.
 - No workshop listed a Wooden hoarding, Warwagon or Fire trap at any level. They need a level 4 workshop. No castle has an unlock decoration (4566, 4567, 4569 or 4570), and the account has no active Sceat skill (`skl.SIDS` is `[]`).
 
-The recruit list shows each troop once, at the level the account can make. Where the plugin and the game differ, it is always the plugin offering a troop that the list does not show. In each castle with a level 6 barracks the plugin offers 61 such troops:
+The recruit list shows each troop once, at the level the account can make. Where the plugin and the game differ, it is always the plugin offering a troop that the list does not show. In each castle with a level 6 barracks the plugin offered 61 such troops:
 
 | Troops | Units | Why the list leaves them out |
 |---|---|---|
 | Veteran halberdier, two-handed swordsman, longbowman and heavy crossbowman, levels 1 to 10 | 2000 to 2019, 2040 to 2059 | `researchLocked` is 1, and the research that enables each level (`46&<wodID>`, for example 331 for 2000) is not in the account's `rei.BR`. The list shows level 0 (308, 309, 311 and 312) |
 | Swordsman, Spearman, Maceman, Crossbowman, Bowman | 601, 602, 603, 607, 608 | The account's research disables them (`84&<wodID>`) |
-| Halberdier, Two-handed swordsman, Longbowman, Heavy crossbowman | 604, 605, 609, 610 | The list shows the veteran troop's level 0 instead. The level 5 barracks in kingdom 3 shows these four. The cause is not known: research 331 holds `84&604`, but the account does not have it |
-| Kingsguard crossbowman, knight, sentinel and scout | 664, 672, 686, 687 | `palaceLockedByKID` is 0 |
-| Elite Guard knight and crossbowman, Berserker, Spear woman | 75, 76, 22, 23 | Not known |
-| Forsaken maiden, Forlorn ranger, and two gingerbread troops | 472, 473, 477, 478 | No `buildingLevel` and no `recruitmentTime`, so no barracks makes them. They are likely event troops; the units file names no event |
+| Halberdier, Two-handed swordsman, Longbowman, Heavy crossbowman | 604, 605, 609, 610 | The level 6 barracks' `unlockIDs` leaves them out and lists the veteran troop's level 0 (308, 309, 311 and 312) instead. The level 5 barracks (164) lists these four, and the level 5 barracks in kingdom 3 showed them |
+| Kingsguard crossbowman, knight, sentinel and scout | 664, 672, 686, 687 | `palaceLockedByKID` is 0. The Great Empire palace (224) unlocks them (`palaceUnlockID`), and no castle of the account has it |
+| Elite Guard knight and crossbowman, Berserker, Spear woman | 75, 76, 22, 23 | No barracks level lists them in `unlockIDs`, and no research, Sceat skill or building enables them |
+| Forsaken maiden, Forlorn ranger, and two gingerbread troops | 472, 473, 477, 478 | No `buildingLevel` and no `recruitmentTime`, and no barracks level lists them, so no barracks makes them. They are likely event troops; the units file names no event |
+
+Each barracks and workshop level in `items/buildings.json` lists the units it makes in `unlockIDs`. Every troop and tool that the game listed in the four castles is in its building's `unlockIDs` at the castle's level, or enabled by research the account has. The 61 troops are not.
 
 Whether the game refuses a `bup` for a troop its list does not show is not known, because no order was sent. If it does, each such order is a refusal against the account.
+
+## What Recruit and tools skips
+
+`packages/bot-core/recruitable.js` holds one table of rules, read from the items file and from what the bot already reads passively. A unit passes when each holds, in this order:
+
+| Outcome | The rule | The data |
+|---|---|---|
+| `noBuilding`, `buildingLevel` | The castle has the building, at the unit's `buildingLevel` or higher | The castle's `gca.BD` in the join |
+| `researchUnknown` | The game has listed the account's research and Sceat skills, when research decides the unit: a `researchLocked` unit, or one that some research or skill enables or disables | `rei` BR and `skl` SIDS, which `gbd` carries at login |
+| `researchReplaced` | No research, Sceat skill or building of the account disables it (`84&<wodID>`) | Research 41 holds `46&628,84&602`: it enables the Veteran spearman and disables the Spearman |
+| `researchLocked` | A `researchLocked` unit is enabled (`46&<wodID>`) by research, a Sceat skill or a building of the account | Research 331 enables the Veteran halberdier level 1 (2000) |
+| `notOffered` | The building at the castle's level lists the unit in `unlockIDs`, or something of the account enables it | A level 6 barracks lists 308 and not 604 |
+| `palaceLocked` | A unit with `palaceLockedByKID` needs a castle of the account in that kingdom with a building whose `palaceUnlockID` lists it, and is made only in that kingdom | The Great Empire palace (224) lists 664, 672, 686 and 687 |
+
+While the castle's buildings are not known, the checks that read them pass. A row that fails is not ordered and sends nothing. The plugin logs one line for it per castle, such as "A castle in your plan can't make Halberd: it isn't offered at this level of its barracks", and the plugin's status names the reason when nothing was ordered. The plan is left as the player set it.
+
+On the 2026-12-04 capture the rules skip all 61 troops in each castle with a level 6 barracks and keep every troop and tool the game listed in all four castles. 40 are `researchLocked` (the veterans 2000 to 2019 and 2040 to 2059), 5 `researchReplaced` (601, 602, 603, 607, 608), 4 `palaceLocked` (664, 672, 686, 687), and 8 `notOffered` (604, 605, 609, 610, 75, 76, 22, 23). The last 4 (472, 473, 477, 478) are not orderable for any account, as the list below says. `packages/bot-core/test/recruit-tools.test.mjs` replays the capture's castles and research (`test/fixtures/protocol/recruit-lists-20261204.json`) through the plugin.
+
+A verdict that holds for every account is published to the pickers, which grey the unit out as `otherBuilding`:
+
+- A troop with no `buildingLevel` or no `recruitmentTime` (`orderOf` in `packages/bot-core/orderable.js`).
+- A troop or tool that no level of its building lists in `unlockIDs` and that no research, Sceat skill or building enables, unless another version of the same item is made somewhere (`madeNowhereIn` in `apps/runner/src/game-items.ts`). In 790.09 these are 75, 76, 22, 23, 472, 473, 477, 478, 489, 493, 507 and 508. Warwagon level 3 (709) stays, because its earlier version 403 is enabled by a Sceat skill.
+
+The other rules depend on the account and the castle, so the pickers still offer those units. No path carries a castle's verdicts to the pickers.
 
 ## Not known
 
@@ -197,11 +224,13 @@ Whether the game refuses a `bup` for a troop its list does not show is not known
 | Whether the game takes an order of base plus item, for example 230 | Not captured | Order 230 from a level 6 barracks with the 80 item fitted |
 | Whether the tier 10 subscription's `recruitmentSlotsBonus` (+40) is slot capacity | Not known. The plugin leaves it out, so a subscriber's orders stay under what the game takes | Order 40 above the slot size with the subscription active |
 | Whether the game takes an order of exactly the building's `stackSize` | Not captured. The items file gives it, and the plugin caps orders at it when a join carries no `CI`. The recruit dialog of a level 6 barracks lets a player pick 90 and no more (2026-12-04) | Order 90 from a level 6 barracks (1741) and read the result |
-| Which troops the barracks list accepts | Only 308 was captured. The plugin offers every `Barracks` troop without a ruby price, including relic and research levels and the dragon troops, and reads a refusal as "refused" | Order one of each kind, and one dragon troop |
+| Which troops the barracks list accepts | Only 308 was captured. The plugin orders a `Barracks` troop without a ruby price only where the castle's list would show it ([What Recruit and tools skips](#what-recruit-and-tools-skips)), and reads a refusal as "refused" | Order one of each kind, and one dragon troop |
 | A tool paid with components | Not captured. The plugin orders it with `bup` list 1 like any workshop tool | Order 1 glory tower (256) and read `sce` for the saw and the metal plate |
 | Kingdom limits on an item | The items file's `kIDs` is `1,2,3` for the ram and the ladder, yet a ladder was ordered in the Great Empire (`SID` 0). `kIDs` is therefore not used | Order a ram in kingdom 4 and 10 |
 | What unlocks a later version of an item | The items file enables 694 and 695 only by decorations, and 697 and 709 by nothing, though 694, 695 and 709 carry the earlier version's `skillUnlockID` ([Versions of one item](#versions-of-one-item)). Recruit and tools orders a later version only where a decoration, Sceat skill or research it sees enables it, so it never orders 697 or 709 | On 2026-12-04 the test account could not answer it. It has no unlock decoration and no active Sceat skill, and its workshops are below level 4, so no list offered any version of these items. Confirm on an account with Sceat skill 352 or 332 and a level 4 workshop: open the produce dialog in a castle without an unlock decoration and read whether it offers 450 or 694 and 695, and 403 or 709 |
 | What `TCT` counts, the order in production or the whole queue | Not captured. Every list on 2026-12-04 was empty (`PS` `{}`, `TCT` 0), so `TCT` could not be compared with `PS.RCT` | Read `spl` while one order is in production and one waits |
-| Whether the game refuses a troop its recruit list does not show | Not captured. The plugin offers 61 troops the list left out in a castle with a level 6 barracks ([What the live game offered](#what-the-live-game-offered)) | Order 1 Halberdier (604) where the list shows the Veteran halberdier |
+| Whether the game refuses a troop its recruit list does not show | Not captured. The plugin no longer orders the 61 troops the list left out in a castle with a level 6 barracks ([What Recruit and tools skips](#what-recruit-and-tools-skips)) | Order 1 Halberdier (604) where the list shows the Veteran halberdier |
+| Whether research that enables a troop no barracks level lists makes the list show it | Inferred, not captured. The veterans 2000 to 2079 are in no `unlockIDs`; each is `researchLocked` and enabled by research (331 enables 2000 and disables 308). The plugin orders such a troop once it sees the research | Buy research 331 and open the recruit list of a level 6 barracks |
+| Where a Kingsguard troop can be made once the account has the palace | Not captured. No castle of the test account has the Great Empire palace (224). The plugin orders a Kingsguard troop only in a castle of kingdom 0 while it sees the palace in a kingdom 0 castle of the account, and never elsewhere | Open the recruit list in a castle of each kingdom on an account with the palace |
 | Healing. `hru {"U", "A"}` | Not captured live. Heal troops sends it per [heal.md](heal.md), from Lazy Lord's source | Heal 1 troop and record the call |
 | A refusal's result code | No refusal was captured. The plugin logs the code and treats 10 and 11 as short of money | Order more than the castle can pay |
