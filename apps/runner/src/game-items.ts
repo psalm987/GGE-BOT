@@ -11,6 +11,9 @@ const { orderOf, armourerTools } = require("@gge/bot-core/orderable.js") as {
     orderOf: (unit: unknown) => { list: 0 | 1 } | { blocked: ItemBlock }
     armourerTools: (packages: unknown) => Set<number>
 }
+const { recruitRules } = require("@gge/bot-core/recruitable.js") as {
+    recruitRules: (items: { buildings?: unknown[]; researches?: unknown[]; sceatSkills?: unknown[] }) => { madeNowhere: (unit: Unit) => boolean }
+}
 const { parseAllowedToAttack } = require("@gge/bot-core/attackTargets.js") as { parseAllowedToAttack: (value: unknown) => AttackTarget[] | null }
 
 export type Unit = Record<string, unknown> & { wodID: number; type: string }
@@ -18,7 +21,7 @@ export type Unit = Record<string, unknown> & { wodID: number; type: string }
 type Strings = Record<string, string>
 type ItemIdentity = Pick<PublishedGameItem, "id" | "kind" | "nameKey" | "name" | "level">
 
-export const { kindOf, isUnit, nameKeyFinder, itemOf, specialOf, sameItemKey, latestVersionsOf } = require("@gge/bot-core/gameItems.js") as {
+export const { kindOf, isUnit, nameKeyFinder, itemOf, specialOf, sameItemKey, latestVersionsOf, versionGroups } = require("@gge/bot-core/gameItems.js") as {
     kindOf: (unit: Unit) => GameItemKind | null
     isUnit: (unit: unknown) => unit is Unit
     nameKeyFinder: (english: Strings) => (type: string) => string
@@ -26,6 +29,7 @@ export const { kindOf, isUnit, nameKeyFinder, itemOf, specialOf, sameItemKey, la
     specialOf: (unit: Unit) => GameItemVariant | null
     sameItemKey: (item: Pick<PublishedGameItem, "kind" | "name" | "level">) => string
     latestVersionsOf: (entries: Entry[]) => Map<number, number>
+    versionGroups: (units: unknown[], english: Strings) => Map<number, number[]>
 }
 
 /** Where the unit may attack; null when it may go anywhere or its `allowedToAttack` can't be read. */
@@ -79,9 +83,26 @@ export async function readLanguages(dataDir: string): Promise<Partial<Record<Loc
     return Object.fromEntries(files.filter((file): file is [LocaleCode, Strings] => Boolean(file[1]) && typeof file[1] === "object"))
 }
 
-export function blocksOf(unit: Unit, armourer: Set<number>): ItemBlocks {
+/** `madeNowhere` says no barracks or workshop level lists the unit and nothing enables it, as `madeNowhereIn` reads it. */
+export function blocksOf(unit: Unit, armourer: Set<number>, madeNowhere: (unit: Unit) => boolean): ItemBlocks {
     const order = orderOf(unit)
-    return { make: "blocked" in order ? order.blocked : null, buy: armourer.has(unit.wodID) ? null : "notSold" }
+    const make = "blocked" in order ? order.blocked : madeNowhere(unit) ? "otherBuilding" : null
+    return { make, buy: armourer.has(unit.wodID) ? null : "notSold" }
+}
+
+const asRows = (rows: unknown) => Array.isArray(rows) ? rows : []
+
+/**
+ * Whether no castle ever makes a unit or any other version of it, by the buildings, research and Sceat skills in
+ * `dataDir` (recruitable.js). A picker shows a unit's versions as one item, which Recruit and tools orders as the
+ * version the castle can make, so one version made somewhere keeps the item.
+ */
+export async function madeNowhereIn(dataDir: string, units: unknown[], english: Strings) {
+    const [buildings, researches, sceatSkills] = await Promise.all(["buildings", "researches", "sceatSkills"].map(name => readJson(path.join(dataDir, "items", `${name}.json`))))
+    const { madeNowhere } = recruitRules({ buildings: asRows(buildings), researches: asRows(researches), sceatSkills: asRows(sceatSkills) })
+    const byId = new Map(units.filter(isUnit).map(unit => [unit.wodID, unit]))
+    const groups = versionGroups(units, english)
+    return (unit: Unit) => (groups.get(unit.wodID) ?? [unit.wodID]).every(id => madeNowhere(byId.get(id)!))
 }
 
 export async function readGameItems(dataDir: string): Promise<PublishedGameItem[]> {
@@ -92,6 +113,7 @@ export async function readGameItems(dataDir: string): Promise<PublishedGameItem[
     const english = languages.en ?? {}
     const nameKeyOf = nameKeyFinder(english)
     const armourer = armourerTools(await readJson(path.join(dataDir, "items", "packages.json")))
+    const madeNowhere = await madeNowhereIn(dataDir, units, english)
     const assets = require("@gge/bot-core/assets.json") as Strings
     const entries: Entry[] = []
     for (const unit of units) {
@@ -102,7 +124,7 @@ export async function readGameItems(dataDir: string): Promise<PublishedGameItem[
             continue
         const names = Object.fromEntries(Object.entries(languages).flatMap(([locale, strings]) => typeof strings?.[item.nameKey] === "string" ? [[locale, strings[item.nameKey]]] : []))
         entries.push({ unit, item: {
-            ...item, names, fameBonus: numberOrNull(unit.fameBonus), blocked: blocksOf(unit, armourer),
+            ...item, names, fameBonus: numberOrNull(unit.fameBonus), blocked: blocksOf(unit, armourer, madeNowhere),
             image: assets[`${unit.name}_${unit.group}_${unit.type}`] ?? null, variant: null, supersededBy: null,
             attackTargets: attackTargetsOf(unit),
         } })

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { homedir } from "node:os"
 import path from "node:path"
-import { blocksOf, isUnit, kindOf, nameKeyFinder, readLanguages } from "../src/game-items.ts"
+import { blocksOf, isUnit, kindOf, madeNowhereIn, nameKeyFinder, readLanguages } from "../src/game-items.ts"
 
 const require = createRequire(import.meta.url)
 const { armourerTools } = require("@gge/bot-core/orderable.js") as { armourerTools: (packages: unknown) => Set<number> }
@@ -20,6 +20,7 @@ const languages = await readLanguages(dataDir)
 const nameKeyOf = nameKeyFinder(languages.en ?? {})
 const english = languages.en ?? {}
 const armourer = armourerTools(await readJson("items/packages.json"))
+const madeNowhere = await madeNowhereIn(dataDir, units, english)
 
 const counts = new Map<string, number>()
 const count = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
@@ -32,7 +33,7 @@ for (const unit of units) {
     const kind = kindOf(unit) ?? "-"
     const nameKey = nameKeyOf(unit.type)
     const prices = Object.keys(unit).filter(field => field.startsWith("cost") && Number(unit[field]) > 0).map(field => `${field}=${String(unit[field])}`).join(",")
-    const { make, buy } = blocksOf(unit, armourer)
+    const { make, buy } = blocksOf(unit, armourer, madeNowhere)
     lines.push([unit.wodID, unit.name, kind, unit.level ?? "", nameKey, english[nameKey] ?? "", prices || "-", make ?? "ok", buy ?? "ok"].join("\t"))
     count(`kind ${kind}`)
     count(`make ${make ?? "ok"}`)

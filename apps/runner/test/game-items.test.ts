@@ -11,7 +11,7 @@ test("reads troops, support tools, banners and tools, and skips every other shap
     expect(items.map(i => [i.id, i.kind])).toEqual([
         [652, "troop"], [700, "troop"], [359, "supportTool"], [660, "banner"], [77, "banner"], [611, "tool"], [308, "troop"], [701, "troop"], [666, "tool"],
         [614, "tool"], [1298, "tool"], [1299, "tool"], [1300, "tool"], [644, "tool"], [179, "tool"], [106, "tool"], [563, "tool"], [141, "tool"], [560, "tool"],
-        [40, "troop"], [662, "troop"], [403, "supportTool"], [709, "supportTool"], [696, "tool"], [697, "tool"], [450, "tool"], [694, "tool"], [695, "tool"], [535, "troop"],
+        [40, "troop"], [662, "troop"], [403, "supportTool"], [709, "supportTool"], [696, "tool"], [697, "tool"], [450, "tool"], [694, "tool"], [695, "tool"], [535, "troop"], [75, "troop"], [472, "troop"],
     ])
 })
 
@@ -96,6 +96,9 @@ test("every item says why a plugin can't make it or buy it from the armourer", a
     expect(byId.get(701)).toEqual({ make: "rubies", buy: "notSold" })
     expect(byId.get(652)).toEqual({ make: "rewardOnly", buy: "notSold" })
     expect(byId.get(660), "sold only for rubies").toEqual({ make: "rewardOnly", buy: "notSold" })
+    expect(byId.get(75), "no barracks level lists it and nothing enables it").toEqual({ make: "otherBuilding", buy: "notSold" })
+    expect(byId.get(472), "no building level and no recruitment time").toEqual({ make: "otherBuilding", buy: "notSold" })
+    expect(byId.get(709)?.make, "nothing enables 709, but a Sceat skill enables 403, the version before it").toBeNull()
 })
 
 test("names an item in each app locale the game has a language file for, from the English key", async () => {
