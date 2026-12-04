@@ -598,8 +598,8 @@ export function orderedItems(catalog: PluginCatalogEntry[], settings: PluginSett
 
 /**
  * The settings with every item that a later version replaces (`latest`, from `GameItem.supersededBy`) swapped for that
- * version, in each Rows tool or troop column and each OrderedList. An OrderedList that then names an item twice keeps its
- * first place.
+ * version, in each Rows tool or troop column the plugin orders from (`source`). A column or list that picks from what a
+ * castle holds keeps the version it names, since the castle may hold only that one.
  */
 export function withLatestItems(catalog: PluginCatalogEntry[], settings: PluginSettings, latest: ReadonlyMap<number, number>): PluginSettings {
     if (!latest.size)
@@ -610,10 +610,8 @@ export function withLatestItems(catalog: PluginCatalogEntry[], settings: PluginS
         const options = { ...setting.options }
         for (const def of defs.get(pluginKey) ?? []) {
             const value = def.key === undefined ? undefined : options[def.key]
-            if (def.type === "OrderedList" && Array.isArray(value))
-                options[def.key] = [...new Set((value as number[]).map(swap))]
             if (def.type === "Rows" && Array.isArray(value)) {
-                const itemKeys = new Set(def.columns.flatMap(column => column.type === "tool" || column.type === "troop" ? [column.key] : []))
+                const itemKeys = new Set(def.columns.flatMap(column => (column.type === "tool" || column.type === "troop") && column.source ? [column.key] : []))
                 options[def.key] = (value as RowValue[]).map(row => row && Object.fromEntries(Object.entries(row).map(([key, cell]) => [key, itemKeys.has(key) ? swap(cell) : cell])))
             }
         }

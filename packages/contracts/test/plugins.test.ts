@@ -465,15 +465,16 @@ describe("withLatestItems", () => {
     }]
     const latest = new Map([[1, 3], [2, 3], [10, 11]])
 
-    test("swaps each earlier version in a tool or troop column and an ordered list, and nothing else", () => {
+    test("swaps each earlier version in a column the plugin orders from, and nothing else", () => {
         const saved = { shop: { enabled: true, options: { targets: [{ tool: 1, troop: 10, stock: 1 }, { tool: 5, troop: 11, stock: 2 }], banners: [7, 2], floor: 1 } } }
         expect(withLatestItems(shops, saved, latest)).toEqual({
-            shop: { enabled: true, options: { targets: [{ tool: 3, troop: 11, stock: 1 }, { tool: 5, troop: 11, stock: 2 }], banners: [7, 3], floor: 1 } },
+            shop: { enabled: true, options: { targets: [{ tool: 3, troop: 10, stock: 1 }, { tool: 5, troop: 11, stock: 2 }], banners: [7, 2], floor: 1 } },
         })
     })
 
-    test("an ordered list naming two versions of one item keeps it once, at the first place", () => {
-        expect(withLatestItems(shops, { shop: { enabled: true, options: { banners: [2, 7, 3, 1] } } }, latest).shop!.options.banners).toEqual([3, 7])
+    test("a troop column with no source and an ordered list pick from what a castle holds, so they keep the version they name", () => {
+        const saved = { shop: { enabled: true, options: { targets: [{ troop: 10, stock: 1 }], banners: [2, 7, 1] } } }
+        expect(withLatestItems(shops, saved, latest)).toEqual(saved)
     })
 
     test("a number that names no earlier version, a plugin not in the catalog and an empty map change nothing", () => {

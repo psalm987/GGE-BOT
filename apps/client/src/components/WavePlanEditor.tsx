@@ -13,17 +13,12 @@ const TOOL_AMOUNT = 10
 const TROOP_AMOUNT = 100
 
 type Catalog = ReturnType<typeof useGameItems>
-function optionForUnoffered(id: number, unknown: (id: number) => string, catalogs: Catalog[]): ItemOption {
-    const catalog = catalogs.find(({ byId }) => byId.has(id))
-    return catalog ? catalog.optionOf(catalog.byId.get(id)!) : { value: id, label: unknown(id) }
-}
-
 /** The choices of an item select: the catalogs' items by name, plus the slot's own item when they lack it. */
 function itemOptions(unknown: (id: number) => string, ...catalogs: Catalog[]) {
     const options: ItemOption[] = catalogs.flatMap(({ offered, optionOf }) => offered.map((item: GameItem) => optionOf(item)))
     const known = new Set(options.map(option => option.value))
     return (current: number | null | undefined) =>
-        current === null || current === undefined || known.has(current) ? options : [...options, optionForUnoffered(current, unknown, catalogs)]
+        current === null || current === undefined || known.has(current) ? options : [...options, { value: current, label: unknown(current) }]
 }
 
 /**
@@ -31,7 +26,7 @@ function itemOptions(unknown: (id: number) => string, ...catalogs: Catalog[]) {
  * added back with a note, so a saved plan shows what it holds instead of dropping it.
  */
 function restrictedOptions(unknown: (id: number) => string, catalogs: Catalog[], { offered, barred }: ReturnType<typeof toolsForTargets>, notAllowed: (name: string) => string) {
-    const names = new Map(catalogs.flatMap(({ byId, nameOf }) => [...byId.values()].map((item): [number, string] => [item.id, nameOf(item)])))
+    const names = new Map(catalogs.flatMap(({ offered, nameOf }) => offered.map((item): [number, string] => [item.id, nameOf(item)])))
     const optionOf = new Map(catalogs.flatMap(({ offered, optionOf }) => offered.map((item): [number, ItemOption] => [item.id, optionOf(item)])))
     const options: ItemOption[] = offered.map(item => optionOf.get(item.id) ?? { value: item.id, label: unknown(item.id) })
     return (current: number | null | undefined) => {

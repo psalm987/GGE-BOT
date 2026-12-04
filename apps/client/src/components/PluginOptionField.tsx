@@ -75,7 +75,8 @@ export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
     const { t, i18n } = useTranslation("client")
     const locale = LocaleCode.catch("en").parse(i18n.resolvedLanguage)
     const all = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kinds, locale } }), staleTime: Infinity }).data ?? []
-    const offered = all.filter(item => item.supersededBy === null)
+    // A picker that orders the item offers only its latest version; one that picks from stock offers every version a castle may hold.
+    const offered = source ? all.filter(item => !item.supersededBy) : all
     // Levels of one item share its name in the game's strings, so the level tells them apart, and the variant tells apart what still shares both.
     const nameOf = (item: GameItem) => itemLabel(item.localName, item, t)
     const optionOf = (item: GameItem): ItemOption => {

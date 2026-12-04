@@ -134,16 +134,23 @@ describe("an item picker's list", () => {
 })
 
 describe("an item a later version replaces", () => {
-    function Catalog() {
-        const { offered, byId, nameOf } = useGameItems(["tool"])
+    function Catalog({ source }: { source?: "make" }) {
+        const { offered, byId, nameOf } = useGameItems(["tool"], source)
         return <output>{JSON.stringify({ offered: offered.map(i => i.id), named: [...byId.values()].map(nameOf) })}</output>
     }
-
-    test("is offered by no picker, yet keeps its name for what still names it", () => {
+    const render = (source?: "make") => {
         const queries = new QueryClient()
         const earlier = { ...item(610, "Battering ram", { make: null, buy: null }, 611), level: 2 }
         queries.setQueryData(orpc.catalog.gameItems.queryKey({ input: { kinds: ["tool"], locale: "en" } }), [earlier, { ...batteringRam, level: 2 }])
-        const markup = renderToStaticMarkup(<I18nextProvider i18n={i18n}><QueryClientProvider client={queries}><Catalog /></QueryClientProvider></I18nextProvider>)
-        expect(JSON.parse(markup.replace(/^<output>|<\/output>$/g, "").replaceAll("&quot;", '"'))).toEqual({ offered: [611], named: ["Battering ram Level 2", "Battering ram Level 2"] })
+        const markup = renderToStaticMarkup(<I18nextProvider i18n={i18n}><QueryClientProvider client={queries}><Catalog source={source} /></QueryClientProvider></I18nextProvider>)
+        return JSON.parse(markup.replace(/^<output>|<\/output>$/g, "").replaceAll("&quot;", '"')) as { offered: number[]; named: string[] }
+    }
+
+    test("is offered by no picker that orders, yet keeps its name for what still names it", () => {
+        expect(render("make")).toEqual({ offered: [611], named: ["Battering ram Level 2", "Battering ram Level 2"] })
+    })
+
+    test("is still offered by a picker that picks from what a castle holds", () => {
+        expect(render().offered).toEqual([610, 611])
     })
 })
