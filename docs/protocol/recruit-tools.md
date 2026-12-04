@@ -121,6 +121,14 @@ Before this run, the pickers left out most of these items:
 
 "Glory tower" is `SceatFameShield` (`SceatFameShield_name`, Italian "Torre della gloria"), units 256 to 266. These are the 11 levels of a siege workshop tool (`Workshop`, `typ` `Attack`, building level 4). Each level costs 1 saw (`costComponent3`) and 1 metal plate (`costComponent8`) and adds 1 to 3 percent glory (`fameBonus`). The glory bonus made each level kind `banner`, so the Toolsmith's tool picker never listed it and showed "No data". Its components price also hid it from the Recruit and tools picker. Both pickers now offer it, and both plugins order it with `bup` list 1 and pay for it with the account's saws and metal plates. Sceat skills unlock levels 2 to 11, as [tools.md](tools.md) describes. The game also names a Sceat skill "Glory tower" (`dialog_legendTemple_sceat_27_name`), the skill that unlocks those levels. The event banner 779, "The glory of Berimond", costs 124 rubies and is greyed out.
 
+### Versions of one item
+
+The pickers show an item's name and level. They add a Jade tier, "Battleground" or a bonus only where different items share both. Some items are true versions of one item. They share a kind, name and level, and each later one names the one before it as its `downgradeWodID`. The runner publishes each earlier version with `supersededBy`, the highest version up that chain (`supersededOf` in `apps/runner/src/game-items.ts`), and no picker offers it. A Jade or battleground tool is never a version. A chain that forks or loops hides nothing.
+
+A saved setting that names an earlier version reads as the highest version when the API lists an account and when the runner builds a bot's options. A save stores the highest version (`withLatestItems` in `packages/contracts/src/plugins.ts`). This covers each Rows tool or troop column and each OrderedList. Waves plans keep the item they name, because an attack sends what the castle holds.
+
+Items version 789.02, the dev seed, has no version group. No two items that share a kind, name and level are on one chain. On 2026-12-03, items version 790.09 had no troop version group either. The rule guards later items versions, and deployments that published version labels before it.
+
 ### Price kinds
 
 | Price | Order command | Balance | Status |
@@ -154,5 +162,6 @@ On 2026-12-03 the CDN was at items version 790.09. The dev seed (`~/.cache/gge-b
 | Which troops the barracks list accepts | Only 308 was captured. The plugin offers every `Barracks` troop without a ruby price, including relic and research levels and the dragon troops, and reads a refusal as "refused" | Order one of each kind, and one dragon troop |
 | A tool paid with components | Not captured. The plugin orders it with `bup` list 1 like any workshop tool | Order 1 glory tower (256) and read `sce` for the saw and the metal plate |
 | Kingdom limits on an item | The items file's `kIDs` is `1,2,3` for the ram and the ladder, yet a ladder was ordered in the Great Empire (`SID` 0). `kIDs` is therefore not used | Order a ram in kingdom 4 and 10 |
+| Whether the highest version of an item needs research the account lacks | Not known. The plugins order the highest version in place of an earlier one that a player saved ([Versions of one item](#versions-of-one-item)). If the game refuses it, the refusal is logged and held back like any other | P28 checks it live on the test account, read-only |
 | Healing. `hru {"U", "A"}` | Not captured, so the plugin does not heal | Heal 1 troop and record the call |
 | A refusal's result code | No refusal was captured. The plugin logs the code and treats 10 and 11 as short of money | Order more than the castle can pay |
