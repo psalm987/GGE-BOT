@@ -322,7 +322,7 @@ xtHandler.on("cra", (_, result) => {
 let announced = false
 
 /** Every attack plugin of an account shares this hourly limit. It sits above the pace the default delay gives (one attack about
- * every 6 seconds), so the delay sets the pace and the game's own limits (50 attacks out, 4,000 a day) bound the rest. */
+ * every 6 seconds), so the delay sets the pace and the game's own limits (50 attacks out, 4,500 a day) bound the rest. */
 const SHARED_HOURLY_ATTACKS = 600
 const limiter = new RateLimiter({ tokensPerInterval: SHARED_HOURLY_ATTACKS, interval: "hour" })
 
