@@ -105,7 +105,7 @@ function PaletteBody({ items, query, setQuery, active, setActive, onClose }: {
     const current = Math.min(active, results.length - 1)
     const optionId = (index: number) => `${id}-option-${index}`
 
-    useEffect(() => activeRef.current?.scrollIntoView({ block: "nearest" }), [current, results])
+    useEffect(() => { activeRef.current?.scrollIntoView({ block: "nearest" }) }, [current, results])
 
     function run(item: CommandItem | undefined) {
         if (!item)

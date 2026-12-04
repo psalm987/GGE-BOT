@@ -36,7 +36,7 @@ export function useListParams<const F extends Record<string, readonly string[]>>
         }, { replace: true })
 
     const [draft, setDraft] = useState(search)
-    useEffect(() => setDraft(search), [search])
+    useEffect(() => { setDraft(search) }, [search])
     useEffect(() => {
         const text = draft.trim()
         if (text === search)

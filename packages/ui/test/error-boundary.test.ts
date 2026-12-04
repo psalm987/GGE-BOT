@@ -19,9 +19,19 @@ const render = (node: ReactNode) => renderToStaticMarkup(createElement(I18nextPr
 const crash = new TypeError("Cannot read properties of undefined (reading 'icon')")
 
 /** The boundary as React leaves it after a child threw while it rendered. */
-function crashed(resetKey?: string) {
-    const boundary = new ErrorBoundary({ children: createElement("p", null, "the live map"), resetKey })
+function crashed(resetKey?: string, inline?: boolean) {
+    const boundary = new ErrorBoundary({ children: createElement("p", null, "the live map"), resetKey, inline })
     boundary.state = { ...boundary.state, ...ErrorBoundary.getDerivedStateFromError(crash) }
+    return boundary
+}
+
+function afterComponentDidCatch(boundary: ErrorBoundary, componentStack: string) {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    boundary.setState = (update: unknown) => {
+        const next = typeof update === "function" ? update(boundary.state, boundary.props) : update
+        boundary.state = { ...boundary.state, ...next }
+    }
+    boundary.componentDidCatch(crash, { componentStack })
     return boundary
 }
 
@@ -43,6 +53,19 @@ describe("the error boundary", () => {
         const html = render(crashed().render())
         expect(html).toMatch(/<details[^>]*><summary[^>]*>Details<\/summary>/)
         expect(html).toContain("TypeError: Cannot read properties of undefined (reading &#x27;icon&#x27;)")
+    })
+
+    test("names the components it happened in under Details, so a copied report points at the code", () => {
+        const html = render(afterComponentDidCatch(crashed(), "\n    at LiveMapView (index.js:458:120)\n    at Module (index.js:458:900)").render())
+        expect(html).toMatch(new RegExp(`<pre[^>]*>TypeError[^<]*\\n\\n${ui["crash.where"]}\\n    at LiveMapView \\(index.js:458:120\\)\\n    at Module`))
+    })
+
+    test("in a tight slot such as the header it shows a warning button, not a full-page message", () => {
+        const html = render(crashed(undefined, true).render())
+        expect(html).not.toContain("the live map")
+        expect(html).not.toContain("ant-result")
+        expect(html).toMatch(new RegExp(`role="alert"[^>]*><span class="gge-sr-only">${ui["crash.title"]}</span>`))
+        expect(html).toMatch(new RegExp(`<button[^>]*aria-label="${ui["crash.details"]}"`))
     })
 
     test("shows something readable when what was thrown is not an Error", () => {

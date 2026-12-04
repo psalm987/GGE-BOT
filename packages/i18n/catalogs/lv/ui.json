@@ -104,5 +104,6 @@
   "crash.body": "Šī lapas daļa pārstāja darboties. Pārlādē vai dodies uz Pārskatu. Ja tas atkārtojas, nosūti mums tālāk redzamo informāciju.",
   "crash.reload": "Pārlādēt",
   "crash.home": "Uz Pārskatu",
-  "crash.details": "Sīkāka informācija"
+  "crash.details": "Sīkāka informācija",
+  "crash.where": "Kur tas notika"
 }

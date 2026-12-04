@@ -101,5 +101,6 @@
   "crash.body": "Dieser Teil der Seite funktioniert nicht mehr. Ladet die Seite neu oder geht zur Übersicht. Wenn es wieder passiert, schickt uns die Details unten.",
   "crash.reload": "Neu laden",
   "crash.home": "Zur Übersicht",
-  "crash.details": "Details"
+  "crash.details": "Details",
+  "crash.where": "Wo es passiert ist"
 }

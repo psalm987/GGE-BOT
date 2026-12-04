@@ -107,5 +107,6 @@
   "crash.body": "Táto časť stránky prestala fungovať. Načítaj ju znova alebo prejdi na Prehľad. Ak sa to opakuje, pošli nám podrobnosti nižšie.",
   "crash.reload": "Načítať znova",
   "crash.home": "Prejsť na Prehľad",
-  "crash.details": "Podrobnosti"
+  "crash.details": "Podrobnosti",
+  "crash.where": "Kde sa to stalo"
 }

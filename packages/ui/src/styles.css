@@ -576,6 +576,9 @@ body {
 .gge-crash-details { max-width: 720px; margin: 0 auto; text-align: start; }
 .gge-crash-details summary { cursor: pointer; color: var(--gge-muted); }
 .gge-crash-details pre { max-height: 240px; margin: 8px 0 0; padding: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; background: var(--gge-terminal); color: var(--gge-text); font: 12px/1.5 var(--gge-mono); }
+.gge-crash-popover { max-width: min(420px, calc(100vw - 32px)); }
+.gge-crash-popover p { margin: 0 0 12px; }
+.gge-crash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 
 /* The sidebar with groups: real links in a column that scrolls by itself under the crest and the filter box. */
 .gge-sider-grouped { position: sticky; top: 0; height: 100dvh; overflow: hidden; }

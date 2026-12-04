@@ -107,5 +107,6 @@
   "crash.body": "Ta część strony przestała działać. Odśwież stronę albo przejdź do Przeglądu. Jeśli to się powtórzy, wyślij nam szczegóły poniżej.",
   "crash.reload": "Odśwież",
   "crash.home": "Przejdź do Przeglądu",
-  "crash.details": "Szczegóły"
+  "crash.details": "Szczegóły",
+  "crash.where": "Gdzie to się stało"
 }

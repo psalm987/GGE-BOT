@@ -13,6 +13,8 @@ const DEV_LOG = process.env.DEV_LOG ?? "/tmp/gge-dev.log"
 const out = process.argv[2] ?? path.join(__dirname, "../../../../.verify-evidence", `${new Date().toISOString().replace(/[:.]/g, "-")}-client`)
 require("fs").mkdirSync(out, { recursive: true })
 const assert = (ok, what) => { if (!ok) throw new Error("FAILED: " + what); console.log("ok:", what) }
+/** The query client's staleTime in an app's api.ts, so a wait for stale data follows the app. */
+const staleTimeOf = app => Number(require("fs").readFileSync(path.join(__dirname, `../../../../apps/${app}/src/api.ts`), "utf8").match(/staleTime: ([\d_]+)/)[1].replaceAll("_", ""))
 
 async function axe(page, name) {
     await page.addScriptTag({ content: axeSource })
@@ -2224,6 +2226,36 @@ async function drivePalette(page, browser) {
     await page.waitForFunction(() => document.documentElement.lang === "en")
     assert(true, "the Automatic entry puts the language back")
 
+    const promising = await browser.newContext({ viewport: WIDE_VIEW })
+    await promising.addCookies(await page.context().cookies())
+    await promising.addInitScript(() => {
+        for (const [owner, name] of [[Element.prototype, "scrollIntoView"], [Element.prototype, "scrollTo"], [Element.prototype, "scrollBy"], [window, "scrollTo"], [window, "scrollBy"]]) {
+            const scroll = owner[name]
+            owner[name] = function (...args) { scroll.apply(this, args); return Promise.resolve() }
+        }
+    })
+    const newer = await promising.newPage()
+    const crashes = []
+    newer.on("console", message => { if (message.text().includes("crashed")) crashes.push(message.text().split("\n")[0]) })
+    newer.on("pageerror", error => crashes.push(error.message))
+    await newer.goto(CLIENT_URL)
+    assert(await newer.evaluate(() => document.body.scrollIntoView() instanceof Promise), "in this page scrollIntoView returns a Promise, as in Chrome 150 and later")
+    await newer.getByRole("button", { name: "Edit Ironhold" }).focus()
+    await newer.keyboard.press(right)
+    const newerSearch = newer.getByRole("combobox", { name: "Search pages, accounts, plugins and languages" })
+    await newerSearch.waitFor()
+    const newerOptions = newer.getByRole("dialog", { name: "Command palette" }).getByRole("option")
+    const unlessCrashedAway = step => step.catch(() => {})
+    for (let i = 0; i < 6; i++) await unlessCrashedAway(newerOptions.nth(i).hover({ timeout: 2000 }))
+    for (let i = 0; i < 4; i++) await newer.keyboard.press("ArrowDown")
+    await unlessCrashedAway(newerSearch.pressSequentially("live map", { delay: 40, timeout: 4000 }))
+    await newer.keyboard.press("Escape")
+    await unlessCrashedAway(newer.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "hidden", timeout: 4000 }))
+    await newer.waitForTimeout(500)
+    assert(crashes.length === 0 && await newer.locator(".gge-crash").count() === 0,
+        `with Promise-returning scroll methods, hovering, arrowing, typing and closing the palette crash nothing${crashes.length ? ` (${crashes.join("; ")})` : ""}`)
+    await promising.close()
+
     await page.setViewportSize(PHONE_VIEW)
     await page.waitForTimeout(300)
     assert(await trigger.count() === 0, "on a phone the header has no palette button, which would not fit at 320")
@@ -2365,15 +2397,52 @@ async function driveSearchCrash(page) {
         assert(await crash.getByRole("button", { name: ui["crash.reload"] }).isVisible() && await crash.getByRole("link", { name: ui["crash.home"] }).getAttribute("href") === "/",
             "the message offers Reload and Go to Overview")
         await crash.locator("summary", { hasText: ui["crash.details"] }).click()
-        assert(/TypeError/.test(await crash.locator("pre").innerText()), "the error's own words are under Details")
+        const details = await crash.locator("pre").innerText()
+        assert(/TypeError/.test(details), "the error's own words are under Details")
+        assert(new RegExp(`${ui["crash.where"]}\\n\\s+at \\S+`).test(details), `Details also names the components it happened in, under "${ui["crash.where"]}"`)
         assert(logged.length > 0, "the crash is written to the console")
         await axe(page, "crash message in a page")
         await page.screenshot({ path: `${out}/p30-boundary-page-1440.png` })
         await page.unroute("**/rpc/accounts/list")
+        // The broken answer stays in the query cache, so a reconnect after it went stale fetches a good one first.
+        await page.waitForTimeout(staleTimeOf("client") + 1000)
+        const refetched = page.waitForResponse(response => response.url().includes("/rpc/accounts/list") && response.ok())
+        await page.context().setOffline(true)
+        await page.waitForTimeout(300)
+        await page.context().setOffline(false)
+        await refetched
+        assert(await crash.isVisible(), "the message stays while the accounts are fetched again")
+        await sidebar.getByRole("link", { name: catalog("en")["modules.live-map.name"], exact: true }).click()
+        await page.waitForTimeout(1500)
+        assert(await crash.count() === 0 && new URL(page.url()).pathname === "/m/live-map" && (await page.locator(".gge-content").innerText()).trim() !== "",
+            "picking the same page again from the sidebar shows it again, with the broken answer gone")
         await sidebar.getByRole("link", { name: catalog("en")["nav.logs"], exact: true }).click()
         await page.waitForURL(/\/logs/)
         await page.waitForTimeout(800)
         assert(await crash.count() === 0 && (await page.locator(".gge-content").innerText()).trim() !== "", "moving to another page from the sidebar shows that page again")
+
+        await page.route("**/rpc/notifications/list", async route => {
+            const response = await route.fetch()
+            const body = await response.json()
+            body.json.items = [null]
+            await route.fulfill({ response, json: body })
+        })
+        await settings()
+        const headerCrash = page.locator("header [role=alert].gge-crash-inline")
+        await headerCrash.waitFor()
+        assert(await crash.count() === 0 && await sidebar.isVisible() && (await page.locator(".gge-content").innerText()).trim() !== "",
+            "a crash in the header's bell shows a warning button in its place, and the page and the sidebar stay")
+        await headerCrash.getByRole("button", { name: ui["crash.details"] }).click()
+        const popover = page.locator(".gge-crash-popover")
+        await popover.waitFor()
+        await popover.locator("summary").click()
+        assert(await popover.getByRole("button", { name: ui["crash.reload"] }).isVisible() && /TypeError/.test(await popover.locator("pre").innerText()),
+            "the warning button opens the message with Reload and the error under Details")
+        await axe(page, "crash warning in the header")
+        await page.evaluate(() => { window.scrollTo(0, 0) })
+        await page.screenshot({ path: `${out}/p30-boundary-header-1440.png` })
+        await page.keyboard.press("Escape")
+        await page.unroute("**/rpc/notifications/list")
 
         await page.route("**/rpc/servers/list", async route => {
             const response = await route.fetch()
@@ -4311,13 +4380,18 @@ async function driveBuildSupply(page) {
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
-    if (process.env.DRIVE_ONLY === "phase4") {
+    if (process.env.DRIVE_ONLY === "phase4" || process.env.DRIVE_ONLY === "palette") {
         const demo = await browser.newPage({ viewport: { width: 1280, height: 860 } })
         await demo.goto(`${CLIENT_URL}/login`)
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("button", { name: "Edit Ironhold" }).waitFor()
+        if (process.env.DRIVE_ONLY === "palette") {
+            await drivePalette(demo, browser)
+            await browser.close()
+            return console.log(`evidence: ${out}`)
+        }
         await driveOverview(demo)
         await driveProblems(demo)
         await driveErrorSplit(demo)

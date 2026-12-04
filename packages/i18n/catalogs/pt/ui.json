@@ -104,5 +104,6 @@
   "crash.body": "Esta parte da página deixou de funcionar. Recarregue ou vá para a Visão geral. Se voltar a acontecer, envie-nos os detalhes abaixo.",
   "crash.reload": "Recarregar",
   "crash.home": "Ir para a Visão geral",
-  "crash.details": "Detalhes"
+  "crash.details": "Detalhes",
+  "crash.where": "Onde aconteceu"
 }

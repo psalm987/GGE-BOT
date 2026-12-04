@@ -101,5 +101,6 @@
   "crash.body": "This part of the page stopped working. Reload, or go to Overview. If it keeps happening, send us the details below.",
   "crash.reload": "Reload",
   "crash.home": "Go to Overview",
-  "crash.details": "Details"
+  "crash.details": "Details",
+  "crash.where": "Where it happened"
 }

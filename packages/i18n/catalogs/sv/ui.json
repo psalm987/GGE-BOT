@@ -101,5 +101,6 @@
   "crash.body": "Den här delen av sidan slutade fungera. Ladda om eller gå till Översikt. Om det händer igen, skicka oss detaljerna nedan.",
   "crash.reload": "Ladda om",
   "crash.home": "Gå till Översikt",
-  "crash.details": "Detaljer"
+  "crash.details": "Detaljer",
+  "crash.where": "Var det hände"
 }

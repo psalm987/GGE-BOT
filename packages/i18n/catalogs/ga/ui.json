@@ -110,5 +110,6 @@
   "crash.body": "Stop an chuid seo den leathanach ag obair. Athlódáil, nó téigh go dtí Forbhreathnú. Má tharlaíonn sé arís, seol chugainn na sonraí thíos.",
   "crash.reload": "Athlódáil",
   "crash.home": "Téigh go dtí Forbhreathnú",
-  "crash.details": "Sonraí"
+  "crash.details": "Sonraí",
+  "crash.where": "Cá háit ar tharla sé"
 }

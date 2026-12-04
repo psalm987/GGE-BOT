@@ -3,7 +3,7 @@
 const path = require("node:path")
 const pw = process.env.HOME + "/.cache/gge-bot-verify/pw/node_modules/"
 const { chromium } = require(pw + "playwright")
-const { nextCode } = require("./dev-totp.cjs")
+const { adminSessionCookie, nextCode } = require("./dev-totp.cjs")
 const { insertLogLine } = require("./dev-db.cjs")
 const axeSource = require("fs").readFileSync(pw + "axe-core/axe.min.js", "utf8")
 const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5173"
@@ -13,6 +13,8 @@ const out = process.argv[2] ?? path.join(__dirname, "../../../../.verify-evidenc
 require("fs").mkdirSync(out, { recursive: true })
 const base = ADMIN_URL
 const assert = (ok, what) => { if (!ok) throw new Error("FAILED: " + what); console.log("ok:", what) }
+/** The query client's staleTime in an app's api.ts, so a wait for stale data follows the app. */
+const staleTimeOf = app => Number(require("fs").readFileSync(path.join(__dirname, `../../../../apps/${app}/src/api.ts`), "utf8").match(/staleTime: ([\d_]+)/)[1].replaceAll("_", ""))
 
 async function axe(page, name) {
     await page.waitForTimeout(700)
@@ -71,7 +73,50 @@ async function submitCode(page, button, procedure) {
 const nav = (page, name) => page.getByRole("menuitem", { name }).click()
 const confirm = (page, name) => page.locator(".ant-popover").getByRole("button", { name, exact: true }).click()
 
+async function driveCrash(browser) {
+    const ui = JSON.parse(require("fs").readFileSync(path.join(__dirname, "../../../../packages/i18n/catalogs/en/ui.json"), "utf8"))
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const [name, value] = (await adminSessionCookie({ apiUrl: API_URL, adminUrl: ADMIN_URL })).split("=")
+    await context.addCookies([{ name, value, url: ADMIN_URL }])
+    const page = await context.newPage()
+    const crash = page.locator("[role=alert].gge-crash")
+    await page.route("**/admin/rpc/users/list", async route => {
+        const response = await route.fetch()
+        const body = await response.json()
+        body.json.items[0].plan = { planId: "basic", isTrial: false, endsAt: "not a date" }
+        await route.fulfill({ response, json: body })
+    })
+    await page.goto(`${base}/users`)
+    await crash.waitFor()
+    assert(await page.locator(".gge-content [role=alert].gge-crash").isVisible() && await page.getByRole("menuitem", { name: "Overview" }).isVisible(),
+        "a crash in an admin page shows the message in the page's place, with the menu still there")
+    await crash.locator("summary", { hasText: ui["crash.details"] }).click()
+    const details = await crash.locator("pre").innerText()
+    assert(/TypeError/.test(details) && new RegExp(`${ui["crash.where"]}\\n\\s+at \\S+`).test(details), `Details holds the error and, under "${ui["crash.where"]}", the components it happened in`)
+    await axe(page, "admin crash message")
+    await page.screenshot({ path: `${out}/admin-crash-1440.png` })
+    await page.unroute("**/admin/rpc/users/list")
+    // The broken answer stays in the query cache, so a reconnect after it went stale fetches a good one first.
+    await page.waitForTimeout(staleTimeOf("admin") + 1000)
+    const refetched = page.waitForResponse(response => response.url().includes("/admin/rpc/users/list") && response.ok())
+    await context.setOffline(true)
+    await page.waitForTimeout(300)
+    await context.setOffline(false)
+    await refetched
+    assert(await crash.isVisible(), "the message stays while the users are fetched again")
+    await nav(page, "Users")
+    await page.getByRole("table").waitFor()
+    assert(await crash.count() === 0, "picking the same page again from the menu shows it again, with the broken answer gone")
+    await context.close()
+}
+
 ;(async () => {
+    if (process.env.DRIVE_ONLY === "crash") {
+        const browser = await chromium.launch()
+        await driveCrash(browser)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
     const asleep = await restoreIronholdAsleep()
     const browser = await chromium.launch()
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })

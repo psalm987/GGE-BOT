@@ -3,7 +3,7 @@ import { Alert, Button } from "antd"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
-import { CampaignLayout, messageOf, type NavItem } from "@gge/ui"
+import { CampaignLayout, ErrorBoundary, messageOf, type NavItem } from "@gge/ui"
 import { useLogout, useMe } from "../auth.tsx"
 
 const NAV = [
@@ -19,7 +19,7 @@ const NAV = [
 
 export function AdminPage({ title, extra, children }: { title: string; extra?: ReactNode; children: ReactNode }) {
     const navigate = useNavigate()
-    const { pathname } = useLocation()
+    const { pathname, key: locationKey } = useLocation()
     const { t } = useTranslation()
     const me = useMe()
     const logout = useLogout()
@@ -34,7 +34,7 @@ export function AdminPage({ title, extra, children }: { title: string; extra?: R
             extra={extra}
             username={me.data?.username ?? ""}
             onLogout={async () => { await logout.mutateAsync({}); navigate("/login", { replace: true }) }}>
-            {children}
+            <ErrorBoundary resetKey={locationKey}>{children}</ErrorBoundary>
         </CampaignLayout>
     )
 }
