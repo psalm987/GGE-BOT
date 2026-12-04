@@ -50,7 +50,7 @@ const splOf = (c, list) => {
 }
 
 /** The plugin against a game that answers dcl, jca, spl and bup from `world`. With `joinLists` a join also carries the barracks list (`spl0`), as the game sends it. */
-function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances, spl, refuse = () => 0, onBup, unitItems = units, buildingItems = [], constructionItems = [], onAhr = () => "confirm", joinLists = false } = {}) {
+function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances, spl, refuse = () => 0, onBup, unitItems = units, buildingItems = [], constructionItems = [], items = {}, onAhr = () => "confirm", joinLists = false } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.playerID = 7
@@ -86,7 +86,7 @@ function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances,
             state.bupAt.push(Date.now())
             if (refuse(p))
                 return reply("bup", {}, refuse(p))
-            const unit = units.find(u => u.wodID == p.WID)
+            const unit = unitItems.find(u => u.wodID == p.WID)
             state.coins -= Number(unit.costC1 ?? 0) * p.AMT
             c.queues[p.LID].push([p.WID, p.AMT])
             reply("bup", onBup?.(c, p) ?? { spl: splOf(c, p.LID), grc: {}, gcu: { C1: state.coins, C2: 5 } })
@@ -95,7 +95,7 @@ function run({ options = {}, world = [castle(10)], coins = 10_000_000, balances,
     const parentPort = { postMessage: message => message[0] == PluginStatus && reports.push(message[1]), on() {} }
     vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "warn").mockImplementation((...args) => warns.push(args[0]))
-    loadModule("plugins/recruitTools.js", { bot, parentPort, items: { units: unitItems, buildings: buildingItems, constructionItems, currencies }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
+    loadModule("plugins/recruitTools.js", { bot, parentPort, items: { units: unitItems, buildings: buildingItems, constructionItems, currencies, ...items }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     bot.events.emit("load")
     bot.xtHandler.emit("gcu", { C1: coins, C2: 5 }, 0)
     if (balances)
@@ -415,6 +415,71 @@ describe("refusals and the dry run", () => {
         const { logs } = run({ options: { troopTargets: [unitRow(HALBERD, 10_000, 5)], dryRunOrders: true, coinFloor: 900 }, coins: 1500 })
         await settle()
         expect(logs.filter(([key]) => key == "dryRunBup").map(([, order]) => JSON.parse(order).AMT)).toEqual([3])
+    })
+})
+
+describe("versions of one item", () => {
+    const sceat = (wodID, level, extra) => ({ wodID, type: "SceatSuppDefWallAmount", name: "Dworkshop", typ: "Defence", level: String(level), costComponent6: "120", costComponent8: "180", ...extra })
+    const warwagon = (wodID, level, extra) => ({ wodID, type: "SceatSuppAttWaves", name: "Workshop", typ: "Attack", slotTypes: "9,10", level: String(level), costComponent7: "230", costComponent8: "140", ...extra })
+    const halberd = (wodID, extra) => ({ wodID, type: "Elitehalberd", name: "Barracks", role: "melee", level: "3", costC1: "198", ...extra })
+    const versioned = [
+        ...units,
+        sceat(449, 9, { upgradeWodID: "450" }), sceat(450, 10, { downgradeWodID: "449", upgradeWodID: "694" }), sceat(694, 10, { downgradeWodID: "450", upgradeWodID: "695" }), sceat(695, 10, { downgradeWodID: "694" }),
+        warwagon(402, 2, { upgradeWodID: "403" }), warwagon(403, 3, { downgradeWodID: "402", upgradeWodID: "709" }), warwagon(709, 3, { downgradeWodID: "403" }),
+        halberd(2002, { upgradeWodID: "2003" }), halberd(99002, { downgradeWodID: 2002 }),
+    ]
+    const HOARDING_V2 = 4566, HOARDING_V3 = 4567
+    const decorations = [
+        { wodID: HOARDING_V2, name: "Deco", buildingGroundType: "DECO", areaSpecificEffects: "415&175,46&694" },
+        { wodID: HOARDING_V3, name: "Deco", buildingGroundType: "DECO", areaSpecificEffects: "415&200,46&694#695" },
+    ]
+    const items = {
+        sceatSkills: [{ skillID: 332, effects: "46&403,84&402,84&401" }, { skillID: 352, effects: "46&450,84&449,84&441" }, { skillID: 900, effects: "46&709" }],
+        researches: [{ researchID: 77, effects: "46&99002" }],
+        currencies: [...currencies, { JSONKey: "CO7", Name: "Component7" }, { JSONKey: "CO8", Name: "Component8" }],
+    }
+    const balances = { CO6: 100_000, CO7: 100_000, CO8: 100_000 }
+    const versionRun = options => run({ unitItems: versioned, buildingItems: decorations, items, balances, ...options })
+    const ordered = bups => bups().map(p => [p.AID, p.WID])
+
+    test("each castle orders the highest version of Wooden hoarding level 10 that a decoration standing in it unlocks, and the first version without one", async () => {
+        const world = [castle(10, { buildings: [HOARDING_V3] }), castle(11, { buildings: [HOARDING_V2] }), castle(12)]
+        const { bot, bups } = versionRun({ options: { toolStockTargets: [toolRow(695, 10, 10, 10), toolRow(695, 10, 10, 11), toolRow(695, 10, 10, 12)] }, world })
+        bot.xtHandler.emit("skl", { SID: [], SIDS: [352] }, 0)
+        await settle()
+        expect(ordered(bups)).toEqual([[10, 695], [11, 694], [12, 450]])
+    })
+
+    test("a castle without the decoration orders 450 for a row saved on 450, and the decoration's castle orders 695 for it", async () => {
+        const world = [castle(10), castle(11, { buildings: [HOARDING_V3] })]
+        const { bups } = versionRun({ options: { toolStockTargets: [toolRow(450, 10, 10, 10), toolRow(450, 10, 10, 11)] }, world })
+        await settle()
+        expect(ordered(bups)).toEqual([[10, 450], [11, 695]])
+    })
+
+    test("orders Warwagon level 3 as 403, which a Sceat skill unlocks, since nothing the bot sees unlocks 709", async () => {
+        const { bot, bups } = versionRun({ options: { toolStockTargets: [toolRow(709, 10, 10)] } })
+        bot.xtHandler.emit("skl", { SID: [], SIDS: [332] }, 0)
+        await settle()
+        expect(ordered(bups)).toEqual([[10, 403]])
+    })
+
+    test("orders 709 once the game lists a Sceat skill of the account that unlocks it", async () => {
+        const { bot, bups } = versionRun({ options: { toolStockTargets: [toolRow(709, 10, 10)] } })
+        bot.xtHandler.emit("skl", { SID: [], SIDS: [332, 900] }, 0)
+        await settle()
+        expect(ordered(bups)).toEqual([[10, 709]])
+    })
+
+    test("a troop version group with no unlock data orders the earliest version, and research the account bought unlocks the later one", async () => {
+        const plain = versionRun({ options: { troopTargets: [unitRow(99002, 10, 10)] } })
+        await settle()
+        expect(ordered(plain.bups)).toEqual([[10, 2002]])
+        vi.useRealTimers()
+        const researched = versionRun({ options: { troopTargets: [unitRow(99002, 10, 10)] } })
+        researched.bot.xtHandler.emit("rei", { BR: [1, 77] }, 0)
+        await settle()
+        expect(ordered(researched.bups)).toEqual([[10, 99002]])
     })
 })
 

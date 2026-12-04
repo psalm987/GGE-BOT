@@ -45,6 +45,7 @@ const stock = require("./stock.js")
 const loadItem = require("../paths.js").loadItem
 const { TOOLS_LIST, orderOf, priceOf } = require("../orderable.js")
 const { BUP_REFUSALS, refusalMemory } = require("../refusals.js")
+const { unitEffects } = require("../unitUnlocks.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
@@ -60,7 +61,6 @@ const WORKSHOPS = {
     Workshop: { flag: "hasSiegeWorkshop", levels: [165, 166, 167, 256] },
     Dworkshop: { flag: "hasDefenseWorkshop", levels: [176, 177, 178, 257] },
 }
-const ENABLE_UNIT = "46", DISABLE_UNIT = "84"
 
 const units = new Map(loadItem("units").map(unit => [Number(unit.wodID), unit]))
 const skills = (() => {
@@ -88,20 +88,6 @@ function chainOf(wodID) {
     return chain
 }
 
-/** The `46&<wodID>` (enable) and `84&<wodID>` (disable) tools of the Sceat skills a player has, as two sets. */
-function skillEffects(skillIDs) {
-    const enabled = new Set(), disabled = new Set()
-    for (const id of skillIDs)
-        for (const part of String(skills.get(Number(id))?.effects ?? "").split(",")) {
-            const [effect, value = ""] = part.split("&")
-            const target = effect == ENABLE_UNIT ? enabled : effect == DISABLE_UNIT ? disabled : undefined
-            for (const wodID of value.replace(/\+/g, "#").split("#"))
-                if (target && Number.isInteger(Number(wodID)) && wodID !== "")
-                    target.add(Number(wodID))
-        }
-    return { enabled, disabled }
-}
-
 /** The level of `workshop` a castle has, 0 when it has none. */
 function workshopLevel(castle, workshop) {
     const present = WORKSHOPS[workshop].levels
@@ -122,7 +108,7 @@ function levelToBuild(wodID, workshop, skillIDs) {
         return { lockedBy: "level" }
     if (!skillIDs)
         return { wodID: Number(fits.at(-1).wodID) }
-    const { enabled, disabled } = skillEffects(skillIDs)
+    const { enabled, disabled } = unitEffects(skillIDs.map(id => skills.get(Number(id))?.effects))
     const allowed = fits.filter(tool => !disabled.has(Number(tool.wodID)) && (enabled.has(Number(tool.wodID)) || tool.downgradeWodID == undefined))
     return allowed.length ? { wodID: Number(allowed.at(-1).wodID) } : { lockedBy: "skills" }
 }

@@ -313,6 +313,18 @@ describe("levels", () => {
         expect(bups().map(p => p.WID)).toEqual([247])
     })
 
+    test("a row saved on the highest version of Wooden hoarding level 10 builds the version the Sceat skill unlocks, as before versions were merged", async () => {
+        const hoarding = (wodID, level, extra) => ({ wodID, type: "SceatSuppDefWallAmount", name: "Dworkshop", typ: "Defence", level, buildingLevel: 1, costComponent6: 120, costComponent8: 180, ...extra })
+        const items = {
+            units: [...units, hoarding(449, 9, { upgradeWodID: 450 }), hoarding(450, 10, { downgradeWodID: 449, upgradeWodID: 694 }), hoarding(694, 10, { downgradeWodID: 450, upgradeWodID: 695 }), hoarding(695, 10, { downgradeWodID: 694 })],
+            sceatSkills: [...sceatSkills, { skillID: 351, effects: "46&449" }, { skillID: 352, effects: "46&450,84&449,84&441" }],
+            currencies: [...currencies, { JSONKey: "CO8", Name: "Component8" }],
+        }
+        const { bups } = run({ options: { targets: [{ tool: 695, stock: 10 }] }, skills: [351, 352], items, world: [castle(10, { defence: true })], components: { CO6: 100_000, CO8: 100_000 } })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(bups().map(p => p.WID)).toEqual([450])
+    })
+
     test("without skill data, builds the highest level the workshop offers", async () => {
         const { bups } = run({ options: chain, skills: null, world: [castle(10, { workshop: 2 })] })
         await vi.advanceTimersByTimeAsync(20 * MINUTE)
