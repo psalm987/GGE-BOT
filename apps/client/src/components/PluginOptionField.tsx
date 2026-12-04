@@ -1,46 +1,89 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
 import { Button, Checkbox, Col, ConfigProvider, Form, Input, InputNumber, Select, Slider, Typography } from "antd"
-import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import { createContext, useContext, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { BLADE_COAST_EXCLUDED_KINGDOMS, KINGDOM_IDS, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, OVERSEER_SERVICES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
+import { BLADE_COAST_EXCLUDED_KINGDOMS, COLUMN_KINDS, KINGDOM_IDS, LocaleCode, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, OVERSEER_SERVICES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type ItemSource, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
 import { palette } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { EMPTY_SETUP, missingPicks, unitOptions } from "../blade-coast.ts"
 import { addCastle, addRow, buildingOptions, castleOfPart, countOf, offeredTo, requirementOf, unplannedCastles } from "../build-plan.ts"
 import { castleKey, castleOptions, toCastle } from "../castle-options.ts"
-import { itemCode, itemLabel, itemOptionFilter, itemOptionLabel } from "../item-names.ts"
+import { itemBlock, itemCode, itemLabel, itemOptionFilter, itemOptionLabel, itemSearchText } from "../item-names.ts"
 import { previewKey as previewKeyOf } from "../previews/keys.ts"
 import { ArmyModeField, WavesField } from "./ArmyFields.tsx"
 import { CommanderMapField } from "./CommanderMapField.tsx"
 import { DiscordChannelInput } from "./DiscordChannelInput.tsx"
 
 const KIND: Record<ItemCatalog, GameItemKind> = { banners: "banner", tools: "tool", troops: "troop", supportTools: "supportTool" }
-const COLUMN_KIND = { tool: "tool", troop: "troop" } as const
 
-/** `label` is the option's accessible name and search text, name and code; `text` and `code` are what the open list shows apart. */
-export type ItemOption = { value: number; label: string; text?: string; code?: number }
+export type ItemOption = { value: number; label: string; search?: string; text?: string; code?: number; disabled?: boolean; reason?: string }
 
-/** An item select's search, over each option's label: name, level, "#403" and "403". */
-export const itemSearch = { showSearch: { filterOption: itemOptionFilter } }
+/** antd names option -1 as the active one when no option can be (a search that matches nothing, or only greyed items), an id no element has. */
+function ComboboxInput({ "aria-activedescendant": active, ...props }: ComponentProps<"input">) {
+    return <input {...props} aria-activedescendant={active?.endsWith("_list_-1") ? undefined : active} />
+}
 
-/** An option of an item select: the name, then the code muted at the right edge. */
+/** antd's own placements, plus a sideways shift: a list wider than its select, in a row near either edge, stays on the screen. */
+const onScreen = (points: [string, string], offsetY: number) =>
+    ({ points, offset: [0, offsetY], overflow: { adjustX: true, adjustY: true, shiftX: true, shiftY: true }, htmlRegion: "visible" as const, dynamicInset: true })
+
+/**
+ * An item select's search, over each option's label: name, level, "#403" and "403". Its list may grow wider than a
+ * narrow select, up to the screen less its margins, so an item's name, reason and code fit. The width is a number,
+ * since `false` would also turn off the list's virtual scrolling and draw every one of hundreds of troops.
+ */
+export const itemSearch = {
+    showSearch: { filterOption: itemOptionFilter },
+    components: { input: ComboboxInput },
+    popupMatchSelectWidth: 448,
+    styles: { popup: { root: { maxWidth: "calc(100vw - 32px)" } } },
+    builtinPlacements: {
+        bottomLeft: onScreen(["tl", "bl"], 4),
+        bottomRight: onScreen(["tr", "br"], 4),
+        topLeft: onScreen(["bl", "tl"], -4),
+        topRight: onScreen(["br", "tr"], -4),
+    },
+    // antd's empty list is a listbox with no options, which fails axe; with none, a search that matches nothing closes the list.
+    notFoundContent: null,
+}
+
+/** The typed search is the picker's own state, so it can be cleared: with no empty list to close, antd would leave a search that matched nothing in the box like a chosen value. */
+export const itemSearchHandlers = (setSearch: (text: string) => void) => ({
+    onSearch: setSearch,
+    onBlur: () => setSearch(""),
+    onSelect: () => setSearch(""),
+    onKeyDown: (event: Pick<KeyboardEvent, "key">) => { if (event.key === "Escape") setSearch("") },
+})
+
+export function useItemSearch() {
+    const [searchValue, setSearchValue] = useState("")
+    return { ...itemSearch, searchValue, ...itemSearchHandlers(setSearchValue) }
+}
+
 export const renderItemOption = (option: { data: ItemOption }) => option.data.code === undefined
     ? option.data.label
     : (
-        <span style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+        <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12, whiteSpace: "normal", overflowWrap: "anywhere" }}>
             <span>{option.data.text}</span>
+            {option.data.reason && <span style={{ marginInlineStart: "auto", fontSize: 13, color: palette.muted }}>{option.data.reason}</span>}
             <span aria-hidden style={{ color: palette.muted, fontVariantNumeric: "tabular-nums" }}>{itemCode(option.data.code)}</span>
         </span>
     )
 
-export function useGameItems(kind: GameItemKind) {
-    const { t } = useTranslation("game")
-    const { t: tc } = useTranslation("client")
-    const items = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kind } }), staleTime: Infinity }).data ?? []
+export function useGameItems(kinds: GameItemKind[], source?: ItemSource) {
+    const { t, i18n } = useTranslation("client")
+    const locale = LocaleCode.catch("en").parse(i18n.resolvedLanguage)
+    const items = useQuery({ ...orpc.catalog.gameItems.queryOptions({ input: { kinds, locale } }), staleTime: Infinity }).data ?? []
     // Levels of one item share its name in the game's strings, so the level tells them apart, and the variant tells apart what still shares both.
-    const nameOf = (item: GameItem) => itemLabel(t(item.nameKey, { defaultValue: item.name }), item, tc)
-    const optionOf = (item: GameItem): ItemOption => ({ value: item.id, label: itemOptionLabel(nameOf(item), item.id), text: nameOf(item), code: item.id })
+    const nameOf = (item: GameItem) => itemLabel(item.localName, item, t)
+    const optionOf = (item: GameItem): ItemOption => {
+        const label = itemOptionLabel(nameOf(item), item.id)
+        const block = itemBlock(item, source)
+        const reason = block && t(`plugins.item.blocked.${block}`)
+        // The label is the option's accessible name and a saved item's text in its field, so a greyed item's carries its reason.
+        return { value: item.id, label: reason ? `${label}, ${reason}` : label, search: itemSearchText(label, item.name), text: nameOf(item), code: item.id, ...reason && { disabled: true, reason } }
+    }
     return { items, nameOf, optionOf, byId: new Map(items.map(item => [item.id, item])) }
 }
 
@@ -96,8 +139,9 @@ function CopyToAllButton({ optionKey, label }: { optionKey: string; label: strin
  */
 function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatalog; value?: number[]; onChange?: (v: number[]) => void; id?: string }) {
     const { t } = useTranslation("client")
-    const { items, nameOf, optionOf, byId } = useGameItems(KIND[catalog])
+    const { items, nameOf, optionOf, byId } = useGameItems([KIND[catalog]])
     const [said, say] = useState("")
+    const search = useItemSearch()
     const rows = useRef(new Map<number, HTMLLIElement>())
     const name = (itemId: number) => { const item = byId.get(itemId); return item ? itemOptionLabel(nameOf(item), itemId) : t("plugins.list.unknownItem", { id: itemId }) }
 
@@ -151,7 +195,7 @@ function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatal
                     ))}
                 </ol>}
             <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 8 }}>{t("plugins.list.hint")}</Typography.Paragraph>
-            <Select {...itemSearch} value={null} aria-label={t("plugins.list.add")} placeholder={t("plugins.list.add")}
+            <Select {...search} value={null} aria-label={t("plugins.list.add")} placeholder={t("plugins.list.add")}
                 suffixIcon={<PlusOutlined />} style={{ width: "100%" }} disabled={!addable.length}
                 options={addable.map(optionOf)} optionRender={renderItemOption}
                 onChange={(itemId: number) => {
@@ -168,11 +212,13 @@ const emptyRow = (columns: RowColumn[]) => Object.fromEntries(columns.flatMap(c 
 
 export const rowsComplete = (columns: RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(c => row[c.key] !== undefined && row[c.key] !== null))
 
-/** `orderable` lists only what a plugin may order with coins or resources. */
-function ItemSelect({ kind, orderable, value, onChange, label }: { kind: GameItemKind; orderable?: boolean; value?: number; onChange: (v: number | undefined) => void; label: string }) {
-    const { items, optionOf } = useGameItems(kind)
-    return <Select {...itemSearch} aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}
-        options={items.filter(item => !orderable || item.orderList !== null).map(optionOf)} />
+/** A saved item the plugin can no longer order stays, greyed with its reason and the field marked, until the player picks another. */
+function ItemSelect({ kinds, source, value, onChange, label }: { kinds: GameItemKind[]; source?: ItemSource; value?: number; onChange: (v: number | undefined) => void; label: string }) {
+    const { items, optionOf, byId } = useGameItems(kinds, source)
+    const search = useItemSearch()
+    const saved = value === undefined ? undefined : byId.get(value)
+    return <Select {...search}aria-label={label} value={value} onChange={onChange} style={{ width: "100%" }} optionRender={renderItemOption}
+        status={saved && itemBlock(saved, source) ? "warning" : undefined} options={items.map(optionOf)} />
 }
 
 function KingdomSelect({ value, onChange, label, exclude = [] }: { value?: number; onChange: (v: number | undefined) => void; label: string; exclude?: readonly number[] }) {
@@ -232,7 +278,7 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
                                                 onChange={v => set(index, c.key, v ?? undefined)} />
                                             : c.type === "choice" ? <Select aria-label={label} value={row[c.key] as number | undefined} style={{ width: "100%" }} onChange={v => set(index, c.key, v)}
                                                 options={c.selection.map((choice, value) => ({ value, label: tb(choice, { defaultValue: choice }) }))} />
-                                            : <ItemSelect kind={COLUMN_KIND[c.type]} orderable={c.orderable} label={label} value={row[c.key] as number | undefined} onChange={v => set(index, c.key, v)} />}
+                                            : <ItemSelect kinds={COLUMN_KINDS[c.type]} source={c.source} label={label} value={row[c.key] as number | undefined} onChange={v => set(index, c.key, v)} />}
                                     </div>
                                 )
                             })}

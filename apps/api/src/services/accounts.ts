@@ -1,18 +1,19 @@
-import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
 import {
     appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, loadPlanOwners, planOwnerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, servers, users, virtualPresets,
     type Db, type OwnerPlan,
 } from "@gge/db"
 import { sealFor } from "@gge/crypto"
 import {
-    NO_PLAN, PLAN_LIMIT, PluginSettingsError, TRIAL_GAME_ACCOUNT_USED, attackPluginLimit, channelChoices, countedAccounts, entitledAccountIds, normalizePluginSettings, planRunsMessage, scheduleState,
+    NO_PLAN, PLAN_LIMIT, PluginSettingsError, TRIAL_GAME_ACCOUNT_USED, attackPluginLimit, channelChoices, countedAccounts, entitledAccountIds, normalizePluginSettings, orderedItems, planRunsMessage, scheduleState,
     storedSchedule, twinMainIds, userChannel,
-    type GameItem, type GameItemKind, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
+    type GameItem, type GameItemKind, type LocaleCode, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
 } from "@gge/contracts"
 import { isUniqueViolation } from "../context.ts"
 import { claimTrialAccounts } from "./trial-guard.ts"
 import { fail } from "../errors.ts"
 import { assertChoicesVerified } from "./discord-channels.ts"
+import { emailLocale } from "./email.ts"
 
 export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
     const rows = await db.select().from(pluginCatalog).orderBy(asc(pluginCatalog.key))
@@ -30,11 +31,12 @@ export async function loadCatalog(db: Db): Promise<PluginCatalogEntry[]> {
     })
 }
 
-/** The game's items of one kind for the settings pickers: banners strongest first, everything else by name. */
-export function loadGameItems(db: Db, kind: GameItemKind) {
-    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, level: gameItems.level, fameBonus: gameItems.fameBonus, orderList: gameItems.orderList, image: gameItems.image, variant: gameItems.variant, attackTargets: gameItems.attackTargets })
-        .from(gameItems).where(eq(gameItems.kind, kind))
-        .orderBy(...kind === "banner" ? [desc(gameItems.fameBonus), asc(gameItems.name), asc(gameItems.id)] : [asc(gameItems.name), asc(gameItems.id)]) as Promise<GameItem[]>
+export function loadGameItems(db: Db, { kinds, locale }: { kinds: GameItemKind[]; locale: LocaleCode }) {
+    const localName = sql<string>`coalesce(${gameItems.names}->>${locale}, ${gameItems.name})`
+    const byName = [asc(localName), asc(gameItems.id)]
+    return db.select({ id: gameItems.id, kind: gameItems.kind, nameKey: gameItems.nameKey, name: gameItems.name, localName, level: gameItems.level, fameBonus: gameItems.fameBonus, blocked: gameItems.blocked, image: gameItems.image, variant: gameItems.variant, attackTargets: gameItems.attackTargets })
+        .from(gameItems).where(inArray(gameItems.kind, kinds))
+        .orderBy(...kinds.every(kind => kind === "banner") ? [desc(gameItems.fameBonus), ...byName] : byName) as Promise<GameItem[]>
 }
 
 /** The user's attack plugin cap as a number, or null for no limit: their override, else the global default. */
@@ -50,8 +52,10 @@ async function validSettings(db: Db, ownerId: string, existingAccountId: string 
     const catalog = await loadCatalog(db)
     try {
         const valid = normalizePluginSettings(catalog, settings, await attackLimitFor(db, ownerId))
+        const stored = await storedSettings(db, existingAccountId)
         await keepOwnPresets(db, catalog, ownerId, valid)
-        await assertChoicesVerified(db, ownerId, await newChannelChoices(db, catalog, existingAccountId, valid))
+        await keepOrderableItems(db, catalog, ownerId, stored, valid)
+        await assertChoicesVerified(db, ownerId, newChannelChoices(catalog, stored, valid))
         return valid
     } catch (error) {
         if (error instanceof PluginSettingsError)
@@ -60,12 +64,37 @@ async function validSettings(db: Db, ownerId: string, existingAccountId: string 
     }
 }
 
-/** The Channel options that differ from what the account has stored. One already saved is checked where it is used, not on every save. */
-async function newChannelChoices(db: Db, catalog: PluginCatalogEntry[], accountId: string | null, settings: PluginSettings) {
+async function storedSettings(db: Db, accountId: string | null): Promise<PluginSettings> {
     const rows = accountId === null ? [] : await db.select().from(pluginSettings).where(eq(pluginSettings.accountId, accountId))
-    const stored = Object.fromEntries(rows.map(row => [row.pluginKey, { enabled: row.enabled, options: row.options as PluginSettings[string]["options"] }]))
+    return Object.fromEntries(rows.map(row => [row.pluginKey, { enabled: row.enabled, options: row.options as PluginSettings[string]["options"] }]))
+}
+
+/** The Channel options that differ from what the account has stored. One already saved is checked where it is used, not on every save. */
+function newChannelChoices(catalog: PluginCatalogEntry[], stored: PluginSettings, settings: PluginSettings) {
     const kept = new Set(channelChoices(catalog, stored).map(choice => `${choice.where}=${choice.channel}`))
     return channelChoices(catalog, settings).filter(choice => !kept.has(`${choice.where}=${choice.channel}`))
+}
+
+/**
+ * A tool or troop the plugin can't get its way (GameItem.blocked) is refused as a new pick, named in the owner's
+ * language. One the account already stores in that column stays, so an account saved before the item was greyed out
+ * still saves, and its picker shows the item greyed with its reason.
+ */
+async function keepOrderableItems(db: Db, catalog: PluginCatalogEntry[], ownerId: string, stored: PluginSettings, settings: PluginSettings) {
+    const kept = new Set(orderedItems(catalog, stored).map(pick => `${pick.column}=${pick.item}`))
+    const fresh = orderedItems(catalog, settings).filter(pick => !kept.has(`${pick.column}=${pick.item}`))
+    if (!fresh.length)
+        return
+    const [owner] = await db.select({ locale: users.locale, detectedLocale: users.detectedLocale }).from(users).where(eq(users.id, ownerId))
+    const name = sql<string>`coalesce(${gameItems.names}->>${emailLocale(owner)}, ${gameItems.name})`
+    const items = new Map((await db.select({ id: gameItems.id, name, blocked: gameItems.blocked }).from(gameItems)
+        .where(inArray(gameItems.id, fresh.map(pick => pick.item)))).map(item => [item.id, item]))
+    for (const pick of fresh) {
+        const item = items.get(pick.item)
+        const block = item?.blocked[pick.source]
+        if (item && block)
+            throw fail("BAD_REQUEST", "PLUGIN_OPTION_BLOCKED_ITEM", { where: pick.where, item: `${item.name} #${item.id}`, context: block })
+    }
 }
 
 async function keepOwnPresets(db: Db, catalog: PluginCatalogEntry[], ownerId: string, settings: PluginSettings) {

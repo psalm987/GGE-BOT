@@ -572,6 +572,11 @@ body {
 .gge-cmdk-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px; border-top: 1px solid var(--gge-rule); color: var(--gge-muted); font-size: 12px; }
 @media (max-width: 575.98px) { .gge-cmdk .ant-modal { top: 8px; max-width: calc(100vw - 16px); margin-inline: auto; } .gge-cmdk-foot { display: none; } }
 
+/* What a crashed part of the page shows instead: the error's own words stay folded under Details for a report. */
+.gge-crash-details { max-width: 720px; margin: 0 auto; text-align: start; }
+.gge-crash-details summary { cursor: pointer; color: var(--gge-muted); }
+.gge-crash-details pre { max-height: 240px; margin: 8px 0 0; padding: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; background: var(--gge-terminal); color: var(--gge-text); font: 12px/1.5 var(--gge-mono); }
+
 /* The sidebar with groups: real links in a column that scrolls by itself under the crest and the filter box. */
 .gge-sider-grouped { position: sticky; top: 0; height: 100dvh; overflow: hidden; }
 .gge-sider-grouped > .ant-layout-sider-children, .gge-nav-drawer .ant-drawer-body { display: flex; flex-direction: column; min-height: 0; height: 100%; }

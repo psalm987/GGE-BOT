@@ -290,7 +290,7 @@ export const adminRouter = os.router({
         }),
     },
     catalog: {
-        gameItems: os.catalog.gameItems.use(admin).handler(({ context: { db }, input }) => loadGameItems(db, input.kind)),
+        gameItems: os.catalog.gameItems.use(admin).handler(({ context: { db }, input }) => loadGameItems(db, input)),
     },
     audit: {
         list: os.audit.list.use(admin).handler(({ context: { db }, input }) =>

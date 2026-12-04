@@ -52,7 +52,7 @@ const detectLocale = oc.output(z.object({
 }))
 
 /** The game's items, read from its items file when the runner starts. */
-const gameItems = oc.input(z.object({ kind: GameItemKind })).output(z.array(GameItem))
+const gameItems = oc.input(z.object({ kinds: z.array(GameItemKind).min(1), locale: LocaleCode })).output(z.array(GameItem))
 
 const session = {
     logout: oc.output(z.void()),

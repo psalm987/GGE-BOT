@@ -96,5 +96,10 @@
   "theme.label": "Darstellung",
   "theme.dark": "Dunkel",
   "theme.light": "Hell",
-  "theme.auto": "Automatisch"
+  "theme.auto": "Automatisch",
+  "crash.title": "Etwas ist schiefgelaufen",
+  "crash.body": "Dieser Teil der Seite funktioniert nicht mehr. Ladet die Seite neu oder geht zur Übersicht. Wenn es wieder passiert, schickt uns die Details unten.",
+  "crash.reload": "Neu laden",
+  "crash.home": "Zur Übersicht",
+  "crash.details": "Details"
 }

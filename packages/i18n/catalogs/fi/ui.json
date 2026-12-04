@@ -96,5 +96,10 @@
   "theme.label": "Teema",
   "theme.dark": "Tumma",
   "theme.light": "Vaalea",
-  "theme.auto": "Automaattinen"
+  "theme.auto": "Automaattinen",
+  "crash.title": "Jokin meni pieleen",
+  "crash.body": "Tämä sivun osa lakkasi toimimasta. Lataa sivu uudelleen tai siirry Yleiskatsaukseen. Jos sama toistuu, lähetä meille alla olevat tiedot.",
+  "crash.reload": "Lataa uudelleen",
+  "crash.home": "Siirry Yleiskatsaukseen",
+  "crash.details": "Tiedot"
 }

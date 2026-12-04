@@ -28,7 +28,11 @@ export function usePluginPill(enabled: boolean, botRunning: boolean, report: Plu
         return { state: "botStopped", reason: t("plugins.reason.botStopped") }
     if (!report)
         return null
-    return { state: report.state, reason: report.reasonKey ? tb(report.reasonKey, { ...report.params, defaultValue: report.reasonKey }) : null }
+    // A status names a kingdom by its id, which reads as the kingdom's name in the reader's language.
+    const { kingdom } = report.params
+    const params = kingdom === undefined ? report.params
+        : { ...report.params, kingdom: t(`plugins.kingdom.${kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: kingdom }) }) }
+    return { state: report.state, reason: report.reasonKey ? tb(report.reasonKey, { ...params, defaultValue: report.reasonKey }) : null }
 }
 
 export function PluginStatusPill({ state }: { state: PillState }) {

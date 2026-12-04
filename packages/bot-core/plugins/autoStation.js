@@ -130,6 +130,16 @@ const GATES_UNPAID = { overCap: "gates_over_cap", noRubies: "gates_no_rubies" }
 /** A market cart's movement, which carries goods and no soldiers. */
 const MARKET_TYPE = 4
 const SOLDIER_ROLES = ["melee", "ranged"]
+/** Every refusal of a `cds` that err.json names, and no answer, is logged in plain words with the destination, so the connection logs none. It still goes on the Problems list. */
+const CDS_HANDLED = [...Object.values(err), "TIMED_OUT"]
+/** The area types of a player's castle, which troops may be stationed in when an alliance member holds it. */
+const PLAYER_CASTLE_TYPES = [AreaType.mainCastle, AreaType.outpost, AreaType.externalKingdom, AreaType.capital, AreaType.metropolis]
+/** Why troops can't be stationed at a fixed destination, as the log line and the status that say so. */
+const FIXED_BAD = {
+    noCastle: ["stationFixedNoCastle", "statusStationFixedNoCastle"],
+    own: ["stationFixedOwn", "statusStationFixedOwn"],
+    notAlliance: ["stationFixedNotAlliance", "statusStationFixedNotAlliance"],
+}
 
 const inScope = castle => MAIN_TYPES.includes(castle.areaInfo.type) ? setting("stationScopeMain")
     : castle.areaInfo.type == AreaType.outpost ? setting("stationScopeOutposts")
@@ -211,7 +221,10 @@ function report() {
     const castle = threat?.name
     if (!threat) {
         const none = mappedOut(__filename)
-        return none ? reportStatus("waiting", none.reasonKey, none.params) : reportStatus("running", "statusStationWatching", { count: watched().length })
+        const [bad] = fixedBad.values()
+        return none ? reportStatus("waiting", none.reasonKey, none.params)
+            : bad ? reportStatus("running", FIXED_BAD[bad.why][1], { at: bad.at, kingdom: bad.kingdom })
+            : reportStatus("running", "statusStationWatching", { count: watched().length })
     }
     if (threat.phase == "threatened")
         return reportStatus("running", "statusStationThreat", { castle, at: new Date(threat.evacuateAt).toISOString() })
@@ -329,6 +342,27 @@ function mayTakeHeld(threat) {
     const firsts = [...threats.values()]
         .filter(t => t.phase == "threatened" && !t.commander && t.evacuateAt < homeAt(threat) && setsFor(t.castle) > 0).length
     return heldCommanderCount(setting("commanderWhiteList"), __filename) > firsts
+}
+/**
+ * How many commanders Fixed mode's Auto fallback for `threat` leaves to the other castles Auto Station watches: as
+ * many as the biggest of them has armies, and at least one, plus one for each other castle under attack that has none
+ * yet, as the biggest covers only one of them.
+ */
+function reserveForOthers(threat) {
+    const biggest = Math.max(1, ...watched().filter(castle => keyOf(castle) != keyOf(threat.castle)).map(setsFor))
+    const lacking = [...threats.values()].filter(t => t != threat && !t.commander && (t.wants || t.phase == "threatened" && setsFor(t.castle) > 0))
+    return biggest + lacking.length
+}
+/**
+ * Whether an army of Fixed mode's Auto fallback may have a commander: a castle's one Auto try once its rows all
+ * refused, an army that follows it there, or an army of a kingdom with no usable row. After its own, the castle's or
+ * one it would claim, `reserveForOthers` stay free. One an attack holds unsent does not count: the attack may send it
+ * before another castle's troops leave. A claim takes a free commander before a held one, so the army's own comes out
+ * of the free ones too. All of them count against the limit.
+ */
+function maySpareForFallback(threat) {
+    const needed = (threat.commander ? 0 : 1) + reserveForOthers(threat)
+    return taken() + needed <= cap() && freeCommanderCount(setting("commanderWhiteList"), __filename) >= needed
 }
 /** The castles that want a commander and have none, the most urgent first. */
 const lacking = () => [...threats.values()].filter(t => t.wants && !t.commander && mayAsk(t)).sort(byUrgency)
@@ -625,7 +659,10 @@ xtHandler.on("sne", obj => {
         }
     }
 })
-events.once("load", report)
+events.once("load", () => {
+    report()
+    checkFixed().catch(console.error)
+})
 // The commander map, or the account's commanders, may now leave Auto Station none to send, or give it one again. The
 // report switch may have changed too, so stationed troops get their recall time again.
 events.on("configModified", () => {
@@ -633,8 +670,11 @@ events.on("configModified", () => {
         if (["stationed", "restored"].includes(threat.phase) && threat.recallAt)
             plan(threat)
     report()
+    checkFixed().catch(console.error)
 })
 xtHandler.on("gli", report)
+// The rows were checked against the alliance known then, maybe none yet.
+xtHandler.on("gal", () => checkFixed().catch(console.error))
 
 const atHome = (castle, wodID) => castle.unitInventory?.find(unit => unit.unitInfo?.wodID == wodID)?.amount ?? 0
 /** How many soldiers `units` hold, or undefined when one of them is a unit the items file doesn't know. */
@@ -653,15 +693,73 @@ function troopsToMove(castle) {
         .filter(([, amount]) => amount > 0)
 }
 
-/** Where the troops of `castle` may go, best first: `{ x, y, label }`. */
-async function destinationsFor(castle) {
-    if (Number(setting("stationDestination")) == 1)
-        return setting("stationFixedDestinations")
-            .filter(row => row.stationKingdom == castle.kingdomID)
-            .map(row => ({ x: row.stationX, y: row.stationY, label: `${row.stationX}:${row.stationY}` }))
+const spotOf = place => `${place.x}:${place.y}`
+const fixedKey = row => `${row.stationKingdom}:${row.stationX}:${row.stationY}`
+const fixedPlace = row => ({ x: row.stationX, y: row.stationY, label: `${row.stationX}:${row.stationY}` })
+/** What the last check found wrong at fixed destinations, by `fixedKey`: where, in which kingdom, and why as a key of FIXED_BAD. */
+let fixedBad = new Map()
+/** The rows, destination choice and alliance the last check was for. */
+let checkedFor
 
+/**
+ * Why troops can't be stationed at a fixed destination, from one map read of the square around it, as the game may not
+ * answer for a single empty tile: a key of FIXED_BAD. Undefined when they may go there, or the map or the alliance
+ * isn't known yet.
+ */
+async function whyNotAt({ stationKingdom: kingdom, stationX: x, stationY: y }) {
+    const reply = await ClientCommands.getAreaInfo(kingdom, Math.max(0, x - 3), Math.max(0, y - 3), x + 3, y + 3, false, true).catch(() => undefined)
+    if (reply?.result !== 0)
+        return
+    const area = reply.areaInfo?.find(at => at.x == x && at.y == y)
+    if (!area || !PLAYER_CASTLE_TYPES.includes(area.type))
+        return "noCastle"
+    const ownerID = Number(area.extraData[1])
+    // The client offers no support to your own outpost while you hold another castle in its kingdom, as any source castle is.
+    if (ownerID == playerInfo.playerID)
+        return "own"
+    const owner = reply.ownerInfo?.find(info => info.ownerID == ownerID)
+    if (!owner || Number.isNaN(owner.allianceID) || !Number.isInteger(playerInfo.alliance?.id))
+        return
+    return owner.allianceID >= 0 && owner.allianceID == playerInfo.alliance?.id ? undefined : "notAlliance"
+}
+
+/**
+ * Reads each fixed destination of a kingdom with a castle of ours once, when the rows, the destination choice or the
+ * alliance changed since the last check, and says once for each where troops can't go and why. A newer change stops
+ * an older check after its current read.
+ */
+async function checkFixed() {
+    const fixed = Number(setting("stationDestination")) == 1
+    const rows = fixed ? setting("stationFixedDestinations").filter(row => castles.some(castle => castle.kingdomID == row.stationKingdom)) : []
+    const unique = [...new Map(rows.map(row => [fixedKey(row), row])).values()]
+    const signature = JSON.stringify([unique.map(fixedKey), playerInfo.alliance?.id])
+    if (signature == checkedFor)
+        return
+    checkedFor = signature
+    const bad = new Map()
+    for (const row of unique) {
+        const why = await whyNotAt(row)
+        if (checkedFor != signature)
+            return
+        if (why)
+            bad.set(fixedKey(row), { at: fixedPlace(row).label, kingdom: row.stationKingdom, why })
+    }
+    fixedBad = bad
+    for (const { at, why } of bad.values())
+        console.warn(FIXED_BAD[why][0], at)
+    report()
+}
+
+/** The fixed destinations in the kingdom of `castle` that passed their check or could not be checked, in order. */
+const fixedFor = castle => setting("stationFixedDestinations")
+    .filter(row => row.stationKingdom == castle.kingdomID && !fixedBad.has(fixedKey(row)))
+    .map(fixedPlace)
+
+/** The alliance castles the troops of `castle` may go to, nearest first: `{ x, y, label }`. `quiet` logs no missing alliance. */
+async function autoFor(castle, quiet) {
     if (!(playerInfo.alliance?.id >= 0)) {
-        console.warn("stationNoAlliance")
+        if (!quiet)
+            console.warn("stationNoAlliance")
         return []
     }
     const alliance = await ClientCommands.getAllianceByID(playerInfo.alliance.id).catch(() => ({}))
@@ -774,7 +872,7 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
         const mine = { castleId: castle.id, x: destination.x, y: destination.y, sentAt: Date.now() }
         unanswered = [...unanswered.filter(older => Date.now() - older.sentAt < LATE_REPLY_MS), mine]
         const before = new Map(army.map(([wodID]) => [wodID, atHome(castle, wodID)]))
-        const reply = waitForResult("cds", REPLY_MS, () => mine.answered)
+        const reply = waitForResult("cds", REPLY_MS, () => mine.answered, CDS_HANDLED, true)
         await sendXT("cds", requestWith(commander))
         return { commander, mine, before, reply, noStart, sentAt: Date.now() }
     })
@@ -1147,19 +1245,54 @@ async function retryPaced(answeredAt, deadline) {
 }
 
 /**
- * Sends the sets one army at a time. Returns the castle that took the first, and why the run stopped early:
- * "tooLate", "noCommander", "cap", "refused", "noAnswer" or "calledOff".
+ * Sends the sets one army at a time to `choices` in order. A destination that refused the first army, or was full
+ * for a later one, is not asked again in this run. With `auto`, the first refusal of the first army starts the read of
+ * the Auto choice in the background. When every try for the first army was refused, one more goes to the nearest Auto
+ * castle not tried yet, if the read is in by then. With `allFallback`, `choices` are themselves Fixed mode's Auto
+ * fallback. Each army bound for the fallback has a commander only while it leaves enough for the other castles
+ * (`maySpareForFallback`), and waits for none to come home. Returns the castle that took the first, how many
+ * destinations it knew, and why the run stopped early: "tooLate", "noCommander", "cap", "refused", "noAnswer" or
+ * "calledOff".
  */
-async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
+async function sendSets(/** @type {Threat} */ threat, sets, choices, auto, allFallback) {
     const { castle } = threat
     // An earlier attack seen while the armies go out brings the deadline forward.
     const deadline = () => firstLanding(threat) - LAST_TRY_MS
     const over = () => threat.hit ? "tooLate" : threat.attacks.size == 0 ? "calledOff" : Date.now() > deadline() ? "tooLate" : undefined
-    // Named when the army's turn comes: a more urgent army may have taken the commander while this one waited.
-    const pick = () => over() ? undefined : commanderNow(threat)
+    const destinations = [...choices]
     let next = 0, destination, reason, lastSentAt = -Infinity, answeredAt = -Infinity
+    /** The read of the Auto choice from its start until its one try is placed, and where that try stands in `destinations`. */
+    let autoRead, autoAt
+    const fallback = () => allFallback || next === autoAt
+    const spare = () => !fallback() || maySpareForFallback(threat)
+    // Named when the army's turn comes: a more urgent army may have taken the commander, or another castle those the fallback leaves, while this one waited.
+    const pick = () => over() || !spare() ? undefined : commanderNow(threat)
+    const placeAutoTry = async () => {
+        const read = autoRead
+        autoRead = undefined
+        if (destination || !read)
+            return false
+        // No commander waits with the castle for the read: another castle under attack may need it meanwhile.
+        giveBack(threat)
+        const places = await new Promise(resolve => {
+            const timer = later(deadline() - Date.now(), () => resolve([]))
+            read.then(found => {
+                clearTimeout(timer)
+                resolve(found)
+            })
+        })
+        const tried = destinations.slice(0, next).map(spotOf)
+        const place = places.find(at => !tried.includes(spotOf(at)))
+        if (!place || over())
+            return false
+        autoAt = next
+        destinations.splice(next, Infinity, place)
+        return true
+    }
+    const hasTry = async sends => !destination && next === autoAt
+        || sends < (destination ? MAX_SENDS_LATER : MAX_SENDS) && next < destinations.length || placeAutoTry()
     nextSet: for (const [index, troops] of sets.entries()) {
-        for (let sends = 0; sends < (destination ? MAX_SENDS_LATER : MAX_SENDS) && next < destinations.length;) {
+        for (let sends = 0; await hasTry(sends);) {
             // A refused army started none, so the search for a castle to take the first army waits a short pause, not the gap between armies.
             const searching = !destination && sends > 0
             if (searching)
@@ -1167,7 +1300,14 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
             reason = !searching && !(await paced(lastSentAt, deadline())) ? "tooLate" : over()
             if (reason)
                 break nextSet
-            if (!(destination ? await commanderBy(threat, deadline, over) : commanderNow(threat))) {
+            const autoTry = !destination && next === autoAt
+            if (!spare()) {
+                if (autoTry)
+                    break
+                reason = "noCommander"
+                break nextSet
+            }
+            if (!(destination && !fallback() ? await commanderBy(threat, deadline, over) : commanderNow(threat))) {
                 reason = threat.attacks.size == 0 ? over() : capped() ? "cap" : "noCommander"
                 break nextSet
             }
@@ -1189,9 +1329,16 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
             }
             if (sent.commanderBusy) {
                 commanderRefused(sent.commander.lordID)
+                // The Auto try is one command whatever the answer, so a busy commander ends it.
+                if (autoTry)
+                    next++
                 continue
             }
             if (sent.refused) {
+                if (!destination && auto) {
+                    autoRead = auto()
+                    auto = undefined
+                }
                 // A later army goes where the first went, unless that castle is full.
                 if (!destination || sent.full)
                     next++
@@ -1211,7 +1358,7 @@ async function sendSets(/** @type {Threat} */ threat, sets, destinations) {
         reason = "refused"
         break
     }
-    return { destination, reason }
+    return { destination, reason, known: destinations.length }
 }
 
 /** Whether a march is that of an army Auto Station called home, whose commander counts against the limit until it ends. */
@@ -1259,10 +1406,15 @@ async function evacuate(/** @type {Threat} */ threat) {
             console.warn(LEFT_HOME.cap, name, " ", sets.length)
         else if (!commander)
             console.warn("stationNoCommander", name)
-        const destinations = commander ? await destinationsFor(castle) : []
-        if (commander && destinations.length == 0)
+        const fixed = Number(setting("stationDestination")) == 1
+        const rows = commander && fixed ? fixedFor(castle) : []
+        // A kingdom with no row that can take troops uses the Auto choice as Auto mode does, while it leaves enough commanders for other castles.
+        const choices = !commander ? [] : rows.length ? rows : !fixed || maySpareForFallback(threat) ? await autoFor(castle, fixed) : []
+        run = await sendSets(threat, sets, choices, rows.length ? () => autoFor(castle, true) : undefined, fixed && !rows.length)
+        if (commander && run.known == 0)
             console.warn("stationNoDestination", name)
-        run = await sendSets(threat, sets, destinations)
+        else if (commander && !run.destination && run.reason == "refused")
+            console.warn("stationAllRefused", name)
     }
     const { destination } = run
     const mayHaveLeft = run.reason == "noAnswer"

@@ -67,11 +67,11 @@ function startBot({ timeoutMultiplier = 0.01, exitOnFatal = false, metricsFlushM
             }
         },
         /** Starts a waitForResult in the bot. Resolves to `{ done }` once its listener is registered. */
-        startWaitForResult: (key, timeout, quietErrors) => new Promise(listening => {
+        startWaitForResult: (key, timeout, quietErrors, keepOnProblems) => new Promise(listening => {
             const id = Math.random()
             const done = new Promise(resolve => session.waits.set(id, { listening, resolve }))
             session.waits.get(id).done = done
-            port1.postMessage({ type: "wait", key, timeout, id, quietErrors })
+            port1.postMessage({ type: "wait", key, timeout, id, quietErrors, keepOnProblems })
         }),
         /** Has the bot send a game command, as a plugin in harness/bot-worker.cjs would. */
         sendXT: (cmd, params = {}) => port1.postMessage({ type: "send", cmd, params }),

@@ -4,7 +4,7 @@ const optionDefs = [
         key: "targets",
         columns: [
             { key: "castle", type: "castle", legacyKingdom: "kingdom" },
-            { key: "tool", type: "tool" },
+            { key: "tool", type: "tool", source: "buy" },
             { key: "stock", type: "number", min: 0, max: 2_000_000_000, default: 0 },
         ],
         default: []

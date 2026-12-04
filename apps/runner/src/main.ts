@@ -116,6 +116,14 @@ for (const { zoneId, names, ...server } of await readServers(paths.data)) {
     await db.insert(servers).values(server).onConflictDoUpdate({ target: servers.id, set: { ...server, updatedAt: sql`now()` } })
 }
 await publishGameItems(db, await readGameItems(paths.data))
+async function followGameData() {
+    try {
+        if ((await refreshGameData(paths.data)).itemsChanged)
+            await publishGameItems(db, await readGameItems(paths.data))
+    } catch (error) {
+        console.error("refreshing game data failed", error)
+    }
+}
 
 const registry = readPluginRegistry(ggeConfig)
 await publishCatalog(db, registry.catalog)
@@ -161,6 +169,7 @@ const timers = [
     setInterval(() => void store.beat(startedAt, VERSION, supervisor.running).catch(e => console.error("heartbeat failed", e)), 10_000),
     setInterval(() => void runPrunes(prunes(db, { auditDays: env.AUDIT_RETENTION_DAYS })), 3600_000),
     setInterval(() => void followClientBuild(), 600_000),
+    ...env.REFRESH_GAME_DATA ? [setInterval(() => void followGameData(), 3600_000)] : [],
 ]
 await store.beat(startedAt, VERSION, 0)
 await reconcile()

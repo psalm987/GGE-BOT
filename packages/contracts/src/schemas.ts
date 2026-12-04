@@ -33,6 +33,7 @@ export const SecondFactor = z.union([z.object({ code: TotpCode }), z.object({ re
 export const AdminLoginStep = z.object({ step: z.enum(["totp", "enroll"]) })
 
 export const LocaleCode = z.enum(LOCALE_CODES)
+export type LocaleCode = z.infer<typeof LocaleCode>
 
 /** `locale` is the language the user picked; null is Automatic. */
 /** `accountLimit` is how many accounts the user may run now, from accountLimit(): users.max_bots while billing is off, the plan once it is live. */

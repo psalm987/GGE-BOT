@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Outlet, useLocation, useNavigate } from "react-router"
-import { CampaignLayout, type CommandItem } from "@gge/ui"
+import { CampaignLayout, ErrorBoundary, type CommandItem } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { useLogout, useMe, useSaveLocale } from "../auth.tsx"
 import { buildNav, pathOf } from "../nav.ts"
@@ -122,7 +122,7 @@ export function AppShell() {
                 {extra}
                 <NotificationBell />
             </>}>
-            <SetChrome.Provider value={setChrome}><Outlet /></SetChrome.Provider>
+            <SetChrome.Provider value={setChrome}><ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary></SetChrome.Provider>
         </CampaignLayout>
     )
 }

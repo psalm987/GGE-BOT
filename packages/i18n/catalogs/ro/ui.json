@@ -99,5 +99,10 @@
   "theme.label": "Temă",
   "theme.dark": "Întunecată",
   "theme.light": "Luminoasă",
-  "theme.auto": "Automată"
+  "theme.auto": "Automată",
+  "crash.title": "Ceva nu a mers bine",
+  "crash.body": "Această parte a paginii a încetat să funcționeze. Reîncarcă sau mergi la Prezentare generală. Dacă se repetă, trimite-ne detaliile de mai jos.",
+  "crash.reload": "Reîncarcă",
+  "crash.home": "Mergi la Prezentare generală",
+  "crash.details": "Detalii"
 }

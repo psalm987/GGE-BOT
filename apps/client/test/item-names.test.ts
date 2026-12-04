@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { itemLabel, itemOptionFilter, itemOptionLabel } from "../src/item-names.ts"
+import { itemBlock, itemLabel, itemOptionFilter, itemOptionLabel, itemSearchText } from "../src/item-names.ts"
 
 const t = (key: string, params: Record<string, string | number>) => `${key.replace("plugins.variant.", "").replace("plugins.item.", "")}${Object.values(params).map(v => ` ${v}`).join("")}`
 
@@ -37,4 +37,22 @@ test("typing a name, a level, #403 or 403 finds the item", () => {
         expect(itemOptionFilter(input, warwagon), input).toBe(false)
     expect(itemOptionFilter("horn", horn)).toBe(true)
     expect(itemOptionFilter("", horn)).toBe(true)
+})
+
+test("an item the column's plugin can't get is greyed out with the reason, and an item it can get is not", () => {
+    const ruby = { blocked: { make: "rubies" as const, buy: "notSold" as const } }
+    const ladder = { blocked: { make: null, buy: null } }
+    expect(itemBlock(ruby, "make")).toBe("rubies")
+    expect(itemBlock(ruby, "buy")).toBe("notSold")
+    expect(itemBlock(ladder, "make")).toBeUndefined()
+    expect(itemBlock(ruby, undefined), "a column that names no source greys nothing").toBeUndefined()
+})
+
+test("an item named in another language is found by its English name too", () => {
+    const label = itemOptionLabel("Torre della gloria livello 3", 258)
+    const tower = { label, search: itemSearchText(label, "Glory tower") }
+    for (const input of ["torre gloria", "glory tower", "Glory", "258"])
+        expect(itemOptionFilter(input, tower), input).toBe(true)
+    expect(itemOptionFilter("ram", tower)).toBe(false)
+    expect(itemSearchText("Ram #611", "Ram"), "an English name is not repeated").toBe("Ram #611")
 })

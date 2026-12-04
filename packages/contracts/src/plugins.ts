@@ -45,15 +45,19 @@ export const LegacyChoice = z.object({
 })
 export type LegacyChoice = z.infer<typeof LegacyChoice>
 
+/** How a plugin gets a game item: made in the barracks or the workshops, or bought from the armourer. */
+export const ItemSource = z.enum(["make", "buy"])
+export type ItemSource = z.infer<typeof ItemSource>
+
 /** A column of a Rows option: a castle, a kingdom, a game item, a bounded number, or one of a few choices. */
 export const RowColumn = z.discriminatedUnion("type", [
     /** `legacyKingdom` names the kingdom column this one replaced: a stored row that has only that reads as the kingdom's main castle. */
     z.object({ key, type: z.literal("castle"), legacyKingdom: key.optional() }),
     /** `exclude` lists kingdoms the plugin can't use, which the editor doesn't offer and saving refuses. */
     z.object({ key, type: z.literal("kingdom"), exclude: z.array(z.number().int()).optional() }),
-    /** `orderable` lists only the items a plugin may order with coins or resources, which `GameItem.orderList` marks. */
-    z.object({ key, type: z.literal("tool"), orderable: z.literal(true).optional() }),
-    z.object({ key, type: z.literal("troop"), orderable: z.literal(true).optional() }),
+    /** `source` is how the plugin gets the item, so the picker greys out what it can't get that way, with `GameItem.blocked`'s reason. */
+    z.object({ key, type: z.literal("tool"), source: ItemSource.optional() }),
+    z.object({ key, type: z.literal("troop"), source: ItemSource.optional() }),
     z.object({ key, type: z.literal("number"), min: z.number(), max: z.number(), default: z.number().optional() }),
     /** Keeps the index of the picked choice, like a Select option. Each choice is a bot-locale key, or a plain number shown as it is. A new row starts on the first. */
     z.object({ key, type: z.literal("choice"), selection: z.array(z.string()).min(1) }),
@@ -572,6 +576,24 @@ export function channelChoices(catalog: PluginCatalogEntry[], settings: PluginSe
             const value = setting.options[key]
             return typeof value === "string" && value !== "" ? [{ where: `${pluginKey}.${key}`, channel: value }] : []
         }))
+}
+
+/**
+ * Every tool or troop picked in a Rows column the plugin orders from (`source`), named the way plugin option refusals
+ * name them. `column` is the same for every row of one column.
+ */
+export function orderedItems(catalog: PluginCatalogEntry[], settings: PluginSettings) {
+    const defs = new Map(catalog.map(entry => [entry.key, entry.options]))
+    return Object.entries(settings).flatMap(([pluginKey, setting]) => (defs.get(pluginKey) ?? []).flatMap(def => def.type !== "Rows" ? [] : def.columns.flatMap(column => {
+        const rows = setting.options[def.key]
+        if ((column.type !== "tool" && column.type !== "troop") || !column.source || !Array.isArray(rows))
+            return []
+        const source = column.source
+        return (rows as (RowValue | null)[]).flatMap((row, i) => {
+            const item = row?.[column.key]
+            return typeof item === "number" ? [{ where: `${pluginKey}.${def.key}[${i}].${column.key}`, column: `${pluginKey}.${def.key}.${column.key}`, item, source }] : []
+        })
+    })))
 }
 
 /**
