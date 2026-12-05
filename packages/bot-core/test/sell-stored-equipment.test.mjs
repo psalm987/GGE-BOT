@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest"
 import { effectivePluginConfig, normalizePluginSettings, PluginSettingsError } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
-const { loadModule, fakeBot } = require("./harness/load.cjs")
+const { loadModule, fakeBot, applyPluginOptions } = require("./harness/load.cjs")
 
 afterEach(() => vi.useRealTimers())
 
@@ -23,7 +23,7 @@ function start(options = {}) {
     bot.botConfig.plugins.sellStoredEquipment = { sellStartDelayMinutes: "2", sellMaxPerRun: "20", ...options }
     loadModule("plugins/sellStoredEquipment.js", { bot, items: { gems } })
     bot.events.emit("load")
-    return { sentAt, t0: Date.now() }
+    return { sentAt, t0: Date.now(), bot }
 }
 
 const sales = sentAt => sentAt.filter(([cmd]) => cmd == "seq" || cmd == "sge")
@@ -55,6 +55,15 @@ test("the remainder waits for the next run", async () => {
     const s = sales(sentAt)
     expect(s.length).toBeGreaterThan(20)
     expect(sentAt.filter(([cmd]) => cmd == "gei").length).toBeGreaterThan(1)
+})
+
+test("a run size changed while the bot runs holds from the next run, without a restart", async () => {
+    const { sentAt, bot } = start({ sellMaxPerRun: "20" })
+    await vi.advanceTimersByTimeAsync(5 * 60_000 + 20 * 6_000)
+    expect(sales(sentAt)).toHaveLength(20)
+    applyPluginOptions(bot.botConfig.plugins.sellStoredEquipment, { sellStartDelayMinutes: "2", sellMaxPerRun: "5" })
+    await vi.advanceTimersByTimeAsync(7.5 * 60_000 + 5 * 6_000)
+    expect(sales(sentAt)).toHaveLength(25)
 })
 
 const catalog = [{ key: "sellStoredEquipment", force: false, hidden: false, options: loadModule("plugins/sellStoredEquipment.js", { mainThread: true }).mod.pluginOptions }]

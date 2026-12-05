@@ -64,4 +64,15 @@ function loadModule(relPath, { bot = fakeBot(), items = {}, extra = {}, mainThre
     }
 }
 
-module.exports = { loadModule, fakeBot, repo }
+/**
+ * Hands a plugin new settings the way SetPluginOptions does while the bot runs (ggeBot.js applyPluginOptions): the set
+ * is replaced whole, in the object botConfig.plugins holds, with no restart.
+ */
+function applyPluginOptions(stored, next) {
+    for (const key of Object.keys(stored))
+        if (!Object.hasOwn(next, key))
+            delete stored[key]
+    Object.assign(stored, next)
+}
+
+module.exports = { loadModule, fakeBot, applyPluginOptions, repo }

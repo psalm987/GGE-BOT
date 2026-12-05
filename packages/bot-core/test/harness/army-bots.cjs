@@ -161,6 +161,7 @@ function startTowers(options, {
     bot.botConfig.ggeConfig = { humanize: { map_grid: mapGrid } }
     bot.botConfig.plugins.skips = {}
     bot.botConfig.plugins.attack = { attackLimit: "3500", ...attackOptions }
+    bot.botConfig.plugins[TOWER_PLUGINS[kingdomID]] = options
     if (history)
         bot.botConfig.attackHistory = { [TOWER_PLUGINS[kingdomID]]: history }
     const movementEvents = new EventEmitter()

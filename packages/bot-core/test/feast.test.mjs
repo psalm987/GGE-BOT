@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest"
 import { PluginCatalogEntry, normalizePluginSettings, readLegacy as contractsRead } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
-const { loadModule, fakeBot } = require("./harness/load.cjs")
+const { loadModule, fakeBot, applyPluginOptions } = require("./harness/load.cjs")
 
 afterEach(() => vi.useRealTimers())
 
@@ -70,6 +70,30 @@ test("only the listed castles feast, the main castle marker standing for the kin
     const castles = [castle(1, 160_000), castle(2, 160_000), castle(3, 160_000)]
     const { started } = await run({ options: { feastCastles: [{ castle: { kingdom: 0, id: -1 } }, { castle: { kingdom: 0, id: 3 } }] }, castles })
     expect(started).toEqual([[8, 1, 0], [8, 3, 0]])
+})
+
+test("castles listed while the bot runs feast from the next round, without a restart", async () => {
+    vi.useFakeTimers()
+    const started = []
+    const bot = fakeBot()
+    bot.playerInfo.level = 80
+    const stored = bot.botConfig.plugins.feast = { minimumFood: "0", feastCastles: [{ castle: { kingdom: 0, id: 1 } }] }
+    const protocols = {
+        KingdomID: { stormIslands: 4, berimond: 10, greatEmpire: 0 },
+        AreaType: { mainCastle: 1, externalKingdom: 12, beriCastle: 11 },
+        castles: [castle(1, 160_000), castle(2, 160_000)],
+        ClientCommands: { startFeast: async (...a) => { started.push(a); return { result: 0 } } },
+    }
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    loadModule("plugins/feast.js", { bot, items: { feasts }, extra: { "protocols.js": protocols } })
+    bot.events.emit("load")
+    await vi.advanceTimersByTimeAsync(2 * 60_000)
+    expect(started).toEqual([[8, 1, 0]])
+
+    applyPluginOptions(stored, { minimumFood: "0", feastCastles: [{ castle: { kingdom: 0, id: 2 } }] })
+    await vi.advanceTimersByTimeAsync(8 * 60_000)
+    expect(started).toEqual([[8, 1, 0], [8, 2, 0]])
+    vi.restoreAllMocks()
 })
 
 test("says why a castle did not feast instead of always blaming food", async () => {
