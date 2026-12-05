@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
 
 const CAMP = 27
+const BOX = 13
 const instantLimiter = { RateLimiter: class { removeTokens = async () => 1 } }
 
 /**
@@ -87,14 +88,40 @@ describe("with map_grid on", () => {
         expect(at(found).toSorted()).toEqual(near.map(([, x, y]) => [x, y]).toSorted())
     })
 
-    test("the scan stops once it has 30 targets", async () => {
+    test("the scan stops only at the end of a ring of boxes, once it has 30 targets", async () => {
         const { getAreaInfo, requests, scanGrid, SCAN_TARGETS } = game(dense(), { mapGrid: true })
         const found = await scanGrid(getAreaInfo, 0, castle, isCamp)
 
         expect(SCAN_TARGETS).toBe(30)
         expect(found.length).toBeGreaterThanOrEqual(30)
-        expect(requests.length).toBeLessThan(49)
-        expect(found.length).toBeLessThan(30 + 4)
+        expect([9, 25, 49]).toContain(requests.length)
+    })
+
+    test("a ring that holds boxes off the map still ends the scan once, by its index in the spiral", async () => {
+        const { getAreaInfo, requests, scanGrid } = game(dense(), { mapGrid: true })
+        await scanGrid(getAreaInfo, 0, { x: 5, y: 5 }, isCamp, { stopAfter: 5 })
+
+        // The corner box holds 4 camps, so the scan goes on into the ring around it, whose 8 boxes include 5 off the map.
+        expect(requests).toHaveLength(4)
+    })
+
+    test("with a radius it covers every box, however many targets it has", async () => {
+        const { getAreaInfo, requests, areasAround } = game(dense(), { mapGrid: true })
+        const found = await areasAround(getAreaInfo, 0, castle, isCamp, { radius: 39 })
+
+        expect(requests).toHaveLength(49)
+        expect(found.every(area => Math.abs(area.x - 600) <= 39 && Math.abs(area.y - 600) <= 39)).toBe(true)
+        expect(found.length).toBeGreaterThan(30)
+    })
+
+    test("in a dense map the targets north and west of the castle are found as well as south and east", async () => {
+        const { getAreaInfo, scanGrid } = game(dense(), { mapGrid: true })
+        const found = await scanGrid(getAreaInfo, 0, castle, isCamp)
+
+        expect(found.some(area => area.y < castle.y - BOX)).toBe(true)
+        expect(found.some(area => area.x < castle.x - BOX)).toBe(true)
+        expect(found.some(area => area.y > castle.y + BOX)).toBe(true)
+        expect(found.some(area => area.x > castle.x + BOX)).toBe(true)
     })
 
     test("a second scan of the same boxes within a minute is answered from the cache", async () => {

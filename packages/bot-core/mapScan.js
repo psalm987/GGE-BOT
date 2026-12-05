@@ -8,7 +8,7 @@ const BOX = 13
  * 49 requests at most, reaching 39 to 51 tiles from the castle.
  */
 const SCAN_RADIUS = 3
-/** A grid scan stops once it has this many targets. */
+/** A grid scan stops once it has this many targets, at the end of the ring of boxes that found the last of them. */
 const SCAN_TARGETS = 30
 
 function spiralCoordinates(n) {
@@ -61,7 +61,10 @@ function* wholeMapRects(cx, cy) {
     }
 }
 
-/** The grid boxes within `radius` boxes of the one holding (cx, cy), nearest first. */
+/**
+ * The grid boxes within `radius` boxes of the one holding (cx, cy), nearest first. A box's `ring` is how many boxes out it
+ * is, so every box the spiral draws around the first one before it widens to the next square shares a ring.
+ */
 function* gridBoxes(cx, cy, radius = SCAN_RADIUS) {
     const last = Math.floor(MAP_MAX / BOX)
     for (let n = 0; n < (2 * radius + 1) ** 2; n++) {
@@ -71,6 +74,7 @@ function* gridBoxes(cx, cy, radius = SCAN_RADIUS) {
         if (column < 0 || row < 0 || column > last || row > last)
             continue
         yield {
+            ring: Math.max(Math.abs(step.x), Math.abs(step.y)),
             x: column * BOX,
             y: row * BOX,
             w: Math.min(column * BOX + BOX - 1, MAP_MAX),
@@ -89,14 +93,20 @@ function inTurn(task) {
     return result
 }
 
-/** The wanted areas in the grid boxes around `centre`, nearest box first, stopping once `stopAfter` are found. */
+/**
+ * The wanted areas in the grid boxes around `centre`, nearest box first. It stops once `stopAfter` are found, but only
+ * after the ring it is in is done. The spiral starts each ring on its east side, so one that stopped mid-ring would read
+ * the east and south and leave the west and north unread.
+ */
 async function scanGrid(getAreaInfo, kingdomID, centre, wanted, { radius = SCAN_RADIUS, stopAfter = SCAN_TARGETS } = {}) {
     const found = []
+    let ring = 0
     for (const box of gridBoxes(centre.x, centre.y, radius)) {
+        if (box.ring > ring && found.length >= stopAfter)
+            break
+        ring = box.ring
         const { areaInfo } = await inTurn(() => getAreaInfo(kingdomID, box.x, box.y, box.w, box.h, true, true))
         found.push(...(areaInfo ?? []).filter(wanted))
-        if (found.length >= stopAfter)
-            break
     }
     if (found.length == 0)
         console.warn("mapGridFoundNothing")
@@ -120,13 +130,14 @@ function rectsAround(cx, cy, radius) {
  * The wanted areas around `centre`, from one request that reaches 50 tiles each way. With map_grid on they come from
  * a grid scan instead, unless it finds none. A caller that gives a `radius` gets only the areas within that many tiles
  * on either axis, never more than MAX_RADIUS: the grid then looks that far, and a radius above 50 takes four requests.
+ * Such a caller asked for everything within its radius, so its grid scan never stops early.
  */
 async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius } = {}) {
     const reach = Math.min(radius ?? 50, MAX_RADIUS)
     const inRange = radius === undefined ? wanted
         : area => wanted(area) && Math.max(Math.abs(area.x - centre.x), Math.abs(area.y - centre.y)) <= reach
     const boxes = radius === undefined ? SCAN_RADIUS : Math.max(1, Math.floor(reach / BOX))
-    const found = mapGrid ? await scanGrid(getAreaInfo, kingdomID, centre, inRange, { radius: boxes }) : []
+    const found = mapGrid ? await scanGrid(getAreaInfo, kingdomID, centre, inRange, { radius: boxes, ...radius !== undefined && { stopAfter: Infinity } }) : []
     if (found.length > 0)
         return found
     const areas = []
