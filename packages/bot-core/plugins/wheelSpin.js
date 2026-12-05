@@ -3,13 +3,14 @@ const optionDefs = [
     { type: "Checkbox", key: "wheelAffluence", default: true },
     { type: "Number", key: "wheelKeepTickets", min: 0, max: 1_000_000, step: 1, default: 0 },
     { type: "Number", key: "wheelMaxPerDay", min: 0, max: 5000, step: 1, default: 0 },
+    { type: "Checkbox", key: "fortuneTeller", default: false },
 ]
 
 if (require('node:worker_threads').isMainThread)
     return module.exports = { pluginOptions: optionDefs }
 
 const { parentPort } = require("node:worker_threads")
-const { events, xtHandler, botConfig, status } = require("../ggeBot.js")
+const { events, xtHandler, botConfig, status, sendXT, playerInfo } = require("../ggeBot.js")
 const ActionType = require("../actions.json")
 const err = require("../err.json")
 const { resources } = require("../protocols.js")
@@ -43,6 +44,16 @@ const keep = number("wheelKeepTickets", 0)
 const maxPerDay = number("wheelMaxPerDay", 0)
 /** A wheel the player never set follows its default: the classic wheel stays off until a spin of it is captured. */
 const wanted = WHEELS.filter(wheel => pluginOptions[wheel.option] ?? optionDefs.find(def => def.key == wheel.option).default)
+
+/** The Fortune Teller's fortune pays rubies for a chance at more, so it runs only when the player asks for it. */
+const fortuneTeller = pluginOptions.fortuneTeller ?? optionDefs.find(def => def.key == "fortuneTeller").default
+if (fortuneTeller)
+    events.on("eventStart", eventInfo => {
+        if (eventInfo.EID != 117 || eventInfo.FTDC != 1 || playerInfo.rubies < 100)
+            return
+        console.log("grabbedFortuneTellerFortune")
+        sendXT("ftl", JSON.stringify({}))
+    })
 
 reportStatus("waiting", "statusWheelSpinStarting")
 
