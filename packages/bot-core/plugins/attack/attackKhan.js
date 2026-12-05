@@ -84,6 +84,7 @@ const { keepDefence } = require("../../khanDefence.js")
 const { ask } = require("../../chores.js")
 const { shareKhanRage } = require("../../khanRage.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
+const err = require("../../err.json")
 
 const nomadCampsClassic = require("../../paths.js").loadItem("nomadCamps")
 
@@ -146,6 +147,8 @@ const skipTarget = oneSkipPerCamp(async areaInfo => {
 })
 /** With no attack to send now, the plugin looks again after this long at least and at most, in milliseconds. */
 const IDLE_MS = [5_000, 60_000]
+/** While no Khan camp is found the wait before the next look doubles from the first to the second, in milliseconds. */
+const NO_CAMP_MS = [30_000, 10 * 60_000]
 /** Short of coins, the plugin waits this long before it tries again. */
 const COINS_WAIT_MS = 10 * 60_000
 /** While hits are paused for incoming taunts, the count is looked at again after this long, in milliseconds. */
@@ -470,6 +473,8 @@ events.on("eventStart", async ({ EID, EDID }) => {
 
     /** When the camp the plugin last saw is ready, for the wait when there is nothing to send. */
     let campReadyAt = 0
+    /** The wait before the next look while no camp is found, or 0 while one is. */
+    let noCampWait = 0
     while (!quit) {
         const taunts = incomingTaunts(movements, playerInfo.playerID, type)
         const { pauseAtTaunts } = settings().khan
@@ -485,13 +490,16 @@ events.on("eventStart", async ({ EID, EDID }) => {
         }
         reportRunning()
         const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined, undefined, __filename)
+        let noCamp = false
         try {
             const attackInfo = await waitToAttack(async turn => {
                 const { options, khan, autofill } = settings()
                 // The camp moves after a win, so it is found again before each attack, as Lazy Lord's plugin does.
-                const { areaInfo } = await ClientCommands.getNextMapObject(type, kingdomID)
+                const { areaInfo, result } = await ClientCommands.getNextMapObject(type, kingdomID)
+                noCamp = err[result] == "NO_WORLDMAPOBJECT_FOUND"
                 if (!areaInfo?.extraData)
                     return
+                noCampWait = 0
                 if (!options.dryRun)
                     await skipTarget(areaInfo)
                 campReadyAt = (areaInfo.timeSinceRequest ?? Date.now()) + (Number(areaInfo.extraData[2]) || 0) * 1000
@@ -734,7 +742,14 @@ events.on("eventStart", async ({ EID, EDID }) => {
             }, __filename)
             if (!attackInfo) {
                 freeCommander(commander.lordID)
-                await new Promise(resolve => setTimeout(resolve, Math.min(Math.max(campReadyAt - Date.now(), IDLE_MS[0]), IDLE_MS[1])).unref())
+                if (noCamp) {
+                    if (noCampWait == 0)
+                        console.warn("khanNoCamp")
+                    noCampWait = Math.min(noCampWait * 2 || NO_CAMP_MS[0], NO_CAMP_MS[1])
+                    reportStatus("waiting", "statusKhanNoCamp", { minutes: Math.ceil(noCampWait / 60_000) })
+                }
+                const idle = Math.min(Math.max(campReadyAt - Date.now(), IDLE_MS[0]), IDLE_MS[1])
+                await new Promise(resolve => setTimeout(resolve, noCamp ? noCampWait : idle).unref())
                 continue
             }
             if (attackInfo.dryRun) {

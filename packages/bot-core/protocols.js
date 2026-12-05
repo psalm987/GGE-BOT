@@ -243,7 +243,10 @@ async function sendSkip(type, x, y, kingdomID, skip) {
     
     return { areaInfo: MapObject(new GAAAreaInfo(obj.AI), kingdomID), result: 0 }
 }
-/** `NID` names the camp owner. -801 finds alliance nomad camps and -701 Foreign Lords and Bloodcrow camps. */
+/**
+ * `NID` names the camp owner. -801 finds alliance nomad camps and -701 Foreign Lords and Bloodcrow camps. No camp found
+ * (NO_WORLDMAPOBJECT_FOUND) is not logged here: each caller says so in its own words.
+ */
 async function clientGetNextMapObject(type, kingdomID, NID = -801) {
     await sendXT("fnm", JSON.stringify({ T: type, KID: kingdomID, LMIN: -1, LMAX: -1, NID }))
     
@@ -258,7 +261,7 @@ async function clientGetNextMapObject(type, kingdomID, NID = -801) {
             return false
 
         return true
-    }))
+    }, ["NO_WORLDMAPOBJECT_FOUND"]))
 
     if (result != 0)
         return { result }
