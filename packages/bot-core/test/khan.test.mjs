@@ -421,6 +421,47 @@ describe("the castle Khan attacks leave from", () => {
     })
 })
 
+describe("Khan with no camp", () => {
+    afterEach(() => {
+        vi.useRealTimers()
+        vi.restoreAllMocks()
+    })
+    const NO_WORLDMAPOBJECT_FOUND = 275
+    const SECOND = 1000
+    /** Runs the plugin for `ms` with `fnm` finding a camp only on the looks `campOn` names, counted from 1. */
+    async function looking(ms, campOn = []) {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] })
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+        const looks = []
+        const nextMapObject = () => {
+            looks.push(Date.now())
+            return campOn.includes(looks.length) ? { areaInfo: camp() } : { result: NO_WORLDMAPOBJECT_FOUND }
+        }
+        const run = await khan({}, { sends: 1000, wait: 0, nextMapObject })
+        await vi.advanceTimersByTimeAsync(ms)
+        const gaps = looks.slice(1).map((at, i) => (at - looks[i]) / SECOND)
+        const warned = warn.mock.calls.filter(([key]) => key == "khanNoCamp")
+        return { ...run, gaps, warned }
+    }
+
+    test("looks again after 30 s, twice as long each time, at most every 10 min", async () => {
+        const { gaps } = await looking(30 * 60 * SECOND)
+        expect(gaps).toEqual([30, 60, 120, 240, 480, 600])
+    })
+    test("warns once while no camp is found, and the status says why and when it looks again", async () => {
+        const { warned, statuses } = await looking(30 * 60 * SECOND)
+        expect(warned).toHaveLength(1)
+        expect(statuses.at(-1)).toMatchObject({ state: "waiting", reasonKey: "statusKhanNoCamp", params: { minutes: 10 } })
+    })
+    test("a camp found starts the waits over at 30 s, and a camp gone again warns again", async () => {
+        const { gaps, warned, sent } = await looking(3 * 60 * SECOND, [3])
+        expect(sent).toHaveLength(1)
+        expect(gaps.slice(0, 3)).toEqual([30, 60, 0])
+        expect(gaps[3]).toBe(30)
+        expect(warned).toHaveLength(2)
+    })
+})
+
 describe("Khan defence keeper option", () => {
     test("it sits right after the defence stock label and is off by default", () => {
         const keys = options.map(option => option.key)
