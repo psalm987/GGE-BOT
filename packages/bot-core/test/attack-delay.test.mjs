@@ -9,63 +9,134 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-function loadAttack(options, humanize) {
+const err = require("../err.json")
+const TOO_MANY_UNITS = Number(Object.keys(err).find(code => err[code] == "ATTACK_TOO_MANY_UNITS"))
+const army = { LID: 4, SX: 50, SY: 60, x: 610, y: 600, A: [], RW: [] }
+
+/**
+ * attack.js against a game that answers each `cra` 100 ms later. `craAt` collects when each cra was sent, and `refuse(n)`
+ * says whether the game refuses the nth one.
+ */
+function craGame(options, humanize, { refuse = () => false } = {}) {
     const bot = fakeBot()
+    const craAt = []
+    bot.sendXT = async (cmd, params) => {
+        if (cmd == "dcl")
+            return void setTimeout(() => bot.xtHandler.emit("dcl", {}, 0), 100)
+        if (cmd != "cra")
+            return
+        const p = JSON.parse(params)
+        const refused = refuse(craAt.push(Date.now()))
+        setTimeout(() => bot.xtHandler.emit("cra", refused ? {} : { AAM: { M: { KID: 0, TA: [0, p.x, p.y], TT: 60 } } }, refused ? TOO_MANY_UNITS : 0), 100)
+    }
     bot.botConfig.plugins.attack = { attackLimit: "", ...options }
     bot.botConfig.ggeConfig = { humanize }
-    return loadModule("plugins/attack/attack.js", { bot }).mod
+    const { mod } = loadModule("plugins/attack/attack.js", { bot, extra: { "protocols": { resources: {} } } })
+    /** Queues one attack that spends `screenMs` on its target screen first, as a plugin does before it sends. */
+    const queue = ({ screenMs = 0, dryRun = false } = {}) => mod.waitToAttack(async () => {
+        if (screenMs)
+            await new Promise(done => setTimeout(done, screenMs))
+        return mod.sendAttack(army, 0, 610, 600, { dryRun })
+    }).catch(() => {})
+    const gaps = () => craAt.slice(1).map((at, i) => at - craAt[i])
+    return { bot, mod, craAt, queue, gaps }
 }
 
-async function secondAttackStartsAt(options, humanize) {
-    vi.useFakeTimers()
-    const { waitToAttack } = loadAttack(options, humanize)
-    let secondRanAt
-    const start = Date.now()
-    waitToAttack(() => true)
-    waitToAttack(() => { secondRanAt = Date.now() - start; return true })
-    for (let t = 0; t < 400_000 && secondRanAt === undefined; t += 50)
+/** Runs the clock until `count` cra have gone out, or `limitMs` has passed. */
+async function untilCra(game, count, limitMs = 2 * 60 * 60_000) {
+    for (let t = 0; t < limitMs && game.craAt.length < count; t += 50)
         await vi.advanceTimersByTimeAsync(50)
-    return secondRanAt
+}
+
+async function gapsOf(options, humanize, count = 2) {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const game = craGame(options, humanize)
+    for (let i = 0; i < count; i++)
+        game.queue()
+    await untilCra(game, count, 6 * 60_000 * count)
+    return game.gaps()
 }
 
 test("whole-second delays are honoured", async () => {
-    const at = await secondAttackStartsAt({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
-    expect(at).toBeGreaterThanOrEqual(3000)
-    expect(at).toBeLessThan(3100)
+    const [gap] = await gapsOf({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
+    expect(gap).toBeGreaterThanOrEqual(3000)
+    expect(gap).toBeLessThan(3100)
 })
 
 test("fractional delays are not truncated (attack.js:272 parseInt)", async () => {
-    const at = await secondAttackStartsAt({ attackDelaySeconds: "4.5", attackDelayRandomizationSeconds: "0" })
-    expect(at).toBeGreaterThanOrEqual(4500)
+    const [gap] = await gapsOf({ attackDelaySeconds: "4.5", attackDelayRandomizationSeconds: "0" })
+    expect(gap).toBeGreaterThanOrEqual(4500)
 })
 
 test("with lognormal_delays off the delay stays inside the configured range", async () => {
-    for (let i = 0; i < 10; i++) {
-        const at = await secondAttackStartsAt({ attackDelaySeconds: "20", attackDelayRandomizationSeconds: "15" })
-        expect(at).toBeGreaterThanOrEqual(20_000)
-        expect(at).toBeLessThan(35_100)
+    const gaps = await gapsOf({ attackDelaySeconds: "20", attackDelayRandomizationSeconds: "15" }, undefined, 11)
+    expect(gaps).toHaveLength(10)
+    for (const gap of gaps) {
+        expect(gap).toBeGreaterThanOrEqual(20_000)
+        expect(gap).toBeLessThan(35_100)
     }
 }, 30_000)
 
 test("with lognormal_delays on the delay is never shorter than the configured one", async () => {
-    for (let i = 0; i < 10; i++) {
-        const at = await secondAttackStartsAt({ attackDelaySeconds: "20", attackDelayRandomizationSeconds: "15" }, { lognormal_delays: true })
-        expect(at).toBeGreaterThanOrEqual(20_000)
-        expect(at).toBeLessThan(6 * 60_000)
+    const gaps = await gapsOf({ attackDelaySeconds: "20", attackDelayRandomizationSeconds: "15" }, { lognormal_delays: true }, 11)
+    expect(gaps).toHaveLength(10)
+    for (const gap of gaps) {
+        expect(gap).toBeGreaterThanOrEqual(20_000)
+        expect(gap).toBeLessThan(6 * 60_000)
     }
 }, 30_000)
 
 test("with lognormal_delays on a break makes the next attack wait 2 to 6 times as long", async () => {
     const options = { attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }
     vi.spyOn(Math, "random").mockReturnValue(0.5)
-    const usual = await secondAttackStartsAt(options, { lognormal_delays: true })
+    const [usual] = await gapsOf(options, { lognormal_delays: true })
     expect(usual).toBeGreaterThanOrEqual(3000)
     expect(usual).toBeLessThan(3100)
 
     vi.spyOn(Math, "random").mockReturnValue(0.01)
-    const afterBreak = await secondAttackStartsAt(options, { lognormal_delays: true })
+    const [afterBreak] = await gapsOf(options, { lognormal_delays: true })
     expect(afterBreak).toBeGreaterThanOrEqual(6120)
     expect(afterBreak).toBeLessThan(6220)
+})
+
+test("the delay runs from one cra to the next, so time spent before the send does not add to it", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "5", attackDelayRandomizationSeconds: "0" })
+    for (let i = 0; i < 4; i++)
+        game.queue({ screenMs: 3000 })
+    await untilCra(game, 4)
+    expect(game.gaps()).toEqual([5000, 5000, 5000])
+})
+
+test("an attack that sends nothing leaves no gap behind it", async () => {
+    vi.useFakeTimers()
+    const { mod: { waitToAttack }, queue, craAt } = craGame({ attackDelaySeconds: "30", attackDelayRandomizationSeconds: "0" })
+    const start = Date.now()
+    queue()
+    let skippedAt, thirdAt
+    waitToAttack(() => { skippedAt = Date.now() - start; return false })
+    waitToAttack(() => { thirdAt = Date.now() - start; return false })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(craAt).toHaveLength(1)
+    expect([skippedAt, thirdAt]).toEqual([100, 100])
+})
+
+test("a dry run is paced like a real attack", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const { mod, gaps } = (() => {
+        const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
+        return { mod: game.mod, gaps: game }
+    })()
+    const ranAt = []
+    for (let i = 0; i < 3; i++)
+        mod.waitToAttack(() => mod.sendAttack(army, 0, 610, 600, { dryRun: true }).then(r => { ranAt.push(Date.now()); return r }))
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(ranAt.slice(1).map((at, i) => at - ranAt[i])).toEqual([3000, 3000])
+    expect(gaps.craAt).toEqual([])
 })
 
 function loadAttackWithBot(options, bot = fakeBot()) {
@@ -73,23 +144,21 @@ function loadAttackWithBot(options, bot = fakeBot()) {
     return { ...loadModule("plugins/attack/attack.js", { bot, extra: { "protocols": { resources: {} } } }).mod, bot }
 }
 
-const err = require("../err.json")
 /** A job whose cra the game refuses with `code`, which throws the error's name as sendAttack does. */
 const rejectWith = (bot, code) => async () => {
     bot.xtHandler.emit("cra", {}, code)
     throw err[code]
 }
 
-test("a rejected attack still delays the next one", async () => {
+test("a refused attack doubles the gap before the next one", async () => {
     vi.useFakeTimers()
-    const { waitToAttack, bot } = loadAttackWithBot()
-    let secondRanAt
-    const start = Date.now()
-    waitToAttack(rejectWith(bot, 101)).catch(() => {})
-    waitToAttack(() => { secondRanAt = Date.now() - start; return true })
-    for (let t = 0; t < 20_000 && secondRanAt === undefined; t += 50)
-        await vi.advanceTimersByTimeAsync(50)
-    expect(secondRanAt).toBeGreaterThanOrEqual(3000)
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }, undefined, { refuse: n => n == 1 })
+    for (let i = 0; i < 3; i++)
+        game.queue()
+    await untilCra(game, 3, 60_000)
+    expect(game.craAt.length).toBe(3)
+    expect(game.gaps()).toEqual([6000, 3000])
 })
 
 /** A game that answers every castle-list request; `log` gets the request, and the jobs below add their own lines. */
@@ -137,19 +206,22 @@ test("ATTACK_TOO_MANY_UNITS and refusals in a row from one plugin no longer paus
     expect(log).toEqual(["another plugin"])
 })
 
-test("with the default settings attacks go about every 6 seconds, also past the 120th of the hour", async () => {
-    const declared = loadModule("plugins/attack/attack.js", { mainThread: true }).mod.pluginOptions
-    const defaults = Object.fromEntries(declared.map(def => [def.key, def.default]))
+/** The defaults the plugin declares, as the runner hands them to a bot that was never configured. */
+const declaredDefaults = () => Object.fromEntries(loadModule("plugins/attack/attack.js", { mainThread: true }).mod.pluginOptions.map(def => [def.key, def.default]))
+
+test.each([
+    ["on their own", undefined, 0],
+    ["with the attack dialog on and a slow attack screen", { attack_dialog: true }, 800],
+])("with the default settings every cra goes out 4 to 6 seconds after the last, %s", async (_, humanize, screenMs) => {
+    expect(declaredDefaults()).toMatchObject({ attackDelaySeconds: "4", attackDelayRandomizationSeconds: "2", attackLimit: "4500" })
     vi.useFakeTimers()
-    const { waitToAttack } = loadAttack({ ...defaults, attackLimit: "" })
-    const ranAt = []
-    const start = Date.now()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const game = craGame({ ...declaredDefaults(), attackLimit: "" }, humanize)
     for (let i = 0; i < 200; i++)
-        waitToAttack(() => { ranAt.push(Date.now() - start); return true })
-    for (let t = 0; t < 2 * 60 * 60_000 && ranAt.length < 200; t += 250)
-        await vi.advanceTimersByTimeAsync(250)
-    expect(ranAt).toHaveLength(200)
-    const gaps = ranAt.slice(1).map((at, i) => at - ranAt[i])
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4500)
-    expect(Math.max(...gaps)).toBeLessThan(7500)
-}, 60_000)
+        game.queue({ screenMs })
+    await untilCra(game, 200)
+    expect(game.craAt).toHaveLength(200)
+    const gaps = game.gaps()
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(6005)
+}, 120_000)

@@ -76,7 +76,7 @@ test("no attack leaves a castle Auto Station has locked, and attacks from other 
 
     unlockCastle(0, 100, 200)
     const unlocked = sendAttack({ amount: 10, SX: 100, SY: 200, x: 1, y: 2 }, 0, 1, 2)
-    await vi.advanceTimersByTimeAsync(1_000)
+    await vi.advanceTimersByTimeAsync(10_000)
     await expect(unlocked).resolves.toBeTruthy()
 })
 

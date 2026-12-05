@@ -5,21 +5,21 @@ if (require('node:worker_threads').isMainThread) {
             {
                 type: "Text",
                 key: "attackDelaySeconds",
-                default: "4.5",
+                default: "4",
                 min: 3,
                 max: 600
             },
             {
                 type: "Text",
                 key: "attackDelayRandomizationSeconds",
-                default: "2.5",
+                default: "2",
                 min: 1,
                 max: 600
             },
             {
                 type: "Text",
                 key: "attackLimit",
-                default: "3500",
+                default: "4500",
                 min: 1,
                 max: 4500
             }
@@ -266,7 +266,7 @@ let attackCount = undefined
 let attackThreshold = undefined
 
 if([,""].includes(pluginOptions.attackLimit))
-    pluginOptions.attackLimit = 3500
+    pluginOptions.attackLimit = 4500
 
 /** The game sends no more than this many attacks for an account in any 24 hours, so no setting may ask for more. */
 const GAME_DAILY_ATTACKS = 4500
@@ -322,8 +322,8 @@ xtHandler.on("cra", (_, result) => {
 let announced = false
 
 /** Every attack plugin of an account shares this hourly limit. It sits above the pace the default delay gives (one attack about
- * every 6 seconds), so the delay sets the pace and the game's own limits (50 attacks out, 4,500 a day) bound the rest. */
-const SHARED_HOURLY_ATTACKS = 600
+ * every 5 seconds, 720 an hour), so the delay sets the pace and the game's own limits (50 attacks out, 4,500 a day) bound the rest. */
+const SHARED_HOURLY_ATTACKS = 900
 const limiter = new RateLimiter({ tokensPerInterval: SHARED_HOURLY_ATTACKS, interval: "hour" })
 
 /**
@@ -377,6 +377,31 @@ function noteError(plugin, error) {
  */
 const NEW_ARMIES_PAUSE_MS = 30 * 60_000
 let pausedUntil = 0
+
+/**
+ * The attack delay runs from one cra to the next, whatever the attacks did in between: sendAttack waits for `nextCraAt`
+ * just before it sends and sets it again right after, so the time an attack spends in its dialog or its target search
+ * counts toward the gap instead of adding to it.
+ */
+let nextCraAt = 0
+let lastCraAt = 0
+/** One gap between two cra, drawn from the player's delay and its randomization. */
+function sampleGapMs() {
+    const baseDelay = parseFloat(pluginOptions.attackDelaySeconds)
+    const variance = parseFloat(pluginOptions.attackDelayRandomizationSeconds)
+    return (humanize.lognormal_delays ? lognormalDelay : boxMullerRandom)(baseDelay * 1000, (baseDelay + variance) * 1000)
+}
+async function waitForCraSlot() {
+    const waitMs = nextCraAt - Date.now()
+    if (waitMs > 0)
+        await sleep(waitMs)
+}
+function noteCra() {
+    lastCraAt = Date.now()
+    const gap = sampleGapMs()
+    nextCraAt = lastCraAt + gap
+    console.debug("attackDelayAttack", gap)
+}
 
 let turnRejected = false
 xtHandler.on("cra", (_, result) => {
@@ -456,10 +481,6 @@ async function runQueue() {
             continue
         }
         const job = attacks.shift()
-        const baseDelay = parseFloat(pluginOptions.attackDelaySeconds)
-        const variance = parseFloat(pluginOptions.attackDelayRandomizationSeconds)
-        const naturalDelay = (humanize.lognormal_delays ? lognormalDelay : boxMullerRandom)(baseDelay * 1000, (baseDelay + variance) * 1000)
-
         turnRejected = false
         let ret, error
         try {
@@ -468,8 +489,7 @@ async function runQueue() {
             error = e ?? "UNKNOWN"
         }
         if (ret === STEPPED_OUT) {
-            console.debug("attackDelayAttack", naturalDelay)
-            await sleep(naturalDelay)
+            await sleep(sampleGapMs())
             continue
         }
         if (error === undefined && ret)
@@ -486,9 +506,8 @@ async function runQueue() {
 
         if (ret || turnRejected)
             await limiter.removeTokens(1)
-        const delay = turnRejected || error !== undefined ? naturalDelay * 2 : naturalDelay
-        console.debug("attackDelayAttack", delay)
-        await sleep(delay)
+        if (turnRejected || error !== undefined)
+            nextCraAt = Math.max(nextCraAt, lastCraAt + 2 * sampleGapMs())
     }
     alreadyRunning = false
 }
@@ -540,11 +559,11 @@ const attackShape = attackInfo => ({
  * presets `gas` lists.
  */
 async function openAttackDialog() {
-    await pause(800, 2500)
+    await pause(300, 900)
     await sendXT("gas", JSON.stringify({}))
-    await pause(3000, 9000)
+    await pause(1000, 2500)
     await sendXT("gdi", JSON.stringify({ PID: playerInfo.playerID }))
-    await pause(1500, 5000)
+    await pause(500, 1500)
 }
 
 /**
@@ -767,16 +786,20 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         throw "CASTLE_LOCKED"
     }
     if (dryRun) {
+        await waitForCraSlot()
         console.log("dryRunAttack", JSON.stringify(attackInfo))
+        noteCra()
         return { dryRun: true }
     }
     if (humanize.attack_dialog)
         await openAttackDialog()
+    await waitForCraSlot()
     if (!commitSend(attackInfo.LID)) {
         metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })
         throw "LORD_TAKEN"
     }
     await sendXT("cra", JSON.stringify(attackInfo))
+    noteCra()
     let obj, result
     try {
         [obj, result] = await waitForResult("cra", 1000 * 10, (obj, result) =>
