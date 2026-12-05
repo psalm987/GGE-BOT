@@ -132,7 +132,7 @@ describe("which towers a kingdom attacks", () => {
         expect(targets(game)).toEqual([[600, 700]])
     })
 
-    test("with the map grid on, a wider radius looks at more boxes and still stops at 30 towers", async () => {
+    test("with the map grid on, a wider radius looks at more boxes, and a radius always reads every one however many towers it finds", async () => {
         const few = startTowers({ searchRadius: 100 }, { castles: green(), map: [tower(690, 600)], mapGrid: true })
         await run(1000)
         expect(few.requests.every(([x1, , x2]) => x2 - x1 == 12)).toBe(true)
@@ -142,7 +142,7 @@ describe("which towers a kingdom attacks", () => {
         const many = Array.from({ length: 60 }, (_, i) => tower(600 + (i % 10), 600 + Math.floor(i / 10)))
         const dense = startTowers({ searchRadius: 100 }, { castles: green(), map: many, mapGrid: true, commanders: 99 })
         await run(1000)
-        expect(dense.requests.length).toBeLessThan(10)
+        expect(dense.requests).toHaveLength(15 * 15)
     })
 
     test.each([
