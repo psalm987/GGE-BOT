@@ -92,11 +92,19 @@ const { presetsListed } = require("../../gamePresets.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { khanWaveOptions, parseKhan, waveKind, isTaunt, incomingTaunts, tauntHold, defenceGate, defendersIn, defenceResult, tauntLandings, DEFENCE_TOOLS } = require("../../khan.js")
 const { holdingsOf, gained, loadRewardNames, rewardLine } = require("../../khanRewards.js")
-const pluginOptions = readLegacy([...khanWaveOptions(), supplyOption(SUPPLY_SWITCHES)], botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {})
-const khan = parseKhan(pluginOptions)
-const autofill = parseAutofill(pluginOptions)
+const NAME = require("path").basename(__filename, ".js")
+/** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+function settings() {
+    const options = readLegacy([...khanWaveOptions(), supplyOption(SUPPLY_SWITCHES)], botConfig.plugins[NAME] ?? {})
+    return { options, khan: parseKhan(options), autofill: parseAutofill(options) }
+}
 const reportStatus = require("../../pluginStatus.js").statusReporter(__filename)
 reportStatus("waiting", "statusEventClosed")
+/** The army `options` set, or undefined once the status says why it can't be sent. */
+async function armyFrom(options) {
+    const army = readArmy(options, reportStatus)
+    return army && await presetsListed(army, reportStatus) ? army : undefined
+}
 const eventAutoScalingCamps = require("../../paths.js").loadItem("eventAutoScalingCamps")
 const pretty = require('pretty-time')
 
@@ -121,7 +129,7 @@ let saidOutOfSkips = false
 /** Skips the camp's wait. With no skip left the camp is attacked when it is ready on its own, instead of the plugin stopping. */
 const skipTarget = oneSkipPerCamp(async areaInfo => {
     while (areaInfo.extraData[2] > 0) {
-        const skip = spendSkip(areaInfo.extraData[2], pluginOptions.skipTypes)
+        const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
         if (skip == undefined) {
             if (!saidOutOfSkips)
                 console.warn("campOutOfSkips")
@@ -237,7 +245,7 @@ async function checkGate() {
         const castle = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.mainCastle)
         const { reply, result } = await ask("dfc", { CX: castle.areaInfo.x, CY: castle.areaInfo.y, AID: castle.id, KID: -1 })
         verdict = result == 0
-            ? defenceGate(reply, defendersFrom(reply, castle), khan.tauntMinDefenders, incomingTaunts(movements, playerInfo.playerID, type))
+            ? defenceGate(reply, defendersFrom(reply, castle), settings().khan.tauntMinDefenders, incomingTaunts(movements, playerInfo.playerID, type))
             : { hold: "defenceUnread" }
     } catch (error) {
         console.warn(error)
@@ -255,8 +263,11 @@ async function checkGate() {
     tryTaunt()
 }
 
-const gated = khan.tauntMinDefenders > 0
-const currentHold = () => tauntHold({ tabletsOnly: khan.tabletsOnly, dryRun: pluginOptions.dryRun, quit, defenceLost, defenceShort, gate: gated ? gate?.hold : undefined })
+const gated = () => settings().khan.tauntMinDefenders > 0
+function currentHold() {
+    const { options, khan } = settings()
+    return tauntHold({ tabletsOnly: khan.tabletsOnly, dryRun: options.dryRun, quit, defenceLost, defenceShort, gate: gated() ? gate?.hold : undefined })
+}
 
 shareKhanRage(() => eventOpen || rageSeen
     ? { rage, needed: Number(campRageNeeded), campLevel, lastGain, lastGainAt, eventRunning: eventOpen, hold: currentHold() }
@@ -299,7 +310,7 @@ async function tryTaunt() {
     announce(hold, gate)
     if (hold || tauntSent || !(rage >= campRageNeeded))
         return
-    if (gated && !(gate && Date.now() - gate.at <= GATE_FRESH_MS))
+    if (gated() && !(gate && Date.now() - gate.at <= GATE_FRESH_MS))
         return void checkGate()
     console.info("rageTrigger")
     tauntSent = true
@@ -392,10 +403,8 @@ xtHandler.on("pep", ({ EID, OP }) => {
     if (quit)
         return
 
-    if (pluginOptions.scoreShutoff <= 0)
-        pluginOptions.scoreShutoff = Infinity
-
-    if (nomadsPoints >= pluginOptions.scoreShutoff) {
+    const shutoff = Number(settings().options.scoreShutoff)
+    if (shutoff > 0 && nomadsPoints >= shutoff) {
         console.log("shuttingDownEvent", "scoreReached")
         reportStatus("stopped", "statusScoreReached", { score: nomadsPoints })
         quit = true
@@ -422,7 +431,8 @@ events.on("eventStart", async ({ EID, EDID }) => {
         return
 
     eventOpen = true
-    const settled = await settleDifficulty(eventID, EDID, pluginOptions.eventDifficulty)
+    const { options, khan } = settings()
+    const settled = await settleDifficulty(eventID, EDID, options.eventDifficulty)
     if (settled.refused) {
         console.warn("campDifficultyRefused", settled.refused)
         return reportStatus("waiting", "statusCampDifficultyRefused")
@@ -435,21 +445,20 @@ events.on("eventStart", async ({ EID, EDID }) => {
 
     // The Khan's attacks land on the main castle, so its defence is kept there wherever the hits leave from.
     const main = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.mainCastle)
-    const source = pickSourceCastle(castles, kingdomID, pluginOptions.sourceCastle, [AreaType.mainCastle])
+    const source = pickSourceCastle(castles, kingdomID, options.sourceCastle, [AreaType.mainCastle])
     const castle = source.castle
     runningFallback = source.fellBack ? ["statusCampCastleFallback", { castle: castleName(castle) }] : []
     if (source.fellBack)
         console.warn("campSourceCastleGone", castleName(castle))
 
-    const army = readArmy(pluginOptions, reportStatus)
-    if (!army || !await presetsListed(army, reportStatus))
+    if (!await armyFrom(options))
         return
 
     quit = false
     reportRunning()
     if (khan.keepDefence) {
         defence ??= keepDefence({
-            castle: main, kingdomID, isTaunt: march => isTaunt(march, playerInfo.playerID, type), dryRun: pluginOptions.dryRun,
+            castle: main, kingdomID, isTaunt: march => isTaunt(march, playerInfo.playerID, type), dryRun: options.dryRun,
             onChecked: ({ missing }) => {
                 defenceShort = missing > 0
                 tryTaunt()
@@ -463,31 +472,38 @@ events.on("eventStart", async ({ EID, EDID }) => {
     let campReadyAt = 0
     while (!quit) {
         const taunts = incomingTaunts(movements, playerInfo.playerID, type)
-        if (khan.pauseAtTaunts > 0 && taunts >= khan.pauseAtTaunts) {
-            reportStatus("waiting", "statusKhanTauntsPaused", { taunts, limit: khan.pauseAtTaunts })
+        const { pauseAtTaunts } = settings().khan
+        if (pauseAtTaunts > 0 && taunts >= pauseAtTaunts) {
+            reportStatus("waiting", "statusKhanTauntsPaused", { taunts, limit: pauseAtTaunts })
             await new Promise(resolve => setTimeout(resolve, TAUNT_RECHECK_MS).unref())
             continue
         }
+        const army = await armyFrom(settings().options)
+        if (!army) {
+            await new Promise(resolve => setTimeout(resolve, IDLE_MS[1]).unref())
+            continue
+        }
         reportRunning()
-        const commander = await waitForCommanderAvailable(pluginOptions.commanderWhiteList, undefined, undefined, __filename)
+        const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined, undefined, __filename)
         try {
             const attackInfo = await waitToAttack(async turn => {
+                const { options, khan, autofill } = settings()
                 // The camp moves after a win, so it is found again before each attack, as Lazy Lord's plugin does.
                 const { areaInfo } = await ClientCommands.getNextMapObject(type, kingdomID)
                 if (!areaInfo?.extraData)
                     return
-                if (!pluginOptions.dryRun)
+                if (!options.dryRun)
                     await skipTarget(areaInfo)
                 campReadyAt = (areaInfo.timeSinceRequest ?? Date.now()) + (Number(areaInfo.extraData[2]) || 0) * 1000
-                if (areaInfo.extraData[2] > 0 && !pluginOptions.dryRun)
+                if (areaInfo.extraData[2] > 0 && !options.dryRun)
                     return
-                let lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: pluginOptions.dryRun })
-                if (areaInfo.extraData[2] > 0 && !pluginOptions.dryRun)
+                let lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
+                if (areaInfo.extraData[2] > 0 && !options.dryRun)
                     return
                 let report
-                if (pluginOptions.spyWaveOne) {
-                    ({ lord, report } = await spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse: pluginOptions, dryRun: pluginOptions.dryRun }))
-                    if (areaInfo.extraData[2] > 0 && !pluginOptions.dryRun)
+                if (options.spyWaveOne) {
+                    ({ lord, report } = await spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse: options, dryRun: options.dryRun }))
+                    if (areaInfo.extraData[2] > 0 && !options.dryRun)
                         return
                 }
 
@@ -495,12 +511,12 @@ events.on("eventStart", async ({ EID, EDID }) => {
                     eventAutoScalingCamps.find(obj => areaInfo.extraData[6] == obj.eventAutoScalingCampID)
 
                 const level = Number(classic ? (80 + campInfo.countVictory) : campInfo.camplevel)
-                const context = { level, extraData: areaInfo.extraData, campID: campInfo?.eventAutoScalingCampID ?? campInfo?.id, dryRun: pluginOptions.dryRun }
+                const context = { level, extraData: areaInfo.extraData, campID: campInfo?.eventAutoScalingCampID ?? campInfo?.id, dryRun: options.dryRun }
                 const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(type) })
 
                 if (army.mode == "waves") {
                     const effects = lord.getEffects(type)
-                    const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, pluginOptions, effects.additionalWaves)
+                    const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, options, effects.additionalWaves)
                     fillFromPlan(planned, firstWave ? withoutFirstWave(army.waves) : army.waves, castle.unitInventory, {
                         flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
                         flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
@@ -586,7 +602,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
                 attackerShieldNomadTools.sort((a, b) =>
                     Number(b.unitInfo.khanTabletBooster ?? 0) - Number(a.unitInfo.khanTabletBooster ?? 0))
 
-                if (pluginOptions.lowValueChests) {
+                if (options.lowValueChests) {
                     attackerBannerKhanTools.reverse()
                     attackerNomadTools.reverse()
                     attackerGateNomadTools.reverse()
@@ -604,7 +620,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
                 attackerShieldNomadTools.push(...attackerShieldTools)
 
                 const commanderStats = lord.getEffects(type)
-                const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, pluginOptions, commanderStats.additionalWaves)
+                const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, options, commanderStats.additionalWaves)
                 const maxToolsFlank = getTotalAmountToolsFlank(level, 0)
                 const maxToolsFront = getTotalAmountToolsFront(level)
                 const maxTroopFront = getAmountSoldiersFront(level, commanderStats.attackUnitAmountFront)
@@ -647,7 +663,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
                         }
                         return
                     }
-                    const kind = pluginOptions.noChests ? "troops" : waveKind(khan, index)
+                    const kind = options.noChests ? "troops" : waveKind(khan, index)
                     const room = { flank: maxToolsFlank, front: maxToolsFront }
                     if (kind == "booster" && khan.tabletChests.length > 0)
                         fillEventTools([wave], castle.unitInventory.filter(unit => unit.unitInfo.ragePointBonus == undefined), { maxTools: room, bonusField: "khanTabletBooster", list: khan.tabletChests })
@@ -687,7 +703,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
                         wave.M.T.forEach(unitSlot =>
                             maxTools -= assignUnit(unitSlot, selectTool(2), maxTools))
                     }
-                    else if (kind == "rage" && !pluginOptions.eventWallToolsFirst)
+                    else if (kind == "rage" && !options.eventWallToolsFirst)
                         fillEventTools([wave], attackerBannerKhanTools, { maxTools: room, bonusField: "ragePointBonus", list: khan.rageTools.length > 0 ? khan.rageTools : undefined })
                     let maxTroops = maxTroopFlank
 
@@ -768,4 +784,4 @@ events.on("eventStart", async ({ EID, EDID }) => {
 
 
 // The Khan's counter-attacks use up defence tools, so the main castle's stock is topped up from the armourer.
-require("../../armourer.js").keepStocked("khanArmourer", DEFENCE_TOOLS, kingdomID, pluginOptions, ["khanDefenceToolsBought", "khanDefenceToolsCoins"])
+require("../../armourer.js").keepStocked("khanArmourer", DEFENCE_TOOLS, kingdomID, settings().options, ["khanDefenceToolsBought", "khanDefenceToolsCoins"])
