@@ -1,8 +1,9 @@
 import { SearchOutlined } from "@ant-design/icons"
-import { Input, Segmented, Select, Tag, type InputRef } from "antd"
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react"
+import { DatePicker, Input, Segmented, Select, Tag, type InputRef } from "antd"
+import dayjs from "dayjs"
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { LEVELS, tagHue, type Level } from "./log-filter.ts"
+import { LEVELS, RANGE_PRESETS, isRangePreset, tagHue, type Level, type LogRange } from "./log-filter.ts"
 
 type Count = { count: number }
 
@@ -118,6 +119,39 @@ export function TagFilter({ value, onChange, options, style }: {
                     <Tag className="gge-tag-chip" style={{ ...tagStyle(String(tag)), marginInlineEnd: 4 }} closable={closable} onClose={onClose}
                         onMouseDown={e => e.preventDefault()}>{String(tag)}</Tag>
                 )} />
+        </Field>
+    )
+}
+
+const PRESET_WORDS = { "1h": "filter.last1h", "6h": "filter.last6h", "24h": "filter.last24h", "7d": "filter.last7d" } as const satisfies Record<keyof typeof RANGE_PRESETS, string>
+
+/** Any time, a recent stretch, or Custom, which opens a date and time range picker under the select. */
+export function TimeRangeFilter({ value, onChange, style }: { value: LogRange; onChange: (range: LogRange) => void; style?: CSSProperties }) {
+    const { t } = useTranslation("ui")
+    const id = useId()
+    // Custom is chosen before there is a range to show, so the picker has to open on the choice alone.
+    const [choosingCustom, setChoosingCustom] = useState(false)
+    const custom = (value && "from" in value) || choosingCustom
+    const selected = value && "preset" in value ? value.preset : custom ? "custom" : "any"
+    return (
+        <Field label={t("filter.time")} id={id} style={style}>
+            <Select<string> id={id} value={selected} popupMatchSelectWidth={false}
+                onChange={choice => {
+                    setChoosingCustom(choice === "custom")
+                    if (choice === "custom")
+                        return
+                    onChange(isRangePreset(choice) ? { preset: choice } : null)
+                }}
+                options={[
+                    { value: "any", label: t("filter.anyTime") },
+                    ...Object.entries(PRESET_WORDS).map(([preset, word]) => ({ value: preset, label: t(word) })),
+                    { value: "custom", label: t("filter.custom") },
+                ]} />
+            {custom && (
+                <DatePicker.RangePicker showTime allowClear aria-label={t("filter.time")} style={{ marginTop: 8, width: "100%" }}
+                    value={value && "from" in value ? [dayjs(value.from), dayjs(value.to)] : null}
+                    onChange={dates => onChange(dates?.[0] && dates[1] ? { from: dates[0].toDate(), to: dates[1].toDate() } : null)} />
+            )}
         </Field>
     )
 }

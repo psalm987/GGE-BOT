@@ -14,7 +14,7 @@ export function AccountLogs({ accountId }: { accountId: string }) {
     const [filters, setFilters] = useState<LogFilters>(NO_FILTERS)
     const set = (patch: Partial<LogFilters>) => setFilters(current => ({ ...current, ...patch }))
     const ids = useMemo(() => [accountId], [accountId])
-    const { lines, feed } = useLogFeed({ accountIds: ids, levels: [], plugins: [] }, ids)
+    const { lines, feed } = useLogFeed({ accountIds: ids, levels: [], plugins: [], range: null }, ids)
     const renderText = useLogText()
     const q = useDeferredValue(filters.q)
     const shown = useMemo(() => filterLines(lines, { ...filters, q }, renderText), [lines, filters, q, renderText])

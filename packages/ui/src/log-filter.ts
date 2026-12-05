@@ -20,6 +20,23 @@ export type TerminalLine = {
     accountId: string
 }
 
+/** The lines a preset reaches back to, newest end open. */
+export const RANGE_PRESETS = { "1h": 3600_000, "6h": 6 * 3600_000, "24h": 24 * 3600_000, "7d": 7 * 24 * 3600_000 } as const
+export type RangePreset = keyof typeof RANGE_PRESETS
+export const isRangePreset = (value: unknown): value is RangePreset => typeof value === "string" && Object.hasOwn(RANGE_PRESETS, value)
+
+/** When lines were written: not limited, the last stretch up to now, or between two moments. */
+export type LogRange = null | { preset: RangePreset } | { from: Date; to: Date }
+/** A range with its ends fixed in time. An open end is absent. */
+export type TimeBounds = { from?: Date; to?: Date }
+
+/** Fixes a range's ends. A preset is measured from `now`, so resolve it once per filter change, or a window slides under the page. */
+export function rangeBounds(range: LogRange, now = new Date()): TimeBounds {
+    if (!range)
+        return {}
+    return "preset" in range ? { from: new Date(now.getTime() - RANGE_PRESETS[range.preset]) } : { from: range.from, to: range.to }
+}
+
 export type LogFilters = {
     /** Matched case-insensitively against the rendered text and the tag. */
     q: string
@@ -27,13 +44,14 @@ export type LogFilters = {
     levels: readonly Level[]
     plugins: readonly string[]
     accountIds: readonly string[]
+    range: LogRange
 }
 
-export const NO_FILTERS: LogFilters = { q: "", levels: [], plugins: [], accountIds: [] }
+export const NO_FILTERS: LogFilters = { q: "", levels: [], plugins: [], accountIds: [], range: null }
 
-/** How many filter values are set, text included. */
+/** How many filter values are set, text included; a time range is one. */
 export const activeFilters = (filters: LogFilters) =>
-    (filters.q.trim() ? 1 : 0) + filters.levels.length + filters.plugins.length + filters.accountIds.length
+    (filters.q.trim() ? 1 : 0) + filters.levels.length + filters.plugins.length + filters.accountIds.length + (filters.range ? 1 : 0)
 
 /** What a line says, without the time and the tag that the bot writes first: the terminal shows those in their own columns. */
 export function messageParts(line: Pick<TerminalLine, "parts" | "message">): readonly (string | number)[] {
@@ -42,7 +60,8 @@ export function messageParts(line: Pick<TerminalLine, "parts" | "message">): rea
     return line.parts[1] === "[" ? line.parts.slice(4) : line.parts
 }
 
-export function filterLines<L extends TerminalLine>(lines: readonly L[], filters: LogFilters, renderText: (line: L) => string): L[] {
+/** `bounds` default to the filters' range measured from now; pass the ones the feed was asked with so both agree on a preset's window. */
+export function filterLines<L extends TerminalLine>(lines: readonly L[], filters: LogFilters, renderText: (line: L) => string, bounds: TimeBounds = rangeBounds(filters.range)): L[] {
     const q = filters.q.trim().toLocaleLowerCase()
     const levels = new Set<number>(filters.levels)
     const plugins = new Set(filters.plugins)
@@ -51,6 +70,8 @@ export function filterLines<L extends TerminalLine>(lines: readonly L[], filters
         (!levels.size || levels.has(line.level))
         && (!plugins.size || (line.plugin !== null && plugins.has(line.plugin)))
         && (!accounts.size || accounts.has(line.accountId))
+        && (!bounds.from || line.ts >= bounds.from)
+        && (!bounds.to || line.ts <= bounds.to)
         && (!q || renderText(line).toLocaleLowerCase().includes(q) || Boolean(line.plugin?.toLocaleLowerCase().includes(q))))
 }
 
