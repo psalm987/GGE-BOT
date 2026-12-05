@@ -27,7 +27,13 @@ The request is `{SX, SY, TX, TY, KID}`: the source castle, the target and the ki
 
 A refused screen means the target is not ready. The bot sends no `cra`, and the plugin holds that target for a while. The refusal is logged at debug level for `COOLING_DOWN`, which is another player's hit landing first, and as a warning otherwise.
 
-With `humanize.attack_dialog` the client's other steps follow the screen: `gas`, then `gdi`, then the `cra`.
+With `humanize.attack_dialog` the client's other steps follow the screen: `gas`, then `gdi`, then the `cra`, with pauses that add up to 1.8 to 4.9 seconds.
+
+## The pace of the `cra`
+
+The attack delay is the gap from one `cra` to the next. `sendAttack` waits for the time the last `cra` set and sets the next one right after it sends, so what an attack does before it sends (the attack screen, the dialog above, a target search) counts toward the gap and adds nothing to it. The gap is the plugin's delay plus a random part: 4 seconds plus up to 2 by default, so a `cra` goes out every 4 to 6 seconds. The delay is never below 3 seconds and its random part never below 1. A refused `cra` or an error after it doubles the next gap, counted from that `cra`. A dry run is paced the same way, at the point where it would send. An attack that sends nothing, such as one that finds no troops, leaves no gap.
+
+Every attack plugin of an account shares one hourly limit of 900 attacks, above the 720 an hour the default pace gives. The game's own limits are 50 attacks out at once and 4,500 a day.
 
 ## The daily count
 

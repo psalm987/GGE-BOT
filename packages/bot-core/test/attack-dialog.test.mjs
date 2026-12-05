@@ -30,10 +30,10 @@ test("with attack_dialog an attack opens the dialog the way the client does, the
     expect(cra[1].A[0].L.U[0]).toEqual([9, 52])
 
     const waits = frames.slice(1).map(([, , at], i) => at - frames[i][2])
-    expect(waits[0]).toBeGreaterThanOrEqual(800)
-    expect(waits[1]).toBeGreaterThanOrEqual(3000)
-    expect(waits[2]).toBeGreaterThanOrEqual(1500)
-    expect(cra[2] - abi[2]).toBeLessThanOrEqual(2500 + 9000 + 5000)
+    expect(waits[0]).toBeGreaterThanOrEqual(300)
+    expect(waits[1]).toBeGreaterThanOrEqual(1000)
+    expect(waits[2]).toBeGreaterThanOrEqual(500)
+    expect(cra[2] - abi[2]).toBeLessThanOrEqual(900 + 2500 + 1500)
     expect(pool.held).toBe(true)
     expect(log.filter(line => line.startsWith("plugin stopped"))).toEqual([])
 })
@@ -48,7 +48,7 @@ test("an attack built from a wave plan opens the dialog and waits its turn like 
     const frames = dialogFrames()
     expect(frames.map(([cmd]) => cmd)).toEqual(DIALOG)
     expect(frames[3][1].A[0].L.U[0]).toEqual([9, 30])
-    expect(frames[3][2] - frames[0][2]).toBeGreaterThanOrEqual(800 + 3000 + 1500)
+    expect(frames[3][2] - frames[0][2]).toBeGreaterThanOrEqual(300 + 1000 + 500)
     expect(pool.held).toBe(true)
 })
 
@@ -61,11 +61,13 @@ test("with attack_dialog off an attack is the attack screen and the cra", async 
 
 test.each(["abi", "gas", "gdi"])("a %s that fails frees the commander, sends no cra, and the next try goes through", async step => {
     const { log, pool } = fortressBot({ attackDialog: true, failing: step })
-    await vi.advanceTimersByTimeAsync(20_000)
+    for (let t = 0; t < 20_000 && !log.includes(`refused ${step}`); t += 10)
+        await vi.advanceTimersByTimeAsync(10)
 
     expect(log).toContain(`refused ${step}`)
     expect(log).not.toContain("send cra")
-    expect(pool.freed).toBe(1)
+    expect(pool.freed).toBeGreaterThanOrEqual(1)
+    expect(pool.held).toBe(false)
 
     await vi.advanceTimersByTimeAsync(180_000)
     expect(log.filter(line => line == "send cra")).toHaveLength(1)

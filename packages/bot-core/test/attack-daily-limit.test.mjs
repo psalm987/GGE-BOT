@@ -37,7 +37,7 @@ function dailyCap() {
     return cap
 }
 
-const atCap = { state: "waiting", reasonKey: "statusTowersLimitAccount", params: { cap: 3500, minutes: 5 } }
+const atCap = { state: "waiting", reasonKey: "statusTowersLimitAccount", params: { cap: 4500, minutes: 5 } }
 
 test.each(Object.keys(EVENT_PLUGINS))("%s waits out the account's daily cap and attacks again once there is room", async plugin => {
     vi.spyOn(console, "warn").mockImplementation(() => {})

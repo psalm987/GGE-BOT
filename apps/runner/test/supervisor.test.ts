@@ -21,7 +21,7 @@ import { FakeDiscord, verifiedEverywhere } from "./fixtures/fake-discord.ts"
 const fakeBot = fileURLToPath(new URL("./fixtures/fake-bot.mjs", import.meta.url))
 const keys = generateSealKeyPair()
 const catalog: PluginCatalogEntry[] = [
-    { key: "attack", force: true, hidden: false, options: [{ type: "Text", key: "attackDelaySeconds", default: "4.5" }] },
+    { key: "attack", force: true, hidden: false, options: [{ type: "Text", key: "attackDelaySeconds", default: "4" }] },
     { key: "feast", force: false, hidden: false, options: [{ type: "Checkbox", key: "useCoins", default: false }] },
     { key: "blade", force: false, hidden: false, options: [], eventOnly: 4 },
 ]
@@ -313,7 +313,7 @@ describe("starting and stopping", () => {
 
         await until(async () => (await status(a))?.actualState === "running" && (await status(b))?.actualState === "running")
         expect(spawned.map(d => d.name)).toEqual(["ok-a", "ok-b"])
-        expect(spawned[0]).toMatchObject({ gameURL: "in1.test", gameServer: "EmpireEx_26", plugins: { attack: { state: true, attackDelaySeconds: "4.5", filename: "plugins/attack/attack" } } })
+        expect(spawned[0]).toMatchObject({ gameURL: "in1.test", gameServer: "EmpireEx_26", plugins: { attack: { state: true, attackDelaySeconds: "4", filename: "plugins/attack/attack" } } })
         expect(await until(async () => (await logs(a)).includes("password ok") && logs(a))).not.toContain("password WRONG")
         expect((await runs(a))).toHaveLength(1)
         expect(metricBatches).toContainEqual({ counters: [["bot_messages_total", { direction: "out", command: "lli" }, 1]], observations: [] })

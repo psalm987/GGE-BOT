@@ -179,7 +179,8 @@ test("feather with none left rides the coin horse instead, and warns at most eve
 test("an attack waiting outside the queue lets the others run, carries on ahead of the attacks still queued, and its error still reaches its plugin", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
-    const { waitToAttack } = engine()
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const { waitToAttack, sendAttack } = engine()
     const ran = []
     const stepping = waitToAttack(async turn => {
         ran.push("spy sent")
@@ -187,10 +188,15 @@ test("an attack waiting outside the queue lets the others run, carries on ahead 
         ran.push("spy read")
         throw "NO_SPY_REPORT"
     }, "khan").catch(e => e)
-    const others = Array.from({ length: 5 }, (_, i) => waitToAttack(async () => (ran.push(`attack ${i}`), true), "camps"))
+    const others = Array.from({ length: 5 }, (_, i) => waitToAttack(async () => {
+        const sent = await sendAttack({ SX: 1, SY: 1, x: 2, y: 2 }, 0, 2, 2, { dryRun: true })
+        ran.push(`attack ${i}`)
+        return sent
+    }, "camps"))
     await vi.advanceTimersByTimeAsync(60_000)
     expect(await stepping).toBe("NO_SPY_REPORT")
     await Promise.all(others)
-    // Each turn has a 3 s gap after it, so attacks 0 to 2 run while the spies travel 10 s.
-    expect(ran).toEqual(["spy sent", "attack 0", "attack 1", "attack 2", "spy read", "attack 3", "attack 4"])
+    // The queue waits 3 s after the spy steps out and each attack then holds a 3 s gap to the next cra, so attacks 0 to 2 send while
+    // the spies travel 10 s. Attack 3 is already at the front, waiting for its slot at 12 s, when the spy comes back to take the next turn.
+    expect(ran).toEqual(["spy sent", "attack 0", "attack 1", "attack 2", "attack 3", "spy read", "attack 4"])
 })
