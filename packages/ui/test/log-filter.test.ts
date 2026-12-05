@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { renderParts } from "../src/i18n/boot.ts"
-import { NO_FILTERS, activeFilters, facetsOf, filterLines, formatForDownload, messageParts, tagHue, type TerminalLine } from "../src/log-filter.ts"
+import { NO_FILTERS, activeFilters, facetsOf, filterLines, formatForDownload, messageParts, rangeBounds, tagHue, type TerminalLine } from "../src/log-filter.ts"
 
 const at = (h: number, m: number, s: number) => new Date(2026, 10, 17, h, m, s)
 const mngLog = (plugin: string, ...rest: (string | number)[]) => ["[08:17] ", "[", plugin, "] ", ...rest]
@@ -22,6 +22,34 @@ const polish: Record<string, string> = {
 const inPolish = (line: TerminalLine) => renderParts((key, { defaultValue }) => polish[key] ?? defaultValue, messageParts(line))
 const ids = (found: TerminalLine[]) => found.map(line => line.id)
 
+describe("time range", () => {
+    const now = at(9, 0, 0)
+
+    test("a preset reaches back from now with the newest end open; a custom range is its two moments; none is no bounds", () => {
+        expect(rangeBounds(null, now)).toEqual({})
+        expect(rangeBounds({ preset: "1h" }, now)).toEqual({ from: at(8, 0, 0) })
+        expect(rangeBounds({ preset: "7d" }, now)).toEqual({ from: new Date(2026, 10, 10, 9, 0, 0) })
+        expect(rangeBounds({ from: at(8, 18, 0), to: at(8, 19, 30) }, now)).toEqual({ from: at(8, 18, 0), to: at(8, 19, 30) })
+    })
+
+    test("lines outside a custom range drop, and both ends are kept", () => {
+        expect(ids(filterLines(lines, { ...NO_FILTERS, range: { from: at(8, 18, 4), to: at(8, 19, 10) } }, inPolish))).toEqual([4, 3])
+        expect(ids(filterLines(lines, { ...NO_FILTERS, range: { from: at(8, 17, 33), to: at(8, 17, 33) } }, inPolish))).toEqual([2])
+    })
+
+    test("a preset drops what is older than the bounds it was given, and a line newer than them stays", () => {
+        expect(ids(filterLines(lines, { ...NO_FILTERS, range: { preset: "1h" } }, inPolish, { from: at(8, 19, 0) }))).toEqual([5, 4])
+        expect(ids(filterLines(lines, { ...NO_FILTERS, range: { preset: "1h" } }, inPolish, rangeBounds({ preset: "1h" }, at(9, 17, 40))))).toEqual([5, 4, 3])
+    })
+
+    test("the range narrows together with the other filters and counts as one active filter", () => {
+        const range = { from: at(8, 17, 0), to: at(8, 19, 0) }
+        expect(ids(filterLines(lines, { ...NO_FILTERS, accountIds: ["a"], range }, inPolish))).toEqual([3, 1])
+        expect(activeFilters({ ...NO_FILTERS, range })).toBe(1)
+        expect(activeFilters({ ...NO_FILTERS, levels: [2], range: { preset: "6h" } })).toBe(2)
+    })
+})
+
 describe("filterLines", () => {
     test("no filters keeps every line in order", () => {
         expect(ids(filterLines(lines, NO_FILTERS, inPolish))).toEqual([5, 4, 3, 2, 1])
@@ -42,7 +70,7 @@ describe("filterLines", () => {
         expect(ids(filterLines(lines, { ...NO_FILTERS, levels: [1, 2] }, inPolish))).toEqual([5, 3])
         expect(ids(filterLines(lines, { ...NO_FILTERS, plugins: ["feast", "loginBonus"] }, inPolish))).toEqual([4, 3])
         expect(ids(filterLines(lines, { ...NO_FILTERS, accountIds: ["b"] }, inPolish))).toEqual([5, 2])
-        expect(ids(filterLines(lines, { q: "gra", levels: [1], plugins: ["loginBonus"], accountIds: ["a"] }, inPolish))).toEqual([3])
+        expect(ids(filterLines(lines, { ...NO_FILTERS, q: "gra", levels: [1], plugins: ["loginBonus"], accountIds: ["a"] }, inPolish))).toEqual([3])
         expect(ids(filterLines(lines, { ...NO_FILTERS, levels: [0], accountIds: ["b"], plugins: ["feast"] }, inPolish))).toEqual([])
     })
 
@@ -61,7 +89,7 @@ describe("filterLines", () => {
 test("activeFilters counts every value, and blank text is no filter", () => {
     expect(activeFilters(NO_FILTERS)).toBe(0)
     expect(activeFilters({ ...NO_FILTERS, q: "   " })).toBe(0)
-    expect(activeFilters({ q: "x", levels: [2], plugins: ["feast", "ggeBot"], accountIds: ["a"] })).toBe(5)
+    expect(activeFilters({ q: "x", levels: [2], plugins: ["feast", "ggeBot"], accountIds: ["a"], range: { preset: "1h" } })).toBe(6)
 })
 
 describe("messageParts", () => {

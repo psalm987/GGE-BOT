@@ -11,7 +11,7 @@ const A1 = "0b2e31bf-be05-4055-a3fb-1fef01e1ff72"
 const A2 = "2895f76b-ab1f-4633-8f30-921497e62d37"
 
 test("repeated accounts and tags, a level and text survive a round trip", () => {
-    const filters = { q: "Nomad camp", levels: [2 as const], plugins: ["feast", "ggeBot"], accountIds: [A1, A2] }
+    const filters = { q: "Nomad camp", levels: [2 as const], plugins: ["feast", "ggeBot"], accountIds: [A1, A2], range: null }
     const url = writeLogParams(filters).toString()
     expect(url).toBe(`account=${A1}&account=${A2}&level=2&tag=feast&tag=ggeBot&q=Nomad+camp`)
     expect(readLogParams(new URLSearchParams(url))).toEqual(filters)
@@ -52,4 +52,21 @@ test("an account that isn't an id is ignored, so a mistyped link still shows the
 
 test("blank text is left out of the URL", () => {
     expect(writeLogParams({ ...NO_FILTERS, q: "   " }).toString()).toBe("")
+})
+
+test("a preset range and a custom range each survive a round trip", () => {
+    const preset = { ...NO_FILTERS, levels: [1 as const], range: { preset: "6h" as const } }
+    expect(writeLogParams(preset).toString()).toBe("level=1&range=6h")
+    expect(readLogParams(new URLSearchParams("level=1&range=6h"))).toEqual(preset)
+
+    const custom = { ...NO_FILTERS, range: { from: new Date("2026-11-17T08:00:00.000Z"), to: new Date("2026-11-17T09:30:00.000Z") } }
+    expect(writeLogParams(custom).toString()).toBe("from=2026-11-17T08%3A00%3A00.000Z&to=2026-11-17T09%3A30%3A00.000Z")
+    expect(readLogParams(new URLSearchParams(writeLogParams(custom)))).toEqual(custom)
+})
+
+test("a range that is not a known preset, or a pair of times that is not valid and in order, is ignored; a preset wins over a pair", () => {
+    for (const bad of ["range=2h", "range=", "from=2026-11-17T08:00:00Z", "to=2026-11-17T08:00:00Z", "from=yesterday&to=today",
+        "from=2026-11-17T09:00:00Z&to=2026-11-17T08:00:00Z"])
+        expect(readLogParams(new URLSearchParams(bad)).range).toBeNull()
+    expect(readLogParams(new URLSearchParams("range=1h&from=2026-11-17T08:00:00Z&to=2026-11-17T09:00:00Z")).range).toEqual({ preset: "1h" })
 })

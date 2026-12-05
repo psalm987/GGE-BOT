@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 import type { NotificationKind } from "@gge/contracts"
-import { NO_FILTERS, isLevel, type LogFilters } from "@gge/ui/log-filter"
+import { NO_FILTERS, isLevel, isRangePreset, type LogFilters, type LogRange } from "@gge/ui/log-filter"
 
 const distinct = (values: string[], max: number) => [...new Set(values.filter(Boolean))].slice(0, max)
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * The Logs page's filters as its URL holds them: `account` and `tag` repeat, `level` is one of 0, 1, 2 or 3, and `q` is the text.
+ * The Logs page's filters as its URL holds them: `account` and `tag` repeat, `level` is one of 0, 1, 2 or 3, `q` is the text,
+ * and the time range is `range` (1h, 6h, 24h or 7d) or `from` and `to` as ISO times, `from` not after `to`.
  * Anything else is ignored, and the lists are cut to what the feed accepts.
  */
 export function readLogParams(params: URLSearchParams): LogFilters {
@@ -18,7 +19,16 @@ export function readLogParams(params: URLSearchParams): LogFilters {
         levels: isLevel(parsed) ? [parsed] : [],
         plugins: distinct(params.getAll("tag"), 64),
         accountIds: distinct(params.getAll("account").filter(id => UUID.test(id)), 50),
+        range: readRange(params),
     }
+}
+
+function readRange(params: URLSearchParams): LogRange {
+    const preset = params.get("range")
+    if (isRangePreset(preset))
+        return { preset }
+    const [from, to] = [params.get("from"), params.get("to")].map(value => value ? new Date(value) : null)
+    return from && to && from <= to ? { from, to } : null
 }
 
 export function writeLogParams(filters: LogFilters): URLSearchParams {
@@ -29,6 +39,13 @@ export function writeLogParams(filters: LogFilters): URLSearchParams {
     filters.plugins.forEach(tag => params.append("tag", tag))
     if (filters.q.trim())
         params.set("q", filters.q)
+    const { range } = filters
+    if (range && "preset" in range)
+        params.set("range", range.preset)
+    else if (range) {
+        params.set("from", range.from.toISOString())
+        params.set("to", range.to.toISOString())
+    }
     return params
 }
 

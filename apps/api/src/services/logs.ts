@@ -1,8 +1,8 @@
-import { and, count, desc, eq, inArray, isNotNull, lt, min, sql } from "drizzle-orm"
+import { and, count, desc, eq, gte, inArray, isNotNull, lt, lte, min, sql } from "drizzle-orm"
 import { botLogs, gameAccounts, servers, type Db } from "@gge/db"
 import { ACTIVITY_WINDOW, LOG_RETENTION, type FeedFacets, type FeedInput, type FeedLine, type LogActivity } from "@gge/contracts"
 
-type Filters = Omit<typeof FeedInput._output, "limit" | "before">
+type Filters = Omit<typeof FeedInput._output, "limit" | "before" | "from" | "to">
 
 const ownerRows = (ownerId: string, { accountIds, levels, plugins }: Filters = {}) => and(
     eq(gameAccounts.ownerId, ownerId),
@@ -12,10 +12,10 @@ const ownerRows = (ownerId: string, { accountIds, levels, plugins }: Filters = {
 )
 
 /** One page of the owner's lines across their accounts, newest first. An account id that isn't theirs matches nothing. */
-export async function logFeed(db: Pick<Db, "select">, ownerId: string, { before, limit, ...filters }: typeof FeedInput._output): Promise<FeedLine[]> {
+export async function logFeed(db: Pick<Db, "select">, ownerId: string, { before, from, to, limit, ...filters }: typeof FeedInput._output): Promise<FeedLine[]> {
     const rows = await db.select({ line: botLogs }).from(botLogs)
         .innerJoin(gameAccounts, eq(gameAccounts.id, botLogs.accountId))
-        .where(and(ownerRows(ownerId, filters), before ? lt(botLogs.id, before) : undefined))
+        .where(and(ownerRows(ownerId, filters), before ? lt(botLogs.id, before) : undefined, from && gte(botLogs.ts, from), to && lte(botLogs.ts, to)))
         .orderBy(desc(botLogs.id)).limit(limit)
     return rows.map(({ line }) => ({
         id: line.id, accountId: line.accountId, ts: line.ts, level: line.level, message: line.message,

@@ -203,6 +203,9 @@ export const FeedInput = z.object({
     levels: z.array(LogLevel).optional(),
     plugins: z.array(z.string()).max(64).optional(),
     before: z.number().int().optional(),
+    /** Only lines written at or after this time, and at or before `to`. */
+    from: z.date().optional(),
+    to: z.date().optional(),
     limit: z.number().int().min(1).max(500).default(200),
 })
 

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
 import {
-    Field, LevelFilter, LogSearch, LogTerminal, TagFilter, activeFilters, filterLines, formatForDownload, messageOf, useLogText, type TerminalAccount,
+    Field, LevelFilter, LogSearch, LogTerminal, TagFilter, TimeRangeFilter, activeFilters, filterLines, formatForDownload, messageOf, useLogText, type TerminalAccount,
 } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { AppLayout } from "../components/AppLayout.tsx"
@@ -61,11 +61,11 @@ export function Logs() {
     // Live lines don't update the counts and tags, so they are asked for again now and then.
     const facets = useQuery({ ...orpc.logs.facets.queryOptions(), refetchInterval: poll || FACETS_MS })
     const accountIds = useMemo(() => accounts.data?.map(a => a.id) ?? [], [accounts.data])
-    const { lines, feed } = useLogFeed(filters, accountIds)
+    const { lines, feed, bounds } = useLogFeed(filters, accountIds)
 
     const renderText = useLogText()
     const q = useDeferredValue(filters.q)
-    const shown = useMemo(() => filterLines(lines, { ...filters, q }, renderText), [lines, filters, q, renderText])
+    const shown = useMemo(() => filterLines(lines, { ...filters, q }, renderText, bounds), [lines, filters, q, renderText, bounds])
     const labels = useMemo(() => {
         const serverLabel = new Map(servers.data?.map(s => [s.id, s.label]))
         return new Map((accounts.data ?? []).map(a => [a.id, { name: a.name, serverLabel: serverLabel.get(a.serverId) }]))
@@ -104,6 +104,8 @@ export function Logs() {
     const accountFilter = <AccountFilter value={filters.accountIds} onChange={accountIds => update({ accountIds })} accounts={accounts.data ?? []} counts={accountCounts} labels={labels} style={selectStyle} />
     const tagFilter = <TagFilter value={filters.plugins} onChange={plugins => update({ plugins })} options={facets.data?.plugins ?? []} style={selectStyle} />
     const levelFilter = <LevelFilter value={filters.levels[0] ?? null} onChange={level => update({ levels: level === null ? [] : [level] })} counts={facets.data?.levels} block={phone} />
+    // Keyed on whether a range is set, so clearing it from outside the control puts it back on Any time.
+    const timeFilter = <TimeRangeFilter key={filters.range ? "set" : "none"} value={filters.range} onChange={range => update({ range })} style={{ flex: "1 1 200px", maxWidth: phone ? undefined : 360 }} />
     const count = <><span className="gge-count gge-logs-count">{countText}</span><span className="gge-sr-only" role="status">{announced.text}</span></>
     const refreshButton = (
         <Button icon={<ReloadOutlined />} loading={feed.isRefetching && !feed.isFetchingNextPage} onClick={refresh} aria-label={phone ? t("logs.refresh") : undefined}>
@@ -141,6 +143,7 @@ export function Logs() {
                                 {accountFilter}
                                 {levelFilter}
                                 {tagFilter}
+                                {timeFilter}
                             </div>
                         </Drawer>
                     </div>
@@ -150,6 +153,7 @@ export function Logs() {
                             <LogSearch value={filters.q} onChange={type} shortcut style={{ flex: "1 1 240px", maxWidth: 360 }} />
                             {accountFilter}
                             {tagFilter}
+                            {timeFilter}
                             {levelFilter}
                         </div>
                         <div className="gge-logs-actions">

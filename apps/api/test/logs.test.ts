@@ -91,6 +91,23 @@ describe("the global log feed", () => {
         expect(messages(third)).toEqual(["a1 attack info"])
     })
 
+    test("from and to keep only lines written inside the window, ends included, alongside the other filters", async () => {
+        const { alice, a1 } = await setup()
+        const at = (iso: string) => new Date(iso)
+        await api.db.insert(botLogs).values([
+            { accountId: a1.id, level: 0, message: "a1 day one", plugin: "attack", parts: parts("attack"), ts: at("2026-03-01T10:00:00Z") },
+            { accountId: a1.id, level: 0, message: "a1 day two", plugin: "attack", parts: parts("attack"), ts: at("2026-03-02T10:00:00Z") },
+            { accountId: a1.id, level: 2, message: "a1 day two error", plugin: "attack", parts: parts("attack"), ts: at("2026-03-02T11:00:00Z") },
+        ])
+
+        const window = { from: at("2026-03-02T10:00:00Z"), to: at("2026-03-02T11:00:00Z") }
+        expect(new Set(messages(await alice.api.logs.feed(window)))).toEqual(new Set(["a1 day two", "a1 day two error"]))
+        expect(messages(await alice.api.logs.feed({ ...window, levels: [2] }))).toEqual(["a1 day two error"])
+        expect(messages(await alice.api.logs.feed({ to: at("2026-03-01T23:00:00Z") }))).toEqual(["a1 day one"])
+        expect(messages(await alice.api.logs.feed({ from: at("2026-03-02T10:30:00Z"), to: at("2026-03-02T10:31:00Z") }))).toEqual([])
+        expect(await alice.api.logs.feed({ from: at("2026-03-01T00:00:00Z") })).toHaveLength(8)
+    })
+
     test("facets count only the owner's lines, with account names and server labels", async () => {
         const { alice, a1: one, a2: two } = await setup()
 
