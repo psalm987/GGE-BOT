@@ -75,16 +75,54 @@ describe("the catalog entry", () => {
         const entry = { key: "wheelSpin", force: Boolean(mod.force), hidden: Boolean(mod.hidden), options: mod.pluginOptions }
         expect(PluginCatalogEntry.safeParse(entry).error).toBeUndefined()
         expect(entry.force).toBe(false)
-        expect(Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))).toEqual({ wheelClassic: false, wheelAffluence: true, wheelKeepTickets: 0, wheelMaxPerDay: 0 })
+        expect(Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))).toEqual({ wheelClassic: false, wheelAffluence: true, wheelKeepTickets: 0, wheelMaxPerDay: 0, fortuneTeller: false })
     })
 
     test.each([
         "wheelSpin", "wheelSpin.description", "wheelClassic", "wheelAffluence", "wheelKeepTickets", "wheelMaxPerDay",
         "wheelSpin.wheelClassic.help", "wheelSpin.wheelAffluence.help", "wheelSpin.wheelKeepTickets.help", "wheelSpin.wheelMaxPerDay.help",
+        "fortuneTeller", "wheelSpin.fortuneTeller.help",
         "statusWheelSpinStarting", "statusWheelSpinBothOff", "statusWheelSpinNoWheel", "statusWheelSpinNoTickets", "statusWheelSpinDayLimit",
         "statusWheelSpinProMode", "statusWheelSpinRefused", "statusWheelSpinSpun", "wheelSpinPrize", "wheelSpinRefused", "wheelSpinNoReply",
     ])("en.json names %s", key => {
         expect(en[key]).toEqual(expect.any(String))
+    })
+})
+
+describe("the Fortune Teller", () => {
+    const fortune = { EID: 117, FTDC: 1 }
+    const fortunes = options => {
+        const { bot } = run({ options, events: [] })
+        bot.playerInfo.rubies = 500
+        bot.events.emit("eventStart", fortune)
+        return bot.sent.filter(([cmd]) => cmd == "ftl")
+    }
+
+    test("is not taken unless the player turns it on", () => {
+        expect(fortunes({})).toEqual([])
+        expect(fortunes({ fortuneTeller: false })).toEqual([])
+    })
+
+    test("is taken once the player turns it on, when the event gives a free fortune and the rubies are there", () => {
+        expect(fortunes({ fortuneTeller: true })).toEqual([["ftl", {}]])
+
+        const { bot } = run({ options: { fortuneTeller: true }, events: [] })
+        bot.playerInfo.rubies = 99
+        bot.events.emit("eventStart", fortune)
+        bot.playerInfo.rubies = 500
+        bot.events.emit("eventStart", { EID: 117, FTDC: 0 })
+        bot.events.emit("eventStart", { EID: 89, FTDC: 1 })
+        expect(bot.sent.filter(([cmd]) => cmd == "ftl")).toEqual([])
+    })
+
+    test("is never sent by the always-on misc plugin", () => {
+        vi.useFakeTimers()
+        const bot = fakeBot()
+        bot.playerInfo.rubies = 500
+        loadModule("plugins/misc.js", { bot, parentPort: { postMessage() {}, on() {} } })
+        bot.events.emit("load")
+        bot.events.emit("eventStart", fortune)
+        expect(bot.sent.filter(([cmd]) => cmd == "ftl")).toEqual([])
     })
 })
 

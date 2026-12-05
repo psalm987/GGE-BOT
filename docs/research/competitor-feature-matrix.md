@@ -128,7 +128,7 @@ Nobody has a self-serve checkout. Payment and a free trial are an open opportuni
 | Event and blacksmith shop rules | ● | ● | | | ❌ | S has 4 launch rules, currency floors, per-event spend caps and a catalogue that can be edited offline. |
 | Personal ruby-offer buyer | ● | ● | | | ❌ | |
 | Keeping boosters, overseers and the speed booster active | ● | ◑ | ● | ● | ❌ | S per booster: Off, Keep active, or Buy on sale only, with a ruby floor. E `supervisori` renews overseers under 14 days, plus `buySpeedGlobalEffect`. |
-| Wheel, gacha and fortune-teller spins | ● | ● | | ● | 🟡 | `misc.js` takes the Fortune Teller only (event 117, when rubies ≥ 100). E `eventogacha` opens tickets at a set time or N minutes before the event ends. |
+| Wheel, gacha and fortune-teller spins | ● | ● | | ● | 🟡 | The Wheel spin module takes the Fortune Teller only when the player switches it on (event 117, when rubies ≥ 100). E `eventogacha` opens tickets at a set time or N minutes before the event ends. |
 | Daily login bonus and tax | ● | | | ◐ | ✅ | `plugins/loginBonus.js` and `plugins/taxCollector.js` (commit 3819786). `misc.js` completes 7 fixed quests. C also collects alliance and VIP rewards. E has `raccogliCittadini` (collect citizens) and `autoOpenChests`. |
 | Mailbox cleanup | | ◑ | | ● | 🟡 | `misc.js` deletes only message type 67. S deletes "no battle" and NPC reports and never touches player or spy reports. |
 | Bring troops home before events | ● | | | | ❌ | C uses the game's event forecast and moves troops 18 h ahead. |
