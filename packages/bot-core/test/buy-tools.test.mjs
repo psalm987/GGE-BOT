@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 import { PluginCatalogEntry } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
-const { loadModule, fakeBot } = require("./harness/load.cjs")
+const { loadModule, fakeBot, applyPluginOptions } = require("./harness/load.cjs")
 const { PluginStatus } = require("../actions.json")
 const en = require("../locales/en.json")
 
@@ -177,6 +177,18 @@ describe("buying the deficit", () => {
         expect(bot.sent.filter(([cmd]) => cmd == "dcl")).toHaveLength(first)
         await vi.advanceTimersByTimeAsync(40 * MINUTE)
         expect(bot.sent.filter(([cmd]) => cmd == "dcl")).toHaveLength(first + 1)
+    })
+})
+
+describe("settings changed while the bot runs", () => {
+    test("a raised target is bought at the next check, without a restart", async () => {
+        const { bot, buys } = run({ options: { targets: ladders(1000), margin: 0 }, castles: [[0, 10, { 614: 1000 }]] })
+        await vi.advanceTimersByTimeAsync(15 * MINUTE)
+        expect(buys()).toEqual([])
+        const stored = bot.botConfig.plugins.buyTools
+        applyPluginOptions(stored, { ...stored, targets: ladders(1500) })
+        await vi.advanceTimersByTimeAsync(80 * MINUTE)
+        expect(buys()).toEqual([order(LADDER, 500)])
     })
 })
 

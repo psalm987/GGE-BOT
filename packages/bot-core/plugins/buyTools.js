@@ -68,7 +68,9 @@ const { boxMullerRandom, pause } = require("../pacing.js")
 const { units, mainCastle, liveOffers, buy } = require("../armourer.js")
 const stock = require("./stock.js")
 
-const pluginOptions = readLegacy(optionDefs, botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {})
+const NAME = require("path").basename(__filename, ".js")
+/** Read at every check: SetPluginOptions changes the settings while the bot runs, with no restart. */
+const settings = () => readLegacy(optionDefs, botConfig.plugins[NAME] ?? {})
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
 reportStatus("waiting", "statusBuyToolsStarting")
 
@@ -84,7 +86,7 @@ const sentAt = new Map()
 /** The most packages the overflow burn buys in one run, so a refusal it can't read ends it. */
 const MAX_BURN_ORDERS = 20
 
-const option = (key, fallback) => Number.isFinite(Number(pluginOptions[key])) && pluginOptions[key] !== "" && pluginOptions[key] !== null ? Number(pluginOptions[key]) : fallback
+const option = (options, key, fallback) => Number.isFinite(Number(options[key])) && options[key] !== "" && options[key] !== null ? Number(options[key]) : fallback
 
 /** The account's castle a row names, with its kingdom and whether it is that kingdom's main castle. A row of the main castle marker finds it by area type. */
 function castleOf(ref) {
@@ -93,7 +95,7 @@ function castleOf(ref) {
 }
 
 /** The rows with a castle, a known tool and a stock above 0. A row with no stock, or a stock of 0, never buys. */
-const targetRows = () => (Array.isArray(pluginOptions.targets) ? pluginOptions.targets : [])
+const targetRows = options => (Array.isArray(options.targets) ? options.targets : [])
     .map(row => ({ ref: row.castle, tool: Number(row.tool), stock: Number(row.stock) }))
     .filter(row => units.has(row.tool) && row.stock > 0 && Number.isInteger(row.ref?.kingdom) && Number.isInteger(row.ref?.id))
 
@@ -103,8 +105,7 @@ const BLOCKERS = ["noCastle", "notArrived", "noOffer", "coinFloor", "capReached"
 const STATUS_KEY = { noCastle: "statusBuyToolsNoCastle", notArrived: "statusBuyToolsNotArrived", noOffer: "statusBuyToolsNoOffer", coinFloor: "statusBuyToolsCoinFloor", capReached: "statusBuyToolsCapReached", storageFull: "statusBuyToolsStorageFull", refused: "statusBuyToolsRefused" }
 
 /** Spends the coins above the threshold on the targeted tools, in row order, until the next package doesn't fit. */
-async function burnOverflow(rows, offers, coins, dryRun, active) {
-    const threshold = option("overflowThreshold", 2_000_000_000)
+async function burnOverflow(rows, offers, coins, dryRun, active, threshold) {
     let spent = 0, orders = 0
     for (const row of rows) {
         const offer = offers.get(row.tool)
@@ -127,7 +128,8 @@ async function burnOverflow(rows, offers, coins, dryRun, active) {
 }
 
 async function cycle(active) {
-    const rows = targetRows().map(row => ({ ...row, castle: castleOf(row.ref) }))
+    const options = settings()
+    const rows = targetRows(options).map(row => ({ ...row, castle: castleOf(row.ref) }))
     if (rows.length == 0) {
         reportStatus("waiting", "statusBuyToolsNoTargets")
         return 60 * 60_000
@@ -136,8 +138,9 @@ async function cycle(active) {
         reportStatus("waiting", "statusBuyToolsNoAnswer")
         return 10 * 60_000
     }
-    const dryRun = Boolean(pluginOptions.dryRunOrders)
-    const margin = option("margin", 4000), coinFloor = option("coinFloor", 0), spendCap = option("spendCap", 500_000)
+    const dryRun = Boolean(options.dryRunOrders)
+    const margin = option(options, "margin", 4000), coinFloor = option(options, "coinFloor", 0), spendCap = option(options, "spendCap", 500_000)
+    const threshold = option(options, "overflowThreshold", 2_000_000_000)
 
     await stock.refreshHome()
     const offers = liveOffers()
@@ -196,8 +199,8 @@ async function cycle(active) {
     }
 
     let burned = 0
-    if (pluginOptions.burnOverflow && coins > option("overflowThreshold", 2_000_000_000))
-        burned = await burnOverflow(rows, offers, coins, dryRun, active)
+    if (options.burnOverflow && coins > threshold)
+        burned = await burnOverflow(rows, offers, coins, dryRun, active, threshold)
 
     const finals = outcomes.map(set => OUTCOMES.find(outcome => set.has(outcome)) ?? "noOffer")
     if (bought > 0 || burned > 0)

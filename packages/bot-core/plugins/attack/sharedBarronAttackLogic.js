@@ -1,4 +1,4 @@
-const { armyOptions, unitOrderOption, supplyOption, SUPPLY_SWITCHES, parseAutofill, readArmy, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { armyOptions, unitOrderOption, supplyOption, SUPPLY_SWITCHES, parseAutofill, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { towerAttackLine } = require("../../attackLog.js")
 const { spendOptions } = require("../../stockOptions.js")
@@ -97,7 +97,7 @@ const {
 const { waitForCommanderAvailable, freeCommander, commanderRefused, mayUse, freeCommanderCount } = require("../commander")
 const { baronCoordinator: coordinator } = require("../../baronCoordinator.js")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
-const { presetsListed } = require("../../gamePresets.js")
+const { usableArmy } = require("../../gamePresets.js")
 const { areasAround, MAX_RADIUS } = require("../../mapScan.js")
 const { TOWER_FILTERS, towerLevel, matchesFilter, marchDistance, tilesApart, pickSourceCastle, castleName, RollingWindow, DAY, HOUR, toolsIn, horseByDistance } = require("../../towers.js")
 
@@ -139,20 +139,29 @@ const COINS_WAIT_MS = 10 * 60_000
 const HANDED_OVER_WAIT_MS = 5_000
 
 /** `filename` is the plugin's file, which its status goes by. */
-async function barronHit(type, kingdomID, stored, maxLevel, filename) {
+async function barronHit(type, kingdomID, maxLevel, filename) {
     const pluginKey = require("node:path").basename(filename, ".js")
-    const options = readLegacy(baronOptions({ kingdom: kingdomID }), stored)
+    /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+    function settings() {
+        const options = readLegacy(baronOptions({ kingdom: kingdomID }), botConfig.plugins[pluginKey] ?? {})
+        return {
+            options,
+            toolSet: choice(TOOL_SETS, options.tools, "ladders"),
+            horseChoice: choice(BARON_HORSES, options.horse, "coin"),
+            horseDistance: Number(options.horseDistance) || 15,
+            troopFloor: Math.max(minTroopCount, Number(options.minTroops) || 0),
+            caps: { day: Number(options.maxPerDay) || 0, hour: Number(options.attacksPerHour) || 0 },
+            autofill: parseAutofill(options),
+            filter: choice(TOWER_FILTERS, options.towerFilter, "all"),
+            searchRadius: Math.min(Number(options.searchRadius) || 50, MAX_RADIUS),
+        }
+    }
     const reportStatus = statusReporter(filename)
-    const toolSet = choice(TOOL_SETS, options.tools, "ladders")
-    const useWallTools = toolSet != "none"
-    const useShields = toolSet == "all"
-    const horseChoice = choice(BARON_HORSES, options.horse, "coin")
-    const horseDistance = Number(options.horseDistance) || 15
     const RIDES = { none: HORSES[0], coin: HORSES[1], feather: HORSES[2] }
     /** Whether the last attack wanted a feather and rode the coin horse, or walked, because the player has none. */
     let outOfFeathers = false
     /** What `getAttackInfo` reads the horse from, for one target. */
-    function horseFor(areaInfo) {
+    function horseFor(areaInfo, { horseChoice, horseDistance }) {
         if (horseChoice != "distance")
             return RIDES[horseChoice]
         const ride = horseByDistance(marchDistance(castle.areaInfo, areaInfo), horseDistance, resources.pegasusTicket)
@@ -161,8 +170,6 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
         outOfFeathers = ride.fellBack
         return RIDES[ride.horse]
     }
-    const troopFloor = Math.max(minTroopCount, Number(options.minTroops) || 0)
-    const caps = { day: Number(options.maxPerDay) || 0, hour: Number(options.attacksPerHour) || 0 }
     const sentInDay = new RollingWindow(DAY), sentInHour = new RollingWindow(HOUR)
     // What the runner kept of this kingdom's last 24 hours, so a restart doesn't hand the limits back.
     for (const { at } of botConfig.attackHistory?.[pluginKey] ?? []) {
@@ -181,6 +188,7 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
      */
     function limitInForce() {
         const now = Date.now()
+        const { caps } = settings()
         const account = accountLimits()
         const blocks = [
             caps.day > 0 && { until: sentInDay.roomAt(now, caps.day), key: "statusTowersLimitDay", params: { cap: caps.day } },
@@ -194,21 +202,19 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
     const progress = () => {
         const now = Date.now()
         const shown = (used, step, cap) => cap > 0 ? `${used}/${cap}` : String(used < step ? used : Math.floor(used / step) * step)
-        return { castle: from, found: areas.length, attacks: shown(sentInDay.total(now), STATUS_STEPS.attacks, caps.day) }
+        return { castle: from, found: areas.length, attacks: shown(sentInDay.total(now), STATUS_STEPS.attacks, settings().caps.day) }
     }
-    const autofill = parseAutofill(options)
-    const army = readArmy(options, reportStatus)
-    if (!army || !await presetsListed(army, reportStatus))
+    if (!await usableArmy(settings().options, reportStatus))
         return
-    const filter = choice(TOWER_FILTERS, options.towerFilter, "all")
-    const baseRadius = Math.min(Number(options.searchRadius) || 50, MAX_RADIUS)
+    /** The radius the settings name, which a scan takes up again when they change. */
+    let baseRadius = settings().searchRadius
     let radius = baseRadius
     /** The narrowest the search goes back to: the radius the settings name, or wider after the coordinator widened it. */
     let floorRadius = baseRadius
     const getLevel = victorys => towerLevel(victorys, kingdomID)
-    const wanted = areaInfo => areaInfo.type == type && matchesFilter(filter, getLevel(areaInfo.extraData[1]), maxLevel)
+    const wanted = (areaInfo, filter) => areaInfo.type == type && matchesFilter(filter, getLevel(areaInfo.extraData[1]), maxLevel)
 
-    const source = pickSourceCastle(castles, kingdomID, options.sourceCastle, [AreaType.externalKingdom, AreaType.mainCastle])
+    const source = pickSourceCastle(castles, kingdomID, settings().options.sourceCastle, [AreaType.externalKingdom, AreaType.mainCastle])
     const castle = source.castle
     if (!castle) {
         console.warn("towersNoCastle")
@@ -241,8 +247,11 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
     }
     /** Looks at the map again. Towers that appeared since the last look come in, and every wait and level is fresh. */
     async function scan() {
+        const { options, filter, searchRadius } = settings()
+        if (searchRadius != baseRadius)
+            baseRadius = radius = floorRadius = searchRadius
         try {
-            const found = await areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, wanted, { radius })
+            const found = await areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, areaInfo => wanted(areaInfo, filter), { radius })
             areas = found.sort((a, b) => marchDistance(castle.areaInfo, a) - marchDistance(castle.areaInfo, b))
             nextScanAt = Date.now() + boxMullerRandom(...RESCAN_MINUTES) * 60_000
             if (options.widenSearch)
@@ -269,7 +278,7 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
 
     const skipTarget = oneSkipPerCamp(async areaInfo => {
         while (areaInfo.extraData[2] > 0) {
-            const skip = spendSkip(areaInfo.extraData[2], options.skipTypes)
+            const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
             if (skip == undefined)
                 break
 
@@ -300,6 +309,7 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
             heldUntil.set(keyOf(hit), (movement.sourceAttack.timeSinceRequest ?? Date.now()) + (Number(movement.sourceAttack.extraData[2]) || 0) * 1000)
         }
 
+        const { options } = settings()
         const shouldUpgradeTower = options.upgradeTowers && getLevel(movement.sourceAttack.extraData[1]) != maxLevel
 
         if ((options.useTimeSkips || shouldUpgradeTower) &&
@@ -311,13 +321,14 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
                 skipTarget(movement.sourceAttack).catch(e => console.warn(e))
     })
 
-    const buyTools = army.mode == "autofill" && options.autoBuy ? AUTO_BUY_TOOLS[toolSet] : []
     let nextBuyCheckAt = 0
     /**
      * With Auto-buy on, buys the tools the source castle holds fewer of than the minimum, up to the minimum, from the
      * armourer. The check repeats at most every AUTO_BUY_RECHECK_MS, whatever it bought.
      */
-    async function restockTools() {
+    async function restockTools(army) {
+        const { options, toolSet } = settings()
+        const buyTools = army.mode == "autofill" && options.autoBuy ? AUTO_BUY_TOOLS[toolSet] : []
         const minimum = Number(options.autoBuyMin) || 0
         if (!(minimum > 0) || buyTools.length == 0 || Date.now() < nextBuyCheckAt)
             return
@@ -335,18 +346,19 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
     }
 
     let waitingForTroops = false
-    const readyNow = areaInfo => wanted(areaInfo) && !inFlight(areaInfo) && readyAt(areaInfo) <= Date.now()
+    const readyNow = (areaInfo, filter) => wanted(areaInfo, filter) && !inFlight(areaInfo) && readyAt(areaInfo) <= Date.now()
     coordinator.register(pluginKey, {
         nearestReady: () => {
             if (waitingForTroops || limitInForce())
                 return undefined
-            const nearest = areas.find(readyNow)
+            const { filter } = settings()
+            const nearest = areas.find(areaInfo => readyNow(areaInfo, filter))
             return nearest && marchDistance(castle.areaInfo, nearest)
         },
-        mayUse: lord => mayUse(options.commanderWhiteList, filename, lord),
-        freeCommanders: () => freeCommanderCount(options.commanderWhiteList, filename),
+        mayUse: lord => mayUse(settings().options.commanderWhiteList, filename, lord),
+        freeCommanders: () => freeCommanderCount(settings().options.commanderWhiteList, filename),
         radius: () => radius,
-        canWiden: () => Boolean(options.widenSearch) && radius < MAX_RADIUS && !waitingForTroops && !limitInForce(),
+        canWiden: () => Boolean(settings().options.widenSearch) && radius < MAX_RADIUS && !waitingForTroops && !limitInForce(),
         widen: () => {
             const before = radius
             radius = floorRadius = Math.min(radius + WIDEN_STEP, MAX_RADIUS)
@@ -356,8 +368,8 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
         },
     })
 
-    const sendHit = async () => {
-        const commander = await waitForCommanderAvailable(options.commanderWhiteList, undefined, undefined, filename)
+    const sendHit = async army => {
+        const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined, undefined, filename)
         const better = coordinator.handOverTo(pluginKey, commander)
         if (better) {
             freeCommander(commander.lordID)
@@ -368,11 +380,15 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
         let target
         try {
             const attackInfo = await waitToAttack(async () => {
+                const now = settings()
+                const { options, toolSet, troopFloor, autofill, filter } = now
+                const useWallTools = toolSet != "none"
+                const useShields = toolSet == "all"
                 let index = -1
                 const timeSinceEpoch = Date.now()
                 for (let i = 0; i < areas.length; i++) {
                     const areaInfo = areas[i]
-                    if (!wanted(areaInfo))
+                    if (!wanted(areaInfo, filter))
                         continue
                     const shouldUpgradeTower = options.upgradeTowers && getLevel(areaInfo.extraData[1]) != maxLevel
                     const skipsPerTower = 7200
@@ -402,7 +418,7 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
                 const commanderStats = lord.getEffects(type)
                 const hasShieldMadiens = commanderStats.AttackSupportUnits
                 const level = getLevel(areaInfo.extraData[1])
-                const horse = horseFor(areaInfo)
+                const horse = horseFor(areaInfo, now)
                 /** Sends the frame and counts the attack against the kingdom's limits. */
                 const sendFrame = async attackInfo => {
                     const sent = await sendAttack(attackInfo, kingdomID, areaInfo.x, areaInfo.y, { level, extraData: areaInfo.extraData, deleteReports: options.deleteReports })
@@ -634,8 +650,13 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
             await sleep(Math.min(Math.max(limit.until - Date.now(), IDLE_MS[0]), IDLE_MS[1]))
             continue
         }
-        await restockTools()
-        if (await sendHit())
+        const army = await usableArmy(settings().options, reportStatus)
+        if (!army) {
+            await sleep(IDLE_MS[1])
+            continue
+        }
+        await restockTools(army)
+        if (await sendHit(army))
             continue
         // Nothing can be attacked now. The map is read again once the last look is old enough, and never sooner.
         if (Date.now() >= nextScanAt) {
@@ -656,5 +677,5 @@ async function barronHit(type, kingdomID, stored, maxLevel, filename) {
 }
 
 /** A kingdom that stops no longer takes part in the coordination between kingdoms. */
-module.exports = (type, kingdomID, stored, maxLevel, filename) => barronHit(type, kingdomID, stored, maxLevel, filename)
+module.exports = (type, kingdomID, maxLevel, filename) => barronHit(type, kingdomID, maxLevel, filename)
     .finally(() => coordinator.unregister(require("node:path").basename(filename, ".js")))

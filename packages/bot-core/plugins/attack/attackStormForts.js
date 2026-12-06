@@ -80,8 +80,8 @@ const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSol
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler, playerInfo } = require("../../ggeBot.js")
 const { marchDistance } = require("../../towers.js")
-const { readArmy, fillFromPlan, parseAutofill, orderUnits, eats, choice } = require("../../army.js")
-const { presetsListed } = require("../../gamePresets.js")
+const { fillFromPlan, parseAutofill, orderUnits, eats, choice } = require("../../army.js")
+const { usableArmy } = require("../../gamePresets.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const stormClosing = require("../../stormClosing.js")
 const { askTracker } = require("../ggeTracker.js")
@@ -99,14 +99,27 @@ const TIMETABLE_NEAR_END_MS = 30 * 60_000
 /** ...and not sooner than this after the last ask. The runner keeps its own limits on reading the site. */
 const TIMETABLE_ASK_GAP_MS = 15 * 60_000
 
-const pluginOptions =
-    readLegacy([decorationOption()], botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {})
-const autofill = parseAutofill(pluginOptions)
-const fortOrder = choice(FORT_ORDERS, pluginOptions.fortOrder, "level")
-const decoration = choice(DECORATIONS, pluginOptions.decoration, undefined)
+/** The isle id each level box ticks. With none ticked the plugin hits DEFAULT_LEVELS. */
+const LEVEL_BOXES = { allowLvl40Hard: 10, allowLvl50Hard: 11, allowLvl60Hard: 12, allowLvl70Hard: 13, allowLvl80Hard: 14, allowLvl60Easy: 7, allowLvl70Easy: 8, allowLvl80Easy: 9 }
+const DEFAULT_LEVELS = [7, 8, 9, 13, 14]
+const NAME = require("path").basename(__filename, ".js")
+/** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+function settings() {
+    const options = readLegacy([decorationOption()], botConfig.plugins[NAME] ?? {})
+    const ticked = Object.entries(LEVEL_BOXES).filter(([key]) => options[key]).map(([, level]) => level)
+    return {
+        options,
+        autofill: parseAutofill(options),
+        fortOrder: choice(FORT_ORDERS, options.fortOrder, "level"),
+        decoration: choice(DECORATIONS, options.decoration, undefined),
+        allowedLevels: ticked.length > 0 ? ticked : DEFAULT_LEVELS,
+    }
+}
 const reportStatus = require("../../pluginStatus.js").statusReporter(__filename)
 
-if (pluginOptions.upgradeStormForts) {
+// The extra plugins are required once, with the settings the bot started with.
+const atStart = settings().options
+if (atStart.upgradeStormForts) {
     try {
         require(require("../../paths.js").extraPlugin("upgradeStormCargo.js"))
     }
@@ -114,7 +127,7 @@ if (pluginOptions.upgradeStormForts) {
         console.warn(e)
     }
 }
-// if (pluginOptions.meadReplace) {
+// if (atStart.meadReplace) {
 //     try {
 //         require("../meadReplaceStorm.js")
 //     }
@@ -122,7 +135,7 @@ if (pluginOptions.upgradeStormForts) {
 //         console.warn(e)
 //     }
 // }
-if (pluginOptions.resourceSend) {
+if (atStart.resourceSend) {
     try {
         require("../resourceSendStorm.js")
     }
@@ -138,20 +151,12 @@ const stormWatch = stormClosing.stormWatch(stormClosing.STORM_EVENT_ID, { xtHand
 let closing = false
 const type = AreaType.stormTower
 
-require("../../armourer.js").keepStocked("stormArmourer", STORM_TOOLS, kingdomID, pluginOptions, ["stormToolsBought", "stormToolsCoins"])
+require("../../armourer.js").keepStocked("stormArmourer", STORM_TOOLS, kingdomID, settings().options, ["stormToolsBought", "stormToolsCoins"])
 
 events.once("load", async () => {
     const castle = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.externalKingdom)
-    // `stock` is how many of a package the shop sells. The plugin never asks for more of one in a session.
-    const purchases = [
-        { on: pluginOptions.buyCoins, PID: 2798, cost: 75000, log: "broughtCoins" },
-        { on: Boolean(decoration), ...decoration, log: "broughtDeco" },
-        { on: pluginOptions.buySkips5h, PID: 3122, cost: 40000, stock: 10, log: "boughtAquaSkips" },
-        { on: pluginOptions.buySkips24h, PID: 3123, cost: 40000, stock: 30, log: "boughtAquaSkips" },
-        { on: pluginOptions.buyXP, PID: 3114, cost: 10000, log: "broughtXP" },
-        { on: pluginOptions.buyDummyPeasants, PID: 248, cost: 1570, log: "boughtDummyPeasants" },
-    ].filter(purchase => purchase.on).map(purchase => ({ ...purchase, left: purchase.stock ?? Infinity }))
-    const aquaKeep = Math.max(0, Number(pluginOptions.aquaKeep) || 0)
+    /** Each package bought this session, by PID. `stock` is how many of a package the shop sells, and the plugin never asks for more. */
+    const bought = new Map()
     let buying = false
     async function onResourceUpdate() {
         if (buying)
@@ -161,60 +166,45 @@ events.once("load", async () => {
         if (!nearlyFull)
             return
         buying = true
-        let bought = 0
+        let boughtNow = 0
         try {
-            let aqua = Math.max(0, castle.aqua - aquaKeep)
-            for (const purchase of purchases) {
-                const { PID, cost, log } = purchase
-                const count = Math.min(Math.floor(aqua / cost), purchase.left)
+            const { options, decoration } = settings()
+            const purchases = [
+                { on: options.buyCoins, PID: 2798, cost: 75000, log: "broughtCoins" },
+                { on: Boolean(decoration), ...decoration, log: "broughtDeco" },
+                { on: options.buySkips5h, PID: 3122, cost: 40000, stock: 10, log: "boughtAquaSkips" },
+                { on: options.buySkips24h, PID: 3123, cost: 40000, stock: 30, log: "boughtAquaSkips" },
+                { on: options.buyXP, PID: 3114, cost: 10000, log: "broughtXP" },
+                { on: options.buyDummyPeasants, PID: 248, cost: 1570, log: "boughtDummyPeasants" },
+            ].filter(purchase => purchase.on)
+            let aqua = Math.max(0, castle.aqua - Math.max(0, Number(options.aquaKeep) || 0))
+            for (const { PID, cost, log, stock = Infinity } of purchases) {
+                const count = Math.min(Math.floor(aqua / cost), stock - (bought.get(PID) ?? 0))
                 aqua -= count * cost
-                purchase.left -= count
+                bought.set(PID, (bought.get(PID) ?? 0) + count)
                 for (let i = 0; i < count; i++) {
-                    if (bought > 0)
+                    if (boughtNow > 0)
                         await pause(2000, 6000)
                     const order = { PID, BT: 3, TID: -1, AMT: 1, KID: 4, AID: -1, PC2: -1, BA: 0, PWR: 0, _PO: -1 }
-                    if (pluginOptions.dryRun)
+                    if (options.dryRun)
                         console.log("dryRunSbp", JSON.stringify(order))
                     else
                         await shopTurn(() => ask("sbp", order))
                     castle.aqua -= cost
-                    bought++
+                    boughtNow++
                     console.info(log)
                 }
             }
         } finally {
             buying = false
         }
-        if (bought)
+        if (boughtNow)
             castle.emit("resourceUpdate")
     }
     await onResourceUpdate()
     castle.on("resourceUpdate", onResourceUpdate)
 
-    let allowedLevels = []
-
-    if (pluginOptions["allowLvl40Hard"])
-        allowedLevels.push(10)
-    if (pluginOptions["allowLvl50Hard"])
-        allowedLevels.push(11)
-    if (pluginOptions["allowLvl60Hard"])
-        allowedLevels.push(12)
-    if (pluginOptions["allowLvl70Hard"])
-        allowedLevels.push(13)
-    if (pluginOptions["allowLvl80Hard"])
-        allowedLevels.push(14)
-    if (pluginOptions["allowLvl60Easy"])
-        allowedLevels.push(7)
-    if (pluginOptions["allowLvl70Easy"])
-        allowedLevels.push(8)
-    if (pluginOptions["allowLvl80Easy"])
-        allowedLevels.push(9)
-
-    if (allowedLevels.length === 0)
-        allowedLevels.push(7, 8, 9, 13, 14)
-
-    const army = readArmy(pluginOptions, reportStatus)
-    if (!army || !await presetsListed(army, reportStatus))
+    if (!await usableArmy(settings().options, reportStatus))
         return
 
     let areas = []
@@ -222,11 +212,17 @@ events.once("load", async () => {
     const sendHit = async () => {
         if (closing)
             return false
-        const commander = await waitForCommanderAvailable(pluginOptions.commanderWhiteList, undefined,
+        const army = await usableArmy(settings().options, reportStatus)
+        if (!army) {
+            await new Promise(resolve => setTimeout(resolve, 60_000).unref())
+            return true
+        }
+        const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined,
             (a, b) => b.getEffects(type).lootBonus - a.getEffects(type).lootBonus, __filename)
         let target
         try {
             const attackInfo = await waitToAttack(async () => {
+                const { options, autofill, allowedLevels } = settings()
                 let index = -1
                 let tooLate = 0
                 const timeSinceEpoch = Date.now()
@@ -281,8 +277,8 @@ events.once("load", async () => {
                 }
 
                 const areaInfo = target = areas[index]
-                const lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: pluginOptions.dryRun })
-                if (areaInfo.extraData[3] > 0 && !pluginOptions.dryRun)
+                const lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
+                if (areaInfo.extraData[3] > 0 && !options.dryRun)
                     return
 
                 const level = {
@@ -298,14 +294,14 @@ events.once("load", async () => {
 
                 if (army.mode == "waves") {
                     const effects = lord.getEffects(type)
-                    const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, pluginOptions, effects.additionalWaves)
+                    const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, options, effects.additionalWaves)
                     planned.LP = 3
                     fillFromPlan(planned, army.waves, castle.unitInventory, {
                         flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
                         flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
                         courtyard: courtyardRoom(level, effects),
                     }, { kingdom: kingdomID, areaType: type })
-                    return await sendAttack(planned, kingdomID, areaInfo.x, areaInfo.y, { dryRun: pluginOptions.dryRun })
+                    return await sendAttack(planned, kingdomID, areaInfo.x, areaInfo.y, { dryRun: options.dryRun })
                 }
 
                 const attackerMeleeTroops = []
@@ -349,7 +345,7 @@ events.once("load", async () => {
                 orderUnits(attackerRangeTroops, autofill.unitOrder)
 
                 const commanderStats = lord.getEffects(type)
-                const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, 3, pluginOptions, commanderStats.additionalWaves)
+                const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, 3, options, commanderStats.additionalWaves)
                 const maxTroopFlank = getAmountSoldiersFlank(level, commanderStats.attackUnitAmountFlank)
                 const maxToolsFlank = 10
 
@@ -372,7 +368,7 @@ events.once("load", async () => {
                             attackerRangeTroops : attackerMeleeTroops, maxTroops))
                 })
 
-                return await sendAttack(attackInfo, kingdomID, areaInfo.x, areaInfo.y, { dryRun: pluginOptions.dryRun })
+                return await sendAttack(attackInfo, kingdomID, areaInfo.x, areaInfo.y, { dryRun: options.dryRun })
             }, __filename)
 
             if (!attackInfo || attackInfo.dryRun) {
@@ -414,7 +410,7 @@ events.once("load", async () => {
         (Math.pow(castle.areaInfo.x - a.x, 2) + Math.pow(castle.areaInfo.y - a.y, 2)) -
         (Math.pow(castle.areaInfo.x - b.x, 2) + Math.pow(castle.areaInfo.y - b.y, 2))
     /** Puts the forts in the order they are tried: nearest first, or by level and hits left with the nearest first among equals. */
-    const queueForts = () => fortOrder == "nearest" ? areas.sort(byDistance) : areas.sort(byLevelThenHitsLeft)
+    const queueForts = () => settings().fortOrder == "nearest" ? areas.sort(byDistance) : areas.sort(byLevelThenHitsLeft)
     const byLevelThenHitsLeft = (a, b) => {
         if ((a.extraData[2] % 10) > (b.extraData[2] % 10))
             return -1
@@ -472,6 +468,7 @@ events.once("load", async () => {
         }
         const known = new Map(areas.map(areaInfo => [keyOf(areaInfo), areaInfo]))
         const now = Date.now()
+        const { allowedLevels } = settings()
         const listed = timetable.forts.filter(fort => allowedLevels.includes(fort.isleID)).map(fort => {
             const old = known.get(keyOf(fort))
             return old && old.timeSinceRequest > fort.updatedAt ? old : {
@@ -490,7 +487,7 @@ events.once("load", async () => {
     }
     /** No fort of a ticked level that nobody of ours is attacking comes free later than TIMETABLE_NEAR_END_MS from now. */
     const timetableNearEnd = () => !areas.some(areaInfo =>
-        allowedLevels.includes(areaInfo.extraData[2]) && !underAttack(areaInfo) && readyAt(areaInfo) > Date.now() + TIMETABLE_NEAR_END_MS)
+        settings().allowedLevels.includes(areaInfo.extraData[2]) && !underAttack(areaInfo) && readyAt(areaInfo) > Date.now() + TIMETABLE_NEAR_END_MS)
 
     if (await useTimetable())
         while (await sendHit());
@@ -503,6 +500,7 @@ events.once("load", async () => {
             await scanMap()
         }
         let minimumTimeTillHit = Infinity
+        const { allowedLevels } = settings()
 
         for (let i = 0; i < areas.length; i++) {
             const areaInfo = areas[i]

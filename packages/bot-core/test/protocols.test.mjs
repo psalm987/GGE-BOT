@@ -127,6 +127,28 @@ describe("finding the next map object", () => {
 
         expect(bot.sent).toEqual([["fnm", { T: 35, KID: 0, LMIN: -1, LMAX: -1, NID: -801 }]])
     })
+
+    test("no camp found (275) is left to the plugin to say, and any other refusal is still logged", async () => {
+        const err = require("../err.json")
+        const bot = fakeBot()
+        const waitForResult = bot.waitForResult
+        const logged = []
+        // As ggeBot.js does: a refusal is logged unless the caller names it in `quietErrors`.
+        bot.waitForResult = async (key, timeout, filter, quietErrors = []) => {
+            const [obj, result] = await waitForResult(key, timeout, filter)
+            if (result != 0 && !quietErrors.includes(err[result]))
+                logged.push(err[result])
+            return [obj, result]
+        }
+        const { mod } = loadModule("protocols.js", { bot })
+        for (const code of [275, 437]) {
+            const look = mod.ClientCommands.getNextMapObject(35, 0)
+            await new Promise(resolve => setImmediate(resolve))
+            bot.xtHandler.emit("fnm", { T: 35 }, code)
+            expect(await look).toEqual({ result: code })
+        }
+        expect(logged).toEqual(["INVALID_EVENT_DIFFICULTY_ID"])
+    })
 })
 
 describe("skipping a camp's wait", () => {

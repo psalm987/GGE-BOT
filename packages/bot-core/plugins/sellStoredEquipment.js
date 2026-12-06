@@ -36,9 +36,7 @@ const { pause } = require("../pacing.js")
 const { readLegacy } = require("../legacyOptions.js")
 const gems = require("../paths.js").loadItem("gems")
 
-const pluginOptions = readLegacy(optionDefs, botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {})
-const startDelayMinutes = Number(pluginOptions.sellStartDelayMinutes) || 2
-const maxPerRun = Number(pluginOptions.sellMaxPerRun) || 20
+const NAME = require("path").basename(__filename, ".js")
 const runIntervalMs = 1000 * 60 * 5
 
 // Rarity ids from the game's equipment_rarenesses table. Hero variants are the normal id plus 10.
@@ -50,18 +48,26 @@ const rarityGroups = {
     sellRed: [0, 10],
     sellRelic: [5, 15],
 }
-const option = key => pluginOptions[key] ?? optionDefs.find(def => def.key == key).default
-const soldRarities = Object.entries(rarityGroups).filter(([key]) => option(key)).flatMap(([, ids]) => ids)
-const sellGems = Boolean(option("sellLooseGems"))
-const soldSlots = SLOTS.filter(({ key }) => option(key)).map(({ id }) => id)
-const wearerChoice = option("sellWearer")
-const wearerKind = WEARER_KINDS[typeof wearerChoice == "string" && wearerChoice !== "" ? Number(wearerChoice) : wearerChoice]
-const gemMaxLevel = Number.isFinite(Number(option("sellGemMaxLevel"))) && option("sellGemMaxLevel") !== "" ? Number(option("sellGemMaxLevel")) : MAX_GEM_LEVEL
+/** Read at every run: SetPluginOptions changes the settings while the bot runs, with no restart. */
+function settings() {
+    const options = readLegacy(optionDefs, botConfig.plugins[NAME] ?? {})
+    const option = key => options[key] ?? optionDefs.find(def => def.key == key).default
+    const wearerChoice = option("sellWearer")
+    return {
+        startDelayMinutes: Number(options.sellStartDelayMinutes) || 2,
+        maxPerRun: Number(options.sellMaxPerRun) || 20,
+        soldRarities: Object.entries(rarityGroups).filter(([key]) => option(key)).flatMap(([, ids]) => ids),
+        sellGems: Boolean(option("sellLooseGems")),
+        soldSlots: SLOTS.filter(({ key }) => option(key)).map(({ id }) => id),
+        wearerKind: WEARER_KINDS[typeof wearerChoice == "string" && wearerChoice !== "" ? Number(wearerChoice) : wearerChoice],
+        gemMaxLevel: Number.isFinite(Number(option("sellGemMaxLevel"))) && option("sellGemMaxLevel") !== "" ? Number(option("sellGemMaxLevel")) : MAX_GEM_LEVEL,
+    }
+}
 
 /** An ordinary coloured gem: not part of a set, not retired. Old troop gems and other special ones have no colour. */
 const isOrdinaryGem = gem => gem && gem.setID == undefined && gem.gemColorID != undefined && gem.deprecated == undefined
 
-const gemSales = e => Array.from(e.GEM ?? []).flatMap(([id, amount]) => {
+const gemSales = (e, { gemMaxLevel }) => Array.from(e.GEM ?? []).flatMap(([id, amount]) => {
     const gem = gems.find(g => g.gemID == id)
     if (!isOrdinaryGem(gem) || Number(gem.gemLevelID) > gemMaxLevel)
         return []
@@ -70,7 +76,7 @@ const gemSales = e => Array.from(e.GEM ?? []).flatMap(([id, amount]) => {
 
 // Equipment rows: [id, slotType, lordType, rarity, name, ?, objectID, setID, enchantmentLevel, secondsLeft, ...].
 // An item with seconds left is temporary.
-const equipmentSales = e => {
+const equipmentSales = (e, { soldRarities, soldSlots, wearerKind }) => {
     const candidates = Array.from(e.I ?? [])
         .filter(item => soldRarities.includes(item[3]) && item[7] == -1 && !(item[9] > 0))
         .filter(item => !SLOTS.some(({ id }) => id == item[1]) || soldSlots.includes(item[1]))
@@ -90,10 +96,10 @@ async function fetch(cmd) {
     return obj
 }
 
-async function sellRun() {
-    const equipment = soldRarities.length ? equipmentSales(await fetch("gei")) : []
-    const gemList = sellGems ? gemSales(await fetch("ggm")) : []
-    const sales = [...equipment, ...gemList].slice(0, maxPerRun)
+async function sellRun(now) {
+    const equipment = now.soldRarities.length ? equipmentSales(await fetch("gei"), now) : []
+    const gemList = now.sellGems ? gemSales(await fetch("ggm"), now) : []
+    const sales = [...equipment, ...gemList].slice(0, now.maxPerRun)
     for (let i = 0; i < sales.length; i++) {
         if (i > 0)
             await pause(2000, 6000)
@@ -109,16 +115,22 @@ async function sellRun() {
 
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
 
+/** Whether nothing was ticked at the last run, so it is said once until something is. */
+let saidNothing = false
 events.once("load", async () => {
-    if (!soldRarities.length && !sellGems) {
-        console.log("sellNothingSelected")
-        reportStatus("waiting", "statusSellNothingSelected")
-        return
-    }
+    const { startDelayMinutes } = settings()
     await pause(startDelayMinutes * 60_000, (startDelayMinutes + 3) * 60_000)
     while (true) {
+        const now = settings()
+        const nothing = !now.soldRarities.length && !now.sellGems
+        if (nothing && !saidNothing) {
+            console.log("sellNothingSelected")
+            reportStatus("waiting", "statusSellNothingSelected")
+        }
+        saidNothing = nothing
         try {
-            await sellRun()
+            if (!nothing)
+                await sellRun(now)
         } catch (e) {
             console.warn("sellStoredEquipment", e)
         }

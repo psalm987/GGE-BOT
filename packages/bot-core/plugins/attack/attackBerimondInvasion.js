@@ -74,13 +74,20 @@ const pretty = require('pretty-time')
 
 const err = require('../../err.json')
 
-const { readArmy, fillFromPlan, parseAutofill, orderUnits, eats, choice } = require("../../army.js")
-const { presetsListed } = require("../../gamePresets.js")
+const { fillFromPlan, parseAutofill, orderUnits, eats, choice } = require("../../army.js")
+const { usableArmy } = require("../../gamePresets.js")
 const { readLegacy } = require("../../legacyOptions.js")
-const pluginOptions = readLegacy(waveOptions(), botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {})
-const autofill = parseAutofill(pluginOptions)
-const campOwner = choice(CAMP_SIDES, pluginOptions.campSide, undefined)
-const firstToolWave = choice(FIRST_TOOL_WAVES, pluginOptions.eventToolsFrom, 1)
+const NAME = require("path").basename(__filename, ".js")
+/** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+function settings() {
+    const options = readLegacy(waveOptions(), botConfig.plugins[NAME] ?? {})
+    return {
+        options,
+        autofill: parseAutofill(options),
+        campOwner: choice(CAMP_SIDES, options.campSide, undefined),
+        firstToolWave: choice(FIRST_TOOL_WAVES, options.eventToolsFrom, 1),
+    }
+}
 const reportStatus = require("../../pluginStatus.js").statusReporter(__filename)
 reportStatus("waiting", "statusEventClosed")
 
@@ -104,7 +111,7 @@ let saidOutOfSkips = false
 /** Skips a camp's wait. With no skip left the plugin attacks camps that are ready on their own instead of stopping. */
 const skipTarget = oneSkipPerCamp(async areaInfo => {
     while (areaInfo.extraData[2] > 0) {
-        const skip = spendSkip(areaInfo.extraData[2], pluginOptions.skipTypes)
+        const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
         if (skip == undefined) {
             if (!saidOutOfSkips)
                 console.warn("campOutOfSkips")
@@ -129,7 +136,7 @@ movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTyp
     if (movement.sourceAttack.type != type)
         return
 
-    if (!pluginOptions.dryRun)
+    if (!settings().options.dryRun)
         skipTarget(movement.sourceAttack).catch(e => console.warn(e))
 })
 
@@ -150,11 +157,11 @@ events.on("eventStart", async eventInfo => {
     if (eventInfo.EID != eventID)
         return
 
-    const army = readArmy(pluginOptions, reportStatus)
-    if (!army || !await presetsListed(army, reportStatus))
+    const { options, campOwner } = settings()
+    if (!await usableArmy(options, reportStatus))
         return
 
-    const source = pickSourceCastle(castles, kingdomID, pluginOptions.sourceCastle, [AreaType.mainCastle])
+    const source = pickSourceCastle(castles, kingdomID, options.sourceCastle, [AreaType.mainCastle])
     const castle = source.castle
     if (source.fellBack)
         console.warn("campSourceCastleGone", castleName(castle))
@@ -176,13 +183,13 @@ events.on("eventStart", async eventInfo => {
      * The next camp in turn that is ready, its wait skipped where the player has skips, or undefined. A camp still
      * cooling down after that is passed over: before, it got the attack anyway.
      */
-    async function readyCamp() {
+    async function readyCamp(options) {
         for (let tries = 0; tries < areas.length; tries++) {
             const areaInfo = areas.shift()
             areas.push(areaInfo)
             if ((heldUntil.get(keyOf(areaInfo)) ?? 0) > Date.now())
                 continue
-            if (pluginOptions.dryRun)
+            if (options.dryRun)
                 return areaInfo
             await skipTarget(areaInfo)
             if (readyAt(areaInfo) <= Date.now())
@@ -191,22 +198,28 @@ events.on("eventStart", async eventInfo => {
     }
 
     while (!quit) {
-        const commander = await waitForCommanderAvailable(pluginOptions.commanderWhiteList, undefined, undefined, __filename)
+        const army = await usableArmy(settings().options, reportStatus)
+        if (!army) {
+            await new Promise(resolve => setTimeout(resolve, IDLE_MS[1]).unref())
+            continue
+        }
+        const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined, undefined, __filename)
         let target
         try {
             const attackInfo = await waitToAttack(async () => {
-                const areaInfo = target = await readyCamp()
+                const { options, autofill, firstToolWave } = settings()
+                const areaInfo = target = await readyCamp(options)
                 if (!areaInfo)
                     return
-                const lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: pluginOptions.dryRun })
-                if (readyAt(areaInfo) > Date.now() && !pluginOptions.dryRun)
+                const lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
+                if (readyAt(areaInfo) > Date.now() && !options.dryRun)
                     return
                 const level = areaInfo.extraData[1] + (areaInfo.extraData[6] == 100 ? 70 : 56)
-                const context = { level, extraData: areaInfo.extraData, dryRun: pluginOptions.dryRun }
+                const context = { level, extraData: areaInfo.extraData, dryRun: options.dryRun }
 
                 if (army.mode == "waves") {
                     const effects = lord.getEffects(type)
-                    const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, pluginOptions, effects.additionalWaves)
+                    const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, options, effects.additionalWaves)
                     fillFromPlan(planned, army.waves, castle.unitInventory, {
                         flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
                         flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
@@ -231,17 +244,17 @@ events.on("eventStart", async eventInfo => {
                     if (unit.unitInfo.wodID == 277)
                         continue
 
-                    else if (unit.unitInfo.pointBonus && !pluginOptions.noEventTools) {
+                    else if (unit.unitInfo.pointBonus && !options.noEventTools) {
                         if (unit.unitInfo.gateBonus)
                             attackerGateBerimondTools.push(unit)
                         else if (unit.unitInfo.wallBonus)
                             attackerWallBerimondTools.push(unit)
                         else if (unit.unitInfo.defRangeBonus)
                             attackerShieldBerimondTools.push(unit)
-                        else if (!pluginOptions.reputation)
+                        else if (!options.reputation)
                             attackerBerimondTools.push(unit)
                     }
-                    else if (unit.unitInfo.reputationBonus && pluginOptions.reputation && !pluginOptions.noEventTools) {
+                    else if (unit.unitInfo.reputationBonus && options.reputation && !options.noEventTools) {
                         attackerBerimondTools.push(unit)
                     }
                     else if (
@@ -275,7 +288,7 @@ events.on("eventStart", async eventInfo => {
                     throw "NO_MORE_TROOPS"
                 orderUnits(attackerMeleeTroops, autofill.unitOrder)
                 orderUnits(attackerRangeTroops, autofill.unitOrder)
-                if (pluginOptions.reputation) {
+                if (options.reputation) {
                     attackerBerimondTools.sort((a, b) =>
                         Number(b.unitInfo.reputationBonus) - Number(a.unitInfo.reputationBonus))
                 }
@@ -290,7 +303,7 @@ events.on("eventStart", async eventInfo => {
                 attackerShieldBerimondTools.sort((a, b) =>
                     Number(b.unitInfo.pointBonus) - Number(a.unitInfo.pointBonus))
 
-                if (pluginOptions.lowValueChests) {
+                if (options.lowValueChests) {
                     attackerBerimondTools.reverse()
                     attackerGateBerimondTools.reverse()
                     attackerWallBerimondTools.reverse()
@@ -307,7 +320,7 @@ events.on("eventStart", async eventInfo => {
                 attackerShieldBerimondTools.push(...attackerShieldTools)
 
                 const commanderStats = lord.getEffects(type)
-                const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, pluginOptions, commanderStats.additionalWaves)
+                const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, options, commanderStats.additionalWaves)
 
                 const maxToolsFlank = getTotalAmountToolsFlank(level, 0)
                 const maxToolsFront = getTotalAmountToolsFront(level)
@@ -350,7 +363,7 @@ events.on("eventStart", async eventInfo => {
                             attackerRangeTroops.sort((a, b) => Number(a.unitInfo.rangeAttack) - Number(b.unitInfo.rangeAttack))
                         }
                     }
-                    else if (!pluginOptions.noEventTools && index >= firstToolWave) {
+                    else if (!options.noEventTools && index >= firstToolWave) {
                         const selectTool = i => {
                             let tools = attackerBerimondTools
                             if (tools.length == 0 || ((!tools[0]?.unitInfo.pointBonus && !tools[0]?.unitInfo.reputationBonus))) {

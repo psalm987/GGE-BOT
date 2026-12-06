@@ -44,9 +44,16 @@ const { pause } = require("../pacing.js")
 const { readLegacy, MAIN_CASTLE } = require("../legacyOptions.js")
 const err = require("../err.json")
 const feastItems = require("../paths.js").loadItem("feasts")
-const pluginOptions = readLegacy(optionDefs, botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {})
-const minimumFood = pluginOptions.minimumFood ? Number(pluginOptions.minimumFood): 150000
-const minimumFoodRate = pluginOptions.minimumFoodRate ? Number(pluginOptions.minimumFoodRate) : 0
+const NAME = require("path").basename(__filename, ".js")
+/** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+function settings() {
+    const options = readLegacy(optionDefs, botConfig.plugins[NAME] ?? {})
+    return {
+        options,
+        minimumFood: options.minimumFood ? Number(options.minimumFood) : 150000,
+        minimumFoodRate: options.minimumFoodRate ? Number(options.minimumFoodRate) : 0,
+    }
+}
 const LEVEL_TOO_HIGH_OR_LOW = 12
 /** The account's one feast can't be extended any further: every castle would get the same answer. */
 const ALREADY_PURCHASED = 174
@@ -61,8 +68,8 @@ const foodFeasts = feastItems
  * The feast to hold at `level`, or why there is none: "wrongLevel" with the chosen feast's level range, or
  * "unknownType" when the items do not list it. Automatic is the dearest food feast the level allows.
  */
-function feastFor(level) {
-    const choice = FEAST_CHOICES[Number(pluginOptions.feastType) - 1]
+function feastFor(level, options) {
+    const choice = FEAST_CHOICES[Number(options.feastType) - 1]
     if (!choice) {
         const best = foodFeasts.filter(feast => feast.minLevel <= level && level <= feast.maxLevel).sort((a, b) => b.cost - a.cost)[0]
         return best ? { feast: best } : { reason: "unknownType" }
@@ -76,8 +83,8 @@ function feastFor(level) {
 }
 
 /** Whether the castle is one the player listed, or any castle while none is listed. */
-function listed(castle) {
-    const rows = Array.isArray(pluginOptions.feastCastles) ? pluginOptions.feastCastles.filter(row => Number.isInteger(row?.castle?.kingdom)) : []
+function listed(castle, options) {
+    const rows = Array.isArray(options.feastCastles) ? options.feastCastles.filter(row => Number.isInteger(row?.castle?.kingdom)) : []
     if (rows.length == 0)
         return true
     return rows.some(({ castle: ref }) => ref.kingdom == castle.kingdomID &&
@@ -105,7 +112,8 @@ const tryToFeast = async () => {
     let feasts = 0, spent = 0
     const reasons = new Set()
     try {
-        const { feast, reason, range } = feastFor(Number(playerInfo.level))
+        const { options, minimumFood, minimumFoodRate } = settings()
+        const { feast, reason, range } = feastFor(Number(playerInfo.level), options)
         if (!feast) {
             if (reason == "wrongLevel")
                 console.warn("feastTypeWrongLevel", range)
@@ -128,7 +136,7 @@ const tryToFeast = async () => {
                 continue
             if (castle.kingdomID == KingdomID.berimond)
                 continue
-            if (!listed(castle))
+            if (!listed(castle, options))
                 continue
             let foodRate = castle.getProductionData.deltaFood - castle.getProductionData.FoodConsumptionRate *
                 castle.getProductionData.foodConsumptionReductionPercentage

@@ -34,13 +34,14 @@ const horses = [
  * with `skipRefusal(area)` when that returns an error code, and an attack with `sendRefusal(cra)` when that returns an
  * error name; the names land in `refused`. `found` holds each area `fnm` handed out, and `classTypes` stands in for
  * protocols.js' ClassTypes. `lookAt(x, y, kingdomID)` answers a look at a map spot (`ssi`); by default nothing does.
+ * `nextMapObject()` answers `fnm` in place of the first area, as `{ areaInfo }` or a refusal `{ result }`.
  */
 async function runEvent(plugin, options, {
     areas, inventory, start = {}, items = {}, effects = {}, playerLevel = 70, sends = 1, movements = [], resources = {},
     castle: castleFields = {}, castles: otherCastles = [], spendSkip = () => "MS3", extra = {}, wait = 50, waitToAttack = async job => job(),
     movementEvents = new EventEmitter(), skipLands = async () => {}, answer = () => undefined,
     openAttackScreen = async (castle, areaInfo, kingdomID, commander) => commander, skipRefusal = () => 0, sendRefusal = () => undefined,
-    classTypes = {}, lookAt = () => undefined,
+    classTypes = {}, lookAt = () => undefined, nextMapObject,
 }) {
     const { path, eventID, kingdomID } = PLUGINS[plugin]
     const bot = fakeBot()
@@ -69,7 +70,7 @@ async function runEvent(plugin, options, {
         lookTurn: task => task(),
         ClientCommands: {
             preSpyInfo: async (...spot) => lookAt(...spot),
-            getNextMapObject: async () => (found.push(areas[0]), { areaInfo: areas[0] }),
+            getNextMapObject: async () => nextMapObject ? nextMapObject() : (found.push(areas[0]), { areaInfo: areas[0] }),
             getAreaInfo: async (kid, x1, y1, x2, y2) => {
                 requests.push([x1, y1, x2, y2])
                 return { areaInfo: areas.filter(area => area.x >= x1 && area.x <= x2 && area.y >= y1 && area.y <= y2) }

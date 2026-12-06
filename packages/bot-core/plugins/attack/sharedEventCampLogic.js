@@ -8,13 +8,13 @@ const { movementEvents, movements, AreaType, castles, ClientCommands, resources 
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { areasAround, gridBoxes } = require("../../mapScan.js")
-const { readArmy, fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { parseTarget, campQueue, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
 const { campAttackLine } = require("../../attackLog.js")
-const { xtHandler, events, playerInfo } = require("../../ggeBot.js")
-const { presetsListed } = require("../../gamePresets.js")
+const { xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
+const { usableArmy } = require("../../gamePresets.js")
 const { settleDifficulty } = require("../../eventDifficulty.js")
 const { statusReporter } = require("../../pluginStatus.js")
 const { sleep } = require("../../pacing.js")
@@ -33,24 +33,33 @@ const COINS_WAIT_MS = 10 * 60_000
 /** With no camp to attack now, the plugin looks again after this long at least and at most, in milliseconds. */
 const IDLE_MS = [5_000, 60_000]
 
+const RIDES = { none: HORSES[0], coin: HORSES[1], feather: HORSES[2] }
+
 /**
- * Attacks the camps of one event while it runs. `profile` is the event's entry in eventCamps.js' EVENT_PROFILES,
- * `stored` the plugin's stored options and `filename` the plugin's file, which its status goes by.
+ * Attacks the camps of one event while it runs. `profile` is the event's entry in eventCamps.js' EVENT_PROFILES and
+ * `filename` the plugin's file, which its settings and status go by.
  */
-function eventCampAttacks(profile, stored, filename) {
-    const options = readLegacy(eventCampOptions(profile), stored)
-    const toolSet = choice(CAMP_TOOL_SETS, options.tools, "all")
-    const horseChoice = choice(CAMP_HORSES, options.horse, "none")
-    const horseDistance = Number(options.horseDistance) || 15
-    const RIDES = { none: HORSES[0], coin: HORSES[1], feather: HORSES[2] }
-    const scoreShutoff = Number(options.scoreShutoff) > 0 ? Number(options.scoreShutoff) : Infinity
-    const runLimit = Math.max(0, Number(options.attacksPerRun) || 0)
-    const troopFloor = Math.max(minTroopCount, Number(options.minTroops) || 0)
-    // With left, middle and right all off the plugin fills every side, as it did before the sides could be chosen.
-    const everySide = !(options.attackLeft || options.attackMiddle || options.attackRight)
-    const sides = {
-        left: everySide || Boolean(options.attackLeft), front: everySide || Boolean(options.attackMiddle),
-        right: everySide || Boolean(options.attackRight), courtyard: everySide || Boolean(options.attackCourtyard),
+function eventCampAttacks(profile, filename) {
+    const name = require("node:path").basename(filename, ".js")
+    /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+    function settings() {
+        const options = readLegacy(eventCampOptions(profile), botConfig.plugins[name] ?? {})
+        // With left, middle and right all off the plugin fills every side, as it did before the sides could be chosen.
+        const everySide = !(options.attackLeft || options.attackMiddle || options.attackRight)
+        return {
+            options,
+            toolSet: choice(CAMP_TOOL_SETS, options.tools, "all"),
+            horseChoice: choice(CAMP_HORSES, options.horse, "none"),
+            horseDistance: Number(options.horseDistance) || 15,
+            scoreShutoff: Number(options.scoreShutoff) > 0 ? Number(options.scoreShutoff) : Infinity,
+            runLimit: Math.max(0, Number(options.attacksPerRun) || 0),
+            troopFloor: Math.max(minTroopCount, Number(options.minTroops) || 0),
+            sides: {
+                left: everySide || Boolean(options.attackLeft), front: everySide || Boolean(options.attackMiddle),
+                right: everySide || Boolean(options.attackRight), courtyard: everySide || Boolean(options.attackCourtyard),
+            },
+            autofill: parseAutofill(options),
+        }
     }
     const { eventID, kingdom: kingdomID, booster } = profile
     const type = AreaType[profile.areaType]
@@ -60,8 +69,7 @@ function eventCampAttacks(profile, stored, filename) {
     let points = 0
     const reportStatus = statusReporter(filename)
     reportStatus("waiting", "statusEventClosed")
-    const target = parseTarget(options)
-    const autofill = parseAutofill(options)
+    const target = parseTarget(settings().options)
     const queue = campQueue(target)
 
     let saidOutOfSkips = false
@@ -73,7 +81,7 @@ function eventCampAttacks(profile, stored, filename) {
     const skipTarget = oneSkipPerCamp(async areaInfo => {
         const spent = []
         while (areaInfo.extraData[2] > 0 && queue.maySkip()) {
-            const skip = spendSkip(areaInfo.extraData[2], options.skipTypes)
+            const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
             if (skip == undefined) {
                 queue.outOfSkips()
                 if (!saidOutOfSkips)
@@ -102,7 +110,7 @@ function eventCampAttacks(profile, stored, filename) {
             return
 
         queue.update(movement.sourceAttack)
-        if (!options.dryRun)
+        if (!settings().options.dryRun)
             skipTarget(movement.sourceAttack).catch(e => console.warn(e))
     })
 
@@ -120,7 +128,7 @@ function eventCampAttacks(profile, stored, filename) {
         if (quit)
             return
 
-        if (points >= scoreShutoff) {
+        if (points >= settings().scoreShutoff) {
             console.log("shuttingDownEvent", "scoreReached")
             reportStatus("stopped", "statusScoreReached", { score: points })
             quit = true
@@ -145,6 +153,8 @@ function eventCampAttacks(profile, stored, filename) {
         running = true
         const start = ++starts
         const live = () => running && start == starts
+        const { options } = settings()
+        Object.assign(target, parseTarget(options))
         const unready = target.mode != "single" && profile.unready?.(options)
         if (unready) {
             console.warn("campsNoneWanted")
@@ -175,7 +185,7 @@ function eventCampAttacks(profile, stored, filename) {
         /** Whether the last attack wanted a feather and rode the coin horse because the player has none. */
         let outOfFeathers = false
         /** What `getAttackInfo` reads the horse from, for one camp, and the name the log gives it. */
-        function horseFor(areaInfo) {
+        function horseFor(areaInfo, { horseChoice, horseDistance }) {
             if (horseChoice != "distance")
                 return { ride: RIDES[horseChoice], name: horseChoice }
             const picked = horseByDistance(marchDistance(castle.areaInfo, areaInfo), horseDistance, resources.pegasusTicket)
@@ -184,13 +194,15 @@ function eventCampAttacks(profile, stored, filename) {
             outOfFeathers = picked.fellBack
             return { ride: RIDES[picked.horse], name: picked.horse }
         }
-        const shown = () => runLimit > 0 ? `${sentThisRun}/${runLimit}` : String(sentThisRun < STATUS_STEP ? sentThisRun : Math.floor(sentThisRun / STATUS_STEP) * STATUS_STEP)
+        const shown = () => {
+            const { runLimit } = settings()
+            return runLimit > 0 ? `${sentThisRun}/${runLimit}` : String(sentThisRun < STATUS_STEP ? sentThisRun : Math.floor(sentThisRun / STATUS_STEP) * STATUS_STEP)
+        }
         const reportAttacking = () => target.mode == "single"
             ? reportStatus("running", "statusCampAttackingOne", { ...target.at, castle: from, attacks: shown() })
             : reportStatus("running", said.attacking, { found: queue.areas.length, castle: from, attacks: shown() })
 
-        const army = readArmy(options, reportStatus)
-        if (!army || !await presetsListed(army, reportStatus))
+        if (!await usableArmy(options, reportStatus))
             return
         queue.areas.length = 0
         let found
@@ -251,7 +263,7 @@ function eventCampAttacks(profile, stored, filename) {
          * The next camp to attack and what its map entry reads, with its wait skipped where the plugin skips, or
          * undefined. When the skips run out on the first camp it tries once more, now among camps ready on their own.
          */
-        async function readyCamp(sending) {
+        async function readyCamp(sending, options) {
             for (let tries = 0; tries < 2; tries++) {
                 const areaInfo = queue.pick(movements.filter(march => march.kingdomID == kingdomID))
                 if (!areaInfo)
@@ -272,15 +284,24 @@ function eventCampAttacks(profile, stored, filename) {
         }
 
         while (!quit) {
-            const commander = await waitForCommanderAvailable(options.commanderWhiteList, undefined, undefined, filename)
+            const army = await usableArmy(settings().options, reportStatus)
+            if (!army) {
+                await new Promise(resolve => setTimeout(resolve, IDLE_MS[1]).unref())
+                continue
+            }
+            const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined, undefined, filename)
             /** What the log line says of the attack being built: the skips spent on the camp and the horse. */
             const sending = { skips: [], horse: "none", camp: undefined }
+            /** The settings the attack is built with, read when its turn comes. */
+            let now
             try {
                 const attackInfo = await waitToAttack(async turn => {
-                    const { areaInfo, read } = await readyCamp(sending) ?? {}
+                    now = settings()
+                    const { options, toolSet, troopFloor, sides, autofill } = now
+                    const { areaInfo, read } = await readyCamp(sending, options) ?? {}
                     if (!areaInfo)
                         return
-                    const horse = horseFor(areaInfo)
+                    const horse = horseFor(areaInfo, now)
                     sending.horse = horse.name
 
                     const { level } = read
@@ -538,9 +559,9 @@ function eventCampAttacks(profile, stored, filename) {
                     console.info(...campAttackLine(profile.logName, attackInfo.AAM.UM.L.VIS + 1, attackInfo.AAM.M.TA[1], attackInfo.AAM.M.TA[2],
                         pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), sending))
                 }
-                if (!quit && runLimit > 0 && sentThisRun >= runLimit) {
+                if (!quit && now.runLimit > 0 && sentThisRun >= now.runLimit) {
                     console.log("shuttingDownEvent", "campRunLimitReached")
-                    reportStatus("stopped", "statusCampRunLimit", { limit: runLimit })
+                    reportStatus("stopped", "statusCampRunLimit", { limit: now.runLimit })
                     quit = true
                 }
             } catch (e) {
@@ -564,7 +585,7 @@ function eventCampAttacks(profile, stored, filename) {
                         quit = true
                         break
                     case "NO_MORE_TROOPS":
-                        reportStatus("waiting", army.mode == "waves" ? "statusCampPlanShort" : "statusCampNoTroops", { castle: from, floor: troopFloor })
+                        reportStatus("waiting", army.mode == "waves" ? "statusCampPlanShort" : "statusCampNoTroops", { castle: from, floor: now.troopFloor })
                         await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)
                         break
                     case "LORD_IS_USED":
