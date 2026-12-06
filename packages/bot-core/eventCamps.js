@@ -16,6 +16,8 @@ const TARGET_MODE_CHOICES = ["Cycle mode with time skips (classic)", "Cycle mode
 const SINGLE = TARGET_MODES.indexOf("single")
 /** The target modes that spend time skips, as choices of `targetMode`. */
 const SKIPPING = [TARGET_MODES.indexOf("cycleSkips"), SINGLE]
+/** The target modes that look for camps around the castle, as choices of `targetMode`. */
+const SCANNING = [TARGET_MODES.indexOf("cycleSkips"), TARGET_MODES.indexOf("cycle")]
 const MAP_MAX = 1286
 
 const DIFFICULTIES = ["Classic", "Easy", "Easy+", "Intermediate", "Intermediate+", "Hard", "Hard+", "Expert", "Expert+", "Master", "Master+", "Archmaster"]
@@ -50,6 +52,7 @@ const eventCampOptions = profile => [
     { type: "Number", key: "targetX", min: 0, max: MAP_MAX, showWhen: { key: "targetMode", in: [SINGLE] } },
     { type: "Number", key: "targetY", min: 0, max: MAP_MAX, showWhen: { key: "targetMode", in: [SINGLE] } },
     { type: "CastlePicker", key: "sourceCastle", kingdom: profile.kingdom, default: null },
+    { type: "Number", key: "searchRadius", min: 10, max: 100, unit: "clicks", display: "slider", default: profile.searchRadius ?? 50, showWhen: { key: "targetMode", in: SCANNING } },
     { type: "Label", key: "limitSettings" },
     { type: "Number", key: "attacksPerRun", min: 0, max: 4500, unit: "attacks", default: 0 },
     { type: "Number", key: "scoreShutoff", min: 0, max: 999_999_999, default: 0, legacy: "text" },
@@ -261,13 +264,17 @@ async function areaAt(getAreaInfo, gridBoxes, kingdomID, { x, y }) {
  *
  * A profile may also have `targetOptions` (shown under Target), `omitOptions`, its own `readCamp`, `wants` (which
  * read camps it attacks), `unready` (a status key while its options rule out every camp), `rescanMs` (look again this
- * often while none is found, instead of stopping) and `statuses` (its own keys for the attacking, cooling, none found
- * and unreadable statuses).
+ * often while none is found, instead of stopping), `statuses` (its own keys for the attacking, cooling, none found
+ * and unreadable statuses) and `searchRadius` (how far the scan looks by default, in tiles, instead of 50).
+ *
+ * Nomad and Samurai camps search 100 tiles: the client times a march to either over a fixed distance of 2
+ * (`TravelConst.NOMAD_TRAVEL_DISTANCE`, `SAMURAI_TRAVEL_DISTANCE` in `MapHelper.getDistanceByMapobjects`), so a far
+ * camp is reached as fast as a near one.
  */
 const EVENT_PROFILES = {
     nomad: {
         eventID: 72, areaType: "nomadCamp", logName: "campOfNomads", kingdom: 0, booster: "khanTabletBooster", classicCamps: "nomadCamps",
-        plainToolCount: 40, splitToolRoom: true,
+        plainToolCount: 40, splitToolRoom: true, searchRadius: 100,
         ownOptions: [
             { type: "Checkbox", key: "eventWallToolsFirst", army: "autofill" },
         ],
@@ -278,7 +285,7 @@ const EVENT_PROFILES = {
     },
     samurai: {
         eventID: 80, areaType: "samCamp", logName: "campOfSamurai", kingdom: 0, booster: "samuraiTokenBooster", classicCamps: "samuraiCamps",
-        plainToolCount: 20, splitToolRoom: false,
+        plainToolCount: 20, splitToolRoom: false, searchRadius: 100,
         ownOptions: [],
         isEventTool: info => info.samuraiTokenBooster != undefined,
         isTroop: info => info.fightType == 0,
