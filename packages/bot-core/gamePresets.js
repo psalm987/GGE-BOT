@@ -8,7 +8,7 @@ const { parentPort } = require("node:worker_threads")
 const ActionType = require("./actions.json")
 const { xtHandler, events, status, stopping } = require("./ggeBot.js")
 const { ask } = require("./chores.js")
-const { presetsNamed, rememberPresets, knownPresets } = require("./army.js")
+const { presetsNamed, rememberPresets, knownPresets, readArmy } = require("./army.js")
 
 xtHandler.on("gas", (reply, result) => {
     if (Number(result) != 0 || !Array.isArray(reply?.S))
@@ -55,4 +55,10 @@ async function presetsListed(army, reportStatus) {
     return false
 }
 
-module.exports = { presetsListed, readPresets }
+/** The army `options` set, or undefined once `reportStatus` says why it can't be sent. */
+async function usableArmy(options, reportStatus) {
+    const army = readArmy(options, reportStatus)
+    return army && await presetsListed(army, reportStatus) ? army : undefined
+}
+
+module.exports = { presetsListed, readPresets, usableArmy }

@@ -8,13 +8,13 @@ const { movementEvents, movements, AreaType, castles, ClientCommands, resources 
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { areasAround, gridBoxes } = require("../../mapScan.js")
-const { readArmy, fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { parseTarget, campQueue, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
 const { campAttackLine } = require("../../attackLog.js")
 const { xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
-const { presetsListed } = require("../../gamePresets.js")
+const { usableArmy } = require("../../gamePresets.js")
 const { settleDifficulty } = require("../../eventDifficulty.js")
 const { statusReporter } = require("../../pluginStatus.js")
 const { sleep } = require("../../pacing.js")
@@ -69,11 +69,6 @@ function eventCampAttacks(profile, filename) {
     let points = 0
     const reportStatus = statusReporter(filename)
     reportStatus("waiting", "statusEventClosed")
-    /** The army `options` set, or undefined once the status says why it can't be sent. */
-    async function armyFrom(options) {
-        const army = readArmy(options, reportStatus)
-        return army && await presetsListed(army, reportStatus) ? army : undefined
-    }
     const target = parseTarget(settings().options)
     const queue = campQueue(target)
 
@@ -207,7 +202,7 @@ function eventCampAttacks(profile, filename) {
             ? reportStatus("running", "statusCampAttackingOne", { ...target.at, castle: from, attacks: shown() })
             : reportStatus("running", said.attacking, { found: queue.areas.length, castle: from, attacks: shown() })
 
-        if (!await armyFrom(options))
+        if (!await usableArmy(options, reportStatus))
             return
         queue.areas.length = 0
         let found
@@ -289,7 +284,7 @@ function eventCampAttacks(profile, filename) {
         }
 
         while (!quit) {
-            const army = await armyFrom(settings().options)
+            const army = await usableArmy(settings().options, reportStatus)
             if (!army) {
                 await new Promise(resolve => setTimeout(resolve, IDLE_MS[1]).unref())
                 continue

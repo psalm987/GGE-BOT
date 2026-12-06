@@ -88,8 +88,8 @@ const err = require("../../err.json")
 
 const nomadCampsClassic = require("../../paths.js").loadItem("nomadCamps")
 
-const { readArmy, fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, supplyOption, SUPPLY_SWITCHES } = require("../../army.js")
-const { presetsListed } = require("../../gamePresets.js")
+const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, supplyOption, SUPPLY_SWITCHES } = require("../../army.js")
+const { usableArmy } = require("../../gamePresets.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { khanWaveOptions, parseKhan, waveKind, isTaunt, incomingTaunts, tauntHold, defenceGate, defendersIn, defenceResult, tauntLandings, DEFENCE_TOOLS } = require("../../khan.js")
 const { holdingsOf, gained, loadRewardNames, rewardLine } = require("../../khanRewards.js")
@@ -101,11 +101,6 @@ function settings() {
 }
 const reportStatus = require("../../pluginStatus.js").statusReporter(__filename)
 reportStatus("waiting", "statusEventClosed")
-/** The army `options` set, or undefined once the status says why it can't be sent. */
-async function armyFrom(options) {
-    const army = readArmy(options, reportStatus)
-    return army && await presetsListed(army, reportStatus) ? army : undefined
-}
 const eventAutoScalingCamps = require("../../paths.js").loadItem("eventAutoScalingCamps")
 const pretty = require('pretty-time')
 
@@ -454,7 +449,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
     if (source.fellBack)
         console.warn("campSourceCastleGone", castleName(castle))
 
-    if (!await armyFrom(options))
+    if (!await usableArmy(options, reportStatus))
         return
 
     quit = false
@@ -483,7 +478,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
             await new Promise(resolve => setTimeout(resolve, TAUNT_RECHECK_MS).unref())
             continue
         }
-        const army = await armyFrom(settings().options)
+        const army = await usableArmy(settings().options, reportStatus)
         if (!army) {
             await new Promise(resolve => setTimeout(resolve, IDLE_MS[1]).unref())
             continue

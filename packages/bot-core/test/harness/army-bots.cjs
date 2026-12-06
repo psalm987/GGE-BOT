@@ -27,7 +27,7 @@ function commanderPool(bot, movementEvents, count, effects) {
 /**
  * Runs a shared attack builder through its first attack against a stand-in game and returns the `cra` it built, or
  * undefined when it sent none. The real attack engine builds the frame; the map, the queue and the send are stood in.
- * `start` gets the loaded builder and starts it. `presets` is the game's `gas` reply. `movements` are the marches on the map, and a skip's reply lands once
+ * `start` gets the loaded builder and the stand-in bot, and starts it. `presets` is the game's `gas` reply. `movements` are the marches on the map, and a skip's reply lands once
  * `skipLands` resolves. `castles` are the player's castles beside the kingdom's main one (id 1 at 100:100), and `scans` in
  * the result holds the tile each map scan centred on. With `commanders` set, the real commander pool hands out that many commanders; without it, one
  * stand-in commander (lord id 9) goes out once. `extra` stands in for more modules, for the engine and the builder alike.
@@ -88,14 +88,14 @@ async function firstCra(relPath, start, {
         },
     })
     const stopped = []
-    Promise.resolve(start(mod)).catch(error => stopped.push(error))
+    Promise.resolve(start(mod, bot)).catch(error => stopped.push(error))
     for (let i = 0; i < 50 && sent.length == 0 && stopped.length == 0; i++)
         await new Promise(resolve => setTimeout(resolve, 1))
     return { cra: sent[0], skipped, statuses, stopped, castle, scans }
 }
 
 const barons = (options, game) => firstCra("plugins/attack/sharedBarronAttackLogic.js",
-    hit => hit(BARON, game.kingdomID ?? 0, options, 81, "/plugins/attackBarronsGreatEmpire.js"), { area: { type: BARON, x: 110, y: 105, extraData: [0, 400, 0], timeSinceRequest: 0 }, ...game })
+    (hit, bot) => (bot.botConfig.plugins.attackBarronsGreatEmpire = options, hit(BARON, game.kingdomID ?? 0, 81, "/plugins/attackBarronsGreatEmpire.js")), { area: { type: BARON, x: 110, y: 105, extraData: [0, 400, 0], timeSinceRequest: 0 }, ...game })
 
 const fortress = (options, game) => firstCra("plugins/attack/sharedFortressAttackLogic.js",
     hit => hit(game.kingdomID ?? 1, game.level ?? 60, options, "/plugins/attackFortressesBurningSands.js"), { kingdomID: 1, area: { type: FORTRESS, x: 120, y: 90, extraData: [0, 0, 0], timeSinceRequest: 0 }, ...game })
@@ -271,7 +271,7 @@ function startTowers(options, {
     const info = console.info
     // The plugin's attack lines, as the runner would store them, for a test to feed back as a restart's history.
     console.info = (...parts) => { logged.push(["[12:00] ", "[", "sharedBarronAttackLogic", "] ", ...parts]); info(...parts) }
-    Promise.resolve(mod(BARON, kingdomID, options, TOP_LEVELS[kingdomID], file)).catch(error => stopped.push(error))
+    Promise.resolve(mod(BARON, kingdomID, TOP_LEVELS[kingdomID], file)).catch(error => stopped.push(error))
     return { sent, statuses, requests, looks, screens, map, stopped, protocols, bot, logged, orders, joins }
 }
 
