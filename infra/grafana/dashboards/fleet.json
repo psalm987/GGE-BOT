@@ -78,7 +78,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(bot_workers{state=~\"error|crash_loop|banned|auth_failed\"})"
+          "expr": "sum(bot_workers{state=~\"error|crash_loop|banned|auth_failed\"}) or vector(0)"
         }
       ]
     },
@@ -219,7 +219,7 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "Fleet uptime, last 24 h",
+      "title": "Uptime while wanted, last 24 h",
       "gridPos": {
         "x": 12,
         "y": 12,
@@ -236,9 +236,30 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "select round(100.0 * sum(extract(epoch from least(coalesce(ended_at, now()), now()) - greatest(started_at, now() - interval '24 hours'))) / nullif(count(distinct account_id) * 86400, 0), 1) as \"uptime %\" from bot_runs where coalesce(ended_at, now()) > now() - interval '24 hours'"
+          "rawSql": "with w as (select now() - interval '24 hours' as t0, now() as t1), r as (select account_id, started_at, ended_at, end_reason, lead(started_at) over (partition by account_id order by started_at) as next_start from bot_runs), ran as (select coalesce(sum(extract(epoch from least(coalesce(ended_at, w.t1), w.t1) - greatest(started_at, w.t0))), 0) as s from r, w where started_at < w.t1 and coalesce(ended_at, w.t1) > w.t0), lost as (select coalesce(sum(extract(epoch from least(coalesce(next_start, w.t1), w.t1) - greatest(ended_at, w.t0))), 0) as s from r, w where end_reason in ('deploy', 'restart', 'crash', 'error', 'stale', 'runner_lost') and ended_at < w.t1 and coalesce(next_start, w.t1) > w.t0) select round(100.0 * ran.s / nullif(ran.s + lost.s, 0), 1) as \"uptime %\" from ran, lost"
         }
-      ]
+      ],
+      "description": "Time bots ran, against that time plus the gaps after a run the runner ended or lost (deploy, restart, crash, error, stale, runner_lost) until the account started again. A stop by the player, a closing schedule window, the shutoff timer, a ban or a failed login is not counted as downtime."
     }
-  ]
+  ],
+  "annotations": {
+    "list": [
+      {
+        "name": "Deploys",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "gge-postgres"
+        },
+        "target": {
+          "refId": "Deploys",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select date_trunc('minute', ended_at) as time, count(*) || ' bot run(s) ended by a deploy' as text from bot_runs where end_reason = 'deploy' and $__timeFilter(ended_at) group by 1 order by 1"
+        }
+      }
+    ]
+  }
 }
