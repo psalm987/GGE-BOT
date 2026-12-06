@@ -24,8 +24,8 @@ afterEach(() => {
 
 /**
  * Loads `plugin` with `stored` as its settings against a game whose castle in `kingdom` holds no tools and whose armourer
- * sells flaming arrows and ladders. Returns the packages bought, the orders only logged, and `check()`, which lets one
- * armourer check run.
+ * sells flaming arrows and ladders. Returns the packages bought, the orders only logged, how often the castles' stock
+ * was read from the game, and `check()`, which lets one armourer check run.
  */
 function armourerOf({ plugin, kingdom, castleType }, stored) {
     vi.useFakeTimers()
@@ -46,7 +46,8 @@ function armourerOf({ plugin, kingdom, castleType }, stored) {
         if (cmd == "sbp")
             reply("sbp", { gcu: { C1: 1_000_000 } })
     }
-    const stock = { refreshHome: async () => {}, toolStock: () => ({ total: 0 }) }
+    let homeReads = 0
+    const stock = { refreshHome: async () => void homeReads++, toolStock: () => ({ total: 0 }) }
     loadModule(`plugins/attack/${plugin}.js`, { bot, items: { units, packages }, extra: { "stock.js": stock } })
     const protocols = require("../protocols.js")
     protocols.resources.coins = 1_000_000
@@ -57,7 +58,7 @@ function armourerOf({ plugin, kingdom, castleType }, stored) {
     bot.events.emit("load")
     let checks = 0
     const purchases = () => bot.sent.filter(([cmd]) => cmd == "sbp").map(([, order]) => order.PID)
-    return { purchases, dryRuns, check: () => vi.advanceTimersByTimeAsync(checks++ == 0 ? FIRST_CHECK_MS : NEXT_CHECK_MS) }
+    return { purchases, dryRuns, homeReads: () => homeReads, check: () => vi.advanceTimersByTimeAsync(checks++ == 0 ? FIRST_CHECK_MS : NEXT_CHECK_MS) }
 }
 
 describe.each(PLUGINS)("$plugin's armourer takes settings changed while the bot runs at its next check", setup => {
@@ -78,6 +79,7 @@ describe.each(PLUGINS)("$plugin's armourer takes settings changed while the bot 
         const run = armourerOf(setup, stored)
         await run.check()
         expect(run.purchases()).toEqual([])
+        expect(run.homeReads()).toBe(0)
 
         applyPluginOptions(stored, { ...stored, [setup.stockKey]: 1000 })
         await run.check()
