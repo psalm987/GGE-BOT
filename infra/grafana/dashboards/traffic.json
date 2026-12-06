@@ -31,7 +31,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Sent per second, by command",
+      "title": "Sent per second, top 10 commands",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -51,7 +51,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (command) (rate(bot_messages_total{direction=\"out\"}[5m]))",
+          "expr": "topk(10, sum by (command) (rate(bot_messages_total{direction=\"out\"}[5m])))",
           "legendFormat": "{{command}}"
         }
       ]
@@ -140,10 +140,11 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(bot_gaa_cache_total{result=\"hit\"}[15m])) / sum(rate(bot_gaa_cache_total[15m]))",
+          "expr": "(sum(rate(bot_gaa_cache_total{result=\"hit\"}[15m])) or vector(0)) / sum(rate(bot_gaa_cache_total[15m]))",
           "legendFormat": "hit ratio"
         }
-      ]
+      ],
+      "description": "Share of map lookups the bot answered from its 60 s cache. Empty only while no lookups happen at all."
     },
     {
       "id": 5,
@@ -173,5 +174,25 @@
         }
       ]
     }
-  ]
+  ],
+  "annotations": {
+    "list": [
+      {
+        "name": "Deploys",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "gge-postgres"
+        },
+        "target": {
+          "refId": "Deploys",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select date_trunc('minute', ended_at) as time, count(*) || ' bot run(s) ended by a deploy' as text from bot_runs where end_reason = 'deploy' and $__timeFilter(ended_at) group by 1 order by 1"
+        }
+      }
+    ]
+  }
 }

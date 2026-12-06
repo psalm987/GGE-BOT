@@ -1,6 +1,6 @@
 {
   "uid": "gge-attacks",
-  "title": "GGE · Attacks",
+  "title": "GGE \u00b7 Attacks",
   "schemaVersion": 39,
   "version": 1,
   "time": {
@@ -205,6 +205,142 @@
           "legendFormat": "p95"
         }
       ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Attack screens refused per hour, by reason",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "The game would not open the attack screen, so no attack went out. COOLING_DOWN means the target was cooling down: another hit landed first.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason) (rate(bot_attack_screen_refusals_total[15m])) * 3600",
+          "legendFormat": "{{reason}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Commanders reclaimed per hour",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Commanders the bot freed after it missed their march home. A steady rate means movements are being missed.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(bot_commanders_reclaimed_total[15m])) * 3600",
+          "legendFormat": "reclaimed"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Attacks sent in the last 24 h, per running bot (cap 4,500)",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Attacks sent in the last 24 hours, divided by the average number of running bots. The game caps an account at 4,500 attacks a day.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 3600
+              },
+              {
+                "color": "red",
+                "value": 4500
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(bot_attacks_total{result=\"sent\"}[24h])) / avg_over_time(sum(bot_workers{state=\"running\"})[24h:5m])",
+          "instant": true
+        }
+      ]
     }
-  ]
+  ],
+  "annotations": {
+    "list": [
+      {
+        "name": "Deploys",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "gge-postgres"
+        },
+        "target": {
+          "refId": "Deploys",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select date_trunc('minute', ended_at) as time, count(*) || ' bot run(s) ended by a deploy' as text from bot_runs where end_reason = 'deploy' and $__timeFilter(ended_at) group by 1 order by 1"
+        }
+      }
+    ]
+  }
 }

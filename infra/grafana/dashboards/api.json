@@ -218,5 +218,25 @@
         }
       ]
     }
-  ]
+  ],
+  "annotations": {
+    "list": [
+      {
+        "name": "Deploys",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "gge-postgres"
+        },
+        "target": {
+          "refId": "Deploys",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select date_trunc('minute', ended_at) as time, count(*) || ' bot run(s) ended by a deploy' as text from bot_runs where end_reason = 'deploy' and $__timeFilter(ended_at) group by 1 order by 1"
+        }
+      }
+    ]
+  }
 }
