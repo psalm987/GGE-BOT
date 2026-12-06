@@ -151,7 +151,7 @@ const stormWatch = stormClosing.stormWatch(stormClosing.STORM_EVENT_ID, { xtHand
 let closing = false
 const type = AreaType.stormTower
 
-require("../../armourer.js").keepStocked("stormArmourer", STORM_TOOLS, kingdomID, settings().options, ["stormToolsBought", "stormToolsCoins"])
+require("../../armourer.js").keepStocked("stormArmourer", STORM_TOOLS, kingdomID, () => settings().options, ["stormToolsBought", "stormToolsCoins"])
 
 events.once("load", async () => {
     const castle = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.externalKingdom)

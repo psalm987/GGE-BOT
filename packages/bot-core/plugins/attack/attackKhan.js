@@ -794,4 +794,4 @@ events.on("eventStart", async ({ EID, EDID }) => {
 
 
 // The Khan's counter-attacks use up defence tools, so the main castle's stock is topped up from the armourer.
-require("../../armourer.js").keepStocked("khanArmourer", DEFENCE_TOOLS, kingdomID, settings().options, ["khanDefenceToolsBought", "khanDefenceToolsCoins"])
+require("../../armourer.js").keepStocked("khanArmourer", DEFENCE_TOOLS, kingdomID, () => settings().options, ["khanDefenceToolsBought", "khanDefenceToolsCoins"])

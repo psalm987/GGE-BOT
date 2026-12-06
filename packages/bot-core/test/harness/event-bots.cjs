@@ -125,6 +125,8 @@ async function runEvent(plugin, options, {
             "mapScan.js": mapScan,
             "../skips.js": { spendSkip },
             "pacing.js": { pause: async () => {}, sleep: async () => {}, boxMullerRandom: () => 0 },
+            // With no waits, Khan's and Storm's armourer check would run again at once, for as long as the test file runs.
+            "armourer.js": { keepStocked() {} },
             ...extra,
         },
     })

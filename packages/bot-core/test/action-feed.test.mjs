@@ -133,7 +133,7 @@ describe("the armourer topping up tools", () => {
         require.cache[stockFile] = { id: stockFile, filename: stockFile, loaded: true, exports: { refreshHome: async () => {}, toolStock: () => ({ total: 0 }) } }
         const protocols = require("../protocols.js")
         protocols.resources.coins = 1_000_000
-        mod.keepStocked("khanArmourer", [["ladders", 614]], 0, { ladders: 1000, armourerSpendCap: 1_000_000, ...options }, ["khanDefenceToolsBought", "khanDefenceToolsCoins"])
+        mod.keepStocked("khanArmourer", [["ladders", 614]], 0, () => ({ ladders: 1000, armourerSpendCap: 1_000_000, ...options }), ["khanDefenceToolsBought", "khanDefenceToolsCoins"])
         bot.events.emit("load")
         bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 100, 100, 10, 0, 0, 0, 0, 0, 0, "Keep"] }] }] }, 0)
         bot.xtHandler.emit("sei", { E: [{ EID: 27, PIDS: [LADDER] }] }, 0)
