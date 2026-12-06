@@ -5,6 +5,7 @@ import { RPCHandler } from "@orpc/server/fastify"
 import { sql } from "drizzle-orm"
 import Fastify, { type FastifyInstance } from "fastify"
 import metricsPlugin from "fastify-metrics"
+import promClient from "prom-client"
 import type { Db } from "@gge/db"
 import type { Ctx } from "./context.ts"
 import type { Env } from "./env.ts"
@@ -18,6 +19,7 @@ import { logMailer, type Mailer } from "./services/mailer.ts"
 import { createNotificationMailer, type NotificationMailer } from "./services/notification-mailer.ts"
 import { createPaystack } from "./services/paystack.ts"
 import { createPlanExpirySweeper, type PlanExpirySweeper } from "./services/plan-expiry.ts"
+import { timeProcedures } from "./services/procedure-metrics.ts"
 import { createRateLimiter } from "./services/rate-limit.ts"
 
 declare module "fastify" {
@@ -42,7 +44,8 @@ export async function buildServer({ db, env, logger = true, mailer: givenMailer,
     Sentry.setupFastifyErrorHandler(app)
     await app.register(cookie)
     // /metrics is for Prometheus on the internal network; Caddy only routes /rpc, /admin/rpc, /webhooks, /healthz and the docs site's /api/contact (as /contact).
-    await app.register(metricsPlugin.default, { endpoint: "/metrics", routeMetrics: { routeBlacklist: ["/metrics", "/healthz"] } })
+    // fastify-metrics 15 defaults to its own @prometheus-io/client registry, which would leave our prom-client metrics (geoip, procedures) off /metrics.
+    await app.register(metricsPlugin.default, { endpoint: "/metrics", promClient: promClient as never, routeMetrics: { routeBlacklist: ["/metrics", "/healthz"] } })
     // oRPC reads the raw body itself.
     app.addContentTypeParser("*", (_req, _payload, done) => done(null, undefined))
 
@@ -92,8 +95,8 @@ export async function buildServer({ db, env, logger = true, mailer: givenMailer,
                 return reply.status(404).send({ message: "Not found" })
         })
 
-    mount("/rpc", new RPCHandler(clientRouter, { interceptors: [onError(logServerError)] }), env.CLIENT_ORIGINS)
-    mount("/admin/rpc", new RPCHandler(adminRouter, { interceptors: [onError(logServerError)] }), env.ADMIN_ORIGINS)
+    mount("/rpc", new RPCHandler(clientRouter, { interceptors: [onError(logServerError)], clientInterceptors: [timeProcedures("client")] }), env.CLIENT_ORIGINS)
+    mount("/admin/rpc", new RPCHandler(adminRouter, { interceptors: [onError(logServerError)], clientInterceptors: [timeProcedures("admin")] }), env.ADMIN_ORIGINS)
     await app.register(contactRoute({ env, mailer, limits: { short: limits.contact, day: limits.contactDay } }))
     await app.register(paystackWebhook({ db, secretKey: env.PAYSTACK_SECRET_KEY, paystack }))
 
