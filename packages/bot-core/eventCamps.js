@@ -149,15 +149,15 @@ function campQueue(target, areas = [], room = () => 1) {
         /** Keeps `area` from being handed out for `ms`, after the game refused it as not ready. */
         hold: (area, ms, now = Date.now()) => { holds.set(keyOf(area), now + ms) },
         /**
-         * The next camp to attack, or undefined when none can be attacked now. While skips may be spent it is the first
-         * camp not held, whatever its wait. Otherwise it is the first camp whose wait and hold are over and that fewer
-         * marches of `movements` are heading for than its room.
+         * The next camp to attack, or undefined when none can be attacked now: the first camp that fewer marches of
+         * `movements` are heading for than its room. While skips may be spent its hold must be over, whatever its wait;
+         * otherwise its wait and hold must both be over. Room counts with skips too: a march past it lands on a camp
+         * already cooling down, and the next attack screen is refused with COOLING_DOWN.
          */
         pick(movements = [], now = Date.now()) {
             const full = area => movements.filter(march => march.targetAttack?.x == area.x && march.targetAttack?.y == area.y).length >= queue.room(area)
-            const index = queue.maySkip(now)
-                ? areas.findIndex(area => heldUntil(area) <= now)
-                : areas.findIndex(area => readyFrom(area) <= now && !full(area))
+            const freeFrom = queue.maySkip(now) ? heldUntil : readyFrom
+            const index = areas.findIndex(area => freeFrom(area) <= now && !full(area))
             if (index < 0)
                 return undefined
             const [area] = areas.splice(index, 1)

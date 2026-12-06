@@ -64,6 +64,15 @@ describe("a camp plugin's target", () => {
             expect(queue.pick([march, march], 0)).toBe(ready)
             expect(queue.pick([march, march, march], 0)).toBeUndefined()
         })
+        test("with skips a camp is not picked once as many marches head for it as its room, and the next camp is", () => {
+            const first = { x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 }
+            const second = { x: 2, y: 2, extraData: [0, 0, 600], timeSinceRequest: 0 }
+            const march = { targetAttack: { x: 1, y: 1 } }
+            expect(campQueue(parseTarget({}), [first, second], () => 2).pick([march], 0)).toBe(first)
+            expect(campQueue(parseTarget({}), [first, second], () => 2).pick([march, march], 0)).toBe(second)
+            const onlyOne = campQueue(parseTarget({}), [{ ...first }], () => 2)
+            expect(onlyOne.pick([march, march], 0)).toBeUndefined()
+        })
         test("a camp's room is one by default", () => {
             const ready = { x: 2, y: 2, extraData: [0, 0, 0], timeSinceRequest: 0 }
             expect(campQueue(parseTarget({ targetMode: 1 }), [ready]).pick([{ targetAttack: { x: 2, y: 2 } }], 0)).toBeUndefined()
@@ -159,10 +168,20 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
     })
 
     test("a used skip budget makes the plugin wait for the camp instead", async () => {
-        const marching = [{ kingdomID: 0, targetAttack: { x: 110, y: 105 } }]
-        const { sent, skipped } = await run({ skipBudgetPerDay: 1 }, { areas: [camp(110, 105, 300, type), camp(120, 100, 300, type)], movements: marching, sends: 2, wait: 15 })
+        const marching = []
+        const marchOut = cra => { marching.push({ kingdomID: 0, targetAttack: { x: cra.TX, y: cra.TY } }) }
+        const { sent, skipped } = await run({ skipBudgetPerDay: 1 }, { areas: [camp(110, 105, 300, type), camp(120, 100, 300, type)], movements: marching, sendRefusal: marchOut, sends: 2, wait: 15 })
         expect(skipped).toEqual(["MS3"])
         expect(targets(sent)).toEqual([[110, 105]])
+    })
+
+    test("with skips one camp gets no more marches than the hits it takes before its wait starts", async () => {
+        const marching = []
+        const marchOut = cra => { marching.push({ kingdomID: 0, targetAttack: { x: cra.TX, y: cra.TY } }) }
+        const rows = [{ eventAutoScalingCampID: 5, camplevel: "50", coolDown: "0" }, { eventAutoScalingCampID: 6, coolDown: "0" }, { eventAutoScalingCampID: 7, coolDown: "600" }]
+        const army = [melee(601, 9000, { meleeAttack: "90" }), ranged(603, 9000, { rangeAttack: "80" }), tool(614, 4000, { wallBonus: "10" })]
+        const { sent } = await run({}, { areas: [camp(110, 105, 0, type)], inventory: army, items: { eventAutoScalingCamps: rows }, movements: marching, sendRefusal: marchOut, sends: 10, wait: 400 })
+        expect(targets(sent)).toEqual([[110, 105], [110, 105], [110, 105]])
     })
 
     test("out of skips the plugin does not stop: it attacks a camp that is ready on its own", async () => {
