@@ -114,7 +114,8 @@ async function runEvent(plugin, options, {
         waitForCommanderAvailable: () => handedOut++ < sends ? Promise.resolve({ lordID: 9, getEffects: () => effects }) : new Promise(() => {}),
         freeCommander() {}, commanderRefused() {},
     }
-    const mapScan = { ...loadModule("mapScan.js", { bot }).mod, mapGrid: true, MAX_RADIUS: 100, scanGrid: async () => [...areas], wholeMapRects: () => [], areasAround: async (get, kid, origin, wanted) => areas.filter(wanted) }
+    const mapScan = { ...loadModule("mapScan.js", { bot }).mod, mapGrid: true, MAX_RADIUS: 100, scanGrid: async () => [...areas], wholeMapRects: () => [], areasAround: async (get, kid, origin, wanted, { radius = 50 } = {}) =>
+        areas.filter(area => wanted(area) && Math.max(Math.abs(area.x - origin.x), Math.abs(area.y - origin.y)) <= radius) }
     loadModule(path, {
         bot, items: { horses, ...items },
         parentPort: { postMessage: ([, report]) => statuses.push(report), on() {} },
