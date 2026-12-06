@@ -11,7 +11,7 @@ Sign in to Grafana as `admin` with `GRAFANA_ADMIN_PASSWORD`. Dashboards live in 
 | Fleet | Bots by state, bots needing attention, worker heap (max and average), runner event-loop lag, runs ended in 24 h by reason, fleet uptime % | See health at a glance; size `MAX_ACCOUNTS` from heap per worker |
 | Game traffic | Messages sent per second by command, reply time p95 by command, rate-limiter wait, map cache hit ratio, longest silence from the game server p95 | Spot slow commands and wasted requests; compare before and after a bot change |
 | Attacks | Attacks per hour by outcome, refusals by reason (goal 0), idle time share by cause, queue pauses, round trip and queue wait | See whether attacking is throttled by commanders, the daily cap or refusal pauses, and spot refusal spikes after a change |
-| API | Requests per second by route and status, latency p95, event-loop lag | Check the API under load |
+| API | Requests per second by route and status, latency p95 by route and by procedure, slowest procedures, errors by procedure, event-loop lag | Check the API under load |
 | Plugins | Daily bonus and tax collection outcomes per hour, share that succeeded, accounts with each plugin on | Notice a plugin the game keeps refusing |
 | Realtime | Connected clients, users and subscriptions, connections, messages and disconnects, outbox events processed, outbox backlog and oldest row age | Check live updates reach players; see why they stall |
 | Run history | Runs and failures per day by end reason, fleet uptime and restarts over the range, run length by end reason, failures by server, accounts by state | Find which servers or reasons cause failures over days |
@@ -39,7 +39,8 @@ Every dashboard links to the others from its top bar. The Postgres panels read t
 | `bot_inbound_gap_seconds` | workers | none |
 | `bot_workers` | runner, from `bot_status` | `state` |
 | `bot_worker_heap_bytes` | runner, from each worker | `stat` (max, avg) |
-| `http_request_duration_seconds` | API | `method`, `route`, `status_code` |
+| `http_request_duration_seconds` | API | `method`, `route`, `status_code`. Every API call is the route `/rpc/*` or `/admin/rpc/*`. |
+| `api_procedure_duration_seconds` | API | `app` (client, admin), `procedure` (the dotted oRPC path, such as `logs.feed`), `outcome` (ok, error) |
 | Node defaults (`nodejs_*`, `process_*`) | API, runner | none |
 
 No metric carries an account id or name. Per-account detail (status, logs, run history) lives in Postgres and the apps.
