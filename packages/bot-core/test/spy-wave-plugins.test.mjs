@@ -60,7 +60,7 @@ describe("Attack Daimyo with wave 1 from a spy report", () => {
     const daimyoCastles = [{ id: "1", rank: "1", level: "81", coolDown: "1800" }, { id: "11", rank: "2", level: "91", coolDown: "3600" }]
     const daimyo = (inventory, game = {}) => runEvent("attackDaimyo", { commanderWhiteList: "1-99", targetMode: 1, spyWaveOne: true }, {
         inventory, start: { EDID: -1 }, items: { daimyoCastles, eventAutoScalingCamps: [] }, areas: traced.map(ai => new GAAAreaInfo(ai)),
-        waitToAttack, answer: spyGame(castleAI), ...game,
+        castle: { areaInfo: { type: 1, x: 690, y: 520 } }, waitToAttack, answer: spyGame(castleAI), ...game,
     })
 
     test("breaks the castle's wall and gate in wave 1, as the report and its map entry call for", async () => {

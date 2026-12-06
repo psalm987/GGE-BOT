@@ -155,6 +155,16 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(skipped).toEqual(["MS3"])
     })
 
+    test("a camp 80 clicks out is found by default: every camp of the event takes as long to reach", async () => {
+        const { sent } = await run({}, { areas: [camp(180, 100, 0, type)] })
+        expect(targets(sent)).toEqual([[180, 100]])
+    })
+
+    test("Search radius keeps the scan to that many clicks from the castle", async () => {
+        const { sent } = await run({ searchRadius: 30 }, { areas: [camp(120, 100, 0, type), camp(140, 100, 0, type)], sends: 2 })
+        expect(targets(sent)).toEqual([[120, 100], [120, 100]])
+    })
+
     test("one camp: a tile without a camp of this event stops the plugin with the reason", async () => {
         const { sent, statuses } = await run({ targetMode: 2, targetX: 300, targetY: 300 }, { areas: [camp(110, 105, 0, type)], wait: 10 })
         expect(sent).toEqual([])

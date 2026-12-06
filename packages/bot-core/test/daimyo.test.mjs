@@ -25,8 +25,10 @@ const inventory = () => [
     ranged(603, 900, { rangeAttack: "80" }),
     tool(614, 400, { wallBonus: "10" }),
 ]
+/** A main castle near the recorded castles, whose map search reaches them. */
+const castleAt = (x, y) => ({ areaInfo: { type: 1, x, y } })
 const daimyo = (options, game) => runEvent("attackDaimyo", { commanderWhiteList: "1-99", ...options },
-    { inventory: inventory(), start: { EDID: -1 }, items: { daimyoCastles, eventAutoScalingCamps }, areas: mapOf(trace.gaa_reply), ...game })
+    { inventory: inventory(), start: { EDID: -1 }, items: { daimyoCastles, eventAutoScalingCamps }, areas: mapOf(trace.gaa_reply), castle: castleAt(690, 520), ...game })
 const targets = sent => sent.map(cra => [cra.TX, cra.TY])
 const instant = { pause: async () => {}, boxMullerRandom: () => 0 }
 
@@ -104,7 +106,7 @@ describe("Attack Daimyo", () => {
     })
 
     test("the castle of the live reply is attacked when its rank is ticked", async () => {
-        const { sent } = await daimyo({ daimyoRank1: false, daimyoRank4: true }, { areas: mapOf(trace.gaa_reply_live) })
+        const { sent } = await daimyo({ daimyoRank1: false, daimyoRank4: true }, { areas: mapOf(trace.gaa_reply_live), castle: castleAt(370, 280) })
         expect(targets(sent)).toEqual([[373, 281]])
     })
 
@@ -137,7 +139,7 @@ describe("Attack Daimyo", () => {
             areas.push(...mapOf(trace.gaa_reply))
         }
         const { sent, statuses } = await daimyo({}, { areas, extra: { "pacing.js": { ...instant, sleep } } })
-        expect(statuses).toContainEqual(expect.objectContaining({ state: "waiting", reasonKey: "statusDaimyoNoneFound", params: { castle: "100:100", minutes: 10 } }))
+        expect(statuses).toContainEqual(expect.objectContaining({ state: "waiting", reasonKey: "statusDaimyoNoneFound", params: { castle: "690:520", minutes: 10 } }))
         expect(slept[0]).toBe(10 * 60_000)
         expect(targets(sent)).toEqual([[695, 528]])
     })

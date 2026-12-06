@@ -7,7 +7,7 @@ const { oneSkipPerCamp } = require("../../campSkips.js")
 const { movementEvents, movements, AreaType, castles, ClientCommands, resources } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
-const { areasAround, gridBoxes } = require("../../mapScan.js")
+const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { parseTarget, campQueue, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
@@ -53,6 +53,7 @@ function eventCampAttacks(profile, filename) {
             horseDistance: Number(options.horseDistance) || 15,
             scoreShutoff: Number(options.scoreShutoff) > 0 ? Number(options.scoreShutoff) : Infinity,
             runLimit: Math.max(0, Number(options.attacksPerRun) || 0),
+            searchRadius: Math.min(Number(options.searchRadius) || profile.searchRadius || 50, MAX_RADIUS),
             troopFloor: Math.max(minTroopCount, Number(options.minTroops) || 0),
             sides: {
                 left: everySide || Boolean(options.attackLeft), front: everySide || Boolean(options.attackMiddle),
@@ -222,7 +223,7 @@ function eventCampAttacks(profile, filename) {
         else {
             /** The camps around the castle, the lowest camp id first and the nearer camp first among equals. */
             const scan = async () => {
-                const areas = (await areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, ai => ai.type == type))
+                const areas = (await areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, ai => ai.type == type, { radius: settings().searchRadius }))
                     .sort((a, b) =>
                         (Math.pow(castle.areaInfo.x - a.x, 2) + Math.pow(castle.areaInfo.y - a.y, 2)) -
                         (Math.pow(castle.areaInfo.x - b.x, 2) + Math.pow(castle.areaInfo.y - b.y, 2)))
