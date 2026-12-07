@@ -191,7 +191,12 @@ const tryToFeast = async () => {
         console.log("feastLowIncome")
 }
 
-events.once("load", () => {
-    setInterval(() => tryToFeast().catch(e => console.warn("feast", e)), 1000 * 60 * 8)
-    tryToFeast().catch(e => console.warn("feast", e))
-})
+const ROUND_MS = 3 * 60 * 60_000
+/** Feasts stack, so a round every ROUND_MS is enough; a round also comes as the running feast ends, so it never lapses for hours. */
+async function round() {
+    await tryToFeast().catch(e => console.warn("feast", e))
+    const untilEnd = running.endsAt - Date.now()
+    setTimeout(round, untilEnd > 0 ? Math.min(ROUND_MS, untilEnd + 5000) : ROUND_MS)
+}
+
+events.once("load", round)
