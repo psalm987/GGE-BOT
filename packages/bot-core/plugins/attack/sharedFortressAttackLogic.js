@@ -1,11 +1,15 @@
+/** How far around the source castle the map scan looks for fortresses, in tiles. */
+const searchRadiusOption = { type: "Number", key: "searchRadius", min: 10, max: 100, unit: "clicks", display: "slider", default: 100 }
+
 if (require('node:worker_threads').isMainThread)
     return module.exports = {
-        hidden: true
+        hidden: true,
+        searchRadiusOption,
     }
 
 const pretty = require('pretty-time')
 const { movements, castles, ClientCommands, AreaType, KingdomID } = require('../../protocols')
-const { areasAround } = require('../../mapScan.js')
+const { areasAround, MAX_RADIUS } = require('../../mapScan.js')
 const { waitToAttack, waitForTroops, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
     courtyardRoom, sendAttack, openAttackScreen } = require("./attack")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander")
@@ -20,8 +24,6 @@ const bossDungeons = require("../../paths.js").loadItem("bossdungeons")
 const minTroopCount = 100
 const minTroopCountCY = 500
 const type = AreaType.fortress
-/** Fortresses are looked for within this many tiles of the castle, as Lazy Lord does, not over the whole map. */
-const SCAN_RADIUS = 50
 /** A fortress whose attack screen or attack was refused as not ready is left alone this long. */
 const NOT_READY_HOLD_MS = 5 * 60_000
 /** With every fortress under attack the plugin looks again after the first; it never sleeps longer than the second. */
@@ -187,6 +189,9 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
      */
     let listFrom
     let askedAt = 0
+    /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
+    const searchRadius = () => Math.min(Number(options.searchRadius) || searchRadiusOption.default, MAX_RADIUS)
+    let scannedRadius
     async function findFortresses() {
         askedAt = Date.now()
         const timetable = await askTracker({ kind: "fortresses", kingdom: kingdomID })
@@ -200,13 +205,30 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
             if (listFrom != "timetable")
                 console.info("fortressTimetableUsed", KingdomID[kingdomID], ' ', listed.length)
             listFrom = "timetable"
-        } else if (listFrom != "map") {
-            if (timetable.error != "off")
+        } else if (listFrom != "map" || scannedRadius != searchRadius()) {
+            if (timetable.error != "off" && listFrom != "map")
                 console.info("fortressTimetableUnavailable", KingdomID[kingdomID], ' ', timetable.error)
-            areas = await areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, e => e.type == type, { radius: SCAN_RADIUS })
+            scannedRadius = searchRadius()
+            areas = await areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, e => e.type == type, { radius: scannedRadius })
             listFrom = "map"
         }
         areas.sort(byDistance)
+    }
+
+    /**
+     * Says why no attack leaves: no fortress in range, or every one cooling down and when the first opens. A wait under
+     * a minute, or one for fortresses all under attack, says nothing new.
+     */
+    function reportWait(nextAt) {
+        const fromMap = listFrom == "map"
+        if (areas.length == 0)
+            return report("waiting", fromMap ? "statusFortressesNoneFound" : "statusFortressesNoneListed", fromMap ? { radius: scannedRadius } : {})
+        const left = nextAt - Date.now()
+        if (nextAt == Infinity || left < 60_000)
+            return
+        const minutes = Math.ceil(left / 60_000)
+        report("waiting", fromMap ? "statusFortressesCooling" : "statusFortressesCoolingTimetable",
+            { ...fromMap && { radius: scannedRadius }, hours: Math.floor(minutes / 60), minutes: minutes % 60 })
     }
 
     await findFortresses()
@@ -220,6 +242,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
             if (!underAttack(areaInfo))
                 minimumTimeTillHit = Math.min(minimumTimeTillHit, readyAt(areaInfo))
         const time = minimumTimeTillHit == Infinity ? IDLE_RECHECK_MS[0] : Math.min(Math.max(0, minimumTimeTillHit - Date.now()) + 5000, IDLE_RECHECK_MS[1])
+        reportWait(minimumTimeTillHit)
         console.info("waitingForNextPossibleHit", Math.round(time / 1000), "waitingForNextPossibleHit2")
         await new Promise(r => setTimeout(r, time).unref())
 

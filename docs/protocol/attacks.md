@@ -64,7 +64,7 @@ The bot keeps its own record of when each tower is ready: the wait its own march
 
 ### Fortresses
 
-After the player's own hit, a fortress stays closed to them for `bossdungeons.playerCooldownDelay` seconds (about 5 days). The map shows everyone only the global cooldown (1 day), so a hit sent on the map's word was refused again and again. A fortress's level is `extraData[1]`. The plugin's own level (20, 44, 51) is the fallback. Lazy Lord's fallbacks are 21, 45 and 55. Fortresses are looked for within 50 tiles of the castle, not over the whole map.
+After the player's own hit, a fortress stays closed to them for `bossdungeons.playerCooldownDelay` seconds (about 5 days). The map shows everyone only the global cooldown (1 day), so a hit sent on the map's word was refused again and again. A fortress's level is `extraData[1]`. The plugin's own level (20, 44, 51) is the fallback. Lazy Lord's fallbacks are 21, 45 and 55. Fortresses are looked for within Search radius of the castle (100 tiles by default, 10 to 100), not over the whole map. Lazy Lord looks within 50, but a live read on India 1 (2026-12-07) found every Fire Peaks fortress within 50 tiles cooling for 2 hours or more, so a 50-tile plugin waited without a word. Fortresses stand on a grid about 19 tiles apart: about 16 within 50 tiles and 40 to 45 within 100.
 
 ### Event camps and Berimond Invasion
 
