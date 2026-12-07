@@ -1,5 +1,6 @@
 const { EventEmitter } = require("node:events")
 const { loadModule, fakeBot } = require("./load.cjs")
+const { PluginStatus } = require("../../actions.json")
 
 const FORTRESS = 11, KINGDOM = 1, LORD = 5
 
@@ -12,8 +13,8 @@ const FORTRESS = 11, KINGDOM = 1, LORD = 5
  *
  * `timetable(request)` stands in for the runner's gge-tracker answer; without it the player has not opted in.
  *
- * Returns the bot, a `log` of sends and replies, the commander `pool`, the `movements` and `marchHome(i)`, which brings
- * the i-th march home.
+ * Returns the bot, a `log` of sends and replies, the plugin's `statuses`, the commander `pool`, the `movements` and
+ * `marchHome(i)`, which brings the i-th march home.
  */
 function fortressBot({ attackDialog = false, failing, options = {}, items = {}, fortresses = [{ x: 620, y: 590 }], screenRefusal = () => undefined, onCra, effects = {}, troops = 5000, timetable } = {}) {
     const bot = fakeBot()
@@ -24,6 +25,8 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
     const movementEvents = new EventEmitter()
     const pool = { held: false, freed: 0 }
     const log = []
+    const statuses = []
+    const parentPort = { postMessage: ([type, report]) => type == PluginStatus && statuses.push(report), on() {} }
     const map = fortresses.map(({ x, y, wait = 0, level = 0 }) => ({ type: FORTRESS, x, y, extraData: [0, level, wait], timeSinceRequest: 0 }))
     let failed = false
     bot.sendXT = async (cmd, params) => {
@@ -75,11 +78,11 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
         },
     }
     const { mod: fortressHit } = loadModule("plugins/attack/sharedFortressAttackLogic.js", {
-        bot, items,
+        bot, items, parentPort,
         extra: {
             "protocols": protocols,
             limiter: { RateLimiter: class { removeTokens = async () => 1; getTokensRemaining = () => 1 } },
-            "mapScan.js": { mapGrid: false, areasAround: async (get, kid, origin, wanted, { radius } = {}) => {
+            "mapScan.js": { mapGrid: false, MAX_RADIUS: 100, areasAround: async (get, kid, origin, wanted, { radius } = {}) => {
                 log.push(`scan ${radius}`)
                 return (await get(kid, origin.x - radius, origin.y - radius, origin.x + radius, origin.y + radius)).areaInfo.filter(wanted)
             } },
@@ -103,7 +106,7 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
         pool.held = false
         pool.wake?.()
     }
-    return { bot, log, pool, movements, movementEvents, marchHome, map, castle: protocols.castles[0] }
+    return { bot, log, statuses, pool, movements, movementEvents, marchHome, map, castle: protocols.castles[0] }
 }
 
 module.exports = { fortressBot, FORTRESS, KINGDOM, LORD }

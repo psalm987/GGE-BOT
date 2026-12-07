@@ -4,6 +4,7 @@ if (require('node:worker_threads').isMainThread)
         checks: require("../../commanderOptions.js").commanderChecks,
         pluginOptions: [
             { type: "CastlePicker", key: "sourceCastle", kingdom: 2, default: null },
+            require("./sharedFortressAttackLogic.js").searchRadiusOption,
             ...require("../../commanderOptions.js").commanderOptions(),
             ...require("../../army.js").fortressOptions(3)
         ]

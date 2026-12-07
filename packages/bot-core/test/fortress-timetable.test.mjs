@@ -18,8 +18,9 @@ const cras = bot => bot.sent.filter(([cmd]) => cmd == "cra").map(([, cra]) => [c
 const FIVE_DAYS = 5 * 24 * 3600
 /** A runner answer with these fortresses, as gge-tracker lists them. */
 const listing = (...fortresses) => () => ({ ok: true, kind: "fortresses", server: "IN1", fetchedAt: Date.now(), withName: false, fortresses })
-/** Far beyond the 50 tiles the map scan covers around the castle at 600:600. */
+/** Far beyond the 100 tiles the map scan covers around the castle at 600:600. */
 const far = { x: 900, y: 900 }
+const HOUR = 3600
 
 test("with the timetable the plugin asks for its kingdom's list, attacks from it, and does not scan the map", async () => {
     const { bot, log } = fortressBot({ fortresses: [{ x: 620, y: 590 }, far], timetable: listing({ ...far, availableAt: Date.now() - 60_000 }) })
@@ -67,7 +68,7 @@ test("the player's own cooldown still holds a fortress the timetable keeps listi
 test.each([["off"], ["unavailable"], ["noServer"], ["noAnswer"]])("with no timetable (%s) the plugin scans the map around the castle as before", async error => {
     const { bot, log } = fortressBot({ fortresses: [{ x: 620, y: 590 }, far], timetable: () => ({ ok: false, error }) })
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(log).toContain("scan 50")
+    expect(log).toContain("scan 100")
     expect(cras(bot)).toEqual([[620, 590]])
 })
 
@@ -82,6 +83,49 @@ test("when the timetable stops answering later, the plugin goes back to the map"
     answer = () => ({ ok: false, error: "unavailable" })
     marchHome(0)
     await vi.advanceTimersByTimeAsync(40 * 60_000)
-    expect(log).toContain("scan 50")
+    expect(log).toContain("scan 100")
     expect(cras(bot)).toContainEqual([620, 590])
+})
+
+test("the map scan looks 100 tiles out by default, so a free fortress past 50 tiles is attacked while the near ones cool", async () => {
+    const { bot, log } = fortressBot({ fortresses: [{ x: 620, y: 590, wait: 8 * HOUR }, { x: 690, y: 600 }], timetable: () => ({ ok: false, error: "off" }) })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(log).toContain("scan 100")
+    expect(cras(bot)).toEqual([[690, 600]])
+})
+
+test("Search radius narrows the map scan", async () => {
+    const { bot, log } = fortressBot({ options: { searchRadius: 50 }, fortresses: [{ x: 620, y: 590, wait: 8 * HOUR }, { x: 690, y: 600 }] })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(log).toContain("scan 50")
+    expect(cras(bot)).toEqual([])
+})
+
+test("with every fortress in range cooling down, the status says when the next one opens and points to the timetable", async () => {
+    const { bot, statuses } = fortressBot({ fortresses: [{ x: 620, y: 590, wait: 2 * HOUR + 13 * 60 }, { x: 650, y: 650, wait: 9 * HOUR }] })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(cras(bot)).toEqual([])
+    expect(statuses.at(-1)).toEqual({ plugin: "attackFortressesBurningSands", state: "waiting", reasonKey: "statusFortressesCooling", params: { radius: 100, hours: 2, minutes: 13 } })
+})
+
+test("with no fortress within the radius, the status says so and points to the timetable", async () => {
+    const { statuses } = fortressBot({ fortresses: [far] })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(statuses.at(-1)).toMatchObject({ state: "waiting", reasonKey: "statusFortressesNoneFound", params: { radius: 100 } })
+})
+
+test("with the timetable on and every listed fortress cooling down, the status says when the next one opens", async () => {
+    const { statuses } = fortressBot({ timetable: listing({ ...far, availableAt: Date.now() + 45 * 60_000 }) })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(statuses.at(-1)).toMatchObject({ state: "waiting", reasonKey: "statusFortressesCoolingTimetable", params: { hours: 0, minutes: 45 } })
+})
+
+test("once a fortress is hit the status goes back to running", async () => {
+    const { bot, statuses, map } = fortressBot({ fortresses: [{ x: 620, y: 590, wait: 20 * 60 }] })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(statuses.at(-1)).toMatchObject({ reasonKey: "statusFortressesCooling" })
+    map[0].extraData[2] = 0
+    await vi.advanceTimersByTimeAsync(25 * 60_000)
+    expect(cras(bot)).toEqual([[620, 590]])
+    expect(statuses.at(-1)).toMatchObject({ state: "running" })
 })
