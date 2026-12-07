@@ -450,6 +450,24 @@ describe.each([["Nomads", nomads, 27, "attackNomads"], ["Samurai", samurai, 29, 
         expect(reasons(cycle.statuses).at(-1)).toBe("statusEventClosed")
     })
 
+    test("log: the skips spent as a march turned home go in the next attack's line, once", async () => {
+        const info = vi.spyOn(console, "info").mockImplementation(() => {})
+        const movementEvents = new EventEmitter()
+        const home = { targetOwner: { ownerID: 7 }, sourceAttack: camp(120, 100, 300, type) }
+        let turns = 0
+        const waitToAttack = async job => {
+            if (turns++ == 0) {
+                movementEvents.emit("returning", home)
+                await new Promise(resolve => setTimeout(resolve, 10))
+            }
+            return job()
+        }
+        const { skipped } = await run({ targetMode: 2, targetX: 120, targetY: 100 }, { areas: [camp(120, 100, 0, type)], movementEvents, waitToAttack, sends: 2 })
+        expect(skipped).toEqual(["MS3"])
+        const lines = info.mock.calls.filter(([key]) => key == "hittingTargetAttack").map(line => line.slice(-2))
+        expect(lines).toEqual([["skipsSpentOnCamp", "10m"], [" · ", "noSkipsSpentOnCamp"]])
+    })
+
     test("log: one line for each attack, with the camp, the commander, the horse and the skips spent", async () => {
         const info = vi.spyOn(console, "info").mockImplementation(() => {})
         await run({ horse: 2 }, { areas: [camp(110, 105, 300, type)] })
