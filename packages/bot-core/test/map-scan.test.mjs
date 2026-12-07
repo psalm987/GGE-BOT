@@ -213,21 +213,25 @@ describe("the attack plugins", () => {
     const wide = ([x1, , x2]) => x2 - x1 == 100
     const fortresses = [[FORTRESS, 620, 590], [FORTRESS, 900, 100]]
 
-    test("the fortress scan looks within 50 tiles of the castle: one wide request with map_grid off", async () => {
+    test("the fortress scan looks within 100 tiles of the castle by default: four quarter requests with map_grid off", async () => {
         const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, false)
         run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
         await settle()
 
-        expect(requests).toEqual([[550, 550, 650, 650]])
+        expect(requests).toEqual([[500, 500, 600, 600], [500, 601, 600, 700], [601, 500, 700, 600], [601, 601, 700, 700]])
     })
 
-    test("the fortress scan asks for 49 grid boxes with map_grid on", async () => {
-        const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, true)
-        run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
+    test("the fortress scan asks for 225 grid boxes with map_grid on, and 49 with Search radius at 50", async () => {
+        const wide = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, true)
+        wide.run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
         await settle()
+        expect(wide.requests).toHaveLength(225)
+        expect(wide.requests.every(([x1, y1, x2, y2]) => x2 - x1 == 12 && y2 - y1 == 12)).toBe(true)
 
-        expect(requests).toHaveLength(49)
-        expect(requests.every(([x1, y1, x2, y2]) => x2 - x1 == 12 && y2 - y1 == 12)).toBe(true)
+        const near = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, true)
+        near.run(1, 60, { searchRadius: 50 }, "/plugins/attackFortressesBurningSands.js")
+        await settle()
+        expect(near.requests).toHaveLength(49)
     })
 
     test("a fortress grid scan that finds nothing never asks for the whole map", async () => {
@@ -235,8 +239,8 @@ describe("the attack plugins", () => {
         run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
         await settle()
 
-        expect(requests.length).toBeLessThanOrEqual(50)
-        expect(requests.every(([x1, y1, x2, y2]) => x1 >= 550 && y1 >= 550 && x2 <= 650 && y2 <= 650)).toBe(true)
+        expect(requests.length).toBeLessThanOrEqual(225 + 4)
+        expect(requests.every(([x1, y1, x2, y2]) => x1 >= 500 - BOX && y1 >= 500 - BOX && x2 <= 700 + BOX && y2 <= 700 + BOX)).toBe(true)
     })
 
     test("the robber baron scan is one wide request with map_grid off and 49 boxes with it on", async () => {
