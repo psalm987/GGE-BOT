@@ -39,7 +39,7 @@ async function run({ options = {}, level = 80, castles = [castle(1, 400_000)], r
     }
     loadModule("plugins/feast.js", { bot, items: { feasts }, extra: { "protocols.js": protocols } })
     bot.events.emit("load")
-    // Up to 15 feasts, each up to 6 s after the last, all inside the first 8-minute round.
+    // Up to 15 feasts, each up to 6 s after the last, all inside the first round.
     await vi.advanceTimersByTimeAsync(2 * 60_000)
     vi.restoreAllMocks()
     return { started, logs }
@@ -91,7 +91,7 @@ test("castles listed while the bot runs feast from the next round, without a res
     expect(started).toEqual([[8, 1, 0]])
 
     applyPluginOptions(stored, { minimumFood: "0", feastCastles: [{ castle: { kingdom: 0, id: 2 } }] })
-    await vi.advanceTimersByTimeAsync(8 * 60_000)
+    await vi.advanceTimersByTimeAsync(3 * HOUR)
     expect(started).toEqual([[8, 1, 0], [8, 2, 0]])
     vi.restoreAllMocks()
 })
@@ -118,10 +118,11 @@ test("the type picker has no ruby feast and the old option reads as automatic", 
 })
 
 const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 const ALREADY_PURCHASED = 174
 
 /** The plugin with `answer(request)` giving the game's code for each feast it asks for, automatic picking type 8. */
-function play({ world = [castle(1, 1_000_000), castle(2, 1_000_000)], answer = () => 0, beforeLoad } = {}) {
+function play({ world = [castle(1, 1_000_000), castle(2, 1_000_000)], answer = () => 0, beforeLoad, feastLeft = 3600 } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.level = 80
@@ -135,7 +136,7 @@ function play({ world = [castle(1, 1_000_000), castle(2, 1_000_000)], answer = (
             startFeast: async (type, areaID) => {
                 requests.push({ type, areaID })
                 const result = answer({ type, areaID })
-                return { type, deltaTime: 3600, result }
+                return { type, deltaTime: feastLeft, result }
             },
         },
     }
@@ -187,4 +188,26 @@ test("another refusal still moves on to the next castle", async () => {
     const { requests } = play({ answer: ({ areaID }) => areaID == 1 ? 1 : 0 })
     await vi.advanceTimersByTimeAsync(1000)
     expect(requests.map(r => r.areaID)).toContain(2)
+})
+
+test("with the feast running for hours yet, the next round is 3 hours later, not minutes", async () => {
+    const world = [castle(1, 160_000)]
+    const { requests } = play({ world, feastLeft: 10 * 3600 })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(requests).toHaveLength(1)
+    world[0].food = 160_000
+    await vi.advanceTimersByTimeAsync(3 * HOUR - 2000)
+    expect(requests).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(requests).toHaveLength(2)
+})
+
+test("a feast that ends before the 3 hours are up is followed by the next one as it ends", async () => {
+    const world = [castle(1, 160_000)]
+    const { requests } = play({ world, feastLeft: 3600 })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(requests).toHaveLength(1)
+    world[0].food = 160_000
+    await vi.advanceTimersByTimeAsync(HOUR + 10_000)
+    expect(requests).toHaveLength(2)
 })
