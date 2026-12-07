@@ -74,6 +74,9 @@ function eventCampAttacks(profile, filename) {
     const queue = campQueue(target)
 
     let saidOutOfSkips = false
+    /** Camp -> the skips spent on it since its last attack's log line, when a march turned home as well as before a send. */
+    const unlogged = new Map()
+    const keyOf = area => `${area.x}:${area.y}`
     /**
      * Skips a camp's wait while the budget allows, and returns the skips it spent. With no skip left the queue falls
      * back to camps that are ready on their own, and a refused skip holds the camp; before, both stopped the plugin or
@@ -100,6 +103,7 @@ function eventCampAttacks(profile, filename) {
             saidOutOfSkips = false
             queue.skipped()
             spent.push(skip)
+            unlogged.set(keyOf(areaInfo), [...unlogged.get(keyOf(areaInfo)) ?? [], skip])
         }
         return spent
     })
@@ -278,7 +282,7 @@ function eventCampAttacks(profile, filename) {
                 }
                 sending.camp = areaInfo
                 if (!options.dryRun)
-                    sending.skips = await skipTarget(areaInfo)
+                    await skipTarget(areaInfo)
                 if (areaInfo.extraData[2] <= 0 || (options.dryRun && queue.maySkip()))
                     return { areaInfo, read }
             }
@@ -557,6 +561,8 @@ function eventCampAttacks(profile, filename) {
                 else {
                     if (!quit)
                         reportAttacking()
+                    sending.skips = unlogged.get(keyOf(sending.camp)) ?? []
+                    unlogged.delete(keyOf(sending.camp))
                     console.info(...campAttackLine(profile.logName, attackInfo.AAM.UM.L.VIS + 1, attackInfo.AAM.M.TA[1], attackInfo.AAM.M.TA[2],
                         pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), sending))
                 }
