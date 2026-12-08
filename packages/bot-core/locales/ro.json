@@ -359,6 +359,7 @@
     "stationRefused": "Jocul a refuzat staționarea la ",
     "stationAllRefused": "Fiecare castel încercat a refuzat trupele, așa că rămân acasă: ",
     "stationTimedOut": "Jocul nu a răspuns la staționare, așa că nu se mai încearcă nimic pentru acest atac, ca să nu fie trimise trupele de două ori: ",
+    "stationNoJoin": "Botul nu a putut intra în castel pentru a-i trimite trupele, așa că rămân acasă: ",
     "stationGateTooLate": "Prea aproape de sosire pentru a deschide porțile la timp, deci rămân închise: ",
     "stationGateTroopsHome": "Trupele sunt acasă și apără castelul, deci porțile lui rămân închise: ",
     "stationGateTroopsMayBeHome": "Trupele pot fi acasă înainte să ajungă atacul, deci porțile rămân închise: ",

@@ -358,6 +358,7 @@
     "stationRefused": "Het spel weigerde de stationering bij ",
     "stationAllRefused": "Elk geprobeerd kasteel weigerde de troepen, dus blijven ze thuis: ",
     "stationTimedOut": "Het spel antwoordde niet op de stationering, dus voor deze aanval wordt niets meer geprobeerd, om te voorkomen dat de troepen twee keer worden gestuurd: ",
+    "stationNoJoin": "De bot kon niet naar het kasteel gaan om de troepen uit te sturen, dus ze blijven thuis: ",
     "stationGateTooLate": "Te dicht bij het inslaan om de poorten op tijd te openen, dus ze blijven dicht: ",
     "stationGateTroopsHome": "Er zijn troepen thuis om het kasteel te verdedigen, dus de poorten blijven dicht: ",
     "stationGateTroopsMayBeHome": "Troepen kunnen thuis zijn voordat de aanval inslaat, dus de poorten blijven dicht: ",

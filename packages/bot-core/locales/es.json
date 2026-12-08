@@ -359,6 +359,7 @@
     "stationRefused": "El juego rechazó el estacionamiento en ",
     "stationAllRefused": "Todos los castillos probados rechazaron las tropas, así que se quedan en casa: ",
     "stationTimedOut": "El juego no respondió al estacionamiento, así que no se intenta nada más con este ataque, para no enviar las tropas dos veces: ",
+    "stationNoJoin": "El bot no pudo entrar en el castillo para enviar sus tropas, así que se quedan en casa: ",
     "stationGateTooLate": "Demasiado cerca de la llegada para abrir las puertas a tiempo, así que siguen cerradas: ",
     "stationGateTroopsHome": "Las tropas están en casa para defender el castillo, así que sus puertas siguen cerradas: ",
     "stationGateTroopsMayBeHome": "Las tropas pueden volver antes de que llegue el ataque, así que las puertas siguen cerradas: ",

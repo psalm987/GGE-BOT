@@ -862,7 +862,10 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
         console.log("dryRunCds", requestWith(commander))
         return { commander, movementId: null, sentAt: Date.now() }
     }
-    const sent = await inTurn(threat, async noStart => {
+    let joined = false
+    // The game looks for TX, TY in the kingdom of the castle the player is in, not in the source castle's (INVALID_POSITION otherwise).
+    const sent = await inTurn(threat, noStart => setCastle(castle, async () => {
+        joined = true
         const commander = pick()
         if (!commander)
             return void noStart()
@@ -875,7 +878,16 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
         const reply = waitForResult("cds", REPLY_MS, () => mine.answered, CDS_HANDLED, true)
         await sendXT("cds", requestWith(commander))
         return { commander, mine, before, reply, noStart, sentAt: Date.now() }
-    })
+    }).catch(e => {
+        if (joined)
+            throw e
+        noStart()
+        return { noJoin: true }
+    }))
+    if (sent?.noJoin) {
+        console.warn("stationNoJoin", threat.name)
+        return { noJoin: true }
+    }
     if (!sent)
         return { unsent: true }
     const { commander, sentAt } = sent
@@ -1317,6 +1329,10 @@ async function sendSets(/** @type {Threat} */ threat, sets, choices, auto, allFa
                 if (reason)
                     break nextSet
                 continue
+            }
+            if (sent.noJoin) {
+                reason = "noJoin"
+                break nextSet
             }
             sends++
             lastSentAt = sent.sentAt

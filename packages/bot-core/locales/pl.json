@@ -360,6 +360,7 @@
     "stationRefused": "Gra odrzuciła stacjonowanie w ",
     "stationAllRefused": "Każdy wypróbowany zamek odmówił przyjęcia wojsk, więc zostają w domu: ",
     "stationTimedOut": "Gra nie odpowiedziała na stacjonowanie, więc dla tego ataku nic więcej nie jest próbowane, aby nie wysłać wojsk dwa razy: ",
+    "stationNoJoin": "Bot nie mógł wejść do zamku, aby wysłać jego wojska, więc zostają w domu: ",
     "stationGateTooLate": "Za blisko uderzenia, by otworzyć bramy na czas, więc pozostają zamknięte: ",
     "stationGateTroopsHome": "Wojska są w domu i bronią zamku, więc jego bramy pozostają zamknięte: ",
     "stationGateTroopsMayBeHome": "Wojska mogą wrócić przed uderzeniem ataku, więc bramy pozostają zamknięte: ",

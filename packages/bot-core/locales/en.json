@@ -358,6 +358,7 @@
     "stationRefused": "The game refused the station at ",
     "stationAllRefused": "Every castle tried refused the troops, so they stay home: ",
     "stationTimedOut": "The game didn't answer the station, so nothing more is tried for this attack, to avoid sending the troops twice: ",
+    "stationNoJoin": "The bot couldn't go to the castle to send its troops out, so they stay home: ",
     "stationGateTooLate": "Too close to the landing to open the gates in time, so they stay shut: ",
     "stationGateTroopsHome": "Troops are home to defend the castle, so its gates stay shut: ",
     "stationGateTroopsMayBeHome": "Troops may be home before the attack lands, so the gates stay shut: ",

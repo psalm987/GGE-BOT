@@ -358,6 +358,7 @@
     "stationRefused": "Peli hylkäsi sijoituksen kohteeseen ",
     "stationAllRefused": "Kaikki kokeillut linnat hylkäsivät joukot, joten ne jäävät kotiin: ",
     "stationTimedOut": "Peli ei vastannut sijoitukseen, joten tälle hyökkäykselle ei yritetä enää mitään, ettei joukkoja lähetetä kahdesti: ",
+    "stationNoJoin": "Botti ei päässyt linnaan lähettämään sen joukkoja, joten ne jäävät kotiin: ",
     "stationGateTooLate": "Liian lähellä osumista porttien avaamiseksi ajoissa, joten ne pysyvät kiinni: ",
     "stationGateTroopsHome": "Joukot ovat kotona puolustamassa linnaa, joten sen portit pysyvät kiinni: ",
     "stationGateTroopsMayBeHome": "Joukot voivat ehtiä kotiin ennen hyökkäyksen osumista, joten portit pysyvät kiinni: ",

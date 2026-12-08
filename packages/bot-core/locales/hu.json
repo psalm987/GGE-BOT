@@ -358,6 +358,7 @@
     "stationRefused": "A játék elutasította az állomásoztatást itt: ",
     "stationAllRefused": "Minden kipróbált kastély elutasította a csapatokat, ezért otthon maradnak: ",
     "stationTimedOut": "A játék nem válaszolt az állomásoztatásra, ezért ennél a támadásnál semmi mást nem próbál, hogy a csapatok ne menjenek el kétszer: ",
+    "stationNoJoin": "A bot nem tudott belépni a várba, hogy kiküldje a csapatait, ezért otthon maradnak: ",
     "stationGateTooLate": "Túl közel a becsapódáshoz, hogy a kapuk időben kinyíljanak, ezért zárva maradnak: ",
     "stationGateTroopsHome": "Csapatok vannak otthon a kastély védelmére, ezért a kapui zárva maradnak: ",
     "stationGateTroopsMayBeHome": "A csapatok hazaérhetnek a támadás becsapódása előtt, ezért a kapuk zárva maradnak: ",

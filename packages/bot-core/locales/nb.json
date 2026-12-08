@@ -358,6 +358,7 @@
     "stationRefused": "Spillet avviste stasjoneringen ved ",
     "stationAllRefused": "Alle forsøkte slott avviste troppene, så de blir hjemme: ",
     "stationTimedOut": "Spillet svarte ikke på stasjoneringen, så ingenting mer forsøkes for dette angrepet, for å unngå å sende troppene to ganger: ",
+    "stationNoJoin": "Boten kunne ikke gå til borgen for å sende troppene ut, så de blir hjemme: ",
     "stationGateTooLate": "For nær nedslaget til å åpne portene i tide, så de forblir stengt: ",
     "stationGateTroopsHome": "Troppene er hjemme og forsvarer slottet, så portene forblir stengt: ",
     "stationGateTroopsMayBeHome": "Troppene kan være hjemme før angrepet treffer, så portene forblir stengt: ",
