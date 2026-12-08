@@ -1,4 +1,6 @@
 const mapGrid = Boolean(require("./config.js").humanize?.map_grid)
+const { lognormalDelay } = require("./timing.js")
+const { sleep } = require("./pacing.js")
 
 const MAP_MAX = 1286
 /** The game client asks for the map in boxes this many tiles wide and tall. */
@@ -149,13 +151,23 @@ async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius } = 
     return areas
 }
 
+/** Whole-map reads go no faster than one per 1.5 s across all plugins, because a 4-reads-a-second burst at login got an account banned. */
+const BLOCK_GAP_MS = [1500, 4000]
+
 /** The wanted areas from the whole-map walk's blocks that hold a tile within `radius` of `centre`, nearest blocks first. */
 async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted) {
     const reaches = rect => rect.w >= centre.x - radius && rect.x <= centre.x + radius && rect.h >= centre.y - radius && rect.y <= centre.y + radius
     const areas = []
-    for (const rect of wholeMapRects(centre.x, centre.y))
-        if (reaches(rect))
-            areas.push(...((await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)).areaInfo ?? []).filter(wanted))
+    for (const rect of wholeMapRects(centre.x, centre.y)) {
+        if (!reaches(rect))
+            continue
+        const { areaInfo } = await inTurn(async () => {
+            const read = await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)
+            await sleep(lognormalDelay(...BLOCK_GAP_MS))
+            return read
+        })
+        areas.push(...(areaInfo ?? []).filter(wanted))
+    }
     return areas
 }
 

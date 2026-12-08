@@ -17,17 +17,19 @@ function game(objects, { mapGrid = false } = {}) {
     const bot = fakeBot()
     bot.botConfig.ggeConfig = { humanize: { map_grid: mapGrid } }
     const requests = []
+    const sentAt = []
     bot.sendXT = async (cmd, params) => {
         const req = JSON.parse(params)
         if (cmd != "gaa")
             return
         requests.push(req)
+        sentAt.push(Date.now())
         const AI = objects.filter(([, x, y]) => x >= req.AX1 && x <= req.AX2 && y >= req.AY1 && y <= req.AY2)
         setImmediate(() => bot.xtHandler.emit("gaa", { KID: req.KID, AI }, 0))
     }
     const { getAreaInfo } = loadModule("protocols.js", { bot, extra: { limiter: instantLimiter } }).mod.ClientCommands
     const scan = loadModule("mapScan.js", { bot }).mod
-    return { getAreaInfo, requests, ...scan }
+    return { getAreaInfo, requests, sentAt, ...scan }
 }
 
 const castle = { x: 600, y: 600 }
@@ -169,6 +171,37 @@ describe("with map_grid on", () => {
     })
 })
 
+describe("whole-kingdom scans", () => {
+    afterEach(() => vi.useRealTimers())
+
+    test("three at once, like the three fortress plugins, read no faster than one block per 1.5 s and each finds every target", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
+        const corners = [[CAMP, 0, 0], [CAMP, 1286, 0], [CAMP, 0, 1286], [CAMP, 1286, 1286], [CAMP, 644, 645]]
+        // getAreaInfo waits past an empty reply unless told to accept one, so every block holds something.
+        const filler = []
+        for (let x = 10; x <= 1286; x += 50)
+            for (let y = 10; y <= 1286; y += 50)
+                filler.push([1, x, y])
+        const { getAreaInfo, requests, sentAt, areasAround } = game([...corners, ...filler])
+        let done = false
+        // From the middle of the map the walk's 13×13 blocks reach every edge.
+        const middle = { x: 643, y: 643 }
+        const scans = Promise.all([1, 2, 3].map(kingdomID => areasAround(getAreaInfo, kingdomID, middle, isCamp, { radius: 1300 })))
+            .finally(() => { done = true })
+        while (!done) {
+            await new Promise(resolve => setImmediate(resolve))
+            await vi.advanceTimersToNextTimerAsync()
+        }
+        const found = await scans
+
+        expect(requests).toHaveLength(3 * 169)
+        const gaps = sentAt.slice(1).map((t, i) => t - sentAt[i])
+        expect(Math.min(...gaps), "the shortest gap between two map reads").toBeGreaterThanOrEqual(1500)
+        for (const areas of found)
+            expect(at(areas).toSorted()).toEqual(corners.map(([, x, y]) => [x, y]).toSorted())
+    }, 20_000)
+})
+
 describe("the attack plugins", () => {
     afterEach(() => vi.useRealTimers())
 
@@ -205,6 +238,8 @@ describe("the attack plugins", () => {
                 "./attack.js": { waitToAttack: job => job(), getAttackInfo() {}, accountLimits: () => ({ used: 0, limit: 4000, hourly: 120, hourlyLeft: true }) },
                 "../commander": { waitForCommanderAvailable: async () => ({ lordID: 1, getEffects: () => ({}) }), freeCommander() {}, commanderRefused() {} },
                 "../skips.js": { spendSkip() {}, haveEnoughSkips: () => false },
+                // The whole-map walk's gaps between reads would hold it past settle().
+                "/pacing.js": { ...require("../pacing.js"), sleep: async () => {} },
             },
         })
         return { run: mod, requests }
