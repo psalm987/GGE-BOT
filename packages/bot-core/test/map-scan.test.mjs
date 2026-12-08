@@ -29,7 +29,7 @@ function game(objects, { mapGrid = false } = {}) {
     }
     const { getAreaInfo } = loadModule("protocols.js", { bot, extra: { limiter: instantLimiter } }).mod.ClientCommands
     const scan = loadModule("mapScan.js", { bot }).mod
-    return { getAreaInfo, requests, sentAt, ...scan }
+    return { bot, getAreaInfo, requests, sentAt, ...scan }
 }
 
 const castle = { x: 600, y: 600 }
@@ -199,18 +199,20 @@ describe("with map_grid on", () => {
 describe("whole-kingdom scans", () => {
     afterEach(() => vi.useRealTimers())
 
+    const corners = [[CAMP, 0, 0], [CAMP, 1286, 0], [CAMP, 0, 1286], [CAMP, 1286, 1286], [CAMP, 644, 645]]
+    // getAreaInfo waits past an empty reply unless told to accept one, so every block holds something.
+    const filler = []
+    for (let x = 10; x <= 1286; x += 50)
+        for (let y = 10; y <= 1286; y += 50)
+            filler.push([1, x, y])
+    // From the middle of the map the walk's 13×13 blocks reach every edge.
+    const middle = { x: 643, y: 643 }
+    const shortestGap = sentAt => Math.min(...sentAt.slice(1).map((t, i) => t - sentAt[i]))
+
     test("three at once, like the three fortress plugins, read no faster than one block per 1.5 s and each finds every target", async () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
-        const corners = [[CAMP, 0, 0], [CAMP, 1286, 0], [CAMP, 0, 1286], [CAMP, 1286, 1286], [CAMP, 644, 645]]
-        // getAreaInfo waits past an empty reply unless told to accept one, so every block holds something.
-        const filler = []
-        for (let x = 10; x <= 1286; x += 50)
-            for (let y = 10; y <= 1286; y += 50)
-                filler.push([1, x, y])
         const { getAreaInfo, requests, sentAt, areasAround } = game([...corners, ...filler])
         let done = false
-        // From the middle of the map the walk's 13×13 blocks reach every edge.
-        const middle = { x: 643, y: 643 }
         const scans = Promise.all([1, 2, 3].map(kingdomID => areasAround(getAreaInfo, kingdomID, middle, isCamp, { radius: 1300 })))
             .finally(() => { done = true })
         while (!done) {
@@ -220,10 +222,47 @@ describe("whole-kingdom scans", () => {
         const found = await scans
 
         expect(requests).toHaveLength(3 * 169)
-        const gaps = sentAt.slice(1).map((t, i) => t - sentAt[i])
-        expect(Math.min(...gaps), "the shortest gap between two map reads").toBeGreaterThanOrEqual(1500)
+        expect(shortestGap(sentAt), "the shortest gap between two map reads").toBeGreaterThanOrEqual(1500)
         for (const areas of found)
             expect(at(areas).toSorted()).toEqual(corners.map(([, x, y]) => [x, y]).toSorted())
+    }, 20_000)
+
+    test("the Storm forts walk and a fortress scan at once read no faster than one block per 1.5 s between them", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
+        const STORM_ISLANDS = 4
+        const { bot, getAreaInfo, requests, sentAt, ...scan } = game([...corners, ...filler])
+        const stormCastle = Object.assign(new EventEmitter(), {
+            kingdomID: STORM_ISLANDS, areaInfo: { type: 12, ...castle }, aqua: 0, getProductionData: { maxAmountAqua: 1_000_000 },
+        })
+        const never = () => new Promise(() => {})
+        loadModule("plugins/attack/attackStormForts.js", {
+            bot,
+            extra: {
+                // The plugins of one bot share one map scan module, and with it the queue its reads wait in.
+                "mapScan.js": scan,
+                "protocols.js": {
+                    KingdomID: { stormIslands: STORM_ISLANDS }, AreaType: { stormTower: 25, externalKingdom: 12 },
+                    castles: [stormCastle], movements: [], movementEvents: new EventEmitter(), shopTurn: task => task(),
+                    ClientCommands: { getAreaInfo },
+                },
+                "./attack.js": { waitToAttack: never, getAttackInfo() {} },
+                "commander.js": { waitForCommanderAvailable: never, freeCommander() {}, commanderRefused() {} },
+            },
+        })
+        // No Storm fort is on the map, so the plugin walks all of it.
+        const stormBlocks = [...scan.wholeMapRects(castle.x, castle.y)].length
+        const stormReads = () => requests.filter(req => req.KID == STORM_ISLANDS).length
+        let fortressDone = false
+        const fortresses = scan.areasAround(getAreaInfo, 1, middle, isCamp, { radius: 1300 }).finally(() => { fortressDone = true })
+        bot.events.emit("load")
+        while (!fortressDone || stormReads() < stormBlocks) {
+            await new Promise(resolve => setImmediate(resolve))
+            await vi.advanceTimersToNextTimerAsync()
+        }
+
+        expect(stormReads()).toBe(stormBlocks)
+        expect(at(await fortresses).toSorted()).toEqual(corners.map(([, x, y]) => [x, y]).toSorted())
+        expect(shortestGap(sentAt), "the shortest gap between two map reads").toBeGreaterThanOrEqual(1500)
     }, 20_000)
 })
 

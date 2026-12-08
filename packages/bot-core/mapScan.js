@@ -155,6 +155,15 @@ async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius } = 
 /** Whole-map reads go no faster than one per 1.5 s across all plugins, because a 4-reads-a-second burst at login got an account banned. */
 const BLOCK_GAP_MS = [1500, 4000]
 
+/** The game's answer for one of the whole-map walk's blocks, read in the map-scan turn, which it holds for a BLOCK_GAP_MS gap after the read. */
+function pacedBlockRead(getAreaInfo, kingdomID, rect) {
+    return inTurn(async () => {
+        const read = await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)
+        await sleep(lognormalDelay(...BLOCK_GAP_MS))
+        return read
+    })
+}
+
 /** The wanted areas from the whole-map walk's blocks that hold a tile within `radius` of `centre`, nearest blocks first. */
 async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted) {
     const reaches = rect => rect.w >= centre.x - radius && rect.x <= centre.x + radius && rect.h >= centre.y - radius && rect.y <= centre.y + radius
@@ -162,14 +171,10 @@ async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted) {
     for (const rect of wholeMapRects(centre.x, centre.y)) {
         if (!reaches(rect))
             continue
-        const { areaInfo } = await inTurn(async () => {
-            const read = await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)
-            await sleep(lognormalDelay(...BLOCK_GAP_MS))
-            return read
-        })
+        const { areaInfo } = await pacedBlockRead(getAreaInfo, kingdomID, rect)
         areas.push(...(areaInfo ?? []).filter(wanted))
     }
     return areas
 }
 
-module.exports = { mapGrid, spiralCoordinates, wholeMapRects, gridBoxes, scanGrid, areasAround, rectsAround, BOX, SCAN_RADIUS, SCAN_TARGETS, MAX_RADIUS }
+module.exports = { mapGrid, spiralCoordinates, wholeMapRects, gridBoxes, scanGrid, areasAround, rectsAround, pacedBlockRead, BOX, SCAN_RADIUS, SCAN_TARGETS, MAX_RADIUS }
