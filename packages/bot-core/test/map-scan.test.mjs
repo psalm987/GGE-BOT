@@ -238,6 +238,8 @@ describe("the attack plugins", () => {
                 "./attack.js": { waitToAttack: job => job(), getAttackInfo() {}, accountLimits: () => ({ used: 0, limit: 4000, hourly: 120, hourlyLeft: true }) },
                 "../commander": { waitForCommanderAvailable: async () => ({ lordID: 1, getEffects: () => ({}) }), freeCommander() {}, commanderRefused() {} },
                 "../skips.js": { spendSkip() {}, haveEnoughSkips: () => false },
+                // The whole-map walk's gaps between reads would hold it past settle().
+                "/pacing.js": { ...require("../pacing.js"), sleep: async () => {} },
             },
         })
         return { run: mod, requests }
