@@ -1952,7 +1952,7 @@ async function driveUxWaves(page) {
     assert((await stored()).armyMode === undefined, "Ironhold's plugin settings are back as they were")
 }
 
-/** The roster as account cards: figures from seeded reports, the amber edge, the card's menu and bulk bar, 44 px targets on a phone, and light and dark shots. */
+/** The roster as account cards: figures from seeded reports, the amber border, the card's menu and bulk bar, 44 px targets on a phone, and light and dark shots. */
 async function driveAccountCards(page) {
     await insertResources({ accountName: "Ravenmoor", resources: { cash: 2_000_000, gold: 90, attackDailyCount: 1204 } })
     await insertResources({ accountName: "Duskmere", resources: { cash: 500_000, attackDailyCount: 612 } })
@@ -1967,8 +1967,8 @@ async function driveAccountCards(page) {
     assert(await cards.count() === listed.length && await page.locator(".ant-table").count() === 0, `the roster is ${listed.length} cards, not a table`)
     assert(await card("Ravenmoor").locator("dd").nth(1).innerText() === "1,204", "an account's attacks today come from its last report, with locale grouping")
     assert(await card("Thornwick").locator("dd").nth(1).innerText() === "—", "an account that reported no attack count shows a dash")
-    assert(await card("Duskmere").getAttribute("data-attention") !== null && await card("Ironhold").getAttribute("data-attention") === null, "only an account in an error state has the amber edge")
-    assert(await card("Duskmere").evaluate(el => getComputedStyle(el).borderInlineStartColor) === await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--gge-amber)"; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color }), "the amber edge is the theme's amber")
+    assert(await card("Duskmere").getAttribute("data-attention") !== null && await card("Ironhold").getAttribute("data-attention") === null, "only an account in an error state has the amber border")
+    assert(await card("Duskmere").evaluate(el => getComputedStyle(el).borderTopColor) === await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--gge-amber)"; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color }), "the amber border is the theme's amber")
     assert(await card("Duskmere").getByText("Error", { exact: true }).isVisible(), "the error account says Error in words")
     await axe(page, "account cards 1440")
     await page.screenshot({ path: `${out}/phase4-cards-light-1440.png`, fullPage: true })
@@ -2043,7 +2043,7 @@ async function driveAccountCards(page) {
 }
 
 const cardsFit = page => page.evaluate(() => [...document.querySelectorAll(".gge-account-grid > *")].every(el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 }))
-/** The roster cards stay inside the screen at 320 and 390, and in Arabic, where the card's edge and menu move to the other side. */
+/** The roster cards stay inside the screen at 320 and 390, and in Arabic, where the card's checkbox and menu swap sides. */
 async function driveAccountCardsNarrow(page) {
     await page.setViewportSize(WIDE_VIEW)
     await page.goto(CLIENT_URL)
@@ -2057,8 +2057,9 @@ async function driveAccountCardsNarrow(page) {
     await page.reload()
     await page.getByRole("article").first().waitFor({ timeout: 90_000 })
     assert(await page.evaluate(() => document.documentElement.dir) === "rtl" && await cardsFit(page), "in Arabic the cards are right to left and still fit at 320")
-    const edge = await page.getByRole("article").first().evaluate(el => getComputedStyle(el).borderRightWidth)
-    assert(edge === "4px", `the card's thick edge is on the right in Arabic (${edge})`)
+    const first = page.getByRole("article").first()
+    const [check, more] = await Promise.all([first.locator(".gge-account-card-select").boundingBox(), first.locator(".gge-account-card-more").boundingBox()])
+    assert(check.x > more.x, `in Arabic the card's checkbox is on the right and its menu on the left (${check.x} > ${more.x})`)
     await axe(page, "account cards Arabic 320")
     await page.screenshot({ path: `${out}/ux-narrow-cards-ar-320.png`, fullPage: true })
     await rpc(page, "account/setLocale", { locale: null })
