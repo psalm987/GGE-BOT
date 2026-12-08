@@ -113,7 +113,7 @@ async function scanGrid(getAreaInfo, kingdomID, centre, wanted, { radius = SCAN_
     return found
 }
 
-/** No scan looks farther than this many tiles from its centre, however far it is asked to. */
+/** The widest radius a grid scan or the quarter requests cover. A wider one walks the map in 101-tile blocks instead. */
 const MAX_RADIUS = 100
 /** One request covers at most this many tiles each way, as the whole-map walk's do. */
 const REQUEST_SPAN = 100
@@ -129,13 +129,16 @@ function rectsAround(cx, cy, radius) {
 /**
  * The wanted areas around `centre`, from one request that reaches 50 tiles each way. With map_grid on they come from
  * a grid scan instead, unless it finds none. A caller that gives a `radius` gets only the areas within that many tiles
- * on either axis, never more than MAX_RADIUS: the grid then looks that far, and a radius above 50 takes four requests.
- * Such a caller asked for everything within its radius, so its grid scan never stops early.
+ * on either axis: up to MAX_RADIUS the grid looks that far, and a radius above 50 takes four requests. A wider radius
+ * reads the whole-map walk's blocks that reach within it, map_grid on or not, as a grid that wide would take thousands
+ * of requests. Such a caller asked for everything within its radius, so its grid scan never stops early.
  */
 async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius } = {}) {
     const reach = Math.min(radius ?? 50, MAX_RADIUS)
-    const inRange = radius === undefined ? wanted
-        : area => wanted(area) && Math.max(Math.abs(area.x - centre.x), Math.abs(area.y - centre.y)) <= reach
+    const within = r => area => wanted(area) && Math.max(Math.abs(area.x - centre.x), Math.abs(area.y - centre.y)) <= r
+    if (radius > MAX_RADIUS)
+        return blocksWithin(getAreaInfo, kingdomID, centre, radius, within(radius))
+    const inRange = radius === undefined ? wanted : within(reach)
     const boxes = radius === undefined ? SCAN_RADIUS : Math.max(1, Math.floor(reach / BOX))
     const found = mapGrid ? await scanGrid(getAreaInfo, kingdomID, centre, inRange, { radius: boxes, ...radius !== undefined && { stopAfter: Infinity } }) : []
     if (found.length > 0)
@@ -143,6 +146,16 @@ async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius } = 
     const areas = []
     for (const rect of rectsAround(centre.x, centre.y, reach))
         areas.push(...(await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)).areaInfo.filter(inRange))
+    return areas
+}
+
+/** The wanted areas from the whole-map walk's blocks that hold a tile within `radius` of `centre`, nearest blocks first. */
+async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted) {
+    const reaches = rect => rect.w >= centre.x - radius && rect.x <= centre.x + radius && rect.h >= centre.y - radius && rect.y <= centre.y + radius
+    const areas = []
+    for (const rect of wholeMapRects(centre.x, centre.y))
+        if (reaches(rect))
+            areas.push(...((await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)).areaInfo ?? []).filter(wanted))
     return areas
 }
 
