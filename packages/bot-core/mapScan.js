@@ -47,18 +47,19 @@ function spiralCoordinates(n) {
     return { x, y }
 }
 
-/** The whole-map walk: up to 169 rectangles 101 tiles wide, 100 apart, spiralling out from (cx, cy). */
+/**
+ * The whole-map walk: rectangles 101 tiles wide, 100 apart, spiralling out from (cx, cy) until a ring reaches the farthest
+ * map edge. That is 169 from the map centre and up to 196 from anywhere else.
+ */
 function* wholeMapRects(cx, cy) {
     const onMap = v => Math.min(MAP_MAX, Math.max(0, v))
-    for (let i = 0, j = 0; i < 13 * 13; i++) {
-        let x, y
-        do {
-            const step = spiralCoordinates(j++)
-            x = cx + step.x * 100
-            y = cy + step.y * 100
-            if (j > Math.pow(13 * 13, 2))
-                return
-        } while (x <= -50 || y <= -50 || x >= MAP_MAX + 50 || y >= MAP_MAX + 50)
+    const rings = Math.ceil((Math.max(cx, MAP_MAX - cx, cy, MAP_MAX - cy) - 50) / 100)
+    for (let n = 0; n < (2 * rings + 1) ** 2; n++) {
+        const step = spiralCoordinates(n)
+        const x = cx + step.x * 100
+        const y = cy + step.y * 100
+        if (x <= -50 || y <= -50 || x >= MAP_MAX + 50 || y >= MAP_MAX + 50)
+            continue
         yield { x: onMap(x - 50), y: onMap(y - 50), w: onMap(x + 50), h: onMap(y + 50) }
     }
 }
