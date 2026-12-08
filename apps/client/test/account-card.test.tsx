@@ -68,10 +68,11 @@ describe("an account card", () => {
         expect(html(account())).not.toContain(">event<")
     })
 
-    test("each icon button names the account", () => {
+    test("each icon button names the account, and the card leads to that account's automation", () => {
         const markup = html(account(), { selected: true })
-        for (const label of ["Select Ash", "More actions for Ash", "Account settings for Ash"])
+        for (const label of ["Select Ash", "More actions for Ash", "Account settings for Ash", "Automation for Ash"])
             expect(markup).toContain(`aria-label="${label}"`)
+        expect(markup).toContain('href="/automation?account=a1"')
         expect(markup).toContain("data-selected")
     })
 })

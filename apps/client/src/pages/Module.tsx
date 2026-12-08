@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Alert, App, Button, Card, Progress, Select, Skeleton, Tabs, Tag, Typography, type FormInstance } from "antd"
+import { Alert, App, Button, Card, Progress, Skeleton, Tabs, Tag, Typography, type FormInstance } from "antd"
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { ArrowLeftOutlined } from "@ant-design/icons"
 import { Link, Navigate, useParams, useSearchParams } from "react-router"
 import { CommanderMap, MODULES, type ModuleDef, type PluginCatalogEntry, type PublicAccount } from "@gge/contracts"
 import { Icon, messageOf, ParchmentCard } from "@gge/ui"
@@ -10,6 +11,7 @@ import { ComingSoon } from "./ComingSoon.tsx"
 import { LiveMap } from "./LiveMap.tsx"
 import { LiveView } from "./LiveView.tsx"
 import { VirtualPresets } from "./VirtualPresets.tsx"
+import { ModuleHead, useAccountChoice } from "../components/AccountPicker.tsx"
 import { AppLayout } from "../components/AppLayout.tsx"
 import { StartStop, StartStopDetail } from "../components/StartStop.tsx"
 import { GlobalCard, KingdomPanel, SoonCard } from "../components/KingdomPanels.tsx"
@@ -21,15 +23,11 @@ import { PluginSection } from "../components/PluginSection.tsx"
 import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } from "../components/PluginPanels.tsx"
 import { attackPluginsOn, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
 import { mapDecides } from "../commander-map.ts"
-import { moduleKey } from "../nav.ts"
+import { moduleKey, movedModulePath } from "../nav.ts"
 import { cardsOf, optionsToSave, optionValues, pluginFormValues, type OptionValues } from "../plugin-values.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
 import "./module.css"
-
-const LAST_ACCOUNT = "gge.lastAccount"
-const remembered = () => { try { return localStorage.getItem(LAST_ACCOUNT) } catch { return null } }
-const remember = (id: string) => { try { localStorage.setItem(LAST_ACCOUNT, id) } catch { /* the pick just isn't remembered */ } }
 
 /** One module's page. */
 export function Module() {
@@ -37,6 +35,8 @@ export function Module() {
     const { t } = useTranslation("client")
     const [params] = useSearchParams()
     const module = MODULES.find(m => m.id === id)
+    const moved = movedModulePath(id, params)
+    if (moved) return <Navigate to={moved} replace />
     // Account settings was a module before it became a tab of the account's side panel, so its old address leads there.
     if (id === "account-settings") return <Navigate to={params.get("account") ? `/?account=${params.get("account")}&tab=account-settings` : "/"} replace />
     if (!module) return <Navigate to="/" replace />
@@ -48,38 +48,6 @@ export function Module() {
                 : module.page === "liveMap" ? <LiveMap module={module} />
                 : module.status === "live" ? <LiveModule key={module.id} module={module} /> : <ComingSoon key={module.id} module={module} />}
         </AppLayout>
-    )
-}
-
-/** The account to show: the one in the address, else the last one picked, else the first. */
-export function useAccountChoice(accounts: PublicAccount[] | undefined) {
-    const [params, setParams] = useSearchParams()
-    const wanted = params.get("account")
-    const account = accounts?.find(a => a.id === wanted) ?? accounts?.find(a => a.id === remembered()) ?? accounts?.[0]
-    useEffect(() => {
-        if (!account) return
-        remember(account.id)
-        if (wanted !== account.id) setParams(current => { current.set("account", account.id); return current }, { replace: true })
-    }, [account, wanted, setParams])
-    return { account, choose: (id: string) => setParams(current => { current.set("account", id); return current }, { replace: true }) }
-}
-
-/** What the module does, and the account its page is about. */
-export function ModuleHead({ module, accounts, account, onPick }: { module: ModuleDef; accounts: PublicAccount[]; account: PublicAccount | undefined; onPick: (id: string) => void }) {
-    const { t } = useTranslation("client")
-    const servers = useQuery(orpc.servers.list.queryOptions())
-    const serverLabel = new Map(servers.data?.map(s => [s.id, s.label]))
-    return (
-        <div className="gge-module-head">
-            <p className="gge-module-intro">{t(`modules.${module.id}.description`)}</p>
-            {account && (
-                <div className="gge-module-picker">
-                    <label htmlFor="module-account">{t("module.account")}</label>
-                    <Select id="module-account" value={account.id} onChange={onPick}
-                        options={accounts.map(a => ({ value: a.id, label: `${a.name} · ${serverLabel.get(a.serverId) ?? a.serverId}${a.externalEvent ? ` · ${t("module.event")}` : ""}` }))} />
-                </div>
-            )}
-        </div>
     )
 }
 
@@ -105,6 +73,9 @@ function LiveModule({ module }: { module: ModuleDef }) {
     if (accounts.isPending || catalog.isPending) return <Skeleton active paragraph={{ rows: 8 }} />
     return (
         <div className="gge-module">
+            <Link to={account ? `/automation?account=${account.id}` : "/automation"} className="gge-module-back">
+                <ArrowLeftOutlined aria-hidden />{t("module.backToAutomation")}
+            </Link>
             <ModuleHead module={module} accounts={accounts.data!} account={account} onPick={pick} />
             {!account && (
                 <Alert type="info" showIcon title={t("module.noAccounts")} action={<Link to="/?add=1"><Button size="small">{t("module.addAccount")}</Button></Link>} />
@@ -122,6 +93,7 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
     const { t: tb } = useTranslation("bot")
     const { t: tc } = useTranslation("common")
     const { message } = App.useApp()
+    const [params, setParams] = useSearchParams()
     const [state, dispatch] = useReducer(moduleReducer, undefined, () => startModule(entries, account?.plugins))
     const [resetKey, setResetKey] = useState(0)
     const pickerPlugins = useMemo(() => commanderPlugins(entries), [entries])
@@ -195,7 +167,9 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
     }
     const each = module.global?.each ?? "kingdoms"
     const tabbed = module.tabs === "per-plugin" && entries.length > 1 && (
-        <Tabs items={entries.map((entry, i) => ({
+        <Tabs activeKey={entries.find(entry => entry.key === params.get("tab"))?.key ?? entries[0]!.key}
+            onChange={tab => setParams(current => { current.set("tab", tab); return current }, { replace: true })}
+            items={entries.map((entry, i) => ({
             key: entry.key, forceRender: true, children: sections[i],
             label: <span>{tb(entry.key, { defaultValue: entry.key })}{changed.has(entry.key) && <Tag color="gold" style={{ marginInlineStart: 8 }}>{t("module.changed")}</Tag>}</span>,
         }))} />

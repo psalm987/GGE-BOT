@@ -19,7 +19,7 @@ import {
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { Defence, Rage, UnitChips } from "./LiveViewDefence.tsx"
 import { LiveViewSoon } from "./LiveViewSoon.tsx"
-import { ModuleHead, useAccountChoice } from "./Module.tsx"
+import { ModuleHead, useAccountChoice } from "../components/AccountPicker.tsx"
 import "./module.css"
 import "./live-view.css"
 

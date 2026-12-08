@@ -19,7 +19,7 @@ import { countdown, marchesUnderWay } from "../live-view-model.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { ReportedAt, useNow } from "./LiveView.tsx"
 import { MapBoard, MapLegend, MarchSwatch } from "./LiveMapBoard.tsx"
-import { ModuleHead, useAccountChoice } from "./Module.tsx"
+import { ModuleHead, useAccountChoice } from "../components/AccountPicker.tsx"
 import "./module.css"
 import "./live-map.css"
 

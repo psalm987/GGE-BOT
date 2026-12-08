@@ -1,0 +1,271 @@
+---
+title: Shops
+description: Buy from the Master Blacksmith and the event shops, buy siege tools from the armourer, start feasts and sell stored equipment, with a tab for each.
+appRoute: /m/shops
+plugin: buyTools
+sources:
+  - packages/bot-core/plugins/eventShopBlacksmith.js
+  - packages/bot-core/plugins/eventShopNomadKhan.js
+  - packages/bot-core/plugins/eventShopSamurai.js
+  - packages/bot-core/eventShops.js
+  - packages/bot-core/eventShopPlan.js
+  - packages/bot-core/plugins/buyTools.js
+  - packages/bot-core/armourer.js
+  - packages/bot-core/plugins/feast.js
+  - packages/bot-core/plugins/sellStoredEquipment.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="shopping-cart" size=32 /%}Everything the bot buys or sells for you is on one page. The Shops {% term id="module" %}module{% /term %} has a tab for each {% term id="plugin" %}plugin{% /term %}: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop, the {% term id="samurai" %}Samurai{% /term %} shop, the Armourer, Feast and Sell stored equipment. Each tab has its own switch. The old addresses of the Armourer, Blacksmith and event shops, Auto-feast and Equip sell pages open the matching tab.
+
+{% terms_on_page /%}
+
+Offer buyer, which watches the shop for offers you describe and buys them within {% term id="ruby" %}ruby{% /term %} limits you set, is on the page as a Soon item and does nothing yet.
+
+## Master Blacksmith and event shops {% #event-shops %}
+
+Spend your event currency without sitting at the shop. This part of the module has one tab for each shop: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop. Each tab is its own plugin with its own switch, and each switch starts off. None of them counts toward your {% term id="attack-cap" %}attack cap{% /term %}.
+
+{% term id="log-only" %}**Log only**{% /term %} is on by default and the bot buys nothing yet. The game's purchase request for these shops has not been confirmed on a live account. Until it is, a shop never sends a purchase, even with **Log only** switched off. It writes what it would buy to the {% term id="log" %}log{% /term %} and says in the log that the command is not confirmed. See [What is not confirmed yet](#event-shops-unconfirmed).
+
+{% term id="kingdom" %}Kingdom{% /term %} villages are not here. The [Native village](/modules/native-village/) module covers them.
+
+### How it works {% #event-shops-how-it-works %}
+
+1. About every five minutes the bot looks at the shop's event. If the event is not running, it waits.
+2. It checks your rule. When a pass is due, it works through your list from the top.
+3. For each package it works out how many to buy. The count is the smallest of the **Most to buy** you set, what the game allows in one purchase, what the shop's currency pays for above **Currency to keep**, and what is left of **Most to spend per event**.
+4. A package that cannot be bought is skipped, and the bot goes on to the next one. The log names each one and why.
+
+### Choose when to buy {% #event-shops-rules %}
+
+| Rule | What it does |
+|---|---|
+| Once, when the event starts | One pass the first time the bot sees the event running. It does not buy again in the same event. |
+| Some minutes before the event ends | One pass when the event has the minutes you set left. |
+| When a currency reaches an amount | A pass whenever the shop's currency is at or above the amount, at most once every 30 minutes. |
+| Every week, on a day and hour | One pass each week at the day and hour you set, while the shop is open. |
+| Only when the bot starts | One pass each time the bot starts and the event is running. It never buys on its own after that. |
+
+The weekly rule reads the day and hour in the time zone you give, as hours from {% term id="utc" %}UTC{% /term %}, in steps of half an hour (5.5 for India, for example). The bot does not follow daylight saving time, so change the number when your clocks change. If the bot was off at the set time, it still buys that week's pass for up to a day afterwards. A restart in the same week does not buy again, because the bot keeps what it did.
+
+### Pick the packages {% #event-shops-packages %}
+
+Add one row for each package: the shop's **Package number** and the **Most to buy** of it in one pass. The bot buys in the order of the rows. A package the shop does not list at that moment, one that is sold out and one you cannot pay for are skipped.
+
+There is no package picker yet, so you type the number. The number is the `packageID` of the package in the game's own `packages` data, and the game does not show it in the shop. Where a player can read it from the shop itself is still pending the live trace of each shop. Until then, a number that is not in the game's data is skipped, and the log names it.
+
+The bot reads prices from the game's data and never uses fixed prices. The Samurai shop's price comes from the package's `costSamuraiToken` field. The Master Blacksmith and the Nomad and Khan shop have no known price field yet, so a pass over them skips every package and the log says the price is not known.
+
+### Floor and cap {% #event-shops-limits %}
+
+- **Currency to keep** is a floor. A pass never takes the shop's currency below it.
+- **Most to spend per event** is a cap for the whole event, over all its passes. 0 means no limit.
+
+Both apply in Log only too, so the log shows what a real pass would buy.
+
+### Test with Log only {% #event-shops-log-only %}
+
+Log only is on until you switch it off. While it is on, nothing is bought and nothing is sent to the game, not even the request that opens the shop. Each pass writes the packages it would buy, and the {% ui key="client:module.status" /%} card says how many.
+
+### What is not confirmed yet {% #event-shops-unconfirmed %}
+
+The game's purchase request is the same `sbp` the Armourer and the Native village send, but its values for the event shops are not known. A shop sends a real purchase only when its row in the protocol notes says `confirmed`, and none does today. This is checked in the tests, so switching **Log only** off cannot make the bot guess. Where the shops get their live prices, stock and currency balance is also open, so a shop whose balance is unknown skips its packages.
+
+### What it never does {% #event-shops-never %}
+
+- It never buys while **Log only** is on.
+- It never sends a purchase for a shop whose command is not confirmed.
+- It never takes the currency below **Currency to keep** or past **Most to spend per event**.
+
+### Read the status {% #event-shops-status %}
+
+Each tab's status tells you what the plugin did last:
+
+- **The shop's event isn't running.** The plugin waits for it.
+- **Waiting for the time your rule sets.**
+- **Log only is on.** The last pass wrote a number of purchases to the log and bought nothing.
+- **Bought** a number of packages for an amount of currency.
+- **The last pass bought nothing.** The log says why.
+- **This shop's purchase command isn't confirmed yet.** Turn **Log only** on.
+- **No packages are listed.** Add the packages to buy.
+
+### Settings {% #event-shops-settings %}
+
+#### Master Blacksmith
+
+{% settings plugin="eventShopBlacksmith" /%}
+
+#### Nomad and Khan shop
+
+{% settings plugin="eventShopNomadKhan" /%}
+
+#### Samurai shop
+
+{% settings plugin="eventShopSamurai" /%}
+
+## Armourer {% #armourer %}
+
+Running low on ladders? The Armourer tab buys {% term id="tool" %}siege tools{% /term %} from the armourer with coins. It tops up each castle you list whenever it holds fewer tools than the minimum you set.
+
+Use it so your attack modules never stop for lack of tools. It is not an attack plugin, so it does not count toward your {% term id="attack-cap" %}attack cap{% /term %}.
+
+### How it works {% #armourer-how-it-works %}
+
+1. A few minutes after your bot signs in, the bot reads your coins and the tools in your castles.
+2. It goes through **Stock targets** from the top. Each row names a castle, a tool and the least you want in stock there.
+3. When a castle holds fewer of a tool than its row asks for, the bot buys the shortfall, plus **Extra tools to buy on top of the shortfall**. It buys whole packages, so it can buy a few more.
+4. It stops buying when the next order would leave you with fewer coins than **Keep at least this many coins**, or would spend more than **Spend at most this many coins per run** in this check.
+5. It checks again about every hour.
+
+A row with a minimum of 0 buys nothing.
+
+### A castle that isn't the main one {% #armourer-other-castles %}
+
+The bot buys from inside the castle you chose, as you would in the game. No one has yet checked that the game always puts the tools in that castle and never in the {% term id="main-castle" %}main castle{% /term %} of the {% term id="kingdom" %}kingdom{% /term %}. So for a castle that is not the main castle, the bot checks that the tools showed up there. If they did not, it stops buying for that row, and the status says so. The tools may be in another castle of that kingdom.
+
+### Spend coins above a limit {% #armourer-overflow %}
+
+Turn on **Spend coins above a limit on tools so none are lost**. When your coins are above **Start spending coins above**, the bot spends the part above that amount on the tools in your rows, from the top. It places at most 20 orders in one check.
+
+The default limit is 2,000,000,000 coins.
+
+### Test with Log only {% #armourer-log-only %}
+
+Turn on **Log only: write the orders to the log instead of sending them**. The bot works out each order and writes it to the {% term id="log" %}log{% /term %}, but buys nothing.
+
+### What the status tells you {% #armourer-status %}
+
+The {% ui key="client:module.status" /%} card shows what the module did on its last check:
+
+- **Every target is met.** Nothing to buy until a stock drops below its minimum.
+- **Bought** a number of tools **for** a number of coins.
+- **The armourer isn't selling** the tool **right now.** It buys again once the armourer sells it.
+- Buying the tool **would take you under your coin floor.** It buys again when you have more coins.
+- **The spending cap for this run is reached.** It goes on at the next check.
+- **The armourer says the storage is full**, so the tool wasn't bought.
+- **No tool targets are set.** Add a row with a castle, a tool and a minimum above 0.
+
+### Settings {% #armourer-settings %}
+
+{% settings plugin="buyTools" /%}
+
+### Tips {% #armourer-tips %}
+
+{% aside type="tip" id="armourer-coin-floor" %}
+Set **Keep at least this many coins** before you turn the module on. Then a big order can never empty your coins.
+{% /aside %}
+
+- [Towers](/modules/towers/), [Storms](/modules/storms/) and [Khan](/modules/khan/) can also buy tools from the armourer for their own castles. They buy on their own, apart from this module and its limits.
+- To build tools in your workshops instead of buying them, see [Toolsmith](/modules/refinery-toolsmith/).
+
+### Related errors {% #armourer-errors %}
+
+- [PLUGIN_OPTION_ROW](/errors/#plugin-option-row): a row of **Stock targets** is not complete.
+- [PLUGIN_OPTION_CASTLE](/errors/#plugin-option-castle): a row names a castle the account no longer has.
+- [PLUGIN_OPTION_BLOCKED_ITEM](/errors/#plugin-option-blocked-item): a row names a tool the armourer doesn't sell for coins.
+
+## Feast {% #feast %}
+
+Too much food in the stores? The Feast tab starts feasts in your castles when they hold more food than you need.
+
+Use it when your castles make more food than your troops eat, and you want the spare food used.
+
+### How it works {% #feast-how-it-works %}
+
+The bot checks your castles when it signs in, then every 3 hours. If your feast ends before then, it checks again as soon as the feast ends.
+
+1. It skips castles in the {% term id="storm-islands" %}Storm Islands{% /term %} and in {% term id="berimond" %}Berimond{% /term %}.
+2. It skips a castle whose food income, after what its people eat, is below **Lowest food income to feast**.
+3. It starts a feast if the castle holds at least **Food one feast uses**, and still holds more than **Food to keep in the castle** after the feast.
+4. It repeats step 3 in the same castle until the food is too low for another feast, with a short pause between feasts.
+5. If the game refuses a feast, the bot stops in that castle and moves on to the next one.
+
+When no castle could feast, your {% term id="log" %}log{% /term %} shows **Not enough food for a feast**.
+
+### Choose the numbers {% #feast-numbers %}
+
+**Food one feast uses** tells the bot how much food to count for each feast. The bot does not read the price from the game. Set it to what one feast costs in your castles. The default is 150,000.
+
+**Food to keep in the castle** is your reserve. A feast starts only if the castle keeps more than this much food after it. The default is 150,000.
+
+**Lowest food income to feast** protects castles that barely feed their people. A castle feasts only if its food income, after what its people eat, is at least this much. The default is 0, so any castle that does not lose food can feast.
+
+Type each value as a whole number, without dots or commas.
+
+{% aside type="tip" id="feast-cost" %}
+Check the price of the feast in the game and copy it into **Food one feast uses**. If the number is lower than the real price, the bot thinks the castle has more food left than it does. The castle can then end up below **Food to keep in the castle**.
+{% /aside %}
+
+### Settings {% #feast-settings %}
+
+{% settings plugin="feast" /%}
+
+### Tips and limits {% #feast-tips %}
+
+- The plugin uses the same three values for every castle. You cannot set a different reserve for one castle.
+- Castles in the Storm Islands and in Berimond never feast.
+
+### Related errors {% #feast-errors %}
+
+If a value is not plain text when you save, the app shows [PLUGIN_OPTION_TEXT](/errors/#plugin-option-text).
+
+## Sell stored equipment {% #equip-sell %}
+
+Storage full of loot you never wear? The Sell stored equipment tab sells loose equipment and gems from your storage, a few at a time.
+
+Use it when your storage fills up with equipment and gems you don't need.
+
+### How it works {% #equip-sell-how-it-works %}
+
+1. After your bot signs in, it waits the number of minutes in **Minutes to wait after login before selling**, plus up to 3 minutes more.
+2. It reads the equipment and the gems in your storage.
+3. It sells up to **Items sold per run** items, one at a time, with a short pause between sales. Equipment comes first, then gems. It reads only the storage you ticked something for.
+4. It waits about 5 minutes, then starts again at step 2.
+
+Your {% term id="log" %}log{% /term %} shows how many pieces of equipment and how many gems each round sold. If you tick no colour and turn gems off, the plugin has nothing to sell. It says so in the log and in its status, and it does not run.
+
+### What the bot sells and keeps {% #equip-sell-what-it-sells %}
+
+The bot sells the equipment colours you tick, and loose gems if you leave **Sell loose gems** on. Each colour covers the normal pieces and the hero pieces of that rarity.
+
+| Setting | Game rarity | Sold by default |
+| --- | --- | --- |
+| Grey (Ordinary) | Common | Yes |
+| Green (Rare) | Rare | Yes |
+| Purple (Epic) | Epic | No |
+| Orange (Legendary) | Legendary | No |
+| Red (Unique) | Unique | No |
+| Relic | Relic | No |
+
+The bot never sells:
+
+- Any piece of equipment or any gem that belongs to a set, whatever colours you tick.
+- Equipment of a colour you did not tick.
+
+The bot sells only from storage.
+
+{% aside type="caution" id="sales-are-final" %}
+A sale cannot be undone. Before you turn the plugin on, check your storage and your colour ticks. Every loose piece of a ticked colour gets sold, new pieces included. Leave purple, orange, red and relic unticked unless you are sure. Red (Unique) is our best guess for the game's Unique rarity, so check a piece's colour in the game first.
+{% /aside %}
+
+### Settings {% #equip-sell-settings %}
+
+{% settings plugin="sellStoredEquipment" /%}
+
+**Minutes to wait after login before selling** sets how long the bot waits after it signs in before the first sale. It takes whole minutes, from 1 to 60.
+
+**Items sold per run** is how many items one round sells. It takes a whole number from 1 to 50.
+
+**Equipment colours to sell** has one box for each colour. Grey and green are ticked at first, and purple, orange, red and relic are not. **Sell loose gems** is ticked at first.
+
+**Whose equipment to sell** picks {% term id="commander-game" %}commanders{% /term %}' equipment, castellans' equipment or both. It starts on **Both**, so nothing changes until you pick one kind. With one kind picked, the bot keeps a piece when the game does not say which kind it is for, and the log says how many it kept. The choice does not change gems.
+
+### Tips and limits {% #equip-sell-tips %}
+
+- The plugin has no list of single items to keep. Every loose piece of a ticked colour is for sale.
+- Turn the plugin off when you want to keep new loot for a while.
+
+### Related errors {% #equip-sell-errors %}
+
+If a number is outside its range when you save, the app shows [PLUGIN_OPTION_RANGE](/errors/#plugin-option-range). If it is not a whole number, the app shows [PLUGIN_OPTION_STEP](/errors/#plugin-option-step).

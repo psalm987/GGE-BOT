@@ -55,7 +55,7 @@ export type IconId = (typeof ICON_IDS)[number]
 export type PluginKey = string
 
 /** The sidebar's sections, in the order they appear. */
-export const MODULE_GROUPS = ["overview", "account", "attacks", "bth", "utility", "pvp", "discord", "settings"] as const
+export const MODULE_GROUPS = ["overview", "account", "attacks", "shops", "bth", "utility", "pvp", "discord", "settings"] as const
 export type ModuleGroup = (typeof MODULE_GROUPS)[number]
 
 export type ModuleDef = {
@@ -108,7 +108,6 @@ export const MODULES: readonly ModuleDef[] = [
     page("live-view", "overview", "all-seeing-eye", "liveView"),
     page("live-map", "overview", "treasure-map", "liveMap"),
     soon("castle-manager", "account", "castle"),
-    soon("offer-buyer", "account", "shopping-cart"),
     live("wheel-spin", "account", "tarot-10-wheel-of-fortune", ["wheelSpin"]),
     live("overseers", "account", "overlord-helm", ["overseers"]),
     soon("food-manager", "account", "bread"),
@@ -122,8 +121,6 @@ export const MODULES: readonly ModuleDef[] = [
         global: { accountCap: true as const, each: "kingdoms" as const, dailyCapOption: "maxPerDay", soon: ["lootPriority", "stopAfterDefeat", "speedBonus"] },
     },
     soon("leveller", "attacks", "rank-3"),
-    live("armourer", "attacks", "anvil", ["buyTools"]),
-    live("blacksmith-event-shops", "attacks", "sword-smithing", ["eventShopBlacksmith", "eventShopNomadKhan", "eventShopSamurai"], "per-plugin"),
     {
         ...live("nom-sam-daimyo", "attacks", "cloaked-figure-on-horseback", ["attackNomads", "attackSamurai", "attackDaimyo"], "per-plugin"),
         global: { accountCap: true as const, each: "events" as const, soon: ["stopAfterDefeat", "nomadAdvisor"] },
@@ -136,6 +133,11 @@ export const MODULES: readonly ModuleDef[] = [
     live("invasion-events", "attacks", "raven", ["attackForeign", "attackBloodcrows"], "per-plugin"),
     live("blade-coast", "attacks", "kraken-tentacle", ["bladeCoast"]),
     page("virtual-presets", "attacks", "battle-gear", "virtualPresets"),
+    {
+        ...live("shops", "shops", "shopping-cart",
+            ["eventShopBlacksmith", "eventShopNomadKhan", "eventShopSamurai", "buyTools", "feast", "sellStoredEquipment"], "per-plugin"),
+        soon: ["offerBuyer"],
+    },
     soon("coin-farmer", "bth", "coins-pile"),
     soon("bth-blacksmith", "bth", "gear-hammer"),
     soon("influence-farming", "bth", "imperial-crown"),
@@ -145,8 +147,6 @@ export const MODULES: readonly ModuleDef[] = [
     soon("mp-builder", "bth", "tower-bridge"),
     live("recruit-tools-heal", "utility", "healing-shield", ["recruitTools", "healTroops"], "per-plugin"),
     live("refinery-toolsmith", "utility", "stone-crafting", ["toolsmith", "refineryToolsmith"], "per-plugin"),
-    live("auto-feast", "utility", "steak", ["feast"]),
-    live("equip-sell", "utility", "banknote", ["sellStoredEquipment"]),
     live("daily-chores", "utility", "calendar", ["loginBonus", "taxCollector", "helpRequests"], "sections"),
     live("troop-transfer", "utility", "caravan", ["troopTransfer"]),
     live("alliance-donations", "utility", "shaking-hands", ["allianceDonation", "colossusEventDonate"], "per-plugin"),
@@ -160,6 +160,18 @@ export const MODULES: readonly ModuleDef[] = [
     live("discord-events", "discord", "trumpet-flag", ["fortress", "aquaIsland", "aquaTower"], "per-plugin"),
     dev("dev-preview", "settings", "erlenmeyer", ["devSettingsPreview"]),
 ].map((module, index) => ({ ...module, order: (index + 1) * 10 }))
+
+/**
+ * Module pages that were merged into another. Each old address leads to the module that holds its plugin now, on that
+ * plugin's tab when the module lays its plugins out in tabs. Offer buyer was a "soon" page with no plugin, so it has no tab.
+ */
+export const MODULE_REDIRECTS: Readonly<Record<string, { module: string; tab?: PluginKey }>> = {
+    "armourer": { module: "shops", tab: "buyTools" },
+    "blacksmith-event-shops": { module: "shops", tab: "eventShopBlacksmith" },
+    "auto-feast": { module: "shops", tab: "feast" },
+    "equip-sell": { module: "shops", tab: "sellStoredEquipment" },
+    "offer-buyer": { module: "shops" },
+}
 
 /**
  * The plugins that hold an account's own settings: the pause between attacks, the daily cap, the time skips, the shutoff timer,

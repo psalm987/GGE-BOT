@@ -11,6 +11,7 @@ import { RequireAuth } from "./auth.tsx"
 import { AppShell } from "./components/AppLayout.tsx"
 import { RequireVerified } from "./components/EmailGate.tsx"
 import { LiveUpdates } from "./components/LiveUpdates.tsx"
+import { Automation } from "./pages/Automation.tsx"
 import { Credits } from "./pages/Credits.tsx"
 import { ConfirmEmailChange } from "./pages/ConfirmEmailChange.tsx"
 import { Dashboard } from "./pages/Dashboard.tsx"
@@ -45,6 +46,7 @@ function Root() {
                             <Route element={<AppShell />}>
                                 <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
                                 <Route path="/" element={<RequireAuth><RequireVerified><Dashboard /></RequireVerified></RequireAuth>} />
+                                <Route path="/automation" element={<RequireAuth><RequireVerified><Automation /></RequireVerified></RequireAuth>} />
                                 <Route path="/logs" element={<RequireAuth><RequireVerified><Logs /></RequireVerified></RequireAuth>} />
                                 <Route path="/m/:id" element={<RequireAuth><RequireVerified><Module /></RequireVerified></RequireAuth>} />
                                 <Route path="/trackers" element={<RequireAuth><RequireVerified><Trackers /></RequireVerified></RequireAuth>} />

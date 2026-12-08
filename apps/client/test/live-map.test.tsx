@@ -84,14 +84,14 @@ describe("the Live map page", () => {
     test("has a card for each module at work, in the plugin's own words", () => {
         const html = page(account())
         expect(html).toContain(client["modules.alert-autostation.name"])
-        expect(html).toContain(client["modules.auto-feast.name"])
+        expect(html).toContain(client["modules.shops.name"])
         expect(html).toContain("Watching 2 castles for attacks by players.")
     })
 
     test("asks for the bot to be started before it shows any module's work", () => {
         const html = page(account({ actualState: "stopped" }))
         expect(html).toContain(client["liveMap.modules.botStopped"])
-        expect(html).not.toContain(client["modules.auto-feast.name"])
+        expect(html).not.toContain(client["modules.shops.name"])
     })
 
     test("says the figures are the bot's last known while it is stopped", () => {
