@@ -17,7 +17,7 @@ All evidence is local and gitignored. In this doc, `deep/` means `.audit/citadel
 - **Evidence folders.**
   - `deep/shots/` and `deep/pages/`: the account center
   - `deep/cc/`: every Command Center page and tab, with `deep/cc-nav.json` for the sidebar
-  - `deep/routines/`: the 24 routine panels in Simple, Advanced, and Guide views
+  - `deep/routines/`: the 24 routine panels in Simple, Advanced, and Guide views. Five were captured again in a second pass (see [Every routine](#every-routine))
   - `deep/extra/`: header chips, preset editors, Equipment, Commanders, My Stats, phone widths
   - `deep/selectors/`: a later pass that opened every dropdown (see [What the evidence could not show](#what-the-evidence-could-not-show))
   - `deep/runtime-api/`: the JSON the app read, including the full configuration with defaults
@@ -176,18 +176,18 @@ The gear opens a large panel with a separate **Setup checks** column on its righ
 - the icon, the name, and a one-line description ("Attacks nearby towers with your chosen troops.")
 - the on/off switch with an "Off" label
 - a timer button
-- a calendar button, on 15 of the 23 routines captured (below)
+- a calendar button, on 16 of the 24 routines (below)
 - a **Simple | Advanced** segmented control, on 16 routines
 - a **Guide** button
 - a close button
 
 | Header has | Routines |
 |---|---|
-| Calendar | Fortress, Towers, Beri PvP, Beri World, Recruit, Sceat Resources, Food Balance, Builder, Construction Items, Buyer, Freebies, Equipment Cleanup, Mail, Hospital, Bird |
+| Calendar | Fortress, Towers, Beri PvP, Beri World, Recruit, Tool, Sceat Resources, Food Balance, Builder, Construction Items, Buyer, Freebies, Equipment Cleanup, Mail, Hospital, Bird |
 | No calendar | Invasion, Beri Invasion, Nomad / Samurai, Khan, Daimyo, Storm, Troops Manager, Station ("No weekly schedule for this automation") |
 | No Simple/Advanced | Construction Items, Buyer, Freebies, Equipment Cleanup, Mail, Hospital, Station, Bird |
 
-Auto Tool's header was not captured, so it is in neither calendar row.
+Auto Station and Auto Bird use a different header. The title reads "Auto Station Settings" or "Auto Bird Settings", with only **Guide** and close beside it. The switch, **Run for a set time**, and the calendar sit in a bordered row under the title (`deep/routines/22-auto-station--simple-00.jpg`, `deep/routines/23-auto-bird--simple-00.jpg`). These are the same panels the header gears open.
 
 Inferred: the routines without a calendar are the ones tied to an event window or to incoming attacks.
 
@@ -200,7 +200,7 @@ Inferred: the routines without a calendar are the ones tied to an event window o
 - Storm: "premium costs off, demolition off, no automatic shop purchases"
 - Equipment Cleanup: "Ordinary only · checks every 60 s · starts off"
 
-**Form layout.** Labels sit on the left and controls on the right. Bold headings split the form into sections: Setup, Attack, Travel, Troop transfers, Troops and tools, Defense, Limits, Purchases, Building, and Commanders. A thin rule separates each section (`deep/routines/01-auto-fortress--simple-00.jpg`). The sections do not collapse, except "More options" groups in Auto Bird and Auto Station, which open to show less-used fields ("Protection filter · More options", `deep/selectors/routine-06-auto-station--simple--sel-00-preferred-target-for-great-empire.jpg`).
+**Form layout.** Labels sit on the left and controls on the right. Bold headings split the form into sections: Setup, Attack, Travel, Troop transfers, Troops and tools, Defense, Limits, Purchases, Building, and Commanders. A thin rule separates each section (`deep/routines/01-auto-fortress--simple-00.jpg`). The sections do not collapse, except "More options" groups in Auto Bird and Auto Station, which open to show less-used fields ("Protection filter · More options", `deep/routines/22-auto-station--simple-00.jpg`).
 
 **Setup checks with Fix.** The right column is a live checklist. Its top line is either "N blocking · N passed" in red or "Ready · N passed" in green. Below it:
 
@@ -225,7 +225,7 @@ Advanced shows more passed checks than Simple, because it exposes more settings.
 
 ## Every routine
 
-Defaults come from the configuration response (`deep/runtime-api/api_hosted_accounts_ACCT_config.json`), which holds defaults because nothing was ever saved. "Sim" means the field is in Simple. "Adv" means it appears only in Advanced. Every attack routine also has the Commanders block and the Travel row described above. Five routine captures in the first pass show the Auto Storm panel instead of their own (`12-auto-tool`, `14-auto-food-balance`, `16-auto-construction-items`, `22-auto-station`, `23-auto-bird`). Their entries below use `deep/selectors/` and `deep/extra/` instead.
+Defaults come from the configuration response (`deep/runtime-api/api_hosted_accounts_ACCT_config.json`), which holds defaults because nothing was ever saved. "Sim" means the field is in Simple. "Adv" means it appears only in Advanced. Every attack routine also has the Commanders block and the Travel row described above. The first pass captured the Auto Storm panel in place of five routines: Auto Tool, Auto Food Balance, Auto Construction Items, Auto Station, and Auto Bird. A second pass at 22:42 UTC captured their own panels (`deep/log.txt`, lines 430 to 442). The log shows no write after the 22:18:53 disable. Their entries below cite the second pass: each routine's `.txt` in `deep/routines/`, its screenshots whose file time is 23:42 (local time, UTC+1), and the `deep/selectors/routine-NN-<routine>--simple.json` and `--advanced.json` files numbered 12, 14, 16, 22, and 23. Their screenshots whose file time is 23:14 are left over from the first pass and still show Auto Storm (for example `22-auto-station--advanced-00.jpg`).
 
 ### Auto Fortress
 
@@ -430,7 +430,18 @@ Setup checks in Simple: "Keeps 1 troop in stock, made in 3 castles." Advanced bl
 
 ### Auto Tool
 
-The first capture of this panel failed. The dropdown pass shows a Simple **Plan** of priority groups (**Add priority group**, **Move priority 1 up** and **down**, **Add tool**, "Count every level of Battering ram", **Remove**) and castle chips. Advanced adds "Same for all castles" or "Per castle" and a **Choose tool** row (`deep/selectors/routine-03-auto-tool--simple.json`, `--advanced.json`). The config holds no `automation.autoTool` section, but the runtime has an `autoTool` automation.
+"Keeps tool production running in the castles you choose." (`deep/routines/12-auto-tool.txt`)
+
+| Field | Mode | Default |
+|---|---|---|
+| Suggested setup, with **Use this setup** and no summary line | Sim | |
+| Castles (chips) | Sim, Adv | All four on |
+| Plan: priority groups (**Add priority group**, move up and down), each with **Add tool** | Sim | Priority 1 with one tool |
+| Per tool: a stock line, **Target**, an "All levels" switch, and **Remove** | Sim | Battering ram, "Not counted yet", 1,000, All levels on |
+| Plan: Same for all castles, or Per castle | Adv | Same for all castles |
+| Tool (**Choose tool**) | Adv | None chosen |
+
+The values come from `deep/routines/12-auto-tool--simple-00.jpg`. The switch's accessible name is "Count every level of Battering ram" (`deep/selectors/routine-12-auto-tool--simple.json`). Simple passes with "Keeps 1 tool in stock, made in 4 castles." Advanced replaces the priority plan with a tool picker and blocks with "Choose a tool and at least one castle.", which the footer repeats (`deep/routines/12-auto-tool--advanced-00.jpg`). The guide says "Advanced holds per-castle lists and Calendar choices", "an empty proposal cannot be accepted", and "Uses the resources and time skips allowed by your settings". The config holds no `automation.autoTool` section, but the runtime has an `autoTool` automation.
 
 ### Auto Sceat Resources
 
@@ -450,20 +461,27 @@ The guide says "Automatic mode keeps 10,000,000 coins, never spends rubies, and 
 
 ### Auto Food Balance
 
-"Moves food from castles with plenty to castles that run short." (`deep/selectors/routine-04-auto-food-balance--advanced--sel-00-no-horse.jpg`)
+"Moves food from castles with plenty to castles that run short." (`deep/routines/14-auto-food-balance.txt`)
 
-| Field | Mode | Default |
-|---|---|---|
-| Recommended setup | Sim | "standard transport and no time skips" |
-| Castles, resources (food, Mead, Honey, Beef) | Sim | All on |
-| Donors keep | Adv | 1,000 |
-| Kingdom transport | Adv | On |
-| Refill below (hours left), donors' own use (hours) | Adv | 8, 24 |
-| Smallest kingdom shipment, smallest Storm delivery | Adv | 1,000, 10,000 |
-| Fill idle storage, fill Storm to capacity | Adv | On, on |
-| Travel, keep coins, transport time skips | Adv | No horse, 0, off |
+Both the Simple and the Advanced captures show **Advanced** selected, and their text is identical (`deep/routines/14-auto-food-balance--simple-00.jpg`, `--advanced-00.jpg`). The Simple selector file also records Advanced as checked (`deep/selectors/routine-14-auto-food-balance--simple.json`). So every field below is in Advanced, and which of them Simple shows is unknown. The form has two sections, Castles and Resource transfers.
 
-Setup check: "Refills castles whose food would run out within 8 h; donors keep 24 h of their own use."
+| Field | Default |
+|---|---|
+| Recommended setup | "standard transport and no time skips" |
+| Castles (chips) | All four on |
+| Resources (chips: food, Mead, Honey, Beef) | All on |
+| Donors keep | 1,000 |
+| Kingdom transport ("Allow kingdom transport") | On |
+| Refill below (hours left), donors' own use (hours) | 8, 24 |
+| Smallest kingdom shipment, smallest Storm delivery | 1,000, 10,000 |
+| Fill idle storage, fill Storm to capacity | On, on |
+| Travel: No horse, Horse (coins), Warhorse (rubies), Courser (rubies), or Travel feathers | No horse |
+| Keep coins | 0 |
+| Transport time skips | Off |
+
+The values come from the `--simple-00.jpg` screenshot, and the Travel choices from the selector file. After the fields, a **Status** table lists each castle's last known stock of food, Mead, Honey, and Beef, with the note "Last known food stock; it updates once the game connection is current." The config section holds three intervals the form does not show: `checkIntervalSec: 60`, `logisticsRefreshIntervalSec: 300`, and `stateRefreshIntervalSec: 900` (`automation.autoFoodBalance`).
+
+Setup check: "Refills castles whose food would run out within 8 h; donors keep 24 h of their own use." The guide names fields that the captured form does not show: "Food and mead reserve", and "per-castle reserves and shipment minimums" in Advanced. Inferred: the guide text is older than the form.
 
 ### Auto Builder
 
@@ -480,7 +498,18 @@ Simple passes with "Builds in 4 castles in the Great Empire and the three kingdo
 
 ### Auto Construction Items
 
-"Places and renews temporary construction items for you." The panel has no Simple/Advanced. It showed "Load the item catalog to choose items" with **Retry**, a disabled **Use this setup** ("Item catalog unavailable"), a **Preset** dropdown with only "Saved settings", and **Save as preset** (`deep/selectors/routine-05-auto-construction-items--simple--sel-00-load-preset.jpg`). The config has no section for it. The runtime calls it `autoTCI`.
+"Places and renews temporary construction items for you." (`deep/routines/16-auto-construction-items.txt`)
+
+The header has the switch, the timer, and the calendar, but no Simple/Advanced (`deep/routines/16-auto-construction-items--simple-00.jpg`). The item catalog did not load, so the panel holds only setup controls:
+
+| Field | Default |
+|---|---|
+| An amber banner, "Load the item catalog to choose items", with **Retry** | |
+| Suggested setup, with **Use this setup** disabled ("Item catalog unavailable") | |
+| Preset dropdown, with **Apply** and a delete button | "Saved settings", the only choice (`deep/selectors/routine-16-auto-construction-items--simple.json`) |
+| Save as preset: a name field and **Save as new** | Empty |
+
+Setup checks read "Ready" with no passed items. The guide describes the missing form: "Change Construction items to choose an item and its minimum and maximum levels for each castle." It adds that "Saved rules remain listed; Remove deletes the selected rule from your draft", and that Save changes "updates the applied preset". The config has no section for it. The runtime calls it `autoTCI`.
 
 ### Auto Buyer
 
@@ -532,31 +561,38 @@ Fields: castles, a Healing view (queue and wounded counts), and a check interval
 
 ### Auto Station
 
-"Evacuates troops before attacks land and returns them when clear, keeping your listed troops home." (`deep/extra/02-auto-station-settings.txt`)
+"Evacuates troops before attacks land and returns them when clear, keeping your listed troops home." (`deep/routines/22-auto-station.txt`)
+
+The panel uses the Settings header described in [The routine panel](#the-routine-panel). Its control row has the switch, **Run for a set time**, and "No weekly schedule for this automation" in place of a calendar. It has no Simple/Advanced. The form has three parts: an **Evacuation** card, a **Protection filter** card that opens and closes ("More options"), and **Castles** (`deep/routines/22-auto-station--simple-00.jpg`, `--simple-01.jpg`).
 
 | Field | Default |
 |---|---|
-| Evacuate before landing (min) | 1 |
-| Recall when clear | On |
-| Allow rubies for gate openings ("Off by default. Save this permission to allow paid gate openings, including during purchased Protection Mode.") | Off |
-| Open gates as fallback (six hours) | Off |
-| Protection filter (More options): minimum protection days left | 3 |
-| Preferred target per kingdom: Automatic or Enter coordinates… | Automatic |
-| Per castle: defense reserve (**Add troops**, **Copy to other castles…**) | None |
+| Evacuate before landing (min): "Troops leave this many minutes before the first incoming attack lands." | 1 |
+| Recall when clear: "Bring evacuated troops home once no attack is incoming." | On |
+| Allow rubies for gate openings: "Off by default. Save this permission to allow paid gate openings, including during purchased Protection Mode. The game sets each price; openings stop at your game's ruby confirmation threshold." | Off |
+| Open gates as fallback: "When troops cannot be evacuated in time, open this castle's gates instead for six hours." | Off |
+| Minimum protection days left: "Above 0, targets only alliance members with more than this many protection days remaining. Set 0 to allow members without protection." | 3 |
+| Preferred target for Great Empire, Burning Sands, Everwinter Glacier, and Fire Peaks: Automatic or Enter coordinates…, each with **Clear** | Automatic |
+| Per castle card: defense reserve (**Add troops**), and a copy button ("Copy to other castles…") | "No defense reserve" |
 
-The panel has a switch and **Run for a set time**, but no Simple/Advanced and no calendar.
+The defaults come from the screenshots, and the dropdown choices and switch states from `deep/selectors/routine-22-auto-station--simple.json`. Setup checks read "Ready" with no passed items. The guide is a five-step picture walkthrough on example data ("Evacuate before landing → minutes", then recall and gates, troops left to defend, the protection filter, then save and enable), a **Before enabling** list ("Open gates as fallback → possible ruby spending"), and a setting-by-setting reference that repeats the form.
 
 ### Auto Bird
 
-The Bird panel opens from the header gear (`deep/extra/01-auto-bird-settings.txt`).
+The panel is titled "Auto Bird Settings" and, unlike every other panel, has no one-line description (`deep/routines/23-auto-bird.txt`). It uses the Settings header described in [The routine panel](#the-routine-panel), and its control row has the switch, **Run for a set time**, and **Calendar**. It has no Simple/Advanced. The form has a **Bird targets** card, a **Send timing and filters** card that opens and closes ("More options"), and **Castles** (`deep/routines/23-auto-bird--simple-00.jpg`, `--simple-01.jpg`).
 
 | Field | Default |
 |---|---|
-| Minimum protection days left ("Set 0 to allow members without protection.") | 3 (`minRPTDays`) |
-| Preferred target per kingdom: Automatic or Enter coordinates… | Automatic |
-| Send timing and filters (More options) | "Troops stay at the destination for a random 6–12 hours after arrival, then travel home · no minimum group size" (`minDelay: 6`, `maxDelay: 12`, `minSend: 0`) |
-| Presets: **Load preset**, **Apply**, **Delete**, preset name, **Save as new** | "— Saved configuration (default) —" |
-| Per castle: ignored units (**Add unit**) | None |
+| Minimum protection days left (same help text as Auto Station) | 3 (`minRPTDays`) |
+| Preferred target for each of the four kingdoms: Automatic or Enter coordinates…, each with **Clear** | Automatic |
+| Random delay range (hours), Min and Max | 6, 12 (`minDelay`, `maxDelay`) |
+| Minimum to send (troops) | 0 (`minSend`) |
+| Presets: **Load preset**, **Apply**, **Delete**, a preset name field, **Save as new** | "— Saved configuration (default) —", the only choice |
+| Per castle card: ignored units (**Add unit**), and a copy button ("Copy to other castles…") | "No ignored units" |
+
+The defaults come from the screenshots, and the dropdown choices from `deep/selectors/routine-23-auto-bird--simple.json`. When **Send timing and filters** is closed, its header shows a summary of the values instead: "Troops stay at the destination for a random 6–12 hours after arrival, then travel home · no minimum group size" (`deep/extra/01-auto-bird-settings.txt`). Setup checks read "Ready" with no passed items.
+
+The guide is a five-step picture walkthrough on example data. It says "Troops kept home → castle → Add troops", while the form says "ignored units" and **Add unit**. Inferred: an ignored unit is a troop type that Auto Bird keeps home. Its **Before enabling** list adds "Unsuitable preferred target → nearest qualifying alliance castle" and "Save as new / Delete preset → immediate changes". The guide also names an optional Calendar step. The earlier doc reports, from the public guide, that Auto Bird can use a different preset per calendar period (citadelops.md). This capture shows the presets and the Calendar button, but not how they link.
 
 ### Auto Troops Manager
 
@@ -577,9 +613,19 @@ Simple explains: "Keeps the troops you're likely to use in the weekly events (No
 ## The other pages
 
 - **Castle.** "Resources, troops and queues of the castle you pick." It has a castle dropdown, a resource table (stored, capacity, production per hour, a "Full" tag), production queues, and a troop table (in castle, stationed, traveling, in hospital) (`deep/cc/01-castle.txt`).
-- **Live Ops.** "Do something once, right now, without an automation." The tabs are **Run once** and **Alliance** (`deep/cc/03-live-ops.txt`).
-  - Run once has sub-tabs Decorations, Shops, Wheels, Gacha, and Troop cleanup. Decorations was captured. It saves the current layout of a chosen castle under a name of up to 40 characters, and lists saved layouts. The Shops, Wheels, Gacha, and Troop cleanup captures all landed on the Alliance tab, so their contents are unknown.
-  - Alliance has sub-tabs Alliance boosts, Alliance chat, and Messages. Alliance boosts ("Activate or extend a temporary alliance boost once, paid from the alliance treasury. Officers of rank General or above only.") showed "Alliance boost data isn't available right now", with a version-mismatch explanation and **Retry** (`deep/cc/03-live-ops--tab-shops.jpg`).
+- **Live Ops.** "Do something once, right now, without an automation." The tabs are **Run once** and **Alliance**, each with a row of sub-tabs (`deep/cc/03-live-ops.txt`). Each sub-tab has its own address, `/dashboard?view=live-ops&tab=<id>`, with ids `decorations`, `shops`, `wheels`, `gachas`, `troopCleanup`, and `allianceBoosts` (`deep/log.txt`, lines 444 to 454). Only Decorations works offline. The other sub-tabs captured all show the same error card: "Shop data isn't available right now." (or Wheel, Gacha, Troop, or Alliance boost data), then "The account's bot answered with data this page can't read, usually because the bot and the Command Center are on different versions. It clears after the next bot update; contact Support if it stays.", a "Last tried" time, and **Retry**. Inferred: in saved-state mode no runtime answers, and the page reports that as a version mismatch.
+
+  | Tab | Sub-tab | What it shows | Evidence |
+  |---|---|---|---|
+  | Run once | Decorations | A **Castle for this decoration layout** dropdown, with one choice per castle as name, kingdom, and coordinates (four here, one per kingdom). "Last read Jan 1, 1, 12:13 AM. Refresh to read it again." A required **Layout name** of up to 40 characters and **Save layout** ("Saves the decorations currently placed in this castle"). A **Decorations in this layout** count ("0 decorations"), and a **Saved layouts** list ("No layouts saved yet") | `deep/cc/03-live-ops--run-once--decorations.txt`, `deep/selectors/page-03-live-ops.json` |
+  | Run once | Shops | A "Shops" heading with no description, then the error card | `deep/cc/03-live-ops--run-once--shops.txt` |
+  | Run once | Wheels | "Spin a running event wheel a chosen number of times with your tickets. CitadelOps never spends rubies." Then the error card | `deep/cc/03-live-ops--run-once--wheels.txt` |
+  | Run once | Gacha | "Spin a running gacha a chosen number of times with its event currency. CitadelOps never spends rubies." Then the error card | `deep/cc/03-live-ops--run-once--gacha.txt` |
+  | Run once | Troop cleanup | "Pick troops at home in your castles and how many of each to discharge, once. Troops on the move, stationed in other castles or in the military hospital aren't listed. Castles holding the most of a troop give it up first." Then the error card | `deep/cc/03-live-ops--run-once--troop-cleanup.txt` |
+  | Alliance | Alliance boosts | "Activate or extend a temporary alliance boost once, paid from the alliance treasury. Officers of rank General or above only." Then the error card | `deep/cc/03-live-ops--alliance.txt` |
+  | Alliance | Alliance chat, Messages | Not captured | |
+
+  Inferred: the "Jan 1, 1" date is an empty read time formatted as year 1.
 - **Feature Stats.** "What each automation has done: attacks, loot and event points over time." Tabs **Event scores** and **Current activity**. A table lists each tracked automation with status, attacks today, attacks last hour, earned today, and earned last hour, plus Rift Maiden and Rift Replay (`deep/cc/04-feature-stats.txt`). A drill-down per automation has 24H, 7D, 30D, and All ranges and an **Open Auto Fortress** link (`deep/extra/10-feature-stats-auto-fortress.txt`).
 - **Event worlds** (new). "Bots that play event worlds, each as its own bot next to your home world." Tabs: Beyond the Horizon: Secret Cities, and Outer Realms: Heritage hunter, Masters of might, and Snappy swap, all Beta (`deep/cc/05-event-worlds*.txt`). Each tab has a header card with a switch, chips ("Simple", "Joins only when you ask", "Home world: automatic", "Raid window 60 min", "Rubies: no limit"), and a gear, then automation cards (Dungeon farmer, Castle, Coin farm, Raids, Defence, Spending, Tax, Tower time skips). Dungeon farmer "spends the event server's rubies on 5 h skip packs (150 rubies each) whenever it has at least 150 rubies." The config section is `automation.horizon`, with `riskAcknowledgedAt: null` (inferred: the switch asks the player to accept a risk first).
 - **Attack Presets.** "Attack setups the automations send." **New preset** and **Import formation**. Presets "are independent from the game's saved slots and can contain up to 30 complete attack waves" (`deep/cc/06-attack-presets.txt`). The editor first asks "Which targets is this for?" with eight target types (PvP, PvE, Glory Invasion, Nomad & Khan, Samurai & Daimyo, Berimond, Storm Islands, Rift Raid), each with its tool limits for the left flank, front, and right flank. Most are 30, 40, and 30. Berimond allows 40, 50, and 40 against level 69+ targets (`deep/extra/11-attack-preset-editor.txt`). Import takes a "Copy share string" from the game (`deep/extra/12-attack-import-formation.txt`).
@@ -694,18 +740,18 @@ Per routine:
 | Auto Beri World | `berimond` (`berimondKingdom`) | Camp builder and morale target, armorer tools, Gallantry gate, troop loss limit, priority, advisor | Five named tower targets, `berimondResupplyAt` |
 | Auto Storm | `storms` (`attackStormForts`, `meadReplaceStorm`, `foodSendStorm`) and `castle-builder` (`buildSupply`) | Opening and building the Storm castle, blueprints, harbor, Luna rewards, troop import, islands in the target order | Easy and hard fort levels, Aquamarine shop buys (coins, decoration, skips, XP), tool stock targets, mead and food refill |
 | Auto Recruit | `recruit-tools-heal` (`recruitTools.troopTargets`) | Priority groups, "All tiers", account-wide stock, level-10 fallback | Coin and resource floors, `askAllianceHelp` |
-| Auto Tool | `recruit-tools-heal` (`toolStockTargets`), `refinery-toolsmith` (`toolsmith`) | Priority groups, "Count every level" | Per-castle targets in `toolsmith.castleTargets` |
+| Auto Tool | `recruit-tools-heal` (`toolStockTargets`), `refinery-toolsmith` (`toolsmith`) | Priority groups, an "All levels" count per tool, a suggested setup (Battering ram, target 1,000) | Coin and resource floors (`coinFloor`, `resourceFloor`). Both can plan per castle: their Advanced **Per castle**, our `toolsmith.castleTargets` |
 | Auto Sceat Resources | `refinery-toolsmith` (`refineryToolsmith`) | Automatic lowest-stock crafting, dragon materials, logistics to Storm, ruby skips for overflow | `craftRows` and `rentCoinCap` (10,000,000) |
-| Auto Food Balance | Partly `storms` (`foodSendStorm`, `meadReplaceStorm`) and `send-resources`. `food-manager` is soon | Balancing food, mead, honey, and beef across all castles | Fixed cart sends with `cartSends` |
+| Auto Food Balance | Partly `storms` (`foodSendStorm`, `meadReplaceStorm`) and `send-resources`. `food-manager` is soon | Balancing food, Mead, Honey, and Beef across all castles and kingdoms, refilling at 8 h of food left while donors keep 24 h, filling idle storage, a per-castle stock table | Fixed cart sends with `cartSends` |
 | Auto Builder | `castle-builder` (`build`) | Automatic best affordable upgrade, Legendary tokens, building materials | A written build plan, `skipTypes`, coin and resource floors |
-| Auto Construction Items | None (`castle-manager` is soon) | Placing and renewing construction items | None |
+| Auto Construction Items | None (`castle-manager` is soon) | Placing and renewing construction items, by item with a minimum and maximum level per castle (from their guide), named presets | None |
 | Auto Buyer | `shops` (`eventShop*`, `buyTools`, `feast`) and `overseers` | Ruby offers (our `offerBuyer` is soon), fortress boost, one shared ruby reserve | Event shop timing rules, armourer margin and caps, overseer price limits |
 | Auto Freebies | `daily-chores` (`loginBonus`, `taxCollector`, `helpRequests`) | VIP and Alliance specials, which our `loginBonus` does not claim (`apps/docs/src/content/docs/modules/daily-chores.mdoc`) | Reward choice in `loginBonusReward`. Both ask the alliance for help: their Repair help, our `helpRequests` |
 | Auto Equipment Cleanup | `shops` (`sellStoredEquipment`) | Equipment review | Slot filters, `sellGemMaxLevel`, `sellWearer`, `sellMaxPerRun` |
 | Auto Mail | None (`messages` is a chat bridge) | Mail cleanup by kind, report sharing | None |
 | Auto Hospital | `recruit-tools-heal` (`healTroops`) | None found | Coin floor and spend cap, `askAllianceHelp` |
-| Auto Station | `alert-autostation` (`autoStation`) | Preferred targets by coordinates per kingdom, the ruby permission as a separate switch | Lead time in seconds (20 to 600), fixed destinations, attack troops only, 6 or 12 h gates with a ruby cap (700), scope by castle kind, dry run |
-| Auto Bird | None | Sheltering troops at protected allies on a random 6 to 12 h cycle, presets per calendar slot | None |
+| Auto Station | `alert-autostation` (`autoStation`) | Automatic or coordinates chosen per kingdom, where our `stationDestination` picks automatic or fixed for every kingdom at once. The ruby permission as a separate switch | Lead time in seconds (20 to 600), fixed destinations, attack troops only, 6 or 12 h gates with a ruby cap (700), scope by castle kind, dry run |
+| Auto Bird | None | Sheltering troops at protected allies on a random 6 to 12 h cycle, a preferred ally per kingdom, ignored units per castle, named presets, a calendar (a preset per calendar period, per their public guide) | None |
 | Auto Troops Manager | `troop-transfer` (`troopTransfer`) | Event holds 18 h ahead, moves before Auto Bird sends | Tool rules beside troop rules |
 
 **Our modules with no CitadelOps routine:** `wheel-spin` (they have Wheels as a one-off in Live Ops), `blade-coast`, `native-village`, `alliance-donations`, `asset-monitor`, `send-resources`, `discord-attacks` and `discord-events` (channel feeds, where they have a Discord bot instead), `live-view`, `live-map`, and the `ggeTracker` account setting. `virtual-presets` is our nearest page to their Attack Presets.
@@ -751,7 +797,7 @@ PR 4 adds collapsible option cards and a module header to module pages. Each ite
 
 1. **Build the module header from their panel header.** Put the icon, the name, and the one-line description in one block. Then put the switch for a single-plugin module, and a **Guide** link to the module's docs page. Move the description out of the body. Reason: their header answers "what is this and is it on" in one line. Ours spreads it across the title bar, a paragraph, and the Status card. *Layout only.*
 2. **Make each option group a card that opens and closes, and use our existing `Label` options as the boundaries.** Every `Label` already starts a group (`sharedBarronAttackLogic.js` has five, `attackStormForts.js` five, `eventCamps.js` four). The `card` field already exists on option defs but only `attackCastleLords` uses it. Reason: their sections give a long form a shape, and Station's "More options" shows that collapsing works for rarely used fields. *Layout only.*
-3. **Show a one-line summary in a closed card's header,** built from the current values, for example "Travel: feather, keep 0". Reason: their passed checks ("Travel uses travel feathers and keeps 0.") show that a sentence about the values is enough to trust a closed section. *Layout only.* It reads values and changes nothing.
+3. **Show a one-line summary in a closed card's header,** built from the current values, for example "Travel: feather, keep 0". Reason: Auto Bird already does this. Its closed "Send timing and filters" card shows "Troops stay at the destination for a random 6–12 hours after arrival, then travel home · no minimum group size" (`deep/extra/01-auto-bird-settings.txt`), and their passed checks ("Travel uses travel feathers and keeps 0.") work the same way. *Layout only.* It reads values and changes nothing.
 4. **Open the cards that hold required or invalid fields, and keep the rest closed.** Remember each choice per module the way `gge.automationOpen` remembers groups. Reason: their **Fix** jumps to the field that blocks. Opening the card that holds it is our cheap version. *Layout only.*
 5. **Give the commander picker its own card, last, with Allow all and Allow none.** Reason: every attack routine of theirs ends this way, and our picker already draws one picker for all plugins of a module (`PluginCheckDef`). *Layout only.*
 6. **Keep the save bar visible at all times, with a state on the left.** Use "No changes", "N unsaved changes", or the first invalid field by name. Keep Discard. Reason: their footer tells the player why Save is disabled, and ours disappears when nothing changed, which hides the form's state. *Layout only.* It shows validation we already run.
@@ -772,10 +818,10 @@ These change behaviour, so they need their own PRs and tests.
 ## What the evidence could not show
 
 - **Row status lines and counters.** The November guide shows a status line, a counter, and a "Before you start" line on each routine card. In saved-state mode the rows had none. It is not known whether a live runtime adds them.
-- **Live Ops sub-tabs.** The Shops, Wheels, Gacha, and Troop cleanup captures all show the Alliance tab, and the dropdown pass found no choices on them.
+- **Live Ops controls.** Shops, Wheels, Gacha, Troop cleanup, and Alliance boosts show only their description and a "data isn't available" card offline, so their controls are unknown. Alliance chat and Messages were not captured.
 - **Auto Buyer tabs.** The purchase catalog did not load, so the Ruby offers, Specialists, Feast, and Fortress boost tabs are empty.
-- **Auto Construction Items fields.** The item catalog did not load.
-- **Auto Tool defaults.** No config section exists, and the panel shows no numbers in the evidence.
+- **Auto Construction Items fields.** The item catalog did not load. Only the guide describes the rules form.
+- **Auto Food Balance Simple.** Both captures show Advanced selected, so the fields that Simple shows are unknown.
 - **Auto Fortress Simple.** Its Simple and Advanced captures are identical.
 - **The header layers button.** Its purpose is inferred.
 - **Defaults that are shown only inside fields.** The text captures hold labels, not values. Values here come from the config response or screenshots, and a few fields have neither.
