@@ -213,17 +213,41 @@ describe("the attack plugins", () => {
     const wide = ([x1, , x2]) => x2 - x1 == 100
     const fortresses = [[FORTRESS, 620, 590], [FORTRESS, 900, 100]]
 
-    test("the fortress scan looks within 100 tiles of the castle by default: four quarter requests with map_grid off", async () => {
+    test("by default the fortress scan walks the whole kingdom in 101-tile blocks, map_grid on or off, and reaches a fortress 500 tiles away", async () => {
+        for (const mapGrid of [false, true]) {
+            const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, mapGrid)
+            run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
+            await settle()
+
+            expect(requests.length, String(mapGrid)).toBeGreaterThan(100)
+            expect(requests.length, String(mapGrid)).toBeLessThanOrEqual(169)
+            expect(requests.every(([x1, y1, x2, y2]) => x2 - x1 <= 100 && y2 - y1 <= 100), String(mapGrid)).toBe(true)
+            expect(requests.some(([x1, y1, x2, y2]) => x1 <= 900 && 900 <= x2 && y1 <= 100 && 100 <= y2), String(mapGrid)).toBe(true)
+            expect(requests[0], "the walk starts at the castle").toEqual([550, 550, 650, 650])
+        }
+    })
+
+    test("a Search radius above 100 reads only the blocks that reach within it", async () => {
+        const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, true)
+        run(1, 60, { searchRadius: 400 }, "/plugins/attackFortressesBurningSands.js")
+        await settle()
+
+        expect(requests.some(([x1, y1]) => x1 <= 300 || y1 <= 300), "it reads past 100 tiles").toBe(true)
+        expect(requests.every(([x1, y1, x2, y2]) => x2 >= 200 && x1 <= 1000 && y2 >= 200 && y1 <= 1000)).toBe(true)
+        expect(requests.some(([x1, y1, x2, y2]) => x1 <= 900 && 900 <= x2 && y1 <= 100 && 100 <= y2), "500 tiles north is out of reach").toBe(false)
+    })
+
+    test("the fortress scan with Search radius at 100 is four quarter requests with map_grid off", async () => {
         const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, false)
-        run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
+        run(1, 60, { searchRadius: 100 }, "/plugins/attackFortressesBurningSands.js")
         await settle()
 
         expect(requests).toEqual([[500, 500, 600, 600], [500, 601, 600, 700], [601, 500, 700, 600], [601, 601, 700, 700]])
     })
 
-    test("the fortress scan asks for 225 grid boxes with map_grid on, and 49 with Search radius at 50", async () => {
+    test("the fortress scan asks for 225 grid boxes with map_grid on and Search radius at 100, and 49 at 50", async () => {
         const wide = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, true)
-        wide.run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
+        wide.run(1, 60, { searchRadius: 100 }, "/plugins/attackFortressesBurningSands.js")
         await settle()
         expect(wide.requests).toHaveLength(225)
         expect(wide.requests.every(([x1, y1, x2, y2]) => x2 - x1 == 12 && y2 - y1 == 12)).toBe(true)
@@ -234,9 +258,9 @@ describe("the attack plugins", () => {
         expect(near.requests).toHaveLength(49)
     })
 
-    test("a fortress grid scan that finds nothing never asks for the whole map", async () => {
+    test("a fortress grid scan within 100 tiles that finds nothing never asks for the whole map", async () => {
         const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", [fortresses[1]], true)
-        run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
+        run(1, 60, { searchRadius: 100 }, "/plugins/attackFortressesBurningSands.js")
         await settle()
 
         expect(requests.length).toBeLessThanOrEqual(225 + 4)

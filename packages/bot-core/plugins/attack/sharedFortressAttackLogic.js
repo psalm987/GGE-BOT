@@ -1,5 +1,5 @@
-/** How far around the source castle the map scan looks for fortresses, in tiles. */
-const searchRadiusOption = { type: "Number", key: "searchRadius", min: 10, max: 100, unit: "clicks", display: "slider", default: 100 }
+/** How far around the source castle the map scan looks for fortresses, in tiles. 1300 reaches every tile of the map from any castle. */
+const searchRadiusOption = { type: "Number", key: "searchRadius", min: 10, max: 1300, unit: "clicks", display: "slider", default: 1300 }
 
 if (require('node:worker_threads').isMainThread)
     return module.exports = {
@@ -9,7 +9,7 @@ if (require('node:worker_threads').isMainThread)
 
 const pretty = require('pretty-time')
 const { movements, castles, ClientCommands, AreaType, KingdomID } = require('../../protocols')
-const { areasAround, MAX_RADIUS } = require('../../mapScan.js')
+const { areasAround } = require('../../mapScan.js')
 const { waitToAttack, waitForTroops, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
     courtyardRoom, sendAttack, openAttackScreen } = require("./attack")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander")
@@ -190,7 +190,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
     let listFrom
     let askedAt = 0
     /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
-    const searchRadius = () => Math.min(Number(options.searchRadius) || searchRadiusOption.default, MAX_RADIUS)
+    const searchRadius = () => Math.min(Number(options.searchRadius) || searchRadiusOption.default, searchRadiusOption.max)
     let scannedRadius
     async function findFortresses() {
         askedAt = Date.now()
