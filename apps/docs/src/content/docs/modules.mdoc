@@ -15,6 +15,8 @@ Welcome to the war table. A {% term id="module" %}module{% /term %} is one page 
 
 {% screenshot id="sidebar" alt="The sidebar of GGE Command with the Attacks and gear group open. Each module is one page, and a Soon tag marks a module that is not built yet." /%}
 
+The {% ui key="client:nav.automation" /%} page lists every module as a card, in groups that open and close, for the account you pick at the top. A card has its module's switch and what the module is doing now. A module with several plugins shows how many are on. Switching a card changes that plugin at once, without a save. {% ui key="client:automation.card.setUp" /%} or {% ui key="client:automation.card.edit" /%} opens the module's own page, which has a link back to the {% ui key="client:nav.automation" /%} page. The account's card on the Overview page links to it too.
+
 A module with several plugins shows them as tabs, as a panel for each {% term id="kingdom" %}kingdom{% /term %}, or one below the other. Each plugin keeps its own switch on the {% ui key="client:module.status" /%} card or in its panel.
 
 ## Overview {% #overview %}
@@ -40,15 +42,15 @@ A module with several plugins shows them as tabs, as a panel for each {% term id
 - [Invasion events](/modules/invasion-events/) attacks {% term id="foreign-lord" %}Foreign Lords{% /term %} and {% term id="bloodcrow" %}Bloodcrow{% /term %} camps for {% term id="glory" %}glory{% /term %}.
 - [Blade Coast](/modules/blade-coast/) plays the Blade Coast event, from building the camp to attacking the Kraken, and never pays with {% term id="ruby" %}rubies{% /term %}.
 - [Virtual presets](/modules/virtual-presets/) saves attack {% term id="wave" %}waves{% /term %} under a name, so any attack module can send them.
-- [Armourer](/modules/armourer/) buys siege tools with coins when a castle runs low.
-- [Blacksmith and event shops](/modules/blacksmith-event-shops/) buys packages from the Master Blacksmith, the Nomad and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop by a rule you set for each. It buys nothing at first.
+
+## Shops {% #shops %}
+
+- [Shops](/modules/shops/) holds every shop in one page: the Master Blacksmith, the Nomad and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop by a rule you set for each, siege tools from the armourer when a castle runs low, feasts in castles with spare food, and the equipment colours you pick from storage.
 
 ## Utilities {% #utilities %}
 
 - [Recruit, tools and heal](/modules/recruit-tools-heal/) keeps each castle's troops and tools at the stock you set.
 - [Refinery and Toolsmith](/modules/refinery-toolsmith/) builds siege and defence tools in your workshops up to the stock you set, and keeps your Refinery and Toolsmith crafting the components you pick.
-- [Auto-feast](/modules/auto-feast/) starts feasts in castles that hold more food than they need.
-- [Equip sell](/modules/equip-sell/) sells the equipment colours you pick and loose gems from storage, never set pieces.
 - [Daily chores](/modules/daily-chores/) claims the login bonus, sends the tax collector out and asks your alliance for help.
 - [Troop transfer](/modules/troop-transfer/) sends troops and tools from one kingdom to another when a kingdom runs low.
 - [Alliance donations](/modules/alliance-donations/) gives your alliance the resources and coins your castles can spare, and gives to the Colossus during its event.
@@ -118,7 +120,7 @@ A plan in Waves is never swapped for {% term id="autofill" %}Autofill{% /term %}
 
 ### Tools {% #tools %}
 
-Most attack modules put siege tools in the first wave, and event tools in later waves during events. Some modules can also buy tools from the armourer for their own castle when it runs low. The [Armourer](/modules/armourer/) module does the same for any castle you list.
+Most attack modules put siege tools in the first wave, and event tools in later waves during events. Some modules can also buy tools from the armourer for their own castle when it runs low. The Armourer tab of [Shops](/modules/shops/#armourer) does the same for any castle you list.
 
 ### Log only {% #log-only %}
 
@@ -138,7 +140,7 @@ GGE Command measures map distances in {% term id="click" %}clicks{% /term %}, on
 
 ## Modules still to come {% #soon %}
 
-Modules marked Soon in the app have no page here yet. They are: {% ui key="client:modules.castle-manager.name" /%}, {% ui key="client:modules.offer-buyer.name" /%}, {% ui key="client:modules.food-manager.name" /%}, {% ui key="client:modules.rift-raid.name" /%}, {% ui key="client:modules.leveller.name" /%}, {% ui key="client:modules.coin-farmer.name" /%}, {% ui key="client:modules.bth-blacksmith.name" /%}, {% ui key="client:modules.influence-farming.name" /%}, {% ui key="client:modules.recruiter.name" /%}, {% ui key="client:modules.equipment-manager.name" /%}, {% ui key="client:modules.or-storms.name" /%} and {% ui key="client:modules.mp-builder.name" /%}.
+Modules marked Soon in the app have no page here yet. They are: {% ui key="client:modules.castle-manager.name" /%}, {% ui key="client:modules.shops.soon.offerBuyer.name" /%}, {% ui key="client:modules.food-manager.name" /%}, {% ui key="client:modules.rift-raid.name" /%}, {% ui key="client:modules.leveller.name" /%}, {% ui key="client:modules.coin-farmer.name" /%}, {% ui key="client:modules.bth-blacksmith.name" /%}, {% ui key="client:modules.influence-farming.name" /%}, {% ui key="client:modules.recruiter.name" /%}, {% ui key="client:modules.equipment-manager.name" /%}, {% ui key="client:modules.or-storms.name" /%} and {% ui key="client:modules.mp-builder.name" /%}.
 
 Each one has a page in the app that says what it will do. Choose {% ui key="client:module.soon.contact" /%} on that page to open the [Contact](/contact/) page and tell us you want it.
 

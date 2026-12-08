@@ -1,9 +1,9 @@
 import { createElement } from "react"
-import { BarChartOutlined, CrownOutlined, ProfileOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons"
-import { MODULES, MODULE_GROUPS, type ModuleGroup } from "@gge/contracts"
+import { BarChartOutlined, CrownOutlined, ControlOutlined, ProfileOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons"
+import { MODULES, MODULE_GROUPS, MODULE_REDIRECTS, type ModuleGroup } from "@gge/contracts"
 import { Icon, type NavItem } from "@gge/ui"
 
-export const PAGES = { accounts: "/", logs: "/logs", plan: "/plan", settings: "/settings", trackers: "/trackers" } as const
+export const PAGES = { accounts: "/", automation: "/automation", logs: "/logs", plan: "/plan", settings: "/settings", trackers: "/trackers" } as const
 export type PageKey = keyof typeof PAGES
 
 export const moduleKey = (id: string) => `m:${id}`
@@ -15,6 +15,16 @@ export const pathOf = (key: string) => {
     return id ? `/m/${id}` : PAGES[key as PageKey]
 }
 
+/** Where a module page that was merged into another now lives, on the tab of its plugin, with the rest of the address kept. Null for any other id. */
+export function movedModulePath(id: string | undefined, search: URLSearchParams): string | null {
+    const moved = id ? MODULE_REDIRECTS[id] : undefined
+    if (!moved) return null
+    const next = new URLSearchParams(search)
+    if (moved.tab) next.set("tab", moved.tab)
+    const query = next.toString()
+    return `/m/${moved.module}${query ? `?${query}` : ""}`
+}
+
 type Translate = (key: string) => string
 type Labels = { client: Translate; common: Translate }
 
@@ -22,7 +32,7 @@ type Labels = { client: Translate; common: Translate }
 export function buildNav({ client, common }: Labels, planVisible: boolean, catalogKeys: ReadonlySet<string>): NavItem[] {
     const page = (key: PageKey, label: string, icon: typeof TeamOutlined): NavItem => ({ key, label, icon: createElement(icon), href: PAGES[key] })
     const extras: Partial<Record<ModuleGroup, { first?: NavItem[]; last?: NavItem[] }>> = {
-        overview: { first: [page("accounts", client("nav.overview"), TeamOutlined)], last: [page("logs", client("nav.logs"), ProfileOutlined)] },
+        overview: { first: [page("accounts", client("nav.overview"), TeamOutlined), page("automation", client("nav.automation"), ControlOutlined)], last: [page("logs", client("nav.logs"), ProfileOutlined)] },
         utility: { first: [page("trackers", client("nav.trackers"), BarChartOutlined)] },
         settings: { last: [...planVisible ? [page("plan", client("nav.plan"), CrownOutlined)] : [], page("settings", common("nav.settings"), SettingOutlined)] },
     }

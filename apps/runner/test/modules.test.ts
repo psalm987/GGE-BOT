@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { beforeAll, expect, test, vi } from "vitest"
-import { ACCOUNT_SETTINGS_PLUGINS, ICON_IDS, MODULE_GROUPS, MODULES } from "@gge/contracts"
+import { ACCOUNT_SETTINGS_PLUGINS, ICON_IDS, MODULE_GROUPS, MODULE_REDIRECTS, MODULES } from "@gge/contracts"
 import { readPluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 
 const en = JSON.parse(readFileSync(new URL("../../../packages/i18n/catalogs/en/client.json", import.meta.url), "utf8")) as Record<string, string>
@@ -53,17 +53,31 @@ test("every setting a module says is still to come, on its global card or its ow
         expect(en[`modules.${module.id}.soon.${item}.${part}`], `${module.id} ${item} ${part}`).toBeTruthy()
 })
 
+test("every page that was merged into Shops opens Shops, on the tab of the plugin it held", () => {
+    expect(Object.keys(MODULE_REDIRECTS).sort()).toEqual(["armourer", "auto-feast", "blacksmith-event-shops", "equip-sell", "offer-buyer"])
+    const shops = MODULES.find(m => m.id === "shops")!
+    for (const [id, target] of Object.entries(MODULE_REDIRECTS)) {
+        expect(MODULES.some(m => m.id === id), `${id} is no module any more`).toBe(false)
+        expect(target.module, id).toBe("shops")
+        if (target.tab) expect(shops.plugins, `${id} tab`).toContain(target.tab)
+    }
+    expect(MODULE_REDIRECTS.armourer).toEqual({ module: "shops", tab: "buyTools" })
+})
+
 test("the recruit and tools module is live with recruiting and healing, each on its own tab", () => {
     const module = MODULES.find(m => m.id === "recruit-tools-heal")
     expect(module).toMatchObject({ status: "live", plugins: ["recruitTools", "healTroops"], tabs: "per-plugin" })
     expect(module?.soon ?? []).not.toContain("heal")
 })
 
-test("the Blacksmith and event shops module is live with a tab for each shop, and every shop starts in Log only with its switch off", () => {
-    const module = MODULES.find(m => m.id === "blacksmith-event-shops")
-    expect(module).toMatchObject({ status: "live", plugins: ["eventShopBlacksmith", "eventShopNomadKhan", "eventShopSamurai"], tabs: "per-plugin" })
+test("the Shops module is live with a tab for each shop, and every event shop starts in Log only with its switch off", () => {
+    const module = MODULES.find(m => m.id === "shops")
+    expect(module).toMatchObject({
+        status: "live", group: "shops", tabs: "per-plugin", soon: ["offerBuyer"],
+        plugins: ["eventShopBlacksmith", "eventShopNomadKhan", "eventShopSamurai", "buyTools", "feast", "sellStoredEquipment"],
+    })
     const catalog = readPluginRegistry({ discordHub: true }).catalog
-    for (const key of module!.plugins) {
+    for (const key of module!.plugins.filter(key => key.startsWith("eventShop"))) {
         const entry = catalog.find(e => e.key === key)!
         expect(entry.force, key).toBe(false)
         expect(entry.eventOnly, key).toBeUndefined()

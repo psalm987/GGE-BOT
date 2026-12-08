@@ -219,7 +219,7 @@ describe("what each module is doing now", () => {
         const cards = moduleCards(states, on(["autoStation", "attackBarronsGreatEmpire", "attackBarronsFirePeaks", "feast", "commander"]))
         expect(cards.map(card => [card.module.id, card.plugins.map(p => p.key)])).toEqual([
             ["towers", ["attackBarronsGreatEmpire", "attackBarronsFirePeaks"]],
-            ["auto-feast", ["feast"]],
+            ["shops", ["feast"]],
             ["alert-autostation", ["autoStation"]],
         ])
     })

@@ -203,6 +203,12 @@ async function openModule(page, module, account = "Ironhold") {
     await page.locator(".gge-module-plugin-row").first().waitFor()
 }
 
+/** Opens a group of the Automation cards if it is closed, as a player does. */
+async function openGroup(scope, name) {
+    const toggle = scope.locator(".gge-auto").getByRole("button", { name: new RegExp(`^${name}`) })
+    if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click()
+}
+
 /** The Towers page: a panel for each kingdom in the spec's order, the settings of one, and a config stored before the horse, tool and wave Selects. */
 async function driveTowers(page) {
     const KINGDOMS = [["Green", "Great Empire", "attackBarronsGreatEmpire"], ["Sands", "Burning Sands", "attackBarronsBurningSands"], ["Ice", "Everwinter Glacier", "attackBarronsEverWinterGlacier"], ["Fire", "Fire Peaks", "attackBarronsFirePeaks"]]
@@ -1190,17 +1196,19 @@ async function drivePluginSettings(page) {
     await saveBar.getByRole("button", { name: "Discard changes" }).click()
     await saveBar.waitFor({ state: "detached" })
 
-    await openModule(page, "Armourer")
+    await openModule(page, "Shops")
+    await page.getByRole("tab", { name: "Buy tools" }).click()
     form = page.locator(".gge-content")
-    await noToggleOrChecks("the Armourer page")
+    await noToggleOrChecks("the Armourer tab")
     assert(/^4,?000$/.test(await form.getByLabel("Extra tools to buy on top of the shortfall").inputValue()), "Buy tools starts with a margin of 4,000")
     assert(await form.getByRole("checkbox", { name: "Spend coins above a limit on tools so none are lost" }).isChecked() === false, "the overflow burn shows, and is off by default")
     await page.screenshot({ path: `${out}/44-buy-tools-1440.png` })
     await axe(page, "armourer module 1440")
 
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const [module, shot] of [["Toolsmith", "45-toolsmith-390"], ["Armourer", "46-buy-tools-390"]]) {
+    for (const [module, shot] of [["Toolsmith", "45-toolsmith-390"], ["Shops", "46-buy-tools-390"]]) {
         await openModule(page, module)
+        if (module === "Shops") await page.getByRole("tab", { name: "Buy tools" }).click()
         await page.waitForTimeout(400)
         assert(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) === 0, `no horizontal overflow at 390 on the ${module} page`)
         await page.screenshot({ path: `${out}/${shot}.png` })
@@ -1970,6 +1978,8 @@ async function driveAccountCards(page) {
     assert(await card("Duskmere").getAttribute("data-attention") !== null && await card("Ironhold").getAttribute("data-attention") === null, "only an account in an error state has the amber border")
     assert(await card("Duskmere").evaluate(el => getComputedStyle(el).borderTopColor) === await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--gge-amber)"; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color }), "the amber border is the theme's amber")
     assert(await card("Duskmere").getByText("Error", { exact: true }).isVisible(), "the error account says Error in words")
+    const href = await card("Ironhold").getByRole("link", { name: "Automation for Ironhold" }).getAttribute("href")
+    assert(href === `/automation?account=${listed.find(a => a.name === "Ironhold").id}`, `a card's Automation link carries the account (${href})`)
     await axe(page, "account cards 1440")
     await page.screenshot({ path: `${out}/phase4-cards-light-1440.png`, fullPage: true })
 
@@ -2043,6 +2053,122 @@ async function driveAccountCards(page) {
 }
 
 const cardsFit = page => page.evaluate(() => [...document.querySelectorAll(".gge-account-grid > *")].every(el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 }))
+/**
+ * The Automation page as the seeded demo player on Ironhold: modules as cards in groups that open and close, a card's switch that saves
+ * at once and keeps the plugin's options, Edit that lands on the module page with a way back, the old shop addresses that land on Shops,
+ * the account card's link, and the drawer's Settings tab built from the same cards. Light and dark, 1440 and 390, with axe.
+ */
+async function driveAutomation(page) {
+    const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const ironhold = await account()
+    const before = ironhold.plugins
+    const catalog = await rpc(page, "plugins/catalog")
+    const entry = catalog.find(e => e.key === "nativeVillage")
+    const option = entry.options.find(def => def.type === "Checkbox")
+    const stored = { ...before, nativeVillage: { enabled: false, options: option ? { [option.key]: !option.default } : {} } }
+    await rpc(page, "accounts/update", { id: ironhold.id, plugins: stored })
+    const optionsNow = async () => JSON.stringify((await account()).plugins.nativeVillage?.options ?? {})
+    const optionsBefore = await optionsNow()
+    const card = name => page.getByRole("article", { name, exact: true })
+    const group = name => page.locator(".gge-auto").getByRole("button", { name: new RegExp(`^${name}`) })
+    const grab = async name => {
+        for (const [theme, label] of [["light", "light"], ["dark", "dark"]]) {
+            await page.evaluate(t => t === "dark" ? localStorage.setItem("gge.theme", "dark") : localStorage.removeItem("gge.theme"), theme)
+            await page.reload()
+            await page.getByRole("heading", { name: "Offense" }).waitFor()
+            await page.screenshot({ path: `${out}/${name}-${label}.png`, fullPage: true })
+            await axe(page, `${name} ${label}`)
+        }
+        await page.evaluate(() => localStorage.removeItem("gge.theme"))
+        await page.reload()
+        await page.getByRole("heading", { name: "Offense" }).waitFor()
+    }
+
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}/automation?account=${ironhold.id}`)
+    await page.evaluate(() => localStorage.removeItem("gge.automationOpen"))
+    await page.reload()
+    await page.getByRole("heading", { name: "Offense" }).waitFor()
+    assert(await page.locator("#module-account").count() === 1 && (await page.locator(".ant-select-content").first().innerText()).startsWith("Ironhold"), "the page opens on the account in the address")
+    for (const name of ["Offense", "Defense & PvP", "Shops", "Production & upkeep", "Account", "Coming soon"])
+        assert(await group(name).count() === 1, `${name} is a group of the page`)
+    assert(await group("Coming soon").getAttribute("aria-expanded") === "false", "the group of modules still to come starts closed")
+    assert(/\d+ on · \d+ need attention · \d+ off/.test(await group("Offense").innerText()), "a group header says how many cards are on, need attention and are off")
+    assert(await page.getByRole("article", { name: "Coin farmer" }).isHidden(), "a closed group's cards are out of sight")
+
+    await openGroup(page, "Production & upkeep")
+    const village = card("Native village")
+    assert(await village.getByRole("switch", { name: "Enable Native village" }).getAttribute("aria-checked") === "false", "a module with one plugin has a switch named for the plugin, off here")
+    await village.getByRole("switch", { name: "Enable Native village" }).click()
+    await page.waitForFunction(async id => (await (await fetch("/rpc/accounts/list", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).json()).json.find(a => a.id === id).plugins.nativeVillage?.enabled === true, ironhold.id)
+    assert((await account()).plugins.nativeVillage.enabled === true, "the card's switch saved at once, with no Save button")
+    assert(await optionsNow() === optionsBefore, `switching on left the options as they were (${optionsBefore})`)
+    await page.reload()
+    await openGroup(page, "Production & upkeep")
+    assert(await card("Native village").getByRole("switch", { name: "Enable Native village" }).getAttribute("aria-checked") === "true", "after a reload the switch is still on")
+    assert(await group("Production & upkeep").getAttribute("aria-expanded") === "true", "a group the player opened stays open after a reload")
+    assert(await card("Native village").getByRole("button", { name: "Edit Native village" }).count() === 1, "a module that is on offers Edit")
+
+    const chores = card("Daily chores")
+    assert(/\d of 3 on/.test(await chores.innerText()) && await chores.getByRole("switch").count() === 3, "a module with several plugins counts how many are on and has a switch for each")
+    await page.route("**/rpc/accounts/update", route => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ json: { code: "INTERNAL_SERVER_ERROR", status: 500, message: "boom" } }) }))
+    await card("Native village").getByRole("switch", { name: "Enable Native village" }).click()
+    await page.getByText("Could not save Native village", { exact: false }).waitFor()
+    assert(await card("Native village").getByRole("switch", { name: "Enable Native village" }).getAttribute("aria-checked") === "true", "a save that fails puts the switch back and says so")
+    await page.unroute("**/rpc/accounts/update")
+
+    await card("Native village").getByRole("switch", { name: "Enable Native village" }).click()
+    await page.waitForFunction(async id => (await (await fetch("/rpc/accounts/list", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).json()).json.find(a => a.id === id).plugins.nativeVillage?.enabled === false, ironhold.id)
+    assert(await optionsNow() === optionsBefore, "switching off left the options as they were")
+
+    await card("Native village").getByRole("button", { name: "Set up Native village" }).click()
+    await page.waitForURL(/\/m\/native-village\?account=/)
+    assert(true, "Set up opens the module's own page for the account")
+    await page.getByRole("link", { name: "Back to Automation" }).click()
+    await page.waitForURL(/\/automation\?account=/)
+    await page.getByRole("heading", { name: "Offense" }).waitFor()
+    assert(true, "the link in the module's header leads back to Automation")
+
+    await page.goto(`${CLIENT_URL}/m/armourer?account=${ironhold.id}`)
+    await page.getByRole("tab", { name: "Buy tools", selected: true }).waitFor()
+    assert(new URL(page.url()).pathname === "/m/shops" && new URL(page.url()).searchParams.get("tab") === "buyTools", `/m/armourer lands on Shops with the Buy tools tab (${page.url()})`)
+    await page.getByRole("tab", { name: "Feast" }).click()
+    assert(new URL(page.url()).searchParams.get("tab") === "feast", "picking a tab writes it to the address")
+    await page.goto(`${CLIENT_URL}/m/auto-feast?account=${ironhold.id}`)
+    await page.getByRole("tab", { name: "Feast", selected: true }).waitFor()
+    assert(true, "/m/auto-feast lands on the Feast tab")
+    await page.screenshot({ path: `${out}/shops-page-1440.png`, fullPage: true })
+    await axe(page, "shops page 1440")
+
+    await page.goto(CLIENT_URL)
+    await page.getByRole("article", { name: "Ironhold", exact: true }).getByRole("link", { name: "Automation for Ironhold" }).click()
+    await page.getByRole("heading", { name: "Offense" }).waitFor()
+    assert(new URL(page.url()).searchParams.get("account") === ironhold.id && (await page.locator(".ant-select-content").first().innerText()).startsWith("Ironhold"), "an account card's Automation link lands on /automation with that account picked")
+
+    await grab("automation-1440")
+    await page.setViewportSize(PHONE_VIEW)
+    await page.waitForTimeout(300)
+    assert(await overflowOf(page) <= 0, "no horizontal overflow on Automation at 390")
+    await grab("automation-390")
+    await page.setViewportSize(WIDE_VIEW)
+
+    await page.goto(CLIENT_URL)
+    await editAccount(page, "Ironhold")
+    await page.getByRole("tab", { name: "Settings", exact: true }).click()
+    await page.getByRole("heading", { name: "Offense" }).waitFor()
+    assert(await page.getByText("Attack plugins on:", { exact: false }).count() === 1, "the drawer's Settings tab keeps the attack count line")
+    assert(await page.getByRole("article", { name: "Khan" }).count() === 1, "the drawer's Settings tab shows the same cards")
+    await openGroup(page, "Production & upkeep")
+    await page.getByRole("dialog").screenshot({ path: `${out}/drawer-settings.png` })
+    await axe(page, "drawer settings tab")
+    await page.getByRole("dialog").getByRole("article", { name: "Native village" }).getByRole("switch").click()
+    await page.getByRole("button", { name: "Save changes" }).click()
+    await page.getByText("Ironhold saved").first().waitFor()
+    assert((await account()).plugins.nativeVillage.enabled === true && await optionsNow() === optionsBefore, "a card's switch in the drawer saves with the drawer's own Save and keeps the options")
+
+    await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
+}
+
 /** The roster cards stay inside the screen at 320 and 390, and in Arabic, where the card's checkbox and menu swap sides. */
 async function driveAccountCardsNarrow(page) {
     await page.setViewportSize(WIDE_VIEW)
@@ -2680,12 +2806,16 @@ async function driveUxArmourer(page) {
         await page.goto(`${CLIENT_URL}/m/armourer?account=${ironhold.id}`)
         await page.locator(".gge-module-plugin-row").first().waitFor()
         await page.waitForTimeout(300)
+        assert(new URL(page.url()).pathname === "/m/shops" && await page.getByRole("tab", { name: "Buy tools" }).getAttribute("aria-selected") === "true",
+            `the old /m/armourer address lands on Shops with the Buy tools tab (${page.url()})`)
     }
     const shown = async label => (await form.getByLabel(label).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).replace(/\s+/g, " ").trim()
     const pick = (label, text, type = false) => selectOption(page, form.getByLabel(label), label, text, { type })
 
     await page.setViewportSize(WIDE_VIEW)
-    await openModule(page, "Armourer")
+    await openModule(page, "Shops")
+    await page.getByRole("tab", { name: "Buy tools" }).click()
+    await form.getByText("Keep at least", { exact: true }).first().waitFor()
     assert(await form.getByText("Keep at least", { exact: true }).first().isVisible() && await form.getByText("Castle", { exact: true }).first().isVisible(), "the rows have Castle and Keep at least columns")
     assert(await form.getByText("Kingdom", { exact: true }).count() === 0, "no Kingdom column is left")
     assert((await shown("Castle, row 1")).startsWith("Main castle · Ironhold (412:288) · Great Empire"), `a stored kingdom row shows that kingdom's main castle: ${await shown("Castle, row 1")}`)
@@ -4570,6 +4700,17 @@ async function driveBuildSupply(page) {
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
+    if (process.env.DRIVE_ONLY === "automation") {
+        const demo = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await driveAutomation(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
     if (process.env.DRIVE_ONLY === "plugin-settings") {
         const demo = await browser.newPage({ viewport: { width: 1280, height: 860 } })
         await demo.goto(`${CLIENT_URL}/login`)
@@ -4683,6 +4824,7 @@ async function driveBuildSupply(page) {
     await page.keyboard.type("Germany")
     await page.locator(".ant-select-item-option", { hasText: "Germany 1" }).click()
     await page.getByLabel("Game password").fill("hunter2")
+    await openGroup(page, "Production & upkeep")
     for (const plugin of ["Daily login bonus", "Tax collector"]) {
         const toggle = page.getByRole("switch", { name: `Enable ${plugin}` })
         assert(await toggle.count() === 1 && !(await toggle.isChecked()), `the ${plugin} plugin is listed and off for a new account`)
@@ -4745,6 +4887,7 @@ async function driveBuildSupply(page) {
 
     await editAccount(page, `Storm${name}`)
     await page.getByRole("tab").nth(1).click()
+    await openGroup(page, "Production & upkeep")
     assert(await page.getByRole("switch", { name: "Enable Daily login bonus" }).isChecked(), "the Daily login bonus plugin turned on at creation is still on when the account is reopened")
     assert(!(await page.getByRole("switch", { name: "Enable Tax collector" }).isChecked()), "the Tax collector plugin left off is still off")
     await page.getByLabel("Game account name").fill(`Storm${name} Keep`)
@@ -4974,6 +5117,7 @@ async function driveBuildSupply(page) {
     await driveUxAutobuy(seeded)
     await driveUxWaves(seeded)
     await driveUxArmourer(seeded)
+    await driveAutomation(seeded)
     await driveUxWheel(seeded)
     await driveRecruitTools(seeded)
     await driveUxCommanders(seeded)
@@ -5019,6 +5163,7 @@ async function driveBuildSupply(page) {
     assert(await htmlAttr("lang") === "pl", "picking Polski sets <html lang=pl>")
     await seeded.getByRole("button", { name: editIronholdPl }).click()
     await seeded.getByRole("tab").nth(1).click()
+    await openGroup(seeded, plClient["automation.group.shops"])
     const polishPlugin = seeded.getByRole("switch", { name: plClient["plugins.enable"].replace("{{label}}", pl.feast) })
     await polishPlugin.waitFor()
     assert(pl.feast !== "Feast", `a plugin name in the account drawer is Polish (${pl.feast})`)

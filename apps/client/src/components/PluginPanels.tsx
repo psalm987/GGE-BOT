@@ -18,21 +18,26 @@ const PILLS: Record<PillState, { color: string; icon: ReactNode }> = {
     botStopped: { color: palette.muted, icon: <MinusCircleOutlined /> },
 }
 
+/** The state the pill shows for a plugin, or null while it runs and hasn't said anything yet. */
+export function pillStateOf(enabled: boolean, botRunning: boolean, report: PluginState | undefined): PillState | null {
+    if (!enabled) return "off"
+    if (!botRunning) return "botStopped"
+    return report?.state ?? null
+}
+
 /** The pill for a plugin, or null while it runs and hasn't said anything yet. */
 export function usePluginPill(enabled: boolean, botRunning: boolean, report: PluginState | undefined): PluginPill | null {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
-    if (!enabled)
-        return { state: "off", reason: t("plugins.reason.off") }
-    if (!botRunning)
-        return { state: "botStopped", reason: t("plugins.reason.botStopped") }
-    if (!report)
-        return null
+    const state = pillStateOf(enabled, botRunning, report)
+    if (state === "off") return { state, reason: t("plugins.reason.off") }
+    if (state === "botStopped") return { state, reason: t("plugins.reason.botStopped") }
+    if (!report || !state) return null
     // A status names a kingdom by its id, which reads as the kingdom's name in the reader's language.
     const { kingdom } = report.params
     const params = kingdom === undefined ? report.params
         : { ...report.params, kingdom: t(`plugins.kingdom.${kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: kingdom }) }) }
-    return { state: report.state, reason: report.reasonKey ? tb(report.reasonKey, { ...params, defaultValue: report.reasonKey }) : null }
+    return { state, reason: report.reasonKey ? tb(report.reasonKey, { ...params, defaultValue: report.reasonKey }) : null }
 }
 
 export function PluginStatusPill({ state }: { state: PillState }) {

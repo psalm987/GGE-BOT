@@ -76,7 +76,7 @@ export function AppShell() {
                 const label = tb(entry.key, { defaultValue: entry.key })
                 return {
                     id: `plugin:${account.id}:${entry.key}`, group: "plugins" as const, label, hint: account.name, icon: <SettingOutlined />,
-                    keywords: [entry.key, t("palette.pluginKeyword")], run: () => navigate(`/m/${moduleOfPlugin(entry.key)!.id}?account=${account.id}`),
+                    keywords: [entry.key, t("palette.pluginKeyword")], run: () => navigate(`/m/${moduleOfPlugin(entry.key)!.id}?account=${account.id}&tab=${entry.key}`),
                 }
             }),
         ])

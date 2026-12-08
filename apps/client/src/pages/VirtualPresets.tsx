@@ -11,7 +11,7 @@ import { accountsSending, planCounts } from "../army-values.ts"
 import { WavePlanEditor } from "../components/WavePlanEditor.tsx"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
-import { ModuleHead, useAccountChoice } from "./Module.tsx"
+import { ModuleHead, useAccountChoice } from "../components/AccountPicker.tsx"
 import "./module.css"
 
 /** The preset on the editor: a new one has no id yet. */

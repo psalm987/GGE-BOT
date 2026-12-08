@@ -4,6 +4,7 @@ import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
 import { palette, SigilStatus } from "@gge/ui"
 import type { AccountCardModel } from "../dashboard-model.ts"
@@ -86,6 +87,7 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
                             <Button type="primary" ghost icon={<CaretRightFilled />} disabled={!model.canStart} aria-label={t("dashboard.startAccount", { name })} onClick={actions.onStart}>{tc("action.start")}</Button>
                         </Tooltip>
                     )}
+                <Link to={`/automation?account=${account.id}`} className="gge-account-card-link" aria-label={t("dashboard.card.automationFor", { name })}>{t("dashboard.card.automation")}</Link>
                 <Tooltip title={t("dashboard.settings", { name })}>
                     <Button icon={<SettingOutlined />} aria-label={t("dashboard.settings", { name })} onClick={actions.onSettings} />
                 </Tooltip>
