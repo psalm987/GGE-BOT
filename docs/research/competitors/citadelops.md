@@ -199,3 +199,30 @@ The "Free/Paid" column reads "Paid*" throughout. That means it needs a trial or 
    - The community is small (about 100 Discord members).
    - The marketing names don't map cleanly to the routines (see Core concepts). There is also a small UI bug: the Discord sign-in row's button reads "Connect Google".
    - The daily attack caps (3,500–4,500) hint at the game's daily attack limit.
+
+## Changes since 2026-11-17 (pass on 2026-12-08)
+
+A second read-only pass used the disposable passkey account. It sent one passkey login and attempted no other non-GET request. No game account is linked, so the live Command Center still shows "No hosted account selected", and the guide's 42 illustrations remain the only views of it. The screenshots are in `.audit/citadelops/2026-12-08/`, which is gitignored.
+
+**What changed:**
+
+- Portal v3.2.1 became v3.3.2.
+- Prices dropped to $10 per credit, or $8 each for 10 or more.
+- Auto Daimyo is now in the guide.
+- The Auto Towers radius is now 1 to 100 tiles (it was 1 to 1,820).
+- Khan now buys defence tools.
+- Storm and Beri building has a "Match castle" step.
+- The 42 guide illustrations are byte-for-byte the same as in November. The only new file is a logo.
+
+**Layout patterns we took from it:**
+
+1. **Accounts are a card grid.** It shows behind the add-account dialog in `ui-panel-round2__add-account.webp`. Each card has the name, status chips, an on/off switch and an **Open** button that leads to that account's Command Center. The header switcher picks the account. With no account chosen, the Command Center shows only "Go to Game accounts".
+2. **A short sidebar.**
+   - *Operations:* Castle, Automation, Live Ops, Feature Stats, Attack and Defense Presets, Hall of Legends, Equipment, Commanders, PvP Leaderboard, PvP Coach, My Stats, Alliance Targets, Alliance Discord bot, World Intel, Rift Raid.
+   - *System:* Settings, Logs, What's new, Support.
+   - No routine has its own sidebar entry.
+3. **One Automation page.** Category sections (Offense, Production & Building, Resources & Upkeep) each show "1 on · 3 need changes · 5 off". The cards sit three across. Each has a switch, a name, a "…" menu, a one-line description, a coloured status line ("Needs changes · fix Attack preset 1", "Waiting · …", "Off · ready to turn on", "Not set up · review the suggested setup"), a counter ("84 attacks today") and one button: Set up, Edit or Fix.
+4. **A routine opens as a large panel.** It has the icon, the name, a one-line description and a Guide link. Sections open and close, and a fixed footer reads "No changes … Cancel / Save changes".
+5. **Shops are one routine, Auto Buyer.** Account-wide safety limits sit on top, with tabs for Ruby offers, Shops, Specialists and Feast below them.
+
+**What we take:** the layout of 1, 2, 3 and 5, plus the sections that open and close and the "need changes" count from 4. Simple/Advanced, run for a set time, a calendar per routine and a shared ruby reserve change behaviour rather than layout, so they wait. The account cards ship first, in our own parchment theme with game-icons.net icons and no CitadelOps branding, colours or art.
