@@ -1,30 +1,25 @@
-import { CaretRightFilled, DeleteOutlined, EditOutlined, PauseOutlined, PlusOutlined, SettingOutlined, ThunderboltOutlined } from "@ant-design/icons"
+import { CaretRightFilled, DeleteOutlined, PauseOutlined, PlusOutlined } from "@ant-design/icons"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Alert, App, Button, Grid, Popconfirm, Space, Table, Tag, Tooltip, Typography } from "antd"
-import dayjs from "dayjs"
-import relativeTime from "dayjs/plugin/relativeTime"
+import { Alert, App, Button, Grid, Popconfirm, Skeleton, Space, Tooltip, Typography } from "antd"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 import { ACCOUNT_SETTINGS_PLUGINS, moduleOfPlugin, type PublicAccount } from "@gge/contracts"
-import { CrestEmpty, messageOf, palette, ParchmentCard, SigilStatus } from "@gge/ui"
+import { CrestEmpty, messageOf, ParchmentCard } from "@gge/ui"
 import { usePlanHint, useSetDesiredState } from "../account-state.ts"
 import { orpc, queryClient } from "../api.ts"
 import { useMe } from "../auth.tsx"
 import { AccountDrawer, type DrawerTab } from "../components/AccountDrawer.tsx"
+import { AccountCard } from "../components/AccountCard.tsx"
 import { DashboardOverview } from "../components/DashboardOverview.tsx"
 import { AppLayout } from "../components/AppLayout.tsx"
 import { needsAttention } from "../attention.ts"
+import { accountCardModel, twinKey } from "../dashboard-model.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
-
-dayjs.extend(relativeTime)
 
 const MOVED_KEY = "gge.movedNoticeSeen"
 const movedNoticeSeen = () => { try { return localStorage.getItem(MOVED_KEY) === "1" } catch { return false } }
 const rememberMovedNotice = () => { try { localStorage.setItem(MOVED_KEY, "1") } catch { /* it will show again next time */ } }
-
-const isRunning = (a: PublicAccount) => a.desiredState === "running"
-const twinKey = (a: Pick<PublicAccount, "serverId" | "name">) => `${a.serverId}:${a.name.toLowerCase()}`
 
 export function Dashboard() {
     const { message } = App.useApp()
@@ -84,8 +79,6 @@ export function Dashboard() {
     }))
 
     const list = accounts.data ?? []
-    // antd copies the header's select-all checkbox into the hidden row it measures columns with, which leaves a focusable box under aria-hidden.
-    useEffect(() => { document.querySelectorAll(".ant-table-measure-row input").forEach(input => input.setAttribute("tabindex", "-1")) })
     const running = list.filter(a => a.status?.actualState === "running").length
     const counted = list.filter(a => !a.isTwin).length
     const limit = me?.role === "admin" ? undefined : me?.accountLimit
@@ -138,65 +131,30 @@ export function Dashboard() {
                 {!accounts.isPending && list.length === 0 ? (
                     <CrestEmpty title={t("dashboard.emptyTitle")} hint={t("dashboard.emptyHint")}
                         action={<Button type="primary" icon={<PlusOutlined />} disabled={atLimit} onClick={() => setDrawer({ open: true })}>{t("dashboard.addFirst")}</Button>} />
-                ) : (
-                    <Table<PublicAccount>
-                        rowKey="id"
-                        loading={accounts.isPending}
-                        dataSource={list}
-                        pagination={list.length > 20 ? { pageSize: 20 } : false}
-                        rowSelection={{ selectedRowKeys: selected, onChange: keys => setSelected(keys as string[]) }}
-                        scroll={{ x: 900 }}
-                        columns={[
-                            {
-                                title: t("dashboard.col.account"), dataIndex: "name", width: 150, sorter: (a, b) => a.name.localeCompare(b.name),
-                                render: (name: string, a) => (
-                                    <div>
-                                        <Typography.Text strong>{name}</Typography.Text>
-                                        <div><Typography.Text type="secondary" style={{ fontSize: 13 }}>{serverLabel.get(a.serverId) ?? t("dashboard.server", { id: a.serverId })}{a.externalEvent ? ` · ${t("dashboard.event")}` : ""}</Typography.Text></div>
-                                    </div>
-                                ),
-                            },
-                            {
-                                title: tc("field.status"),
-                                render: (_, a) => a.entitled ? <SigilStatus state={a.status?.actualState} detail={a.status?.lastError} sleepingUntil={a.sleepingUntil} /> : (
-                                    <Tooltip title={planHint}>
-                                        <Tag tabIndex={0} variant="outlined" style={{ color: palette.amber, borderColor: palette.amber, background: "transparent", fontWeight: 500 }}>{t("dashboard.overPlan")}</Tag>
-                                    </Tooltip>
-                                ),
-                            },
-                            { title: t("dashboard.col.plugins"), render: (_, a) => Object.values(a.plugins).filter(p => p.enabled).length, width: 90 },
-                            {
-                                title: t("dashboard.col.lastSeen"), width: 140,
-                                render: (_, a) => a.status?.heartbeatAt
-                                    ? <Tooltip title={dayjs(a.status.heartbeatAt).format("D MMM YYYY HH:mm:ss")}>{dayjs(a.status.heartbeatAt).fromNow()}</Tooltip>
-                                    : <Typography.Text type="secondary">—</Typography.Text>,
-                            },
-                            {
-                                title: "", key: "actions", width: 290, align: "right",
-                                render: (_, a) => (
-                                    <Space>
-                                        {isRunning(a)
-                                            ? <Button icon={<PauseOutlined />} onClick={() => setState.mutate({ ids: [a.id], state: "stopped" })}>{tc("action.stop")}</Button>
-                                            : (
-                                                <Tooltip title={a.entitled ? undefined : t("dashboard.overPlanStart", { hint: planHint })}>
-                                                    <Button type="primary" ghost icon={<CaretRightFilled />} disabled={!a.entitled} aria-label={t("dashboard.startAccount", { name: a.name })}
-                                                        onClick={() => setState.mutate({ ids: [a.id], state: "running" })}>{tc("action.start")}</Button>
-                                                </Tooltip>
-                                            )}
-                                        {!a.externalEvent && !twinned.has(twinKey(a)) && (
-                                            <Tooltip title={t("dashboard.twinTip")}>
-                                                <Button icon={<ThunderboltOutlined />} aria-label={t("account.addTwinFor", { name: a.name })} onClick={() => setDrawer({ open: true, twinOf: a })} />
-                                            </Tooltip>
-                                        )}
-                                        <Tooltip title={t("dashboard.settings", { name: a.name })}>
-                                            <Button icon={<SettingOutlined />} aria-label={t("dashboard.settings", { name: a.name })} onClick={() => setDrawer({ open: true, account: a, tab: "account-settings" })} />
-                                        </Tooltip>
-                                        <Button icon={<EditOutlined />} aria-label={t("dashboard.edit", { name: a.name })} onClick={() => setDrawer({ open: true, account: a })} />
-                                    </Space>
-                                ),
-                            },
-                        ]}
-                    />
+                ) : accounts.isPending ? <Skeleton active /> : (
+                    <div className="gge-account-grid">
+                        {list.map(a => (
+                            <AccountCard key={a.id} account={a} model={accountCardModel(a, twinned)} planHint={planHint}
+                                serverLabel={serverLabel.get(a.serverId) ?? t("dashboard.server", { id: a.serverId })}
+                                selected={selected.includes(a.id)} removing={remove.isPending}
+                                actions={{
+                                    onSelect: on => setSelected(current => on ? [...current, a.id] : current.filter(id => id !== a.id)),
+                                    onStart: () => setState.mutate({ ids: [a.id], state: "running" }),
+                                    onStop: () => setState.mutate({ ids: [a.id], state: "stopped" }),
+                                    onSettings: () => setDrawer({ open: true, account: a, tab: "account-settings" }),
+                                    onEdit: () => setDrawer({ open: true, account: a }),
+                                    onTwin: () => setDrawer({ open: true, twinOf: a }),
+                                    onRemove: () => remove.mutate({ ids: [a.id] }),
+                                }} />
+                        ))}
+                        <Tooltip title={limitHint}>
+                            <div className="gge-account-add-slot">
+                                <button type="button" className="gge-account-add" disabled={atLimit} onClick={() => setDrawer({ open: true })}>
+                                    <PlusOutlined aria-hidden />{t("account.add")}
+                                </button>
+                            </div>
+                        </Tooltip>
+                    </div>
                 )}
             </ParchmentCard>
 

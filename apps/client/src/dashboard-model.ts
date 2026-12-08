@@ -1,4 +1,5 @@
 import type { LogActivity, PublicAccount } from "@gge/contracts"
+import { needsAttention } from "./attention.ts"
 
 /** A count from the kept log lines. `complete` false means the cap on kept lines may have dropped some, so it is a floor. */
 export type Counted = { count: number; complete: boolean }
@@ -37,4 +38,36 @@ export function resourceTotals(accounts: readonly PublicAccount[]): ResourceTota
         return figures.length ? figures.reduce((total, v) => total + v, 0) : null
     }
     return { coins: sum(r => r.cash), rubies: sum(r => r.gold) }
+}
+
+export const twinKey = (account: Pick<PublicAccount, "serverId" | "name">) => `${account.serverId}:${account.name.toLowerCase()}`
+
+export type AccountCardModel = {
+    running: boolean
+    /** Plugins switched on, whether or not the bot is running. */
+    pluginsOn: number
+    /** The game's own count of attacks sent today; null until the bot has reported one. */
+    attacksToday: number | null
+    lastSeen: Date | null
+    /** Over the plan limit: shown as a tag instead of a status, and can't be started. */
+    overPlan: boolean
+    attention: boolean
+    canStart: boolean
+    /** An event twin can be added once per name and server, and never for an account that is already an event twin. */
+    canTwin: boolean
+}
+
+/** What one roster card shows and offers. `twinned` holds the `twinKey` of every account that already has a twin. */
+export function accountCardModel(account: PublicAccount, twinned: ReadonlySet<string>): AccountCardModel {
+    const running = account.desiredState === "running"
+    return {
+        running,
+        pluginsOn: Object.values(account.plugins).filter(plugin => plugin.enabled).length,
+        attacksToday: account.status?.resources?.attackDailyCount ?? null,
+        lastSeen: account.status?.heartbeatAt ?? null,
+        overPlan: !account.entitled,
+        attention: needsAttention(account),
+        canStart: account.entitled,
+        canTwin: !account.externalEvent && !twinned.has(twinKey(account)),
+    }
 }
