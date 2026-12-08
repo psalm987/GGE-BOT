@@ -57,13 +57,38 @@ describe("with map_grid off", () => {
         expect(at(found)).toEqual(at([...near, beyondTheGrid].map(([, x, y]) => ({ x, y }))))
     })
 
-    test("a whole-map scan is 169 requests", async () => {
+    test("a whole-map scan from off the map centre is 196 requests, 14 blocks each way", async () => {
         const { getAreaInfo, requests, wholeMapRects } = game(dense())
         for (const rect of wholeMapRects(castle.x, castle.y))
             await getAreaInfo(0, rect.x, rect.y, rect.w, rect.h)
 
-        expect(requests).toHaveLength(169)
+        expect(requests).toHaveLength(196)
         expect(requests[0]).toEqual({ KID: 0, AX1: 550, AY1: 550, AX2: 650, AY2: 650 })
+    })
+
+    test.each([
+        ["the centre", 643, 643],
+        ["off centre", 600, 600],
+        ["the top-left corner", 0, 0],
+        ["the bottom-right corner", 1286, 1286],
+        ["near the bottom-left corner", 100, 1200],
+        ["the top-right corner", 1286, 0],
+        ["the left edge", 0, 643],
+    ])("the whole-map walk from %s reads every tile of the map", (_, cx, cy) => {
+        const { wholeMapRects } = game([])
+        const size = 1287
+        const rects = [...wholeMapRects(cx, cy)]
+        const read = new Uint8Array(size * size)
+        for (const { x, y, w, h } of rects) {
+            expect(0 <= x && x < w && w < size && 0 <= y && y < h && h < size, `${x},${y} to ${w},${h} lies on the map`).toBe(true)
+            for (let row = y; row <= h; row++)
+                read.fill(1, row * size + x, row * size + w + 1)
+        }
+        const unread = read.indexOf(0)
+
+        expect(unread, `tile ${unread % size},${Math.floor(unread / size)} is never read`).toBe(-1)
+        const onMap = v => Math.min(1286, Math.max(0, v))
+        expect(rects[0]).toEqual({ x: onMap(cx - 50), y: onMap(cy - 50), w: onMap(cx + 50), h: onMap(cy + 50) })
     })
 })
 
@@ -255,7 +280,7 @@ describe("the attack plugins", () => {
             await settle()
 
             expect(requests.length, String(mapGrid)).toBeGreaterThan(100)
-            expect(requests.length, String(mapGrid)).toBeLessThanOrEqual(169)
+            expect(requests.length, String(mapGrid)).toBeLessThanOrEqual(196)
             expect(requests.every(([x1, y1, x2, y2]) => x2 - x1 <= 100 && y2 - y1 <= 100), String(mapGrid)).toBe(true)
             expect(requests.some(([x1, y1, x2, y2]) => x1 <= 900 && 900 <= x2 && y1 <= 100 && 100 <= y2), String(mapGrid)).toBe(true)
             expect(requests[0], "the walk starts at the castle").toEqual([550, 550, 650, 650])
