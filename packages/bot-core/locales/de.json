@@ -358,6 +358,7 @@
     "stationRefused": "Das Spiel hat die Stationierung abgelehnt bei ",
     "stationAllRefused": "Jede versuchte Burg hat die Truppen abgelehnt, daher bleiben sie zu Hause: ",
     "stationTimedOut": "Das Spiel hat auf die Stationierung nicht geantwortet, daher wird für diesen Angriff nichts weiter versucht, damit die Truppen nicht zweimal geschickt werden: ",
+    "stationNoJoin": "Der Bot konnte nicht in die Burg wechseln, um ihre Truppen auszusenden, daher bleiben sie zu Hause: ",
     "stationGateTooLate": "Zu kurz vor dem Einschlag, um die Tore rechtzeitig zu öffnen, daher bleiben sie geschlossen: ",
     "stationGateTroopsHome": "Truppen sind zur Verteidigung in der Burg, daher bleiben ihre Tore geschlossen: ",
     "stationGateTroopsMayBeHome": "Truppen könnten vor dem Einschlag des Angriffs zurück sein, daher bleiben die Tore geschlossen: ",

@@ -359,6 +359,7 @@
     "stationRefused": "Il gioco ha rifiutato il posizionamento a ",
     "stationAllRefused": "Tutti i castelli provati hanno rifiutato le truppe, quindi restano a casa: ",
     "stationTimedOut": "Il gioco non ha risposto al posizionamento, quindi non si tenta altro per questo attacco, per non inviare le truppe due volte: ",
+    "stationNoJoin": "Il bot non è riuscito a entrare nel castello per far uscire le truppe, quindi restano a casa: ",
     "stationGateTooLate": "Troppo vicino all'arrivo per aprire le porte in tempo, quindi restano chiuse: ",
     "stationGateTroopsHome": "Le truppe sono a casa a difendere il castello, quindi le sue porte restano chiuse: ",
     "stationGateTroopsMayBeHome": "Le truppe potrebbero rientrare prima dell'arrivo dell'attacco, quindi le porte restano chiuse: ",

@@ -360,6 +360,7 @@
     "stationRefused": "Žaidimas atmetė dislokavimą: ",
     "stationAllRefused": "Visos išbandytos pilys atmetė karius, todėl jie lieka namuose: ",
     "stationTimedOut": "Žaidimas neatsakė į dislokavimą, todėl šiam puolimui daugiau nieko nebandoma, kad kariai nebūtų išsiųsti du kartus: ",
+    "stationNoJoin": "Botas negalėjo patekti į pilį, kad išsiųstų jos karius, todėl jie lieka namuose: ",
     "stationGateTooLate": "Per arti puolimo, kad vartai būtų atidaryti laiku, todėl jie lieka uždaryti: ",
     "stationGateTroopsHome": "Kariai yra namie ir gina pilį, todėl jos vartai lieka uždaryti: ",
     "stationGateTroopsMayBeHome": "Kariai gali grįžti iki puolimo, todėl vartai lieka uždaryti: ",

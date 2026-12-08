@@ -360,6 +360,7 @@
     "stationRefused": "Igra je zavrnila namestitev v ",
     "stationAllRefused": "Vsi preizkušeni gradovi so zavrnili čete, zato ostanejo doma: ",
     "stationTimedOut": "Igra ni odgovorila na namestitev, zato se za ta napad ne poskuša nič več, da se čete ne pošljejo dvakrat: ",
+    "stationNoJoin": "Bot ni mogel v grad, da bi poslal njegove čete, zato ostanejo doma: ",
     "stationGateTooLate": "Preblizu prihoda napada, da bi vrata odprli pravočasno, zato ostanejo zaprta: ",
     "stationGateTroopsHome": "Čete so doma in branijo grad, zato njegova vrata ostanejo zaprta: ",
     "stationGateTroopsMayBeHome": "Čete so morda doma, preden napad prispe, zato vrata ostanejo zaprta: ",

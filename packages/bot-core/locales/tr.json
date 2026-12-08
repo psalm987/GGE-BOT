@@ -358,6 +358,7 @@
     "stationRefused": "Oyun konuşlandırmayı reddetti: ",
     "stationAllRefused": "Denenen her kale birlikleri reddetti, bu yüzden evde kalıyorlar: ",
     "stationTimedOut": "Oyun konuşlandırmaya yanıt vermedi, bu yüzden birlikleri iki kez göndermemek için bu saldırıda başka bir şey denenmez: ",
+    "stationNoJoin": "Bot, birliklerini göndermek için kaleye geçemedi, bu yüzden evde kalıyorlar: ",
     "stationGateTooLate": "Kapıları zamanında açmak için varışa çok yakın, bu yüzden kapalı kalırlar: ",
     "stationGateTroopsHome": "Birlikler kaleyi savunmak için evde, bu yüzden kapıları kapalı kalır: ",
     "stationGateTroopsMayBeHome": "Birlikler saldırı ulaşmadan evde olabilir, bu yüzden kapılar kapalı kalır: ",

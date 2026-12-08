@@ -361,6 +361,7 @@
     "stationRefused": "Il-logħba rrifjutat l-istazzjonar f' ",
     "stationAllRefused": "Kull kastell ipprovat irrifjuta t-truppi, għalhekk jibqgħu d-dar: ",
     "stationTimedOut": "Il-logħba ma weġbitx għall-istazzjonar, mela ma jiġi pprovat xejn aktar għal dan l-attakk, biex it-truppi ma jintbagħtux darbtejn: ",
+    "stationNoJoin": "Il-bot ma setax imur fil-kastell biex jibgħat it-truppi tiegħu 'l barra, għalhekk jibqgħu d-dar: ",
     "stationGateTooLate": "Qrib wisq tal-wasla biex il-bibien jinfetħu fil-ħin, mela jibqgħu magħluqin: ",
     "stationGateTroopsHome": "It-truppi qegħdin id-dar jiddefendu l-kastell, mela l-bibien tiegħu jibqgħu magħluqin: ",
     "stationGateTroopsMayBeHome": "It-truppi jistgħu jkunu d-dar qabel ma jasal l-attakk, mela l-bibien jibqgħu magħluqin: ",

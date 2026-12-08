@@ -358,6 +358,7 @@
     "stationRefused": "Spillet afviste udstationeringen ved ",
     "stationAllRefused": "Alle forsøgte borge afviste tropperne, så de bliver hjemme: ",
     "stationTimedOut": "Spillet svarede ikke på udstationeringen, så der prøves ikke mere for dette angreb, for at undgå at sende tropperne to gange: ",
+    "stationNoJoin": "Botten kunne ikke komme til borgen for at sende dens tropper ud, så de bliver hjemme: ",
     "stationGateTooLate": "For tæt på nedslaget til at åbne portene i tide, så de forbliver lukkede: ",
     "stationGateTroopsHome": "Tropperne er hjemme og forsvarer borgen, så dens porte forbliver lukkede: ",
     "stationGateTroopsMayBeHome": "Tropperne kan være hjemme, før angrebet rammer, så portene forbliver lukkede: ",

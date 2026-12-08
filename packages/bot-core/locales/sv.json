@@ -358,6 +358,7 @@
     "stationRefused": "Spelet avvisade stationeringen vid ",
     "stationAllRefused": "Alla slott som provades avvisade trupperna, så de stannar hemma: ",
     "stationTimedOut": "Spelet svarade inte på stationeringen, så inget mer försöks för det här anfallet, för att undvika att trupperna skickas två gånger: ",
+    "stationNoJoin": "Boten kunde inte gå till borgen för att skicka ut dess trupper, så de stannar hemma: ",
     "stationGateTooLate": "För nära ankomsten för att öppna portarna i tid, så de förblir stängda: ",
     "stationGateTroopsHome": "Trupper är hemma och försvarar slottet, så dess portar förblir stängda: ",
     "stationGateTroopsMayBeHome": "Trupper kan vara hemma innan anfallet når fram, så portarna förblir stängda: ",

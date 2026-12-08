@@ -361,6 +361,7 @@
     "stationRefused": "Dhiúltaigh an cluiche don lonnú ag ",
     "stationAllRefused": "Dhiúltaigh gach caisleán a triaileadh do na trúpaí, mar sin fanann siad sa bhaile: ",
     "stationTimedOut": "Níor fhreagair an cluiche don lonnú, mar sin ní thriailtear aon rud eile don ionsaí seo, chun na trúpaí a sheoladh faoi dhó a sheachaint: ",
+    "stationNoJoin": "Níorbh fhéidir leis an bot dul chuig an gcaisleán chun a chuid trúpaí a sheoladh amach, mar sin fanann siad sa bhaile: ",
     "stationGateTooLate": "Róghar don teacht chun na geataí a oscailt in am, mar sin fanann siad dúnta: ",
     "stationGateTroopsHome": "Tá trúpaí sa bhaile ag cosaint an chaisleáin, mar sin fanann a gheataí dúnta: ",
     "stationGateTroopsMayBeHome": "D'fhéadfadh trúpaí a bheith sa bhaile sula dtagann an t-ionsaí, mar sin fanann na geataí dúnta: ",

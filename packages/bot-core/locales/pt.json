@@ -359,6 +359,7 @@
     "stationRefused": "O jogo recusou o estacionamento em ",
     "stationAllRefused": "Todos os castelos tentados recusaram as tropas, por isso elas ficam em casa: ",
     "stationTimedOut": "O jogo não respondeu ao estacionamento, então nada mais é tentado neste ataque, para não enviar as tropas duas vezes: ",
+    "stationNoJoin": "O bot não conseguiu entrar no castelo para enviar as suas tropas, por isso ficam em casa: ",
     "stationGateTooLate": "Perto demais da chegada para abrir os portões a tempo, então eles ficam fechados: ",
     "stationGateTroopsHome": "Há tropas em casa para defender o castelo, então os portões ficam fechados: ",
     "stationGateTroopsMayBeHome": "As tropas podem voltar antes de o ataque chegar, então os portões ficam fechados: ",

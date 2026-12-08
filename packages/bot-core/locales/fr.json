@@ -359,6 +359,7 @@
     "stationRefused": "Le jeu a refusé le stationnement en ",
     "stationAllRefused": "Chaque château essayé a refusé les troupes, donc elles restent au château : ",
     "stationTimedOut": "Le jeu n'a pas répondu au stationnement, donc rien d'autre n'est tenté pour cette attaque, afin de ne pas envoyer les troupes deux fois : ",
+    "stationNoJoin": "Le bot n'a pas pu entrer dans le château pour envoyer ses troupes, elles restent donc sur place : ",
     "stationGateTooLate": "Trop près de l'arrivée pour ouvrir les portes à temps, donc elles restent fermées : ",
     "stationGateTroopsHome": "Des troupes sont au château pour le défendre, donc ses portes restent fermées : ",
     "stationGateTroopsMayBeHome": "Des troupes peuvent rentrer avant l'arrivée de l'attaque, donc les portes restent fermées : ",

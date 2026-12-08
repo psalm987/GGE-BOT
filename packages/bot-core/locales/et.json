@@ -358,6 +358,7 @@
     "stationRefused": "Mäng lükkas paigutuse tagasi kohas ",
     "stationAllRefused": "Kõik proovitud lossid keeldusid vägedest, seega jäävad nad koju: ",
     "stationTimedOut": "Mäng ei vastanud paigutusele, seega selle rünnaku jaoks enam midagi ei proovita, et vägesid ei saadetaks kaks korda: ",
+    "stationNoJoin": "Bot ei saanud lossi minna, et selle väed välja saata, seega jäävad need koju: ",
     "stationGateTooLate": "Kohalejõudmiseni on liiga vähe aega, et väravad õigel ajal avada, seega jäävad need kinni: ",
     "stationGateTroopsHome": "Väed on kodus lossi kaitsmas, seega selle väravad jäävad kinni: ",
     "stationGateTroopsMayBeHome": "Väed võivad olla kodus enne rünnaku kohalejõudmist, seega väravad jäävad kinni: ",

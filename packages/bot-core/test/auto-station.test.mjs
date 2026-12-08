@@ -99,6 +99,8 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     const marches = new Map()
     const heldUntil = new Map(), busySends = [], homeBy = new Map(), awayAtSends = [], marchesHome = []
     const move = ({ SID, A }, sign) => A.forEach(([wod, n]) => stockOf.get(SID)[wod] += sign * n)
+    let joinedKingdom
+    bot.xtHandler.on("jaa", (body, result) => result == 0 && (joinedKingdom = body.grc?.KID))
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
         bot.sent.push([cmd, p])
@@ -114,6 +116,9 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
                 busySends.push({ at: (Date.now() - START) / S, lord: p.LID, freeAt: (heldUntil.get(p.LID) - START) / S })
             const marchingHome = [...homeBy].filter(([, at]) => at > Date.now()).map(([lord]) => lord)
             awayAtSends.push(new Set([p.LID, ...[...marches.values()].map(station => station.LID), ...marchingHome]).size)
+            // The game looks for the target in the kingdom of the castle the player is in, not the source castle's (live, India 1, 2026-12-08).
+            if (joinedKingdom !== castles.find(([, id]) => id == p.SID)[0])
+                return answer("cds", {}, 6)
             const refused = replies.cds?.(p)
             if (refused == "gone")
                 move(p, -1)
@@ -312,6 +317,32 @@ describe("when a player attacks one of our castles", () => {
         expect(sent("ain"), "it looks for a destination at landing minus 60 s").toEqual([{ AID: ALLIANCE }])
         await vi.advanceTimersByTimeAsync(0.1 * S)
         expect(sent("cds")).toEqual([stationFrames.station_cds.payload])
+    })
+
+    test("a castle in another kingdom than the one the player is in is joined first, so the game finds the target there", async () => {
+        const SANDS = [[0, KEEP, 1, 100, 200, "Ada's Keep"], [1, 4001, 12, 300, 300, "Ada's Sands Keep"]]
+        const DUNE = member(13, "Dune", 5 * 3600, [[1, 778, 320, 320, 12]])
+        const { attack, join, sent, stationedAt, keys } = autoStation({ castles: SANDS, members: [DUNE] })
+        join({ castle: 0 })
+        attack({ castle: 1, lands: 600 })
+
+        await vi.advanceTimersByTimeAsync(541 * S)
+        expect(stationedAt).toEqual([[320, 320]])
+        expect(sent("jca").at(-1)).toEqual({ CID: 4001, KID: 1 })
+        expect(keys()).not.toContain("stationRefused")
+    })
+
+    test("when the game won't let the player into the castle, no station is sent and the log says the troops stay home", async () => {
+        for (const jca of [21, "silent"]) {
+            const { attack, sent, keys } = autoStation({ queues: false, replies: { jca } })
+            attack({ lands: 600 })
+
+            await vi.advanceTimersByTimeAsync(620 * S)
+            expect(sent("jca").length, String(jca)).toBeGreaterThan(0)
+            expect(sent("cds"), String(jca)).toEqual([])
+            expect(keys(), String(jca)).toContain("stationNoJoin")
+            vi.useRealTimers()
+        }
     })
 
     test("a longer lead moves them out sooner", async () => {

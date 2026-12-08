@@ -360,6 +360,7 @@
     "stationRefused": "Hra odmítla umístění v ",
     "stationAllRefused": "Všechny zkoušené hrady jednotky odmítly, takže zůstávají doma: ",
     "stationTimedOut": "Hra neodpověděla na umístění, takže se pro tento útok nezkouší nic dalšího, aby se jednotky neposlaly dvakrát: ",
+    "stationNoJoin": "Bot se nedostal do hradu, aby z něj poslal jednotky, takže zůstávají doma: ",
     "stationGateTooLate": "Příliš blízko dopadu na včasné otevření bran, takže zůstávají zavřené: ",
     "stationGateTroopsHome": "Jednotky jsou doma a brání hrad, takže jeho brány zůstávají zavřené: ",
     "stationGateTroopsMayBeHome": "Jednotky mohou být doma dřív, než útok dopadne, takže brány zůstávají zavřené: ",

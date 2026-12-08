@@ -359,6 +359,7 @@
     "stationRefused": "Igra je odbila stacioniranje u ",
     "stationAllRefused": "Svi isprobani dvorci odbili su trupe, pa ostaju kod kuće: ",
     "stationTimedOut": "Igra nije odgovorila na stacioniranje, pa se za ovaj napad više ništa ne pokušava, da se trupe ne pošalju dvaput: ",
+    "stationNoJoin": "Bot nije mogao ući u dvorac da pošalje njegove trupe, pa ostaju kod kuće: ",
     "stationGateTooLate": "Preblizu dolasku napada da bi se vrata otvorila na vrijeme, pa ostaju zatvorena: ",
     "stationGateTroopsHome": "Trupe su kod kuće i brane dvorac, pa njegova vrata ostaju zatvorena: ",
     "stationGateTroopsMayBeHome": "Trupe bi mogle stići kući prije napada, pa vrata ostaju zatvorena: ",

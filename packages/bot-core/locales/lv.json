@@ -359,6 +359,7 @@
     "stationRefused": "Spēle noraidīja izvietošanu pilī ",
     "stationAllRefused": "Visas izmēģinātās pilis atteica karavīrus, tāpēc tie paliek mājās: ",
     "stationTimedOut": "Spēle neatbildēja uz izvietošanu, tāpēc šim uzbrukumam vairs nekas netiek mēģināts, lai nenosūtītu karavīrus divreiz: ",
+    "stationNoJoin": "Bots nevarēja nokļūt pilī, lai izsūtītu tās karavīrus, tāpēc tie paliek mājās: ",
     "stationGateTooLate": "Pārāk tuvu uzbrukumam, lai vārtus atvērtu laikā, tāpēc tie paliek aizvērti: ",
     "stationGateTroopsHome": "Karavīri ir mājās un aizsargā pili, tāpēc tās vārti paliek aizvērti: ",
     "stationGateTroopsMayBeHome": "Karavīri var būt mājās pirms uzbrukuma, tāpēc vārti paliek aizvērti: ",

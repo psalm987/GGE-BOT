@@ -18,6 +18,10 @@ Stationing sends your troops to defend an alliance member's castle and keeps the
 | `SD` | Slow-down | The same |
 | `A` | A flat list of `[wodID, amount]`, with no waves | `cra` sends waves |
 
+### Kingdom
+
+`cds` names no kingdom. The game looks for `TX`, `TY` in the kingdom of the castle the player is in, not in the kingdom of `SID`. Live on India 1 (2026-12-08), the same `cds` from a Burning Sands castle to a Burning Sands castle got `INVALID_POSITION` (6) while the player was in the Great Empire main castle, and `NOT_IN_SAME_ALLIANCE` (123) once the player was in the Sands castle. Auto Station sends each `cds` inside `setCastle(castle, ...)`, so the player is in the source castle first ([castle-state.md](castle-state.md)). When the game won't let the player in, no `cds` goes out and the log says the troops stay home (`stationNoJoin`).
+
 ### Cost
 
 Stationing is free for up to 12 hours. The free time is 24 hours when the target is occupied and 72 hours for a capital or metropolis. Each hour past that costs 275 rubies (`getSupportDurationCostC2`, D@2682411, constants at D@2685769 to D@2685962).
