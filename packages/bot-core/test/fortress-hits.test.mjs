@@ -47,10 +47,10 @@ test("the commander's bonuses for a fortress widen the flank", async () => {
     expect(cras(bot)[0].A[0].L.U[0]).toEqual([9, Math.ceil(0.2 * 260 * 1.5)])
 })
 
-test("fortresses are looked for within 50 tiles of the castle", async () => {
+test("fortresses are looked for across the whole kingdom unless the player narrows Search radius", async () => {
     const { log } = fortressBot()
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(log).toContain("scan 50")
+    expect(log).toContain("scan 1300")
 })
 
 test("a refused attack screen holds that fortress for 5 minutes, the plugin goes on with another and does not stop", async () => {
