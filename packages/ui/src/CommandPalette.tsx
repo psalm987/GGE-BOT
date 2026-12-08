@@ -48,6 +48,12 @@ const isApple = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test
 /** Whether to show Cmd+K, and the value for aria-keyshortcuts: Cmd+K on Apple platforms, Ctrl+K everywhere else. */
 export const paletteShortcut = () => isApple() ? { apple: true, aria: "Meta+K" } : { apple: false, aria: "Control+K" }
 
+type ShortcutKeys = Pick<globalThis.KeyboardEvent, "altKey" | "shiftKey" | "metaKey" | "ctrlKey"> & { key?: string }
+
+/** Cmd+K on Apple platforms, Ctrl+K elsewhere. Autofill and some input methods send a keydown with no key. */
+export const isPaletteShortcut = (event: ShortcutKeys, apple: boolean) =>
+    event.key?.toLowerCase() === "k" && !event.altKey && !event.shiftKey && (apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)
+
 /** Calls `onToggle` for Cmd+K on Apple platforms and Ctrl+K elsewhere, wherever focus is. */
 export function usePaletteShortcut(onToggle: () => void) {
     const toggle = useRef(onToggle)
@@ -55,7 +61,7 @@ export function usePaletteShortcut(onToggle: () => void) {
     useEffect(() => {
         const apple = isApple()
         const onKey = (event: globalThis.KeyboardEvent) => {
-            if (event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey || (apple ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey))
+            if (!isPaletteShortcut(event, apple))
                 return
             event.preventDefault()
             toggle.current()

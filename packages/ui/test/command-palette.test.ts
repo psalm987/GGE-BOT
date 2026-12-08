@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { searchCommands, type CommandGroup, type CommandItem } from "../src/CommandPalette.tsx"
+import { isPaletteShortcut, searchCommands, type CommandGroup, type CommandItem } from "../src/CommandPalette.tsx"
 
 const item = (id: string, group: CommandGroup, label: string, extra: Partial<CommandItem> = {}): CommandItem => ({ id, group, label, run: () => {}, ...extra })
 const ids = (items: CommandItem[]) => items.map(i => i.id)
@@ -42,5 +42,21 @@ describe("searching the palette", () => {
 
     test("nothing matching gives nothing", () => {
         expect(searchCommands(items, "zzz")).toEqual([])
+    })
+})
+
+describe("the palette shortcut", () => {
+    const keys = { altKey: false, shiftKey: false, metaKey: false, ctrlKey: false }
+    test("is Cmd+K on Apple platforms and Ctrl+K elsewhere, in either case of K", () => {
+        expect(isPaletteShortcut({ ...keys, key: "k", metaKey: true }, true)).toBe(true)
+        expect(isPaletteShortcut({ ...keys, key: "K", ctrlKey: true }, false)).toBe(true)
+        expect(isPaletteShortcut({ ...keys, key: "k", ctrlKey: true }, true)).toBe(false)
+        expect(isPaletteShortcut({ ...keys, key: "k", metaKey: true }, false)).toBe(false)
+        expect(isPaletteShortcut({ ...keys, key: "k", ctrlKey: true, shiftKey: true }, false)).toBe(false)
+        expect(isPaletteShortcut({ ...keys, key: "j", ctrlKey: true }, false)).toBe(false)
+    })
+    test("a keydown with no key, as autofill sends, is not the shortcut and does not throw", () => {
+        expect(isPaletteShortcut({ ...keys, ctrlKey: true }, false)).toBe(false)
+        expect(isPaletteShortcut({ ...keys, key: undefined, metaKey: true }, true)).toBe(false)
     })
 })
