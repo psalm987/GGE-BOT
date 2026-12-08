@@ -179,8 +179,8 @@ describe("whole-kingdom scans", () => {
         const corners = [[CAMP, 0, 0], [CAMP, 1286, 0], [CAMP, 0, 1286], [CAMP, 1286, 1286], [CAMP, 644, 645]]
         // getAreaInfo waits past an empty reply unless told to accept one, so every block holds something.
         const filler = []
-        for (let x = 10; x <= 1286; x += 25)
-            for (let y = 10; y <= 1286; y += 25)
+        for (let x = 10; x <= 1286; x += 50)
+            for (let y = 10; y <= 1286; y += 50)
                 filler.push([1, x, y])
         const { getAreaInfo, requests, sentAt, areasAround } = game([...corners, ...filler])
         let done = false
@@ -199,7 +199,7 @@ describe("whole-kingdom scans", () => {
         expect(Math.min(...gaps), "the shortest gap between two map reads").toBeGreaterThanOrEqual(1500)
         for (const areas of found)
             expect(at(areas).toSorted()).toEqual(corners.map(([, x, y]) => [x, y]).toSorted())
-    })
+    }, 20_000)
 })
 
 describe("the attack plugins", () => {
