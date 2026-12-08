@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { useTranslation } from "react-i18next"
 import { ErrorBoundary } from "./ErrorBoundary.tsx"
 
-export type CommandGroup = "pages" | "accounts" | "plugins" | "language" | "session"
+export type CommandGroup = "pages" | "modules" | "accounts" | "plugins" | "language" | "session"
 
 /** One thing the palette can do. `label` and `hint` are what the person reads, in their language, and what a search matches, with `keywords`. */
 export type CommandItem = {
@@ -17,9 +17,8 @@ export type CommandItem = {
     run: () => void
 }
 
-const GROUPS: readonly CommandGroup[] = ["pages", "accounts", "plugins", "language", "session"]
-/** With nothing typed, accounts are cut to this many and plugins and languages wait for a search, so the first screen is short. */
-const IDLE_LIMIT: Record<CommandGroup, number> = { pages: Infinity, accounts: 6, plugins: 0, language: 0, session: Infinity }
+const GROUPS: readonly CommandGroup[] = ["pages", "modules", "accounts", "plugins", "language", "session"]
+const IDLE_LIMIT: Record<CommandGroup, number> = { pages: Infinity, modules: 0, accounts: 6, plugins: 0, language: 0, session: Infinity }
 /** A search shows at most this many of one group. */
 const SEARCH_LIMIT = 12
 

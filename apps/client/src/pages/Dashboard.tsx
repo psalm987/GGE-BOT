@@ -99,7 +99,7 @@ export function Dashboard() {
             extra={
                 <Space>
                     <Tooltip title={limitHint}>
-                        <Button type="primary" icon={<PlusOutlined />} aria-label={t("account.add")} disabled={atLimit} onClick={() => setDrawer({ open: true })} className="gge-press">{phone ? null : t("account.add")}</Button>
+                        <Button type="primary" icon={<PlusOutlined />} aria-label={t("account.add")} disabled={atLimit} onClick={() => setDrawer({ open: true })} className="gge-press" style={phone ? { width: 44, height: 44 } : undefined}>{phone ? null : t("account.add")}</Button>
                     </Tooltip>
                 </Space>
             }>

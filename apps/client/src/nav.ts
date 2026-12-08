@@ -1,7 +1,7 @@
 import { createElement } from "react"
 import { BarChartOutlined, CrownOutlined, ControlOutlined, ProfileOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons"
-import { MODULES, MODULE_GROUPS, MODULE_REDIRECTS, type ModuleGroup } from "@gge/contracts"
-import { Icon, type NavItem } from "@gge/ui"
+import { MODULES, MODULE_REDIRECTS, type ModuleDef } from "@gge/contracts"
+import { Icon, type CommandItem, type NavItem } from "@gge/ui"
 
 export const PAGES = { accounts: "/", automation: "/automation", logs: "/logs", plan: "/plan", settings: "/settings", trackers: "/trackers" } as const
 export type PageKey = keyof typeof PAGES
@@ -28,26 +28,36 @@ export function movedModulePath(id: string | undefined, search: URLSearchParams)
 type Translate = (key: string) => string
 type Labels = { client: Translate; common: Translate }
 
-/** The sidebar: one group per module group, in the registry's order, with the app's own pages placed among them. */
-export function buildNav({ client, common }: Labels, planVisible: boolean, catalogKeys: ReadonlySet<string>): NavItem[] {
+const SCREENS = MODULES.filter(module => module.page)
+
+export const navKeyOfModule = (module: ModuleDef): string => module.page ? moduleKey(module.id) : "automation"
+
+export const visibleModules = (catalogKeys: ReadonlySet<string>): ModuleDef[] =>
+    MODULES.filter(module => !module.devOnly || module.plugins.some(key => catalogKeys.has(key)))
+
+export function moduleCommands(client: Translate, catalogKeys: ReadonlySet<string>, open: (path: string) => void): CommandItem[] {
+    return visibleModules(catalogKeys).filter(module => !module.page).map(module => ({
+        id: `module:${module.id}`, group: "modules" as const, label: client(`modules.${module.id}.name`),
+        icon: createElement(Icon, { icon: module.icon }), run: () => open(`/m/${module.id}`),
+    }))
+}
+
+export function buildNav({ client, common }: Labels, planVisible: boolean): NavItem[] {
     const page = (key: PageKey, label: string, icon: typeof TeamOutlined): NavItem => ({ key, label, icon: createElement(icon), href: PAGES[key] })
-    const extras: Partial<Record<ModuleGroup, { first?: NavItem[]; last?: NavItem[] }>> = {
-        overview: { first: [page("accounts", client("nav.overview"), TeamOutlined), page("automation", client("nav.automation"), ControlOutlined)], last: [page("logs", client("nav.logs"), ProfileOutlined)] },
-        utility: { first: [page("trackers", client("nav.trackers"), BarChartOutlined)] },
-        settings: { last: [...planVisible ? [page("plan", client("nav.plan"), CrownOutlined)] : [], page("settings", common("nav.settings"), SettingOutlined)] },
-    }
-    return MODULE_GROUPS.flatMap((group): NavItem[] => [
+    const screen = (module: ModuleDef): NavItem => ({ key: moduleKey(module.id), label: client(`modules.${module.id}.name`), href: `/m/${module.id}`, icon: createElement(Icon, { icon: module.icon }) })
+    const [liveView, liveMap, presets] = SCREENS.map(screen)
+    return [
         {
-            key: `group:${group}`,
-            label: client(`modules.group.${group}`),
+            key: "group:operations", label: client("nav.groupOperations"),
             children: [
-                ...extras[group]?.first ?? [],
-                ...MODULES.filter(module => module.group === group && (!module.devOnly || module.plugins.some(key => catalogKeys.has(key)))).map((module): NavItem => ({
-                    key: moduleKey(module.id), label: client(`modules.${module.id}.name`), href: `/m/${module.id}`,
-                    icon: createElement(Icon, { icon: module.icon }), ...module.status === "soon" && { tag: client("modules.soonTag") },
-                })),
-                ...extras[group]?.last ?? [],
+                page("accounts", client("nav.overview"), TeamOutlined), page("automation", client("nav.automation"), ControlOutlined),
+                liveView!, liveMap!, presets!,
+                page("trackers", client("nav.trackers"), BarChartOutlined), page("logs", client("nav.logs"), ProfileOutlined),
             ],
         },
-    ])
+        {
+            key: "group:system", label: client("nav.groupSystem"),
+            children: [...planVisible ? [page("plan", client("nav.plan"), CrownOutlined)] : [], page("settings", common("nav.settings"), SettingOutlined)],
+        },
+    ]
 }

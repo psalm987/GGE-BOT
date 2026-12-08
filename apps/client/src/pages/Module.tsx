@@ -23,7 +23,7 @@ import { PluginSection } from "../components/PluginSection.tsx"
 import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } from "../components/PluginPanels.tsx"
 import { attackPluginsOn, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
 import { mapDecides } from "../commander-map.ts"
-import { moduleKey, movedModulePath } from "../nav.ts"
+import { movedModulePath, navKeyOfModule } from "../nav.ts"
 import { cardsOf, optionsToSave, optionValues, pluginFormValues, type OptionValues } from "../plugin-values.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
@@ -42,7 +42,7 @@ export function Module() {
     if (!module) return <Navigate to="/" replace />
     const title = <span className="gge-module-title"><Icon icon={module.icon} size={28} /><span>{t(`modules.${module.id}.name`)}</span></span>
     return (
-        <AppLayout activeKey={moduleKey(module.id)} title={title}>
+        <AppLayout activeKey={navKeyOfModule(module)} title={title}>
             {module.page === "virtualPresets" ? <VirtualPresets module={module} />
                 : module.page === "liveView" ? <LiveView module={module} />
                 : module.page === "liveMap" ? <LiveMap module={module} />

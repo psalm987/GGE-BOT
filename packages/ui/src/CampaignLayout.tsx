@@ -102,7 +102,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
                 </Drawer>
             )}
             <Layout>
-                <Layout.Header style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 16, borderBottom: `1px solid ${palette.rule}`, ...(phone && { padding: "0 12px" }) }}>
+                <Layout.Header style={{ display: "flex", alignItems: "center", gap: phone ? 4 : 16, borderBottom: `1px solid ${palette.rule}`, ...(phone && { padding: "0 8px" }) }}>
                     {phone && <Button type="text" icon={<MenuOutlined />} aria-label={t("nav.openMenu")} aria-haspopup="dialog" onClick={() => setDrawerOpen(true)} style={{ height: 44, minWidth: 44 }} />}
                     <Typography.Title level={3} className="gge-display" ellipsis style={{ margin: 0, flex: 1, minWidth: 0, fontSize: phone ? 17 : 20 }}>{title}</Typography.Title>
                     <ErrorBoundary inline resetKey={activeKey}>{extra}</ErrorBoundary>
@@ -116,7 +116,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
                     <ThemeSwitch />
                     <LanguagePicker onChange={onLanguageChange} />
                     <Dropdown menu={{ items: userMenu }} trigger={["click"]}>
-                        <Button type="text" aria-label={t("nav.accountMenuFor", { username })} style={{ height: 44 }}>
+                        <Button type="text" aria-label={t("nav.accountMenuFor", { username })} style={{ height: 44, ...(phone && { width: 44, padding: 0 }) }}>
                             <Avatar size="small" icon={<UserOutlined />} style={{ background: palette.primary, color: palette.onPrimary }} />
                             {!phone && <span style={{ marginInlineStart: 8 }}>{username}</span>}
                         </Button>

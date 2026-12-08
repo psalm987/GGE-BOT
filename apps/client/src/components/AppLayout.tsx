@@ -8,7 +8,7 @@ import { Outlet, useLocation, useNavigate } from "react-router"
 import { CampaignLayout, ErrorBoundary, type CommandItem } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { useLogout, useMe, useSaveLocale } from "../auth.tsx"
-import { buildNav, pathOf } from "../nav.ts"
+import { buildNav, moduleCommands, pathOf } from "../nav.ts"
 import { pendingCode } from "../plan-model.ts"
 import { useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
@@ -18,7 +18,6 @@ import { NotificationBell } from "./NotificationBell.tsx"
 
 /** What a page says about itself to the shell around it. */
 type Chrome = {
-    /** A page key ("accounts", "logs", "plan", "settings") or a module's, "m:<id>". */
     activeKey: string
     title: ReactNode
     extra?: ReactNode
@@ -67,7 +66,8 @@ export function AppShell() {
     const commands = useMemo<CommandItem[]>(() => {
         const serverLabel = new Map(servers.data?.map(s => [s.id, s.label]))
         const configurable = catalog.data?.filter(entry => entry.options.length > 0 && moduleOfPlugin(entry.key)) ?? []
-        return (accounts.data ?? []).flatMap(account => [
+        const modules = moduleCommands(t, new Set(catalog.data?.map(entry => entry.key)), navigate)
+        return [...modules, ...(accounts.data ?? []).flatMap(account => [
             {
                 id: `account:${account.id}`, group: "accounts" as const, label: account.name, hint: serverLabel.get(account.serverId), icon: <UserOutlined />,
                 keywords: [t("palette.accountKeyword")], run: () => navigate(`/?account=${account.id}`),
@@ -79,7 +79,7 @@ export function AppShell() {
                     keywords: [entry.key, t("palette.pluginKeyword")], run: () => navigate(`/m/${moduleOfPlugin(entry.key)!.id}?account=${account.id}&tab=${entry.key}`),
                 }
             }),
-        ])
+        ])]
     }, [accounts.data, servers.data, catalog.data, tb, t, navigate])
     // A code from a shared link waits through sign-up and the email check, then is redeemed on the first page they reach.
     const verified = !!me.data?.emailVerified
@@ -91,7 +91,7 @@ export function AppShell() {
         await logout.mutateAsync({})
         routerNavigate("/login", { replace: true })
     }
-    const nav = useMemo(() => buildNav({ client: t, common: tc }, planVisible, new Set(catalog.data?.map(e => e.key))), [t, tc, planVisible, catalog.data])
+    const nav = useMemo(() => buildNav({ client: t, common: tc }, planVisible), [t, tc, planVisible])
     // Signed out, the page itself sends the player to sign in, so no sidebar shows meanwhile.
     if (!me.data) return <Outlet />
     return (

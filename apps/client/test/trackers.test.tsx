@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { I18nextProvider } from "react-i18next"
 import { describe, expect, test, vi } from "vitest"
-import { MODULES } from "@gge/contracts"
 import client from "../../../packages/i18n/catalogs/en/client.json"
 import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 import { buildNav, pathOf } from "../src/nav.ts"
@@ -11,7 +10,6 @@ import { FRAME_ORIGINS, TRACKERS, readTracker, rememberTracker } from "../src/tr
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 const i18n = createServerI18n({ en: { client } })
 const labels = { client: (key: string) => client[key as keyof typeof client] ?? key, common: (key: string) => key }
-const allKeys = new Set(MODULES.flatMap(m => m.plugins))
 
 const view = (selected: string) => renderToStaticMarkup(
     <I18nextProvider i18n={i18n}><TrackersView selected={selected} onSelect={() => undefined} /></I18nextProvider>,
@@ -22,12 +20,12 @@ const memory = (initial?: string) => {
 }
 
 describe("the Trackers sidebar item", () => {
-    test("is the first item inside the Utilities group, as a link to /trackers", () => {
-        const nav = buildNav(labels, true, allKeys)
+    test("is an item of the Operations group, as a link to /trackers", () => {
+        const nav = buildNav(labels, true)
         expect(nav.some(item => item.key === "trackers")).toBe(false)
-        const utility = nav.find(item => item.key === "group:utility")!
-        expect(utility.children![0]).toMatchObject({ key: "trackers", label: "Trackers", href: "/trackers" })
-        expect(utility.children![0]!.children).toBeUndefined()
+        const trackers = nav.find(item => item.key === "group:operations")!.children!.find(item => item.key === "trackers")
+        expect(trackers).toMatchObject({ label: "Trackers", href: "/trackers" })
+        expect(trackers!.children).toBeUndefined()
         expect(pathOf("trackers")).toBe("/trackers")
     })
 })
