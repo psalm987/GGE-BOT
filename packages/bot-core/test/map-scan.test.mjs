@@ -65,6 +65,31 @@ describe("with map_grid off", () => {
         expect(requests).toHaveLength(169)
         expect(requests[0]).toEqual({ KID: 0, AX1: 550, AY1: 550, AX2: 650, AY2: 650 })
     })
+
+    test.each([
+        ["the centre", 643, 643],
+        ["off centre", 600, 600],
+        ["the top-left corner", 0, 0],
+        ["the bottom-right corner", 1286, 1286],
+        ["near the bottom-left corner", 100, 1200],
+        ["the top-right corner", 1286, 0],
+        ["the left edge", 0, 643],
+    ])("the whole-map walk from %s reads every tile of the map", (_, cx, cy) => {
+        const { wholeMapRects } = game([])
+        const size = 1287
+        const rects = [...wholeMapRects(cx, cy)]
+        const read = new Uint8Array(size * size)
+        for (const { x, y, w, h } of rects) {
+            expect(0 <= x && x < w && w < size && 0 <= y && y < h && h < size, `${x},${y} to ${w},${h} lies on the map`).toBe(true)
+            for (let row = y; row <= h; row++)
+                read.fill(1, row * size + x, row * size + w + 1)
+        }
+        const unread = read.indexOf(0)
+
+        expect(unread, `tile ${unread % size},${Math.floor(unread / size)} is never read`).toBe(-1)
+        const onMap = v => Math.min(1286, Math.max(0, v))
+        expect(rects[0]).toEqual({ x: onMap(cx - 50), y: onMap(cy - 50), w: onMap(cx + 50), h: onMap(cy + 50) })
+    })
 })
 
 describe("with map_grid on", () => {
