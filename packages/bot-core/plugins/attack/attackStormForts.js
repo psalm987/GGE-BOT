@@ -75,7 +75,7 @@ if (require('node:worker_threads').isMainThread) {
 
 const { movementEvents, ClientCommands, AreaType, KingdomID, movements, castles, shopTurn } = require("../../protocols.js")
 const { ask } = require("../../chores.js")
-const { mapGrid, scanGrid, wholeMapRects } = require("../../mapScan.js")
+const { mapGrid, scanGrid, wholeMapRects, pacedBlockRead } = require("../../mapScan.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler, playerInfo } = require("../../ggeBot.js")
@@ -439,7 +439,7 @@ events.once("load", async () => {
         }
         if (areas.length == 0) {
             for (const rect of wholeMapRects(castle.areaInfo.x, castle.areaInfo.y)) {
-                areas.push(...(await ClientCommands.getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h))
+                areas.push(...(await pacedBlockRead(ClientCommands.getAreaInfo, kingdomID, rect))
                     .areaInfo.filter(ai => ai.type == type).sort(byDistance))
 
                 if (areas.every(ai => ![7, 8, 9].includes(ai.extraData[2]))) //Find and hit a good one before continuing scanning
