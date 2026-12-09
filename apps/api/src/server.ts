@@ -21,6 +21,7 @@ import { createPaystack } from "./services/paystack.ts"
 import { createPlanExpirySweeper, type PlanExpirySweeper } from "./services/plan-expiry.ts"
 import { timeProcedures } from "./services/procedure-metrics.ts"
 import { createRateLimiter } from "./services/rate-limit.ts"
+import { STORE_WAIT, type StoreWait } from "./services/store.ts"
 
 declare module "fastify" {
     interface FastifyInstance {
@@ -31,13 +32,15 @@ declare module "fastify" {
     }
 }
 
-export async function buildServer({ db, env, logger = true, mailer: givenMailer, workers = true }: {
+export async function buildServer({ db, env, logger = true, mailer: givenMailer, workers = true, storeWait = STORE_WAIT }: {
     db: Db
     env: Env
     logger?: boolean
     mailer?: Mailer
     /** False leaves the notification mailer and the plan expiry sweeper idle, for a caller that runs their rounds itself. */
     workers?: boolean
+    /** Shorter waits on the Store's requests, for tests. */
+    storeWait?: StoreWait
 }): Promise<FastifyInstance> {
     // Caddy sits in front of us (the edge, or behind Dokploy's Traefik with trusted_proxies set); trust its X-Forwarded-For for req.ip.
     const app = Fastify({ logger, trustProxy: true })
@@ -70,6 +73,8 @@ export async function buildServer({ db, env, logger = true, mailer: givenMailer,
         detect: createRateLimiter({ max: 60, windowMs: 60_000 }),
         redeemCode: createRateLimiter({ max: 10, windowMs: 15 * 60_000 }),
         checkout: createRateLimiter({ max: 5, windowMs: 10 * 60_000 }),
+        storeRead: createRateLimiter({ max: 30, windowMs: 60_000 }),
+        storeTrade: createRateLimiter({ max: 5, windowMs: 60_000 }),
         contact: createRateLimiter({ max: 3, windowMs: 10 * 60_000 }),
         contactDay: createRateLimiter({ max: 10, windowMs: 24 * 60 * 60_000 }),
     }
@@ -90,7 +95,7 @@ export async function buildServer({ db, env, logger = true, mailer: givenMailer,
             // call whose Origin isn't one of our apps.
             if (!origins.includes(req.headers.origin ?? ""))
                 return reply.status(403).send({ message: "Origin not allowed" })
-            const { matched } = await handler.handle(req, reply, { prefix: prefix as `/${string}`, context: { db, env, req, reply, log: req.log, limits, mailer, lookupCountry, paystack } })
+            const { matched } = await handler.handle(req, reply, { prefix: prefix as `/${string}`, context: { db, env, req, reply, log: req.log, limits, storeWait, mailer, lookupCountry, paystack } })
             if (!matched)
                 return reply.status(404).send({ message: "Not found" })
         })

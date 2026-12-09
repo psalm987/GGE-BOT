@@ -18,6 +18,7 @@ import { confirmChannelCode, requestChannelCode, verifiedDiscordChannels } from 
 import { getDiscordEventAlerts, getDiscordStatusChannel, getNotificationPrefs, listNotifications, markNotificationsRead, setDiscordEventAlerts, setDiscordStatusChannel, setNotificationPrefs } from "../services/notifications.ts"
 import { logActivity, logFacets, logFeed } from "../services/logs.ts"
 import { connectionToken, subscriptionToken, subscriptionTokens } from "../services/realtime.ts"
+import { loadStoreNames, readStore, tradeInStore } from "../services/store.ts"
 import { createVirtualPreset, listVirtualPresets, removeVirtualPreset, updateVirtualPreset } from "../services/virtual-presets.ts"
 import { exportData } from "../services/data-export.ts"
 import { detectLocale, setLocale } from "../services/i18n.ts"
@@ -184,6 +185,14 @@ export const clientRouter = os.router({
     },
     catalog: {
         gameItems: os.catalog.gameItems.use(verified).handler(({ context, input }) => loadGameItems(context.db, input)),
+    },
+    store: {
+        read: os.store.read.use(verified).handler(({ context, input }) => readStore(context, context.user.id, input)),
+        buy: os.store.buy.use(verified).handler(({ context, input: { accountId, requestId, ...buy } }) =>
+            tradeInStore(context, context.user.id, { accountId, requestId, trade: { kind: "buy", ...buy } })),
+        hire: os.store.hire.use(verified).handler(({ context, input: { accountId, requestId, ...hire } }) =>
+            tradeInStore(context, context.user.id, { accountId, requestId, trade: { kind: "hire", ...hire } })),
+        names: os.store.names.use(verified).handler(({ context, input }) => loadStoreNames(context.db, input.locale)),
     },
     servers: {
         list: os.servers.list.use(verified).handler(({ context }) =>

@@ -14,6 +14,8 @@ import { AttackPluginCap, PluginCatalogEntry } from "./plugins.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
 import { AdminProxy, CreateProxy, UpdateProxy } from "./proxies.ts"
 import { NotificationsRead, RealtimeToken } from "./realtime.ts"
+import { StoreBuyInput, StoreHireInput, StoreReadInput, StoreShop, StoreTradeAnswer } from "./store.ts"
+import { StoreNames } from "./store-names.ts"
 import {
     ActualState, AdminAccount, FeedFacets, FeedInput, FeedLine, LogActivity, AdminLoginStep, AdminUser, AdminUserDetail, AuditEntry, CreateAccount, Credentials, DesiredState, Email, Id, Ids, LocaleCode, LoginPassword, NewPassword,
     AccountProblem, Overview, Page, PublicAccount, PublicUser, Role, Run, RunsInput, SecondFactor, Search, Server, Signup, TotpCode, UpdateAccount, UserStatus,
@@ -197,6 +199,20 @@ export const clientContract = {
     },
     servers: { list: oc.output(z.array(Server)) },
     catalog: { gameItems },
+    /**
+     * The in-game shops of one account, through its running bot. `read`, `buy` and `hire` are refused with
+     * ACCOUNT_NOT_FOUND for an account that isn't the caller's and with BOT_STOPPED while the account has no running bot.
+     */
+    store: {
+        /** What a shop sells now. Refused with STORE_SLOW when the bot doesn't answer in time. */
+        read: oc.input(StoreReadInput).output(StoreShop),
+        /** Buys packs of a package at the price the player saw. Refused with STORE_BUSY while another purchase for the account is out. */
+        buy: oc.input(StoreBuyInput).output(StoreTradeAnswer),
+        /** Hires or extends a King's Market service at the price the player saw. Refused as `buy` is. */
+        hire: oc.input(StoreHireInput).output(StoreTradeAnswer),
+        /** The names of the Store's currencies and packages in `locale`. */
+        names: oc.input(z.object({ locale: LocaleCode })).output(StoreNames),
+    },
 }
 
 /** What the admin app (admin.<domain>) calls, mounted at /admin/rpc. */
