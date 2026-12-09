@@ -17,8 +17,8 @@ if (require("node:worker_threads").isMainThread)
                 ],
                 default: []
             },
-            { type: "Checkbox", key: "buildSupplyUseSkips", default: true },
-            { type: "Checkbox", key: "buildSupplyDryRun", default: false },
+            { type: "Checkbox", key: "buildSupplyUseSkips", default: true, advanced: true },
+            { type: "Checkbox", key: "buildSupplyDryRun", default: false, advanced: true },
         ]
     }
 

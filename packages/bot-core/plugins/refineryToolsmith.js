@@ -38,9 +38,9 @@ const optionDefs = [
         ],
         default: [],
     },
-    { type: "Number", key: "rentCoinCap", min: 0, max: 100_000_000, step: 500_000, unit: "coins", default: 10_000_000 },
-    { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 100_000, unit: "coins", default: 1_000_000 },
-    { type: "Checkbox", key: "dryRunOrders", default: false },
+    { type: "Number", key: "rentCoinCap", min: 0, max: 100_000_000, step: 500_000, unit: "coins", default: 10_000_000, advanced: true },
+    { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 100_000, unit: "coins", default: 1_000_000, advanced: true },
+    { type: "Checkbox", key: "dryRunOrders", default: false, advanced: true },
 ]
 
 if (require("node:worker_threads").isMainThread)

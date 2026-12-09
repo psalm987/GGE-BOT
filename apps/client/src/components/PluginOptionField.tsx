@@ -10,6 +10,7 @@ import { EMPTY_SETUP, missingPicks, unitOptions } from "../blade-coast.ts"
 import { addCastle, addRow, buildingOptions, castleOfPart, countOf, offeredTo, requirementOf, unplannedCastles } from "../build-plan.ts"
 import { castleKey, castleOptions, toCastle } from "../castle-options.ts"
 import { itemBlock, itemCode, itemLabel, itemOptionFilter, itemOptionLabel, itemSearchText } from "../item-names.ts"
+import { rowsComplete, type SummaryWords } from "../panel-model.ts"
 import { previewKey as previewKeyOf } from "../previews/keys.ts"
 import { ArmyModeField, WavesField } from "./ArmyFields.tsx"
 import { CommanderMapField } from "./CommanderMapField.tsx"
@@ -212,7 +213,6 @@ function OrderedList({ catalog, value = [], onChange, id }: { catalog: ItemCatal
 const emptyRow = (columns: RowColumn[]) => Object.fromEntries(columns.flatMap(c => c.type === "number" && c.default !== undefined ? [[c.key, c.default]]
     : c.type === "choice" ? [[c.key, 0]] : []))
 
-export const rowsComplete = (columns: RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(c => row[c.key] !== undefined && row[c.key] !== null))
 
 /** A saved item the plugin can no longer order stays, greyed with its reason and the field marked, until the player picks another. */
 function ItemSelect({ kinds, source, value, onChange, label }: { kinds: GameItemKind[]; source?: ItemSource; value?: number; onChange: (v: number | undefined) => void; label: string }) {
@@ -454,6 +454,21 @@ const extraOf = (...lines: (ReactNode | undefined)[]) => {
 function checkboxName(t: (key: string) => string, plugin: string, key: string, label: string) {
     const service = plugin === "overseers" ? OVERSEER_SERVICES.find(({ id }) => key === `${id}Auto`) : undefined
     return service ? `${label}: ${t(`overseerName${service.id[0]!.toUpperCase()}${service.id.slice(1)}`)}` : undefined
+}
+
+/** An option's name and a Select's choices in the reader's language, for the lines that name options outside their fields. */
+export function useOptionWords(plugin: string): SummaryWords {
+    const { t, i18n } = useTranslation("bot")
+    const { t: tc } = useTranslation("client")
+    const format = new Intl.NumberFormat(i18n.language)
+    return {
+        label: def => t(def.key ?? "", { defaultValue: tc(previewKeyOf(plugin, def), { defaultValue: def.key }) }),
+        choice: (def, index) => {
+            const option = def.type === "Select" ? def.selection[index] : undefined
+            return option === undefined ? String(index) : t(option, { defaultValue: tc(`${previewKeyOf(plugin, def)}.${option}`, { defaultValue: option }) })
+        },
+        number: value => format.format(value),
+    }
 }
 
 /** One option of a plugin in its settings dialog, bound to the dialog form's `options.<key>`. The commander list and VIP cap are left to the module's commander picker. */

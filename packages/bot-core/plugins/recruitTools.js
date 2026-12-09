@@ -11,10 +11,10 @@ const MAX_TOOLS_PER_ORDER = 80
 const optionDefs = [
     { type: "Rows", key: "troopTargets", columns: rowColumns("troop", 100_000), default: [] },
     { type: "Rows", key: "toolStockTargets", columns: rowColumns("tool", MAX_TOOLS_PER_ORDER), default: [] },
-    { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000 },
-    { type: "Number", key: "resourceFloor", min: 0, max: 100_000_000, step: 1000, default: 0 },
-    { type: "Checkbox", key: "dryRunOrders", default: false },
-    { type: "Checkbox", key: "askAllianceHelp", default: false },
+    { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000, advanced: true },
+    { type: "Number", key: "resourceFloor", min: 0, max: 100_000_000, step: 1000, default: 0, advanced: true },
+    { type: "Checkbox", key: "dryRunOrders", default: false, advanced: true },
+    { type: "Checkbox", key: "askAllianceHelp", default: false, advanced: true },
 ]
 
 if (require('node:worker_threads').isMainThread)

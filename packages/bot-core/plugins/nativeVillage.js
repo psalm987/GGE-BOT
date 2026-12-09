@@ -22,8 +22,8 @@ const VILLAGES = [
 
 const optionDefs = [
     ...VILLAGES.map(({ option, packs }) => ({ type: "Select", key: option, selection: ["nativeVillageNoPack", ...packs.map(([label]) => label)], default: 0 })),
-    { type: "Number", key: "villageGoodsKeep", min: 0, max: 100_000_000, step: 1000, default: 0 },
-    { type: "Checkbox", key: "dryRunOrders", default: false },
+    { type: "Number", key: "villageGoodsKeep", min: 0, max: 100_000_000, step: 1000, default: 0, advanced: true },
+    { type: "Checkbox", key: "dryRunOrders", default: false, advanced: true },
 ]
 
 if (require('node:worker_threads').isMainThread)

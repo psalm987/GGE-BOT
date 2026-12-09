@@ -1,11 +1,6 @@
 .gge-module { display: grid; gap: 16px; }
 /* A grid item is as wide as its content at least, which an auto-fit grid inside it turns into every column side by side. */
 .gge-module > * { min-width: 0; }
-.gge-module-title { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-width: 0; vertical-align: middle; }
-.gge-module-title > :first-child { flex: none; }
-.gge-module-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gge-module-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 44px; padding-inline: 4px; color: var(--gge-accent); font-weight: 500; }
-.gge-module-back:hover { text-decoration: underline; text-underline-offset: 3px; }
 .gge-module-intro { margin: 0; min-width: 0; color: var(--gge-muted); }
 .gge-module-plugin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--gge-rule); }
 .gge-module-plugin-row:last-child { border-bottom: 0; }

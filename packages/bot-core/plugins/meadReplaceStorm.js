@@ -1,8 +1,8 @@
 if (require('node:worker_threads').isMainThread)
     return module.exports = {
         pluginOptions: [
-            { type: "Number", key: "refillBelowHours", min: 1, max: 24, step: 0.1, unit: "hours", default: 2.1 },
-            { type: "Number", key: "sourceReserve", min: 0, max: 100_000_000, step: 1000, default: 0 },
+            { type: "Number", key: "refillBelowHours", min: 1, max: 24, step: 0.1, unit: "hours", default: 2.1, advanced: true },
+            { type: "Number", key: "sourceReserve", min: 0, max: 100_000_000, step: 1000, default: 0, advanced: true },
             {
                 type: "Rows",
                 key: "meadSources",

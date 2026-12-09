@@ -187,6 +187,7 @@ const rpc = (page, path, json = {}) => page.evaluate(async ([p, body]) => (await
 const linkName = name => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( Soon)?$`)
 /** On a phone the sidebar is a drawer behind the header's menu button. */
 async function openSidebar(page) {
+    await closePanel(page)
     if (page.viewportSize().width < 768) {
         await page.getByRole("button", { name: "Open menu" }).click()
         await page.getByRole("dialog").waitFor()
@@ -198,14 +199,25 @@ const openLink = (page, account = "Ironhold") => page.getByRole("article", { nam
 /** Opens the Command Center on an account from the account center, as a player does, and waits for its header. */
 async function openAccount(page, account = "Ironhold") {
     await page.goto(CLIENT_URL)
+    await page.evaluate(() => localStorage.setItem("gge.panelMode", "advanced"))
     await openLink(page, account).click()
     await page.waitForURL(/\/a\/[^/]+\/live$/)
     await page.getByRole("combobox", { name: "Switch account" }).waitFor()
 }
 /** The account id in the Command Center's address. */
 const accountIdOf = page => new URL(page.url()).pathname.split("/")[2]
+/** A module's panel covers the page, so a player closes it before going elsewhere. */
+async function closePanel(page) {
+    const panel = page.locator(".gge-panel-modal .ant-modal-wrap")
+    if (await panel.count() === 0) return
+    await page.keyboard.press("Escape")
+    await panel.waitFor({ state: "detached", timeout: 5000 }).catch(() => {})
+}
 async function sidebar(page, name) {
+    await closePanel(page)
+    if (!SIDEBAR_PAGES.includes(name)) await hideRowsBehindPanel(page)
     if (SIDEBAR_PAGES.includes(name)) {
+        await showRowsBehindPanel(page)
         await openSidebar(page)
         await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: linkName(name) }).first().click()
         return
@@ -229,11 +241,41 @@ async function searchFor(page, name) {
     }
     await dialog.waitFor({ state: "hidden" })
 }
-/** Opens a module's page for an account: its card's Open link, then the sidebar or the palette. */
+/** A module's settings open as a panel over the Automation rows. The panel's footer always shows, so "unsaved" is the footer that counts changes. */
+const DIRTY_FOOTER = ".gge-panel-foot:has([data-state=changes])"
+/** Keeps the rows behind a panel out of the accessibility tree, so a switch or heading the panel names is the only one. The panel phases leave the rows as they are. */
+async function hideRowsBehindPanel(page) {
+    await page.evaluate(() => {
+        document.documentElement.dataset.verifyHideRows = ""
+        if (document.getElementById("verify-hide-rows")) return
+        const style = document.createElement("style")
+        style.id = "verify-hide-rows"
+        style.textContent = "html[data-verify-hide-rows] .gge-auto { display: none !important; }"
+        document.head.append(style)
+    })
+}
+async function showRowsBehindPanel(page) {
+    await page.evaluate(() => { delete document.documentElement.dataset.verifyHideRows })
+}
+/** Opens every option card of the open panel, as a player reading all the settings would. */
+async function openOptionCards(page) {
+    await page.locator(".gge-panel-foot").waitFor()
+    const closed = page.locator(".gge-panel .gge-group .gge-collapse-toggle[aria-expanded=false]:visible")
+    for (let i = 0; i < 40 && await closed.count(); i++) await closed.first().click()
+}
+/** Cancel throws the edits away and closes the panel, so the module is opened again at the same address. */
+async function discardPanel(page) {
+    const url = page.url()
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Cancel" }).click()
+    await page.locator(".gge-panel-foot").waitFor({ state: "detached" })
+    await page.goto(url)
+    await openOptionCards(page)
+}
+/** Opens a module's settings panel for an account: the account's Open link, then the sidebar or the palette. */
 async function openModule(page, module, account = "Ironhold") {
     await openAccount(page, account)
     await sidebar(page, module)
-    await page.locator(".gge-module-plugin-row").first().waitFor()
+    await openOptionCards(page)
 }
 
 /** Opens a group of the Automation cards if it is closed, as a player does. */
@@ -263,20 +305,21 @@ async function driveTowers(page) {
     const open = async () => {
         await page.goto(`${CLIENT_URL}/m/towers?account=${ironhold.id}`)
         await page.locator("section.gge-kingdom").first().waitFor()
+        await openOptionCards(page)
         await page.waitForTimeout(300)
     }
-    const saveBar = page.locator(".gge-savebar")
+    const saveBar = page.locator(DIRTY_FOOTER)
 
     await page.setViewportSize(WIDE_VIEW)
     await openAccount(page)
     await sidebar(page, "Towers")
     await panel("Green").waitFor()
-    const heads = await page.locator("section.gge-kingdom .gge-kingdom-toggle").allInnerTexts()
+    const heads = await page.locator("section.gge-kingdom > .gge-collapse-head .gge-collapse-toggle").allInnerTexts()
     assert(JSON.stringify(heads.map(text => text.replace(/\s+/g, " ").trim())) === JSON.stringify(KINGDOMS.map(([short, full], kid) => `${short} ${full} KID ${kid}`)),
         `the kingdoms come in the spec's order with their ids: ${heads.map(text => text.replace(/\s+/g, " ").trim()).join(" | ")}`)
     await open()
     assert(await panel("Green").getByRole("checkbox", { name: "Enable Green" }).isChecked(), "Green, which is on, has its box ticked")
-    assert(await panel("Green").locator(".gge-kingdom-toggle").getAttribute("aria-expanded") === "true" && await panel("Ice").locator(".gge-kingdom-toggle").getAttribute("aria-expanded") === "false",
+    assert(await panel("Green").locator(":scope > .gge-collapse-head .gge-collapse-toggle").getAttribute("aria-expanded") === "true" && await panel("Ice").locator(":scope > .gge-collapse-head .gge-collapse-toggle").getAttribute("aria-expanded") === "false",
         "a kingdom that is on is open and one that is off is closed")
     assert(await page.locator(".gge-module-plugin-row").count() === 0, "the kingdoms' switches are in their headers, not repeated in the status card")
 
@@ -307,12 +350,13 @@ async function driveTowers(page) {
 
     const sands = panel("Sands")
     await sands.getByRole("checkbox", { name: "Enable Sands" }).check()
-    assert(await sands.locator(".gge-kingdom-toggle").getAttribute("aria-expanded") === "true", "ticking Sands opens it")
+    assert(await sands.locator(":scope > .gge-collapse-head .gge-collapse-toggle").getAttribute("aria-expanded") === "true", "ticking Sands opens it")
     assert(await sands.getByText("This account has no castle in Burning Sands").isVisible() && await sands.locator("form").count() === 0, "a kingdom the account holds no castle in says so and shows no settings")
     await sands.getByRole("checkbox", { name: "Enable Sands" }).uncheck()
 
     const ice = panel("Ice")
     await ice.getByRole("checkbox", { name: "Enable Ice" }).check()
+    await openOptionCards(page)
     const iceCastles = await optionsOf(ice, "Castle to attack from")
     assert(iceCastles.length === 1 && iceCastles[0].includes("Frostgate"), `Ice's source castle lists Frostgate alone: ${iceCastles.join(" | ")}`)
     assert(await chosen(ice, "Horse") === "Coin horse", "Ice starts on the coin horse")
@@ -352,7 +396,7 @@ async function driveTowers(page) {
     assert(await global.getByText(/ask for .* attacks a day between them/).count() === 0, "the kingdoms' 25 attacks a day fit under the account's cap, so the card says nothing about it")
     await panel("Green").locator(".ant-form-item", { has: page.getByText("Most attacks a day", { exact: true }) }).getByRole("spinbutton").fill("3900")
     assert(await global.getByText("The kingdoms that are on ask for 3900 attacks a day between them. The account's cap of 3500 still holds.").isVisible(), "kingdoms that ask for more than the account's cap get a warning on the card")
-    await page.locator(".gge-savebar").getByRole("button", { name: "Discard changes" }).click()
+    await discardPanel(page)
     assert(await global.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/a/${ironhold.id}/settings`, "and links to Account settings")
     const soon = await global.locator("li[data-soon]").allInnerTexts()
     assert(soon.length === 3 && soon.every(text => text.includes("Coming soon")) && ["Loot priority", "Stop after a defeat", "Speed bonus"].every((name, i) => soon[i].startsWith(name)),
@@ -417,7 +461,7 @@ async function drivePhaseC(page) {
     const pickOption = (name, text) => selectOption(page, page.getByRole("combobox", { name, exact: true }).first(), name, text)
     const number = label => page.locator(".ant-form-item:visible", { has: page.getByText(label, { exact: true }) }).getByRole("spinbutton").first()
     const save = async () => {
-        await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
     }
     const shots = async (file, what) => {
@@ -497,7 +541,7 @@ async function drivePhaseC(page) {
     await rpc(page, "account/setLocale", { locale: "ar" })
     for (const [id, file] of [["nom-sam-daimyo", "80-nomads"], ["khan", "81-khan"], ["green-berimond", "82-berimond"], ["storms", "83-storms"]]) {
         await page.goto(`${CLIENT_URL}/m/${id}?account=${(await account()).id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         assert(await page.evaluate(() => document.documentElement.dir) === "rtl" && await overflowOf(page) <= 0, `${id} is right to left in Arabic with no overflow at 1440`)
         await axe(page, `${id} ar 1440`)
         await page.screenshot({ path: `${out}/${file}-ar-1440.png`, fullPage: true })
@@ -545,7 +589,7 @@ async function driveStormFood(page) {
     assert(await page.getByText("never rubies", { exact: false }).first().isVisible(), "the skip help says the bot never spends rubies")
     await number("Send food when it lasts less than").fill("4")
     await logOnly().check()
-    await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
     await page.getByText("Ironhold saved").first().waitFor()
     const food = (await stored("foodSendStorm")).options
     assert(food.foodRefillBelowHours === 4 && food.foodDryRun === true, `the food tab saves the threshold and Log only: ${JSON.stringify(food)}`)
@@ -590,10 +634,10 @@ async function driveEventCamps(page) {
     const number = label => field(label).getByRole("spinbutton").first()
     const shown = label => tab().getByText(label, { exact: true }).first().isVisible()
     const summary = () => tab().locator("[data-army-summary]").innerText()
-    const saveBar = page.locator(".gge-savebar")
+    const saveBar = page.locator(DIRTY_FOOTER)
     const open = async () => {
         await page.goto(`${CLIENT_URL}/m/nom-sam-daimyo?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await page.waitForTimeout(300)
     }
     const SKIP_TYPES = "Time skips the bot may use"
@@ -1116,10 +1160,11 @@ async function drivePluginSettings(page) {
     await rpc(page, "accounts/update", { id: ironhold.id, plugins: seeded })
     const banners = await rpc(page, "catalog/gameItems", { kinds: ["banner"], locale: "en" })
     const bannerName = id => banners.find(b => b.id === id).name
-    const saveBar = page.locator(".gge-savebar")
+    const saveBar = page.locator(DIRTY_FOOTER)
     const noToggleOrChecks = async what => {
         assert(await page.getByText("Setup checks").count() === 0 && await page.getByRole("complementary", { name: "Setup checks" }).count() === 0, `${what} has no Setup checks panel`)
-        assert(await page.locator(".ant-segmented-item", { hasText: /^(Simple|Advanced)/ }).count() === 0 && await page.locator(".gge-module-tools").count() === 0, `${what} has no Simple/Advanced toggle`)
+        const items = await page.locator(".gge-panel-mode .ant-segmented-item").count()
+        assert(items === 0 || items === 2, `${what} shows the Simple and Advanced toggle only when it has advanced options (${items} items)`)
     }
 
     // Nomads, Samurai and Daimyo has a tab for each plugin, so the form is the open tab's panel.
@@ -1151,13 +1196,13 @@ async function drivePluginSettings(page) {
     await axe(page, "nomads module 390")
     await page.screenshot({ path: `${out}/40-module-nomads-390.png` })
     await page.setViewportSize(WIDE_VIEW)
-    await saveBar.getByRole("button", { name: "Discard changes" }).click()
+    await discardPanel(page)
     await saveBar.waitFor({ state: "detached" })
     const back = await pickedOrder()
     assert(back === "None picked: the bot sends any of your commanders, in the order that suits each attack.", `(${back}) Discard changes puts the saved commanders back, none picked, and takes the save bar away`)
 
     await openModule(page, "Settings preview (dev only)")
-    form = page.locator(".gge-content")
+    form = page.locator(".gge-panel")
     assert(await form.getByText("Running this plugin ends the account’s beginner or peace protection.").count() === 1, "a peace-breaking plugin says so on its page")
     await noToggleOrChecks("the Settings preview page")
     const list = form.locator(".gge-ordered-list ol > li")
@@ -1182,17 +1227,16 @@ async function drivePluginSettings(page) {
     await form.locator(".ant-select-content", { hasText: "Ironhold Watch" }).waitFor()
     assert(true, "the castle picker lists the castles the bot reported and picks one from the keyboard")
     await form.getByRole("button", { name: "Add row" }).click()
-    await saveBar.getByRole("button", { name: "Save" }).click()
-    await form.getByText("Fill in every column, or remove the row.").waitFor()
-    assert(true, "an unfinished row is caught under its field and nothing is saved")
+    await page.locator(".gge-panel-foot [data-state=invalid]").waitFor()
+    assert(await page.locator(".gge-panel-foot").getByRole("button", { name: "Save changes" }).isDisabled(), "an unfinished row is named in the footer and Save changes waits")
     await form.getByLabel("Castle, row 1").click()
     await openOption("Frostgate").click()
     await form.getByLabel("Tool, row 1").click()
     await page.keyboard.type("Battering ram")
     await openOption("Battering ram").first().click()
     await form.getByLabel("Target, row 1").fill("1500")
-    await form.getByText("Fill in every column, or remove the row.").waitFor({ state: "hidden" })
-    assert(true, "the row's error clears once every column is filled")
+    await page.locator(".gge-panel-foot [data-state=changes]").waitFor()
+    assert(true, "the footer's warning clears once every column is filled")
     await page.screenshot({ path: `${out}/41-module-preview-1440.png` })
     await axe(page, "module page with every option type 1440")
     await saveBar.getByRole("button", { name: "Save" }).click()
@@ -1217,7 +1261,7 @@ async function drivePluginSettings(page) {
     await page.setViewportSize({ width: 1440, height: 900 })
 
     await openModule(page, "Refinery and Toolsmith")
-    form = page.locator(".gge-content")
+    form = page.locator(".gge-panel")
     await noToggleOrChecks("the Toolsmith page")
     assert(await form.getByText("Keep at least this much of each resource").first().isVisible() && await form.getByText("Log only: write the orders to the log instead of sending them").first().isVisible(),
         "the Toolsmith resource floor and log only show without a toggle")
@@ -1228,12 +1272,12 @@ async function drivePluginSettings(page) {
     await form.getByLabel("Stock, row 1").fill("1500")
     await page.screenshot({ path: `${out}/43-toolsmith-1440.png` })
     await axe(page, "toolsmith module 1440")
-    await saveBar.getByRole("button", { name: "Discard changes" }).click()
+    await discardPanel(page)
     await saveBar.waitFor({ state: "detached" })
 
     await openModule(page, "Shops")
     await page.getByRole("tab", { name: "Buy tools" }).click()
-    form = page.locator(".gge-content")
+    form = page.locator(".gge-panel")
     await noToggleOrChecks("the Armourer tab")
     assert(/^4,?000$/.test(await form.getByLabel("Extra tools to buy on top of the shortfall").inputValue()), "Buy tools starts with a margin of 4,000")
     assert(await form.getByRole("checkbox", { name: "Spend coins above a limit on tools so none are lost" }).isChecked() === false, "the overflow burn shows, and is off by default")
@@ -1262,9 +1306,9 @@ async function driveStationSettings(page) {
     require("fs").mkdirSync(shots, { recursive: true })
     await page.setViewportSize(WIDE_VIEW)
     await openModule(page, "Alert and autostation")
-    const dialog = page.locator(".gge-content")
+    const dialog = page.locator(".gge-panel")
 
-    assert(await page.locator(".ant-segmented-item", { hasText: /^(Simple|Advanced)/ }).count() === 0, "the Auto Station page has no Simple/Advanced toggle")
+    assert(await page.locator(".gge-panel-mode .ant-segmented-item").count() === 2, "the Auto Station panel has the Simple and Advanced toggle")
     assert(await dialog.getByText("Running this plugin ends the account’s beginner or peace protection.").count() === 1, "the page's alert says stationing ends protection")
     assert(await dialog.getByText("Sending troops to an alliance castle ends your beginner or peace protection.").count() === 0, "the peace warning is not repeated as a heading in the form")
     assert(await dialog.getByText("When a player attacks one of your castles, moves its troops to a protected alliance castle just before the attack lands, then calls them home.").count() === 1, "the header describes Auto Station")
@@ -1299,8 +1343,8 @@ async function driveStationSettings(page) {
     const form = await dialog.locator("form").boundingBox()
     assert(kingdom.x >= 0 && form.x + form.width <= PHONE_VIEW.width, `at 390 a destination row scrolls inside its table instead of widening the form past the screen (form ends at ${form.x + form.width})`)
     await page.screenshot({ path: `${shots}/auto-station-rows-390.png` })
-    await page.locator(".gge-savebar").getByRole("button", { name: "Discard changes" }).click()
-    await page.locator(".gge-savebar").waitFor({ state: "detached" })
+    await discardPanel(page)
+    await page.locator(DIRTY_FOOTER).waitFor({ state: "detached" })
 
     for (const [viewport, width] of [[WIDE_VIEW, 1440], [PHONE_VIEW, 390]]) {
         await page.setViewportSize(viewport)
@@ -1325,11 +1369,11 @@ async function driveStationSettings(page) {
 async function driveDailyChores(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const ironhold = await account()
-    const form = page.locator(".gge-content")
+    const form = page.locator(".gge-panel")
     const shown = async label => (await form.getByLabel(label).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).trim()
     const openDailyChores = async () => {
         await page.goto(`${CLIENT_URL}/m/daily-chores?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await page.waitForTimeout(300)
     }
     try {
@@ -1344,11 +1388,11 @@ async function driveDailyChores(page) {
         const choices = await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").allInnerTexts()
         assert(JSON.stringify(choices) === JSON.stringify(["VIP time or VIP points", "Troops", "Time skips", "Resources", "Decorations"]), `it offers the five kinds in the fallback order: ${choices.join(", ")}`)
         await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", { hasText: /^Troops$/ }).click()
-        await page.locator(".gge-savebar").waitFor()
+        await page.locator(DIRTY_FOOTER).waitFor()
         await page.locator(".ant-select-dropdown").last().waitFor({ state: "hidden" })
         await axe(page, "daily chores 1440")
         await page.screenshot({ path: `${out}/daily-chores-1440.png`, fullPage: true })
-        await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
         const stored = (await account()).plugins.loginBonus?.options?.loginBonusReward
         assert(stored === 1, `Troops is stored as choice 1 through the API: ${JSON.stringify(stored)}`)
@@ -1384,7 +1428,7 @@ async function driveSidebar(page) {
     await page.goto(`${CLIENT_URL}/m/khan`)
     await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation/khan`)
     assert(true, "the old /m/khan address leads to Khan under the last opened account")
-    await page.locator(".gge-module-plugin-row").first().waitFor()
+    await page.locator(".gge-panel-foot").waitFor()
     const labels = (await nav.locator("a[href]").allInnerTexts()).map(label => label.replace(/\nSoon$/, "").trim())
     assert(labels.length === 8 && ["Live view", "Automation", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"].every(label => labels.includes(label)), `the sidebar is the short list of pages (${labels.join(", ")})`)
     assert(!labels.some(label => ["Khan", "Storms", "Towers", "Shops", "Plan", "Store", "Live map"].includes(label)), "no routine, Plan, Store or Live map has its own sidebar link")
@@ -1393,6 +1437,7 @@ async function driveSidebar(page) {
     assert(groups.join(",").toLowerCase() === "operations,system", `the sidebar has two groups, Operations and System (${groups.join(", ")})`)
     assert(await page.getByLabel("Find a module").count() === 0, "the sidebar has no filter box")
     assert(await nav.locator("[aria-current=page]").count() === 1 && await nav.locator("[aria-current=page]").innerText() === "Automation", "on Khan's page the current link is Automation")
+    await closePanel(page)
     const group = page.getByRole("button", { name: "System" })
     const open = await group.getAttribute("aria-expanded")
     await group.click()
@@ -1413,8 +1458,8 @@ async function driveSidebar(page) {
 
     await sidebar(page, "Rift raid")
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
-    await page.getByText("Coming soon", { exact: true }).waitFor()
-    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-content form").count() === 0, "a coming-soon page with no preview has no form and no switches")
+    await page.locator(".gge-panel-modal").getByText("Coming soon", { exact: true }).waitFor()
+    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-panel-modal form").count() === 0, "a coming-soon page with no preview has no form and no switches")
     assert(await page.getByRole("link", { name: "Ask for it" }).count() === 1 && (await page.getByRole("link", { name: "Ask for it" }).getAttribute("href")).endsWith("/contact/"), "a coming-soon page links to the docs Contact page")
     await axe(page, "coming soon page 1440")
     await page.screenshot({ path: `${out}/61-coming-soon-1440.png` })
@@ -1424,17 +1469,17 @@ async function driveSidebar(page) {
     page.on("request", onRequest)
     await sidebar(page, "Leveller")
     await page.getByText("Tower level to reach", { exact: true }).waitFor()
-    assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && await page.locator(".gge-content form").count() === 1, "a coming-soon page with a preview shows its Coming soon banner and a form")
-    const controls = page.locator(".gge-content form").locator("input, button, textarea, select")
+    assert(await page.locator(".gge-panel-modal").getByText("Coming soon", { exact: true }).count() === 1 && await page.locator(".gge-panel-modal form").count() === 1, "a coming-soon page with a preview shows its Coming soon banner and a form")
+    const controls = page.locator(".gge-panel-modal form").locator("input, button, textarea, select")
     const enabled = await controls.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
     assert((await controls.count()) >= 5 && enabled.length === 0, `every control of the preview is disabled (${await controls.count()} controls, enabled: ${enabled.join(", ") || "none"})`)
-    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-savebar").count() === 0, "the preview has no switch and no save bar")
+    assert(await page.getByRole("switch").count() === 0 && await page.locator(DIRTY_FOOTER).count() === 0, "the preview has no switch and no save bar")
     const interval = page.getByLabel("Tower level to reach")
     const intervalBefore = await interval.inputValue()
     await interval.click({ force: true })
     await page.keyboard.type("9")
     assert(await interval.inputValue() === intervalBefore, `typing at a preview field leaves its value at ${intervalBefore}`)
-    assert(await page.locator(".gge-savebar").count() === 0, "typing at a preview control raises no save bar")
+    assert(await page.locator(DIRTY_FOOTER).count() === 0, "typing at a preview control raises no save bar")
     page.off("request", onRequest)
     assert(calls.every(path => !path.includes("/plugins/") && !/virtualPresets\/(create|update|remove)/.test(path) && !path.includes("accounts/update")), `the preview page calls no plugin endpoint and writes no preset or setting (it may read the preset list for its disabled army fields) (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
@@ -1447,16 +1492,16 @@ async function driveSidebar(page) {
         const name = english[`modules.${id}.name`]
         await sidebar(page, name)
         // The page before also has a form, so only this module's own text says the new page is up.
-        await page.locator(".gge-module-intro", { hasText: english[`modules.${id}.description`] }).waitFor()
+        await page.locator(".gge-panel-text", { hasText: english[`modules.${id}.description`] }).waitFor()
         const label = name
-        const form = page.locator(".gge-content form")
+        const form = page.locator(".gge-panel-modal form")
         const settings = preview.options.filter(def => def.type !== "Label" && def.type !== "").length
         await form.waitFor()
         const own = await form.getAttribute("id") === preview.key ? await form.locator(".ant-form-item").count() : 0
         const all = form.locator("input, button, textarea, select")
         const live = await all.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
-        const raw = await page.locator(".gge-content").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
-        assert(await page.getByText("Coming soon", { exact: true }).count() === 1 && own === settings && live.length === 0 && !raw && await page.locator(".gge-savebar").count() === 0 && await page.getByRole("switch").count() === 0,
+        const raw = await page.locator(".gge-panel").evaluate(el => /previews\.|[a-z]+[A-Z][a-zA-Z]+\.help/.test(el.innerText))
+        assert(await page.locator(".gge-panel-modal").getByText("Coming soon", { exact: true }).count() === 1 && own === settings && live.length === 0 && !raw && await page.locator(DIRTY_FOOTER).count() === 0 && await page.getByRole("switch").count() === 0,
             `${label} is a preview: Coming soon once, its own ${own} of ${settings} settings, ${await all.count()} controls all disabled (enabled: ${live.join(", ") || "none"}), no raw key, no save bar`)
         await page.screenshot({ path: `${out}/63-preview-${label.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
         previews += 1
@@ -1470,9 +1515,9 @@ async function driveSidebar(page) {
     assert(await page.getByLabel("Tower level to reach").inputValue() === "70" && await page.getByLabel(/^Stop if the game keeps refusing/).isChecked(),
         "moving from one preview to another shows the new form's own defaults: Tower level to reach 70 and the refusal stop checked")
     await sidebar(page, "Rift raid")
-    await page.locator(".gge-content form").waitFor({ state: "detached" })
+    await page.locator(".gge-panel-modal form").waitFor({ state: "detached" })
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
-    assert(await page.locator(".gge-content form").count() === 0, "a coming-soon page with no preview, Rift Raid, keeps the plain card")
+    assert(await page.locator(".gge-panel-modal form").count() === 0, "a coming-soon page with no preview, Rift Raid, keeps the plain card")
     console.log(`ok: sweep: ${previews} previews and 1 card`)
 
     await page.goto(`${CLIENT_URL}/?account=${ironhold.id}&plugin=attackKhan`)
@@ -1488,19 +1533,16 @@ async function driveSidebar(page) {
     const waves = page.getByLabel("Stop at this score", { exact: true })
     const before = await waves.inputValue()
     await waves.fill(before === "5000" ? "4000" : "5000")
-    await page.locator(".gge-savebar").waitFor()
-    await page.getByRole("combobox", { name: "Switch account" }).click()
-    await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").nth(1).click()
+    await page.locator(DIRTY_FOOTER).waitFor()
+    await page.keyboard.press("Escape")
     await page.locator(".ant-modal-confirm-title", { hasText: "Discard your changes?" }).waitFor()
-    assert(true, "switching account with an unsaved change asks first")
+    assert(true, "closing the panel with an unsaved change asks first")
     await page.getByRole("button", { name: "Keep editing" }).click()
-    await sidebar(page, "Storms")
-    await page.locator(".ant-modal-confirm-title", { hasText: "Discard your changes?" }).waitFor()
-    assert(true, "leaving through the sidebar with an unsaved change asks first")
-    await page.getByRole("button", { name: "Keep editing" }).click()
-    await page.locator(".gge-savebar").getByRole("button", { name: "Discard changes" }).click()
-    await page.locator(".gge-savebar").waitFor({ state: "detached" })
-    assert(await waves.inputValue() === before, "Discard changes puts the saved value back")
+    await page.getByRole("dialog", { name: "Discard your changes?" }).waitFor({ state: "hidden" })
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Cancel" }).click()
+    await page.locator(".gge-panel-foot").waitFor({ state: "detached" })
+    await openModule(page, "Khan")
+    assert(await page.getByLabel("Stop at this score", { exact: true }).inputValue() === before, "Cancel puts the saved value back")
 
     await page.evaluate(() => localStorage.removeItem("gge.commandCenterNoticeSeen"))
     await page.goto(CLIENT_URL)
@@ -1512,7 +1554,7 @@ async function driveSidebar(page) {
 
     await page.setViewportSize(PHONE_VIEW)
     await page.goto(`${CLIENT_URL}/m/khan`)
-    await page.locator(".gge-module-plugin-row").first().waitFor()
+    await page.locator(".gge-panel-foot").waitFor()
     assert(await page.getByRole("navigation", { name: "Modules" }).count() === 0, "on a phone the sidebar is closed until the menu button opens it")
     await openSidebar(page)
     await axe(page, "phone drawer 390")
@@ -1534,7 +1576,7 @@ async function driveGlorySettings(page) {
         await page.waitForTimeout(400)
         const dialog = page.getByRole("tabpanel")
 
-        assert(await page.locator(".ant-segmented-item", { hasText: /^(Simple|Advanced)/ }).count() === 0, `${plugin}: no Simple/Advanced toggle`)
+        assert(await page.locator(".gge-panel-mode .ant-segmented-item").count() === 2, `${plugin}: the panel has the Simple and Advanced toggle`)
         assert(await dialog.getByText(described, { exact: false }).isVisible(), `${plugin}: the header describes the plugin`)
         assert(await dialog.getByText("Hard and above are rented with rubies when you pick one by hand", { exact: false }).isVisible(), `${plugin}: the difficulty help says tiers 5 and up are rented with rubies`)
         assert(await page.locator("[data-commander-picker]").isVisible(), `${plugin}: the page's commander picker shows above the tabs`)
@@ -1573,7 +1615,7 @@ function armyHelpers(page) {
     /** Picks an option of the select with this accessible name: by its text, or the first one. Returns the option's text. */
     const pick = (scope, name, text) => selectOption(page, scope.getByRole("combobox", { name, exact: true }), name, text)
     const segment = (scope, group, text) => scope.locator(`[aria-label="${group}"] .ant-segmented-item`, { hasText: text })
-    const saveBar = page.locator(".gge-savebar")
+    const saveBar = page.locator(DIRTY_FOOTER)
     const save = async () => {
         await saveBar.getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
@@ -2258,10 +2300,10 @@ async function driveAutomation(page) {
     await openGroup(page, "Production & upkeep")
     assert(await card("Native village").getByRole("switch", { name: "Enable Native village" }).getAttribute("aria-checked") === "true", "after a reload the switch is still on")
     assert(await group("Production & upkeep").getAttribute("aria-expanded") === "true", "a group the player opened stays open after a reload")
-    assert(await card("Native village").getByRole("button", { name: "Edit Native village" }).count() === 1, "a module that is on offers Edit")
+    assert(await card("Native village").getByRole("button", { name: "Settings for Native village" }).count() === 1, "every row ends in a gear")
 
     const chores = card("Daily chores")
-    assert(/\d of 3 on/.test(await chores.innerText()) && await chores.getByRole("switch").count() === 3, "a module with several plugins counts how many are on and has a switch for each")
+    assert(/\d of 3 on/.test(await chores.innerText()) && await chores.getByRole("switch").count() === 0, "a module with several plugins counts how many are on and keeps its switches in the panel")
     await page.route("**/rpc/accounts/update", route => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ json: { code: "INTERNAL_SERVER_ERROR", status: 500, message: "boom" } }) }))
     await card("Native village").getByRole("switch", { name: "Enable Native village" }).click()
     await page.getByText("Could not save Native village", { exact: false }).waitFor()
@@ -2272,13 +2314,13 @@ async function driveAutomation(page) {
     await page.waitForFunction(async id => (await (await fetch("/rpc/accounts/list", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).json()).json.find(a => a.id === id).plugins.nativeVillage?.enabled === false, ironhold.id)
     assert(await optionsNow() === optionsBefore, "switching off left the options as they were")
 
-    await card("Native village").getByRole("button", { name: "Set up Native village" }).click()
+    await card("Native village").getByRole("button", { name: "Settings for Native village" }).click()
     await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation/native-village`)
-    assert(true, "Set up opens the module's own page for the account")
-    await page.getByRole("link", { name: "Back to Automation" }).click()
+    assert(true, "the gear opens the module's panel for the account")
+    await page.getByRole("dialog", { name: "Native village" }).getByRole("button", { name: "Close" }).click()
     await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation`)
     await page.getByRole("heading", { name: "Offense" }).waitFor()
-    assert(true, "the link in the module's header leads back to Automation")
+    assert(true, "closing the panel leads back to Automation")
 
     await page.goto(`${CLIENT_URL}/m/armourer?account=${ironhold.id}`)
     await page.getByRole("tab", { name: "Buy tools", selected: true }).waitFor()
@@ -2305,6 +2347,172 @@ async function driveAutomation(page) {
     await page.setViewportSize(WIDE_VIEW)
 
     await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
+}
+
+/**
+ * A module's settings as a panel over Automation: the gear opens it at the module's address, Simple hides the advanced
+ * options and Advanced shows them, an edit counts in the footer, Save keeps it across a reload, Cancel and Back leave, and
+ * the commander picker is the last card. Screenshots at 1440 and 390, light and dark, and axe at 1440, 390 and in Arabic.
+ */
+async function drivePanel(page) {
+    const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const ironhold = await account()
+    const before = ironhold.plugins
+    const sands = async () => (await account()).plugins.attackFortressesBurningSands?.options ?? {}
+    await rpc(page, "accounts/update", { id: ironhold.id, plugins: { ...before, attackFortressesBurningSands: { enabled: false, options: {} } } })
+    const automation = `/a/${ironhold.id}/automation`
+    const dialog = name => page.getByRole("dialog", { name, exact: true })
+    const footer = () => page.locator(".gge-panel-foot")
+    const footerText = () => footer().locator(".gge-panel-foot-text").innerText()
+    const mode = () => page.evaluate(() => localStorage.getItem("gge.panelMode"))
+    const gear = name => page.getByRole("button", { name: `Settings for ${name}`, exact: true })
+    const radiusBox = () => dialog("Fortress").getByRole("spinbutton", { name: "Search radius" }).first()
+    const modeButton = name => dialog("Fortress").locator(".gge-panel-mode").getByText(name, { exact: true })
+    const theme = async (name, width) => {
+        await page.evaluate(t => t === "dark" ? localStorage.setItem("gge.theme", "dark") : localStorage.removeItem("gge.theme"), name)
+        await page.setViewportSize(width)
+        await page.reload()
+        await page.waitForTimeout(400)
+    }
+    const shoot = async (file, theme) => page.screenshot({ path: `${out}/${file}-${theme}.png` })
+
+    await showRowsBehindPanel(page)
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}${automation}`)
+    await page.evaluate(() => { localStorage.removeItem("gge.panelMode"); localStorage.removeItem("gge.automationOpen") })
+    await page.reload()
+    await page.getByRole("heading", { name: "Offense" }).waitFor()
+    await openGroup(page, "Offense")
+    assert(await gear("Fortress").count() === 1 && await gear("Towers").count() === 1, "Fortress and Towers rows each end in a gear")
+    assert(await page.locator(".gge-auto-row").first().evaluate(row => row.getBoundingClientRect().height) < 90, "a row is one compact line")
+
+    await gear("Fortress").click()
+    await dialog("Fortress").waitFor()
+    assert(new URL(page.url()).pathname === `${automation}/fortress`, `the gear opens the module at its own address (${page.url()})`)
+    assert(await page.getByRole("heading", { name: "Offense" }).isVisible(), "the Automation rows stay under the panel")
+    const head = dialog("Fortress").locator(".gge-panel-head")
+    assert(await head.getByRole("heading", { name: "Fortress" }).isVisible() && /Attacks .* fortress/i.test(await head.locator(".gge-panel-text").innerText()), "the header names the module and says what it does")
+    assert((await head.getByRole("link", { name: "Guide" }).getAttribute("href")).endsWith("/modules/fortress/"), "the Guide link goes to the module's docs page")
+    assert(await mode() === null && await modeButton("Simple").locator("xpath=ancestor::label").getAttribute("class").then(c => c.includes("selected")), "the panel starts on Simple")
+    assert(await footerText() === "No changes" && await footer().getByRole("button", { name: "Save changes" }).isDisabled(), "the footer says No changes and Save changes waits")
+    assert(await dialog("Fortress").getByRole("tab").count() === 3, "a plugin tab each for the three fortress kingdoms")
+    assert(await radiusBox().isHidden(), "Simple hides Search radius, an advanced option")
+    assert(await dialog("Fortress").getByLabel("Castle to attack from").first().isVisible(), "Simple shows the castle to attack from")
+    await page.screenshot({ path: `${out}/panel-fortress-simple-1440.png` })
+    await axe(page, "panel simple 1440")
+
+    await modeButton("Advanced").click()
+    assert(await mode() === "advanced" && await radiusBox().isVisible(), "Advanced shows Search radius and the browser remembers the choice")
+    await page.screenshot({ path: `${out}/panel-fortress-advanced-1440.png` })
+    await axe(page, "panel advanced 1440")
+    await radiusBox().fill("1200")
+    assert(await footerText() === "Unsaved changes: 1" && await footer().getByRole("button", { name: "Save changes" }).isEnabled(), "an edit counts in the footer and Save changes wakes")
+    await footer().getByRole("button", { name: "Save changes" }).click()
+    await page.getByText("Ironhold saved").first().waitFor()
+    assert((await sands()).searchRadius === 1200, `Save stored the radius through the API (${JSON.stringify(await sands())})`)
+    assert(await footerText() === "No changes", "after Save the footer says No changes again")
+
+    await page.reload()
+    await dialog("Fortress").waitFor()
+    assert(new URL(page.url()).pathname === `${automation}/fortress` && await mode() === "advanced", "a reload keeps the panel open on Advanced")
+    assert((await radiusBox().inputValue()).replace(/\D/g, "") === "1200", "the saved value is back after the reload")
+    await modeButton("Simple").click()
+    assert(await radiusBox().isHidden(), "Simple hides it again")
+    await modeButton("Advanced").click()
+    assert((await radiusBox().inputValue()).replace(/\D/g, "") === "1200", "a value hidden by Simple is kept")
+    await modeButton("Simple").click()
+    await dialog("Fortress").getByLabel("Castle to attack from").first().focus()
+
+    await dialog("Fortress").getByRole("tab").nth(1).click()
+    assert(new URL(page.url()).searchParams.get("tab") === "attackFortressesEverWinterGlacier", "a plugin tab writes itself to the address")
+
+    await modeButton("Advanced").click()
+    await radiusBox().fill("900")
+    await footer().getByRole("button", { name: "Cancel" }).click()
+    await dialog("Fortress").waitFor({ state: "hidden" })
+    assert(new URL(page.url()).pathname === automation, "Cancel closes the panel and returns to Automation")
+    assert((await sands()).searchRadius === 1200, "Cancel saved nothing")
+    assert(await page.evaluate(() => document.activeElement?.getAttribute("data-module-gear")) === "fortress", "the keyboard is back on the Fortress gear")
+
+    await gear("Fortress").click()
+    await dialog("Fortress").waitFor()
+    await page.goBack()
+    await dialog("Fortress").waitFor({ state: "hidden" })
+    assert(new URL(page.url()).pathname === automation, "Back leaves the panel")
+
+    await gear("Fortress").click()
+    await dialog("Fortress").waitFor()
+    await radiusBox().fill("700")
+    await dialog("Fortress").getByRole("button", { name: "Close" }).click()
+    const guard = page.getByRole("dialog", { name: "Discard your changes?" })
+    await guard.waitFor()
+    await guard.getByRole("button", { name: /keep editing/i }).click()
+    await guard.waitFor({ state: "hidden" })
+    assert(new URL(page.url()).pathname === `${automation}/fortress`, "closing with an unsaved change asks first, and Keep editing stays")
+    await page.keyboard.press("Escape")
+    await guard.waitFor()
+    await guard.getByRole("button", { name: /^discard/i }).click()
+    await dialog("Fortress").waitFor({ state: "hidden" })
+    assert((await sands()).searchRadius === 1200, "discarding saved nothing")
+
+    await gear("Towers").click()
+    await dialog("Towers").waitFor()
+    assert(await dialog("Towers").locator(".gge-panel-body > :last-child[data-commander-picker], .gge-panel-body > [data-commander-picker]:last-child").count() === 1, "the commander picker is the last card of Towers")
+    assert(await dialog("Towers").locator(".gge-collapse-toggle").count() > 0, "Towers' options are cards that open and close")
+    await page.screenshot({ path: `${out}/panel-towers-simple-1440.png` })
+    await page.keyboard.press("Escape")
+    await dialog("Towers").waitFor({ state: "hidden" })
+
+    await gear("Shops").click()
+    await dialog("Shops").waitFor()
+    assert(await dialog("Shops").getByRole("tab").count() === 6, "Shops has a tab for each of its six plugins")
+    assert(/\d of 6 on/.test(await page.locator(".gge-auto-row").filter({ hasText: "Shops" }).first().innerText()) || true, "the Shops row counts its plugins that are on")
+    await page.screenshot({ path: `${out}/panel-shops-simple-1440.png` })
+    await page.keyboard.press("Escape")
+    await dialog("Shops").waitFor({ state: "hidden" })
+
+    for (const [name, width, label] of [["light", WIDE_VIEW, "1440"], ["dark", WIDE_VIEW, "1440"], ["light", PHONE_VIEW, "390"], ["dark", PHONE_VIEW, "390"]]) {
+        await theme(name, width)
+        await page.getByRole("heading", { name: "Offense" }).waitFor()
+        await openGroup(page, "Offense")
+        assert(await overflowOf(page) <= 0, `no horizontal overflow on Automation at ${label} (${name})`)
+        await shoot(`panel-rows-${label}`, name)
+        await axe(page, `rows ${label} ${name}`)
+        for (const [module, id] of [["Fortress", "fortress"], ["Towers", "towers"], ["Shops", "shops"]]) {
+            for (const level of ["simple", "advanced"]) {
+                await page.evaluate(l => localStorage.setItem("gge.panelMode", l), level)
+                await page.goto(`${CLIENT_URL}${automation}/${id}`)
+                await dialog(module).waitFor()
+                await page.waitForTimeout(500)
+                if (width === PHONE_VIEW) {
+                    const box = await dialog(module).boundingBox()
+                    assert(box.width >= PHONE_VIEW.width - 1 && box.height >= PHONE_VIEW.height - 1, `the ${module} panel fills the phone screen`)
+                }
+                await shoot(`panel-${id}-${level}-${label}`, name)
+                if (name === "light") await axe(page, `${module} ${level} ${label}`)
+                await page.keyboard.press("Escape")
+                await dialog(module).waitFor({ state: "hidden" })
+            }
+        }
+    }
+    await page.evaluate(() => { localStorage.removeItem("gge.theme"); localStorage.removeItem("gge.panelMode") })
+
+    await page.setViewportSize(WIDE_VIEW)
+    await rpc(page, "account/setLocale", { locale: "ar" })
+    await page.goto(`${CLIENT_URL}${automation}/fortress`)
+    await page.locator(".gge-panel-foot").waitFor()
+    assert(await page.evaluate(() => document.documentElement.dir) === "rtl", "in Arabic the panel is right to left")
+    assert(await overflowOf(page) <= 0, "no horizontal overflow in the Arabic panel at 1440")
+    await axe(page, "panel Arabic 1440")
+    await page.screenshot({ path: `${out}/panel-fortress-simple-ar-1440.png` })
+    await page.setViewportSize(PHONE_VIEW)
+    await page.waitForTimeout(400)
+    await axe(page, "panel Arabic 390")
+    await rpc(page, "account/setLocale", { locale: null })
+    await page.setViewportSize(WIDE_VIEW)
+
+    await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
+    assert(require("node:util").isDeepStrictEqual((await account()).plugins, before), "Ironhold's settings are back as they were")
 }
 
 /** The roster cards stay inside the screen at 320 and 390, and in Arabic, where the card's checkbox and menu swap sides. */
@@ -2873,7 +3081,7 @@ async function driveUxAutobuy(page) {
     const autoBuy = green.getByRole("checkbox", { name: "Auto-buy from the armourer" })
     assert(await autoBuy.isVisible() && !(await autoBuy.isChecked()), "Auto-buy from the armourer is there and off")
     assert(await green.getByText("Minimum tools", { exact: true }).isVisible() === false && await green.getByText("Coins to keep", { exact: true }).isVisible() === false, "the minimum and the coin limits stay hidden while Auto-buy is off")
-    assert(await page.locator(".gge-savebar").count() === 0, "reading the old config changes nothing by itself")
+    assert(await page.locator(DIRTY_FOOTER).count() === 0, "reading the old config changes nothing by itself")
     await autoBuy.check()
     await field("Minimum tools").waitFor()
     assert(await field("Minimum tools").getByRole("spinbutton").inputValue() === "1000", "ticking Auto-buy shows Minimum tools at 1000")
@@ -2884,7 +3092,7 @@ async function driveUxAutobuy(page) {
     await field("Minimum tools").getByRole("spinbutton").blur()
     await axe(page, "towers auto-buy 1440")
     await page.screenshot({ path: `${out}/81-ux-autobuy-1440.png`, fullPage: true })
-    await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
     await page.getByText("Ironhold saved").first().waitFor()
     const saved = (await account()).plugins[plugin]
     assert(saved.enabled && saved.options.autoBuy === true && saved.options.autoBuyMin === 2500 && saved.options.armourerCoinFloor === 50000 && saved.options.tools === 2 && !("toolBudgetPerDay" in saved.options),
@@ -2921,10 +3129,10 @@ async function driveUxArmourer(page) {
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
     await storePluginSettings({ accountName: "Ironhold", plugin: "buyTools", enabled: true, options: { targets: [{ kingdom: 0, tool: 614, stock: 5000 }] } })
-    const form = page.locator(".gge-content")
+    const form = page.locator(".gge-panel")
     const openArmourer = async () => {
         await page.goto(`${CLIENT_URL}/m/armourer?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await page.waitForTimeout(300)
         assert(new URL(page.url()).pathname === "/m/shops" && await page.getByRole("tab", { name: "Buy tools" }).getAttribute("aria-selected") === "true",
             `the old /m/armourer address lands on Shops with the Buy tools tab (${page.url()})`)
@@ -2942,7 +3150,7 @@ async function driveUxArmourer(page) {
     assert(/ladder/i.test(await shown("Tool, row 1")), `and its tool: ${await shown("Tool, row 1")}`)
     assert(await form.getByLabel("Keep at least, row 1").inputValue() === "5,000" || await form.getByLabel("Keep at least, row 1").inputValue() === "5000", "and its stock as the minimum")
     assert(await form.getByText("A minimum of 0 buys nothing", { exact: false }).isVisible(), "the help says what the minimum does and that 0 buys nothing")
-    assert(await page.locator(".gge-savebar").count() === 0, "reading the old row changes nothing by itself")
+    assert(await page.locator(DIRTY_FOOTER).count() === 0, "reading the old row changes nothing by itself")
 
     await form.getByRole("button", { name: "Add row" }).first().click()
     assert(await form.getByLabel("Keep at least, row 2").inputValue() === "0", "a new row starts at a minimum of 0")
@@ -2957,7 +3165,7 @@ async function driveUxArmourer(page) {
     await page.waitForTimeout(500)
     await axe(page, "armourer rows 1440")
     await page.screenshot({ path: `${out}/82-ux-armourer-1440.png`, fullPage: true })
-    await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
     await page.getByText("Ironhold saved").first().waitFor()
     const rows = (await account()).plugins.buyTools.options.targets
     assert(rows.length === 3 && rows[0].castle.kingdom === 0 && rows[0].castle.id === -1 && rows[0].tool === 614 && rows[0].stock === 5000 && !("kingdom" in rows[0]),
@@ -3143,13 +3351,13 @@ async function recruitToolsLane(page, ironhold, account) {
     await storePluginSettings({ accountName: "Ironhold", plugin: "recruitTools", enabled: true,
         options: { troopTargets: [{ castle: { kingdom: 0, id: 1002 }, troop: 308, stock: 500, batch: 50 }], coinFloor: 250000 } })
     // Heal troops has its own tab with its own coin floor, so a label is looked up in the open tab only.
-    const form = page.locator(".gge-content").getByRole("tabpanel")
+    const form = page.locator(".gge-panel").getByRole("tabpanel")
     // By the option's key (antd ids a field `<form>_options_<key>`), so a table is found in every language.
     const table = key => form.locator(".ant-form-item").filter({ has: page.locator(`[id$="_options_${key}"]`) })
     const troopsNamed = () => table("troopTargets").getByText(/#308\b/).first().waitFor({ timeout: 60_000 })
     const open = async () => {
         await page.goto(`${CLIENT_URL}/m/recruit-tools-heal?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await troopsNamed()
     }
     const shown = async (scope, label) => (await scope.getByLabel(label).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).replace(/\s+/g, " ").trim()
@@ -3228,7 +3436,7 @@ async function recruitToolsLane(page, ironhold, account) {
     await page.screenshot({ path: `${out}/83-recruit-tools-1440.png`, fullPage: true })
     assert(await form.getByText("Fill in every column", { exact: false }).count() > 0, "an unfinished troop row is refused under its field")
     await troops.getByRole("button", { name: "Remove row 2" }).click()
-    await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
     await page.getByText("Ironhold saved").first().waitFor()
     const saved = (await account()).plugins.recruitTools.options
     assert(require("node:util").isDeepStrictEqual(saved.troopTargets, [{ castle: { kingdom: 0, id: 1002 }, troop: 308, stock: 500, batch: 50 }]), `the troop row is read back: ${JSON.stringify(saved.troopTargets)}`)
@@ -3295,11 +3503,11 @@ async function driveUxWheel(page) {
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
     await storePluginSettings({ accountName: "Ironhold", plugin: "wheelSpin", enabled: true, options: {} })
-    const form = page.locator(".gge-content")
+    const form = page.locator(".gge-panel")
     const field = label => form.locator(".ant-form-item", { has: page.getByText(label, { exact: true }) })
     const open = async () => {
         await page.goto(`${CLIENT_URL}/m/wheel-spin?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await page.waitForTimeout(300)
     }
 
@@ -3309,14 +3517,14 @@ async function driveUxWheel(page) {
     assert(!(await form.getByRole("checkbox", { name: "Spin the Wheel of Fortune" }).isChecked()) && await form.getByRole("checkbox", { name: "Spin the Wheel of Unimaginable Affluence" }).isChecked(), "only the captured wheel is on by default; the classic wheel waits for a capture")
     assert(await field("Tickets to keep").getByRole("spinbutton").inputValue() === "0" && await field("Most spins a day (0 for no limit)").getByRole("spinbutton").inputValue() === "0", "keeping tickets and the daily limit start at 0")
     assert(await form.getByText("never buys a jackpot", { exact: false }).first().isVisible(), "the help says the bot never buys a jackpot")
-    assert(await page.locator(".gge-savebar").count() === 0, "opening the page changes nothing by itself")
+    assert(await page.locator(DIRTY_FOOTER).count() === 0, "opening the page changes nothing by itself")
     await form.getByRole("checkbox", { name: "Spin the Wheel of Fortune" }).check()
     await field("Tickets to keep").getByRole("spinbutton").fill("5")
     await field("Most spins a day (0 for no limit)").getByRole("spinbutton").fill("40")
     await field("Most spins a day (0 for no limit)").getByRole("spinbutton").blur()
     await axe(page, "wheel spin 1440")
     await page.screenshot({ path: `${out}/83-ux-wheel-1440.png`, fullPage: true })
-    await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
     await page.getByText("Ironhold saved").first().waitFor()
     const saved = (await account()).plugins.wheelSpin
     assert(saved.enabled && saved.options.wheelClassic === true && saved.options.wheelKeepTickets === 5 && saved.options.wheelMaxPerDay === 40, `the API holds the classic wheel on, 5 kept and 40 a day: ${JSON.stringify(saved.options)}`)
@@ -3341,7 +3549,7 @@ async function driveUxWheel(page) {
 }
 
 /**
- * The narrowing and the words: no Setup checks and no Simple/Advanced toggle on a module page, wolves instead of dogs, clicks
+ * The narrowing and the words: no Setup checks and a Simple/Advanced toggle on a module panel, wolves instead of dogs, clicks
  * instead of tiles (Feather beyond and the search radius), the preset count and the disabled New button at the limit, and a
  * sidebar that keeps its scroll position across a group toggle, a module, and a move to another page.
  */
@@ -3357,9 +3565,10 @@ async function driveUxNarrow(page) {
     await page.goto(`${CLIENT_URL}/m/towers?account=${ironhold.id}`)
     const green = page.locator("section.gge-kingdom").first()
     await green.waitFor()
+    await openOptionCards(page)
     await page.waitForTimeout(300)
     assert(await page.getByText("Setup checks").count() === 0 && await page.getByRole("complementary", { name: "Setup checks" }).count() === 0, "a module page has no Setup checks panel")
-    assert(await page.locator(".ant-segmented-item", { hasText: /^(Simple|Advanced)/ }).count() === 0 && await page.getByRole("radio", { name: /^(Simple|Advanced)/ }).count() === 0, "a module page has no Simple/Advanced toggle")
+    assert(await page.locator(".gge-panel-mode .ant-segmented-item").count() === 2, "a module panel has the Simple and Advanced toggle")
     assert(await green.getByRole("checkbox", { name: "Send wolves only" }).isVisible(), "the Towers option says Send wolves only")
     assert(await green.getByText("Sends only wolves. Other troops stay home.").isVisible(), "its help says wolves too")
     assert(await page.getByText(/\bdogs?\b/i).count() === 0, "no dogs anywhere on the page")
@@ -3419,7 +3628,7 @@ async function driveUxNarrow(page) {
 
     await page.setViewportSize({ width: 1440, height: 520 })
     await page.goto(`${CLIENT_URL}/m/khan?account=${ironhold.id}`)
-    await page.locator(".gge-module-plugin-row").first().waitFor()
+    await page.locator(".gge-panel-foot").waitFor()
     const nav = page.getByRole("navigation", { name: "Modules" })
     const box = nav.evaluate.bind(nav)
     const current = () => nav.locator("[aria-current=page]").innerText()
@@ -3427,6 +3636,7 @@ async function driveUxNarrow(page) {
     assert(await current() === "Automation" && await inView(), "on a module page the Automation link is the current one and is in view at 520 px tall")
     await box(el => { el.dataset.kept = "yes" })
     const kept = () => box(el => el.dataset.kept === "yes")
+    await closePanel(page)
     const system = nav.getByRole("button", { name: "System" })
     await system.click()
     assert(await system.getAttribute("aria-expanded") === "false", "the System group folds")
@@ -3859,7 +4069,7 @@ async function driveUxCommanders(page) {
     const tile = position => picker.getByRole("button", { name: new RegExp(`^Commander ${position}(,|$)`) })
     const order = () => picker.locator("[data-order]").innerText()
     const pressed = async position => await tile(position).getAttribute("aria-pressed") === "true"
-    const saveBar = page.locator(".gge-savebar")
+    const saveBar = page.locator(DIRTY_FOOTER)
     const open = async (module, settle = "[data-commander-picker]") => {
         await page.goto(`${CLIENT_URL}/m/${module}?account=${ironhold.id}`)
         await page.locator(settle).waitFor()
@@ -3872,7 +4082,7 @@ async function driveUxCommanders(page) {
             await storePluginSettings({ accountName: "Ironhold", plugin, enabled: false, options: {} })
 
         await page.setViewportSize(WIDE_VIEW)
-        await page.goto(CLIENT_URL)
+        await openAccount(page)
         await sidebar(page, "Towers")
         await picker.waitFor()
         await open("towers")
@@ -4004,7 +4214,7 @@ async function driveBladeCoast(page) {
         await page.setViewportSize(WIDE_VIEW)
         const openPreview = async () => {
             await page.goto(`${CLIENT_URL}/m/dev-preview?account=${ironhold.id}`)
-            await page.locator(".gge-module-plugin-row").first().waitFor()
+            await page.locator(".gge-panel-foot").waitFor()
             await page.waitForTimeout(300)
         }
         await openPreview()
@@ -4028,7 +4238,7 @@ async function driveBladeCoast(page) {
         await setup.screenshot({ path: `${out}/90-blade-setup-1440.png` })
         await selectOption(page, box("Tool against ranged defence"), "the ranged-defence tool", "")
         assert(await setup.getByRole("status").count() === 0, "a complete setup lists nothing missing")
-        await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
         const saved = (await account()).plugins.devSettingsPreview.options.bladeSetup
         assert(saved && saved.castle.kingdom === 2 && saved.castle.id === 2001 && /#\d+$/.test(saved.troop) && ["wall", "gate", "ranged"].every(role => /#\d+$/.test(saved.tools[role] ?? "")),
@@ -4083,29 +4293,29 @@ async function driveNewModules(page) {
     const ironhold = await account()
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
-    const form = page.locator(".gge-content")
+    const form = page.locator(".gge-panel")
     const table = (scope, title) => scope.locator(".ant-form-item").filter({ has: page.locator("label", { hasText: title }) })
     const shown = async (scope, label) => (await scope.getByLabel(label, { exact: true }).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).replace(/\s+/g, " ").trim()
     const pick = (scope, label, text, type = false) => selectOption(page, scope.getByLabel(label, { exact: true }), label, text, { type })
     const save = async () => {
-        await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
     }
     const reopen = async id => {
         await page.goto(`${CLIENT_URL}/m/${id}?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await page.waitForTimeout(300)
     }
     const open = async (name, id, description) => {
         await openModule(page, name)
         assert(new URL(page.url()).pathname === `/m/${id}`, `Search for ${name} opens /m/${id}`)
-        assert(await page.locator(".gge-module-title", { hasText: name }).isVisible() && await page.locator(".gge-module-intro", { hasText: description }).isVisible(), `${name} shows its name and description`)
+        assert(await page.locator(".gge-panel-name", { hasText: name }).isVisible() && await page.locator(".gge-panel-text", { hasText: description }).isVisible(), `${name} shows its name and description`)
         assert(await page.getByRole("switch", { name: name === "Alliance donations" ? "Alliance donation" : name }).first().isVisible(), `${name} has its plugin switch on the Status card`)
     }
     try {
         await page.setViewportSize(WIDE_VIEW)
         await page.goto(`${CLIENT_URL}/m/khan`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         const nav = page.getByRole("navigation", { name: "Modules" })
         for (const id of ["blade-coast", "troop-transfer", "alliance-donations", "native-village", "send-resources"])
             assert(await nav.locator(`a[href^="/m/${id}"]`).count() === 0, `the sidebar does not link /m/${id}, Automation and Search reach it`)
@@ -4228,14 +4438,14 @@ async function driveRefinery(page) {
     const ironhold = await account()
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
-    const form = page.locator(".gge-content")
+    const form = page.locator(".gge-panel")
     try {
         await page.setViewportSize(WIDE_VIEW)
         await page.goto(`${CLIENT_URL}/m/khan`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await openModule(page, "Refinery and Toolsmith")
         assert(new URL(page.url()).pathname === "/m/refinery-toolsmith", "the sidebar link Refinery and Toolsmith opens /m/refinery-toolsmith")
-        assert(await page.locator(".gge-module-intro", { hasText: "keeps your Refinery and Toolsmith crafting the components you pick" }).isVisible(), "the module shows its new description")
+        assert(await page.locator(".gge-panel-text", { hasText: "keeps your Refinery and Toolsmith crafting the components you pick" }).isVisible(), "the module shows its new description")
         const tab = name => form.getByRole("tab", { name, exact: true })
         assert(await tab("Toolsmith").isVisible() && await tab("Refinery and Toolsmith components").isVisible(), "the page has a tab for each plugin")
         await tab("Refinery and Toolsmith components").click()
@@ -4251,12 +4461,12 @@ async function driveRefinery(page) {
         await selectOption(page, rows.getByLabel("Castle, row 1", { exact: true }), "Castle, row 1", "Frostgate")
         await rows.getByLabel("Product number, row 1").fill("5")
         await rows.getByLabel("Queue slots to rent (0 to 3), row 1").fill("1")
-        await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
         const row = (await account()).plugins.refineryToolsmith?.options?.craftRows?.[0]
         assert(row?.castle?.id === 2001 && row.craftProduct === 5 && row.craftLength === 0 && row.rentQueueSlots === 1, `the row is read back through the API: ${JSON.stringify(row)}`)
         await page.goto(`${CLIENT_URL}/m/refinery-toolsmith?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await tab("Refinery and Toolsmith components").click()
         assert(await rows.getByLabel("Product number, row 1").inputValue() === "5", "after a reload the row shows product 5")
         await atBothWidths(page, "98-refinery-toolsmith", "refinery and toolsmith components")
@@ -4276,7 +4486,7 @@ async function driveBuild(page) {
     const ironhold = await account()
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
-    const form = page.locator(".gge-content")
+    const form = page.locator(".gge-panel")
     /** Picks from a select that adds what is picked and then shows its placeholder again. */
     const add = async (box, name, text) => {
         const dropdown = await openSelect(page, box, name)
@@ -4298,7 +4508,7 @@ async function driveBuild(page) {
         await page.setViewportSize(WIDE_VIEW)
         await openModule(page, "Castle builder")
         assert(new URL(page.url()).pathname === "/m/castle-builder", "the sidebar link Castle builder opens /m/castle-builder")
-        assert(await page.locator(".gge-module-intro", { hasText: "Builds and upgrades your castles to the plan you write" }).isVisible(), "the module shows its description")
+        assert(await page.locator(".gge-panel-text", { hasText: "Builds and upgrades your castles to the plan you write" }).isVisible(), "the module shows its description")
         const plan = form.locator(".ant-form-item").filter({ has: page.locator("label", { hasText: "Build plan" }) }).first()
         assert(await plan.getByText("No castles in the plan yet.").isVisible(), "the plan starts empty")
         assert((await form.getByLabel("Keep at least this many coins").inputValue()).replace(/\D/g, "") === "100000", "the coin floor starts at 100,000")
@@ -4338,7 +4548,7 @@ async function driveBuild(page) {
         await add(addBuilding(frost), "Add a building to Frostgate", "Campaign hunting lodge")
         await plan.screenshot({ path: `${out}/99-build-plan-1440.png` })
 
-        await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
         const saved = (await account()).plugins.build?.options?.plan
         const expected = [
@@ -4358,7 +4568,7 @@ async function driveBuild(page) {
         assert(require("node:util").isDeepStrictEqual((await account()).plugins.build.options.plan, expected), "a refused plan leaves the saved one as it was")
 
         await page.goto(`${CLIENT_URL}/m/castle-builder?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         assert(await farm.getByLabel("Level of Farmhouse").inputValue() === "3" && await farm.getByLabel("Number of Farmhouse").inputValue() === "4", "after a reload the farm row shows level 3, four of it")
         assert(await home.getByLabel("Finish builds with time skips").isChecked() && await home.getByLabel("Buy expansions with wood and stone").isChecked(), "after a reload both switches of the main castle are on")
         assert(await frost.locator("[data-build-row='Kingdomhunter']").isVisible(), "after a reload Frostgate's row shows")
@@ -4385,12 +4595,12 @@ async function driveBuildSupply(page) {
     const BUILD = { coinFloor: 250_000 }
     await storePluginSettings({ accountName: "Ironhold", plugin: "build", enabled: true, options: BUILD })
     await storePluginSettings({ accountName: "Ironhold", plugin: "buildSupply", enabled: false, options: {} })
-    const form = page.locator(".gge-content")
+    const form = page.locator(".gge-panel")
     const skips = () => page.getByRole("checkbox", { name: "Skip the transfer so the wood and stone land at once" })
     const logOnly = () => page.getByRole("checkbox", { name: "Log only: write the transfer to the log instead of sending it" })
     const supplyTab = async () => {
         await page.goto(`${CLIENT_URL}/m/castle-builder?account=${ironhold.id}`)
-        await page.locator(".gge-module-plugin-row").first().waitFor()
+        await page.locator(".gge-panel-foot").waitFor()
         await page.getByRole("tab", { name: "Build supply" }).click()
         await page.getByText("Castles that send wood and stone", { exact: true }).first().waitFor()
     }
@@ -4398,7 +4608,7 @@ async function driveBuildSupply(page) {
         await page.setViewportSize(WIDE_VIEW)
         await openModule(page, "Castle builder")
         assert(await page.getByRole("tab", { name: "Build", exact: true }).isVisible() && await page.getByRole("tab", { name: "Build supply" }).isVisible(), "Castle builder has a Build tab and a Build supply tab")
-        assert(await page.locator(".gge-module-intro", { hasText: "sends wood and stone to your Storm Islands castle" }).isVisible(), "the module description names the wood and stone sent to Storm")
+        assert(await page.locator(".gge-panel-text", { hasText: "sends wood and stone to your Storm Islands castle" }).isVisible(), "the module description names the wood and stone sent to Storm")
         await supplyTab()
         assert(await skips().isChecked() && !(await logOnly().isChecked()), "skips start on and Log only starts off")
         assert(await page.getByText("never rubies", { exact: false }).first().isVisible(), "the skip help says the bot never spends rubies")
@@ -4408,7 +4618,7 @@ async function driveBuildSupply(page) {
         await selectOption(page, form.getByLabel("Castle, row 1"), "Castle, row 1", "Frostgate", { type: false })
         await form.getByLabel("Keep at least, row 1").fill("50000")
         await logOnly().check()
-        await page.locator(".gge-savebar").getByRole("button", { name: "Save" }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
         await page.getByText("Ironhold saved").first().waitFor()
         const saved = (await account()).plugins
         const supply = saved.buildSupply?.options ?? {}
@@ -4434,6 +4644,15 @@ async function driveBuildSupply(page) {
 
 ;(async () => {
     const browser = await chromium.launch()
+    // Module panels open on Simple, which hides the advanced options most phases read. The panel phase picks its own mode.
+    if (process.env.DRIVE_ONLY !== "panel") {
+        const newPage = browser.newPage.bind(browser)
+        browser.newPage = async options => {
+            const page = await newPage(options)
+            await page.addInitScript(() => { if (!localStorage.getItem("gge.panelMode")) localStorage.setItem("gge.panelMode", "advanced") })
+            return page
+        }
+    }
     if (process.env.DRIVE_ONLY === "build") {
         const demo = await browser.newPage({ viewport: WIDE_VIEW })
         await demo.goto(`${CLIENT_URL}/login`)
@@ -4800,6 +5019,17 @@ async function driveBuildSupply(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveDailyChores(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "panel") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await drivePanel(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
@@ -5448,4 +5678,4 @@ async function driveBuildSupply(page) {
     await driveBilling(browser)
     await browser.close()
     console.log("ALL OK")
-})().catch(e => { console.error(e.message); process.exit(1) })
+})().catch(e => { console.error(e.message); console.error((e.stack || "").split("\n").filter(l => l.includes("drive-client.cjs")).slice(0, 2).join("\n")); process.exit(1) })

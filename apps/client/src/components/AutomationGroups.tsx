@@ -1,8 +1,7 @@
-import { DownOutlined } from "@ant-design/icons"
+import { DownOutlined, SettingOutlined } from "@ant-design/icons"
 import { Button, Tag, Typography } from "antd"
 import { useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
 import type { PluginCatalogEntry, PublicAccount } from "@gge/contracts"
 import { Icon } from "@gge/ui"
 import { automationGroups, cardNeedsAttention, type AutomationCard, type AutomationGroup, type AutomationPlugin } from "../automation-model.ts"
@@ -64,7 +63,7 @@ export function AutomationGroups({ catalog, values, account, problems, attackLim
 function GroupSection({ group, ...shared }: { group: AutomationGroup } & Shared) {
     const { t } = useTranslation("client")
     const [chosen, setChosen] = useState(() => readOpen()[group.id])
-    // A group opens once one of its cards is on, which the account's side panel learns a moment after it mounts, and then stays open until the player closes it.
+    // A group opens once one of its rows is on, which the account's side panel learns a moment after it mounts, and then stays open until the player closes it.
     const wasOn = useRef(false)
     if (group.startsOpen) wasOn.current = true
     const open = chosen ?? wasOn.current
@@ -82,43 +81,34 @@ function GroupSection({ group, ...shared }: { group: AutomationGroup } & Shared)
                     <DownOutlined aria-hidden className="gge-auto-chevron" />
                 </button>
             </h2>
-            <ul id={body} className="gge-auto-cards" hidden={!open}>
-                {group.cards.map(card => <li key={card.module.id}><ModuleCard card={card} {...shared} /></li>)}
+            <ul id={body} className="gge-auto-rows" hidden={!open}>
+                {group.cards.map(card => <li key={card.module.id}><ModuleRow card={card} {...shared} /></li>)}
             </ul>
         </section>
     )
 }
 
-function ModuleCard({ card, catalog, account, attackFull, disabled, onToggle, onOpenModule }: { card: AutomationCard } & Shared) {
+/**
+ * One module as a line: the switch of a module with one plugin, the icon, the name, and the state of what is on, then the
+ * gear that opens the module's settings. A module with several plugins says how many are on and names each one that is.
+ */
+function ModuleRow({ card, catalog, account, attackFull, disabled, onToggle, onOpenModule }: { card: AutomationCard } & Shared) {
     const { t } = useTranslation("client")
     const { module, plugins } = card
     const name = t(`modules.${module.id}.name`)
     const single = plugins.length === 1 ? plugins[0]! : null
-    const row = (plugin: AutomationPlugin, alone: boolean) => (
-        <PluginRow key={plugin.key} plugin={plugin} entry={catalog.find(e => e.key === plugin.key)} account={account} alone={alone}
-            attackFull={attackFull} disabled={disabled} onToggle={onToggle} />
-    )
     return (
-        <article className="gge-auto-card" data-state={card.state} data-attention={cardNeedsAttention(card.state) || undefined} aria-label={name}>
-            <header className="gge-auto-card-head">
-                <Icon icon={module.icon} size={32} />
-                <h3 className="gge-auto-card-name gge-display">{module.status === "soon" ? <Link to={`/a/${account.id}/automation/${module.id}`}>{name}</Link> : name}</h3>
+        <article className="gge-auto-row" data-state={card.state} data-attention={cardNeedsAttention(card.state) || undefined} aria-label={name}>
+            {single && <span className="gge-auto-switch"><PluginSwitch plugin={single} entry={catalog.find(e => e.key === single.key)} attackFull={attackFull} disabled={disabled} onToggle={onToggle} /></span>}
+            <Icon icon={module.icon} size={32} />
+            <div className="gge-auto-row-main">
+                <h3 className="gge-auto-row-name gge-display">{name}</h3>
                 {module.status === "soon" && <Tag style={{ marginInlineEnd: 0 }}>{t("modules.soonTag")}</Tag>}
-                {single && <PluginSwitch plugin={single} entry={catalog.find(e => e.key === single.key)} attackFull={attackFull} disabled={disabled} onToggle={onToggle} />}
-            </header>
-            <p className="gge-auto-card-text">{t(`modules.${module.id}.description`)}</p>
-            {single && row(single, true)}
-            {plugins.length > 1 && (
-                <>
-                    <span className="gge-auto-card-count">{t("automation.card.someOn", { on: card.on, total: plugins.length })}</span>
-                    <ul className="gge-auto-plugins">{plugins.map(plugin => <li key={plugin.key}>{row(plugin, false)}</li>)}</ul>
-                </>
-            )}
-            {module.status === "live" && card.configurable && (
-                <Button className="gge-auto-card-button" aria-label={t(card.on ? "automation.card.editFor" : "automation.card.setUpFor", { name })} onClick={() => onOpenModule(module.id)}>
-                    {t(card.on ? "automation.card.edit" : "automation.card.setUp")}
-                </Button>
-            )}
+                {single && <PluginState plugin={single} entry={catalog.find(e => e.key === single.key)} account={account} />}
+                {plugins.length > 1 && <span className="gge-auto-row-count">{t("automation.card.someOn", { on: card.on, total: plugins.length })}</span>}
+                {plugins.length > 1 && plugins.filter(plugin => plugin.on).map(plugin => <PluginChip key={plugin.key} plugin={plugin} account={account} />)}
+            </div>
+            <Button className="gge-auto-gear" icon={<SettingOutlined />} data-module-gear={module.id} aria-label={t("automation.row.settingsFor", { name })} onClick={() => onOpenModule(module.id)} />
         </article>
     )
 }
@@ -134,26 +124,32 @@ function PluginSwitch({ plugin, entry, attackFull, disabled, onToggle }: { plugi
     )
 }
 
-/**
- * One plugin of a card: its state in the plugin's own words. On a card with several plugins it also has the plugin's switch and
- * name. A card with one plugin has the switch in its header already.
- */
-function PluginRow({ plugin, entry, account, alone, attackFull, disabled, onToggle }: {
-    plugin: AutomationPlugin; entry: PluginCatalogEntry | undefined; account: PublicAccount; alone: boolean
-    attackFull: boolean; disabled: boolean; onToggle: (plugin: string, on: boolean) => void
-}) {
+/** The state of a module's one plugin in the plugin's own words, and a tag when the account's problems name it. */
+function PluginState({ plugin, entry, account }: { plugin: AutomationPlugin; entry: PluginCatalogEntry | undefined; account: PublicAccount }) {
+    const { t } = useTranslation("client")
+    const running = account.status?.actualState === "running"
+    const pill = usePluginPill(plugin.on, running, running ? account.status?.pluginStates?.[plugin.key] : undefined)
+    return (
+        <>
+            {entry?.breaksPeace && <BreaksPeaceTag />}
+            {pill && <PluginStatusPill state={pill.state} />}
+            {plugin.problem && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{t("automation.card.problem")}</Tag>}
+            {plugin.on && pill?.reason && <span className="gge-auto-row-reason">{pill.reason}</span>}
+        </>
+    )
+}
+
+/** One plugin of a module that is on: its name and its state. */
+function PluginChip({ plugin, account }: { plugin: AutomationPlugin; account: PublicAccount }) {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
     const running = account.status?.actualState === "running"
     const pill = usePluginPill(plugin.on, running, running ? account.status?.pluginStates?.[plugin.key] : undefined)
     return (
-        <div className="gge-auto-plugin" data-alone={alone || undefined}>
-            {!alone && <PluginSwitch plugin={plugin} entry={entry} attackFull={attackFull} disabled={disabled} onToggle={onToggle} />}
-            {!alone && <span className="gge-auto-plugin-name">{tb(plugin.key, { defaultValue: plugin.key })}</span>}
-            {entry?.breaksPeace && <BreaksPeaceTag />}
-            {pill && (alone || plugin.on) && <PluginStatusPill state={pill.state} />}
+        <span className="gge-auto-chip">
+            <span className="gge-auto-chip-name">{tb(plugin.key, { defaultValue: plugin.key })}</span>
+            {pill && <PluginStatusPill state={pill.state} />}
             {plugin.problem && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{t("automation.card.problem")}</Tag>}
-            {alone && plugin.on && pill?.reason && <span className="gge-auto-plugin-reason">{pill.reason}</span>}
-        </div>
+        </span>
     )
 }

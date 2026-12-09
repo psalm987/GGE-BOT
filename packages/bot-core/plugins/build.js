@@ -13,10 +13,10 @@ if (require("node:worker_threads").isMainThread) {
         pluginOptions: [
             // Without the game's data on disk, as when the docs are generated, the plan offers nothing.
             readOr(() => require("../buildPlan.js").buildPlanOption("plan", lang), { type: "BuildPlan", key: "plan", buildings: [], default: [] }),
-            { type: "SkipTypes", key: "skipTypes" },
-            { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000 },
-            { type: "Number", key: "resourceFloor", min: 0, max: 2_147_483_647, step: 100, default: 0 },
-            { type: "Checkbox", key: "dryRunBuilds", default: false },
+            { type: "SkipTypes", key: "skipTypes", advanced: true },
+            { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000, advanced: true },
+            { type: "Number", key: "resourceFloor", min: 0, max: 2_147_483_647, step: 100, default: 0, advanced: true },
+            { type: "Checkbox", key: "dryRunBuilds", default: false, advanced: true },
         ],
     }
 }
