@@ -14,7 +14,7 @@ import { ThemeSwitch } from "./ThemeSwitch.tsx"
 
 /**
  * A page link. With `children` it is a collapsible group instead, and the sidebar shows real links with a filter box;
- * without any group the sidebar is the plain menu. `tag` is a small word after the label, such as "Soon".
+ * without any group the sidebar is the plain menu. `tag` is a small word after the label, such as "Soon". An empty `nav` leaves the sidebar out.
  */
 export type NavItem = { key: string; label: string; icon?: ReactNode; href?: string; tag?: string; children?: NavItem[] }
 
@@ -25,13 +25,15 @@ const leaves = (nav: NavItem[]): NavItem[] => nav.flatMap(item => item.children 
  * bar with the page title and the user's banner. The sider collapses to icons
  * below 992px and becomes a drawer on a phone.
  */
-export function CampaignLayout({ product, nav, activeKey, onNavigate, title, extra, banners, username, onLogout, accountMenu = [], onLanguageChange, commands = [], children }: {
+export function CampaignLayout({ product, nav, activeKey, onNavigate, title, extra, subheader, banners, username, onLogout, accountMenu = [], onLanguageChange, commands = [], children }: {
     product: string
     nav: NavItem[]
     activeKey: string
     onNavigate: (key: string) => void
     title: ReactNode
     extra?: ReactNode
+    /** A row of tabs or a context bar between the header and the page, for a shell that has no sidebar or needs more than the header holds. */
+    subheader?: ReactNode
     /** Notices for the whole app, between the header and the page, such as an AlertStack. */
     banners?: ReactNode
     username: string
@@ -51,6 +53,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
     const [drawerOpen, setDrawerOpen] = useState(false)
     const { direction } = useContext(ConfigProvider.ConfigContext)
     const grouped = nav.some(item => item.children)
+    const sidebar = nav.length > 0
     const { t: tc } = useTranslation()
     const { detected } = useLocale()
     const [paletteOpen, setPaletteOpen] = useState(false)
@@ -82,7 +85,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
             items={nav.map(n => ({ key: n.key, icon: n.icon, label: n.label }))} style={{ borderInlineEnd: 0, marginTop: 8 }} />
     return (
         <Layout style={{ minHeight: "100dvh" }}>
-{!phone && (
+{sidebar && !phone && (
                 <Layout.Sider breakpoint="lg" collapsedWidth={64} collapsed={collapsed} onCollapse={setCollapsed} width={232}
                     className={grouped ? "gge-sider-grouped" : undefined}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, padding: collapsed && !phone ? "16px 12px" : "16px 20px", height: 64, flex: "none" }}>
@@ -93,7 +96,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
                     {menu(collapsed)}
                 </Layout.Sider>
             )}
-            {phone && (
+            {sidebar && phone && (
                 <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} placement={direction === "rtl" ? "right" : "left"} size={288}
                     title={<span style={{ display: "flex", alignItems: "center", gap: 10 }}><Crest size={24} /><span className="gge-display" style={{ color: palette.navText }}>{product}</span></span>}
                     styles={{ body: { padding: 0, display: "flex", flexDirection: "column", background: palette.nav }, header: { background: palette.nav } }}
@@ -103,7 +106,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
             )}
             <Layout>
                 <Layout.Header style={{ display: "flex", alignItems: "center", gap: phone ? 4 : 16, borderBottom: `1px solid ${palette.rule}`, ...(phone && { padding: "0 8px" }) }}>
-                    {phone && <Button type="text" icon={<MenuOutlined />} aria-label={t("nav.openMenu")} aria-haspopup="dialog" onClick={() => setDrawerOpen(true)} style={{ height: 44, minWidth: 44 }} />}
+                    {sidebar && phone && <Button type="text" icon={<MenuOutlined />} aria-label={t("nav.openMenu")} aria-haspopup="dialog" onClick={() => setDrawerOpen(true)} style={{ height: 44, minWidth: 44 }} />}
                     <Typography.Title level={3} className="gge-display" ellipsis style={{ margin: 0, flex: 1, minWidth: 0, fontSize: phone ? 17 : 20 }}>{title}</Typography.Title>
                     <ErrorBoundary inline resetKey={activeKey}>{extra}</ErrorBoundary>
                     {/* On a phone the header has no room for another button, so the account menu opens it. */}
@@ -122,6 +125,7 @@ export function CampaignLayout({ product, nav, activeKey, onNavigate, title, ext
                         </Button>
                     </Dropdown>
                 </Layout.Header>
+                {subheader}
                 {banners}
                 <Layout.Content className="gge-content" style={{ padding: phone ? 12 : 24, maxWidth: 1400, width: "100%", margin: "0 auto" }}>{children}</Layout.Content>
             </Layout>

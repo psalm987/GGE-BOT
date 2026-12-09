@@ -11,8 +11,8 @@ const ruleColumns = item => [
 const optionDefs = [
     { type: "Rows", key: "troopRules", columns: ruleColumns("troop"), default: [] },
     { type: "Rows", key: "toolRules", columns: ruleColumns("tool"), default: [] },
-    { type: "Checkbox", key: "useTimeSkips", default: false },
-    { type: "Checkbox", key: "dryRunTransfers", default: false },
+    { type: "Checkbox", key: "useTimeSkips", default: false, advanced: true },
+    { type: "Checkbox", key: "dryRunTransfers", default: false, advanced: true },
 ]
 
 if (require('node:worker_threads').isMainThread)

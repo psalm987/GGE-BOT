@@ -93,7 +93,7 @@ export function WavesField({ value, onChange, id, collapsed, accountId, targets 
             <div className="gge-army-row">
                 <Segmented<"manual" | "virtual"> aria-label={t("waves.source.label")} value={source} onChange={pickSource}
                     options={[{ value: "manual", label: t("waves.source.manual") }, { value: "virtual", label: t("waves.source.virtual"), disabled: presets.length === 0 }]} />
-                <Link to={accountId ? `/m/virtual-presets?account=${accountId}` : "/m/virtual-presets"}>{t("waves.source.manage")}</Link>
+                <Link to={accountId ? `/a/${accountId}/presets` : "/"}>{t("waves.source.manage")}</Link>
             </div>
             {presets.length === 0 && <p className="gge-army-note">{t("waves.source.none")}</p>}
             {value?.kind === "virtual"

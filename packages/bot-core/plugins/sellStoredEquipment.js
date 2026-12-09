@@ -12,8 +12,8 @@ const WEARER_KINDS = [undefined, 2, 1]
 const KNOWN_WEARERS = [1, 2]
 
 const optionDefs = [
-    { type: "Number", key: "sellStartDelayMinutes", min: 1, max: 60, step: 1, unit: "minutes", default: 2, legacy: "text" },
-    { type: "Number", key: "sellMaxPerRun", min: 1, max: 50, step: 1, default: 20, legacy: "text" },
+    { type: "Number", key: "sellStartDelayMinutes", min: 1, max: 60, step: 1, unit: "minutes", default: 2, legacy: "text", advanced: true },
+    { type: "Number", key: "sellMaxPerRun", min: 1, max: 50, step: 1, default: 20, legacy: "text", advanced: true },
     { type: "Label", key: "sellRarities" },
     { type: "Checkbox", key: "sellGrey", default: true },
     { type: "Checkbox", key: "sellGreen", default: true },
@@ -22,7 +22,7 @@ const optionDefs = [
     { type: "Checkbox", key: "sellRed", default: false },
     { type: "Checkbox", key: "sellRelic", default: false },
     { type: "Checkbox", key: "sellLooseGems", default: true },
-    { type: "Number", key: "sellGemMaxLevel", min: 0, max: MAX_GEM_LEVEL, step: 1, default: MAX_GEM_LEVEL },
+    { type: "Number", key: "sellGemMaxLevel", min: 0, max: MAX_GEM_LEVEL, step: 1, default: MAX_GEM_LEVEL, advanced: true },
     { type: "Label", key: "sellSlots" },
     ...SLOTS.map(({ key }) => ({ type: "Checkbox", key, default: true })),
     { type: "Select", key: "sellWearer", selection: ["Both", "Commanders' equipment only", "Castellans' equipment only"], default: 0 },

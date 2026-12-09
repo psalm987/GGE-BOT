@@ -1,34 +1,31 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Alert, App, Button, Skeleton } from "antd"
+import { App, Skeleton } from "antd"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate } from "react-router"
-import { Icon, messageOf } from "@gge/ui"
+import { Outlet, useNavigate } from "react-router"
+import { messageOf } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
-import { AccountPicker, useAccountChoice } from "../components/AccountPicker.tsx"
-import { AppLayout } from "../components/AppLayout.tsx"
 import { AttackCount, AutomationGroups } from "../components/AutomationGroups.tsx"
 import { pluginsToSave } from "../module-values.ts"
+import { useCurrentAccount } from "../current-account.tsx"
 import { pluginFormValues } from "../plugin-values.ts"
-import { pollInterval, useRealtimeState } from "../realtime.ts"
 import "./module.css"
 
 /** How often a running bot's problems are read again. */
 const PROBLEMS_REFRESH_MS = 30_000
 
-/** Every module as a card, grouped, for one account. A card's switch saves at once. */
+/** Every module as a row, grouped, for one account. A row's switch saves at once, and its gear opens the settings panel over the page. */
 export function Automation() {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
     const { message } = App.useApp()
     const navigate = useNavigate()
-    const accounts = useQuery({ ...orpc.accounts.list.queryOptions(), refetchInterval: pollInterval(useRealtimeState()) })
+    const account = useCurrentAccount()
     const catalog = useQuery(orpc.plugins.catalog.queryOptions())
     const attackLimit = useQuery(orpc.plugins.attackLimit.queryOptions())
-    const { account, choose } = useAccountChoice(accounts.data)
     const problems = useQuery({
-        ...orpc.accounts.problems.queryOptions({ input: { id: account?.id ?? "" } }),
-        enabled: Boolean(account), refetchInterval: account?.status?.actualState === "running" ? PROBLEMS_REFRESH_MS : false,
+        ...orpc.accounts.problems.queryOptions({ input: { id: account.id } }),
+        refetchInterval: account.status?.actualState === "running" ? PROBLEMS_REFRESH_MS : false,
     })
     const save = useMutation(orpc.accounts.update.mutationOptions())
     /** The switches the player has moved and the server hasn't confirmed, which show as moved. */
@@ -36,15 +33,15 @@ export function Automation() {
     const [busy, setBusy] = useState(false)
 
     const values = useMemo(() => {
-        const saved = pluginFormValues(catalog.data ?? [], account?.plugins)
+        const saved = pluginFormValues(catalog.data ?? [], account.plugins)
         for (const [key, enabled] of Object.entries(moved)) if (saved[key]) saved[key] = { ...saved[key], enabled }
         return saved
-    }, [catalog.data, account?.plugins, moved])
+    }, [catalog.data, account.plugins, moved])
     const problemPlugins = useMemo(() => new Set(problems.data?.map(problem => problem.plugin)), [problems.data])
 
     async function toggle(key: string, enabled: boolean) {
         const entry = catalog.data?.find(e => e.key === key)
-        if (!account || !entry) return
+        if (!entry) return
         setBusy(true)
         setMoved(current => ({ ...current, [key]: enabled }))
         try {
@@ -59,25 +56,15 @@ export function Automation() {
         }
     }
 
+    if (catalog.isPending) return <Skeleton active paragraph={{ rows: 8 }} />
     return (
-        <AppLayout activeKey="automation" title={<span className="gge-module-title"><Icon icon="cog" size={28} /><span>{t("nav.automation")}</span></span>}>
-            {accounts.isPending || catalog.isPending ? <Skeleton active paragraph={{ rows: 8 }} /> : (
-                <div className="gge-module">
-                    <div className="gge-module-head">
-                        <p className="gge-module-intro">{t("automation.intro")}</p>
-                        <AccountPicker accounts={accounts.data!} account={account} onPick={choose} />
-                    </div>
-                    {!account ? (
-                        <Alert type="info" showIcon title={t("module.noAccounts")} action={<Link to="/?add=1"><Button size="small">{t("module.addAccount")}</Button></Link>} />
-                    ) : (
-                        <>
-                            <AttackCount catalog={catalog.data!} values={values} limit={attackLimit.data ?? null} />
-                            <AutomationGroups catalog={catalog.data!} values={values} account={account} problems={problemPlugins} attackLimit={attackLimit.data ?? null}
-                                disabled={busy} onToggle={(key, on) => void toggle(key, on)} onOpenModule={id => void navigate(`/m/${id}?account=${account.id}`)} />
-                        </>
-                    )}
-                </div>
-            )}
-        </AppLayout>
+        <div className="gge-module">
+            <p className="gge-module-intro">{t("automation.intro")}</p>
+            <AttackCount catalog={catalog.data!} values={values} limit={attackLimit.data ?? null} />
+            <AutomationGroups catalog={catalog.data!} values={values} account={account} problems={problemPlugins} attackLimit={attackLimit.data ?? null}
+                disabled={busy} onToggle={(key, on) => void toggle(key, on)} onOpenModule={id => void navigate(`/a/${account.id}/automation/${id}`)} />
+            {/* The open module's settings panel, over the rows. */}
+            <Outlet />
+        </div>
     )
 }

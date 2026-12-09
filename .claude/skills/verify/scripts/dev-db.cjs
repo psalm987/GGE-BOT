@@ -6,7 +6,7 @@
 // Usage: node dev-db.cjs log <account name> <level 0|1|2> <plugin> <part>...   e.g. log Ironhold 1 feast notEnoughFoodToFeast
 //        node dev-db.cjs notify <account name> [crash_loop|incoming_attack]
 // Or require it for insertLogLine({ accountName, level, plugin, parts }), insertNotification({ accountName, kind }),
-// insertResources({ accountName, resources }), storePluginSettings(...), storeProblems({ accountName, problems }) and
+// insertResources({ accountName, resources }), storeActualState, storePluginSettings(...), storeProblems({ accountName, problems }) and
 // storeSession({ accountName, session }).
 // The Postgres URL comes from DATABASE_URL, else from the `pnpm dev` banner in DEV_LOG (default /tmp/gge-dev.log).
 const fs = require("node:fs")
@@ -91,6 +91,8 @@ function insertNotification({ accountName, kind = "crash_loop" }) {
     })
 }
 
+const STORE_CURRENCIES = ["coins", "rubies", "goldToken", "silverToken", "imperialDucat", "riftCoin", "samuraiToken"]
+
 /** A bot_status row as the API's publicStatus shows it, for the status event a write publishes. */
 function statusOf(row) {
     const stored = row.resources
@@ -103,8 +105,18 @@ function statusOf(row) {
             food: figure(stored.food), mead: figure(stored.mead), cash: figure(stored.cash), gold: figure(stored.gold),
             aquamarine: figure(stored.aquamarin_name), attackDailyCount: figure(stored.attackDailyCount), reportedAt: stored.reportedAt,
         },
+        storeBalances: Object.fromEntries(STORE_CURRENCIES.flatMap(currency => typeof stored?.resources?.[currency] === "number" ? [[currency, stored.resources[currency]]] : [])),
         readBack: stored?.readBack ?? null, bladeCoast: stored?.bladeCoast ?? null, autoStation: stored?.autoStation ?? null, session: session ?? null,
     }
+}
+
+function storeActualState({ accountName, state }) {
+    return withAccount(accountName, async (db, account) => {
+        const { rows: [row] } = await db.query("update bot_status set actual_state = $2 where account_id = $1 returning *", [account.id, state])
+        const status = statusOf(row)
+        await publish(db, `personal:user#${account.owner_id}`, { v: 1, kind: "status", accountId: account.id, status })
+        return status
+    })
 }
 
 /** Stores a worker report for the account, as the runner's store does, and publishes the status event with it. `resources: null` clears the report. */
@@ -158,7 +170,7 @@ function storeProblems({ accountName, problems }) {
     })
 }
 
-module.exports = { withDatabase, insertLogLine, insertNotification, insertResources, storePluginSettings, storeProblems, storeSession }
+module.exports = { withDatabase, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession }
 
 if (require.main === module) {
     const [command, accountName, level, plugin, ...parts] = process.argv.slice(2)
