@@ -35,11 +35,12 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     bot.botConfig.plugins.eventShopSamurai = { state: true, ...options }
     if (kept)
         bot.botConfig.pluginMemory = { eventShopSamurai: kept }
-    const reports = [], logs = [], memory = {}, actions = []
+    const reports = [], logs = [], memory = {}, actions = [], raw = []
     const reply = (cmd, body, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), 100)
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
         bot.sent.push([cmd, p])
+        raw.push([cmd, params])
         if (cmd == "jca")
             reply("jaa", { KID: p.KID, grc: { KID: p.KID, AID: p.CID }, gca: { BD: [], scl: { OIDL: [] } }, gpa: {} })
         if (cmd == "gbc")
@@ -73,7 +74,7 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     open()
     const sentOf = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const feed = () => actions.map(({ nextLogIndex, ...action }) => ({ ...action, line: logs[nextLogIndex]?.[0] }))
-    return { bot, ctl, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory, feed }
+    return { bot, ctl, raw, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory, feed }
 }
 
 const weekly = (more = {}) => ({ shopRule: 3, shopDay: 0, shopHour: 10, shopPackages: LIST, shopLogOnly: false, ...more })
@@ -115,6 +116,16 @@ describe("the weekly schedule", () => {
         expect(buys()).toHaveLength(5)
         await vi.advanceTimersByTimeAsync(DAY)
         expect(buys()).toHaveLength(10)
+    })
+
+    test("a pass opens the shop once and sends each order, byte for byte as before the shop table", async () => {
+        const { raw } = run({ options: weekly({ shopPackages: [{ shopPackage: 3301, shopMost: 2 }, { shopPackage: 3303, shopMost: 1 }] }), plan: confirmed() })
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(raw.filter(([cmd]) => ["gbc", "sbp"].includes(cmd))).toEqual([
+            ["gbc", '{"CID":10,"KID":0}'],
+            ["sbp", '{"PID":3301,"BT":0,"TID":80,"AMT":2,"KID":0,"AID":-1,"PC2":-1,"BA":0,"PWR":0,"_PO":-1}'],
+            ["sbp", '{"PID":3303,"BT":0,"TID":80,"AMT":1,"KID":0,"AID":-1,"PC2":-1,"BA":0,"PWR":0,"_PO":-1}'],
+        ])
     })
 
     test("a restart in the same week doesn't buy again, because the pass is kept in the plugin's memory", async () => {

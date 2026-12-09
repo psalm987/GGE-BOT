@@ -1,9 +1,9 @@
 import { createRequire } from "node:module"
-import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vitest"
 
 const require = createRequire(import.meta.url)
 const plan = require("../eventShopPlan.js")
+const { loadModule } = require("./harness/load.cjs")
 
 const HOUR = 3_600_000, DAY = 24 * HOUR, MINUTE = 60_000
 const at = (iso) => Date.parse(iso)
@@ -150,17 +150,20 @@ describe("the settings", () => {
 })
 
 describe("the shops", () => {
-    test("no shop has a command to send until docs/protocol confirms it, and the docs table agrees with the code", () => {
-        const docs = readFileSync(new URL("../../../docs/protocol/kings-market.md", import.meta.url), "utf8")
-        const table = docs.split("### Event shop command values")[1]?.split("\n##")[0] ?? ""
-        const rows = new Map(table.split("\n").filter(line => line.startsWith("| ") && !/^\| (Shop|---)/.test(line))
-            .map(line => line.split("|").slice(1, -1).map(cell => cell.trim())).map(cells => [cells[0], cells]))
-        expect([...rows.keys()].sort()).toEqual(Object.values(plan.SHOPS).map(s => s.label).sort())
-        for (const shop of Object.values(plan.SHOPS)) {
-            const [, , bt, tid, , status] = rows.get(shop.label)
-            expect(status, shop.label).toBe(shop.command ? "confirmed" : "unconfirmed")
-            if (shop.command)
-                expect([bt, tid], shop.label).toEqual([String(shop.command.BT), String(shop.command.TID)])
-        }
+    test("each plugin automates one tab of the shop table, and none has a command to send today", () => {
+        expect(Object.fromEntries(Object.entries(plan.SHOPS).map(([id, shop]) => [id, [shop.plugin, shop.events, shop.priceField, shop.currency, shop.command]]))).toEqual({
+            blacksmith: ["eventShopBlacksmith", [92], undefined, undefined, undefined],
+            nomadKhan: ["eventShopNomadKhan", [94], undefined, undefined, undefined],
+            samurai: ["eventShopSamurai", [80], "costSamuraiToken", "samuraiToken", undefined],
+        })
+    })
+
+    test("a tab gives its plugin a command only once it is trusted for automation, not when only the Store may buy there", () => {
+        const table = require("../shopTable.js")
+        const withSamurai = trust => loadModule("eventShopPlan.js", {
+            extra: { "./shopTable.js": { ...table, SHOPS: { ...table.SHOPS, samurai: { ...table.SHOPS.samurai, tabs: [{ ...table.SHOPS.samurai.tabs[0], BT: 0, TID: 80, trust }] } } } },
+        }).mod.SHOPS.samurai.command
+        expect(withSamurai("store")).toBeUndefined()
+        expect(withSamurai("automation")).toEqual({ BT: 0, TID: 80, KID: 0 })
     })
 })
