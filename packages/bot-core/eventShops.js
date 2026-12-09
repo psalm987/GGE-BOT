@@ -1,11 +1,11 @@
 const path = require("node:path")
 const err = require("./err.json")
 const { botConfig, events } = require("./ggeBot.js")
-const { resources, activeEvent, setCastle, shopTurn } = require("./protocols.js")
-const { ask, chore } = require("./chores.js")
+const { resources, activeEvent } = require("./protocols.js")
+const { chore } = require("./chores.js")
 const { boxMullerRandom, pause } = require("./pacing.js")
 const eventGate = require("./eventGate.js")
-const { mainCastle } = require("./armourer.js")
+const shops = require("./shops.js")
 const { statusReporter, reportAction } = require("./pluginStatus.js")
 const { pluginMemory } = require("./pluginMemory.js")
 const plan = require("./eventShopPlan.js")
@@ -86,27 +86,23 @@ function start(filename, shopKey) {
         return { balance: Number.isFinite(balance) ? balance : undefined, packages: pack }
     }
 
-    const orderOf = ({ pid, amount }) => ({
-        PID: pid, BT: shop.command.BT, TID: shop.command.TID, AMT: amount, KID: shop.command.KID, AID: -1, PC2: -1, BA: 0, PWR: 0, _PO: -1,
-    })
+    const orderOf = ({ pid, amount }) => shops.orderOf(shop.command, pid, amount, shop.command.KID)
 
     /**
      * Opens the shop once in the kingdom's main castle, as the client does, then buys the orders one after another.
      * `done(planned)` runs after each purchase the game accepted. Stops when `active()` turns false.
      */
     async function buyAll(orders, active, done) {
-        const castle = mainCastle(shop.command.KID)
+        const castle = shops.mainCastle(shop.command.KID)
         if (!castle) {
             console.warn("eventShopsNoCastle", shop.command.KID)
             return
         }
-        const ours = order => (reply, result) => result != 0 || reply.grc?.KID === undefined || reply.grc.KID == order.KID
         const refuse = (order, result) =>
             console.warn("eventShopsRefused", JSON.stringify(order), " ", result === undefined ? "TIMED_OUT" : err[result] ?? result)
-        await setCastle(castle, () => shopTurn(async () => {
+        await shops.visit(castle, async () => {
             try {
-                for (const cmd of shop.command.open)
-                    await ask(cmd, { CID: castle.id, KID: shop.command.KID })
+                await shops.open(castle, shop.command.KID)
             } catch (error) {
                 return refuse(orderOf(orders[0]), String(error?.message ?? error))
             }
@@ -116,7 +112,7 @@ function start(filename, shopKey) {
                 const order = orderOf(planned)
                 let result
                 try {
-                    result = (await ask("sbp", order, undefined, ours(order))).result
+                    result = (await shops.send(order)).result
                 } catch (error) {
                     result = String(error?.message ?? error)
                 }
@@ -137,7 +133,7 @@ function start(filename, shopKey) {
                 }
                 return
             }
-        }))
+        })
     }
 
     function remember(ledger, pass) {

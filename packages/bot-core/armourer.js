@@ -5,45 +5,25 @@
  */
 const err = require("./err.json")
 const { xtHandler } = require("./ggeBot.js")
-const { resources, activeEvent, castles, AreaType, setCastle, shopTurn } = require("./protocols.js")
+const { resources } = require("./protocols.js")
 const { events } = require("./ggeBot.js")
-const { ask, chore } = require("./chores.js")
+const { chore } = require("./chores.js")
 const { pause, boxMullerRandom } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
 const { reportAction } = require("./pluginStatus.js")
+const shops = require("./shops.js")
+const { mainCastle } = shops
+const COINS_TAB = require("./shopTable.js").SHOPS.armourer.tabs.find(tab => tab.id == "coins")
 
-const ARMOURER_EVENT = 27
+const ARMOURER_EVENT = COINS_TAB.event
 
 const units = new Map(loadItem("units").map(unit => [Number(unit.wodID), unit]))
 const packages = new Map(loadItem("packages").map(pack => [Number(pack.packageID), pack]))
 
-/**
- * The armourer's entry when a list last brought it in, and when it closes (ms). The game sends the event list of the
- * place the player is in, and a place without the armourer, such as the Berimond camp, leaves it out. So a list
- * without it does not close it: only its end time (`RS`, seconds left) does. Lazy Lord (medium).
- */
-let lastListed
-events.on("eventStart", e => {
-    if (e?.EID == ARMOURER_EVENT)
-        lastListed = { entry: e, closesAt: Date.now() + Number(e.RS) * 1000 }
-})
-/** The armourer's `sei` entry while it is open, or undefined. */
-const armourerEntry = () => activeEvent(ARMOURER_EVENT) ?? (Date.now() < lastListed?.closesAt ? lastListed.entry : undefined)
-
-const MAIN_TYPES = [AreaType.mainCastle, AreaType.externalKingdom, AreaType.beriCastle]
-/** The kingdom's main castle: the home castle, or the castle of an outer kingdom. */
-const mainCastle = kingdom => castles.find(castle => castle.kingdomID == kingdom && castle.areaInfo && MAIN_TYPES.includes(castle.areaInfo.type))
-
-/** The package ids the armourer lists in its `sei` entry, whether the game sends an array or a comma list. */
-function livePackageIDs() {
-    const listed = armourerEntry()?.PIDS
-    return (Array.isArray(listed) ? listed : String(listed ?? "").split(",")).map(Number).filter(Number.isInteger)
-}
-
 /** The cheapest live coin package for each tool, as `{ pid, price, perPackage, maxPerClick }`. */
 function liveOffers() {
     const offers = new Map()
-    for (const pid of livePackageIDs()) {
+    for (const pid of shops.listedPackageIDs(ARMOURER_EVENT)) {
         const pack = packages.get(pid)
         const tool = Number(pack?.unitID), price = Number(pack?.packagePriceC1)
         if (!pack || !units.has(tool) || !(price > 0))
@@ -59,25 +39,20 @@ function liveOffers() {
  * Buys `packagesToBuy` of `offer` into `castle`, one of the account's castles. Resolves to the game's result (0 when
  * the buy went through), after taking the new coin count from the reply: undefined when no reply came, or the error's
  * name when the castle could not be joined. With `dryRun` it logs the order and sends nothing.
- *
- * `sbp` names no castle, so the bot first joins the castle and opens its armourer (`gbc`), as the game's client does.
- * The reply names no purchase either: the armourer's buys wait their turn in `shopTurn`, and a success whose `grc`
- * is another kingdom's castle, such as the late reply to a Storm shop buy that timed out, is not ours.
  */
 async function buy(offer, packagesToBuy, castle, dryRun) {
     const kingdom = castle.kingdomID
-    const order = { PID: offer.pid, BT: 0, TID: ARMOURER_EVENT, AMT: packagesToBuy, KID: kingdom, AID: -1, PC2: -1, BA: 0, PWR: 0, _PO: -1 }
+    const order = shops.orderOf(COINS_TAB, offer.pid, packagesToBuy, kingdom)
     if (dryRun) {
         console.log("dryRunSbp", JSON.stringify(order))
         return 0
     }
-    const ours = (reply, result) => result != 0 || reply.grc?.KID === undefined || reply.grc.KID == kingdom
     let reply, result
     try {
-        ({ reply, result } = await setCastle(castle, () => shopTurn(async () => {
-            await ask("gbc", { CID: castle.id, KID: kingdom })
-            return ask("sbp", order, undefined, ours)
-        })))
+        ({ reply, result } = await shops.visit(castle, async () => {
+            await shops.open(castle, kingdom)
+            return shops.send(order)
+        }))
     } catch (error) {
         result = String(error?.message ?? error)
     }

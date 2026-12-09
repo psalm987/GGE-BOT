@@ -1,3 +1,5 @@
+const { SHOPS: TABLE, trusts } = require("./shopTable.js")
+
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
 
 const RULES = ["atStart", "beforeEnd", "currencyReaches", "weekly", "byHand"]
@@ -7,11 +9,17 @@ const CATCH_UP_MS = DAY
 const CURRENCY_GAP_MS = 30 * MINUTE
 const SAME_EVENT_MS = 15 * MINUTE
 
-const SHOPS = {
-    blacksmith: { plugin: "eventShopBlacksmith", label: "Master Blacksmith", events: [92], priceField: undefined, currency: undefined, command: undefined },
-    nomadKhan: { plugin: "eventShopNomadKhan", label: "Nomad and Khan shop", events: [94], priceField: undefined, currency: undefined, command: undefined },
-    samurai: { plugin: "eventShopSamurai", label: "Samurai shop", events: [80], priceField: "costSamuraiToken", currency: "samuraiToken", command: undefined },
-}
+/**
+ * The shops the event-shop plugins buy from, by shop id: each is the tab of the shop table its plugin automates.
+ * `command` is what a purchase sends, and is undefined unless the tab is trusted for automation.
+ */
+const SHOPS = Object.fromEntries(Object.entries(TABLE).filter(([, shop]) => shop.automation).map(([id, shop]) => {
+    const tab = shop.tabs.find(row => row.id == shop.automation.tab)
+    return [id, {
+        plugin: shop.automation.plugin, label: shop.label, events: [tab.event], priceField: tab.priceField, currency: tab.currency,
+        command: trusts(tab, "automation") ? { BT: tab.BT, TID: tab.TID, KID: 0 } : undefined,
+    }]
+}))
 
 const row = (key, type, rest) => ({ key, type, ...rest })
 function optionDefs() {
