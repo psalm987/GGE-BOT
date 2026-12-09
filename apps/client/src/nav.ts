@@ -27,6 +27,16 @@ export const COMMAND_PAGES: readonly PageDef[] = [
         ],
     },
     { key: "automation", group: "operations", label: client("nav.automation"), icon: game("cog") },
+    {
+        key: "store", group: "operations", label: client("nav.store"), icon: game("shopping-cart"),
+        tabs: [
+            { key: "blacksmith", label: client("store.shop.blacksmith") },
+            { key: "armourer", label: client("store.shop.armourer") },
+            { key: "nomadKhan", label: client("store.shop.nomadKhan") },
+            { key: "samurai", label: client("store.shop.samurai") },
+            { key: "kingsMarket", label: client("store.shop.kingsMarket") },
+        ],
+    },
     { key: "presets", group: "operations", label: client("modules.virtual-presets.name"), icon: game("battle-gear"), module: "virtual-presets" },
     {
         key: "discord", group: "operations", label: client("nav.discord"), icon: game("trumpet-flag"),

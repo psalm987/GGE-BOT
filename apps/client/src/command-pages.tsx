@@ -2,7 +2,7 @@ import { Tabs } from "antd"
 import type { ComponentType } from "react"
 import { useTranslation } from "react-i18next"
 import { Outlet, Route, useLocation } from "react-router"
-import { MODULES } from "@gge/contracts"
+import { MODULES, StoreShopId } from "@gge/contracts"
 import { ModulePanelRoute } from "./components/ModulePanel.tsx"
 import { useGuardedNavigate } from "./components/Shell.tsx"
 import { useCurrentAccount } from "./current-account.tsx"
@@ -14,14 +14,18 @@ import { LiveMap } from "./pages/LiveMap.tsx"
 import { Logs } from "./pages/Logs.tsx"
 import { ModuleView } from "./pages/Module.tsx"
 import { AccountSettingsTab, RunHistoryTab, ScheduleTab } from "./pages/SystemSettings.tsx"
+import { StoreShopPage } from "./store/StoreShopPage.tsx"
 import { Trackers } from "./pages/Trackers.tsx"
 import { VirtualPresets } from "./pages/VirtualPresets.tsx"
 
 const moduleBody = (id: string): ComponentType => function ModuleTab() { return <ModuleView module={MODULES.find(module => module.id === id)!} /> }
 
+const storeBody = (shop: StoreShopId): ComponentType => function StoreTab() { return <StoreShopPage shop={shop} /> }
+
 export const PAGE_BODIES: Record<string, ComponentType | Record<string, ComponentType>> = {
     live: { castles: LiveCastles, marches: LiveMarches, defence: LiveDefence, map: LiveMap },
     automation: Automation,
+    store: Object.fromEntries(StoreShopId.options.map(shop => [shop, storeBody(shop)])),
     presets: VirtualPresets,
     discord: { attacks: moduleBody("discord-attacks"), events: moduleBody("discord-events") },
     "event-worlds": { "beyond-the-horizon": BeyondTheHorizon },

@@ -16,15 +16,14 @@ const links = () => buildNav(A, labels).flatMap(group => group.children ?? [])
 test("the sidebar has an Operations group and a System group of the Command Center's pages, with no module of its own", () => {
     const nav = buildNav(A, labels)
     expect(nav.map(group => group.label)).toEqual(["nav.groupOperations", "nav.groupSystem"])
-    expect(nav[0]!.children!.map(item => item.key)).toEqual(["live", "automation", "presets", "discord", "event-worlds", "trackers", "logs"])
+    expect(nav[0]!.children!.map(item => item.key)).toEqual(["live", "automation", "store", "presets", "discord", "event-worlds", "trackers", "logs"])
     expect(nav[1]!.children!.map(item => item.key)).toEqual(["settings"])
     expect(nav[1]!.children![0]!.label).toBe("common:nav.settings")
 })
 
-test("every link is under the account, Plan and the player's Settings are not in the sidebar, and Store is left out", () => {
+test("every link is under the account, and Plan and the player's Settings are not in the sidebar", () => {
     for (const link of links()) expect(link.href).toBe(`/a/${A}/${link.key}`)
     expect(links().map(item => item.key)).not.toContain("plan")
-    expect(links().map(item => item.key)).not.toContain("store")
 })
 
 test("Event worlds carries a Soon tag, and no other entry does", () => {
@@ -39,10 +38,21 @@ test("the pages have the tabs the Command Center names, the first at the page's 
     expect(tabs("logs")).toEqual(["lines", "runs"])
     expect(tabs("settings")).toEqual(["account", "schedule"])
     expect(tabs("automation")).toEqual([])
+    expect(tabs("store")).toEqual(["blacksmith", "armourer", "nomadKhan", "samurai", "kingsMarket"])
     const live = COMMAND_PAGES.find(page => page.key === "live")!
     expect(live.tabs!.map(tab => commandHref(A, live, tab))).toEqual([`/a/${A}/live`, `/a/${A}/live/marches`, `/a/${A}/live/defence`, `/a/${A}/live/map`])
     const paths = COMMAND_PAGES.flatMap(page => (page.tabs ?? [undefined]).map(tab => pagePath(page, tab)))
     expect(new Set(paths).size).toBe(paths.length)
+})
+
+test("the Store follows Automation and opens on the Master Blacksmith, each shop at /store/<shop>", () => {
+    const keys = links().map(item => item.key)
+    expect(keys.indexOf("store")).toBe(keys.indexOf("automation") + 1)
+    const store = COMMAND_PAGES.find(page => page.key === "store")!
+    expect(store.tabs!.map(tab => commandHref(A, store, tab))).toEqual([
+        `/a/${A}/store`, `/a/${A}/store/armourer`, `/a/${A}/store/nomadKhan`, `/a/${A}/store/samurai`, `/a/${A}/store/kingsMarket`,
+    ])
+    expect(store.tabs!.map(tab => tab.label.key)).toEqual(["store.shop.blacksmith", "store.shop.armourer", "store.shop.nomadKhan", "store.shop.samurai", "store.shop.kingsMarket"])
 })
 
 test("every page and tab has a body", () => {

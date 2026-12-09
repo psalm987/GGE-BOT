@@ -4,7 +4,7 @@ const path = require("node:path")
 const pw = process.env.HOME + "/.cache/gge-bot-verify/pw/node_modules/"
 const { chromium } = require(pw + "playwright")
 const { adminSessionCookie } = require("./dev-totp.cjs")
-const { insertLogLine, insertNotification, insertResources, storePluginSettings, storeProblems, storeSession, withDatabase } = require("./dev-db.cjs")
+const { insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, withDatabase } = require("./dev-db.cjs")
 const axeSource = require("fs").readFileSync(pw + "axe-core/axe.min.js", "utf8")
 const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5173"
 const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:5174"
@@ -193,7 +193,7 @@ async function openSidebar(page) {
         await page.getByRole("dialog").waitFor()
     }
 }
-const SIDEBAR_PAGES = ["Live view", "Automation", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"]
+const SIDEBAR_PAGES = ["Live view", "Automation", "Store", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"]
 /** The account card's Open link, which enters that account's Command Center. */
 const openLink = (page, account = "Ironhold") => page.getByRole("article", { name: account, exact: true }).getByRole("link", { name: `Open ${account}`, exact: true })
 /** Opens the Command Center on an account from the account center, as a player does, and waits for its header. */
@@ -1430,8 +1430,8 @@ async function driveSidebar(page) {
     assert(true, "the old /m/khan address leads to Khan under the last opened account")
     await page.locator(".gge-panel-foot").waitFor()
     const labels = (await nav.locator("a[href]").allInnerTexts()).map(label => label.replace(/\nSoon$/, "").trim())
-    assert(labels.length === 8 && ["Live view", "Automation", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"].every(label => labels.includes(label)), `the sidebar is the short list of pages (${labels.join(", ")})`)
-    assert(!labels.some(label => ["Khan", "Storms", "Towers", "Shops", "Plan", "Store", "Live map"].includes(label)), "no routine, Plan, Store or Live map has its own sidebar link")
+    assert(labels.length === 9 && ["Live view", "Automation", "Store", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"].every(label => labels.includes(label)), `the sidebar is the short list of pages (${labels.join(", ")})`)
+    assert(!labels.some(label => ["Khan", "Storms", "Towers", "Shops", "Plan", "Live map"].includes(label)), "no routine, Plan or Live map has its own sidebar link")
     assert(await nav.getByRole("link", { name: /Event worlds/ }).innerText().then(text => /Soon/.test(text)), "Event worlds carries the Soon tag")
     const groups = await nav.locator(".gge-nav-group-button").allInnerTexts()
     assert(groups.join(",").toLowerCase() === "operations,system", `the sidebar has two groups, Operations and System (${groups.join(", ")})`)
@@ -2166,7 +2166,7 @@ async function driveCommandCenter(page) {
     await openLink(page).click()
     await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/live`)
     const labels = (await nav.locator("a[href]").allInnerTexts()).map(label => label.replace(/\nSoon$/, "").trim())
-    assert(JSON.stringify(labels) === JSON.stringify(["Live view", "Automation", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"]), `Open enters the Command Center with the sidebar of pages (${labels.join(", ")})`)
+    assert(JSON.stringify(labels) === JSON.stringify(["Live view", "Automation", "Store", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"]), `Open enters the Command Center with the sidebar of pages (${labels.join(", ")})`)
     assert((await nav.locator(".gge-nav-group-button").allInnerTexts()).join(",").toLowerCase() === "operations,system", "the sidebar groups are Operations and System")
     const switcher = page.getByRole("combobox", { name: "Switch account" })
     assert((await selectShown(switcher)).startsWith("Ironhold"), "the header's switcher shows the account")
@@ -4642,6 +4642,309 @@ async function driveBuildSupply(page) {
     assert(require("node:util").isDeepStrictEqual((await account()).plugins, before), "Ironhold's settings are back as they were")
 }
 
+async function driveStore(page) {
+    const fixture = require("../../../../packages/bot-core/test/fixtures/protocol/shops-20261209.json")
+    const captured = fixture.blacksmith_buy_gold_tab.send.payload
+    const accounts = await rpc(page, "accounts/list")
+    const ironhold = accounts.find(a => a.name === "Ironhold")
+    const names = await rpc(page, "store/names", { locale: "en" })
+    const currencyName = key => names.currencies.find(entry => entry.currency === key)?.name
+    assert(names.currencies.length === 7 && names.packages.length > 0, `store/names answers from the seeded game data (${names.currencies.length} currencies, ${names.packages.length} packages)`)
+    await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "running" })
+    await storeActualState({ accountName: "Ironhold", state: "running" })
+
+    const named = word => names.packages.find(entry => word.test(entry.name))
+    const extras = [/sundial/i, /bell/i, /chest|crate/i, /barrel/i, /ladder/i, /flask|potion|elixir/i, /token/i].map(named).filter(Boolean)
+    const spare = names.packages.filter(entry => !extras.includes(entry) && entry.pid !== captured.PID)
+    const gold = [
+        { pid: captured.PID, amount: 2, price: 1, maxPerClick: null },
+        { pid: extras[0]?.pid ?? spare[0].pid, amount: 100, price: 2_500, maxPerClick: 100, stock: 5, left: 1 },
+        { pid: extras[1]?.pid ?? spare[1].pid, amount: 20, price: 75_000, maxPerClick: 10 },
+        { pid: extras[2]?.pid ?? spare[2].pid, amount: 1, price: 900_000, maxPerClick: null },
+        { pid: extras[3]?.pid ?? spare[3].pid, amount: 5, price: 40, maxPerClick: 50, stock: 3, left: 0 },
+        ...[4, 5, 6].map(index => ({ pid: extras[index]?.pid ?? spare[index].pid, amount: 10 * index, price: 300 * index, maxPerClick: 25 })),
+    ]
+    const endsAt = Date.now() + (2 * 24 + 4) * 3600_000 + 120_000
+    const shops = {
+        blacksmith: { id: "blacksmith", services: [], tabs: [
+            { id: "gold", currency: "goldToken", balance: 132_187, listing: "partial", items: gold, canBuy: true },
+            { id: "silver", currency: "silverToken", balance: 89_507, listing: "unknown", items: [], canBuy: false, reason: "unconfirmed" },
+            { id: "blacksmithTokens", currency: null, cap: 99_999, endsAt, listing: "complete", items: gold.slice(1, 4), canBuy: false, reason: "unconfirmed" },
+            { id: "ducats", currency: "imperialDucat", balance: 0, cap: 2000, listing: "unknown", items: [], canBuy: false, reason: "unconfirmed" },
+            { id: "rubies", currency: "rubies", balance: 1_284, listing: "unknown", items: [], canBuy: false, reason: "unconfirmed" },
+            { id: "fireWyrm", currency: "riftCoin", balance: 200, listing: "complete", items: [], canBuy: false, reason: "closed" },
+        ] },
+        armourer: { id: "armourer", services: [], tabs: [
+            { id: "coins", currency: "coins", balance: 48_250_310, listing: "complete", items: spare.slice(4, 8).map((entry, index) => ({ pid: entry.pid, amount: 1_000 * (index + 1), price: 20_000 * (index + 1), maxPerClick: null })), canBuy: true },
+            { id: "rubies", currency: "rubies", balance: 1_284, listing: "complete", items: spare.slice(8, 10).map(entry => ({ pid: entry.pid, amount: 500, price: 90, maxPerClick: null })), canBuy: false, reason: "unconfirmed" },
+        ] },
+        nomadKhan: { id: "nomadKhan", services: [], tabs: [{ id: "main", currency: null, listing: "unknown", items: [], canBuy: false, reason: "closed" }] },
+        samurai: { id: "samurai", services: [], tabs: [{ id: "main", currency: "samuraiToken", listing: "complete", items: [], canBuy: false, reason: "closed" }] },
+        kingsMarket: { id: "kingsMarket", tabs: [], services: [
+            { service: "food", canBuy: false, reason: "priceUnknown", runningSeconds: 6_635_629 },
+            { service: "marauder", price: 990, durationDays: 7, canBuy: true },
+            { service: "taxCollector", price: 750, durationDays: 7, canBuy: true },
+            { service: "drillInstructor", price: 347, durationDays: 7, canBuy: true, runningSeconds: 4 * 86_400 },
+        ] },
+    }
+
+    const calls = { read: [], buy: [], hire: [] }
+    const script = []
+    const answer = (route, json) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ json }) })
+    await page.route("**/rpc/store/read", route => {
+        const input = JSON.parse(route.request().postData()).json
+        calls.read.push(input)
+        return answer(route, shops[input.shop])
+    })
+    const trade = kind => route => {
+        const input = JSON.parse(route.request().postData()).json
+        calls[kind].push(input)
+        const next = script.shift()
+        if (!next) return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ json: { code: "INTERNAL_SERVER_ERROR", status: 500, message: `no scripted answer for store/${kind}` } }) })
+        return next === "abort" ? route.abort("connectionreset") : answer(route, next)
+    }
+    await page.route("**/rpc/store/buy", trade("buy"))
+    await page.route("**/rpc/store/hire", trade("hire"))
+    const bought = balanceAfter => ({ status: "done", result: { ok: true, balanceAfter } })
+    const refused = (reason, code) => ({ status: "done", result: { ok: false, reason, ...(code && { code }) } })
+
+    const shot = async name => {
+        for (const [width, height] of [[1440, 900], [390, 844]]) {
+            for (const theme of ["light", "dark"]) {
+                await page.setViewportSize({ width, height })
+                await page.evaluate(t => t === "dark" ? localStorage.setItem("gge.theme", "dark") : localStorage.removeItem("gge.theme"), theme)
+                await page.reload()
+                await page.locator(".gge-store").waitFor()
+                await page.locator(".gge-store-card, .gge-store-service, .ant-empty, .gge-store-banner").first().waitFor()
+                await page.waitForTimeout(500)
+                assert(await overflowOf(page) <= 0, `no horizontal overflow on the Store's ${name} at ${width}, ${theme}`)
+                await page.screenshot({ path: `${out}/store-${name}-${theme}-${width}.png`, fullPage: false })
+            }
+        }
+        await page.evaluate(() => localStorage.removeItem("gge.theme"))
+        await page.setViewportSize(WIDE_VIEW)
+    }
+    const base = `${CLIENT_URL}/a/${ironhold.id}`
+    const cards = () => page.locator(".gge-store-card")
+    const dialog = () => page.getByRole("dialog")
+    const costText = async () => (await dialog().locator(".gge-store-cost").innerText()).replace(/\s+/g, " ").trim()
+    const press = label => dialog().getByRole("button", { name: label, exact: true })
+    const act = label => dialog().locator(".gge-store-actions").getByRole("button", { name: label, exact: true })
+    const openCard = async index => { await cards().nth(index).click(); await dialog().waitFor() }
+
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${base}/live`)
+    await page.getByRole("combobox", { name: "Switch account" }).waitFor()
+    const labels = (await page.getByRole("navigation", { name: "Modules" }).locator("a[href]").allInnerTexts()).map(label => label.trim())
+    assert(labels.indexOf("Store") === labels.indexOf("Automation") + 1, "Store is the sidebar link after Automation")
+    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Store", exact: true }).click()
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store`)
+    const shopTabs = ["Master Blacksmith", "Armourer", "Nomad & Khan", "Samurai", "King’s Market"]
+    await page.getByRole("tab", { name: "Master Blacksmith", exact: true }).waitFor()
+    for (const tab of shopTabs) assert(await page.getByRole("tab", { name: tab, exact: true }).count() === 1, `the Store has a ${tab} tab`)
+    assert(await page.getByRole("tab", { name: "Master Blacksmith", selected: true }).count() === 1, "the Store opens on the Master Blacksmith")
+
+    await cards().first().waitFor()
+    assert(await cards().count() === gold.length, `the gold tab shows its ${gold.length} cards`)
+    const expectedInner = [currencyName("goldToken"), currencyName("silverToken"), "Blacksmith tokens", currencyName("imperialDucat"), currencyName("rubies"), currencyName("riftCoin")]
+    await page.getByRole("tab", { name: expectedInner[5], exact: true }).waitFor()
+    const innerLabels = (await page.locator(".gge-store-tabs [role=tab]").allInnerTexts()).map(label => label.trim())
+    assert(JSON.stringify(innerLabels) === JSON.stringify(expectedInner), `the Master Blacksmith's six inner tabs are named by the game's currencies (${innerLabels.join(", ")})`)
+    const head = (await page.locator(".gge-store-head").innerText()).replace(/\s+/g, " ")
+    assert(head.includes("132,188"), `the head shows the live balance from the account status (${head})`)
+    const sources = await page.locator(".gge-store img").evaluateAll(images => images.map(image => image.src))
+    assert(sources.length >= gold.length && sources.every(src => new URL(src).origin === new URL(page.url()).origin || src.startsWith("data:")), "every picture on the Store is a local glyph, none from another host")
+    const cardText = (await cards().first().innerText()).replace(/\s+/g, " ")
+    assert(/^2×/.test(cardText) && /\b1\b/.test(cardText), `a card shows the amount in its corner and the price (${cardText})`)
+    assert(await page.getByText("Only 1 left").count() === 1 && await page.getByText("Sold out").count() === 1, "a card with stock left says how many, and a sold-out one says so")
+    assert(await page.getByText(/^Needs [\d,]+ more$/).count() === 1, "a card that costs more than the balance says how much is missing")
+    assert(calls.read.length === 1 && calls.read[0].shop === "blacksmith", "the page read the Master Blacksmith once")
+    await axe(page, "store blacksmith gold 1440")
+    await shot("blacksmith")
+
+    await page.goto(`${base}/store`)
+    await cards().first().waitFor()
+    await page.getByRole("tab", { name: currencyName("silverToken") }).click()
+    await page.getByText("The game gives no list for this tab").waitFor()
+    assert(await page.getByText("Not available to buy from the app yet").count() >= 1, "a tab the app may not buy from says so in plain words")
+    await page.getByRole("tab", { name: currencyName("imperialDucat") }).click()
+    await page.getByRole("tab", { name: currencyName("imperialDucat"), selected: true }).waitFor()
+    const ducatFig = (await page.locator(".gge-store-fig").innerText()).replace(/\s+/g, " ")
+    assert(ducatFig.includes("0 / 2,000"), `a currency with a cap shows the balance as 0 / 2,000 (${ducatFig})`)
+    await page.getByRole("tab", { name: "Blacksmith tokens" }).click()
+    await page.getByText(/^Ends in 2d 4h$/).waitFor()
+    const tokenHead = (await page.locator(".gge-store-fig").innerText()).replace(/\s+/g, " ")
+    assert(tokenHead.includes("—"), `a currency the bot doesn't know shows a dash, not a made-up balance (${tokenHead})`)
+    await openCard(0)
+    assert(await act("Buy").isDisabled(), "Buy is disabled on a tab that can't be bought from")
+    assert(await dialog().getByText("Not available to buy from the app yet").count() === 1, "the dialog says why Buy is off")
+    await act("Cancel").click()
+    await page.getByRole("tab", { name: currencyName("riftCoin") }).click()
+    await page.getByText("Not running now").first().waitFor()
+    assert(true, "a closed tab says Not running now")
+    await page.getByRole("tab", { name: currencyName("goldToken") }).click()
+    await cards().first().waitFor()
+
+    await openCard(1)
+    assert((await dialog().getByRole("heading").or(dialog().locator(".ant-modal-title")).first().innerText()).trim() === "Buy", "the dialog is titled Buy")
+    assert((await costText()).startsWith("Cost 2,500 /") && (await costText()).includes("132,188"), `the dialog shows the cost against the balance (${await costText()})`)
+    assert(await press("Fewer").isDisabled(), "Fewer is off at 1")
+    await axe(page, "store buy dialog 1440")
+    await page.screenshot({ path: `${out}/store-buy-dialog-1440.png` })
+    script.push(bought(129_687))
+    await act("Buy").click()
+    await dialog().getByText("Bought. New balance: 129,687").waitFor()
+    assert(calls.buy.length === 1 && calls.buy[0].quantity === 1 && calls.buy[0].expectedPrice === 2_500 && calls.buy[0].shop === "blacksmith" && calls.buy[0].tab === "gold", `Buy sent one order at the price the player saw (${JSON.stringify(calls.buy[0])})`)
+    assert(await act("Buy").count() === 0 && await act("Close").count() === 1, "after a purchase only Close is left")
+    await act("Close").click()
+    await dialog().waitFor({ state: "detached" })
+    const firstId = calls.buy[0].requestId
+
+    await openCard(5)
+    await press("More").click()
+    await press("More").click()
+    assert((await costText()).startsWith("Cost 3,600 /"), `the stepper changes the cost (${await costText()})`)
+    script.push("abort", refused("priceMoved"))
+    await act("Buy").click()
+    await act("Retry").waitFor()
+    assert(await dialog().getByText(/same request/).count() === 1, "a request that couldn't be sent says a retry sends the same request")
+    assert(await press("More").isDisabled(), "the quantity is locked once the request was pressed")
+    await act("Retry").click()
+    await dialog().getByText("The price changed. Refreshing the shop shows the new price.").waitFor()
+    assert(calls.buy.length === 3 && calls.buy[1].requestId === calls.buy[2].requestId && calls.buy[1].requestId !== firstId, "the retry reused the request id, and a new dialog made a new one")
+    await dialog().getByText("Nothing was bought.").waitFor()
+    await act("Change the order").click()
+    assert(await act("Buy").isEnabled() && !(await press("More").isDisabled()), "after a refusal the order can change")
+    script.push(refused("refused", "ERR_NO_STOCK"))
+    await act("Buy").click()
+    await dialog().getByText("ERR_NO_STOCK").waitFor()
+    assert(calls.buy[3].requestId !== calls.buy[2].requestId, "an order changed after a refusal gets a new request id")
+    await act("Cancel").click()
+    await dialog().waitFor({ state: "detached" })
+
+    await openCard(2)
+    script.push({ status: "unknown" })
+    await act("Buy").click()
+    await dialog().getByText("Outcome unknown. Check the balance before trying again.").waitFor()
+    assert(await act("Buy").count() === 0 && await act("Retry").count() === 0 && await act("Change the order").count() === 0, "an unknown outcome offers no way to buy again")
+    await page.waitForTimeout(1_500)
+    assert(calls.buy.length === 5, `nothing retried an unknown outcome on its own (${calls.buy.length} buys)`)
+    await axe(page, "store buy unknown 1440")
+    await page.screenshot({ path: `${out}/store-buy-unknown-1440.png` })
+    await act("Close").click()
+    await dialog().waitFor({ state: "detached" })
+
+    await openCard(3)
+    assert(await act("Buy").isDisabled() && await dialog().getByText("Not enough to pay for even one pack.").count() === 1, "a package that costs more than the balance opens its details with Buy off")
+    await act("Cancel").click()
+    await openCard(4)
+    assert(await act("Buy").isDisabled() && await dialog().getByText("Sold out").count() >= 1, "a sold-out package opens with Buy off")
+    await act("Cancel").click()
+    await dialog().waitFor({ state: "detached" })
+
+    await page.getByRole("textbox", { name: "Search this shop" }).fill("zzzz-nothing")
+    await page.getByText("Nothing here matches the search.").waitFor()
+    await page.getByRole("textbox", { name: "Search this shop" }).fill("")
+    await page.getByRole("switch").check().catch(async () => page.getByRole("switch").click())
+    assert(await page.getByText(/^Needs [\d,]+ more$/).count() === 0, "Only affordable items hides the cards that cost more than the balance")
+    await page.getByRole("switch").click()
+
+    await rpc(page, "account/setLocale", { locale: "ar" })
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+        await page.setViewportSize({ width, height })
+        await page.goto(`${base}/store`)
+        await cards().first().waitFor()
+        await page.waitForTimeout(500)
+        assert(await page.evaluate(() => document.documentElement.dir) === "rtl", `the Store reads right to left in Arabic at ${width}`)
+        assert(await overflowOf(page) <= 0, `no horizontal overflow on the Store in Arabic at ${width}`)
+        await axe(page, `store arabic ${width}`)
+        await page.screenshot({ path: `${out}/store-arabic-${width}.png` })
+    }
+    await rpc(page, "account/setLocale", { locale: null })
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${base}/store`)
+    await cards().first().waitFor()
+
+    await page.getByRole("tab", { name: "Armourer", exact: true }).click()
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/armourer`)
+    await page.waitForFunction(() => document.querySelectorAll(".gge-store-card").length === 4, null, { timeout: 15_000 }).catch(() => {})
+    assert(await cards().count() === 4, "the Armourer's coins tab shows its four cards")
+    for (const [shop, tab] of [["nomadKhan", "Nomad & Khan"], ["samurai", "Samurai"]]) {
+        await page.getByRole("tab", { name: tab, exact: true }).click()
+        await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/${shop}`)
+        await page.getByText("Not running now").first().waitFor()
+        assert(await cards().count() === 0, `${tab} shows Not running now and no cards while its event is off`)
+    }
+    for (const [shop, tab, plugin] of [["blacksmith", "Master Blacksmith", "eventShopBlacksmith"], ["armourer", "Armourer", "buyTools"], ["nomadKhan", "Nomad & Khan", "eventShopNomadKhan"], ["samurai", "Samurai", "eventShopSamurai"]]) {
+        await page.goto(`${base}/store${shop === "blacksmith" ? "" : `/${shop}`}`)
+        await page.getByRole("link", { name: "Automate this shop" }).click()
+        await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation/shops` && url.searchParams.get("tab") === plugin)
+        await page.locator(".gge-panel-foot").waitFor()
+        assert(true, `${tab}'s "Automate this shop" opens the Shops panel on ${plugin}`)
+    }
+
+    await page.goto(`${base}/store/kingsMarket`)
+    await page.locator(".gge-store-service").first().waitFor()
+    assert(await page.locator(".gge-store-service").count() === 4, "the King's Market lists its services")
+    const food = page.getByRole("article", { name: "Food overseer" })
+    const foodText = (await food.innerText()).replace(/\s+/g, " ")
+    assert(foodText.includes("Price not known yet") && foodText.includes("76d 19h left"), `the food overseer says its price isn't known yet and how long it has left (${foodText})`)
+    assert((await page.getByRole("article", { name: /Drill instructor/ }).innerText()).includes("4d left"), "a running service shows its time left")
+    assert((await page.locator(".gge-store-head").innerText()).includes("1,284"), "the head shows the ruby balance")
+    await axe(page, "store kings market 1440")
+    await shot("kings-market")
+    await page.getByRole("article", { name: /Marauder/ }).getByRole("button").click()
+    await dialog().waitFor()
+    assert((await costText()).startsWith("Spends 990 rubies"), `the Hire dialog says what it spends (${await costText()})`)
+    await act("Cancel").click()
+    await dialog().waitFor({ state: "detached" })
+    assert(calls.hire.length === 0, "cancelling the confirm hired nothing")
+    await page.getByRole("article", { name: /Marauder/ }).getByRole("button").click()
+    script.push(bought(1_284 - 990))
+    await act("Hire").click()
+    await dialog().getByText(/^Bought\. New balance: 294/).waitFor()
+    assert(calls.hire.length === 1 && calls.hire[0].service === "marauder" && calls.hire[0].expectedPrice === 990, `Hire sent the service at the price the player saw (${JSON.stringify(calls.hire[0])})`)
+    await act("Close").click()
+    await page.getByRole("article", { name: "Food overseer" }).getByRole("button").click()
+    assert(await act("Extend").isDisabled() && await dialog().getByText("Price not known yet").count() >= 1, "Hire is off for the food overseer, with the reason")
+    await act("Cancel").click()
+    await page.getByRole("link", { name: "Automate this shop" }).click()
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation/overseers`)
+    await page.locator(".gge-panel-foot").waitFor()
+    assert(true, "the King's Market's Automate link opens the Overseers panel")
+
+    await page.goto(`${base}/store`)
+    await cards().first().waitFor()
+    await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "stopped" })
+    await storeActualState({ accountName: "Ironhold", state: "stopped" })
+    await page.getByText("Bot is stopped · start it to see and buy").waitFor({ timeout: 20_000 })
+    assert(await page.getByRole("button", { name: /Start the bot$/ }).count() >= 1, "the stopped banner has Start")
+    assert(await cards().count() === gold.length && (await page.locator(".gge-store-head").innerText()).includes("132,188"), "a stopped bot still shows the balances and the last read's cards")
+    assert(await page.getByRole("button", { name: "Refresh" }).isDisabled(), "Refresh is off while the bot is stopped")
+    await openCard(1)
+    assert(await act("Buy").isDisabled() && await dialog().getByText("Bot is stopped").count() >= 1, "Buy is off with the reason while the bot is stopped")
+    await axe(page, "store stopped 1440")
+    await page.screenshot({ path: `${out}/store-stopped-1440.png` })
+    await act("Cancel").click()
+    assert(calls.buy.length === 5 && calls.hire.length === 1, "no buy or hire reached the API: every one was answered by the route")
+
+    await page.unroute("**/rpc/store/read")
+    await page.unroute("**/rpc/store/buy")
+    await page.unroute("**/rpc/store/hire")
+    await page.reload()
+    await page.getByText("Bot is stopped · start it to see and buy").waitFor()
+    await page.locator(".gge-store .ant-empty").first().waitFor()
+    assert(await cards().count() === 0 && await page.getByText("Start the bot to see what this shop sells.").count() === 1, "with no read cached, a stopped bot shows the prompt to start it")
+    await shot("stopped")
+    await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "running" })
+    await storeActualState({ accountName: "Ironhold", state: "running" })
+    const [reply] = await Promise.all([page.waitForResponse(res => res.url().endsWith("/rpc/store/read"), { timeout: 30_000 }), page.goto(`${base}/store`)])
+    assert(reply.status() === 409, `the real store/read answers 409 for a bot the runner doesn't have (${reply.status()})`)
+    await page.getByText("The bot is stopped. Start it and try again.").waitFor()
+    assert(true, "the page says the bot is stopped in the API's own words")
+    await storeActualState({ accountName: "Ironhold", state: "running" })
+}
+
 ;(async () => {
     const browser = await chromium.launch()
     // Module panels open on Simple, which hides the advanced options most phases read. The panel phase picks its own mode.
@@ -4986,6 +5289,17 @@ async function driveBuildSupply(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveCommandCenter(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "store") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveStore(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
@@ -5451,6 +5765,7 @@ async function driveBuildSupply(page) {
     await driveUxWaves(seeded)
     await driveUxArmourer(seeded)
     await driveAutomation(seeded)
+    await driveStore(seeded)
     await driveUxWheel(seeded)
     await driveRecruitTools(seeded)
     await driveUxCommanders(seeded)
