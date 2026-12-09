@@ -141,7 +141,6 @@ test("every listed icon is in the game-icons set and has its badge and credit co
     }
 })
 
-test("every module and group has its English name, and every module its description", () => {
+test("every module has its English name, and every module its description", () => {
     for (const module of MODULES) for (const part of ["name", "description"]) expect(en[`modules.${module.id}.${part}`], `${module.id} ${part}`).toBeTruthy()
-    for (const group of MODULE_GROUPS) expect(en[`modules.group.${group}`], group).toBeTruthy()
 })

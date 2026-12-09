@@ -1,29 +1,10 @@
-import { DownOutlined, SearchOutlined } from "@ant-design/icons"
-import { Input } from "antd"
+import { DownOutlined } from "@ant-design/icons"
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 import type { NavItem } from "./CampaignLayout.tsx"
 
-const norm = (text: string) => text.toLocaleLowerCase()
-
-/** Keeps the groups with a match, and in them only the matches. A group whose own name matches stays whole. */
-export function filterNav(nav: NavItem[], query: string): NavItem[] {
-    const q = norm(query.trim())
-    if (!q) return nav
-    return nav.flatMap(item => {
-        if (!item.children) return norm(item.label).includes(q) ? [item] : []
-        if (norm(item.label).includes(q)) return [item]
-        const children = item.children.filter(child => norm(child.label).includes(q))
-        return children.length ? [{ ...item, children }] : []
-    })
-}
-
 const isPlainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
-/**
- * The sidebar with groups: real links, collapsible groups, a filter box and arrow-key movement. With `compact` only icons show, and
- * each link keeps its label for screen readers and as a tooltip.
- */
 export function GroupedNav({ nav, activeKey, onNavigate, compact = false }: {
     nav: NavItem[]
     activeKey: string
@@ -31,13 +12,10 @@ export function GroupedNav({ nav, activeKey, onNavigate, compact = false }: {
     compact?: boolean
 }) {
     const { t } = useTranslation("ui")
-    const [query, setQuery] = useState("")
     const groupOf = useMemo(() => new Map(nav.flatMap(g => (g.children ?? []).map(c => [c.key, g.key] as const))), [nav])
-    const [open, setOpen] = useState(() => new Set([groupOf.get(activeKey)].filter(Boolean) as string[]))
+    const [open, setOpen] = useState(() => new Set(nav.filter(item => item.children).map(item => item.key)))
     const scroller = useRef<HTMLElement>(null)
     const idBase = useId()
-    const filtering = query.trim() !== ""
-    const shown = useMemo(() => filterNav(nav, query), [nav, query])
 
     useEffect(() => {
         const group = groupOf.get(activeKey)
@@ -85,19 +63,11 @@ export function GroupedNav({ nav, activeKey, onNavigate, compact = false }: {
 
     return (
         <>
-            {!compact && (
-                <div className="gge-nav-filter">
-                    <Input allowClear prefix={<SearchOutlined aria-hidden />} value={query} onChange={e => setQuery(e.target.value)}
-                        placeholder={t("nav.filter")} aria-label={t("nav.filter")}
-                        onKeyDown={e => { if (e.key === "ArrowDown") { focusables()[0]?.focus(); e.preventDefault() } else if (e.key === "Escape") setQuery("") }} />
-                </div>
-            )}
             <nav ref={scroller} className="gge-nav" aria-label={t("nav.modules")} onKeyDown={onKeyDown}>
-                {!shown.length && <p role="status" className="gge-nav-empty">{t("nav.noMatches")}</p>}
                 <ul>
-                    {shown.map(item => {
+                    {nav.map(item => {
                         if (!item.children) return link(item)
-                        const expanded = filtering || compact || open.has(item.key)
+                        const expanded = compact || open.has(item.key)
                         const panel = `${idBase}-${item.key}`
                         return (
                             <li key={item.key} className="gge-nav-group">

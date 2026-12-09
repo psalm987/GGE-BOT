@@ -184,11 +184,26 @@ async function openSidebar(page) {
         await page.getByRole("dialog").waitFor()
     }
 }
-/** Goes to a page the way a player does: filter the sidebar, click the link. */
+const SIDEBAR_PAGES = ["Overview", "Automation", "Live view", "Live map", "Virtual presets", "Trackers", "Logs", "Plan", "Settings"]
 async function sidebar(page, name) {
-    await openSidebar(page)
-    await page.getByLabel("Find a module").fill(name)
-    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: linkName(name) }).first().click()
+    if (SIDEBAR_PAGES.includes(name)) {
+        await openSidebar(page)
+        await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: linkName(name) }).first().click()
+        return
+    }
+    await searchFor(page, name)
+}
+async function searchFor(page, name) {
+    const apple = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
+    const dialog = page.getByRole("dialog", { name: "Command palette" })
+    const box = dialog.getByRole("combobox")
+    for (let attempt = 0; attempt < 4 && !await box.isVisible(); attempt++) {
+        await page.keyboard.press(apple ? "Meta+k" : "Control+k")
+        await box.waitFor({ timeout: 3000 }).catch(() => {})
+    }
+    await box.fill(name)
+    await dialog.getByRole("option").filter({ hasText: linkName(name) }).first().click()
+    await dialog.waitFor({ state: "hidden" })
 }
 /** Opens a module's page for an account: through the sidebar, then the account picker. */
 async function openModule(page, module, account = "Ironhold") {
@@ -1341,28 +1356,32 @@ async function driveDailyChores(page) {
     assert(JSON.stringify((await account()).plugins.loginBonus ?? null) === JSON.stringify(ironhold.plugins.loginBonus ?? null), "Ironhold's Daily login bonus settings are back as they were")
 }
 
-/** The sidebar and module pages as a player meets them: groups, filter, keys, the phone drawer, a coming-soon page, old links, the unsaved guard and the moved notice. */
 async function driveSidebar(page) {
     const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const nav = page.getByRole("navigation", { name: "Modules" })
     await page.setViewportSize(WIDE_VIEW)
     await page.goto(`${CLIENT_URL}/m/khan`)
     await page.locator(".gge-module-plugin-row").first().waitFor()
-    const links = await nav.locator("a[href]").count()
-    assert(links >= 30, `the sidebar lists every module as a link (${links})`)
-    assert(await nav.locator("[aria-current=page]").count() === 1 && await nav.locator("[aria-current=page]").innerText() === "Khan", "exactly one link is the current page, Khan")
-    const group = page.getByRole("button", { name: "Utilities" })
+    const labels = await nav.locator("a[href]").allInnerTexts()
+    assert(labels.length <= 9 && ["Overview", "Automation", "Live view", "Live map", "Virtual presets", "Trackers", "Logs", "Settings"].every(label => labels.includes(label)), `the sidebar is the short list of pages (${labels.join(", ")})`)
+    assert(!labels.some(label => ["Khan", "Storms", "Towers", "Shops"].includes(label)), "no routine has its own sidebar link")
+    const groups = await nav.locator(".gge-nav-group-button").allInnerTexts()
+    assert(groups.join(",").toLowerCase() === "operations,system", `the sidebar has two groups, Operations and System (${groups.join(", ")})`)
+    assert(await page.getByLabel("Find a module").count() === 0, "the sidebar has no filter box")
+    assert(await nav.locator("[aria-current=page]").count() === 1 && await nav.locator("[aria-current=page]").innerText() === "Automation", "on Khan's page the current link is Automation")
+    const group = page.getByRole("button", { name: "System" })
     const open = await group.getAttribute("aria-expanded")
     await group.click()
     assert(await group.getAttribute("aria-expanded") !== open, "a group folds and unfolds")
-    const filter = page.getByLabel("Find a module")
-    await filter.fill("ber")
-    assert(await nav.getByRole("link").filter({ visible: true }).count() === 2, "filtering for \"ber\" leaves Berimond and Green Berimond")
-    await filter.press("ArrowDown")
-    assert(await page.evaluate(() => Boolean(document.activeElement?.closest(".gge-nav"))), "ArrowDown moves focus from the filter into the list")
-    await filter.fill("zzzz")
-    await page.getByText("No module matches").waitFor()
-    await filter.fill("")
+    await group.click()
+    await page.goto(`${CLIENT_URL}/m/live-map`)
+    await page.getByRole("button", { name: "Open the command palette" }).waitFor()
+    assert(await nav.locator("[aria-current=page]").innerText() === "Live map", "Live map is a page of its own and its link is the current one")
+    await page.goto(`${CLIENT_URL}/logs`)
+    await page.getByRole("button", { name: "Open the command palette" }).waitFor()
+    await searchFor(page, "Khan")
+    await page.waitForURL(/\/m\/khan/)
+    assert(true, "Search reaches Khan in one step although the sidebar does not list it")
     await axe(page, "sidebar and module page 1440")
     await page.screenshot({ path: `${out}/60-sidebar-1440.png` })
 
@@ -1472,9 +1491,8 @@ async function driveSidebar(page) {
     await openSidebar(page)
     await axe(page, "phone drawer 390")
     await page.screenshot({ path: `${out}/62-phone-drawer-390.png` })
-    await page.getByLabel("Find a module").fill("Storms")
-    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: linkName("Storms") }).click()
-    await page.waitForURL(/\/m\/storms/)
+    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Live map" }).click()
+    await page.waitForURL(/\/m\/live-map/)
     await page.getByRole("dialog").waitFor({ state: "hidden" })
     assert(await overflowOf(page) <= 0, "the drawer closes on navigation and nothing overflows at 390")
     await page.setViewportSize(WIDE_VIEW)
@@ -2137,6 +2155,7 @@ async function driveAutomation(page) {
     await page.goto(`${CLIENT_URL}/m/auto-feast?account=${ironhold.id}`)
     await page.getByRole("tab", { name: "Feast", selected: true }).waitFor()
     assert(true, "/m/auto-feast lands on the Feast tab")
+    assert(await page.getByRole("navigation", { name: "Modules" }).locator("[aria-current=page]").innerText() === "Automation", "on the Shops page the sidebar marks Automation")
     await page.screenshot({ path: `${out}/shops-page-1440.png`, fullPage: true })
     await axe(page, "shops page 1440")
 
@@ -3302,43 +3321,22 @@ async function driveUxNarrow(page) {
     await page.locator(".gge-module-plugin-row").first().waitFor()
     const nav = page.getByRole("navigation", { name: "Modules" })
     const box = nav.evaluate.bind(nav)
-    const state = () => box(el => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight, marked: el.dataset.kept === "yes" }))
+    const current = () => nav.locator("[aria-current=page]").innerText()
     const inView = () => box(el => { const link = el.querySelector("[aria-current=page]").getBoundingClientRect(), room = el.getBoundingClientRect(); return link.top >= room.top && link.bottom <= room.bottom })
-    assert(await inView(), "arriving on a page, its link is scrolled into view when it was off screen")
-    await box(el => { el.dataset.kept = "yes"; el.scrollTop = 120 })
-    const start = await state()
-    assert(start.top === 120 && start.max > 300, `the menu is scrolled down and has room to move (${start.top} of ${start.max})`)
-    const groupButtons = nav.locator(".gge-nav-group-button")
-    const fullyInView = async item => {
-        const at = await item.boundingBox(), room = await nav.boundingBox()
-        return Boolean(at) && at.y >= room.y && at.y + at.height <= room.y + room.height
-    }
-    let button
-    for (let i = 0; i < await groupButtons.count() && !button; i++)
-        if (await fullyInView(groupButtons.nth(i))) button = groupButtons.nth(i)
-    assert(button, "a group heading is in view to click")
-    for (const turn of ["first", "second"]) {
-        const was = await button.getAttribute("aria-expanded")
-        await button.click()
-        assert(await button.getAttribute("aria-expanded") !== was && (await state()).top === 120, `the ${turn} click on the group heading toggled it and the menu stays at 120 (${(await state()).top})`)
-    }
-    const links = nav.locator("a[href]:visible")
-    let target
-    for (let i = 0; i < await links.count(); i++) {
-        const at = await links.nth(i).boundingBox(), room = await nav.boundingBox()
-        if (at && at.y >= room.y && at.y + at.height <= room.y + room.height && await links.nth(i).getAttribute("aria-current") !== "page" && (await links.nth(i).getAttribute("href")).startsWith("/m/")) { target = links.nth(i); break }
-    }
-    const href = await target.getAttribute("href")
-    await target.click()
-    await page.waitForURL(url => url.pathname === href.split("?")[0])
+    assert(await current() === "Automation" && await inView(), "on a module page the Automation link is the current one and is in view at 520 px tall")
+    await box(el => { el.dataset.kept = "yes" })
+    const kept = () => box(el => el.dataset.kept === "yes")
+    const system = nav.getByRole("button", { name: "System" })
+    await system.click()
+    assert(await system.getAttribute("aria-expanded") === "false", "the System group folds")
+    await nav.locator('a[href="/m/live-map"]').evaluate(link => link.click())
+    await page.waitForURL(url => url.pathname === "/m/live-map")
     await page.waitForTimeout(400)
-    const afterModule = await state()
-    assert(afterModule.marked && afterModule.top === 120, `opening a module that is already in view leaves the menu where it was (${afterModule.top}), and it is the same menu`)
+    assert(await kept() && await current() === "Live map" && await system.getAttribute("aria-expanded") === "false", "moving to Live map keeps the same sidebar, still folded, and marks Live map")
     await nav.locator('a[href="/logs"]').evaluate(link => link.click())
     await page.waitForURL(url => url.pathname === "/logs")
     await page.waitForTimeout(400)
-    const afterPage = await state()
-    assert(afterPage.marked && afterPage.top === 120, `moving to the Logs page keeps the same menu at 120 (${afterPage.top})`)
+    assert(await kept() && await current() === "Logs" && await system.getAttribute("aria-expanded") === "false", "moving to the Logs page keeps the same sidebar, still folded, and marks Logs")
     await page.screenshot({ path: `${out}/82-ux-narrow-sidebar-kept-1440.png` })
     await axe(page, "sidebar kept its place 1440")
     await page.setViewportSize(WIDE_VIEW)
@@ -3997,7 +3995,7 @@ async function driveNewModules(page) {
     }
     const open = async (name, id, description) => {
         await openModule(page, name)
-        assert(new URL(page.url()).pathname === `/m/${id}`, `the sidebar link ${name} opens /m/${id}`)
+        assert(new URL(page.url()).pathname === `/m/${id}`, `Search for ${name} opens /m/${id}`)
         assert(await page.locator(".gge-module-title", { hasText: name }).isVisible() && await page.locator(".gge-module-intro", { hasText: description }).isVisible(), `${name} shows its name and description`)
         assert(await page.getByRole("switch", { name: name === "Alliance donations" ? "Alliance donation" : name }).first().isVisible(), `${name} has its plugin switch on the Status card`)
     }
@@ -4006,17 +4004,8 @@ async function driveNewModules(page) {
         await page.goto(`${CLIENT_URL}/m/khan`)
         await page.locator(".gge-module-plugin-row").first().waitFor()
         const nav = page.getByRole("navigation", { name: "Modules" })
-        const groupOf = id => nav.locator(`a[href^="/m/${id}"]`).evaluate(link => {
-            for (let el = link.parentElement; el; el = el.parentElement) {
-                const heading = el.querySelector(":scope > button[aria-expanded]")
-                if (heading) return heading.textContent.trim()
-            }
-            return ""
-        })
-        for (const [id, group] of [["blade-coast", "Attacks and gear"], ["troop-transfer", "Utilities"], ["alliance-donations", "Utilities"], ["native-village", "Utilities"], ["send-resources", "Utilities"]]) {
-            assert(await nav.locator(`a[href^="/m/${id}"]`).count() === 1, `the sidebar links /m/${id} once`)
-            assert(await groupOf(id) === group, `/m/${id} sits under ${group}: ${await groupOf(id)}`)
-        }
+        for (const id of ["blade-coast", "troop-transfer", "alliance-donations", "native-village", "send-resources"])
+            assert(await nav.locator(`a[href^="/m/${id}"]`).count() === 0, `the sidebar does not link /m/${id}, Automation and Search reach it`)
 
         await open("Blade Coast", "blade-coast", "Plays the Blade Coast event for you")
         assert(await form.getByText("Runs only during its event", { exact: true }).isVisible(), "Blade Coast says it runs only during its event")

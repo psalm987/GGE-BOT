@@ -580,10 +580,9 @@ body {
 .gge-crash-popover p { margin: 0 0 12px; }
 .gge-crash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 
-/* The sidebar with groups: real links in a column that scrolls by itself under the crest and the filter box. */
+/* The sidebar with groups: real links in a column that scrolls by itself under the crest. */
 .gge-sider-grouped { position: sticky; top: 0; height: 100dvh; overflow: hidden; }
 .gge-sider-grouped > .ant-layout-sider-children, .gge-nav-drawer .ant-drawer-body { display: flex; flex-direction: column; min-height: 0; height: 100%; }
-.gge-nav-filter { flex: none; padding: 10px 12px 4px; }
 .gge-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 16px; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; position: relative; }
 .gge-nav ul { list-style: none; margin: 0; padding: 0; }
 .gge-nav-group-button {
@@ -628,7 +627,6 @@ body {
 .gge-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gge-nav-tag { flex: none; padding: 0 6px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 4px; font-size: 11px; line-height: 16px; color: var(--gge-nav-muted); }
 .gge-nav-divider { height: 1px; margin: 8px 6px; border: 0; background: rgba(255, 255, 255, 0.18); }
-.gge-nav-empty { margin: 12px; color: var(--gge-nav-muted); }
 /* The emerald sidebar and the phone's menu drawer: light words, a light focus ring and a light close button. */
 .ant-layout-sider :focus-visible:not(input):not(textarea), .gge-nav-drawer .ant-drawer-section :focus-visible:not(input):not(textarea) { outline-color: var(--gge-nav-text) !important; }
 .gge-nav-drawer .ant-drawer-header { border-bottom-color: rgba(255, 255, 255, 0.18); }
