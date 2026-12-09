@@ -252,6 +252,8 @@ export type SupervisorDeps = {
     }
     status?: { post(ownerId: string, channelId: string | null, event: StatusEvent): void }
     eventAlerts?: Pick<EventAlerts, "start">
+    /** The Store's channel: takes each worker's Action.Store answers, and learns when a worker is gone. */
+    storeDesk?: { answer(port: Pick<WorkerLike, "postMessage">, payload: unknown): void; release(port: Pick<WorkerLike, "postMessage">): void }
     /** The shared gge-tracker.com timetables: answers each worker's Action.GgeTracker requests for its account. */
     ggeTracker?: Pick<GgeTracker, "answer">
     /** Each account's latest actions for the live map's feed, linked to their log lines. */
@@ -300,6 +302,8 @@ export class Supervisor {
     /** Set by stopAll: a reconcile still in flight must not start bots during shutdown. */
     private closed = false
     private readonly endReasons = new WeakMap<WorkerLike, EndReason>()
+    /** Workers that have exited. A bot still names its worker until its run is closed. */
+    private readonly exited = new WeakSet<WorkerLike>()
     /** Store writes and stops started from events, so shutdown can wait for them. */
     private readonly inFlight = new Set<Promise<unknown>>()
     private readonly backoff: { baseMs: number; maxMs: number }
@@ -349,6 +353,12 @@ export class Supervisor {
             },
             cooldown: { counts: true, delayMs: () => 0, status: (_, delayMs) => waitingForGame(delayMs), line: (_, delayMs) => ({ kind: "loginCooldown", waitS: seconds(delayMs) }) },
         }
+    }
+
+    /** The account's worker while it runs. */
+    workerOf(accountId: string): Pick<WorkerLike, "postMessage"> | undefined {
+        const worker = this.bots.get(accountId)?.worker
+        return worker && !this.exited.has(worker) ? worker : undefined
     }
 
     get running() {
@@ -674,6 +684,9 @@ export class Supervisor {
                         worker.postMessage([Action.GgeTracker, reply])
                 }, error => this.log.warn("a gge-tracker request failed", id, error))
                 break
+            case Action.Store:
+                this.deps.storeDesk?.answer(worker, payload)
+                break
             case Action.StatusUser:
                 bot.session &&= countReport(bot.session, payload)
                 this.track(store.setStatus(id, { resources: payload, heartbeat: true, session: bot.session }))
@@ -790,7 +803,9 @@ export class Supervisor {
     }
 
     private async onExit(bot: Bot, worker: WorkerLike, runId: Promise<number | undefined>) {
+        this.exited.add(worker)
         this.deps.discord?.release(worker)
+        this.deps.storeDesk?.release(worker)
         const intended = this.endReasons.get(worker)
         const failure = bot.failure
         const reason = intended ?? bot.terminal?.state ?? failure?.endReason ?? "crash"

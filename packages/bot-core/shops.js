@@ -9,7 +9,7 @@ const { ask } = require("./chores.js")
 const { pause } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
 const overseersProtocol = require("./overseersProtocol.js")
-const { SHOPS, SERVICES, trusts } = require("./shopTable.js")
+const { SHOPS, SERVICES, trusts, idList, fixedCatalog } = require("./shopTable.js")
 
 const HOME_KINGDOM = 0
 const DAY_SECONDS = 86_400
@@ -32,7 +32,6 @@ events.on("eventStart", e => lastListed.set(Number(e?.EID), { entry: e, closesAt
 /** The event's `sei` entry while it is open, or undefined. */
 const openEntry = id => activeEvent(id) ?? (Date.now() < lastListed.get(id)?.closesAt ? lastListed.get(id).entry : undefined)
 
-const idList = (listed, separator) => (Array.isArray(listed) ? listed : String(listed ?? "").split(separator)).map(Number).filter(Number.isInteger)
 /** The package ids a shop event lists in its `sei` entry, whether the game sends an array or a comma list. */
 const listedPackageIDs = id => idList(openEntry(id)?.PIDS, ",")
 
@@ -62,14 +61,7 @@ const send = order => ask("sbp", order, undefined, (reply, result) => result != 
 const balanceOf = currency => Number.isFinite(resources[currency]) ? resources[currency] : undefined
 const isOpen = tab => tab.alwaysOpen || Boolean(tab.event && openEntry(tab.event))
 
-function catalog(tab) {
-    if (tab.catalog == "sei")
-        return listedPackageIDs(tab.event)
-    if (tab.catalog == "eventRow")
-        return idList(eventRows.get(tab.event)?.packageIDs, "+")
-    if (tab.catalog == "seen")
-        return tab.seen
-}
+const catalog = tab => tab.catalog == "sei" ? listedPackageIDs(tab.event) : fixedCatalog(tab, eventRows)
 
 /** What one pack holds: its units, or what its one `add…` field gives, or 1. */
 function packSize(pack) {
