@@ -1,6 +1,6 @@
 # King's Market services and event shops
 
-This page is reference for the game commands that Overseers auto-buy (P13) and Blacksmith and event shops (P15) need. Overseers buys and renews the King's Market services with rubies. Event shops buy packages with event currency through `sbp`, the command the Armourer and Native village modules already send. The first version of this page was written offline. The live trace of 2026-11-30 on the second test account (client build 1173016) then showed the King's Market's pages and the `boi` state with nothing running. It sent no hire and found no event shop. Facts from it are marked "live". The sources and confidence levels are the ones in [assets.md](assets.md#sources).
+This page is reference for the game commands that Overseers auto-buy (P13) and Blacksmith and event shops (P15) need. Overseers buys and renews the King's Market services with rubies. Event shops buy packages with event currency through `sbp`, the command the Armourer and Native village modules already send. The first version of this page was written offline. The live trace of 2026-11-30 on the second test account (client build 1173016) then showed the King's Market's pages and the `boi` state with nothing running. It sent no hire and found no event shop. Facts from it are marked "live". A second trace on 2026-12-09, on a third test account, opened the Master Blacksmith, the Armorer and the King's Market, bought one package in the Master Blacksmith and extended one overseer. Facts from it are marked "live, 2026-12-09", and its frames are in `packages/bot-core/test/fixtures/protocol/shops-20261209.json`. The sources and confidence levels are the ones in [assets.md](assets.md#sources).
 
 ## The King's Market services
 
@@ -8,7 +8,7 @@ The King's Market is the client's `premiummarket_title`. P13's nine services map
 
 | Service | Request | Client class or reply | Confidence |
 |---|---|---|---|
-| Food, wood, stone, mead, honey and beef overseers | `ovs` | `C2SOverseerStartVO`, `S2C_OVERSEER_START` | high for the class. Which `T` names which resource is not known. |
+| Food, wood, stone, mead, honey and beef overseers | `ovs` | `C2SOverseerStartVO`, `S2C_OVERSEER_START` | confirmed for food, `T` 2 (live, 2026-12-09). The `T` of the other five is not known. |
 | Marauder | `bms` | `C2SMarauderStartVO`, `S2C_MARAUDER_START` | high for the class |
 | Drill instructor | `bis` | `C2SInstructorStartVO`, `S2C_INSTRUCTOR_START` | high for the class |
 | Tax collector bribe | `btx` | `S2C_BRIBE_TAX_COLLECTOR`, no request class | medium. The request may use another code. |
@@ -29,11 +29,19 @@ The client read of 2026-11-21 gives `ovs {T, PO}` ([capture-backlog.md](capture-
 | `T` | number | The overseer's type | high for the field. Its values are not known. |
 | `PO` | number | Not known. Only `rbu` is documented with `PO` -1 by default ([capture-backlog.md](capture-backlog.md#repairs)). | low |
 
+The trace of 2026-12-09 extended the running food overseer by 7 days for 157 rubies (a 75% sale) and sent:
+
+```json
+{"T": 2, "PO": -1}
+```
+
+So `T` 2 is the food overseer and `PO` was -1 (live, 2026-12-09). The client showed one confirm dialog ("Would you like to extend the supervision time?", 7 days, cost 157) and then sent this one request. No code 440 came back and the client sent no second request. Rubies went from 203,255 to 203,098 and the card's time from 2.3 to 2.6 months. The reply is the new `boi` block (see [Read the running services](#read-the-running-services)), followed by `sce` pushes.
+
 The fields of `bms`, `bis` and the bribe request are not known.
 
 ### Renew
 
-The client's renew dialogs reuse the hire action: "Do you want to extend the duration of the {0}?" (`dialog_booster_renew_generic`), "Increase supervision time" (`dialog_resourcesBoost_extendOverseer`) and "Would you like to bribe the tax collector again? That will extend the time." (`dialog_bribetaxcollector2_copy`). A renew is therefore most likely the same request sent while the service runs, and the time adds on. That is an inference from the strings.
+The client's renew dialogs reuse the hire action: "Do you want to extend the duration of the {0}?" (`dialog_booster_renew_generic`), "Increase supervision time" (`dialog_resourcesBoost_extendOverseer`) and "Would you like to bribe the tax collector again? That will extend the time." (`dialog_bribetaxcollector2_copy`). A renew is the same request sent while the service runs, and the time adds on: the trace of 2026-12-09 extended a running food overseer with the hire request `ovs {T: 2, PO: -1}` (live, 2026-12-09).
 
 ### Read the running services
 
@@ -50,7 +58,21 @@ The client's renew dialogs reuse the hire action: "Do you want to extend the dur
 | `SU`, `ST` | `[-1, -1, 0, 0, 0]` | Two five-item lists. Not known. |
 | `bfs` | `{T: -1, RT: 0}` | The running feast. -1 means none. |
 
-The trace never sent a `boi {}` request of its own and never ran a service, so the keys of a running service and the time left in each are still not known.
+The trace of 2026-11-30 never ran a service. The `ovs` reply of 2026-12-09 holds the same block with four services running (live, 2026-12-09):
+
+```json
+{"BO": [{"L": 50, "ID": 19, "RT": 350919657}, {"PC": 24, "ID": 2, "RT": 6635629}, {"PC": 19, "ID": 4, "RT": 5786806}, {"L": 6, "ID": 11, "RT": 350919657}],
+ "PA": 0, "PT": -1, "SU": [-1, -1, 4375293, 4375293, 4375293], "ST": [-1, -1, 4375293, 4375293, 4375293], "bfs": {"T": -1, "RT": 0}}
+```
+
+| Key in a `BO` entry | Meaning |
+|---|---|
+| `ID` | The service. `ID` 2 is the food overseer: its `RT` grew by the 7 days just bought. The other ids are not mapped yet. |
+| `RT` | Seconds left. 6,635,629 s is about 2.6 months, which matches the food overseer card after the extension. |
+| `PC` | A percentage, on the overseers (24 on the food overseer) |
+| `L` | A level, on services that have one (50 and 6 here) |
+
+`SU` and `ST` changed from the idle `[-1, -1, 0, 0, 0]` to carry the same number in their last three slots. Their meaning is still not known.
 
 ### The window and its tabs
 
@@ -135,15 +157,46 @@ The client names the Master Blacksmith: `eventBuilding_apprenticeSmith` is "Mast
 
 Other shop commands in `cmd-names.json`: `gbc` (`C2SGetPackageBuyCountVO`) reads how many of each package the player bought, `spl` (`C2SShowPackageListVO`) shows a package list, `gpp` (`S2C_GET_PACKAGE_PRICE`) is a price push, and `vsh` (`C2SVisitedShopVO`, no reply) marks a shop as visited.
 
+### The Master Blacksmith window (live, 2026-12-09)
+
+The Master Blacksmith stands in the camp outside the castle ("Click to talk"). Its window holds six tabs, each a shop paid in its own currency:
+
+| Tab | Currency | Balance as shown | Shop event, the `TID` |
+|---|---|---|---|
+| 1 | Blacksmith tokens | 6,279 / 99,999 | not known (92 `apprenticeSmith` is likely) |
+| 2 | Gold pieces, `sce` key `GTO`, price field `costGoldToken` | 132,188 | 116 `apprenticeTokenVendor`, confirmed by a purchase |
+| 3 | Silver pieces, `sce` key `STO`, price field `costSilverToken` | 89,507 | 116 is likely: the same vendor sells both |
+| 4 | Imperial ducats, price field `costImperialDucat` | 0 / 2,000 | not known |
+| 5 | Rubies, `packagePriceC2` | the ruby balance | not known |
+| 6 | Fire Wyrm tokens, price field `costRiftCoin` | 200 | 138 `RaidbossShopEvent` is likely: its `sei` entry lists the rift coin packages in `PIDS` |
+
+The window shows its time left ("6.3 days" on the day). Each card shows the pack size, the name and the price. A card that costs more than the balance shows its price in red.
+
+**Open.** Opening the window, and switching to any of its tabs, sends `gbc {CID, KID: 0}` in the main castle and gets `gbc {PL: []}` back. `PL` is the purchase-limit list, empty because nothing with a stock had been bought. No other request reads the catalog or the prices, so the client builds each tab from `packages` and the events it already holds. The Armorer sends the same `gbc` when it opens.
+
+**Buy.** The Buy dialog has a quantity slider and shows "Cost: 1 / 132.19k". One pack of package 3021 ("Gold to Silver": 1 gold piece for 2 silver pieces) sent:
+
+```json
+{"PID": 3021, "BT": 0, "TID": 116, "AMT": 1, "KID": 0, "AID": -1, "PC2": -1, "BA": 0, "PWR": 0, "_PO": -1}
+```
+
+`AMT` counts packs: the dialog said 2 because the pack holds 2. The server first pushed `sce [["GTO", 132187]]` and `sce [["STO", 89509]]`, the new balances, then replied with `{gcu, cpi, gui, grc, PID, AMT}`. That is the Armourer's request with the shop's event as `TID` (live, 2026-12-09).
+
+**Event 116 is not in `sei`.** The login `sei` of that day listed events 27, 46, 60, 68, 75, 83, 84, 87, 89, 90, 100, 103, 106, 114, 126, 133 and 138, and not 116 or 92. Yet the purchase with `TID` 116 went through. The gold and silver vendor is therefore always open and is not announced as an event. Only 27 (the Armorer) and 138 carried `PIDS`.
+
+**The Armorer** (event 27) sold ruby packages that day behind four tabs (Strong witch's brew 1,666 rubies, Purified water 100, Affluence tickets 8,000, and others). Its coin purchase in `armourer.js` was confirmed earlier, so nothing was bought there.
+
 ### Event shop command values
 
 The Blacksmith and event shops plugins (P15) send a real purchase for a shop only when its row here says `confirmed`. The values come from `SHOPS` in `packages/bot-core/eventShopPlan.js`, and `event-shop-plan.test.mjs` fails when the table and the code disagree. Until a row is confirmed the plugin writes what it would buy to the log and refuses to send, whatever the Log only switch says. A row is confirmed only from a live trace of that shop, not from analogy with the Armourer.
 
 | Shop | Event | `BT` | `TID` | Opened first with | Status |
 |---|---|---|---|---|---|
-| Master Blacksmith | 92 | not known | not known | not known | unconfirmed |
+| Master Blacksmith | 92, 116, 138 | 0 | the tab's shop event (116 seen) | `gbc {CID, KID}` | unconfirmed |
 | Nomad and Khan shop | 94 | not known | not known | not known | unconfirmed |
 | Samurai shop | 80 | not known | not known | not known | unconfirmed |
+
+The Master Blacksmith row stays unconfirmed in code although its request is known. `SHOPS` gives a shop one `TID` and opens it only while one of its `events` is in `sei`. The window is several shops, each with its own `TID` and currency, and its gold and silver vendor (116) is never in `sei`. The shared shop model of the Store (`shops.js`, P-C2) replaces that rule: a shop row lists its tabs, each with its `TID`, price field and currency, and an always-open shop does not wait for `sei`.
 
 The Samurai shop's price comes from the package row's `costSamuraiToken` field. Its balance is read from the `samuraiToken` currency that `sce` and `gcu` give, which is inferred from the field's name. The Master Blacksmith and the Nomad and Khan shop have no known price field or currency, so a pass over them buys nothing and the log says the price is not known.
 
@@ -163,27 +216,28 @@ The Samurai shop's price comes from the package row's `costSamuraiToken` field. 
 
 ## Questions for the live trace
 
-The trace answered one of the eight questions and part of another. It hired no service (the marker says the hire dialog was cancelled), and it found no event shop to open: the marker for that step reads "no event shop found in time". The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
+The trace of 2026-11-30 answered one of the eight questions and part of another. The trace of 2026-12-09 answered three more. It hired no service (the marker says the hire dialog was cancelled), and it found no event shop to open: the marker for that step reads "no event shop found in time". The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
 
 ### Answered
 
 | Question | Answer |
 |---|---|
 | Does the King's Market offer more than one duration for a service, and which field picks it? | No. Every service showed one duration, so no field picks it. See [The window and its tabs](#the-window-and-its-tabs). |
+| What does the `boi` reply hold for each running service? | A `BO` entry `{ID, RT}` per service, plus `PC` or `L`. `RT` is seconds left (live, 2026-12-09). See [Read the running services](#read-the-running-services). |
+| Is a renew the same request as a hire, and does the reply give the new time left? | Yes. The extension was `ovs {T: 2, PO: -1}`, and the reply's `boi` carried the new `RT` (live, 2026-12-09). |
+| What does the Master Blacksmith send when it opens, and how does it buy? | `gbc {CID, KID: 0}` on opening and on each tab, then `sbp` with `BT` 0 and the tab's shop event as `TID` (116 on the gold tab) (live, 2026-12-09). See [The Master Blacksmith window](#the-master-blacksmith-window-live-2026-12-09). |
 
 ### Partly answered
 
 | Question | What is known | What is open |
 |---|---|---|
-| Do the King's Market pages send a price read before the hire, and does the client confirm rubies with a second request (code 440)? | Opening the window and switching its tabs sent no price read. The prices came from data the client already held (inferred). | The requests after a hire click, and whether code 440 comes up. The trace sent none. |
+| Do the King's Market pages send a price read before the hire, and does the client confirm rubies with a second request (code 440)? | Opening the window and switching its tabs sent no price read. The prices came from data the client already held (inferred). A 157-ruby overseer extension sent one `ovs` after the client's own confirm dialog, and no code 440 came back (live, 2026-12-09). | Whether a larger spend, a new hire or another service brings code 440. |
 
 ### Still open
 
 | Question | Why it matters |
 |---|---|
-| What does the `boi` reply hold for each running service: the key, the type and the time left? | P13 reads the active state before and after each buy. Only the idle `boi` is known. |
-| Which `T` does `ovs` send for each of the six overseers, and what does `PO` hold? | P13 identifies each service by its id, never by its position. |
+| Which `T` does `ovs` send for the wood, stone, mead, honey and beef overseers? Food is `T` 2 and `PO` was -1 (live, 2026-12-09). Which `BO` `ID` is which service besides food (2)? | P13 identifies each service by its id, never by its position. |
 | What are the requests and fields for the marauder, the drill instructor and the tax collector bribe? | Three of P13's nine rows. |
-| Is a renew the same request as a hire, and does the reply give the new time left? | P13's renew rule. |
-| Which `BT` and `TID` does `sbp` send in the Nomad shop, the Samurai shop and the Master Blacksmith (event 92), and what does the client send when it opens each shop (`gbc`, `vsh`, `spl`)? | P15 opens each shop the way the client does. The trace found no shop. |
-| Where does an event shop get its live prices, its stock and the balance of its event currency: the shop-open reply, `gbc`, a `gpp` push or `gcu`? | P15 must read the price and the balance before each buy. |
+| Which `BT` and `TID` does `sbp` send in the Nomad shop and the Samurai shop, and on the Master Blacksmith's Blacksmith token, ducat, ruby and Fire Wyrm tabs? The gold tab is `BT` 0, `TID` 116, opened with `gbc` (live, 2026-12-09). | P15 opens each shop the way the client does. Neither invasion event ran on 2026-12-09. |
+| Where does an event shop get its stock and the balance of each event currency? In the Master Blacksmith the prices come from `packages`, the purchase limits from `gbc`'s `PL`, and the gold and silver balances from `sce` (`GTO`, `STO`) (live, 2026-12-09). The other currencies' keys are not known. | P15 must read the price and the balance before each buy. |
