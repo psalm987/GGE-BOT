@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { App, Skeleton } from "antd"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router"
+import { Outlet, useNavigate } from "react-router"
 import { messageOf } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { AttackCount, AutomationGroups } from "../components/AutomationGroups.tsx"
@@ -14,7 +14,7 @@ import "./module.css"
 /** How often a running bot's problems are read again. */
 const PROBLEMS_REFRESH_MS = 30_000
 
-/** Every module as a card, grouped, for one account. A card's switch saves at once. */
+/** Every module as a row, grouped, for one account. A row's switch saves at once, and its gear opens the settings panel over the page. */
 export function Automation() {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
@@ -63,6 +63,8 @@ export function Automation() {
             <AttackCount catalog={catalog.data!} values={values} limit={attackLimit.data ?? null} />
             <AutomationGroups catalog={catalog.data!} values={values} account={account} problems={problemPlugins} attackLimit={attackLimit.data ?? null}
                 disabled={busy} onToggle={(key, on) => void toggle(key, on)} onOpenModule={id => void navigate(`/a/${account.id}/automation/${id}`)} />
+            {/* The open module's settings panel, over the rows. */}
+            <Outlet />
         </div>
     )
 }

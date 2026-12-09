@@ -8,7 +8,7 @@ const FIRST_TOOL_WAVES = [1, 2, 3, 4]
  */
 const waveOptions = () => [{
     type: "Select", key: "eventToolsFrom", selection: ["Wave 2", "Wave 3", "Wave 4", "Wave 5"], default: 0, army: "autofill",
-    legacy: { from: { wavesTillChests: "4" }, cases: [], otherwise: 0 },
+    legacy: { from: { wavesTillChests: "4" }, cases: [], otherwise: 0 }, advanced: true,
 }]
 
 if (require('node:worker_threads').isMainThread)
@@ -19,15 +19,15 @@ if (require('node:worker_threads').isMainThread)
             {
                 type: "Checkbox",
                 key: "useFeather",
-                default: false
+                default: false, advanced: true
             },
             {
                 type: "Checkbox",
                 key: "useCoin",
-                default: false
+                default: false, advanced: true
             },
             ...require("../../commanderOptions.js").commanderOptions(),
-            { type: "SkipTypes", key: "skipTypes", default: null },
+            { type: "SkipTypes", key: "skipTypes", default: null, advanced: true },
             { type: "Select", key: "campSide", selection: ["All camps", "Red camps only", "Blue camps only"], default: 0 },
             { type: "CastlePicker", key: "sourceCastle", kingdom: 0, default: null },
             ...require("../../army.js").armyOptions({ sides: { left: true, front: true, right: true, courtyard: true }, waves: "all", tools: ["noEventTools", "reputation", "lowValueChests"], whenNoTools: "eventTools", unitOrder: "unitOrder", supply: "supply" }),
@@ -35,27 +35,27 @@ if (require('node:worker_threads').isMainThread)
                 type: "Checkbox",
                 key: "lowValueChests",
                 default: false,
-                army: "autofill"
+                army: "autofill", advanced: true
             },
             ...waveOptions(),
             {
                 type: "Checkbox",
                 key: "noEventTools",
                 army: "autofill",
-                default: false
+                default: false, advanced: true
             },
             {
                 type: "Checkbox",
                 key: "reputation",
                 army: "autofill",
-                default: false
+                default: false, advanced: true
             },
             require("../../army.js").unitOrderOption(),
             require("../../army.js").supplyOption(),
             {
                 type: "Checkbox",
                 key: "dryRun",
-                default: false
+                default: false, advanced: true
             }
         ]
 

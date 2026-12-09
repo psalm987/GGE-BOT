@@ -2,9 +2,8 @@ import { Grid, Select } from "antd"
 import { useQuery } from "@tanstack/react-query"
 import { Fragment, useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { Outlet, useLocation, useMatch } from "react-router"
-import { MODULES } from "@gge/contracts"
-import { Icon, SigilStatus } from "@gge/ui"
+import { Outlet, useLocation } from "react-router"
+import { SigilStatus } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { dailyAttackCap } from "../command-center.ts"
 import { CurrentAccount, useCurrentAccount } from "../current-account.tsx"
@@ -46,12 +45,9 @@ function CommandCenterShell() {
     const phone = !Grid.useBreakpoint().md
     const { pathname } = useLocation()
     const pageKey = pathname.split("/")[3] ?? ""
-    const moduleId = useMatch("/a/:accountId/automation/:module")?.params.module
-    const module = MODULES.find(candidate => candidate.id === moduleId)
     const nav = useMemo(() => buildNav(account.id, { client: t, common: tc }), [account.id, t, tc])
     const page = pageOf(pageKey)
-    const label = module ? t(`modules.${module.id}.name`) : page ? labelText({ client: t, common: tc }, page.label) : ""
-    const title = module ? <span className="gge-module-title"><Icon icon={module.icon} size={28} /><span>{label}</span></span> : label
+    const title = page ? labelText({ client: t, common: tc }, page.label) : ""
     return (
         <Shell scope="account" nav={nav} activeKey={pageKey} pathOf={key => commandHref(account.id, pageOf(key))} title={title} moduleAccountId={account.id}
             {...phone ? { subheader: <div className="gge-account-strip"><AccountBar /></div> } : { extra: <AccountBar /> }}>

@@ -17,10 +17,10 @@ if (require("node:worker_threads").isMainThread) {
         eventOnly: EVENT,
         pluginOptions: [
             bladeCoastSetupOption("bladeSetup", units, lang),
-            { type: "Checkbox", key: "useSkips", default: true },
-            { type: "Checkbox", key: "shortestRoute", default: false },
-            { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000 },
-            { type: "Checkbox", key: "dryRun", default: false },
+            { type: "Checkbox", key: "useSkips", default: true, advanced: true },
+            { type: "Checkbox", key: "shortestRoute", default: false, advanced: true },
+            { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000, advanced: true },
+            { type: "Checkbox", key: "dryRun", default: false, advanced: true },
         ],
     }
 }

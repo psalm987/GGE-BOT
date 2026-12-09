@@ -20,7 +20,6 @@ import { ConfirmEmailChange } from "./pages/ConfirmEmailChange.tsx"
 import { Dashboard } from "./pages/Dashboard.tsx"
 import { ForgotPassword } from "./pages/ForgotPassword.tsx"
 import { Login } from "./pages/Login.tsx"
-import { Module } from "./pages/Module.tsx"
 import { Plan } from "./pages/Plan.tsx"
 import { PlanReturn } from "./pages/PlanReturn.tsx"
 import { Redeem } from "./pages/Redeem.tsx"
@@ -59,7 +58,6 @@ function Root() {
                             <Route path="/a/:accountId" element={<RequireAuth><SendUnverifiedToCenter><CommandCenterLayout /></SendUnverifiedToCenter></RequireAuth>}>
                                 <Route index element={<CommandHome />} />
                                 {commandRoutes()}
-                                <Route path="automation/:module" element={<Module />} />
                                 <Route path="*" element={<CommandHome />} />
                             </Route>
                             {LEGACY_ROUTES.filter(route => route.pattern !== "/").map(route => (

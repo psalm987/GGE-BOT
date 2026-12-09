@@ -9,7 +9,7 @@ if (require('node:worker_threads').isMainThread)
             {
                 type: "Checkbox",
                 key: "hideDiscordName",
-                default: false
+                default: false, advanced: true
             }
         ]
     }

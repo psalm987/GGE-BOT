@@ -3,6 +3,7 @@ import type { ComponentType } from "react"
 import { useTranslation } from "react-i18next"
 import { Outlet, Route, useLocation } from "react-router"
 import { MODULES } from "@gge/contracts"
+import { ModulePanelRoute } from "./components/ModulePanel.tsx"
 import { useGuardedNavigate } from "./components/Shell.tsx"
 import { useCurrentAccount } from "./current-account.tsx"
 import { COMMAND_PAGES, commandHref, labelText, type PageDef } from "./nav.ts"
@@ -48,7 +49,12 @@ export function commandRoutes() {
         const body = PAGE_BODIES[page.key]!
         if (!page.tabs) {
             const Page = body as ComponentType
-            return <Route key={page.key} path={page.key} element={<Page />} />
+            return (
+                <Route key={page.key} path={page.key} element={<Page />}>
+                    {/* A module's settings open as a panel over the page, which stays where it is. */}
+                    {page.key === "automation" && <Route path=":module" element={<ModulePanelRoute />} />}
+                </Route>
+            )
         }
         return (
             <Route key={page.key} path={page.key} element={<PageFrame page={{ ...page, tabs: page.tabs }} />}>

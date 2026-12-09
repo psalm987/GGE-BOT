@@ -1,80 +1,62 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { App, Button, Card, Progress, Skeleton, Tabs, Tag, Typography, type FormInstance } from "antd"
+import { App, Card, Progress, Skeleton, Tabs, Tag, Typography, type FormInstance } from "antd"
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { ArrowLeftOutlined } from "@ant-design/icons"
-import { Link, Navigate, useParams, useSearchParams } from "react-router"
+import { Navigate, useSearchParams } from "react-router"
 import { CommanderMap, MODULES, type ModuleDef, type PluginCatalogEntry, type PublicAccount } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { ComingSoon } from "./ComingSoon.tsx"
-import { ModuleIntro } from "../components/ModuleIntro.tsx"
 import { useCurrentAccount } from "../current-account.tsx"
-import { StartStop, StartStopDetail } from "../components/StartStop.tsx"
 import { GlobalCard, KingdomPanel, SoonCard } from "../components/KingdomPanels.tsx"
 import { CommanderPicker } from "../components/CommanderPicker.tsx"
 import { GateCosts } from "../components/GateCosts.tsx"
 import { CopyToAll } from "../components/PluginOptionField.tsx"
 import { OverseersCard } from "../components/OverseersCard.tsx"
 import { PluginSection } from "../components/PluginSection.tsx"
+import { PanelFooter, PanelHeader } from "../components/PanelChrome.tsx"
 import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } from "../components/PluginPanels.tsx"
-import { attackPluginsOn, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
+import { attackPluginsOn, changeCount, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
 import { mapDecides } from "../commander-map.ts"
-import { moduleHref, placeOfModule } from "../nav.ts"
+import { footerState, invalidOptions, isAdvanced, readPanelMode, rememberPanelMode, type PanelMode } from "../panel-model.ts"
 import { cardsOf, optionsToSave, optionValues, pluginFormValues, type OptionValues } from "../plugin-values.ts"
 import { setUnsaved } from "../unsaved.ts"
+import "../components/module-panel.css"
 import "./module.css"
 
-export function Module() {
-    const { module: id } = useParams()
-    const account = useCurrentAccount()
-    const module = MODULES.find(m => m.id === id)
-    if (!module) return <Navigate to={`/a/${account.id}/automation`} replace />
-    const place = placeOfModule(module)
-    if (place) return <Navigate to={moduleHref(account.id, module)} replace />
+/**
+ * A module's settings: the body of its panel on the Automation page, and of a Discord page's tabs. With `onClose` it is a panel
+ * with a close button, and Cancel closes it; without, it sits in the page and Cancel only drops the edits.
+ */
+export function ModuleView({ module, onClose }: { module: ModuleDef; onClose?: () => void }) {
+    return module.status === "live" ? <LiveModule module={module} onClose={onClose} /> : <SoonModule module={module} onClose={onClose} />
+}
+
+function SoonModule({ module, onClose }: { module: ModuleDef; onClose?: () => void }) {
     return (
-        <div className="gge-module">
-            <Back account={account} />
-            <ModuleView key={module.id} module={module} />
+        <div className="gge-panel" data-inline={onClose ? undefined : ""}>
+            <PanelHeader module={module} onClose={onClose} />
+            <div className="gge-panel-body"><ComingSoon module={module} intro={false} /></div>
         </div>
     )
 }
 
-function Back({ account }: { account: PublicAccount }) {
-    const { t } = useTranslation("client")
-    return (
-        <Link to={`/a/${account.id}/automation`} className="gge-module-back">
-            <ArrowLeftOutlined aria-hidden />{t("module.backToAutomation")}
-        </Link>
-    )
-}
-
-export function ModuleView({ module }: { module: ModuleDef }) {
-    return module.status === "live" ? <LiveModule module={module} /> : <ComingSoon module={module} />
-}
-
-function LiveModule({ module }: { module: ModuleDef }) {
+function LiveModule({ module, onClose }: { module: ModuleDef; onClose?: () => void }) {
     const account = useCurrentAccount()
     const catalog = useQuery(orpc.plugins.catalog.queryOptions())
     const attackLimit = useQuery(orpc.plugins.attackLimit.queryOptions())
     const entries = useMemo(() => module.plugins.flatMap(key => catalog.data?.find(e => e.key === key && !e.hidden) ?? []), [module, catalog.data])
 
     if (module.devOnly && catalog.data && !entries.length) return <Navigate to={`/a/${account.id}/automation`} replace />
-    if (catalog.isPending) return <Skeleton active paragraph={{ rows: 8 }} />
-    return (
-        <div className="gge-module">
-            <ModuleIntro module={module.id} />
-            <ModuleBody module={module} entries={entries} catalog={catalog.data!} account={account} attackLimit={attackLimit.data ?? null} />
-        </div>
-    )
+    if (catalog.isPending) return <div className="gge-panel" data-inline={onClose ? undefined : ""}><div className="gge-panel-body"><Skeleton active paragraph={{ rows: 8 }} /></div></div>
+    return <ModuleBody module={module} entries={entries} catalog={catalog.data!} account={account} attackLimit={attackLimit.data ?? null} onClose={onClose} />
 }
 
-function ModuleBody({ module, entries, catalog, account, attackLimit }: {
-    module: ModuleDef; entries: PluginCatalogEntry[]; catalog: PluginCatalogEntry[]; account: PublicAccount; attackLimit: number | null
+function ModuleBody({ module, entries, catalog, account, attackLimit, onClose }: {
+    module: ModuleDef; entries: PluginCatalogEntry[]; catalog: PluginCatalogEntry[]; account: PublicAccount; attackLimit: number | null; onClose?: () => void
 }) {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
-    const { t: tc } = useTranslation("common")
     const { message } = App.useApp()
     const [params, setParams] = useSearchParams()
     const [state, dispatch] = useReducer(moduleReducer, undefined, () => startModule(entries, account.plugins))
@@ -84,6 +66,13 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
     const [mixed, setMixed] = useState(() => commandersDiffer(entries, pluginFormValues(entries, account.plugins)))
     const forms = useRef(new Map<string, FormInstance>())
     const dirty = changedPlugins(entries, state).length > 0
+    const [mode, setMode] = useState<PanelMode>(readPanelMode)
+    const hasAdvanced = entries.some(entry => entry.options.some(isAdvanced))
+    const invalid = entries.flatMap(entry => invalidOptions(entry, state.values[entry.key]?.options))
+    // A setting that can't be saved and sits in Advanced switches the panel there, so it can be seen, without changing the pick the browser remembers.
+    const advancedInvalid = invalid.some(field => field.advanced)
+    useEffect(() => { if (advancedInvalid) setMode("advanced") }, [advancedInvalid])
+    const pickMode = (next: PanelMode) => { setMode(next); rememberPanelMode(next) }
 
     useEffect(() => {
         setUnsaved(dirty)
@@ -114,6 +103,11 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
         dispatch({ type: "discard" })
         setResetKey(n => n + 1)
     }
+    function cancel() {
+        discard()
+        setUnsaved(false)
+        onClose?.()
+    }
 
     const attackEntries = entries.filter(e => e.category === "attack" && !e.force)
     const on = attackPluginsOn(catalog, account?.plugins ?? {}, state.values)
@@ -123,13 +117,13 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
     const autoStation = entries.find(entry => entry.key === "autoStation")
 
     const sections = entries.map(entry => (
-        <PluginSection key={`${entry.key}-${resetKey}`} entry={entry} state={state} disabled={save.isPending}
+        <PluginSection key={`${entry.key}-${resetKey}`} entry={entry} state={state} disabled={save.isPending} mode={mode}
             castles={castles} accountId={account?.id}
             register={form => form ? forms.current.set(entry.key, form) : forms.current.delete(entry.key)}
             onOptions={options => dispatch({ type: "options", plugin: entry.key, options })} />
     ))
     const cards = entries.flatMap(entry => cardsOf(entry).map(card => (
-        <PluginSection key={`${entry.key}-${card}-${resetKey}`} entry={entry} card={card} state={state} disabled={save.isPending}
+        <PluginSection key={`${entry.key}-${card}-${resetKey}`} entry={entry} card={card} state={state} disabled={save.isPending} mode={mode}
             castles={castles} accountId={account?.id}
             register={form => form ? forms.current.set(`${entry.key}:${card}`, form) : forms.current.delete(`${entry.key}:${card}`)}
             onOptions={options => dispatch({ type: "options", plugin: entry.key, options })} />
@@ -156,70 +150,73 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
         }))} />
     )
 
+    const single = entries.length === 1 ? entries[0]! : null
+    const showStatus = attackEntries.length > 0 || Boolean(autoStation) || entries.length > 1
+    const enable = single && (
+        <HeaderSwitch entry={single} account={account} state={state} blocked={single.category === "attack" && atLimit} readOnly={save.isPending}
+            onEnabled={enabled => dispatch({ type: "enabled", plugin: single.key, enabled })} />
+    )
+
     return (
-        <>
-            <ParchmentCard title={t("module.status")} extra={<StartStop account={account} />}>
-                <StartStopDetail account={account} />
-                {attackEntries.length > 0 && (
-                    <div className="gge-module-cap">
-                        <Typography.Text type={attackLimit !== null && on > attackLimit ? "danger" : "secondary"}>
-                            {attackLimit !== null ? t("plugins.attackCountLimited", { count: on, limit: attackLimit }) : t("plugins.attackCount", { count: on })}
-                        </Typography.Text>
-                        {attackLimit !== null && <Progress percent={Math.min(100, Math.round(on / attackLimit * 100))} showInfo={false} size="small" status={on > attackLimit ? "exception" : atLimit ? "active" : "normal"}
-                            aria-label={t("plugins.attackCountLimited", { count: on, limit: attackLimit })} />}
-                    </div>
+        <div className="gge-panel" data-inline={onClose ? undefined : ""}>
+            <PanelHeader module={module} mode={hasAdvanced ? mode : undefined} onMode={pickMode} enable={enable || undefined} onClose={onClose} />
+            <div className="gge-panel-body">
+                {showStatus && (
+                    <ParchmentCard title={t("module.status")}>
+                        {attackEntries.length > 0 && (
+                            <div className="gge-module-cap">
+                                <Typography.Text type={attackLimit !== null && on > attackLimit ? "danger" : "secondary"}>
+                                    {attackLimit !== null ? t("plugins.attackCountLimited", { count: on, limit: attackLimit }) : t("plugins.attackCount", { count: on })}
+                                </Typography.Text>
+                                {attackLimit !== null && <Progress percent={Math.min(100, Math.round(on / attackLimit * 100))} showInfo={false} size="small" status={on > attackLimit ? "exception" : atLimit ? "active" : "normal"}
+                                    aria-label={t("plugins.attackCountLimited", { count: on, limit: attackLimit })} />}
+                            </div>
+                        )}
+                        {!byKingdom && entries.length > 1 && entries.map(entry => <StatusRow key={entry.key} entry={entry} account={account} state={state} blocked={entry.category === "attack" && atLimit}
+                            onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })} readOnly={save.isPending} />)}
+                        {account && autoStation && <GateCosts status={account.status} options={optionValues(autoStation, optionsToSave(autoStation, state.values[autoStation.key]?.options))} />}
+                    </ParchmentCard>
                 )}
-                {!byKingdom && entries.map(entry => <StatusRow key={entry.key} entry={entry} account={account} state={state} blocked={entry.category === "attack" && atLimit}
-                    onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })} readOnly={save.isPending} />)}
-                {account && autoStation && <GateCosts status={account.status} options={optionValues(autoStation, optionsToSave(autoStation, state.values[autoStation.key]?.options))} />}
-            </ParchmentCard>
-            {cards}
-            {module.id === "overseers" && (
-                <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />
-            )}
-            <GlobalCard module={module} account={account} asked={dailyAsked(entries, state, module.global?.dailyCapOption)}
-                attackLimit={(account?.plugins.attack?.options.attackLimit as string | undefined) || catalog.find(e => e.key === "attack")?.options.flatMap(def => def.key === "attackLimit" && def.type === "Text" ? def.default ?? [] : [])[0]} />
+                {cards}
+                {module.id === "overseers" && (
+                    <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />
+                )}
+                <GlobalCard module={module} account={account} asked={dailyAsked(entries, state, module.global?.dailyCapOption)}
+                    attackLimit={(account?.plugins.attack?.options.attackLimit as string | undefined) || catalog.find(e => e.key === "attack")?.options.flatMap(def => def.key === "attackLimit" && def.type === "Text" ? def.default ?? [] : [])[0]} />
 
-            {commanders && (
-                <CommanderPicker list={commanders.list} vip={commanders.vip} vipMax={vipDef?.type === "Number" ? vipDef.max : 0} commanders={account?.status?.commanders ?? null}
-                    disabled={save.isPending} shared={pickerPlugins.length > 1} mixed={mixed}
-                    mapLink={account && mapDecides(CommanderMap.catch([]).parse(account.plugins.commander?.options.commanderMap), mapDef?.buckets ?? [], mapDef?.keepsOwnList ?? [], pickerPlugins.map(entry => entry.plugin)) ? `/a/${account.id}/settings` : undefined}
-                    onChange={set => dispatch({ type: "commanders", plugins: pickerPlugins, set })} />
-            )}
+                {byKingdom
+                    ? <CopyToAll value={{ copy: copyToAll, each }}>
+                        <div className="gge-kingdoms">
+                            {entries.map((entry, i) => {
+                                const kingdom = module.kingdoms![module.plugins.indexOf(entry.key)]!
+                                return (
+                                    <KingdomSection key={entry.key} entry={entry} kingdom={kingdom} module={module} account={account} state={state} changed={changed.has(entry.key)}
+                                        blocked={entry.category === "attack" && atLimit} readOnly={save.isPending} locked={castles.length > 0 && !castles.some(c => c.kingdom === kingdom)}
+                                        onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })}>
+                                        {sections[i]}
+                                    </KingdomSection>
+                                )
+                            })}
+                        </div>
+                    </CopyToAll>
+                    : tabbed
+                    ? module.global ? <CopyToAll value={{ copy: copyToAll, each }}>{tabbed}</CopyToAll> : tabbed
+                    : entries.map((entry, i) => entries.length > 1
+                        ? <Card key={entry.key} title={<span className="gge-display">{tb(entry.key, { defaultValue: entry.key })}</span>} className="gge-gilded">{sections[i]}</Card>
+                        : <ParchmentCard key={entry.key}>{sections[i]}</ParchmentCard>)}
 
-            {byKingdom
-                ? <CopyToAll value={{ copy: copyToAll, each }}>
-                    <div className="gge-kingdoms">
-                        {entries.map((entry, i) => {
-                            const kingdom = module.kingdoms![module.plugins.indexOf(entry.key)]!
-                            return (
-                                <KingdomSection key={entry.key} entry={entry} kingdom={kingdom} module={module} account={account} state={state} changed={changed.has(entry.key)}
-                                    blocked={entry.category === "attack" && atLimit} readOnly={save.isPending} locked={castles.length > 0 && !castles.some(c => c.kingdom === kingdom)}
-                                    onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })}>
-                                    {sections[i]}
-                                </KingdomSection>
-                            )
-                        })}
-                    </div>
-                </CopyToAll>
-                : tabbed
-                ? module.global ? <CopyToAll value={{ copy: copyToAll, each }}>{tabbed}</CopyToAll> : tabbed
-                : entries.map((entry, i) => entries.length > 1
-                    ? <Card key={entry.key} title={<span className="gge-display">{tb(entry.key, { defaultValue: entry.key })}</span>} className="gge-gilded">{sections[i]}</Card>
-                    : <ParchmentCard key={entry.key}>{sections[i]}</ParchmentCard>)}
+                <SoonCard module={module} />
 
-            <SoonCard module={module} />
-
-            {dirty && (
-                <div className="gge-savebar" role="region" aria-label={t("module.unsaved")}>
-                    <span>{t("module.unsaved")}</span>
-                    <div className="gge-savebar-actions">
-                        <Button onClick={discard} disabled={save.isPending}>{t("module.discard")}</Button>
-                        <Button type="primary" loading={save.isPending} onClick={() => void onSave()} className="gge-press">{tc("action.save")}</Button>
-                    </div>
-                </div>
-            )}
-        </>
+                {commanders && (
+                    <CommanderPicker list={commanders.list} vip={commanders.vip} vipMax={vipDef?.type === "Number" ? vipDef.max : 0} commanders={account?.status?.commanders ?? null}
+                        disabled={save.isPending} shared={pickerPlugins.length > 1} mixed={mixed}
+                        mapLink={account && mapDecides(CommanderMap.catch([]).parse(account.plugins.commander?.options.commanderMap), mapDef?.buckets ?? [], mapDef?.keepsOwnList ?? [], pickerPlugins.map(entry => entry.plugin)) ? `/a/${account.id}/settings` : undefined}
+                        onChange={set => dispatch({ type: "commanders", plugins: pickerPlugins, set })} />
+                )}
+            </div>
+            <PanelFooter state={footerState(changeCount(entries, state), invalid)} saving={save.isPending} cancelDisabled={!onClose && !dirty}
+                onCancel={cancel} onSave={() => void onSave()} />
+        </div>
     )
 }
 
@@ -235,6 +232,25 @@ function KingdomSection({ entry, kingdom, module, account, state, changed, block
             pill={account && enabled && botRunning ? pill : null} locked={locked}>
             {children}
         </KingdomPanel>
+    )
+}
+
+/** The switch of a module with one plugin, for the panel's header, with the plugin's state beside it while it runs. */
+function HeaderSwitch({ entry, account, state, blocked, onEnabled, readOnly }: {
+    entry: PluginCatalogEntry; account: PublicAccount | undefined; state: ModuleState; blocked: boolean; onEnabled: (enabled: boolean) => void; readOnly: boolean
+}) {
+    const { t } = useTranslation("client")
+    const { t: tb } = useTranslation("bot")
+    const enabled = entry.force || Boolean(state.values[entry.key]?.enabled)
+    const botRunning = account?.status?.actualState === "running"
+    const pill = usePluginPill(enabled, botRunning, botRunning ? account?.status?.pluginStates?.[entry.key] : undefined)
+    return (
+        <>
+            {enabled && botRunning && pill && <PluginStatusPill state={pill.state} />}
+            {entry.force
+                ? <Tag color="gold" style={{ marginInlineEnd: 0 }}>{t("plugins.alwaysOn")}</Tag>
+                : <span className="gge-panel-switch"><AttackAwareSwitch label={tb(entry.key, { defaultValue: entry.key })} checked={enabled} disabled={readOnly} blockTurningOn={blocked} onChange={onEnabled} /></span>}
+        </>
     )
 }
 

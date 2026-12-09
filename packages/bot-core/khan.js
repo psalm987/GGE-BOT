@@ -18,20 +18,20 @@ const EVERY = WAVE_COUNTS.length - 1
 const khanWaveOptions = () => [
     {
         type: "Select", key: "rageWaves", selection: WAVE_COUNT_CHOICES, default: 3, army: "autofill",
-        legacy: { from: { wavesTillChests: "4" }, cases: [["", 0], ["0", 0], ["1", 0], ["2", 1], ["3", 2], ["4", 3], ["5", 4], ["6", 5]].map(([text, waves]) => [{ wavesTillChests: text }, waves]), otherwise: EVERY },
+        legacy: { from: { wavesTillChests: "4" }, cases: [["", 0], ["0", 0], ["1", 0], ["2", 1], ["3", 2], ["4", 3], ["5", 4], ["6", 5]].map(([text, waves]) => [{ wavesTillChests: text }, waves]), otherwise: EVERY }, advanced: true,
     },
-    { type: "Select", key: "boosterWaves", selection: WAVE_COUNT_CHOICES, default: EVERY, army: "autofill" },
-    { type: "OrderedList", key: "rageTools", catalog: "tools", default: [], army: "autofill" },
-    { type: "OrderedList", key: "tabletChests", catalog: "tools", default: [], army: "autofill" },
+    { type: "Select", key: "boosterWaves", selection: WAVE_COUNT_CHOICES, default: EVERY, army: "autofill", advanced: true },
+    { type: "OrderedList", key: "rageTools", catalog: "tools", default: [], army: "autofill", advanced: true },
+    { type: "OrderedList", key: "tabletChests", catalog: "tools", default: [], army: "autofill", advanced: true },
 ]
 
 /** The defence tools the plugin can keep in stock, as [option key, wodID]: flaming arrows, hurling rocks, gate reinforcement and sharpened stakes. */
 const DEFENCE_TOOLS = [["stockFlamingArrows", 629], ["stockHurlingRocks", 637], ["stockGateReinforcement", 626], ["stockSharpenedStakes", 634]]
 /** The taunt and stock options. Every stock starts at 0, which buys nothing. */
 const khanChainOptions = () => [
-    { type: "Checkbox", key: "tabletsOnly", default: false },
-    { type: "Number", key: "pauseAtTaunts", min: 0, max: 500, unit: "attacks", default: 0 },
-    { type: "Number", key: "tauntMinDefenders", min: 0, max: 2_147_483_647, step: 1000, unit: "troops", default: 0 },
+    { type: "Checkbox", key: "tabletsOnly", default: false, advanced: true },
+    { type: "Number", key: "pauseAtTaunts", min: 0, max: 500, unit: "attacks", default: 0, advanced: true },
+    { type: "Number", key: "tauntMinDefenders", min: 0, max: 2_147_483_647, step: 1000, unit: "troops", default: 0, advanced: true },
     { type: "Label", key: "defenceStock" },
     { type: "Checkbox", key: "keepDefence", default: false },
     ...stockOptions(DEFENCE_TOOLS),
