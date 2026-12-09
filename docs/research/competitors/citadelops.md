@@ -1,3 +1,5 @@
+See also: [CitadelOps Command Center, researched with a linked game account](citadelops-command-center.md) (2026-12-08).
+
 # CitadelOps (citadelops.app): competitive research
 
 Researched 2026-11-16. I read the public marketing site, pricing, how-it-works and terms. I also read the signed-in **Setup guide** (`/guide`, about 2,000 lines of per-setting reference) and the Account Center pages, using a disposable CitadelOps account. I attached no game account, so the real Command Center was never reachable. All Command Center detail below comes from the official guide text and the guide's illustrative screenshots (fictional data). No settings were changed and nothing was started.
