@@ -10,6 +10,7 @@ import { AccountCastle, PluginStates } from "./plugin-checks.ts"
 import { AttackPluginCap, PluginSettings } from "./plugins.ts"
 import { ReadBack, SessionGains } from "./read-back.ts"
 import { Schedule } from "./schedule.ts"
+import { StoreBalances } from "./store.ts"
 
 export const Role = z.enum(["user", "admin"])
 export const UserStatus = z.enum(["active", "disabled"])
@@ -73,6 +74,8 @@ export const BotStatus = z.object({
     gamePresets: z.array(GamePreset).default([]),
     /** The figures in the worker's last report; null until it has made one. */
     resources: AccountResources.nullable().default(null),
+    /** The Store's currency balances from the worker's last report; empty until it has made one. */
+    storeBalances: StoreBalances.default({}),
     /** Castle stores, marches and session gains from the worker's last report; null until it has made one that carries them. */
     readBack: ReadBack.nullable().default(null),
     /** The current session's gains, or the last one's once the player stopped the bot; null until the bot has run since sessions were kept. */

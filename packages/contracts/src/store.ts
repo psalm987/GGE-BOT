@@ -8,6 +8,29 @@ export type StoreShopId = z.infer<typeof StoreShopId>
 const count = z.number().int().min(0)
 
 /**
+ * The currencies the Store's tabs are paid in, each by its key in the worker's `resources`. The shop table's
+ * `currency` values are these.
+ */
+export const STORE_CURRENCIES = ["coins", "rubies", "goldToken", "silverToken", "imperialDucat", "riftCoin", "samuraiToken"] as const
+export const StoreCurrency = z.enum(STORE_CURRENCIES)
+export type StoreCurrency = z.infer<typeof StoreCurrency>
+
+/** What the account holds of each Store currency, from the worker's last report. A currency the game hasn't reported is left out. */
+export const StoreBalances = z.partialRecord(StoreCurrency, z.number())
+export type StoreBalances = z.infer<typeof StoreBalances>
+
+const WorkerReport = z.object({ resources: z.record(z.string(), z.unknown()) })
+
+/** The Store's balances in a worker's status report, which holds every balance the bot reads under `resources`. */
+export function storeBalancesIn(report: unknown): StoreBalances {
+    const { data } = WorkerReport.safeParse(report)
+    return Object.fromEntries(STORE_CURRENCIES.flatMap(currency => {
+        const balance = data?.resources[currency]
+        return typeof balance === "number" && Number.isFinite(balance) ? [[currency, balance]] : []
+    }))
+}
+
+/**
  * One package a tab sells now. `amount` is what one pack holds, `price` what one pack costs in the tab's currency, and
  * `stock` the most packs the game sells a player, when the package has a limit, and `left` how many of those the
  * player may still buy, when the game says. `maxPerClick` is null when one purchase has no limit.
@@ -101,3 +124,59 @@ export const StoreBuyResult = z.discriminatedUnion("ok", [
     z.object({ ok: z.literal(false), reason: StoreRefusal, code: z.string().max(100).optional() }),
 ])
 export type StoreBuyResult = z.infer<typeof StoreBuyResult>
+
+const packs = z.number().int().positive()
+
+/**
+ * What a player asks one account's bot to do in the Store: read a shop, buy packs of a package on a tab at the price
+ * they saw, or hire a King's Market service at the price they saw. The API, the `store_requests` row and the
+ * worker's message all carry this one shape.
+ */
+export const StoreRequest = z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("read"), shop: StoreShopId }),
+    z.object({ kind: z.literal("buy"), shop: StoreShopId, tab: StoreTab.shape.id, pid: packs, quantity: packs.max(100_000), expectedPrice: packs }),
+    z.object({ kind: z.literal("hire"), service: OverseerServiceId, expectedPrice: packs }),
+])
+export type StoreRequest = z.infer<typeof StoreRequest>
+/** A request that spends. */
+export type StoreTrade = Exclude<StoreRequest, { kind: "read" }>
+
+/** What the worker answers a StoreRequest with. `shop` is null for a shop the bot's table lacks. */
+export const StoreWorkerAnswer = z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("read"), shop: StoreShop.nullable() }),
+    z.object({ kind: z.literal("trade"), result: StoreBuyResult }),
+])
+export type StoreWorkerAnswer = z.infer<typeof StoreWorkerAnswer>
+
+/**
+ * How a `store_requests` row ended:
+ * - `answered`: the worker answered.
+ * - `lost`: the request reached the worker and no answer came back, because the bot stopped, the runner restarted or
+ *   the wait ran out. A purchase may or may not have gone through.
+ * - `stopped`: the runner found no bot for the account. Nothing was sent.
+ * - `unheard`: the runner never took the request. Nothing was sent.
+ */
+export const StoreOutcome = z.discriminatedUnion("end", [
+    z.object({ end: z.literal("answered"), answer: StoreWorkerAnswer }),
+    z.object({ end: z.literal("lost") }),
+    z.object({ end: z.literal("stopped") }),
+    z.object({ end: z.literal("unheard") }),
+])
+export type StoreOutcome = z.infer<typeof StoreOutcome>
+
+const [readRequest, buyRequest, hireRequest] = StoreRequest.options
+const press = { accountId: z.uuid(), requestId: z.uuid() }
+export const StoreReadInput = readRequest.omit({ kind: true }).extend({ accountId: z.uuid() })
+export const StoreBuyInput = buyRequest.omit({ kind: true }).extend(press)
+export const StoreHireInput = hireRequest.omit({ kind: true }).extend(press)
+
+/**
+ * What a buy or a hire ended in, as far as the API knows when it answers. `done` carries the bot's result. `unknown`
+ * means the bot got the request and no answer came in time: the purchase may or may not have gone through, so the
+ * player checks the balance. Nothing retries it, and the same `requestId` sent again reads its outcome.
+ */
+export const StoreTradeAnswer = z.discriminatedUnion("status", [
+    z.object({ status: z.literal("done"), result: StoreBuyResult }),
+    z.object({ status: z.literal("unknown") }),
+])
+export type StoreTradeAnswer = z.infer<typeof StoreTradeAnswer>

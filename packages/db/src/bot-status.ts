@@ -1,4 +1,4 @@
-import { ACTIONS_KEPT, AccountCastle, AutoStationStatus, BladeCoastStatus, FeedAction, GamePreset, OverseersStatus, PluginStates, ReadBack, SessionGains, type PublicAccount } from "@gge/contracts"
+import { ACTIONS_KEPT, AccountCastle, AutoStationStatus, BladeCoastStatus, FeedAction, GamePreset, OverseersStatus, PluginStates, ReadBack, SessionGains, storeBalancesIn, type PublicAccount } from "@gge/contracts"
 import type { botStatus } from "./schema.ts"
 
 const figure = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : null
@@ -47,6 +47,7 @@ export function publicStatus(row: Pick<typeof botStatus.$inferSelect, "actualSta
         commanders: typeof commanders === "number" && Number.isInteger(commanders) && commanders >= 0 ? commanders : null,
         gamePresets: gamePresets.success ? gamePresets.data : [],
         resources: figuresOf(row.resources),
+        storeBalances: storeBalancesIn(row.resources),
         readBack: readBack.success ? readBack.data : null,
         bladeCoast: bladeCoast.success ? bladeCoast.data : null,
         overseers: overseers.success ? overseers.data : null,

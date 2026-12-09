@@ -44,6 +44,7 @@ export * from "./realtime.ts"
 export * from "./schedule.ts"
 export * from "./schemas.ts"
 export * from "./store.ts"
+export * from "./store-names.ts"
 
 /** Public. The language to start in: from the caller's IP, else their Accept-Language header. */
 const detectLocale = oc.output(z.object({

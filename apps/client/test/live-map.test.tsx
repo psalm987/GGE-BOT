@@ -30,7 +30,7 @@ const account = (over: Partial<NonNullable<PublicAccount["status"]>> = {}, autoS
     isTwin: false, entitled: true, schedule: null, sleepingUntil: null,
     plugins: { autoStation: { enabled: autoStationOn, options: {} }, feast: { enabled: true, options: {} } },
     status: {
-        actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, castles: [KEEP, SANDS], commanders: null, gamePresets: [], resources: null,
+        actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, castles: [KEEP, SANDS], commanders: null, gamePresets: [], resources: null, storeBalances: {},
         readBack: null, session: null, bladeCoast: null, overseers: null, actions: [],
         pluginStates: { autoStation: { state: "running", reasonKey: "statusStationWatching", params: { count: 2 } }, feast: { state: "waiting", reasonKey: null, params: {} } },
         autoStation: {
