@@ -1,10 +1,10 @@
-import { CaretRightFilled, EllipsisOutlined, PauseOutlined, SettingOutlined } from "@ant-design/icons"
+import { CaretRightFilled, EllipsisOutlined, PauseOutlined } from "@ant-design/icons"
 import { Button, Checkbox, Dropdown, Popconfirm, Tag, Tooltip, Typography } from "antd"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
+import { useNavigate } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
 import { palette, SigilStatus } from "@gge/ui"
 import type { AccountCardModel } from "../dashboard-model.ts"
@@ -15,7 +15,6 @@ export type AccountCardActions = {
     onSelect: (selected: boolean) => void
     onStart: () => void
     onStop: () => void
-    onSettings: () => void
     onEdit: () => void
     onTwin: () => void
     onRemove: () => void
@@ -34,6 +33,8 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
     const { t, i18n } = useTranslation("client")
     const { t: tc } = useTranslation("common")
     const [confirmRemove, setConfirmRemove] = useState(false)
+    const navigate = useNavigate()
+    const openPath = `/a/${account.id}`
     const { name } = account
     const number = new Intl.NumberFormat(i18n.language)
     const items = [
@@ -87,10 +88,8 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
                             <Button type="primary" ghost icon={<CaretRightFilled />} disabled={!model.canStart} aria-label={t("dashboard.startAccount", { name })} onClick={actions.onStart}>{tc("action.start")}</Button>
                         </Tooltip>
                     )}
-                <Link to={`/automation?account=${account.id}`} className="gge-account-card-link" aria-label={t("dashboard.card.automationFor", { name })}>{t("dashboard.card.automation")}</Link>
-                <Tooltip title={t("dashboard.settings", { name })}>
-                    <Button icon={<SettingOutlined />} aria-label={t("dashboard.settings", { name })} onClick={actions.onSettings} />
-                </Tooltip>
+                <Button type="primary" href={openPath} aria-label={t("dashboard.top.open", { name })}
+                    onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); void navigate(openPath) } }}>{t("dashboard.card.open")}</Button>
             </footer>
         </article>
     )

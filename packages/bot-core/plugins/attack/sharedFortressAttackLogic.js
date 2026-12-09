@@ -1,5 +1,5 @@
 /** How far around the source castle the map scan looks for fortresses, in tiles. 1300 reaches every tile of the map from any castle. */
-const searchRadiusOption = { type: "Number", key: "searchRadius", min: 10, max: 1300, unit: "clicks", display: "slider", default: 1300 }
+const searchRadiusOption = { type: "Number", key: "searchRadius", min: 10, max: 1300, unit: "clicks", display: "slider", default: 1300, advanced: true }
 
 if (require('node:worker_threads').isMainThread)
     return module.exports = {

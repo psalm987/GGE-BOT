@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { MODULES, type PluginCatalogEntry, type PluginStates } from "@gge/contracts"
+import { placeOfModule } from "../src/nav.ts"
 import { automationGroups, AUTOMATION_GROUPS, type AutomationInput } from "../src/automation-model.ts"
 
 const entry = (key: string, over: Partial<PluginCatalogEntry> = {}): PluginCatalogEntry => ({ key, force: false, hidden: false, options: [], ...over })
@@ -16,9 +17,10 @@ describe("the Automation page's groups", () => {
         const groups = automationGroups(input())
         expect(groups.map(g => g.id)).toEqual([...AUTOMATION_GROUPS, "soon"])
         expect(groups.at(-1)).toMatchObject({ id: "soon", startsOpen: false })
-        const soon = MODULES.filter(m => m.status === "soon").map(m => m.id)
+        const soon = MODULES.filter(m => m.status === "soon" && !placeOfModule(m)).map(m => m.id)
         expect(groups.at(-1)!.cards.map(c => c.module.id)).toEqual(soon)
-        expect(soon).toContain("coin-farmer")
+        expect(soon).toContain("castle-manager")
+        expect(soon).not.toContain("coin-farmer")
         expect(groups.slice(0, -1).flatMap(g => g.cards).some(c => c.module.status === "soon")).toBe(false)
     })
 
@@ -30,8 +32,7 @@ describe("the Automation page's groups", () => {
     test("leaves out a module whose plugins the catalog hides, and a group left with no card", () => {
         const hidden = catalog.map(e => ["attackKhan", "attackBerimondInvasion"].includes(e.key) ? { ...e, hidden: true } : e)
         expect(card("khan", { catalog: hidden })).toBeUndefined()
-        const noDiscord = catalog.filter(e => !["incomingAttacks", "outgoingAttacks", "fortress", "aquaIsland", "aquaTower"].includes(e.key))
-        expect(automationGroups(input({ catalog: noDiscord })).map(g => g.id)).not.toContain("discord")
+        expect(automationGroups(input()).map(g => g.id)).not.toContain("discord")
     })
 
     test("puts the shops in one module in a group of their own", () => {

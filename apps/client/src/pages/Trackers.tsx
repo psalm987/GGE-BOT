@@ -2,7 +2,6 @@ import { LinkOutlined } from "@ant-design/icons"
 import { Alert, Button, Typography } from "antd"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { AppLayout } from "../components/AppLayout.tsx"
 import { TRACKERS, browserStorage, readTracker, rememberTracker } from "../trackers.ts"
 import "./trackers.css"
 
@@ -43,11 +42,8 @@ export function TrackersView({ selected, onSelect }: { selected: string; onSelec
 
 /** Tracker sites shown inside the app, remembering the last one picked. */
 export function Trackers() {
-    const { t } = useTranslation("client")
     const [selected, setSelected] = useState(() => readTracker(browserStorage()))
     return (
-        <AppLayout activeKey="trackers" title={t("nav.trackers")}>
-            <TrackersView selected={selected} onSelect={id => { setSelected(id); rememberTracker(browserStorage(), id) }} />
-        </AppLayout>
+        <TrackersView selected={selected} onSelect={id => { setSelected(id); rememberTracker(browserStorage(), id) }} />
     )
 }

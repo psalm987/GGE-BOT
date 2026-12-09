@@ -88,6 +88,22 @@ export function changedPlugins(entries: PluginCatalogEntry[], state: ModuleState
     }).map(entry => entry.key)
 }
 
+/**
+ * How many switches and options differ from where they started, across the module's plugins. The commander list and VIP cap
+ * are one setting that the picker writes to every commander plugin, so they count once.
+ */
+export function changeCount(entries: PluginCatalogEntry[], state: ModuleState): number {
+    const shared = new Set(commanderPlugins(entries).flatMap(({ list, vip }) => vip ? [list, vip] : [list]))
+    const sharedChanged = new Set<string>()
+    const total = entries.reduce((count, entry) => {
+        const now = optionsToSave(entry, state.values[entry.key]?.options), was = optionsToSave(entry, state.baseline[entry.key]?.options)
+        const differing = [...new Set([...Object.keys(now), ...Object.keys(was)])].filter(key => JSON.stringify(now[key]) !== JSON.stringify(was[key]))
+        for (const key of differing) if (shared.has(key)) sharedChanged.add(key)
+        return count + differing.filter(key => !shared.has(key)).length + (state.values[entry.key]?.enabled !== state.baseline[entry.key]?.enabled ? 1 : 0)
+    }, 0)
+    return total + sharedChanged.size
+}
+
 /** The account's whole plugin settings with this module's plugins replaced, for `accounts.update`. */
 export function pluginsToSave(saved: PluginSettings, entries: PluginCatalogEntry[], values: PluginFormValues): PluginSettings {
     const out: PluginSettings = { ...saved }

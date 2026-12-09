@@ -21,10 +21,10 @@ if (require("node:worker_threads").isMainThread) {
             ...commanderOptions(),
             horseOption(0),
             ...armyOptions({ sides: { left: true, front: true, right: true }, waves: 1, tools: [], whenNoTools: "berimondSiegeTools" }),
-            { type: "OrderedList", key: "berimondResupplyTroops", catalog: "troops", default: [] },
-            { type: "Number", key: "berimondResupplyAt", min: 1, max: 100_000, unit: "troops", default: 100 },
-            { type: "Checkbox", key: "berimondUseSkips", default: true },
-            { type: "Checkbox", key: "dryRun", default: false },
+            { type: "OrderedList", key: "berimondResupplyTroops", catalog: "troops", default: [], advanced: true },
+            { type: "Number", key: "berimondResupplyAt", min: 1, max: 100_000, unit: "troops", default: 100, advanced: true },
+            { type: "Checkbox", key: "berimondUseSkips", default: true, advanced: true },
+            { type: "Checkbox", key: "dryRun", default: false, advanced: true },
         ],
     }
 }

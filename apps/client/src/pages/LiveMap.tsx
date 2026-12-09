@@ -1,25 +1,21 @@
-import { CaretRightFilled } from "@ant-design/icons"
-import { useQuery } from "@tanstack/react-query"
-import { Alert, Button, Segmented, Skeleton, Typography } from "antd"
+import { Alert, Button, Segmented, Typography } from "antd"
 import dayjs from "dayjs"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import type { FeedAction, ModuleDef, PublicAccount, ReadBack } from "@gge/contracts"
-import { CrestEmpty, Icon, ParchmentCard } from "@gge/ui"
-import { useSetDesiredState } from "../account-state.ts"
+import type { FeedAction, PublicAccount, ReadBack } from "@gge/contracts"
+import { Icon, ParchmentCard } from "@gge/ui"
 import { feedLink, feedSentence } from "../action-feed.ts"
-import { orpc } from "../api.ts"
 import { MarchRoute } from "../components/MarchRoute.tsx"
 import { PluginStatusPill } from "../components/PluginPanels.tsx"
 import {
     firstKingdom, kingdomMap, leadTime, mapKingdoms, marchClock, moduleCards, planSentence, threatPlans, whyOf, type MapMarch, type StationMode, type ThreatPlan,
 } from "../live-map-model.ts"
 import { countdown, marchesUnderWay } from "../live-view-model.ts"
-import { pollInterval, useRealtimeState } from "../realtime.ts"
+import { moduleHref } from "../nav.ts"
 import { ReportedAt, useNow } from "./LiveView.tsx"
 import { MapBoard, MapLegend, MarchSwatch } from "./LiveMapBoard.tsx"
-import { ModuleHead, useAccountChoice } from "../components/AccountPicker.tsx"
+import { LiveReading } from "../components/LiveReading.tsx"
 import "./module.css"
 import "./live-map.css"
 
@@ -48,33 +44,8 @@ function useKingdomName() {
     return (kingdom: number) => t(`plugins.kingdom.${kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: kingdom }) })
 }
 
-/** A drawing of what the bot is doing for one account: its castles and marches on a map of each kingdom, the attacks on it with Auto Station's plan, what the bot just did, and what each module is doing. */
-export function LiveMap({ module }: { module: ModuleDef }) {
-    const { t } = useTranslation("client")
-    const accounts = useQuery({ ...orpc.accounts.list.queryOptions(), refetchInterval: pollInterval(useRealtimeState()) })
-    const { account, choose } = useAccountChoice(accounts.data)
-    const start = useSetDesiredState()
-
-    if (accounts.isPending) return <Skeleton active paragraph={{ rows: 8 }} />
-    const readBack = account?.status?.readBack ?? null
-    const wanted = account?.desiredState === "running"
-    return (
-        <div className="gge-module">
-            <ModuleHead module={module} accounts={accounts.data ?? []} account={account} onPick={choose} />
-            {!account && (
-                <Alert type="info" showIcon title={t("module.noAccounts")} action={<Link to="/?add=1"><Button size="small">{t("module.addAccount")}</Button></Link>} />
-            )}
-            {account && !readBack && (
-                <CrestEmpty
-                    title={t("overview.emptyTitle")}
-                    hint={wanted ? t("overview.emptyStarting") : account.entitled ? t("overview.emptyStopped") : t("overview.emptyLimit")}
-                    action={!wanted && account.entitled && (
-                        <Button type="primary" icon={<CaretRightFilled />} loading={start.isPending} onClick={() => start.mutate({ ids: [account.id], state: "running" })}>{t("overview.start")}</Button>
-                    )} />
-            )}
-            {account && readBack && <LiveMapView key={account.id} account={account} readBack={readBack} />}
-        </div>
-    )
+export function LiveMap() {
+    return <LiveReading module="live-map">{(readBack, account) => <LiveMapView key={account.id} account={account} readBack={readBack} />}</LiveReading>
 }
 
 /** The map, the attacks on the account, the feed and the module cards, for an account the bot has read from the game. */
@@ -121,7 +92,7 @@ export function LiveMapView({ account, readBack: latest }: { account: PublicAcco
                 )}
             </ParchmentCard>
             <ParchmentCard title={t("liveMap.threats.title")}>
-                <Threats plans={plans} now={now} dryRun={account.status?.autoStation?.dryRun ?? false}
+                <Threats accountId={account.id} plans={plans} now={now} dryRun={account.status?.autoStation?.dryRun ?? false}
                     onShow={plan => { setChosen(plan.castle.kingdom); mapCard.current?.scrollIntoView({ block: "nearest" }) }} />
             </ParchmentCard>
             <ParchmentCard title={t("liveMap.feed.title")}>
@@ -156,7 +127,7 @@ function MarchList({ marches, now }: { marches: MapMarch[]; now: number }) {
 }
 
 /** Each threatened castle: the attacks on it with their landing times, what Auto Station does with its troops, and why. */
-function Threats({ plans, now, dryRun, onShow }: { plans: ThreatPlan[]; now: number; dryRun: boolean; onShow: (plan: ThreatPlan) => void }) {
+function Threats({ accountId, plans, now, dryRun, onShow }: { accountId: string; plans: ThreatPlan[]; now: number; dryRun: boolean; onShow: (plan: ThreatPlan) => void }) {
     const { t, i18n } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
     const kingdomName = useKingdomName()
@@ -201,7 +172,7 @@ function Threats({ plans, now, dryRun, onShow }: { plans: ThreatPlan[]; now: num
                                 </>
                             ) : (
                                 <p className="gge-map-why">
-                                    {t(`liveMap.plan.${plan.plan.kind}`)} <Link to="/m/alert-autostation">{t("liveMap.plan.settings")}</Link>
+                                    {t(`liveMap.plan.${plan.plan.kind}`)} <Link to={`/a/${accountId}/automation/alert-autostation`}>{t("liveMap.plan.settings")}</Link>
                                 </p>
                             )}
                         </li>
@@ -254,7 +225,7 @@ function Modules({ account }: { account: PublicAccount }) {
         <ul className="gge-map-modules">
             {cards.map(({ module, plugins }) => (
                 <li key={module.id} className="gge-map-module">
-                    <Link to={`/m/${module.id}?account=${account.id}`} className="gge-map-module-head">
+                    <Link to={moduleHref(account.id, module)} className="gge-map-module-head">
                         <Icon icon={module.icon} size={24} />
                         <span>{t(`modules.${module.id}.name`)}</span>
                     </Link>

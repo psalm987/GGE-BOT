@@ -2,24 +2,26 @@ import { MailOutlined } from "@ant-design/icons"
 import { useMutation } from "@tanstack/react-query"
 import { App, Button, Form, Input, Space, Typography } from "antd"
 import { useState, type ReactNode } from "react"
+import { Navigate } from "react-router"
 import { Trans, useTranslation } from "react-i18next"
 import type { PublicUser } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { useMe } from "../auth.tsx"
-import { AppLayout } from "./AppLayout.tsx"
 
 /** Renders children once the player's email is confirmed; until then, the page asks them to confirm it. */
 export function RequireVerified({ children }: { children: ReactNode }) {
     const me = useMe()
-    const { t } = useTranslation("common")
     if (!me.data || me.data.emailVerified)
         return children
-    return (
-        <AppLayout activeKey="accounts" title={t("nav.accounts")}>
-            <EmailGate user={me.data} />
-        </AppLayout>
-    )
+    return <EmailGate user={me.data} />
+}
+
+export function SendUnverifiedToCenter({ children }: { children: ReactNode }) {
+    const me = useMe()
+    if (me.data && !me.data.emailVerified)
+        return <Navigate to="/" replace />
+    return children
 }
 
 function EmailGate({ user }: { user: PublicUser }) {

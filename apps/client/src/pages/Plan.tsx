@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { Navigate, useSearchParams } from "react-router"
 import { orpc } from "../api.ts"
 import { useMe } from "../auth.tsx"
-import { AppLayout } from "../components/AppLayout.tsx"
 import { BuyCard } from "../components/plan/BuyCard.tsx"
 import { CurrentPlanCard } from "../components/plan/CurrentPlanCard.tsx"
 import { PlanHistory } from "../components/plan/PlanHistory.tsx"
@@ -35,7 +34,7 @@ export function Plan() {
         return <Navigate to="/" replace />
 
     return (
-        <AppLayout activeKey="plan" title={t("plan.title")}>
+        <>
             {admin && config.data && !config.data.billingLive && (
                 <Alert type="info" showIcon title={t("plan.adminPreview")} style={{ marginBottom: 16 }} />
             )}
@@ -49,6 +48,6 @@ export function Plan() {
                         loading={codes.isPending || purchases.isPending || points.isPending} />
                 </Col>
             </Row>
-        </AppLayout>
+        </>
     )
 }
