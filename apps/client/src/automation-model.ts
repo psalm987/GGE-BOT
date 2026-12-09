@@ -1,9 +1,9 @@
 import { MODULES, type ModuleDef, type ModuleGroup, type PluginCatalogEntry, type PluginStates } from "@gge/contracts"
+import { placeOfModule } from "./nav.ts"
 import { pillStateOf, type PillState } from "./components/PluginPanels.tsx"
 import type { PluginFormValues } from "./plugin-values.ts"
 
-/** The module groups the Automation page lists, in the order it lists them. The other groups hold pages with no plugins, or modules that are still to come. */
-export const AUTOMATION_GROUPS = ["attacks", "pvp", "shops", "utility", "account", "discord"] as const satisfies readonly ModuleGroup[]
+export const AUTOMATION_GROUPS = ["attacks", "pvp", "shops", "utility", "account"] as const satisfies readonly ModuleGroup[]
 export type AutomationGroupId = (typeof AUTOMATION_GROUPS)[number] | "soon"
 
 /** What a card says about its plugins that are on, most urgent first. "problem" is a plugin that is on and has an entry in the account's problems. */
@@ -55,6 +55,6 @@ export function automationGroups(input: AutomationInput): AutomationGroup[] {
         const attention = switchedOn.filter(card => cardNeedsAttention(card.state)).length
         return [{ id, cards, on: switchedOn.length - attention, attention, off: cards.length - switchedOn.length, startsOpen: switchedOn.length > 0 }]
     })
-    const soon = MODULES.filter(module => module.status === "soon").map((module): AutomationCard => ({ module, plugins: [], on: 0, state: "off", configurable: false }))
+    const soon = MODULES.filter(module => module.status === "soon" && !placeOfModule(module)).map((module): AutomationCard => ({ module, plugins: [], on: 0, state: "off", configurable: false }))
     return soon.length ? [...groups, { id: "soon", cards: soon, on: 0, attention: 0, off: soon.length, startsOpen: false }] : groups
 }

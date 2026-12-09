@@ -85,7 +85,7 @@ export function AlertBanners() {
             case "attention": {
                 const [first] = model.accounts
                 return model.accounts.length === 1
-                    ? { ...base, message: <Trans t={t} i18nKey="alerts.attentionOne" values={{ name: first!.name }} components={bold} />, actions: go(t("alerts.action.openAccount"), `/?account=${first!.id}`) }
+                    ? { ...base, message: <Trans t={t} i18nKey="alerts.attentionOne" values={{ name: first!.name }} components={bold} />, actions: go(t("alerts.action.openAccount"), `/a/${first!.id}`) }
                     : { ...base, message: <Trans t={t} i18nKey="alerts.attention" count={model.accounts.length} components={bold} />, actions: go(t("alerts.action.showAccounts"), "/") }
             }
             case "points":

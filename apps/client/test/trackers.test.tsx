@@ -3,7 +3,7 @@ import { I18nextProvider } from "react-i18next"
 import { describe, expect, test, vi } from "vitest"
 import client from "../../../packages/i18n/catalogs/en/client.json"
 import { createServerI18n } from "../../../packages/i18n/src/server.ts"
-import { buildNav, pathOf } from "../src/nav.ts"
+import { buildNav } from "../src/nav.ts"
 import { TrackersView } from "../src/pages/Trackers.tsx"
 import { FRAME_ORIGINS, TRACKERS, readTracker, rememberTracker } from "../src/trackers.ts"
 
@@ -20,13 +20,12 @@ const memory = (initial?: string) => {
 }
 
 describe("the Trackers sidebar item", () => {
-    test("is an item of the Operations group, as a link to /trackers", () => {
-        const nav = buildNav(labels, true)
+    test("is an item of the Operations group, as a link to the account's trackers", () => {
+        const nav = buildNav("a1", labels)
         expect(nav.some(item => item.key === "trackers")).toBe(false)
         const trackers = nav.find(item => item.key === "group:operations")!.children!.find(item => item.key === "trackers")
-        expect(trackers).toMatchObject({ label: "Trackers", href: "/trackers" })
+        expect(trackers).toMatchObject({ label: "Trackers", href: "/a/a1/trackers" })
         expect(trackers!.children).toBeUndefined()
-        expect(pathOf("trackers")).toBe("/trackers")
     })
 })
 

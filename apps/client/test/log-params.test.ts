@@ -26,11 +26,16 @@ test("level 3, the game said not now, is read and written like the others", () =
     expect(writeLogParams({ ...NO_FILTERS, levels: [3] }).toString()).toBe("level=3")
 })
 
-test("the bell links a stopped bot to its errors, and an Auto Station notice to that plugin's lines of the account", () => {
+test("the bell links a stopped bot to its errors, and an Auto Station notice to that plugin's lines, in the account's logs", () => {
     const at = (link: string) => readLogParams(new URLSearchParams(link.split("?")[1]))
-    expect(logsLinkFor({ kind: "crash_loop", accountId: A1 })).toBe(`/logs?account=${A1}&level=2`)
-    expect(at(logsLinkFor({ kind: "incoming_attack", accountId: A1 }))).toEqual({ ...NO_FILTERS, accountIds: [A1], plugins: ["autoStation"] })
-    expect(at(logsLinkFor({ kind: "station_result", accountId: A1 }))).toEqual({ ...NO_FILTERS, accountIds: [A1], plugins: ["autoStation"] })
+    expect(logsLinkFor({ kind: "crash_loop", accountId: A1 })).toBe(`/a/${A1}/logs?level=2`)
+    expect(logsLinkFor({ kind: "incoming_attack", accountId: A1 })).toMatch(`/a/${A1}/logs?`)
+    expect(at(logsLinkFor({ kind: "incoming_attack", accountId: A1 }))).toEqual({ ...NO_FILTERS, plugins: ["autoStation"] })
+    expect(at(logsLinkFor({ kind: "station_result", accountId: A1 }))).toEqual({ ...NO_FILTERS, plugins: ["autoStation"] })
+})
+
+test("a notification about no account links to the logs of the last account", () => {
+    expect(logsLinkFor({ kind: "crash_loop", accountId: null })).toBe("/logs?level=2")
 })
 
 test("a level that isn't 0, 1, 2 or 3 is ignored, and level 0 is not assumed when absent", () => {

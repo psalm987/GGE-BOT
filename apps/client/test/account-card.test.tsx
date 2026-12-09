@@ -26,7 +26,7 @@ const html = (a: PublicAccount, { selected = false, twinned = new Set<string>() 
         <QueryClientProvider client={new QueryClient()}>
             <MemoryRouter>
                 <AccountCard account={a} model={accountCardModel(a, twinned)} serverLabel="India 1" planHint="Upgrade your plan" selected={selected}
-                    actions={{ onSelect() {}, onStart() {}, onStop() {}, onSettings() {}, onEdit() {}, onTwin() {}, onRemove() {} }} />
+                    actions={{ onSelect() {}, onStart() {}, onStop() {}, onEdit() {}, onTwin() {}, onRemove() {} }} />
             </MemoryRouter>
         </QueryClientProvider>
     </I18nextProvider>,
@@ -46,7 +46,7 @@ describe("an account card", () => {
     test("a stopped account that never reported shows dashes and offers Start", () => {
         const markup = html(account({ desiredState: "stopped", status: null }))
         expect(markup).toContain('aria-label="Start Ash"')
-        expect(markup).not.toContain("disabled")
+        expect(markup).not.toMatch(/\sdisabled(=|\s|>)/)
         expect(markup).toMatch(/Attacks today<\/dt><dd>—</)
     })
 
@@ -68,11 +68,13 @@ describe("an account card", () => {
         expect(html(account())).not.toContain(">event<")
     })
 
-    test("each icon button names the account, and the card leads to that account's automation", () => {
+    test("each button names the account, and Open leads into that account's Command Center", () => {
         const markup = html(account(), { selected: true })
-        for (const label of ["Select Ash", "More actions for Ash", "Account settings for Ash", "Automation for Ash"])
+        for (const label of ["Select Ash", "More actions for Ash", "Open Ash"])
             expect(markup).toContain(`aria-label="${label}"`)
-        expect(markup).toContain('href="/automation?account=a1"')
+        expect(markup).toContain('href="/a/a1"')
+        expect(markup).not.toContain("/automation")
+        expect(markup).not.toContain("Account settings for Ash")
         expect(markup).toContain("data-selected")
     })
 })

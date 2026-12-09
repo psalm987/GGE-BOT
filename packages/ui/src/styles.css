@@ -761,10 +761,8 @@ a:not([class]):not(:has(.ant-btn)) { text-decoration: underline; text-underline-
 .gge-account-card-stats dt { color: var(--gge-muted); font-size: 13px; }
 .gge-account-card-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .gge-account-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--gge-rule); }
-.gge-account-card-actions .ant-btn, .gge-account-card-link { min-height: 44px; }
+.gge-account-card-actions .ant-btn { min-height: 44px; }
 .gge-account-card-actions .ant-btn-icon-only { min-width: 44px; }
-.gge-account-card-link { display: inline-flex; align-items: center; justify-content: center; padding-inline: 14px; border-radius: 6px; color: var(--gge-accent); font-weight: 500; }
-.gge-account-card-link:hover { background: rgba(var(--gge-tint), 0.08); text-decoration: underline; text-underline-offset: 3px; }
 .gge-account-card-actions > :last-child { margin-inline-start: auto; }
 .gge-account-add {
     display: flex;

@@ -58,13 +58,9 @@ export function readFocusLine(params: URLSearchParams): number | undefined {
 /** Notifications about what Auto Station saw and did; their log lines are that plugin's, at every level. */
 const STATION_KINDS = new Set<NotificationKind>(["incoming_attack", "station_result"])
 
-/** Where the bell's "View logs" goes for a notification about an account: its errors, or Auto Station's lines. */
 export function logsLinkFor({ kind, accountId }: { kind: NotificationKind; accountId: string | null }) {
-    const accountIds = accountId ? [accountId] : []
-    const filters: LogFilters = STATION_KINDS.has(kind)
-        ? { ...NO_FILTERS, accountIds, plugins: ["autoStation"] }
-        : { ...NO_FILTERS, accountIds, levels: [2] }
-    return `/logs?${writeLogParams(filters)}`
+    const filters: LogFilters = STATION_KINDS.has(kind) ? { ...NO_FILTERS, plugins: ["autoStation"] } : { ...NO_FILTERS, levels: [2] }
+    return `${accountId ? `/a/${accountId}` : ""}/logs?${writeLogParams(filters)}`
 }
 
 const TYPING_SETTLE_MS = 250
