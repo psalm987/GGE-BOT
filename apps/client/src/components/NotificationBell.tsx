@@ -26,10 +26,6 @@ function useMarkRead() {
     }))
 }
 
-/**
- * `open` marks a notification read and shows its account on the Accounts page.
- * `canOpen` is false once that account has been removed: the notification still says which one it was.
- */
 export function useOpenNotification() {
     const navigate = useNavigate()
     const verified = Boolean(useMe().data?.emailVerified)
@@ -42,7 +38,7 @@ export function useOpenNotification() {
             if (!notification.readAt)
                 markRead.mutate({ ids: [notification.id] })
             if (canOpen(notification))
-                navigate(`/?account=${notification.accountId}`)
+                navigate(`/a/${notification.accountId}`)
         },
     }
 }

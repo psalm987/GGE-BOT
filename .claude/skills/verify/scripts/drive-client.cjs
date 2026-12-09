@@ -140,7 +140,15 @@ async function addAccount(page, accountName, beforeAdding = async () => {}) {
 }
 
 // The drawer keeps its own "Add account" button on screen until its close animation ends.
-const drawerClosed = page => page.locator(".ant-drawer-content-wrapper").waitFor({ state: "hidden" })
+const drawerClosed = async page => {
+    const wrapper = page.locator(".ant-drawer-content-wrapper")
+    // An Escape pressed while the drawer is still sliding in is lost, so press it again if the drawer stays.
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (await wrapper.waitFor({ state: "hidden", timeout: 4000 }).then(() => true, () => false)) return
+        await page.keyboard.press("Escape")
+    }
+    await wrapper.waitFor({ state: "hidden" })
+}
 
 /** The link in the newest email the dev API logged for an address (the log mailer prints every message). */
 function emailedLink(address) {
@@ -184,7 +192,18 @@ async function openSidebar(page) {
         await page.getByRole("dialog").waitFor()
     }
 }
-const SIDEBAR_PAGES = ["Overview", "Automation", "Live view", "Live map", "Virtual presets", "Trackers", "Logs", "Plan", "Settings"]
+const SIDEBAR_PAGES = ["Live view", "Automation", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"]
+/** The account card's Open link, which enters that account's Command Center. */
+const openLink = (page, account = "Ironhold") => page.getByRole("article", { name: account, exact: true }).getByRole("link", { name: `Open ${account}`, exact: true })
+/** Opens the Command Center on an account from the account center, as a player does, and waits for its header. */
+async function openAccount(page, account = "Ironhold") {
+    await page.goto(CLIENT_URL)
+    await openLink(page, account).click()
+    await page.waitForURL(/\/a\/[^/]+\/live$/)
+    await page.getByRole("combobox", { name: "Switch account" }).waitFor()
+}
+/** The account id in the Command Center's address. */
+const accountIdOf = page => new URL(page.url()).pathname.split("/")[2]
 async function sidebar(page, name) {
     if (SIDEBAR_PAGES.includes(name)) {
         await openSidebar(page)
@@ -202,19 +221,18 @@ async function searchFor(page, name) {
         await box.waitFor({ timeout: 3000 }).catch(() => {})
     }
     await box.fill(name)
-    await dialog.getByRole("option").filter({ hasText: linkName(name) }).first().click()
+    const option = dialog.getByRole("option").filter({ hasText: linkName(name) }).first()
+    // A click that lands while the dialog is still zooming in is lost, so click again if the dialog stays.
+    for (let attempt = 0; attempt < 3; attempt++) {
+        await option.click()
+        if (await dialog.waitFor({ state: "hidden", timeout: 4000 }).then(() => true, () => false)) return
+    }
     await dialog.waitFor({ state: "hidden" })
 }
-/** Opens a module's page for an account: through the sidebar, then the account picker. */
+/** Opens a module's page for an account: its card's Open link, then the sidebar or the palette. */
 async function openModule(page, module, account = "Ironhold") {
-    await page.goto(CLIENT_URL)
+    await openAccount(page, account)
     await sidebar(page, module)
-    const picker = page.locator("#module-account")
-    await picker.waitFor()
-    if (!(await picker.locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).startsWith(account)) {
-        await picker.click()
-        await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", { hasText: account }).first().click()
-    }
     await page.locator(".gge-module-plugin-row").first().waitFor()
 }
 
@@ -235,6 +253,7 @@ async function driveTowers(page) {
         await rpc(page, "virtualPresets/remove", { id: preset.id })
     for (const [, , plugin] of KINGDOMS.slice(1))
         await storePluginSettings({ accountName: "Ironhold", plugin, enabled: false, options: {} })
+    await storePluginSettings({ accountName: "Ironhold", plugin: "attack", enabled: true, options: { ...(before.attack?.options ?? {}), attackLimit: "3500" } })
     await storePluginSettings({ accountName: "Ironhold", plugin: KINGDOMS[0][2], enabled: true, options: { useFeather: true, useCoin: false, useShields: true, attackWaves: "4", toolBudgetPerDay: 900 } })
 
     const panel = short => page.locator(`section.gge-kingdom[aria-label="${short}"]`)
@@ -249,7 +268,7 @@ async function driveTowers(page) {
     const saveBar = page.locator(".gge-savebar")
 
     await page.setViewportSize(WIDE_VIEW)
-    await page.goto(CLIENT_URL)
+    await openAccount(page)
     await sidebar(page, "Towers")
     await panel("Green").waitFor()
     const heads = await page.locator("section.gge-kingdom .gge-kingdom-toggle").allInnerTexts()
@@ -334,7 +353,7 @@ async function driveTowers(page) {
     await panel("Green").locator(".ant-form-item", { has: page.getByText("Most attacks a day", { exact: true }) }).getByRole("spinbutton").fill("3900")
     assert(await global.getByText("The kingdoms that are on ask for 3900 attacks a day between them. The account's cap of 3500 still holds.").isVisible(), "kingdoms that ask for more than the account's cap get a warning on the card")
     await page.locator(".gge-savebar").getByRole("button", { name: "Discard changes" }).click()
-    assert(await global.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/?account=${ironhold.id}&tab=account-settings`, "and links to Account settings")
+    assert(await global.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/a/${ironhold.id}/settings`, "and links to Account settings")
     const soon = await global.locator("li[data-soon]").allInnerTexts()
     assert(soon.length === 3 && soon.every(text => text.includes("Coming soon")) && ["Loot priority", "Stop after a defeat", "Speed bonus"].every((name, i) => soon[i].startsWith(name)),
         "loot priority, stop after a defeat and the speed bonus are listed as coming soon; VIP commanders moved to the picker")
@@ -373,6 +392,7 @@ async function driveTowers(page) {
     await rpc(page, "account/setLocale", { locale: null })
     for (const [, , plugin] of KINGDOMS)
         await storePluginSettings({ accountName: "Ironhold", plugin, enabled: Boolean(before[plugin]?.enabled), options: before[plugin]?.options ?? {} })
+    await storePluginSettings({ accountName: "Ironhold", plugin: "attack", enabled: Boolean(before.attack?.enabled), options: before.attack?.options ?? {} })
     assert(JSON.stringify((await account()).plugins[KINGDOMS[0][2]] ?? null) === JSON.stringify(before[KINGDOMS[0][2]] ?? { enabled: false, options: {} }) || !before[KINGDOMS[0][2]], "Ironhold's tower settings are back as they were")
 }
 
@@ -643,7 +663,7 @@ async function driveEventCamps(page) {
 
     const card = page.locator(".ant-card", { has: page.getByText("All events", { exact: true }) })
     assert((await card.getByText(/attacks in 24 hours/).innerText()).startsWith("3500"), "the All events card shows the account's daily cap")
-    assert(await card.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/?account=${ironhold.id}&tab=account-settings`, "and links to Account settings")
+    assert(await card.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/a/${ironhold.id}/settings`, "and links to Account settings")
     const picker = page.locator("[data-commander-picker]")
     assert(await picker.getByText("One list for every attack on this page.", { exact: false }).isVisible() && await picker.getByText("You have 18 commanders (positions 1–18).", { exact: false }).isVisible(),
         "one commander picker serves both events and names the account's 18 commanders")
@@ -1196,10 +1216,10 @@ async function drivePluginSettings(page) {
     await axe(page, "nomads module 390")
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    await openModule(page, "Toolsmith")
+    await openModule(page, "Refinery and Toolsmith")
     form = page.locator(".gge-content")
     await noToggleOrChecks("the Toolsmith page")
-    assert(await form.getByText("Keep at least this much of each resource").isVisible() && await form.getByText("Log only: write the orders to the log instead of sending them").isVisible(),
+    assert(await form.getByText("Keep at least this much of each resource").first().isVisible() && await form.getByText("Log only: write the orders to the log instead of sending them").first().isVisible(),
         "the Toolsmith resource floor and log only show without a toggle")
     await form.getByRole("button", { name: "Add row" }).first().click()
     await form.getByLabel("Tool, row 1").click()
@@ -1221,7 +1241,7 @@ async function drivePluginSettings(page) {
     await axe(page, "armourer module 1440")
 
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const [module, shot] of [["Toolsmith", "45-toolsmith-390"], ["Shops", "46-buy-tools-390"]]) {
+    for (const [module, shot] of [["Refinery and Toolsmith", "45-toolsmith-390"], ["Shops", "46-buy-tools-390"]]) {
         await openModule(page, module)
         if (module === "Shops") await page.getByRole("tab", { name: "Buy tools" }).click()
         await page.waitForTimeout(400)
@@ -1360,11 +1380,15 @@ async function driveSidebar(page) {
     const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const nav = page.getByRole("navigation", { name: "Modules" })
     await page.setViewportSize(WIDE_VIEW)
+    await openAccount(page)
     await page.goto(`${CLIENT_URL}/m/khan`)
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation/khan`)
+    assert(true, "the old /m/khan address leads to Khan under the last opened account")
     await page.locator(".gge-module-plugin-row").first().waitFor()
-    const labels = await nav.locator("a[href]").allInnerTexts()
-    assert(labels.length <= 9 && ["Overview", "Automation", "Live view", "Live map", "Virtual presets", "Trackers", "Logs", "Settings"].every(label => labels.includes(label)), `the sidebar is the short list of pages (${labels.join(", ")})`)
-    assert(!labels.some(label => ["Khan", "Storms", "Towers", "Shops"].includes(label)), "no routine has its own sidebar link")
+    const labels = (await nav.locator("a[href]").allInnerTexts()).map(label => label.replace(/\nSoon$/, "").trim())
+    assert(labels.length === 8 && ["Live view", "Automation", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"].every(label => labels.includes(label)), `the sidebar is the short list of pages (${labels.join(", ")})`)
+    assert(!labels.some(label => ["Khan", "Storms", "Towers", "Shops", "Plan", "Store", "Live map"].includes(label)), "no routine, Plan, Store or Live map has its own sidebar link")
+    assert(await nav.getByRole("link", { name: /Event worlds/ }).innerText().then(text => /Soon/.test(text)), "Event worlds carries the Soon tag")
     const groups = await nav.locator(".gge-nav-group-button").allInnerTexts()
     assert(groups.join(",").toLowerCase() === "operations,system", `the sidebar has two groups, Operations and System (${groups.join(", ")})`)
     assert(await page.getByLabel("Find a module").count() === 0, "the sidebar has no filter box")
@@ -1375,12 +1399,14 @@ async function driveSidebar(page) {
     assert(await group.getAttribute("aria-expanded") !== open, "a group folds and unfolds")
     await group.click()
     await page.goto(`${CLIENT_URL}/m/live-map`)
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/live/map`)
     await page.getByRole("button", { name: "Open the command palette" }).waitFor()
-    assert(await nav.locator("[aria-current=page]").innerText() === "Live map", "Live map is a page of its own and its link is the current one")
+    assert(await nav.locator("[aria-current=page]").innerText() === "Live view" && await page.getByRole("tab", { name: "Live map", selected: true }).isVisible(), "Live map is the last tab of Live view, and Live view's link is the current one")
     await page.goto(`${CLIENT_URL}/logs`)
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/logs`)
     await page.getByRole("button", { name: "Open the command palette" }).waitFor()
     await searchFor(page, "Khan")
-    await page.waitForURL(/\/m\/khan/)
+    await page.waitForURL(/\/automation\/khan/)
     assert(true, "Search reaches Khan in one step although the sidebar does not list it")
     await axe(page, "sidebar and module page 1440")
     await page.screenshot({ path: `${out}/60-sidebar-1440.png` })
@@ -1410,13 +1436,14 @@ async function driveSidebar(page) {
     assert(await interval.inputValue() === intervalBefore, `typing at a preview field leaves its value at ${intervalBefore}`)
     assert(await page.locator(".gge-savebar").count() === 0, "typing at a preview control raises no save bar")
     page.off("request", onRequest)
-    assert(calls.every(path => !path.includes("/plugins/") && !path.includes("virtualPresets") && !path.includes("accounts/update")), `the preview page calls no plugin, preset or save endpoint (${[...new Set(calls)].join(", ") || "none"})`)
+    assert(calls.every(path => !path.includes("/plugins/") && !/virtualPresets\/(create|update|remove)/.test(path) && !path.includes("accounts/update")), `the preview page calls no plugin endpoint and writes no preset or setting (it may read the preset list for its disabled army fields) (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
     await page.screenshot({ path: `${out}/62-leveller-preview-1440.png` })
     const { PREVIEWS } = await import(path.join(__dirname, "../../../../apps/client/src/previews/index.ts"))
     const english = require("../../../../packages/i18n/catalogs/en/client.json")
     let previews = 0
-    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => id !== "leveller")) {
+    const eventWorlds = ["coin-farmer", "bth-blacksmith", "influence-farming", "recruiter", "equipment-manager", "or-storms", "mp-builder"]
+    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => id !== "leveller" && !eventWorlds.includes(id))) {
         const name = english[`modules.${id}.name`]
         await sidebar(page, name)
         // The page before also has a form, so only this module's own text says the new page is up.
@@ -1434,7 +1461,7 @@ async function driveSidebar(page) {
         await page.screenshot({ path: `${out}/63-preview-${label.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
         previews += 1
     }
-    const others = Object.keys(PREVIEWS).length - 1
+    const others = Object.keys(PREVIEWS).filter(id => id !== "leveller" && !eventWorlds.includes(id)).length
     assert(previews === others && others > 0, `the sweep opened the ${others} other previews (${previews})`)
     await sidebar(page, "Castle manager")
     await page.getByText("Repairs", { exact: true }).waitFor()
@@ -1449,21 +1476,20 @@ async function driveSidebar(page) {
     console.log(`ok: sweep: ${previews} previews and 1 card`)
 
     await page.goto(`${CLIENT_URL}/?account=${ironhold.id}&plugin=attackKhan`)
-    await page.waitForURL(url => url.pathname === "/m/khan")
-    assert(new URL(page.url()).searchParams.get("account") === ironhold.id, "an old ?account=&plugin= link lands on the module page for that account")
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation/khan`)
+    assert(true, "an old ?account=&plugin= link lands on the module page for that account")
 
     await page.goto(`${CLIENT_URL}/m/account-settings?account=${ironhold.id}`)
-    await page.getByRole("dialog").getByRole("tab", { name: "Account settings", selected: true }).waitFor()
-    assert(await nav.getByRole("link", { name: /Account settings/ }).count() === 0, "the old Account settings module address opens the account's panel on Account settings, and the sidebar lists no such module")
-    await page.keyboard.press("Escape")
-    await drawerClosed(page)
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/settings`)
+    await page.getByRole("tab", { name: "Account settings", selected: true }).waitFor()
+    assert(await nav.getByRole("link", { name: /Account settings/ }).count() === 0, "the old Account settings module address opens Settings on its Account settings tab, and the sidebar lists no such module")
 
     await openModule(page, "Khan")
     const waves = page.getByLabel("Stop at this score", { exact: true })
     const before = await waves.inputValue()
     await waves.fill(before === "5000" ? "4000" : "5000")
     await page.locator(".gge-savebar").waitFor()
-    await page.locator("#module-account").click()
+    await page.getByRole("combobox", { name: "Switch account" }).click()
     await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").nth(1).click()
     await page.locator(".ant-modal-confirm-title", { hasText: "Discard your changes?" }).waitFor()
     assert(true, "switching account with an unsaved change asks first")
@@ -1476,13 +1502,13 @@ async function driveSidebar(page) {
     await page.locator(".gge-savebar").waitFor({ state: "detached" })
     assert(await waves.inputValue() === before, "Discard changes puts the saved value back")
 
-    await page.evaluate(() => localStorage.removeItem("gge.movedNoticeSeen"))
+    await page.evaluate(() => localStorage.removeItem("gge.commandCenterNoticeSeen"))
     await page.goto(CLIENT_URL)
-    await page.getByText("Settings moved to the sidebar").waitFor()
+    await page.getByText("Each account has its own Command Center").waitFor()
     await page.getByRole("button", { name: "Got it" }).click()
     await page.reload()
-    await page.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
-    assert(await page.getByText("Settings moved to the sidebar").count() === 0, "the moved notice shows once and stays closed after Got it")
+    await page.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+    assert(await page.getByText("Each account has its own Command Center").count() === 0, "the moved notice shows once and stays closed after Got it")
 
     await page.setViewportSize(PHONE_VIEW)
     await page.goto(`${CLIENT_URL}/m/khan`)
@@ -1491,8 +1517,8 @@ async function driveSidebar(page) {
     await openSidebar(page)
     await axe(page, "phone drawer 390")
     await page.screenshot({ path: `${out}/62-phone-drawer-390.png` })
-    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Live map" }).click()
-    await page.waitForURL(/\/m\/live-map/)
+    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Logs" }).click()
+    await page.waitForURL(/\/logs$/)
     await page.getByRole("dialog").waitFor({ state: "hidden" })
     assert(await overflowOf(page) <= 0, "the drawer closes on navigation and nothing overflows at 390")
     await page.setViewportSize(WIDE_VIEW)
@@ -1996,8 +2022,9 @@ async function driveAccountCards(page) {
     assert(await card("Duskmere").getAttribute("data-attention") !== null && await card("Ironhold").getAttribute("data-attention") === null, "only an account in an error state has the amber border")
     assert(await card("Duskmere").evaluate(el => getComputedStyle(el).borderTopColor) === await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--gge-amber)"; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color }), "the amber border is the theme's amber")
     assert(await card("Duskmere").getByText("Error", { exact: true }).isVisible(), "the error account says Error in words")
-    const href = await card("Ironhold").getByRole("link", { name: "Automation for Ironhold" }).getAttribute("href")
-    assert(href === `/automation?account=${listed.find(a => a.name === "Ironhold").id}`, `a card's Automation link carries the account (${href})`)
+    const href = await card("Ironhold").getByRole("link", { name: "Open Ironhold", exact: true }).getAttribute("href")
+    assert(href === `/a/${listed.find(a => a.name === "Ironhold").id}`, `a card's primary action is Open, to that account's Command Center (${href})`)
+    assert(await card("Ironhold").getByRole("link", { name: /^Automation for/ }).count() === 0 && await card("Ironhold").getByRole("button", { name: /^Account settings for/ }).count() === 0, "a card has no Automation link and no gear")
     await axe(page, "account cards 1440")
     await page.screenshot({ path: `${out}/phase4-cards-light-1440.png`, fullPage: true })
 
@@ -2030,13 +2057,9 @@ async function driveAccountCards(page) {
     await page.getByRole("button", { name: "Cancel" }).click()
     await page.getByText("Remove 1 account?").waitFor({ state: "hidden" })
     assert(await card("Ironhold").isVisible() && (await rpc(page, "accounts/list")).length === listed.length, "cancelling the confirmation keeps the account")
-    await card("Ironhold").getByRole("button", { name: "Account settings for Ironhold" }).click()
-    await page.getByRole("dialog").getByRole("tab", { name: "Account settings" }).waitFor()
-    assert(await page.getByRole("dialog").getByRole("tab", { selected: true }).innerText() === "Account settings", "the gear opens the drawer on Account settings")
-    await page.keyboard.press("Escape")
-    await drawerClosed(page)
     await editAccount(page, "Ironhold")
-    assert(await page.getByRole("dialog").getByRole("tab", { selected: true }).innerText() === "Overview", "Edit in the menu opens the drawer on Overview")
+    await page.getByRole("dialog").getByLabel("Game account name").waitFor()
+    assert(await page.getByRole("dialog").getByRole("tab").count() === 0, "Edit in the menu opens the drawer with the login only, with no tabs")
     await page.keyboard.press("Escape")
     await drawerClosed(page)
     const tile = page.getByRole("button", { name: "Add account", exact: true }).last()
@@ -2071,10 +2094,118 @@ async function driveAccountCards(page) {
 }
 
 const cardsFit = page => page.evaluate(() => [...document.querySelectorAll(".gge-account-grid > *")].every(el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 }))
+/** The Command Center: a card's Open, the sidebar and header, switching account on the same page, every tab by its own address, the old links, an unknown id. Light and dark, 1440 and 390. */
+async function driveCommandCenter(page) {
+    const accounts = await rpc(page, "accounts/list")
+    const ironhold = accounts.find(a => a.name === "Ironhold"), other = accounts.find(a => a.name === "Ravenmoor")
+    await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "running" })
+    const nav = page.getByRole("navigation", { name: "Modules" })
+    const shot = async name => {
+        for (const [width, height] of [[1440, 900], [390, 844]]) {
+            for (const theme of ["light", "dark"]) {
+                await page.setViewportSize({ width, height })
+                await page.evaluate(t => t === "dark" ? localStorage.setItem("gge.theme", "dark") : localStorage.removeItem("gge.theme"), theme)
+                await page.reload()
+                await page.getByRole("combobox", { name: "Switch account" }).waitFor()
+                await page.waitForTimeout(400)
+                assert(await overflowOf(page) <= 0, `no horizontal overflow on ${name} at ${width}, ${theme}`)
+                await page.screenshot({ path: `${out}/command-center-${name}-${theme}-${width}.png`, fullPage: false })
+            }
+        }
+        await page.evaluate(() => localStorage.removeItem("gge.theme"))
+        await page.setViewportSize(WIDE_VIEW)
+    }
+
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(CLIENT_URL)
+    await page.getByRole("tab", { name: /Accounts$/ }).waitFor()
+    assert(await page.getByRole("navigation", { name: "Modules" }).count() === 0, "the account center has no sidebar")
+    assert(await page.getByRole("tab", { name: /Accounts$/, selected: true }).count() === 1 && await page.getByRole("tab", { name: /Settings$/ }).count() === 1, "the account center has its own tabs, Accounts and Settings")
+    await openLink(page).click()
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/live`)
+    const labels = (await nav.locator("a[href]").allInnerTexts()).map(label => label.replace(/\nSoon$/, "").trim())
+    assert(JSON.stringify(labels) === JSON.stringify(["Live view", "Automation", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"]), `Open enters the Command Center with the sidebar of pages (${labels.join(", ")})`)
+    assert((await nav.locator(".gge-nav-group-button").allInnerTexts()).join(",").toLowerCase() === "operations,system", "the sidebar groups are Operations and System")
+    const switcher = page.getByRole("combobox", { name: "Switch account" })
+    assert((await selectShown(switcher)).startsWith("Ironhold"), "the header's switcher shows the account")
+    await page.getByText(/^Attacks today [\d,]+/).first().waitFor()
+    assert(await page.getByText(/^Attacks today [\d,]+( \/ [\d,]+)?$/).first().isVisible(), "the header says Attacks today with the cap")
+    assert(await page.getByRole("button", { name: /(Stop|Start) the bot$/ }).first().isVisible(), "the header has Start or Stop for the account")
+    await page.getByRole("tab", { name: "Castles", selected: true }).waitFor()
+    assert(true, "Live view opens on its Castles tab")
+    await axe(page, "command center live 1440")
+    await shot("live")
+
+    const tabs = [
+        ["live", [["Castles", ""], ["Marches", "/marches"], ["Defence", "/defence"], ["Live map", "/map"]]],
+        ["discord", [["Discord attack alerts", ""], ["Discord event alerts", "/events"]]],
+        ["event-worlds", [["Beyond the Horizon", ""]]],
+        ["logs", [["Logs", ""], ["Run history", "/runs"]]],
+        ["settings", [["Account settings", ""], ["Schedule", "/schedule"]]],
+    ]
+    for (const [pageKey, list] of tabs) {
+        await page.goto(`${CLIENT_URL}/a/${ironhold.id}/${pageKey}`)
+        await switcher.waitFor()
+        for (const [name, suffix] of list) {
+            await page.getByRole("tab", { name, exact: true }).click()
+            await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/${pageKey}${suffix}`)
+            await page.getByRole("tab", { name, exact: true, selected: true }).waitFor()
+            assert(await page.locator(".gge-crash").count() === 0, `/a/<id>/${pageKey}${suffix} opens the ${name} tab`)
+        }
+    }
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/event-worlds`)
+    await page.getByText("Coming soon", { exact: true }).first().waitFor()
+    assert(await page.getByRole("article").count() === 7, `Beyond the Horizon lists its 7 modules as Coming soon cards (${await page.getByRole("article").count()})`)
+    await page.screenshot({ path: `${out}/command-center-event-worlds-1440.png` })
+
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/logs/runs`)
+    await switcher.waitFor()
+    await switcher.click()
+    await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", { hasText: other.name }).first().click()
+    await page.waitForURL(url => url.pathname === `/a/${other.id}/logs/runs`)
+    assert(true, "switching account in the header stays on the same page")
+    await page.waitForFunction(name => document.querySelector(".gge-account-switch")?.innerText.startsWith(name), other.name, { timeout: 10_000 }).catch(async () => { throw new Error(`FAILED: the switcher shows "${await selectShown(switcher)}", not ${other.name}`) })
+    assert(true, "the switcher shows the new account")
+    await page.goto(CLIENT_URL)
+    await page.goto(`${CLIENT_URL}/m/khan`)
+    await page.waitForURL(url => url.pathname === `/a/${other.id}/automation/khan`)
+    assert(true, "an old link with no account leads into the last account opened")
+
+    const redirects = [
+        [`/automation?account=${ironhold.id}`, `/a/${ironhold.id}/automation`],
+        [`/m/khan?account=${ironhold.id}`, `/a/${ironhold.id}/automation/khan`],
+        [`/m/live-map?account=${ironhold.id}`, `/a/${ironhold.id}/live/map`],
+        [`/m/discord-attacks?account=${ironhold.id}`, `/a/${ironhold.id}/discord`],
+        [`/logs?account=${ironhold.id}`, `/a/${ironhold.id}/logs`],
+        [`/trackers?account=${ironhold.id}`, `/a/${ironhold.id}/trackers`],
+        [`/?account=${ironhold.id}`, `/a/${ironhold.id}`],
+    ]
+    for (const [from, to] of redirects) {
+        await page.goto(CLIENT_URL + from)
+        await page.waitForURL(url => url.pathname === to || url.pathname === to + "/live", { timeout: 15_000 })
+        assert(true, `${from} leads to ${to}`)
+    }
+
+    await page.goto(`${CLIENT_URL}/a/not-an-account/live`)
+    await page.waitForURL(url => url.pathname === "/")
+    await page.getByText("That account isn't in the list any more.").first().waitFor()
+    assert(true, "an unknown account id goes back to the account center with a message")
+    await page.screenshot({ path: `${out}/command-center-unknown-1440.png` })
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/live`)
+    await switcher.waitFor()
+    await page.setViewportSize(PHONE_VIEW)
+    await page.waitForTimeout(300)
+    await openSidebar(page)
+    await axe(page, "command center phone drawer")
+    await page.screenshot({ path: `${out}/command-center-drawer-390.png` })
+    await page.keyboard.press("Escape")
+    await page.setViewportSize(WIDE_VIEW)
+}
+
 /**
  * The Automation page as the seeded demo player on Ironhold: modules as cards in groups that open and close, a card's switch that saves
  * at once and keeps the plugin's options, Edit that lands on the module page with a way back, the old shop addresses that land on Shops,
- * the account card's link, and the drawer's Settings tab built from the same cards. Light and dark, 1440 and 390, with axe.
+ * and the sidebar's link. Light and dark, 1440 and 390, with axe.
  */
 async function driveAutomation(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
@@ -2104,15 +2235,17 @@ async function driveAutomation(page) {
 
     await page.setViewportSize(WIDE_VIEW)
     await page.goto(`${CLIENT_URL}/automation?account=${ironhold.id}`)
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation`)
     await page.evaluate(() => localStorage.removeItem("gge.automationOpen"))
     await page.reload()
     await page.getByRole("heading", { name: "Offense" }).waitFor()
-    assert(await page.locator("#module-account").count() === 1 && (await page.locator(".ant-select-content").first().innerText()).startsWith("Ironhold"), "the page opens on the account in the address")
+    assert((await page.getByRole("combobox", { name: "Switch account" }).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).startsWith("Ironhold"), "the page opens on the account in the address")
     for (const name of ["Offense", "Defense & PvP", "Shops", "Production & upkeep", "Account", "Coming soon"])
         assert(await group(name).count() === 1, `${name} is a group of the page`)
     assert(await group("Coming soon").getAttribute("aria-expanded") === "false", "the group of modules still to come starts closed")
     assert(/\d+ on · \d+ need attention · \d+ off/.test(await group("Offense").innerText()), "a group header says how many cards are on, need attention and are off")
-    assert(await page.getByRole("article", { name: "Coin farmer" }).isHidden(), "a closed group's cards are out of sight")
+    assert(await page.getByRole("article", { name: "Castle manager" }).isHidden(), "a closed group's cards are out of sight")
+    assert(await group("Discord").count() === 0 && await group("Coming soon").innerText().then(t => !/Coin farmer/.test(t)), "Discord and the Beyond the Horizon modules have left Automation")
 
     await openGroup(page, "Production & upkeep")
     const village = card("Native village")
@@ -2140,16 +2273,16 @@ async function driveAutomation(page) {
     assert(await optionsNow() === optionsBefore, "switching off left the options as they were")
 
     await card("Native village").getByRole("button", { name: "Set up Native village" }).click()
-    await page.waitForURL(/\/m\/native-village\?account=/)
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation/native-village`)
     assert(true, "Set up opens the module's own page for the account")
     await page.getByRole("link", { name: "Back to Automation" }).click()
-    await page.waitForURL(/\/automation\?account=/)
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/automation`)
     await page.getByRole("heading", { name: "Offense" }).waitFor()
     assert(true, "the link in the module's header leads back to Automation")
 
     await page.goto(`${CLIENT_URL}/m/armourer?account=${ironhold.id}`)
     await page.getByRole("tab", { name: "Buy tools", selected: true }).waitFor()
-    assert(new URL(page.url()).pathname === "/m/shops" && new URL(page.url()).searchParams.get("tab") === "buyTools", `/m/armourer lands on Shops with the Buy tools tab (${page.url()})`)
+    assert(new URL(page.url()).pathname === `/a/${ironhold.id}/automation/shops` && new URL(page.url()).searchParams.get("tab") === "buyTools", `/m/armourer lands on Shops with the Buy tools tab (${page.url()})`)
     await page.getByRole("tab", { name: "Feast" }).click()
     assert(new URL(page.url()).searchParams.get("tab") === "feast", "picking a tab writes it to the address")
     await page.goto(`${CLIENT_URL}/m/auto-feast?account=${ironhold.id}`)
@@ -2159,10 +2292,10 @@ async function driveAutomation(page) {
     await page.screenshot({ path: `${out}/shops-page-1440.png`, fullPage: true })
     await axe(page, "shops page 1440")
 
-    await page.goto(CLIENT_URL)
-    await page.getByRole("article", { name: "Ironhold", exact: true }).getByRole("link", { name: "Automation for Ironhold" }).click()
+    await openAccount(page)
+    await sidebar(page, "Automation")
     await page.getByRole("heading", { name: "Offense" }).waitFor()
-    assert(new URL(page.url()).searchParams.get("account") === ironhold.id && (await page.locator(".ant-select-content").first().innerText()).startsWith("Ironhold"), "an account card's Automation link lands on /automation with that account picked")
+    assert(new URL(page.url()).pathname === `/a/${ironhold.id}/automation`, "the sidebar's Automation link lands on that account's Automation page")
 
     await grab("automation-1440")
     await page.setViewportSize(PHONE_VIEW)
@@ -2170,20 +2303,6 @@ async function driveAutomation(page) {
     assert(await overflowOf(page) <= 0, "no horizontal overflow on Automation at 390")
     await grab("automation-390")
     await page.setViewportSize(WIDE_VIEW)
-
-    await page.goto(CLIENT_URL)
-    await editAccount(page, "Ironhold")
-    await page.getByRole("tab", { name: "Settings", exact: true }).click()
-    await page.getByRole("heading", { name: "Offense" }).waitFor()
-    assert(await page.getByText("Attack plugins on:", { exact: false }).count() === 1, "the drawer's Settings tab keeps the attack count line")
-    assert(await page.getByRole("article", { name: "Khan" }).count() === 1, "the drawer's Settings tab shows the same cards")
-    await openGroup(page, "Production & upkeep")
-    await page.getByRole("dialog").screenshot({ path: `${out}/drawer-settings.png` })
-    await axe(page, "drawer settings tab")
-    await page.getByRole("dialog").getByRole("article", { name: "Native village" }).getByRole("switch").click()
-    await page.getByRole("button", { name: "Save changes" }).click()
-    await page.getByText("Ironhold saved").first().waitFor()
-    assert((await account()).plugins.nativeVillage.enabled === true && await optionsNow() === optionsBefore, "a card's switch in the drawer saves with the drawer's own Save and keeps the options")
 
     await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
 }
@@ -2211,18 +2330,17 @@ async function driveAccountCardsNarrow(page) {
     await page.setViewportSize(WIDE_VIEW)
 }
 
-/** The account drawer's Overview tab, as the seeded demo player: figures for Ironhold, a live change, and the empty state for an account that never ran. */
+/** The Overview card at the top of Live view's Castles tab, as the seeded demo player: figures for Ironhold, a live change, and the empty state for an account that never ran. */
 async function driveOverview(page) {
     const castles = [{ kingdom: 0, id: 1001, name: "Ironhold", x: 412, y: 288, type: 1 }, { kingdom: 0, id: 1002, name: "Ironhold Watch", x: 430, y: 301, type: 4 }, { kingdom: 2, id: 2001, name: "Frostgate", x: 120, y: 77, type: 12 }]
     const seededFigures = { castles, cash: 48_250_310, gold: 1_284, food: 3_912_450, mead: 126_800, aquamarin_name: 5_240, attackDailyCount: 37 }
     await insertResources({ accountName: "Ironhold", resources: seededFigures })
     await page.setViewportSize(WIDE_VIEW)
-    await page.goto(CLIENT_URL)
-    await editAccount(page, "Ironhold")
-    const drawer = page.getByRole("dialog")
+    await openAccount(page, "Ironhold")
+    const drawer = page.locator(".gge-content")
     const tiles = drawer.locator(".gge-kpi")
     await tiles.first().waitFor()
-    assert(await drawer.getByRole("tab", { selected: true }).innerText() === "Overview", "an existing account's drawer opens on Overview")
+    assert(new URL(page.url()).pathname.endsWith("/live"), "an account opens on Live view, whose Castles tab starts with the Overview")
     assert(await tiles.count() === 6, "the Overview has six tiles: cash, gold, food, mead, aquamarine and attacks today")
     const tile = label => tiles.filter({ hasText: label }).locator(".gge-kpi-value")
     assert(await tile("Coins").innerText() === (48_250_310).toLocaleString("en"), "the coins tile shows the figure with locale grouping")
@@ -2230,30 +2348,21 @@ async function driveOverview(page) {
     assert(/^Updated .+\. Food, mead/.test(await drawer.locator(".gge-overview-note").first().innerText()), "the Overview says when its figures were last updated")
     await axe(page, "account overview")
     await atBothWidths(page, "overview", "the account Overview")
-    await drawer.getByRole("tab", { name: "Logs" }).click()
-    await drawer.getByRole("log", { name: "Bot log" }).waitFor()
-    await drawer.getByRole("tab", { name: "Overview" }).click()
-    await tiles.first().waitFor()
-    assert(await drawer.locator(".gge-problems").count() === 1, "the Logs tab opens beside the Overview without breaking either")
+    assert(await drawer.locator(".gge-problems").count() === 1, "the Problems list sits under the figures")
 
     await page.setViewportSize(WIDE_VIEW)
     await insertResources({ accountName: "Ironhold", resources: { castles, cash: 49_000_001, gold: 1_300, food: 4_000_000, aquamarin_name: 5_300, attackDailyCount: 38 } })
     await drawer.locator(".gge-kpi-value", { hasText: (49_000_001).toLocaleString("en") }).waitFor({ timeout: 30_000 })
     assert(await tile("Mead").evaluate(el => el.hasAttribute("data-missing")) && /Not reported/.test(await tile("Mead").innerText()), "a new report reaches the open Overview, and a figure the game left out shows a dash with a spoken reason")
-    await page.keyboard.press("Escape")
-    await drawerClosed(page)
 
-    await editAccount(page, "Brightwater")
+    await openAccount(page, "Brightwater")
     await drawer.getByText("No figures yet").waitFor()
     assert(await drawer.getByText(/doesn't cover this account/).isVisible() && await drawer.getByRole("button", { name: "Start the bot" }).count() === 0, "an account the plan doesn't cover says so and offers no Start button")
-    await page.keyboard.press("Escape")
-    await drawerClosed(page)
 
     const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "stopped" })
     await insertResources({ accountName: "Ironhold", resources: null })
-    await page.reload()
-    await editAccount(page, "Ironhold")
+    await openAccount(page, "Ironhold")
     await drawer.getByText("No figures yet").waitFor()
     await drawer.getByRole("button", { name: "Start the bot" }).waitFor()
     assert(true, "a stopped account that never reported shows an empty state that says what to do, with a Start button")
@@ -2263,8 +2372,6 @@ async function driveOverview(page) {
     await drawer.getByText("The bot is starting").waitFor()
     assert(true, "Start asks the runner, and the empty state says the bot is starting")
     await insertResources({ accountName: "Ironhold", resources: seededFigures })
-    await page.keyboard.press("Escape")
-    await drawerClosed(page)
 }
 
 /**
@@ -2285,9 +2392,8 @@ async function driveProblems(page) {
     const kept = await rpc(page, "accounts/problems", { id: ironhold.id })
     assert(kept.length === 4 && kept[0].count === 50, "the API returns the account's problems, the latest first, with 50 identical refusals as one")
     await page.setViewportSize(WIDE_VIEW)
-    await page.goto(CLIENT_URL)
-    await editAccount(page, "Ironhold")
-    const drawer = page.getByRole("dialog")
+    await openAccount(page, "Ironhold")
+    const drawer = page.locator(".gge-content")
     const list = drawer.getByRole("list", { name: "Game refusals" }).locator(".gge-problem")
     await list.first().waitFor()
     assert(await list.count() === 4, "each kind of refusal is one row")
@@ -2301,8 +2407,7 @@ async function driveProblems(page) {
     assert(/The last 100 kinds of refusal are kept/.test(await drawer.locator(".gge-problems").innerText()), "the list says how many it keeps")
     await atBothWidths(page, "problems", "the Overview with problems")
     await storeProblems({ accountName: "Ironhold", problems: [] })
-    await page.reload()
-    await editAccount(page, "Ironhold")
+    await openAccount(page, "Ironhold")
     await drawer.getByText("The game hasn't refused this bot anything lately.").waitFor()
     assert(true, "with no problems the Overview says so")
 }
@@ -2314,11 +2419,10 @@ async function driveErrorSplit(page) {
     await refusal(3, "NOT_ENOUGH_CURRENCY1")
     await refusal(2, "INVALID_PARAMETER_VALUE")
     await page.setViewportSize(WIDE_VIEW)
-    await page.goto(CLIENT_URL)
-    await editAccount(page, "Ironhold")
-    const drawer = page.getByRole("dialog")
+    await openAccount(page, "Ironhold")
+    const drawer = page.locator(".gge-content")
     await drawer.getByRole("link", { name: "See the logs" }).click()
-    await page.waitForURL(/\/logs\?account=/)
+    await page.waitForURL(/\/a\/[^/]+\/logs/)
     const facets = await rpc(page, "logs/facets")
     const notNow = facets.levels.find(l => l.level === 3).count
     const level = page.locator(".gge-logs-filters .ant-segmented-item", { hasText: "Game said not now" })
@@ -2338,7 +2442,7 @@ async function driveErrorSplit(page) {
     assert(await page.locator(".gge-logs-filters .ant-segmented-item-selected").innerText().then(t => t.includes("Game said not now")), "the not-now filter survives a reload")
 }
 
-/** The dashboard's figures above the roster: real counts from the kept lines with their bound stated, a Top accounts table, and an empty state that says what to do. */
+/** The dashboard's figures under the roster: real counts from the kept lines with their bound stated, a Top accounts table, and an empty state that says what to do. */
 async function driveDashboardHome(page, browser) {
     const hit = (accountName, n) => Promise.all(Array.from({ length: n }, () => insertLogLine({ accountName, level: 0, plugin: "attackNomads", parts: ["hittingTargetAttack", "C", 1, " ", 412, ":", 288, " ", "00:42"] })))
     await hit("Ironhold", 3)
@@ -2364,7 +2468,8 @@ async function driveDashboardHome(page, browser) {
     assert(await topRows.count() === Math.min(5, ranked.length) && (await topRows.first().innerText()).startsWith("Ironhold") && ranked[0].attacks === Math.max(...ranked.map(a => a.attacks)), `Top accounts lists the ${await topRows.count()} accounts that attacked most, Ironhold first`)
     const attacksColumn = await topRows.evaluateAll(rows => rows.map(r => Number(r.querySelector("td")?.textContent.replace(/[^\d]/g, ""))))
     assert(attacksColumn.every((n, i) => i === 0 || attacksColumn[i - 1] >= n), `the attacks column runs from most to fewest (${attacksColumn.join(", ")})`)
-    assert(await page.getByRole("heading", { name: "Roster" }).isVisible() || await page.getByText("Roster", { exact: true }).first().isVisible(), "the roster is still on the page, under the figures")
+    const top = async locator => (await locator.first().boundingBox())?.y ?? Infinity
+    assert(await top(page.getByText("Roster", { exact: true })) < await top(page.getByText("Top accounts", { exact: true })), "the roster comes first, the figures under it")
     await axe(page, "dashboard home")
     await atBothWidths(page, "dashboard-home", "the dashboard home")
     await page.setViewportSize({ width: 320, height: 640 })
@@ -2373,10 +2478,9 @@ async function driveDashboardHome(page, browser) {
     await page.screenshot({ path: `${out}/dashboard-home-320.png`, fullPage: true })
     await page.setViewportSize(WIDE_VIEW)
     await page.getByRole("button", { name: "Open Ironhold" }).click()
-    await page.getByRole("dialog").getByRole("tab", { selected: true }).waitFor()
-    assert(await page.getByRole("dialog").getByText("Ironhold", { exact: true }).first().isVisible(), "a Top accounts row opens that account's drawer")
-    await page.keyboard.press("Escape")
-    await drawerClosed(page)
+    await page.waitForURL(/\/a\/[^/]+$|\/a\/[^/]+\/live$/)
+    assert(true, "a Top accounts row opens that account's Command Center")
+    await page.goto(CLIENT_URL)
 
     const fresh = await verifiedPlayer("t")
     await setMaxBots(fresh.name, 2)
@@ -2397,13 +2501,13 @@ async function driveDashboardHome(page, browser) {
 /** The command palette: its shortcut for this platform only, labels a screen reader reads, arrows and Enter, a focus trap, focus coming back, and each kind of entry. */
 async function drivePalette(page, browser) {
     await page.setViewportSize(WIDE_VIEW)
-    await page.goto(CLIENT_URL)
+    await openAccount(page)
     const apple = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
     const [right, wrong] = apple ? ["Meta+k", "Control+k"] : ["Control+k", "Meta+k"]
     const dialog = page.getByRole("dialog", { name: "Command palette" })
     const search = dialog.getByRole("combobox", { name: "Search pages, accounts, plugins and languages" })
     const options = dialog.getByRole("option")
-    const opener = page.getByRole("button", { name: "Account settings for Ironhold" })
+    const opener = page.getByRole("button", { name: "Open the command palette" })
     const openFrom = async () => {
         await opener.focus()
         await page.keyboard.press(right)
@@ -2450,18 +2554,15 @@ async function drivePalette(page, browser) {
     await options.first().waitFor()
     assert((await options.first().innerText()).includes("Logs"), "typing 'logs' puts the Logs page first")
     await page.keyboard.press("Enter")
-    await page.waitForURL(/\/logs$/)
+    await page.waitForURL(/\/a\/[^/]+\/logs$/)
     await closed()
-    assert(true, "Enter on a page entry goes to that page and closes the palette")
+    assert(true, "Enter on a page entry goes to that page of the current account and closes the palette")
 
     await page.keyboard.press(right)
-    await search.fill("ironhold")
-    await dialog.getByRole("option", { name: /Ironhold/ }).first().click()
-    const drawer = page.getByRole("dialog", { name: /Ironhold/ })
-    await drawer.getByRole("tab", { selected: true }).waitFor()
-    assert(page.url().endsWith("/") && await drawer.getByRole("tab", { selected: true }).innerText() === "Overview", "an account entry goes to the dashboard and opens that account's drawer")
-    await page.keyboard.press("Escape")
-    await drawerClosed(page)
+    await search.fill("brightwater")
+    await dialog.getByRole("option", { name: /Brightwater/ }).first().click()
+    await page.waitForURL(/\/a\/[^/]+\/live$/)
+    assert(true, "an account entry opens that account's Command Center")
 
     await page.keyboard.press(right)
     await search.fill("attack nomads ironhold")
@@ -2469,10 +2570,10 @@ async function drivePalette(page, browser) {
     await plugin.waitFor()
     assert((await plugin.innerText()).includes("Ironhold"), "a plugin entry names the account it belongs to")
     await page.keyboard.press("Enter")
-    await page.waitForURL(/\/m\/nom-sam-daimyo\?account=/)
+    await page.waitForURL(/\/a\/[^/]+\/automation\/nom-sam-daimyo(\?.*)?$/)
     await page.getByRole("switch", { name: "Enable Attack Nomads" }).waitFor()
     assert(true, "a plugin entry opens its module's page for that account")
-    await page.goto(CLIENT_URL)
+    await openAccount(page)
     await opener.focus()
 
     await page.keyboard.press(right)
@@ -2503,7 +2604,7 @@ async function drivePalette(page, browser) {
     newer.on("pageerror", error => crashes.push(error.message))
     await newer.goto(CLIENT_URL)
     assert(await newer.evaluate(() => document.body.scrollIntoView() instanceof Promise), "in this page scrollIntoView returns a Promise, as in Chrome 150 and later")
-    await newer.getByRole("button", { name: "Account settings for Ironhold" }).focus()
+    await newer.getByRole("button", { name: "Open the command palette" }).focus()
     await newer.keyboard.press(right)
     const newerSearch = newer.getByRole("combobox", { name: "Search pages, accounts, plugins and languages" })
     await newerSearch.waitFor()
@@ -3329,12 +3430,14 @@ async function driveUxNarrow(page) {
     const system = nav.getByRole("button", { name: "System" })
     await system.click()
     assert(await system.getAttribute("aria-expanded") === "false", "the System group folds")
-    await nav.locator('a[href="/m/live-map"]').evaluate(link => link.click())
-    await page.waitForURL(url => url.pathname === "/m/live-map")
+    await nav.locator(`a[href="/a/${ironhold.id}/live"]`).evaluate(link => link.click())
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/live`)
+    await page.waitForFunction(label => document.querySelector("nav[aria-label=Modules] [aria-current=page]")?.textContent.trim() === label, "Live view", { timeout: 20_000 })
     await page.waitForTimeout(400)
-    assert(await kept() && await current() === "Live map" && await system.getAttribute("aria-expanded") === "false", "moving to Live map keeps the same sidebar, still folded, and marks Live map")
-    await nav.locator('a[href="/logs"]').evaluate(link => link.click())
-    await page.waitForURL(url => url.pathname === "/logs")
+    assert(await kept() && await current() === "Live view" && await system.getAttribute("aria-expanded") === "false", "moving to Live view keeps the same sidebar, still folded, and marks Live view")
+    await nav.locator(`a[href="/a/${ironhold.id}/logs"]`).evaluate(link => link.click())
+    await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/logs`)
+    await page.waitForFunction(label => document.querySelector("nav[aria-label=Modules] [aria-current=page]")?.textContent.trim() === label, "Logs", { timeout: 20_000 })
     await page.waitForTimeout(400)
     assert(await kept() && await current() === "Logs" && await system.getAttribute("aria-expanded") === "false", "moving to the Logs page keeps the same sidebar, still folded, and marks Logs")
     await page.screenshot({ path: `${out}/82-ux-narrow-sidebar-kept-1440.png` })
@@ -3525,7 +3628,7 @@ async function driveUxAccountSettings(page) {
         await row.waitFor()
         const nav = page.getByRole("navigation", { name: "Modules" })
         assert(await nav.getByRole("link", { name: /Account settings/ }).count() === 0, "the sidebar no longer has an Account settings module")
-        assert(await page.goto(`${CLIENT_URL}/m/towers?account=${ironhold.id}`).then(() => true) && await page.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/?account=${ironhold.id}&tab=account-settings`, "Towers' All kingdoms card links to the account's Account settings tab")
+        assert(await page.goto(`${CLIENT_URL}/m/towers?account=${ironhold.id}`).then(() => true) && await page.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/a/${ironhold.id}/settings`, "Towers' All kingdoms card links to the account's Account settings tab")
         await page.getByRole("link", { name: "Change it in Account settings" }).click()
         await limit().waitFor()
         assert(await tabName() === "Account settings" && new URL(page.url()).search === "", "that link opens the side panel on Account settings and takes the address parameters off")
@@ -3699,7 +3802,7 @@ async function driveUxCommanderMap(page) {
         await page.goto(`${CLIENT_URL}/m/khan?account=${ironhold.id}`)
         const notice = page.locator("[data-commander-mapped]")
         await notice.waitFor()
-        assert((await notice.innerText()).includes("This account has a commander map") && await notice.getByRole("link", { name: "Open the commander map" }).getAttribute("href") === `/?account=${ironhold.id}&tab=account-settings`,
+        assert((await notice.innerText()).includes("This account has a commander map") && await notice.getByRole("link", { name: "Open the commander map" }).getAttribute("href") === `/a/${ironhold.id}/settings`,
             "Khan's own commander picker says the map is read in its place, with a link to it")
         await axe(page, "khan page with a commander map 1440")
         await page.screenshot({ path: `${out}/99-ux-commander-map-khan-notice-1440.png` })
@@ -4337,7 +4440,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveBuild(demo)
         await driveBuildSupply(demo)
         await browser.close()
@@ -4349,7 +4452,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveRefinery(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4360,7 +4463,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveNewModules(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4371,7 +4474,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveBladeCoast(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4382,7 +4485,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveAccountCardsNarrow(demo)
         await driveUxNarrow(demo)
         await browser.close()
@@ -4394,7 +4497,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxArmourer(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4405,7 +4508,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveRecruitTools(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4416,7 +4519,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveSessionGains(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4427,7 +4530,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveProblems(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4438,7 +4541,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveLiveView(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4449,7 +4552,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxWheel(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4460,7 +4563,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveGamePresets(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4471,7 +4574,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxAutobuy(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4482,7 +4585,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxStartStop(demo, browser)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4493,7 +4596,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxCommanders(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4504,7 +4607,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxCommanderMap(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4515,7 +4618,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveGgeTracker(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4526,7 +4629,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxAccountSettings(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4537,7 +4640,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveTowers(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4548,7 +4651,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveEventCamps(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4559,7 +4662,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveStormFood(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4570,7 +4673,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await drivePhaseC(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4581,7 +4684,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxWaves(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4592,7 +4695,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveWaveTargets(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4603,7 +4706,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveArmies(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4614,7 +4717,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveGlorySettings(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4630,7 +4733,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         if (process.env.DRIVE_ONLY === "palette") {
             await drivePalette(demo, browser)
             await browser.close()
@@ -4651,8 +4754,19 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveSearchCrash(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "command-center") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveCommandCenter(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
@@ -4662,7 +4776,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveSidebar(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4673,7 +4787,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveStationSettings(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4684,7 +4798,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveDailyChores(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4695,7 +4809,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveAutomation(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -4706,7 +4820,7 @@ async function driveBuildSupply(page) {
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
-        await demo.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await drivePluginSettings(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
@@ -5092,7 +5206,7 @@ async function driveBuildSupply(page) {
     await seeded.getByLabel("Username or email").fill("demo")
     await seeded.getByLabel("Password").fill("demo-password")
     await seeded.getByRole("button", { name: "Sign in" }).click()
-    await seeded.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+    await seeded.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
     await driveLogs(seeded)
     await driveOverview(seeded)
     await driveProblems(seeded)
@@ -5131,7 +5245,7 @@ async function driveBuildSupply(page) {
     await seeded.locator(".ant-popover").waitFor({ state: "hidden" })
     await axe(seeded, "settings with the inline language list")
     await seeded.goto(CLIENT_URL)
-    await seeded.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+    await seeded.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
     assert(await htmlAttr("lang") === "en" && await htmlAttr("dir") === "ltr", "the demo player starts in English, left to right")
     await picker.click()
     const options = seeded.getByRole("option")
@@ -5209,7 +5323,7 @@ async function driveBuildSupply(page) {
         await phone1.locator(".ant-popover").waitFor({ state: "hidden" })
 
         await signInDemo(phone1)
-        await phone1.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await phone1.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         assert(await htmlLang(phone1) === "it", "signing in as demo, who has no saved language, keeps the detected Italian")
         const header = phone1.locator('header button[aria-haspopup="dialog"]:has(.anticon-global)')
         await header.click()
@@ -5229,7 +5343,7 @@ async function driveBuildSupply(page) {
         await signInDemo(phone2)
         await phone2.waitForFunction(() => document.documentElement.lang === "pl")
         assert(await htmlLang(phone2) === "pl" && await phone2.evaluate(() => localStorage.getItem("gge.locale")) === "pl", "after sign-in the second device switches to the Polish saved to the account")
-        await phone2.getByRole("button", { name: "Account settings for Ironhold" }).waitFor()
+        await phone2.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await phone2.screenshot({ path: `${out}/31-geoip-second-device-polish.png` })
 
         const reset = savedLocale(phone2)

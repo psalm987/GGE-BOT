@@ -34,30 +34,25 @@ export function AttackCount({ catalog, values, limit }: { catalog: PluginCatalog
 
 type Shared = {
     catalog: PluginCatalogEntry[]
-    account: PublicAccount | undefined
+    account: PublicAccount
     attackFull: boolean
     disabled: boolean
     onToggle: (plugin: string, on: boolean) => void
-    onOpenModule: ((moduleId: string) => void) | undefined
+    onOpenModule: (moduleId: string) => void
 }
 
-/**
- * Every module as a card, in sections that open and close. `values` holds each plugin's switch, which `onToggle` changes:
- * the page saves at once, and the account's side panel writes it into its form. `onOpenModule` leads to a module's own page.
- * The account is for what the plugins report, and `problems` names the plugins it has problems with.
- */
 export function AutomationGroups({ catalog, values, account, problems, attackLimit, disabled = false, onToggle, onOpenModule }: {
     catalog: PluginCatalogEntry[]
     values: PluginFormValues
-    account: PublicAccount | undefined
+    account: PublicAccount
     problems: ReadonlySet<string>
     attackLimit: number | null
     disabled?: boolean
     onToggle: (plugin: string, on: boolean) => void
-    onOpenModule?: (moduleId: string) => void
+    onOpenModule: (moduleId: string) => void
 }) {
-    const botRunning = account?.status?.actualState === "running"
-    const groups = automationGroups({ catalog, values, states: botRunning ? account?.status?.pluginStates : undefined, botRunning, problems })
+    const botRunning = account.status?.actualState === "running"
+    const groups = automationGroups({ catalog, values, states: botRunning ? account.status?.pluginStates : undefined, botRunning, problems })
     const attackFull = attackLimit !== null && attackPluginsOn(catalog, {}, values) >= attackLimit
     return (
         <div className="gge-auto">
@@ -107,7 +102,7 @@ function ModuleCard({ card, catalog, account, attackFull, disabled, onToggle, on
         <article className="gge-auto-card" data-state={card.state} data-attention={cardNeedsAttention(card.state) || undefined} aria-label={name}>
             <header className="gge-auto-card-head">
                 <Icon icon={module.icon} size={32} />
-                <h3 className="gge-auto-card-name gge-display">{module.status === "soon" ? <Link to={`/m/${module.id}`}>{name}</Link> : name}</h3>
+                <h3 className="gge-auto-card-name gge-display">{module.status === "soon" ? <Link to={`/a/${account.id}/automation/${module.id}`}>{name}</Link> : name}</h3>
                 {module.status === "soon" && <Tag style={{ marginInlineEnd: 0 }}>{t("modules.soonTag")}</Tag>}
                 {single && <PluginSwitch plugin={single} entry={catalog.find(e => e.key === single.key)} attackFull={attackFull} disabled={disabled} onToggle={onToggle} />}
             </header>
@@ -119,7 +114,7 @@ function ModuleCard({ card, catalog, account, attackFull, disabled, onToggle, on
                     <ul className="gge-auto-plugins">{plugins.map(plugin => <li key={plugin.key}>{row(plugin, false)}</li>)}</ul>
                 </>
             )}
-            {module.status === "live" && onOpenModule && card.configurable && (
+            {module.status === "live" && card.configurable && (
                 <Button className="gge-auto-card-button" aria-label={t(card.on ? "automation.card.editFor" : "automation.card.setUpFor", { name })} onClick={() => onOpenModule(module.id)}>
                     {t(card.on ? "automation.card.edit" : "automation.card.setUp")}
                 </Button>
@@ -144,13 +139,13 @@ function PluginSwitch({ plugin, entry, attackFull, disabled, onToggle }: { plugi
  * name. A card with one plugin has the switch in its header already.
  */
 function PluginRow({ plugin, entry, account, alone, attackFull, disabled, onToggle }: {
-    plugin: AutomationPlugin; entry: PluginCatalogEntry | undefined; account: PublicAccount | undefined; alone: boolean
+    plugin: AutomationPlugin; entry: PluginCatalogEntry | undefined; account: PublicAccount; alone: boolean
     attackFull: boolean; disabled: boolean; onToggle: (plugin: string, on: boolean) => void
 }) {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
-    const running = account?.status?.actualState === "running"
-    const pill = usePluginPill(plugin.on, running, running ? account?.status?.pluginStates?.[plugin.key] : undefined)
+    const running = account.status?.actualState === "running"
+    const pill = usePluginPill(plugin.on, running, running ? account.status?.pluginStates?.[plugin.key] : undefined)
     return (
         <div className="gge-auto-plugin" data-alone={alone || undefined}>
             {!alone && <PluginSwitch plugin={plugin} entry={entry} attackFull={attackFull} disabled={disabled} onToggle={onToggle} />}

@@ -6,11 +6,7 @@
 .gge-module-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gge-module-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 44px; padding-inline: 4px; color: var(--gge-accent); font-weight: 500; }
 .gge-module-back:hover { text-decoration: underline; text-underline-offset: 3px; }
-.gge-module-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.gge-module-intro { margin: 0; flex: 1 1 320px; min-width: 0; color: var(--gge-muted); }
-.gge-module-picker { display: flex; align-items: center; gap: 8px; }
-.gge-module-picker label { color: var(--gge-muted); font-size: 13px; font-weight: 500; }
-.gge-module-picker .ant-select { min-width: 240px; max-width: 100%; }
+.gge-module-intro { margin: 0; min-width: 0; color: var(--gge-muted); }
 .gge-module-plugin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--gge-rule); }
 .gge-module-plugin-row:last-child { border-bottom: 0; }
 .gge-module-plugin-name { flex: 1; min-width: 140px; font-weight: 600; }

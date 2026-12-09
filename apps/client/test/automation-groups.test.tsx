@@ -47,7 +47,7 @@ describe("the grouped module cards", () => {
     test("puts the modules still to come in a closed group of their own", () => {
         const markup = html([])
         expect(section(markup, "Coming soon")).toMatch(/aria-expanded="false"/)
-        expect(section(markup, "Coming soon")).toContain("Coin farmer")
+        expect(section(markup, "Coming soon")).toContain("Castle manager")
     })
 
     test("gives a module with one plugin a switch named for the plugin, on when the plugin is", () => {
@@ -67,12 +67,6 @@ describe("the grouped module cards", () => {
     test("offers Set up on a module that is off and Edit on one that is on, each named for its module", () => {
         expect(card(html([]), "Khan")).toContain('aria-label="Set up Khan"')
         expect(card(html(["attackKhan"]), "Khan")).toContain('aria-label="Edit Khan"')
-    })
-
-    test("offers no button where there is no page to open, as when an account is being created", () => {
-        const markup = card(html(["attackKhan"], { onOpenModule: undefined }), "Khan")
-        expect(markup).not.toContain("Edit Khan")
-        expect(markup).not.toContain("Set up Khan")
     })
 
     test("will not switch on another attack plugin once the account is at its limit, but still switches one off", () => {

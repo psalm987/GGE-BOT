@@ -85,7 +85,7 @@ function Problems({ account }: { account: PublicAccount }) {
                 </ol>
             )}
             <Typography.Paragraph type="secondary" className="gge-overview-note">
-                {t("overview.problems.kept", { count: PROBLEMS_KEPT })} <Link to={`/logs?account=${account.id}`}>{t("overview.errors.seeLogs")}</Link>
+                {t("overview.problems.kept", { count: PROBLEMS_KEPT })} <Link to={`/a/${account.id}/logs`}>{t("overview.errors.seeLogs")}</Link>
             </Typography.Paragraph>
         </section>
     )

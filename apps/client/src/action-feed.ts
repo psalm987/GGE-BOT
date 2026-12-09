@@ -37,10 +37,9 @@ export function feedSentence(action: FeedAction, { t, tb, has, kingdomName }: Fe
     }
 }
 
-/** The Logs page on the entry's log line, among the account's lines with its tag; without a line, those lines alone. */
 export function feedLink(accountId: string, action: FeedAction) {
-    const params = writeLogParams({ ...NO_FILTERS, accountIds: [accountId], plugins: [action.log?.tag ?? action.tag] })
+    const params = writeLogParams({ ...NO_FILTERS, plugins: [action.log?.tag ?? action.tag] })
     if (action.log)
         params.set("line", String(action.log.id))
-    return `/logs?${params}`
+    return `/a/${accountId}/logs?${params}`
 }
