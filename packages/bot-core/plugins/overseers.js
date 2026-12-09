@@ -5,15 +5,15 @@ const CATEGORY_HEADINGS = { production: "overseerCategoryProduction", other: "ov
 const optionDefs = [
     { type: "Checkbox", key: "master", default: false },
     { type: "Checkbox", key: "logOnly", default: true },
-    { type: "Number", key: "checkEvery", min: 5, max: 720, unit: "minutes", default: 30 },
+    { type: "Number", key: "checkEvery", min: 5, max: 720, unit: "minutes", default: 30, advanced: true },
     { type: "Number", key: "dailyRubies", min: 0, max: 1_000_000, step: 500, unit: "rubies", default: 5000 },
-    { type: "Number", key: "keepRubies", min: 0, max: 100_000_000, step: 1000, unit: "rubies", default: 50_000 },
+    { type: "Number", key: "keepRubies", min: 0, max: 100_000_000, step: 1000, unit: "rubies", default: 50_000, advanced: true },
     ...SERVICES.flatMap(({ id, category }, index) => [
         ...CATEGORY_HEADINGS[category] && SERVICES[index - 1].category != category ? [heading(CATEGORY_HEADINGS[category])] : [],
         heading(nameKey(id)),
         { type: "Checkbox", key: `${id}Auto`, default: false },
         { type: "Number", key: `${id}Below`, min: 0, max: 720, unit: "hours", default: 24 },
-        { type: "Number", key: `${id}MaxPrice`, min: 0, max: 1_000_000, step: 100, unit: "rubies" },
+        { type: "Number", key: `${id}MaxPrice`, min: 0, max: 1_000_000, step: 100, unit: "rubies", advanced: true },
     ]),
 ]
 

@@ -1,0 +1,20 @@
+.gge-account-bar { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gge-account-switch { width: 240px; max-width: 30vw; }
+.gge-account-attacks { color: var(--gge-muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gge-account-bar .ant-btn { min-height: 40px; }
+
+.gge-account-strip { padding: 8px 12px; background: var(--gge-surface); border-bottom: 1px solid var(--gge-rule); }
+.gge-account-strip .gge-account-bar { flex-wrap: wrap; row-gap: 8px; }
+.gge-account-strip .gge-account-switch { flex: 1 1 100%; width: auto; max-width: none; }
+.gge-account-strip .gge-account-bar .ant-btn { min-height: 44px; }
+.gge-account-strip .gge-account-attacks { flex: 1 1 auto; text-align: end; }
+
+.gge-center-tabs-bar { background: var(--gge-surface); border-bottom: 1px solid var(--gge-rule); }
+.gge-center-tabs { box-sizing: border-box; max-width: 1400px; margin: 0 auto; padding-inline: 24px; }
+.gge-center-tabs .ant-tabs-nav { margin: 0; }
+.gge-center-tabs .ant-tabs-tab { min-height: 48px; }
+.gge-center-tabs .ant-tabs-content-holder { display: none; }
+@media (max-width: 767.98px) { .gge-center-tabs { padding-inline: 8px; } }
+
+.gge-page-tabs > .ant-tabs-nav { margin-bottom: 16px; }
+.gge-page-tabs .ant-tabs-tab { min-height: 44px; }

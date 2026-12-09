@@ -28,13 +28,37 @@ GGE Command runs Goodgame Empire bots for many players from one server. Players 
 
 ## How the pieces talk
 
-The API and the runner never call each other. Postgres is the only channel.
+The API and the runner never call each other. Postgres is the only channel. Starting and stopping bots goes as follows. A Store read or purchase goes through [Store requests](#store-requests).
 
 1. A player starts an account; the API sets `game_accounts.desired_state = 'running'`.
 2. A trigger sends `NOTIFY gge_desired`. Triggers also fire on plugin settings and on a user's status, so an admin disabling a user or force-stopping an account reaches the runner the same way.
 3. The runner reconciles: it loads every account that should run (wanted, with an active owner) and starts, restarts or stops workers to match. It also reconciles every 30 seconds in case a notification was missed.
 4. Workers report back through the runner, which writes `bot_status`, `bot_logs` and `bot_runs`.
 5. Each of those writes also queues an event for the browser. See [Live updates](#live-updates).
+
+## Store requests
+
+The Store in the player app reads an in-game shop and buys from it through the account's running bot. Each read, buy or hire is one row of `store_requests`. Write the table only through `packages/db/src/store-requests.ts`.
+
+1. The API checks that the caller owns the account and that its bot is running, then inserts the row. For a buy or a hire the row's id is the `requestId` the page made for that press. A partial unique index allows one open buy or hire per account.
+2. A trigger sends `NOTIFY gge_store` with the row's id. The runner claims that row by setting `sent_at`, and only then posts the request to the account's worker as an `Action.Store` message. The claim matches a row once, and only while it is younger than 10 seconds. The runner never scans the table.
+3. The worker calls `shops.js` and posts the answer back under the same id. The runner writes it to the row's `outcome`.
+4. The API polls the row and answers the player.
+
+A row ends in one of four outcomes:
+
+| Outcome | Meaning | The API answers |
+|---|---|---|
+| `answered` | The worker answered. | The shop, or `{ status: "done", result }` |
+| `lost` | The request reached the worker and no answer came back: the worker exited, the runner restarted, or the worker held it past 20 seconds (a read) or 5 minutes (a buy or hire). | `STORE_SLOW` for a read, `{ status: "unknown" }` for a buy or hire |
+| `stopped` | The runner found no worker for the account. Nothing was sent. | `BOT_STOPPED` |
+| `unheard` | The runner did not claim the row within 5 seconds, so the API ended it. Nothing was sent. | `BOT_STOPPED` |
+
+The API waits 20 seconds. A buy that is still out then answers `{ status: "unknown" }`, and the page tells the player to check the balance. Nothing retries a buy. The row stays open until the worker answers or the runner gives up on it, and the same `requestId` sent again reads that outcome.
+
+Every buy and hire attempt gets one `audit_log` row (`store.buy` or `store.hire`) with the player, the account, what was asked and how it ended. The step that ends the row writes it in the same transaction. The API writes it for an attempt it refuses before a row exists: bot stopped, rate limited, or another purchase still out.
+
+The runner deletes rows older than a day.
 
 ## Live updates
 

@@ -1,4 +1,5 @@
 import * as z from "zod"
+import { StoreRequest, StoreWorkerAnswer } from "./store.ts"
 
 /** The most one plugin's memory on one account may hold, as JSON text. A write that would pass it is refused. */
 export const PLUGIN_MEMORY_MAX_BYTES = 16 * 1024
@@ -85,3 +86,14 @@ export type GgeTrackerReply = { id: number } & (
     | { ok: true; kind: "stormForts"; server: string; fetchedAt: number; forts: TrackerStormFort[] }
     | { ok: false; error: GgeTrackerError }
 )
+
+/**
+ * The runner's Store message to a worker: what a player asked of the account's bot. The worker answers with a
+ * StoreReply of the same `id`. An `id` reaches a worker at most once.
+ */
+export const StoreAsk = z.object({ id: z.uuid(), request: StoreRequest })
+export type StoreAsk = z.infer<typeof StoreAsk>
+
+/** A worker's Store message: its answer to the StoreAsk of the same `id`. */
+export const StoreReply = z.object({ id: z.uuid(), answer: StoreWorkerAnswer })
+export type StoreReply = z.infer<typeof StoreReply>

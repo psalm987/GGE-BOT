@@ -6,6 +6,8 @@ const HOUR_MS = 60 * 60 * 1000
 /** What is left of a plan, in the unit a person would say it in: hours on its last day, else days. */
 export type TimeLeft = { unit: "days" | "hours"; count: number }
 
+export type BannerScope = "accounts" | "account"
+
 /** One banner's meaning, before it is put into words. */
 export type BannerModel = { id: string; severity: AlertSeverity } & (
     | { kind: "trialEnding"; endsAt: Date; left: TimeLeft }
@@ -51,15 +53,16 @@ function planBanner(alerts: Alerts, now: Date): BannerModel | undefined {
 /**
  * The banners to show, most urgent first. Within one severity the player's own plan leads, then their accounts,
  * then announcements, and the points nudge comes last. `attention` is the accounts that need their owner now.
+ * Inside one account's Command Center (`scope` "account") the banners about the whole account list are left out.
  */
-export function bannerModels(alerts: Alerts | undefined, attention: { id: string; name: string }[], now: Date): BannerModel[] {
+export function bannerModels(alerts: Alerts | undefined, attention: { id: string; name: string }[], now: Date, scope: BannerScope = "accounts"): BannerModel[] {
     const banners: BannerModel[] = []
     const plan = alerts && planBanner(alerts, now)
     if (plan)
         banners.push(plan)
-    if (alerts?.overLimit)
+    if (alerts?.overLimit && scope === "accounts")
         banners.push({ id: "over-limit", severity: "warning", kind: "overLimit", stopped: alerts.overLimit.counted - alerts.overLimit.limit, limit: alerts.overLimit.limit })
-    if (attention.length)
+    if (attention.length && scope === "accounts")
         banners.push({ id: "attention", severity: "warning", kind: "attention", accounts: attention })
     for (const announcement of alerts?.announcements ?? [])
         banners.push({ id: announcement.id, severity: announcement.severity, kind: "announcement", announcement })

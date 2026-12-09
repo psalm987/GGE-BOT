@@ -8,7 +8,7 @@ const STORM_TOOLS = [["stockLadders", 614], ["stockRams", 611], ["stockMantlets"
 /** `decoration` replaced the checkbox `buyDecoration`, which bought the Whale Lagoon. */
 const decorationOption = () => ({
     type: "Select", key: "decoration", selection: ["No decoration", "Crab Rock", "Tide Garden", "Whale Lagoon"], default: 0,
-    legacy: { from: { buyDecoration: false }, cases: [[{ buyDecoration: true }, 3]], otherwise: 0 },
+    legacy: { from: { buyDecoration: false }, cases: [[{ buyDecoration: true }, 3]], otherwise: 0 }, advanced: true,
 })
 if (require('node:worker_threads').isMainThread) {
     const { armyOptions, unitOrderOption, supplyOption } = require("../../army.js")
@@ -36,13 +36,13 @@ if (require('node:worker_threads').isMainThread) {
             supplyOption(),
 
             { type: "Label", key: "aquaShop" },
-            { type: "Checkbox", key: "buyCoins", default: true },
+            { type: "Checkbox", key: "buyCoins", default: true, advanced: true },
             decorationOption(),
-            { type: "Checkbox", key: "buySkips5h", default: false },
-            { type: "Checkbox", key: "buySkips24h", default: false },
-            { type: "Checkbox", key: "buyXP", default: false },
-            { type: "Checkbox", key: "buyDummyPeasants", default: false },
-            { type: "Number", key: "aquaKeep", min: 0, max: 100_000_000, step: 1000, default: 0 },
+            { type: "Checkbox", key: "buySkips5h", default: false, advanced: true },
+            { type: "Checkbox", key: "buySkips24h", default: false, advanced: true },
+            { type: "Checkbox", key: "buyXP", default: false, advanced: true },
+            { type: "Checkbox", key: "buyDummyPeasants", default: false, advanced: true },
+            { type: "Number", key: "aquaKeep", min: 0, max: 100_000_000, step: 1000, default: 0, advanced: true },
 
             { type: "Label", key: "toolStock" },
             ...stockOptions(STORM_TOOLS),
@@ -52,11 +52,11 @@ if (require('node:worker_threads').isMainThread) {
             {
                 type: "Checkbox",
                 key: "useFeather",
-                default: false
+                default: false, advanced: true
             },
-            { type: "Checkbox", key: "useCoin", default: false },
+            { type: "Checkbox", key: "useCoin", default: false, advanced: true },
             // { type: "Checkbox", key: "meadReplace", default: false },
-            { type: "Checkbox", key: "resourceSend", default: false },
+            { type: "Checkbox", key: "resourceSend", default: false, advanced: true },
         ]
     }
     try {
@@ -69,7 +69,7 @@ if (require('node:worker_threads').isMainThread) {
     catch (e) {
         console.debug(e)
     }
-    return module.exports.pluginOptions.push(...require("../../commanderOptions.js").commanderOptions(), { type: "Checkbox", key: "dryRun", default: false })
+    return module.exports.pluginOptions.push(...require("../../commanderOptions.js").commanderOptions(), { type: "Checkbox", key: "dryRun", default: false, advanced: true })
 }
 
 

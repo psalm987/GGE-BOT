@@ -39,7 +39,7 @@ const parseAutofill = (options, { unitOrder = "castle" } = {}) => ({
 })
 
 const unitOrderOption = (unitOrder = "castle") =>
-    ({ type: "Select", key: "unitOrder", selection: UNIT_ORDER_CHOICES, default: UNIT_ORDERS.indexOf(unitOrder), army: "autofill" })
+    ({ type: "Select", key: "unitOrder", selection: UNIT_ORDER_CHOICES, default: UNIT_ORDERS.indexOf(unitOrder), army: "autofill", advanced: true })
 const FOOD = TROOP_SUPPLIES.indexOf("food"), MEAD = TROOP_SUPPLIES.indexOf("mead")
 /**
  * The `legacy` rule of a troop supply that replaced the "Food troops only" and "Use food troops" switches: the first on
@@ -55,8 +55,8 @@ const SUPPLY_SWITCHES = {
     ],
     otherwise: 0,
 }
-const supplyOption = legacy => ({ type: "Select", key: "supply", selection: SUPPLY_CHOICES, default: 0, ...(legacy && { legacy }), army: "autofill" })
-const horseOption = horse => ({ type: "Select", key: "horse", selection: HORSE_CHOICES, default: horse })
+const supplyOption = legacy => ({ type: "Select", key: "supply", selection: SUPPLY_CHOICES, default: 0, ...(legacy && { legacy }), army: "autofill", advanced: true })
+const horseOption = horse => ({ type: "Select", key: "horse", selection: HORSE_CHOICES, default: horse, advanced: true })
 
 const MIN_WAVES = 1
 const MAX_WAVES = 25
@@ -321,7 +321,7 @@ const fortressOptions = waves => [
     ...armyOptions({ sides: { left: true, courtyard: true }, waves, tools: [], unitOrder: "unitOrder", supply: "supply" }),
     unitOrderOption("fastest"),
     supplyOption(),
-    { type: "Checkbox", key: "deleteReports", default: false },
+    { type: "Checkbox", key: "deleteReports", default: false, advanced: true },
 ]
 
 module.exports = {

@@ -1,18 +1,20 @@
+import { randomUUID } from "node:crypto"
 import { EventEmitter } from "node:events"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { Worker } from "node:worker_threads"
 import { and, asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
-import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule } from "@gge/contracts"
+import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule, type StoreRequest } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
-import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, planPeriods, pluginSettings, servers, users, type Db } from "@gge/db"
+import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readStoreRequest, servers, users, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { createActionFeed } from "../src/action-feed.ts"
 import { DiscordHub } from "../src/discord-hub.ts"
 import { GgeTracker } from "../src/gge-tracker.ts"
 import { humanizeFor, parseEnv, workerConfig } from "../src/env.ts"
 import { edgeDelayMs, loadSpecs } from "../src/specs.ts"
+import { StoreDesk } from "../src/store-desk.ts"
 import { createStore, type GameLogin, type LoginHold } from "../src/store.ts"
 import { LOGIN_NOT_SAVED, type StatusEvent } from "../src/discord-status.ts"
 import { Supervisor, type WorkerLike } from "../src/supervisor.ts"
@@ -684,6 +686,40 @@ describe("when a bot ends on its own", () => {
         expect(await notified(id)).toHaveLength(1)
         expect(await notificationEvents()).toHaveLength(1)
         expect((await runs(id)).map(r => r.endReason)).toEqual(["banned"])
+    })
+
+    test("a Store request reaches the account's worker, its answer comes back, and a worker that exits loses what it held", async () => {
+        const posted: unknown[] = []
+        const worker = new EventEmitter() as EventEmitter & WorkerLike
+        worker.postMessage = message => { posted.push(message) }
+        worker.terminate = async () => { worker.emit("exit", 1); return 1 }
+        const storeDesk: StoreDesk = new StoreDesk({ db, workerOf: accountId => supervisor.workerOf(accountId) })
+        supervisor = makeSupervisor({ spawn: () => worker, storeDesk })
+        const id = await addAccount("store-relay")
+        await reconcile()
+        await until(() => supervisor.running === 1)
+        const ask = async (request: StoreRequest) => {
+            const requestId = randomUUID()
+            await openStoreRequest(db, { id: requestId, userId: ownerId, accountId: id, request })
+            await storeDesk.take(requestId)
+            return requestId
+        }
+        const shop = { id: "armourer" as const, tabs: [], services: [] }
+
+        const read = await ask({ kind: "read", shop: "armourer" })
+        expect(posted).toContainEqual([33, { id: read, request: { kind: "read", shop: "armourer" } }])
+        worker.emit("message", [33, { id: read, answer: { kind: "read", shop } }])
+        await storeDesk.flush()
+        expect((await readStoreRequest(db, read))?.outcome).toEqual({ end: "answered", answer: { kind: "read", shop } })
+
+        const held = await ask({ kind: "buy", shop: "armourer", tab: "coins", pid: 28, quantity: 1, expectedPrice: 220 })
+        await supervisor.stopAll("deploy")
+        await storeDesk.flush()
+        expect((await readStoreRequest(db, held))?.outcome).toEqual({ end: "lost" })
+
+        const afterStop = await ask({ kind: "read", shop: "armourer" })
+        await storeDesk.flush()
+        expect((await readStoreRequest(db, afterStop))?.outcome).toEqual({ end: "stopped" })
     })
 
     test("the shutoff timer notifies the owner and leaves the status as a plain stop", async () => {

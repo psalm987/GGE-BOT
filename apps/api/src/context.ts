@@ -5,6 +5,7 @@ import type { Geoip } from "./services/geoip.ts"
 import type { Mailer } from "./services/mailer.ts"
 import type { Paystack } from "./services/paystack.ts"
 import type { RateLimiter } from "./services/rate-limit.ts"
+import type { StoreWait } from "./services/store.ts"
 
 export type Ctx = {
     db: Db
@@ -18,8 +19,10 @@ export type Ctx = {
      * checks are capped strictly per username and IP in `user`, and per username across all IPs in
      * `userTotal`. `user` also caps wrong second-factor codes per admin. `email` caps mail sent to one address; `signup` caps new accounts per IP;
      * `dataExport` caps data downloads per user. `redeemCode` caps wrong license codes, per player and per IP.
+     * `storeRead` and `storeTrade` cap the Store's reads and its buys and hires, per game account.
      */
-    limits: { ip: RateLimiter; user: RateLimiter; userTotal: RateLimiter; email: RateLimiter; signup: RateLimiter; dataExport: RateLimiter; detect: RateLimiter; redeemCode: RateLimiter; checkout: RateLimiter }
+    limits: { ip: RateLimiter; user: RateLimiter; userTotal: RateLimiter; email: RateLimiter; signup: RateLimiter; dataExport: RateLimiter; detect: RateLimiter; redeemCode: RateLimiter; checkout: RateLimiter; storeRead: RateLimiter; storeTrade: RateLimiter }
+    storeWait: StoreWait
     mailer: Mailer
     /** Country of an IP; null when unknown. */
     lookupCountry: Geoip

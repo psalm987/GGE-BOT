@@ -1,7 +1,7 @@
 import { createRequire } from "node:module"
 import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
-import { OVERSEER_SERVICES, StoreShopId } from "@gge/contracts"
+import { OVERSEER_SERVICES, STORE_CURRENCIES, StoreShopId } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { SHOPS, SERVICES, trusts } = require("../shopTable.js")
@@ -40,4 +40,9 @@ test("a row that may be bought from has everything a purchase reads and sends", 
 test("the table has the Store's shops and the King's Market services of @gge/contracts, and no others", () => {
     expect(Object.keys(SHOPS).sort()).toEqual([...StoreShopId.options].sort())
     expect(Object.keys(SERVICES).sort()).toEqual(OVERSEER_SERVICES.map(service => service.id).sort())
+})
+
+test("the currencies the app shows balances for are the ones the table's tabs are paid in", () => {
+    const paidIn = new Set(rows.map(({ tab }) => tab.currency).filter(Boolean))
+    expect([...paidIn].sort()).toEqual([...STORE_CURRENCIES].sort())
 })

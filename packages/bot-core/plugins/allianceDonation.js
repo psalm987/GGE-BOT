@@ -27,9 +27,9 @@ const optionDefs = [
     ...RESOURCES.map(({ option }) => ({ type: "Checkbox", key: option, default: true })),
     ...CURRENCIES.flatMap(({ option, keep }) => [
         { type: "Checkbox", key: option, default: false },
-        { type: "Number", key: keep, min: 0, max: 2_147_483_647, step: 100, default: 0 },
+        { type: "Number", key: keep, min: 0, max: 2_147_483_647, step: 100, default: 0, advanced: true },
     ]),
-    { type: "Checkbox", key: "dryRunDonations", default: false },
+    { type: "Checkbox", key: "dryRunDonations", default: false, advanced: true },
 ]
 
 if (require('node:worker_threads').isMainThread)

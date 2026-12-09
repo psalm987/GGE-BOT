@@ -29,7 +29,7 @@ Module._load = function (request, parent, isMain) {
         return FakeWebSocket
     if (/(^|\/)protocols(\.js)?$/.test(request))
         return { KingdomID: {}, castles: [] }
-    if (/plugins\/misc\.js$/.test(request))
+    if (/plugins\/misc\.js$/.test(request) || /(^|\/)storeDesk(\.js)?$/.test(request))
         return {}
     return originalLoad.call(this, request, parent, isMain)
 }

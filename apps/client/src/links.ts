@@ -2,3 +2,6 @@
 const DOCS_URL = (import.meta.env.VITE_DOCS_URL as string | undefined) ?? "http://localhost:4321"
 
 export const DOCS_CONTACT_URL = `${DOCS_URL}/contact/`
+
+/** The docs page of a module: what it does and each of its settings. */
+export const docsModuleUrl = (module: string) => `${DOCS_URL}/modules/${module}/`

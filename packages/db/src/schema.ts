@@ -18,7 +18,7 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant, type ItemBlocks } from "@gge/contracts"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant, type ItemBlocks, type StoreOutcome, type StoreRequest } from "@gge/contracts"
 import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
@@ -248,6 +248,37 @@ export const gameItems = pgTable("game_items", {
     attackTargets: jsonb("attack_targets").$type<{ kingdom: number; areaType: number }[]>(),
     updatedAt: updatedAt(),
 })
+
+/** The game's texts the Store shows (contracts `PublishedStoreName`): a currency by its `resources` key, a package by its id. The runner's own. */
+export const storeNames = pgTable("store_names", {
+    kind: text("kind", { enum: ["currency", "package"] }).notNull(),
+    key: text("key").notNull(),
+    nameKey: text("name_key").notNull(),
+    name: text("name").notNull(),
+    names: jsonb("names").$type<Partial<Record<Locale, string>>>().notNull(),
+}, t => [primaryKey({ columns: [t.kind, t.key] })])
+
+/**
+ * What players asked their accounts' bots to do in the Store, and how each ended. A row is open until it has an
+ * `outcome`. `sentAt` is set once, by the runner, before the worker hears of the request, so a request reaches a
+ * worker at most once.
+ */
+export const storeRequests = pgTable("store_requests", {
+    /** The page's id for one press of Buy or Hire; random for a read. */
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
+    request: jsonb("request").$type<StoreRequest>().notNull(),
+    kind: text("kind").generatedAlwaysAs(sql`request->>'kind'`),
+    createdAt: createdAt(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    outcome: jsonb("outcome").$type<StoreOutcome>(),
+}, t => [
+    check("store_requests_closed", sql`(${t.closedAt} is null) = (${t.outcome} is null)`),
+    uniqueIndex("store_requests_one_trade").on(t.accountId).where(sql`${t.kind} <> 'read' and ${t.outcome} is null`),
+    index("store_requests_created").on(t.createdAt),
+])
 
 export const botStatus = pgTable("bot_status", {
     accountId: uuid("account_id").primaryKey().references(() => gameAccounts.id, { onDelete: "cascade" }),

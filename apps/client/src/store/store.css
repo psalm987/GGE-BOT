@@ -1,0 +1,104 @@
+.gge-store { display: grid; gap: 16px; }
+.gge-store > * { min-width: 0; }
+.gge-store-banner { align-items: center; }
+
+.gge-store-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.gge-store-fig { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gge-store-balance { color: var(--gge-heading); }
+.gge-store-time { margin: 0; color: var(--gge-muted); font-variant-numeric: tabular-nums; }
+.gge-store-controls { display: flex; flex: 1 1 280px; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.gge-store-controls .ant-input-affix-wrapper { flex: 1 1 180px; max-width: 360px; min-height: 44px; }
+.gge-store-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.gge-store-head > .ant-btn { min-height: 44px; margin-inline-start: auto; }
+.gge-store-muted { display: block; color: var(--gge-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.gge-store-fig .gge-store-muted { display: inline; font-weight: 400; }
+.gge-store-tabs .ant-tabs-tab { min-height: 44px; }
+.gge-store-tabs > .ant-tabs-nav { margin-bottom: 8px; }
+.gge-store-automate { margin: 0; min-height: 44px; display: flex; align-items: center; }
+.gge-store-automate a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.gge-store-grid, .gge-store-services { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.gge-store-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.gge-store-services { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+
+.gge-store-art {
+    --frame: var(--gge-control);
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    border: 2px solid var(--frame);
+    border-radius: 12px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--gge-tint-of) 22%, var(--gge-surface)), color-mix(in srgb, var(--gge-tint-of) 8%, var(--gge-raised)));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 2px rgba(var(--gge-shadow), 0.18);
+}
+.gge-store-art-rare { --frame: var(--gge-azure); }
+.gge-store-art-epic { --frame: var(--gge-dusk); }
+.gge-store-art-legendary { --frame: var(--gge-amber); box-shadow: 0 0 0 2px var(--gge-surface), 0 0 0 4px var(--gge-amber), 0 1px 2px rgba(var(--gge-shadow), 0.18); }
+.gge-store-art-amount {
+    position: absolute;
+    inset-inline-end: -2px;
+    inset-block-end: -2px;
+    padding: 1px 6px;
+    border-radius: 8px 0 10px 0;
+    background: #15110E;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+}
+html[dir="rtl"] .gge-store-art-amount { border-radius: 0 8px 0 10px; }
+
+.gge-store-card {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: 14px 10px 12px;
+    border: 1px solid var(--gge-rule);
+    border-radius: 12px;
+    background: var(--gge-surface);
+    color: var(--gge-text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+}
+.gge-store-card:hover { border-color: var(--gge-accent); }
+.gge-store-card:focus-visible { outline: 3px solid var(--gge-azure); outline-offset: 2px; }
+.gge-store-card-quiet { border-style: dashed; background: var(--gge-raised); }
+.gge-store-card-name { font-weight: 600; overflow-wrap: anywhere; }
+.gge-store-card-price { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gge-store-card-note { color: var(--gge-muted); font-size: 13px; }
+.gge-store-card-note-warn { color: var(--gge-amber); font-weight: 600; }
+.gge-store-card-note.gge-store-card-note-warn { margin: 0; }
+
+.gge-store-service { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; box-sizing: border-box; height: 100%; padding: 14px; border: 1px solid var(--gge-rule); border-radius: 12px; background: var(--gge-surface); }
+.gge-store-service-main { display: grid; gap: 4px; min-width: 0; }
+.gge-store-service-main p { margin: 0; }
+.gge-store-service-name { margin: 0; font-size: 16px; }
+.gge-store-service-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-variant-numeric: tabular-nums; }
+.gge-store-running { color: var(--gge-heading); font-weight: 600; }
+.gge-store-service > .ant-btn { min-height: 44px; }
+@media (max-width: 479.98px) { .gge-store-service { grid-template-columns: auto minmax(0, 1fr); } .gge-store-service > .ant-btn { grid-column: 1 / -1; } }
+
+.gge-store-buy { display: grid; gap: 16px; }
+.gge-store-buy-item { display: flex; align-items: center; gap: 16px; }
+.gge-store-buy-item > div { display: grid; gap: 2px; min-width: 0; }
+.gge-store-buy-name { font-size: 18px; overflow-wrap: anywhere; }
+.gge-store-qty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gge-store-qty .ant-btn { min-width: 44px; min-height: 44px; }
+.gge-store-qty-input { width: 104px; min-height: 44px; }
+.gge-store-qty-input .ant-input-number-input { height: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+.gge-store-qty-slider { flex: 1 1 140px; min-width: 120px; margin: 0 8px; }
+.gge-store-cost { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--gge-raised); font-size: 18px; font-variant-numeric: tabular-nums; }
+.gge-store-cost strong { color: var(--gge-heading); }
+.gge-store-wait { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.gge-store-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.gge-store-actions .ant-btn { min-height: 44px; }
+.gge-store-reason { flex: 1 1 100%; margin: 0; color: var(--gge-amber); font-weight: 600; }

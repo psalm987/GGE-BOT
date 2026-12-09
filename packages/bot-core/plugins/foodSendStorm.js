@@ -1,7 +1,7 @@
 if (require('node:worker_threads').isMainThread)
     return module.exports = {
         pluginOptions: [
-            { type: "Number", key: "foodRefillBelowHours", min: 1, max: 24, step: 0.1, unit: "hours", default: 2.1 },
+            { type: "Number", key: "foodRefillBelowHours", min: 1, max: 24, step: 0.1, unit: "hours", default: 2.1, advanced: true },
             {
                 type: "Rows",
                 key: "foodSources",
@@ -11,8 +11,8 @@ if (require('node:worker_threads').isMainThread)
                 ],
                 default: []
             },
-            { type: "Checkbox", key: "foodUseSkips", default: true },
-            { type: "Checkbox", key: "foodDryRun", default: false },
+            { type: "Checkbox", key: "foodUseSkips", default: true, advanced: true },
+            { type: "Checkbox", key: "foodDryRun", default: false, advanced: true },
         ]
     }
 

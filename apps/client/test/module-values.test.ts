@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import type { PluginCatalogEntry } from "@gge/contracts"
-import { attackPluginsOn, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule } from "../src/module-values.ts"
+import { attackPluginsOn, changeCount, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule } from "../src/module-values.ts"
 import { pluginFormValues } from "../src/plugin-values.ts"
 
 const khan: PluginCatalogEntry = {
@@ -95,4 +95,19 @@ test("kingdoms saved with different lists start on the first one's, which a save
 test("an old range and the default are the same tiles, so they are not different lists", () => {
     const saved = { attackBarronsGreatEmpire: { enabled: true, options: { commanderWhiteList: "1-99" } } }
     expect(commandersDiffer(towers, pluginFormValues(towers, saved))).toBe(false)
+})
+
+test("the changes that wait are counted by switch and by option, and the commander list the picker writes to every plugin counts once", () => {
+    const commanderPlugin = (key: string): PluginCatalogEntry => ({
+        key, force: false, hidden: false, checks: [{ type: "commanders", option: "commanderWhiteList", vip: "vipCommanders" }],
+        options: [{ type: "Text", key: "commanderWhiteList" }, { type: "Number", key: "vipCommanders", min: 0, max: 100, default: 0 }, { type: "Number", key: "maxPerDay", min: 0, max: 100, default: 0 }],
+    })
+    const plugins = [commanderPlugin("towersA"), commanderPlugin("towersB")]
+    const start = startModule(plugins)
+    expect(changeCount(plugins, start)).toBe(0)
+    const picked = moduleReducer(start, { type: "commanders", plugins: commanderPlugins(plugins), set: { list: "1-10", vip: 5 } })
+    expect(changeCount(plugins, picked)).toBe(2)
+    const edited = moduleReducer(moduleReducer(picked, { type: "enabled", plugin: "towersA", enabled: true }), { type: "options", plugin: "towersB", options: { ...picked.values.towersB!.options, maxPerDay: 12 } })
+    expect(changeCount(plugins, edited)).toBe(4)
+    expect(changeCount(plugins, moduleReducer(edited, { type: "saved" }))).toBe(0)
 })

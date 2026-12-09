@@ -3,11 +3,11 @@ const optionDefs = [
         type: "Rows", key: "healCastles", default: [],
         columns: [{ key: "castle", type: "castle" }, { key: "healAmount", type: "number", min: 1, max: 1_000_000, default: 500 }],
     },
-    { type: "Number", key: "healInterval", min: 5, max: 60, step: 5, unit: "minutes", default: 10 },
-    { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000 },
-    { type: "Number", key: "spendCap", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000 },
-    { type: "Checkbox", key: "dryRunOrders", default: false },
-    { type: "Checkbox", key: "askAllianceHelp", default: false },
+    { type: "Number", key: "healInterval", min: 5, max: 60, step: 5, unit: "minutes", default: 10, advanced: true },
+    { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000, advanced: true },
+    { type: "Number", key: "spendCap", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000, advanced: true },
+    { type: "Checkbox", key: "dryRunOrders", default: false, advanced: true },
+    { type: "Checkbox", key: "askAllianceHelp", default: false, advanced: true },
 ]
 
 if (require('node:worker_threads').isMainThread)

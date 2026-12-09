@@ -22,6 +22,7 @@ import { readPluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { publishCatalog } from "@gge/runner/src/catalog.ts"
 import { readServers } from "@gge/runner/src/game-data.ts"
 import { publishGameItems, readGameItems } from "@gge/runner/src/game-items.ts"
+import { publishStoreNames, readStoreNames } from "@gge/runner/src/store-names.ts"
 import { demoLogLines } from "./seed-logs.ts"
 
 const root = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..", "..")
@@ -95,8 +96,10 @@ async function seed() {
     ]
     await db.insert(servers).values(serverRows)
     await publishCatalog(db, [...readPluginRegistry({}).catalog, DEV_SETTINGS_PREVIEW])
-    if (dataDir)
+    if (dataDir) {
         await publishGameItems(db, await readGameItems(dataDir))
+        await publishStoreNames(db, await readStoreNames(dataDir))
+    }
 
     const passwordHash = await hashPassword("demo-password")
     const verified = new Date()
@@ -129,6 +132,7 @@ async function seed() {
             accountId: account!.id, actualState: state, lastError,
             ...name === "Ironhold" && { pluginStates: IRONHOLD_PLUGIN_STATES, resources: {
                 castles: IRONHOLD_CASTLES, commanders: 18, cash: 48_250_310, gold: 1_284, food: 3_912_450, mead: 126_800, aquamarin_name: 5_240, attackDailyCount: 37,
+                resources: { coins: 48_250_310, rubies: 1_284, goldToken: 132_188, silverToken: 89_507, imperialDucat: 0, riftCoin: 200 },
                 reportedAt: new Date(Date.now() - 40_000).toISOString(),
             } },
             heartbeatAt: state === "running" ? new Date(Date.now() - 40_000) : new Date(Date.now() - 6 * 3600_000),

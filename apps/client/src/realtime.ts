@@ -33,7 +33,7 @@ const watch = (notify: () => void) => {
     watchers.add(notify)
     return () => { watchers.delete(notify) }
 }
-export const useRealtimeState = () => useSyncExternalStore(watch, () => state)
+export const useRealtimeState = () => useSyncExternalStore(watch, () => state, () => state)
 
 /** Answers that won't change by asking again: signed out, email not confirmed, no Centrifugo, not the caller's account. */
 const REFUSALS = new Set(["UNAUTHORIZED", "FORBIDDEN", "NOT_IMPLEMENTED", "NOT_FOUND"])

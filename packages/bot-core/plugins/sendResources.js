@@ -12,8 +12,8 @@ const optionDefs = [
             { key: "keep", type: "number", min: 0, max: 2_000_000_000, default: 0 },
         ],
     },
-    { type: "Checkbox", key: "cartCoinHorse", default: true },
-    { type: "Checkbox", key: "dryRunCarts", default: false },
+    { type: "Checkbox", key: "cartCoinHorse", default: true, advanced: true },
+    { type: "Checkbox", key: "dryRunCarts", default: false, advanced: true },
 ]
 
 if (require('node:worker_threads').isMainThread)

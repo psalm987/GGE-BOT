@@ -56,6 +56,20 @@ const SHOPS = {
     kingsMarket: { label: "King's Market", tabs: [] },
 }
 
+const idList = (listed, separator) => (Array.isArray(listed) ? listed : String(listed ?? "").split(separator)).map(Number).filter(Number.isInteger)
+
+/**
+ * The package ids `tab` lists whatever the game says now: the `events` row's for an `eventRow` tab and the captured
+ * ones for a `seen` tab. Undefined for a `sei` tab, whose list only a live event entry gives, and for a tab with no
+ * list. `eventRows` maps an event id to its row of the game's `events`.
+ */
+function fixedCatalog(tab, eventRows) {
+    if (tab.catalog == "eventRow")
+        return idList(eventRows.get(tab.event)?.packageIDs, "+")
+    if (tab.catalog == "seen")
+        return tab.seen
+}
+
 /**
  * A service is hired or extended with `cmd` and `params`. `running` is its `ID` in the `BO` list of `boi`. Both are
  * undefined until a live hire shows them. `trust` is as on a tab.
@@ -74,4 +88,4 @@ const SERVICES = {
     drillInstructor: service("bis"),
 }
 
-module.exports = { TRUST, trusts, SHOPS, SERVICES }
+module.exports = { TRUST, trusts, SHOPS, SERVICES, idList, fixedCatalog }

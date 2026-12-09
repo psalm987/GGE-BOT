@@ -11,6 +11,7 @@ export * from "./outbox.ts"
 export * from "./plans.ts"
 export * from "./grafana-role.ts"
 export * from "./game-items.ts"
+export * from "./store-requests.ts"
 export { schema }
 
 export function createDb(connectionString: string) {
@@ -25,6 +26,8 @@ export type Db = ReturnType<typeof createDb>
 export const CHANNELS = {
     /** Accounts, settings or owners changed: the runner reconciles (sent by triggers). */
     desired: "gge_desired",
+    /** A Store request was made: the payload is its id, and the runner takes it (sent by a trigger). */
+    store: "gge_store",
 } as const
 
 export const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url))

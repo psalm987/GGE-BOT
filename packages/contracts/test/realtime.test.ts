@@ -16,7 +16,7 @@ describe("realtime channels", () => {
 describe("realtime events", () => {
     test("a status event read off the wire has real dates again", () => {
         const heartbeatAt = new Date("2031-02-03T04:05:06.789Z")
-        const event = { v: 1, kind: "status", accountId, status: { actualState: "running", heartbeatAt, lastError: null, bannedUntil: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null,
+        const event = { v: 1, kind: "status", accountId, status: { actualState: "running", heartbeatAt, lastError: null, bannedUntil: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources: null, storeBalances: {}, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null,
             actions: [{ kind: "recalled", tag: "autoStation", at: 1_800_000_000_000, dryRun: false, castle: "Keep", log: { id: 9, tag: "autoStation" } }] } }
         expect(UserEvent.parse(overTheWire(event))).toEqual(event)
     })
@@ -24,7 +24,7 @@ describe("realtime events", () => {
     test("a status event's figures get a real report time again", () => {
         const reportedAt = new Date("2031-02-03T04:05:06.789Z")
         const resources = { food: 1, mead: null, cash: 2, gold: null, aquamarine: 3, attackDailyCount: 4, reportedAt }
-        const event = { v: 1, kind: "status", accountId, status: { actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null, actions: [] } }
+        const event = { v: 1, kind: "status", accountId, status: { actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, pluginStates: {}, castles: [], commanders: null, gamePresets: [], resources, storeBalances: {}, readBack: null, bladeCoast: null, overseers: null, autoStation: null, session: null, actions: [] } }
         expect(UserEvent.parse(overTheWire(event))).toEqual(event)
     })
 

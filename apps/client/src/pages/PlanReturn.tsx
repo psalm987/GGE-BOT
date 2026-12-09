@@ -7,7 +7,6 @@ import { useNavigate, useSearchParams } from "react-router"
 import { messageOf, palette, ParchmentCard } from "@gge/ui"
 import { formatWhen } from "../alert-banners.ts"
 import { orpc } from "../api.ts"
-import { AppLayout } from "../components/AppLayout.tsx"
 import { refreshPlan } from "../components/plan/RedeemCodeCard.tsx"
 import { returnState } from "../plan-model.ts"
 import "./plan.css"
@@ -62,8 +61,8 @@ export function PlanReturn() {
         content = screen(<CloseCircleFilled style={{ color: palette.crimson }} />, t("planReturn.failedTitle"), t("planReturn.failedBody"), <>{again}{toPlan}</>)
 
     return (
-        <AppLayout activeKey="plan" title={t("plan.title")}>
+        <>
             <ParchmentCard style={{ maxWidth: 640, margin: "0 auto" }}>{content}</ParchmentCard>
-        </AppLayout>
+        </>
     )
 }
