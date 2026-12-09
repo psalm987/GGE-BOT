@@ -32,9 +32,16 @@ describe("the glyph of every package the app can show today", () => {
     })
 
     test("every glyph the table can pick is one the app draws", () => {
-        const names = ["sundial", "bell", "offering", "silver", "ducat", "token", "gold", "chest", "barrel", "ladder", "flask", "gun", "vip", "ticket", "wyrm", "samurai", "diamond", "ruby", "tool", "armour", "soldier", "tower", "fountain"]
+        const names = ["sundial", "bell", "offering", "silver", "ducat", "token", "gold", "chest", "barrel", "ladder", "flask", "gun", "vip", "ticket", "wyrm", "samurai", "diamond", "ruby", "tool", "armour", "soldier", "tower", "fountain", "ballista", "banner"]
         for (const name of names) expect(ICON_IDS, name).toContain(itemArt(input({ pid: 999_999, name: `A ${name}` })).icon)
         for (const tab of ["gold", "blacksmithTokens"]) expect(ICON_IDS).toContain(itemArt(input({ pid: 999_999, tab })).icon)
+    })
+})
+
+describe("siege tools and banners get their own glyph, not the tab's coin", () => {
+    test("Ballista and a banner on the gold tab", () => {
+        expect(itemArt(input({ pid: 999_998, name: "Ballista", tab: "gold" }))).toMatchObject({ icon: "ballista", by: "name" })
+        expect(itemArt(input({ pid: 999_997, name: "Banner of the demon slayers", tab: "gold" }))).toMatchObject({ icon: "flying-flag", by: "name" })
     })
 })
 

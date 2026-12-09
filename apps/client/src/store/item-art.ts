@@ -19,6 +19,8 @@ const BY_PACKAGE: Readonly<Record<number, Look & { frame?: Frame }>> = {
 }
 
 const BY_NAME: readonly (readonly [RegExp, Look])[] = [
+    [/\b(ballistas?|catapults?|trebuchets?|siege)\b/, { icon: "ballista", tint: "crimson" }],
+    [/\b(banners?|flags?|standards?)\b/, { icon: "flying-flag", tint: "crimson" }],
     [/\bsundials?\b/, { icon: "sundial", tint: "amber" }],
     [/\bbells?\b/, { icon: "ringing-bell", tint: "amber" }],
     [/\boffer(ing|ings)\b/, { icon: "present", tint: "dusk" }],

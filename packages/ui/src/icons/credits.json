@@ -459,6 +459,20 @@
       "source": "https://game-icons.net/1x1/lorc/cut-diamond.html",
       "licence": "CC BY 3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    {
+      "id": "ballista",
+      "author": "Skoll",
+      "source": "https://game-icons.net/1x1/skoll/ballista.html",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    {
+      "id": "flying-flag",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/flying-flag.html",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/"
     }
   ]
 }

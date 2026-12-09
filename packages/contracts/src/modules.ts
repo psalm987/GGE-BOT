@@ -68,6 +68,8 @@ export const ICON_IDS = [
     "fountain",
     "katana",
     "cut-diamond",
+    "ballista",
+    "flying-flag",
 ] as const
 export type IconId = (typeof ICON_IDS)[number]
 
