@@ -1,0 +1,28 @@
+{
+  "_label": "CAPTURED live on 2026-12-09 from the browser client on a test account (India 1). Player ids replaced: castle id 1000001; balances and the gui list trimmed.",
+  "blacksmith_open": {
+    "note": "Opening the Master Blacksmith, and every tab switch in it, sends gbc in the main castle. PL is the purchase-limit list, empty here.",
+    "send": { "cmd": "gbc", "payload": { "CID": 1000001, "KID": 0 } },
+    "reply": { "cmd": "gbc", "result": 0, "payload": { "PL": [] } }
+  },
+  "blacksmith_buy_gold_tab": {
+    "note": "Gold pieces tab. Package 3021 'Gold to Silver' (costGoldToken 1, addSilverToken 2), one pack. TID is the shop event 116 (apprenticeTokenVendor), which login sei does not list. sce pushes the new balances before the reply.",
+    "send": { "cmd": "sbp", "payload": { "PID": 3021, "BT": 0, "TID": 116, "AMT": 1, "KID": 0, "AID": -1, "PC2": -1, "BA": 0, "PWR": 0, "_PO": -1 } },
+    "pushes": [
+      { "cmd": "sce", "result": 0, "payload": [["GTO", 132187]] },
+      { "cmd": "sce", "result": 0, "payload": [["STO", 89509]] }
+    ],
+    "reply": {
+      "cmd": "sbp", "result": 0,
+      "payload": { "gcu": { "C1": 1000000, "C2": 200000 }, "cpi": { "APM": 0, "TPM": 0 }, "gui": { "I": [[664, 10], [78, 10]] }, "grc": { "AID": 1000001, "KID": 0 }, "PID": 3021, "AMT": 1 }
+    }
+  },
+  "kings_market_extend_food_overseer": {
+    "note": "Specialists tab, food overseer already running, extended by 7 days for 157 rubies (75% sale). One client confirm dialog, then this request; no code 440. Rubies went 203255 to 203098. boi.BO lists the running services: ID the service, RT seconds left, PC percent or L level.",
+    "send": { "cmd": "ovs", "payload": { "T": 2, "PO": -1 } },
+    "reply": {
+      "cmd": "ovs", "result": 0,
+      "payload": { "boi": { "BO": [{ "L": 50, "ID": 19, "RT": 350919657 }, { "PC": 24, "ID": 2, "RT": 6635629 }, { "PC": 19, "ID": 4, "RT": 5786806 }, { "L": 6, "ID": 11, "RT": 350919657 }], "PA": 0, "PT": -1, "SU": [-1, -1, 4375293, 4375293, 4375293], "ST": [-1, -1, 4375293, 4375293, 4375293], "bfs": { "T": -1, "RT": 0 } } }
+    }
+  }
+}
