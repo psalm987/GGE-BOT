@@ -53,7 +53,7 @@ function CommandCenterShell() {
     const label = module ? t(`modules.${module.id}.name`) : page ? labelText({ client: t, common: tc }, page.label) : ""
     const title = module ? <span className="gge-module-title"><Icon icon={module.icon} size={28} /><span>{label}</span></span> : label
     return (
-        <Shell nav={nav} activeKey={pageKey} pathOf={key => commandHref(account.id, pageOf(key))} title={title} moduleAccountId={account.id}
+        <Shell scope="account" nav={nav} activeKey={pageKey} pathOf={key => commandHref(account.id, pageOf(key))} title={title} moduleAccountId={account.id}
             {...phone ? { subheader: <div className="gge-account-strip"><AccountBar /></div> } : { extra: <AccountBar /> }}>
             <Fragment key={account.id}><Outlet /></Fragment>
         </Shell>

@@ -1502,13 +1502,13 @@ async function driveSidebar(page) {
     await page.locator(".gge-savebar").waitFor({ state: "detached" })
     assert(await waves.inputValue() === before, "Discard changes puts the saved value back")
 
-    await page.evaluate(() => localStorage.removeItem("gge.movedNoticeSeen"))
+    await page.evaluate(() => localStorage.removeItem("gge.commandCenterNoticeSeen"))
     await page.goto(CLIENT_URL)
-    await page.getByText("Settings moved to the sidebar").waitFor()
+    await page.getByText("Each account has its own Command Center").waitFor()
     await page.getByRole("button", { name: "Got it" }).click()
     await page.reload()
     await page.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
-    assert(await page.getByText("Settings moved to the sidebar").count() === 0, "the moved notice shows once and stays closed after Got it")
+    assert(await page.getByText("Each account has its own Command Center").count() === 0, "the moved notice shows once and stays closed after Got it")
 
     await page.setViewportSize(PHONE_VIEW)
     await page.goto(`${CLIENT_URL}/m/khan`)
@@ -2442,7 +2442,7 @@ async function driveErrorSplit(page) {
     assert(await page.locator(".gge-logs-filters .ant-segmented-item-selected").innerText().then(t => t.includes("Game said not now")), "the not-now filter survives a reload")
 }
 
-/** The dashboard's figures above the roster: real counts from the kept lines with their bound stated, a Top accounts table, and an empty state that says what to do. */
+/** The dashboard's figures under the roster: real counts from the kept lines with their bound stated, a Top accounts table, and an empty state that says what to do. */
 async function driveDashboardHome(page, browser) {
     const hit = (accountName, n) => Promise.all(Array.from({ length: n }, () => insertLogLine({ accountName, level: 0, plugin: "attackNomads", parts: ["hittingTargetAttack", "C", 1, " ", 412, ":", 288, " ", "00:42"] })))
     await hit("Ironhold", 3)
@@ -2468,7 +2468,8 @@ async function driveDashboardHome(page, browser) {
     assert(await topRows.count() === Math.min(5, ranked.length) && (await topRows.first().innerText()).startsWith("Ironhold") && ranked[0].attacks === Math.max(...ranked.map(a => a.attacks)), `Top accounts lists the ${await topRows.count()} accounts that attacked most, Ironhold first`)
     const attacksColumn = await topRows.evaluateAll(rows => rows.map(r => Number(r.querySelector("td")?.textContent.replace(/[^\d]/g, ""))))
     assert(attacksColumn.every((n, i) => i === 0 || attacksColumn[i - 1] >= n), `the attacks column runs from most to fewest (${attacksColumn.join(", ")})`)
-    assert(await page.getByRole("heading", { name: "Roster" }).isVisible() || await page.getByText("Roster", { exact: true }).first().isVisible(), "the roster is still on the page, under the figures")
+    const top = async locator => (await locator.first().boundingBox())?.y ?? Infinity
+    assert(await top(page.getByText("Roster", { exact: true })) < await top(page.getByText("Top accounts", { exact: true })), "the roster comes first, the figures under it")
     await axe(page, "dashboard home")
     await atBothWidths(page, "dashboard-home", "the dashboard home")
     await page.setViewportSize({ width: 320, height: 640 })

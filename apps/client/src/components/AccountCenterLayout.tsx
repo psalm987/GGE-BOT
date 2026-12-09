@@ -32,7 +32,7 @@ export function AccountCenterLayout() {
     const pages = useMemo(() => centerTabs(planVisible).map(tab => ({ key: tab.key, label: labelText({ client: t, common: tc }, tab.label), icon: tab.icon, path: tab.path })), [planVisible, t, tc])
     if (!me.data) return <Outlet />
     return (
-        <Shell nav={[]} activeKey={active} pathOf={() => "/"} title={t("accountCenter.title")} subheader={<CenterTabs active={active} />}
+        <Shell scope="accounts" nav={[]} activeKey={active} pathOf={() => "/"} title={t("accountCenter.title")} subheader={<CenterTabs active={active} />}
             pages={pages} moduleAccountId={lastAccountId() ?? undefined}>
             <Outlet />
         </Shell>

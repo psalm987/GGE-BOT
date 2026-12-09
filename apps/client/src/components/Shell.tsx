@@ -9,6 +9,7 @@ import { CampaignLayout, ErrorBoundary, type CommandItem, type NavItem } from "@
 import { orpc } from "../api.ts"
 import { useLogout, useMe, useSaveLocale } from "../auth.tsx"
 import { moduleCommands, moduleHref } from "../nav.ts"
+import type { BannerScope } from "../alert-banners.ts"
 import { pendingCode } from "../plan-model.ts"
 import { useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
@@ -20,7 +21,8 @@ const GuardedNavigate = createContext<Go>(() => {})
 
 export const useGuardedNavigate = () => useContext(GuardedNavigate)
 
-export function Shell({ nav, activeKey, pathOf, title, extra, subheader, pages = [], moduleAccountId, children }: {
+export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, pages = [], moduleAccountId, children }: {
+    scope: BannerScope
     nav: NavItem[]
     activeKey: string
     pathOf: (key: string) => string
@@ -86,7 +88,7 @@ export function Shell({ nav, activeKey, pathOf, title, extra, subheader, pages =
                 onNavigate={key => navigate(pathOf(key))}
                 title={title}
                 subheader={subheader}
-                banners={<AlertBanners />}
+                banners={<AlertBanners scope={scope} />}
                 username={me.data?.username ?? ""}
                 onLogout={signOut}
                 onLanguageChange={saveLocale}

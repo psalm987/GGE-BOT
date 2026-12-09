@@ -16,7 +16,7 @@ import { needsAttention } from "../attention.ts"
 import { accountCardModel, twinKey } from "../dashboard-model.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 
-const MOVED_KEY = "gge.movedNoticeSeen"
+const MOVED_KEY = "gge.commandCenterNoticeSeen"
 const movedNoticeSeen = () => { try { return localStorage.getItem(MOVED_KEY) === "1" } catch { return false } }
 const rememberMovedNotice = () => { try { localStorage.setItem(MOVED_KEY, "1") } catch { /* it will show again next time */ } }
 
@@ -74,10 +74,6 @@ export function Dashboard() {
                 <Alert type="info" showIcon title={t("moved.title")} description={t("moved.body")} style={{ marginBottom: 16 }}
                     action={<Button size="small" onClick={() => { rememberMovedNotice(); setMovedSeen(true) }}>{t("moved.dismiss")}</Button>} />
             )}
-            {list.length > 0 && (
-                <DashboardOverview accounts={list} counted={counted} limit={limit} online={running} attention={attention} onOpen={account => void navigate(`/a/${account.id}`)} />
-            )}
-
             <ParchmentCard
                 title={t("dashboard.roster")}
                 extra={selected.length > 0 ? (
@@ -127,6 +123,10 @@ export function Dashboard() {
                     </div>
                 )}
             </ParchmentCard>
+
+            {list.length > 0 && (
+                <DashboardOverview accounts={list} counted={counted} limit={limit} online={running} attention={attention} onOpen={account => void navigate(`/a/${account.id}`)} />
+            )}
 
             <AccountDrawer open={drawer.open} account={drawer.account} twinOf={drawer.twinOf} onClose={() => setDrawer({ open: false })} />
         </>

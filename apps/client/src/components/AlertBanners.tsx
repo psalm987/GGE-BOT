@@ -4,7 +4,7 @@ import { Trans, useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
 import type { Alerts } from "@gge/contracts"
 import { AlertStack, messageOf, type AlertBanner } from "@gge/ui"
-import { bannerModels, formatWhen, type BannerModel } from "../alert-banners.ts"
+import { bannerModels, formatWhen, type BannerModel, type BannerScope } from "../alert-banners.ts"
 import { orpc, queryClient } from "../api.ts"
 import { needsAttention } from "../attention.ts"
 import { useMe } from "../auth.tsx"
@@ -16,7 +16,7 @@ const bold = { b: <strong /> }
 export const alertsQuery = () => ({ ...orpc.alerts.list.queryOptions(), refetchInterval: REFRESH_MS, refetchOnWindowFocus: true })
 
 /** The banners under the header of every signed-in page: the player's plan, their accounts, and announcements. */
-export function AlertBanners() {
+export function AlertBanners({ scope }: { scope: BannerScope }) {
     const { message } = App.useApp()
     const { t, i18n } = useTranslation("client")
     const { t: tc } = useTranslation("common")
@@ -108,5 +108,5 @@ export function AlertBanners() {
         }
     }
 
-    return <AlertStack label={t("alerts.label")} banners={bannerModels(alerts.data, attention, now).map(render)} />
+    return <AlertStack label={t("alerts.label")} banners={bannerModels(alerts.data, attention, now, scope).map(render)} />
 }
