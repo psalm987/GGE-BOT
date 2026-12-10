@@ -41,7 +41,8 @@
 .gge-page-head .gge-page-title { margin: 0; font-size: 26px; }
 
 .gge-figures-dock { position: fixed; inset-inline-end: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 20; }
-.gge-figures-pill.ant-btn { min-height: 48px; box-shadow: 0 6px 18px rgba(var(--gge-shadow), 0.25); }
+.gge-figures-spacer { height: 96px; }
+.gge-figures-pill.ant-btn { min-height: 48px; min-width: 48px; box-shadow: 0 6px 18px rgba(var(--gge-shadow), 0.25); }
 @media (max-width: 767.98px) { .gge-figures-dock { inset-inline-end: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); } }
 .gge-figures-drawer .gge-dashboard-overview { margin-top: 0; }
 .gge-figures-body:focus-visible { outline-offset: 4px; }

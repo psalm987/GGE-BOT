@@ -12,13 +12,15 @@ export function FiguresPill({ figures, children }: { figures: Figures; children:
     const pill = useRef<HTMLButtonElement>(null)
     const number = new Intl.NumberFormat(i18n.language)
     const title = t("dashboard.overview")
+    const summary = t("accountCenter.figures", { running: number.format(figures.running), attacks: number.format(figures.attacks) })
     return (
         <>
+            <div className="gge-figures-spacer" aria-hidden />
             <div className="gge-figures-dock">
-                <Button ref={pill} type="primary" shape="round" size="large" className="gge-figures-pill gge-press" icon={<BarChartOutlined aria-hidden />}
+                <Button ref={pill} type="primary" shape={phone ? "circle" : "round"} size="large" className="gge-figures-pill gge-press" icon={<BarChartOutlined aria-hidden />}
                     aria-haspopup="dialog" onClick={() => setOpen(true)}>
                     <span className="gge-sr-only">{title}. </span>
-                    {t("accountCenter.figures", { running: number.format(figures.running), attacks: number.format(figures.attacks) })}
+                    <span className={phone ? "gge-sr-only" : undefined}>{summary}</span>
                 </Button>
             </div>
             <Drawer open={open} onClose={() => setOpen(false)} title={title} size={phone ? "100%" : 480} placement={direction === "rtl" ? "left" : "right"} rootClassName="gge-figures-drawer"
