@@ -79,12 +79,13 @@ export function useSignOut() {
     }
 }
 
-export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, pages = [], moduleAccountId, children }: {
+export function Shell({ scope, nav, activeKey, pathOf, title, context, extra, subheader, pages = [], moduleAccountId, children }: {
     scope: BannerScope
     nav: NavItem[]
     activeKey: string
     pathOf: (key: string) => string
     title: ReactNode
+    context?: ReactNode
     extra?: ReactNode
     subheader?: ReactNode
     pages?: ShellPage[]
@@ -108,6 +109,7 @@ export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, 
                 activeKey={activeKey}
                 onNavigate={key => navigate(pathOf(key))}
                 title={title}
+                context={context}
                 subheader={subheader}
                 banners={<AlertBanners scope={scope} />}
                 username={me.data?.username ?? ""}
@@ -116,7 +118,8 @@ export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, 
                 commands={commands}
                 accountMenu={[{ key: "settings", icon: <SettingOutlined />, label: tc("nav.settings"), onClick: () => navigate("/settings") },
                     { key: "credits", icon: <InfoCircleOutlined />, label: t("credits.link"), onClick: () => navigate("/credits") }]}
-                extra={<><ConnectionStatus>{extra}</ConnectionStatus><NotificationBell /></>}>
+                extra={<ConnectionStatus>{extra}</ConnectionStatus>}
+                alerts={<NotificationBell />}>
                 <ErrorBoundary resetKey={locationKey}>{children}</ErrorBoundary>
             </CampaignLayout>
         </GuardedNavigate.Provider>

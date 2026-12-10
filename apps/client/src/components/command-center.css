@@ -1,12 +1,16 @@
 .gge-account-bar { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.gge-account-switch { width: 240px; max-width: 30vw; }
+.gge-account-switch { flex: 0 1 240px; min-width: 140px; }
+@media (max-width: 1199.98px) {
+    .gge-header-context .gge-account-attacks { display: none; }
+}
 .gge-account-attacks { color: var(--gge-muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gge-account-bar .ant-btn { min-height: 40px; }
+.gge-account-action { display: inline-flex; flex: none; }
+.gge-account-action .ant-btn { min-height: 40px; }
 
-.gge-account-strip { padding: 8px 12px; background: var(--gge-surface); border-bottom: 1px solid var(--gge-rule); }
-.gge-account-strip .gge-account-bar { flex-wrap: wrap; row-gap: 8px; }
+.gge-account-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--gge-surface); border-bottom: 1px solid var(--gge-rule); }
+.gge-account-strip .gge-account-bar { display: contents; }
 .gge-account-strip .gge-account-switch { flex: 1 1 100%; width: auto; max-width: none; }
-.gge-account-strip .gge-account-bar .ant-btn { min-height: 44px; }
+.gge-account-strip .gge-account-action .ant-btn { min-height: 44px; }
 .gge-account-strip .gge-account-attacks { flex: 1 1 auto; text-align: end; }
 
 .gge-center-header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid var(--gge-rule); }

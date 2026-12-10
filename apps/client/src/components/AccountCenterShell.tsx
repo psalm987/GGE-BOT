@@ -85,10 +85,11 @@ export function AccountCenterShell({ children }: { children: ReactNode }) {
                     {!phone && tabs}
                     <div className="gge-center-tools">
                         <ErrorBoundary inline resetKey={active}><ConnectionStatus /></ErrorBoundary>
-                        <NotificationBell />
-                        {tools.search}
                         {!phone && commandCenter}
                         {!phone && switcher}
+                        {!phone && <span className="gge-header-rule" aria-hidden />}
+                        {tools.search}
+                        <NotificationBell />
                         {tools.account}
                     </div>
                 </Layout.Header>

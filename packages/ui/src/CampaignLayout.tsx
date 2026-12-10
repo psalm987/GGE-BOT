@@ -30,7 +30,7 @@ function Brand({ product, tagline }: { product: string; tagline?: string }) {
  * bar with the page title and the user's banner. The sider collapses to icons
  * below 992px and becomes a drawer on a phone.
  */
-export function CampaignLayout({ product, tagline, nav, activeKey, onNavigate, title, extra, subheader, banners, username, onLogout, accountMenu = [], onLanguageChange, commands = [], children }: {
+export function CampaignLayout({ product, tagline, nav, activeKey, onNavigate, title, context, extra, alerts, subheader, banners, username, onLogout, accountMenu = [], onLanguageChange, commands = [], children }: {
     product: string
     /** A small line under the product name in the sidebar and its drawer. */
     tagline?: string
@@ -38,7 +38,12 @@ export function CampaignLayout({ product, tagline, nav, activeKey, onNavigate, t
     activeKey: string
     onNavigate: (key: string) => void
     title: ReactNode
+    /** What the page is about, at the start of the header in place of a title, such as the open account. */
+    context?: ReactNode
+    /** Actions before the tools, set off from them by a rule. */
     extra?: ReactNode
+    /** The notifications bell, between search and the theme. */
+    alerts?: ReactNode
     /** A row of tabs or a context bar between the header and the page, for a shell that has no sidebar or needs more than the header holds. */
     subheader?: ReactNode
     /** Notices for the whole app, between the header and the page, such as an AlertStack. */
@@ -61,7 +66,7 @@ export function CampaignLayout({ product, tagline, nav, activeKey, onNavigate, t
     const { direction } = useContext(ConfigProvider.ConfigContext)
     const grouped = nav.some(item => item.children || item.href)
     const sidebar = nav.length > 0
-    const tools = useHeaderTools({ nav, onNavigate, commands, username, onLogout, accountMenu, onLanguageChange, search: phone ? "menu" : "full", compact: phone })
+    const tools = useHeaderTools({ nav, onNavigate, commands, username, onLogout, accountMenu, onLanguageChange, search: phone ? "menu" : screens.xl ? "full" : "icon", compact: !screens.xl })
     const menu = (compact: boolean, close?: () => void) => grouped
         ? <GroupedNav nav={nav} activeKey={activeKey} compact={compact} onNavigate={key => { onNavigate(key); close?.() }} />
         : <Menu theme="dark" mode="inline" selectedKeys={[activeKey]} onClick={e => { onNavigate(e.key); close?.() }}
@@ -90,9 +95,13 @@ export function CampaignLayout({ product, tagline, nav, activeKey, onNavigate, t
             <Layout>
                 <Layout.Header style={{ display: "flex", alignItems: "center", gap: phone ? 4 : 16, borderBottom: `1px solid ${palette.rule}`, ...(phone && { padding: "0 8px" }) }}>
                     {sidebar && phone && <Button type="text" icon={<MenuOutlined />} aria-label={t("nav.openMenu")} aria-haspopup="dialog" onClick={() => setDrawerOpen(true)} style={{ height: 44, minWidth: 44 }} />}
-                    <Typography.Title level={3} className="gge-display" ellipsis style={{ margin: 0, flex: 1, minWidth: 0, fontSize: phone ? 17 : 20 }}>{title}</Typography.Title>
+                    {context
+                        ? <div className="gge-header-context"><ErrorBoundary inline resetKey={activeKey}>{context}</ErrorBoundary></div>
+                        : <Typography.Title level={3} className="gge-display" ellipsis style={{ margin: 0, flex: 1, minWidth: 0, fontSize: phone ? 17 : 20 }}>{title}</Typography.Title>}
                     <ErrorBoundary inline resetKey={activeKey}>{extra}</ErrorBoundary>
+                    {extra && !phone && <span className="gge-header-rule" aria-hidden />}
                     {tools.search}
+                    {alerts}
                     {tools.account}
                 </Layout.Header>
                 {subheader}
