@@ -1,8 +1,5 @@
 {
   "nav.logs": "Logs",
-  "nav.automation": "Automation",
-  "nav.groupOperations": "Operations",
-  "nav.groupSystem": "System",
   "logs.count_one": "{{shown, number}} of {{count, number}} line",
   "logs.count_other": "{{shown, number}} of {{count, number}} lines",
   "logs.countMore_one": "{{shown, number}} of {{count, number}} line, more older ones to load",
@@ -841,7 +838,6 @@
   "automation.group.shops": "Shops",
   "automation.group.utility": "Production & upkeep",
   "automation.group.account": "Account",
-  "automation.group.soon": "Coming soon",
   "automation.card.problem": "Needs attention",
   "automation.tab.on": "On",
   "module.status": "Status",

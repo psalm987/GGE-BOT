@@ -1,8 +1,5 @@
 {
   "nav.logs": "Journaux",
-  "nav.automation": "Automatisation",
-  "nav.groupOperations": "Opérations",
-  "nav.groupSystem": "Système",
   "logs.count_one": "{{shown, number}} sur {{count, number}} ligne",
   "logs.count_many": "{{shown, number}} sur {{count, number}} de lignes",
   "logs.count_other": "{{shown, number}} sur {{count, number}} lignes",
@@ -871,7 +868,6 @@
   "automation.group.shops": "Boutiques",
   "automation.group.utility": "Production et entretien",
   "automation.group.account": "Compte",
-  "automation.group.soon": "Bientôt disponible",
   "automation.card.problem": "Demande de l'attention",
   "automation.tab.on": "Activé",
   "module.status": "Statut",

@@ -1,8 +1,5 @@
 {
   "nav.logs": "Naplók",
-  "nav.automation": "Automatizálás",
-  "nav.groupOperations": "Műveletek",
-  "nav.groupSystem": "Rendszer",
   "logs.count_one": "{{shown, number}} / {{count, number}} sor",
   "logs.count_other": "{{shown, number}} / {{count, number}} sor",
   "logs.countMore_one": "{{shown, number}} / {{count, number}} sor, további régebbiek tölthetők be",
@@ -841,7 +838,6 @@
   "automation.group.shops": "Boltok",
   "automation.group.utility": "Termelés és fenntartás",
   "automation.group.account": "Fiók",
-  "automation.group.soon": "Hamarosan érkezik",
   "automation.card.problem": "Figyelmet igényel",
   "automation.tab.on": "Bekapcsolva",
   "module.status": "Állapot",

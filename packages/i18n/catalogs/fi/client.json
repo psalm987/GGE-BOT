@@ -1,8 +1,5 @@
 {
   "nav.logs": "Lokit",
-  "nav.automation": "Automaatio",
-  "nav.groupOperations": "Toiminnot",
-  "nav.groupSystem": "Järjestelmä",
   "logs.count_one": "{{shown, number}} / {{count, number}} rivi",
   "logs.count_other": "{{shown, number}} / {{count, number}} riviä",
   "logs.countMore_one": "{{shown, number}} / {{count, number}} rivi, vanhempia ladattavissa lisää",
@@ -841,7 +838,6 @@
   "automation.group.shops": "Kaupat",
   "automation.group.utility": "Tuotanto ja ylläpito",
   "automation.group.account": "Tili",
-  "automation.group.soon": "Tulossa pian",
   "automation.card.problem": "Vaatii huomiota",
   "automation.tab.on": "Päällä",
   "module.status": "Tila",

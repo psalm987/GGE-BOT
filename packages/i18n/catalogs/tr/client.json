@@ -1,8 +1,5 @@
 {
   "nav.logs": "Günlükler",
-  "nav.automation": "Otomasyon",
-  "nav.groupOperations": "Operasyonlar",
-  "nav.groupSystem": "Sistem",
   "logs.count_one": "{{count, number}} satırdan {{shown, number}}",
   "logs.count_other": "{{count, number}} satırdan {{shown, number}}",
   "logs.countMore_one": "{{count, number}} satırdan {{shown, number}}, yüklenecek daha eski satırlar var",
@@ -841,7 +838,6 @@
   "automation.group.shops": "Mağazalar",
   "automation.group.utility": "Üretim ve bakım",
   "automation.group.account": "Hesap",
-  "automation.group.soon": "Çok yakında",
   "automation.card.problem": "Dikkat istiyor",
   "automation.tab.on": "Açık",
   "module.status": "Durum",

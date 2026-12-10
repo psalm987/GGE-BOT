@@ -1,8 +1,5 @@
 {
   "nav.logs": "Logger",
-  "nav.automation": "Automatisering",
-  "nav.groupOperations": "Drift",
-  "nav.groupSystem": "System",
   "logs.count_one": "{{shown, number}} av {{count, number}} linje",
   "logs.count_other": "{{shown, number}} av {{count, number}} linjer",
   "logs.countMore_one": "{{shown, number}} av {{count, number}} linje, flere eldre å laste",
@@ -841,7 +838,6 @@
   "automation.group.shops": "Butikker",
   "automation.group.utility": "Produksjon og vedlikehold",
   "automation.group.account": "Konto",
-  "automation.group.soon": "Kommer snart",
   "automation.card.problem": "Trenger oppmerksomhet",
   "automation.tab.on": "På",
   "module.status": "Status",
