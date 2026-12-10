@@ -77,7 +77,7 @@ export type IconId = (typeof ICON_IDS)[number]
 export type PluginKey = string
 
 /** The sidebar's sections, in the order they appear. */
-export const MODULE_GROUPS = ["overview", "account", "attacks", "shops", "bth", "utility", "pvp", "discord", "settings"] as const
+export const MODULE_GROUPS = ["overview", "account", "attacks", "shops", "bth", "utility", "defense", "pvp", "discord", "settings"] as const
 export type ModuleGroup = (typeof MODULE_GROUPS)[number]
 
 export type ModuleDef = {
@@ -175,9 +175,9 @@ export const MODULES: readonly ModuleDef[] = [
     live("native-village", "utility", "huts-village", ["nativeVillage"]),
     live("send-resources", "utility", "wheelbarrow", ["sendResources"]),
     live("castle-builder", "utility", "stone-wall", ["build", "buildSupply"], "per-plugin"),
-    live("alert-autostation", "pvp", "siren", ["autoStation"]),
+    live("alert-autostation", "defense", "siren", ["autoStation"]),
+    live("asset-monitor", "defense", "open-treasure-chest", ["assetMonitor"]),
     live("attack-castle-lords", "pvp", "sword-clash", ["attackCastleLords"]),
-    live("asset-monitor", "pvp", "open-treasure-chest", ["assetMonitor"]),
     live("discord-attacks", "discord", "sword-clash", ["incomingAttacks", "outgoingAttacks"], "per-plugin"),
     live("discord-events", "discord", "trumpet-flag", ["fortress", "aquaIsland", "aquaTower"], "per-plugin"),
     dev("dev-preview", "settings", "erlenmeyer", ["devSettingsPreview"]),

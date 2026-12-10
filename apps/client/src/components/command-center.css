@@ -49,3 +49,11 @@
 
 .gge-page-tabs > .ant-tabs-nav { margin-bottom: 16px; }
 .gge-page-tabs .ant-tabs-tab { min-height: 44px; }
+/* A group page has more tabs than a desktop row holds. The bar scrolls, as it does on a phone, and the overflow button is left out because it sits inside the tablist, which is not valid ARIA. */
+.gge-page-tabs > .ant-tabs-nav .ant-tabs-nav-operations { display: none; }
+
+.gge-tab-label { display: inline-flex; align-items: center; gap: 8px; }
+.gge-tab-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--gge-emerald); }
+.gge-tab-dot[data-state="attention"] { background: var(--gge-amber); }
+.gge-tab-soon.ant-tag { margin-inline-end: 0; }
+[dir="rtl"] .gge-nav-link .anticon-arrow-left { transform: scaleX(-1); }

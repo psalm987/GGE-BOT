@@ -144,9 +144,4 @@ describe("the panel header", () => {
         expect(markup).toContain(">Advanced<")
         expect(markup).toMatch(/ant-segmented-item-selected[^>]*>(?:(?!<\/label>).)*Advanced/s)
     })
-
-    test("has a close button only where the panel can close", () => {
-        expect(header()).not.toContain('aria-label="Close"')
-        expect(header({ onClose: () => {} })).toContain('aria-label="Close"')
-    })
 })

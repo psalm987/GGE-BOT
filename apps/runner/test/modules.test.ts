@@ -106,9 +106,9 @@ test("the Player attacks targets and Log only share one card, with kingdom, X, Y
     expect(profiles?.type === "Rows" && profiles.columns.slice(0, 4).map(c => c.key)).toEqual(["playerKingdom", "playerX", "playerY", "playerCastleType"])
 })
 
-test("the Asset monitor module is live in the PvP group with one plugin that starts in Log only with protection respected and carries no ends-protection tag while it sends nothing", () => {
+test("the Asset monitor module is live in the Defense group with one plugin that starts in Log only with protection respected and carries no ends-protection tag while it sends nothing", () => {
     const module = MODULES.find(m => m.id === "asset-monitor")
-    expect(module).toMatchObject({ status: "live", group: "pvp", plugins: ["assetMonitor"] })
+    expect(module).toMatchObject({ status: "live", group: "defense", plugins: ["assetMonitor"] })
     const entry = readPluginRegistry({ discordHub: true }).catalog.find(e => e.key === "assetMonitor")!
     expect(entry.force).toBe(false)
     expect(entry.eventOnly).toBeUndefined()

@@ -94,11 +94,11 @@ describe("the shops", () => {
         expect(tabsOfShop("blacksmith", { id: "blacksmith", tabs: [tab({ id: "gold" }), tab({ id: "newcomer" })], services: [] }).at(-1)).toBe("newcomer")
         expect(tabsOfShop("kingsMarket", undefined)).toEqual([])
     })
-    test("each shop links to the automation panel that holds it", () => {
-        expect(automationHref("a1", "blacksmith")).toBe("/a/a1/automation/shops?tab=eventShopBlacksmith")
-        expect(automationHref("a1", "armourer")).toBe("/a/a1/automation/shops?tab=buyTools")
-        expect(automationHref("a1", "nomadKhan")).toBe("/a/a1/automation/shops?tab=eventShopNomadKhan")
-        expect(automationHref("a1", "samurai")).toBe("/a/a1/automation/shops?tab=eventShopSamurai")
-        expect(automationHref("a1", "kingsMarket")).toBe("/a/a1/automation/overseers")
+    test("each shop links to the tab that holds its settings", () => {
+        expect(automationHref("a1", "blacksmith")).toBe("/a/a1/shops?tab=eventShopBlacksmith")
+        expect(automationHref("a1", "armourer")).toBe("/a/a1/shops?tab=buyTools")
+        expect(automationHref("a1", "nomadKhan")).toBe("/a/a1/shops?tab=eventShopNomadKhan")
+        expect(automationHref("a1", "samurai")).toBe("/a/a1/shops?tab=eventShopSamurai")
+        expect(automationHref("a1", "kingsMarket")).toBe("/a/a1/account/overseers")
     })
 })

@@ -1,4 +1,4 @@
-import { BookOutlined, CloseOutlined } from "@ant-design/icons"
+import { BookOutlined } from "@ant-design/icons"
 import { Button, Segmented } from "antd"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -10,14 +10,13 @@ import { useOptionWords } from "./PluginOptionField.tsx"
 import "./module-panel.css"
 
 /** The top of a module's settings: its icon, name and one-line description, and the controls that go with them. Every control is optional. */
-export function PanelHeader({ module, mode, onMode, enable, onClose }: {
+export function PanelHeader({ module, mode, onMode, enable }: {
     module: ModuleDef
     /** Left out for a module with nothing advanced, so there is nothing to switch. */
     mode?: PanelMode
     onMode?: (mode: PanelMode) => void
     /** The switch of a module with one plugin. */
     enable?: ReactNode
-    onClose?: () => void
 }) {
     const { t } = useTranslation("client")
     return (
@@ -34,7 +33,6 @@ export function PanelHeader({ module, mode, onMode, enable, onClose }: {
                 {module.status === "live" && !module.devOnly && (
                     <Button className="gge-panel-guide" icon={<BookOutlined />} href={docsModuleUrl(module.id)} target="_blank" rel="noopener noreferrer">{t("panel.guide")}</Button>
                 )}
-                {onClose && <Button className="gge-panel-close" icon={<CloseOutlined />} aria-label={t("panel.close")} onClick={onClose} />}
             </div>
         </header>
     )
