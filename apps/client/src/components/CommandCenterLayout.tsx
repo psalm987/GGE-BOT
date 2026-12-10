@@ -13,7 +13,7 @@ import { StartStop } from "./StartStop.tsx"
 import "../pages/module.css"
 import "./command-center.css"
 
-function AccountBar() {
+function AccountContext() {
     const { t, i18n } = useTranslation("client")
     const account = useCurrentAccount()
     const navigate = useGuardedNavigate()
@@ -33,9 +33,12 @@ function AccountBar() {
                 options={(accounts.data ?? [account]).map(a => ({ value: a.id, label: `${a.name} · ${serverLabel.get(a.serverId) ?? a.serverId}${a.externalEvent ? ` · ${t("module.event")}` : ""}` }))} />
             {account.entitled && <SigilStatus state={account.status?.actualState} detail={account.status?.lastError} sleepingUntil={account.sleepingUntil} />}
             <span className="gge-account-attacks">{cap === null ? t("commandCenter.attacksNoCap", { done: attacks }) : t("commandCenter.attacks", { done: attacks, cap: number.format(cap) })}</span>
-            <StartStop account={account} />
         </div>
     )
+}
+
+function AccountAction() {
+    return <span className="gge-account-action"><StartStop account={useCurrentAccount()} /></span>
 }
 
 function CommandCenterShell() {
@@ -51,7 +54,9 @@ function CommandCenterShell() {
     const description = page?.description ? labelText({ client: t, common: tc }, page.description) : null
     return (
         <Shell scope="account" nav={nav} activeKey={pageKey} pathOf={key => navPath(account.id, key)} title={null} moduleAccountId={account.id}
-            {...phone ? { subheader: <div className="gge-account-strip"><AccountBar /></div> } : { extra: <AccountBar /> }}>
+            {...phone
+                ? { subheader: <div className="gge-account-strip"><AccountContext /><AccountAction /></div> }
+                : { context: <AccountContext />, extra: <AccountAction /> }}>
             <Fragment key={account.id}>
                 <div className="gge-page-head">
                     <div className="gge-page-head-text">

@@ -723,11 +723,11 @@ html.gge-game .ant-btn:is(.ant-btn-primary, .ant-btn-default, .ant-btn-dangerous
 .gge-theme-switch select:hover { background: rgba(var(--gge-tint), 0.08); }
 .gge-theme-switch select:focus-visible { border-color: var(--gge-accent); }
 .gge-theme-switch option { background: var(--gge-surface); color: var(--gge-text); }
-@media (max-width: 575.98px) {
-    .gge-theme-switch select { min-width: 44px; width: 44px; padding-inline: 0; color: transparent; font-size: 16px; }
-    .gge-theme-switch option { color: var(--gge-text); }
-    .gge-theme-icon { inset-inline-start: 0; width: 100%; justify-content: center; }
-}
+.gge-theme-switch select { min-width: 44px; width: 44px; padding-inline: 0; color: transparent; font-size: 16px; }
+.gge-theme-switch option { color: var(--gge-text); }
+.gge-theme-icon { inset-inline-start: 0; width: 100%; justify-content: center; }
+.gge-header-context { display: flex; align-items: center; flex: 1; min-width: 0; }
+.gge-header-rule { flex: none; width: 1px; height: 24px; background: var(--gge-rule); }
 @media (forced-colors: active) {
     .gge-theme-switch select { width: auto; padding-inline: 32px 12px; color: ButtonText; }
     .gge-theme-icon { inset-inline-start: 10px; width: auto; }

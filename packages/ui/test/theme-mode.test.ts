@@ -150,8 +150,8 @@ describe("the theme select's stylesheet", () => {
     const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8")
     const media = (query: string) => [...css.matchAll(new RegExp(`@media ${query.replace(/[()]/g, "\\$&")} \\{([\\s\\S]*?)\\n\\}`, "g"))].map(m => m[1]).join("\n")
 
-    test("uses 16px type on phones, so iOS does not zoom the page on focus", () => {
-        expect(media("(max-width: 575.98px)")).toMatch(/\.gge-theme-switch select \{[^}]*font-size: 16px/)
+    test("uses 16px type at every width, so iOS does not zoom the page on focus", () => {
+        expect(css).toMatch(/^\.gge-theme-switch select \{[^}]*font-size: 16px/m)
     })
 
     test("keeps the chosen word visible in forced-colors mode", () => {

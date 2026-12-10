@@ -1,5 +1,5 @@
 import { CheckOutlined, GlobalOutlined } from "@ant-design/icons"
-import { Button, Grid, Input, Popover, Typography } from "antd"
+import { Button, Input, Popover, Typography } from "antd"
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { LOCALES, LOCALE_CODES } from "@gge/i18n"
@@ -82,7 +82,6 @@ export function LanguagePicker({ onChange, variant = "header" }: { onChange?: (p
     const [open, setOpen] = useState(false)
     const button = useRef<HTMLButtonElement | null>(null)
     const headingId = useId()
-    const md = Grid.useBreakpoint().md
 
     function pick(value: Preference) {
         setOpen(false)
@@ -107,9 +106,7 @@ export function LanguagePicker({ onChange, variant = "header" }: { onChange?: (p
                 </div>
             }>
             <Button ref={button} type="text" icon={<GlobalOutlined />} aria-label={`${t("language.label")} (${native})`} aria-haspopup="dialog" aria-expanded={open}
-                style={{ height: 44, minWidth: 44 }}>
-                {md && <span lang={locale}>{native}</span>}
-            </Button>
+                style={{ height: 44, minWidth: 44 }} />
         </Popover>
     )
 }
