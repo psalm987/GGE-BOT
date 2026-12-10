@@ -1,7 +1,7 @@
 ---
 title: Invasion events
 description: Attack Foreign Lords and Bloodcrow camps for glory, with banners, a difficulty, dethrone limits and a stop before the event ends.
-appRoute: /m/invasion-events
+appRoute: /a/:accountId/automation/invasion-events
 plugin: attackForeign
 sources:
   - packages/bot-core/plugins/attack/attackForeign.js
@@ -11,7 +11,7 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="raven" size=32 /%}{% term id="glory" %}Glory{% /term %} up for grabs? The Invasion events {% term id="module" %}module{% /term %} attacks the camps of the {% term id="foreign-lord" %}Foreign Lords{% /term %} and {% term id="bloodcrow" %}Bloodcrow{% /term %} events in the {% term id="great-empire" %}Great Empire{% /term %}. Each attack earns event points and glory. The page has one tab for each event.
+{% icon id="raven" size=32 /%}{% term id="glory" %}Glory{% /term %} up for grabs? The Invasion events {% term id="module" %}module{% /term %} attacks the camps of the {% term id="foreign-lord" %}Foreign Lords{% /term %} and {% term id="bloodcrow" %}Bloodcrow{% /term %} events in the {% term id="great-empire" %}Great Empire{% /term %}. Each attack earns event points and glory. The settings have one tab for each event.
 
 {% terms_on_page /%}
 
@@ -91,6 +91,8 @@ If 10 spy trips bring no report, or the castle has no spies, the bot waits 10 mi
 Turn on **Log only: write the attacks to the log instead of sending them**. The bot builds each attack, and each dethrone, and writes them to the {% term id="log" %}log{% /term %}. It sends nothing to the game.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.invasion-events.name" /%} row in the {% ui key="client:automation.group.attacks" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 ### Foreign Lords {% #settings-foreign %}
 

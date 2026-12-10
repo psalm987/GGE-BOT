@@ -1,7 +1,7 @@
 ---
 title: Live view
 description: See what your bot last read from the game. Castle stores, marches, your main castle's defence, the Khan rage bar and what the session gained.
-appRoute: /m/live-view
+appRoute: /a/:accountId/live
 sources:
   - apps/client/src/pages/LiveView.tsx
   - apps/client/src/pages/LiveViewDefence.tsx
@@ -17,11 +17,18 @@ sources:
 
 {% terms_on_page /%}
 
-The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. Open {% ui key="client:modules.live-view.name" /%} in the sidebar and pick the account at the top.
+The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. [Open the account](/war-room/dashboard/#open-account), and its Command Center starts on {% ui key="client:modules.live-view.name" /%}. Choose it in the sidebar to come back. The page has four tabs:
+
+- {% ui key="client:nav.tab.castles" /%}: the account's figures and its {% ui key="client:overview.problems.title" /%}, then [this session](#session) and the [castle stores](#castle-stores).
+- {% ui key="client:liveView.marches.title" /%}: the [armies on the map](#marches).
+- {% ui key="client:nav.tab.defence" /%}: your [main castle's defence](#defence) and the [Khan rage bar](#khan-rage).
+- {% ui key="client:modules.live-map.name" /%}: the map. It has [its own page](/modules/live-map/).
+
+Until the bot has sent its first report, the tabs show {% ui key="client:overview.emptyTitle" /%}.
 
 ## This session {% #session %}
 
-The first card counts from the moment you start the bot until you stop it. If the bot reconnects, or waits out a game maintenance, it is still the same session.
+The {% ui key="client:liveView.session.title" /%} card on the {% ui key="client:nav.tab.castles" /%} tab counts from the moment you start the bot until you stop it. If the bot reconnects, or waits out a game maintenance, it is still the same session.
 
 - {% ui key="client:liveView.session.coins" /%} and {% ui key="client:liveView.session.rubies" /%} count only what came in. Spending, such as buying a feast, takes nothing off.
 - {% ui key="client:liveView.session.aqua" /%} shows for an account with a {% term id="storm-islands" %}Storm Islands{% /term %} castle. It counts what the castle's {% term id="aquamarine" %}aquamarine{% /term %} rose by.
@@ -33,7 +40,7 @@ When you stop the bot, the card is named {% ui key="client:liveView.session.last
 
 ## Marches {% #marches %}
 
-The second card lists the armies on the map that the game shows your account.
+The {% ui key="client:liveView.marches.title" /%} tab lists the armies on the map that the game shows your account.
 
 - Each row has the kind of march, its {% term id="kingdom" %}kingdom{% /term %}, where it left from and where it goes, and a countdown to when it lands.
 - The bar fills as the march gets closer. It moves by itself between reports.
@@ -45,7 +52,7 @@ A report carries at most 50 marches. When the game lists more, the page says how
 
 ## Main castle defence {% #defence %}
 
-The third card shows the defence of your {% term id="main-castle" %}main castle{% /term %} in the {% term id="great-empire" %}Great Empire{% /term %}. The top corner says how long ago the bot read it.
+The {% ui key="client:nav.tab.defence" /%} tab shows the defence of your {% term id="main-castle" %}main castle{% /term %} in the {% term id="great-empire" %}Great Empire{% /term %}. The top corner says how long ago the bot read it.
 
 - {% ui key="client:liveView.defence.defenders" /%} counts the defensive soldiers in the castle, wherever they stand.
 - {% ui key="client:liveView.defence.wallTroops" /%} and {% ui key="client:liveView.defence.courtyard" /%} show the troops there and the room. The {% term id="courtyard" %}courtyard{% /term %} figure counts every soldier in the castle that the courtyard has room for, attack troops too.
@@ -68,7 +75,7 @@ The card shows your defence. It does not change it. To have the bot refill the d
 
 ## Khan rage {% #khan-rage %}
 
-The fourth card shows the Khan's {% term id="rage" %}rage{% /term %} bar. It shows while the Khan plugin is on and the game has opened the Khan event. At other times the card says there is nothing to show.
+Below the defence, a second card shows the Khan's {% term id="rage" %}rage{% /term %} bar. It shows while the Khan plugin is on and the game has opened the Khan event. At other times the card says there is nothing to show.
 
 - The bar and the figure above it show the rage you have and the rage a full bar takes. The bot learns what a full bar takes when it first attacks a {% term id="khan-camp" %}Khan camp{% /term %}. Until then the card shows only the rage you have.
 - The line under the bar says what happens next. A full bar is spent on a {% term id="taunt" %}taunt{% /term %}. When the bot holds a taunt back, the line gives the reason in red.
@@ -78,7 +85,7 @@ The reasons a taunt is held are the ones in [Rage and taunts](/modules/khan/#tau
 
 ## Castle stores {% #castle-stores %}
 
-The fifth card has one table for each castle, grouped by kingdom.
+The {% ui key="client:liveView.castles.title" /%} card on the {% ui key="client:nav.tab.castles" /%} tab has one table for each castle, grouped by kingdom.
 
 | Column | What it shows |
 | --- | --- |

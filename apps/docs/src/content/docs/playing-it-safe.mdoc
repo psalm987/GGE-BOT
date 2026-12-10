@@ -36,16 +36,16 @@ Turn **Log only** on, start the bot, and read the lines it writes. When they loo
 
 ## Watch the logs on the first day {% #watch-logs %}
 
-Open the {% ui key="client:nav.logs" /%} page after you start a new plugin. Each move shows up there live. Pick the account and the level to see only the lines you care about.
+Open the account's {% ui key="client:nav.logs" /%} page after you start a new plugin. Each move shows up there live. Pick a level to see only the lines you care about.
 
-Look out for lines marked {% ui key="ui:level.error" /%}. Lines marked {% ui key="ui:level.notNow" /%} are normal, because the game only asked the bot to wait. The account's {% ui key="client:drawer.overview" /%} tab also lists the game's most common refusals for that bot. A {% ui key="client:overview.errors.severe" /%} refusal means you should look now. The [Logs page guide](/war-room/logs/) explains the filters.
+Look out for lines marked {% ui key="ui:level.error" /%}. Lines marked {% ui key="ui:level.notNow" /%} are normal, because the game only asked the bot to wait. The {% ui key="client:overview.problems.title" /%} list on the account's {% ui key="client:modules.live-view.name" /%} page, tab {% ui key="client:nav.tab.castles" /%}, also shows the game's most common refusals for that bot. A {% ui key="client:overview.errors.severe" /%} refusal means you should look now. The [Logs page guide](/war-room/logs/) explains the filters.
 
 ## Decide when the bot plays {% #when-it-plays %}
 
 You choose when the bot is on. Three settings help:
 
-- A {% term id="run-schedule" %}**run schedule**{% /term %} keeps the bot to the days and hours you set, and it sleeps in between. Set it on the account's {% ui key="client:drawer.schedule" /%} tab.
-- The {% term id="shutoff-timer" %}**shutoff timer**{% /term %} stops the bot a set number of hours after it signs in. Find it on the account's {% ui key="client:drawer.accountSettings" /%} tab.
+- A {% term id="run-schedule" %}**run schedule**{% /term %} keeps the bot to the days and hours you set, and it sleeps in between. Set it in the account's {% ui key="common:nav.settings" /%}, on the {% ui key="client:drawer.schedule" /%} tab.
+- The {% term id="shutoff-timer" %}**shutoff timer**{% /term %} stops the bot a set number of hours after it signs in. Find it in the account's {% ui key="common:nav.settings" /%}, on the {% ui key="client:drawer.accountSettings" /%} tab.
 - The {% term id="daily-attack-limit" %}**daily attack limit**{% /term %} caps how many attacks the bot sends in a day. It is on the same tab, under **Attack**.
 
 [How your bot runs](/how-your-bot-runs/#schedule) shows how to set each one.
@@ -71,7 +71,7 @@ GGE Command needs your game password to sign in to the game for you. Here is how
 - Nobody can read it back, admins included. When you edit the account, the password field stays empty.
 - The part of GGE Command that stores your account cannot open the password. Only the part that signs in to the game holds the key. A stolen copy of the database alone does not reveal it.
 - {% ui key="client:export.button" /%} under {% ui key="common:nav.settings" /%} never includes a game password.
-- To change it, type a new one on the account's {% ui key="common:nav.settings" /%} tab. Leave the field empty to keep the current one.
+- To change it, choose **Edit** in the account card's **…** menu on the {% ui key="client:nav.accounts" /%} page, and type a new one. Leave the field empty to keep the current one.
 
 GGE Command keeps your own app password in a form that cannot be turned back into the password, so nobody can read that one either. When you delete your {% term id="gge-command-account" %}GGE Command account{% /term %}, it deletes your game accounts and their passwords with it.
 

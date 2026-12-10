@@ -1,7 +1,7 @@
 ---
 title: Discord attack alerts
 description: Post attacks on you and your alliance, and the attacks you send, to Discord channels, with a countdown and a picture of the army.
-appRoute: /m/discord-attacks
+appRoute: /a/:accountId/discord
 plugin: incomingAttacks
 sources:
   - packages/bot-core/plugins/discord/incomingAttacks.js
@@ -10,12 +10,14 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="sword-clash" size=32 /%}Know about every attack before it lands. Discord attack alerts has two {% term id="plugin" %}plugins{% /term %}, each on its own tab of the {% term id="module" %}module{% /term %} page. Both post to Discord channels you choose.
+{% icon id="sword-clash" size=32 /%}Know about every attack before it lands. Discord attack alerts has two {% term id="plugin" %}plugins{% /term %}, each on its own tab of the {% term id="module" %}module{% /term %}. Both post to Discord channels you choose.
 
 {% terms_on_page /%}
 
 - **Incoming attacks** posts a message when a player attacks you or your alliance.
 - **Outgoing attacks** posts the attacks you send.
+
+To open the settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.discord" /%} in its sidebar, then the {% ui key="client:modules.discord-attacks.name" /%} tab. The settings work like any [settings panel](/modules/#open-settings), with {% ui key="client:panel.save" /%} at the bottom.
 
 ## Incoming attacks {% #incoming %}
 

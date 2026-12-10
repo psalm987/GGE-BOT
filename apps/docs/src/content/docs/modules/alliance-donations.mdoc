@@ -1,7 +1,7 @@
 ---
 title: Alliance donations
 description: Give your alliance the resources and coins your castles hold above what you keep, and give wood and stone to the Colossus during its event.
-appRoute: /m/alliance-donations
+appRoute: /a/:accountId/automation/alliance-donations
 plugin: allianceDonation
 sources:
   - packages/bot-core/plugins/allianceDonation.js
@@ -9,7 +9,7 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="shaking-hands" size=32 /%}Pull your weight in the alliance. The Alliance donations {% term id="module" %}module{% /term %} gives what your castles can spare. The page has two tabs: **Alliance donation** fills your alliance's funds, and **Colossus donation** gives wood and stone to the Colossus during its event.
+{% icon id="shaking-hands" size=32 /%}Pull your weight in the alliance. The Alliance donations {% term id="module" %}module{% /term %} gives what your castles can spare. The settings have two tabs: **Alliance donation** fills your alliance's funds, and **Colossus donation** gives wood and stone to the Colossus during its event.
 
 {% terms_on_page /%}
 
@@ -64,6 +64,8 @@ Each tab has **Log only: write the donations to the log instead of sending them*
 - It never gives from a {% term id="storm-islands" %}Storm Islands{% /term %} or {% term id="berimond" %}Berimond{% /term %} castle.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.alliance-donations.name" /%} row in the {% ui key="client:automation.group.utility" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 ### Alliance donation {% #settings-alliance %}
 

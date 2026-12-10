@@ -1,7 +1,7 @@
 ---
 title: Asset monitor
 description: Watch your capitals and metropolises, and clear one that another player captures with a single attack from a castle you pick.
-appRoute: /m/asset-monitor
+appRoute: /a/:accountId/automation/asset-monitor
 plugin: assetMonitor
 sources:
   - packages/bot-core/plugins/assetMonitor.js
@@ -82,5 +82,7 @@ The module was built from the game's own client files and from live captures tha
 Until the operator's trace answers these, the module stays in this state. The test account owns no capital or metropolis, so the trace needs an account that does.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.asset-monitor.name" /%} row in the {% ui key="client:automation.group.pvp" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 {% settings plugin="assetMonitor" /%}

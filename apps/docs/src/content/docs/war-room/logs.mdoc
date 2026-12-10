@@ -1,30 +1,31 @@
 ---
 title: The Logs page
-description: Follow your bots live, filter the lines by text, level, tag and account, and download what you see as a text file.
-appRoute: /logs
+description: Follow one account's bot live, filter its lines by text, tag, time and level, read its run history, and download what you see as a text file.
+appRoute: /a/:accountId/logs
 ---
 
-Want to know what your bots did while you were away? The {% ui key="client:nav.logs" /%} page shows every move, from every account, as it happens.
+Want to know what your bot did while you were away? Each account has its own {% ui key="client:nav.logs" /%} page. It shows every move of that account's bot as it happens.
 
 {% terms_on_page /%}
 
 ## Open the logs {% #open %}
 
-Choose {% ui key="client:nav.logs" /%} in the sidebar. Each line is one thing a bot did or saw. The oldest line is at the top and the newest at the bottom. GGE Command keeps the newest 500 {% term id="log" %}log{% /term %} lines of each {% term id="game-account" %}game account{% /term %}, and none older than 7 days.
+[Open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.logs" /%} in its sidebar. On a phone, choose {% ui key="ui:nav.openMenu" /%} first. To read another account's lines, pick it in {% ui key="client:commandCenter.switchAccount" /%} at the top of the page.
 
-{% screenshot id="logs" alt="The Logs page: the filters for text, accounts, tags and level at the top, then a list of lines, each with a time, a level, a tag in brackets, an account name and a message." /%}
+Each line is one thing the bot did or saw. The oldest line is at the top and the newest at the bottom. GGE Command keeps the newest 500 {% term id="log" %}log{% /term %} lines of each {% term id="game-account" %}game account{% /term %}, and none older than 7 days.
+
+{% screenshot id="logs" alt="The Logs page of the account Ironhold: the Logs and Run history tabs, the filters for text, tags, time and level, then a list of lines, each with a time, a level, a tag in brackets and a message." /%}
 
 ## Read a line {% #read-a-line %}
 
-Each line has five parts, from left to right:
+Each line has four parts, from left to right:
 
 1. **Time**: your local time. Hover over it to see the full date.
 2. **Level**: how serious the line is. See [levels](#levels).
 3. **Tag**: the part of the bot that wrote the line, in brackets. Most tags name a {% term id="plugin" %}plugin{% /term %}, such as `[taxCollector]`. Lines about signing in and the connection carry `[ggeBot]`. Each tag keeps its own colour.
-4. **Account**: the game account the line belongs to. Hover over it to see the {% term id="server" %}server{% /term %}.
-5. **Message**: what happened, in your language.
+4. **Message**: what happened, in your language.
 
-A divider marks each new day: **Today**, **Yesterday** or the date. Select a tag or an account name in a line to show only the lines with that tag or account.
+A divider marks each new day: **Today**, **Yesterday** or the date. Select a tag in a line to show only the lines with that tag.
 
 ## The four levels {% #levels %}
 
@@ -34,7 +35,7 @@ A divider marks each new day: **Today**, **Yesterday** or the date. Select a tag
 - {% ui key="ui:level.notNow" /%}: the game refused for now, and it passes by itself. Think of a cooldown, a full queue or too few resources. These lines are not errors, and you usually have nothing to do.
 
 {% aside type="tip" id="errors-first" %}
-Something looks wrong? Pick {% ui key="ui:level.error" /%} first, then pick the account. The error codes in the messages are explained on the [error codes page](/errors/).
+Something looks wrong? Pick {% ui key="ui:level.error" /%} first. The error codes in the messages are explained on the [error codes page](/errors/).
 {% /aside %}
 
 ## Follow the lines live {% #follow-live %}
@@ -49,10 +50,10 @@ To hold the view still, choose {% ui key="ui:log.pause" /%}. Choose {% ui key="u
 
 Use the filters above the lines. Every filter you set must match.
 
-- **Filter text**: shows lines whose message or tag contains what you type. Capitals don't matter. Press **/** to jump to this box. The matching text is marked in each line.
-- **Accounts**: pick one or more accounts. Each shows how many lines it has.
-- **Tags**: pick one or more plugins.
-- **Level**: pick **All** or one level, including {% ui key="ui:level.notNow" /%}. Each level shows its count.
+- {% ui key="ui:filter.text" /%}: shows lines whose message or tag contains what you type. Capitals don't matter. Press **/** to jump to this box. The matching text is marked in each line.
+- {% ui key="ui:filter.tags" /%}: pick one or more plugins.
+- {% ui key="ui:filter.time" /%}: {% ui key="ui:filter.anyTime" /%}, one of the last hour, 6 hours, 24 hours or 7 days, or {% ui key="ui:filter.custom" /%} to pick a start and an end.
+- {% ui key="ui:filter.level" /%}: pick {% ui key="ui:level.all" /%} or one level, including {% ui key="ui:level.notNow" /%}. Each level shows its count.
 
 The count below the filters says how many lines you see, such as **280 of 280 lines**. Choose {% ui key="ui:log.clearFilters" /%} to show everything again. When older lines are kept, a button at the top loads them.
 
@@ -74,8 +75,10 @@ In the file, the levels are written `INFO`, `WARN`, `ERROR` and `LATER`. `LATER`
 
 Choose {% ui key="client:logs.refresh" /%} to load the lines again.
 
-## One account's logs {% #account-logs %}
+## Run history {% #run-history %}
 
-[Open an account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.logs" /%} in its sidebar. It shows the same live lines for that one account, with the text, level and tag filters.
+The {% ui key="client:drawer.runHistory" /%} tab lists this account's last 20 {% term id="run" %}bot runs{% /term %}. Each shows when it started, how long it ran and why it ended. [How your bot runs](/how-your-bot-runs/) explains the reasons.
 
-Two more ways lead to the right lines. On the account's {% ui key="client:drawer.overview" /%} tab, {% ui key="client:overview.errors.seeLogs" /%} opens this page for that account. Under the bell, {% ui key="client:notifications.viewLogs" /%} opens the lines that explain an alert. See [notifications and emails](/war-room/alerts-and-emails/#bell).
+## Other ways to the right lines {% #account-logs %}
+
+Two more ways lead to this page. On the account's {% ui key="client:modules.live-view.name" /%} page, tab {% ui key="client:nav.tab.castles" /%}, {% ui key="client:overview.errors.seeLogs" /%} under {% ui key="client:overview.problems.title" /%} opens it. Under the bell, {% ui key="client:notifications.viewLogs" /%} opens the lines that explain an alert, in the account the alert is about. See [notifications and emails](/war-room/alerts-and-emails/#bell).

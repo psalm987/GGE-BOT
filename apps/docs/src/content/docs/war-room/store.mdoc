@@ -1,0 +1,64 @@
+---
+title: The Store page
+description: Buy from the game's shops yourself, inside GGE Command. One tab per shop, your balances as the bot reads them, Buy and Hire. The bot must be running.
+appRoute: /a/:accountId/store
+sources:
+  - apps/client/src/store/StoreShopPage.tsx
+  - apps/client/src/store/store-model.ts
+  - apps/client/src/store/BuyDialog.tsx
+  - apps/client/src/store/ServiceCard.tsx
+  - apps/client/src/store/TradeActions.tsx
+---
+
+Need something from a shop right now? The {% ui key="client:nav.store" /%} page buys for one account, the way you buy in the game. You pick what and how many, and the bot makes the purchase.
+
+## Open the store {% #open %}
+
+[Open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.store" /%} in its sidebar. The page has one tab for each shop: {% ui key="client:store.shop.blacksmith" /%}, {% ui key="client:store.shop.armourer" /%}, {% ui key="client:store.shop.nomadKhan" /%}, {% ui key="client:store.shop.samurai" /%} and {% ui key="client:store.shop.kingsMarket" /%}.
+
+The bot must be running, because it reads the shops and buys for you. While it is stopped, the page says {% ui key="client:store.stopped" /%} and shows {% ui key="client:overview.start" /%}. Nothing can be bought until it is running again.
+
+## What a shop shows {% #shop %}
+
+- At the top is your balance of the shop's currency, such as gold pieces or coins. The bot reads it from the game and the number updates by itself. A dash means the bot hasn't read it yet.
+- When an offer ends at a set time, the time left shows next to the balance.
+- {% ui key="client:store.search" /%} finds items by name. With {% ui key="client:store.affordable" /%} on, the page hides the items you can't pay for.
+- {% ui key="client:store.refresh" /%} reads the shop again.
+- {% ui key="client:store.shop.blacksmith" /%} and {% ui key="client:store.shop.armourer" /%} have a tab for each currency they take, such as {% ui key="client:store.tab.coins" /%} and {% ui key="client:store.tab.rubies" /%}.
+
+Each item is a card with its price. A card can also say:
+
+- **Only 5 left**: the shop has that many left.
+- {% ui key="client:store.card.soldOut" /%}: none are left.
+- **Needs 1,200 more**: your balance is that much short.
+- {% ui key="client:store.block.unconfirmed" /%}: you can see what the tab sells, but GGE Command can't buy there yet.
+- {% ui key="client:store.block.closed" /%}: the shop or its offer is closed now.
+- {% ui key="client:store.block.priceUnknown" /%}: the bot hasn't read the price yet.
+
+## Buy an item {% #buy %}
+
+1. Choose the item's card. The {% ui key="client:store.dialog.buyTitle" /%} panel opens.
+2. Set the {% ui key="client:store.dialog.quantity" /%} with the minus and plus buttons, the slider or {% ui key="client:store.dialog.max" /%}. {% ui key="client:store.dialog.max" /%} picks the most you can pay for, the shop has left and the game allows in one purchase.
+3. Check {% ui key="client:store.dialog.cost" /%}: the total and your balance.
+4. Choose {% ui key="client:store.trade.buy" /%}. The panel says {% ui key="client:store.trade.waiting" /%} until the game answers.
+
+The panel then shows one of these answers:
+
+- {% ui key="client:store.trade.done" /%} The purchase went through. When the game sends your new balance, the panel shows it.
+- A refusal. The panel gives the reason, such as {% ui key="client:store.refusal.priceMoved" /%} Nothing is bought. Choose {% ui key="client:store.trade.change" /%} to try again, for example with fewer packs.
+- No answer. When the game does not say whether the purchase went through, the panel says {% ui key="client:store.trade.unknown" /%}
+- An error. When the request can't be sent, the panel shows the error and {% ui key="client:store.retry" /%}. {% ui key="client:store.retry" /%} sends the same request again, so it can't buy twice.
+
+{% aside type="caution" id="check-unknown" %}
+After {% ui key="client:store.trade.unknown" /%}, look at the balance at the top of the page before you buy again. If it went down, the purchase went through.
+{% /aside %}
+
+## Hire at the King's Market {% #kings-market %}
+
+The {% ui key="client:store.shop.kingsMarket" /%} tab lists the services you pay for with {% term id="ruby" %}rubies{% /term %}, such as the marauder and the tax collector. Each shows what it does, how many days it lasts and its price. A service that runs now shows the time it has left.
+
+Choose {% ui key="client:store.service.hire" /%}, or {% ui key="client:store.service.extend" /%} for a service that runs now. The panel says how many rubies it spends and shows your balance. Confirm, and you get the same answers as for a purchase.
+
+## Let the bot buy by itself {% #automate %}
+
+The Store buys only when you choose. To let the bot buy on its own, by rules you set, use the [Shops](/modules/shops/) {% term id="module" %}module{% /term %}. For the King's Market, use [Overseers](/modules/overseers/). {% ui key="client:store.automate" /%} at the bottom of each tab opens the settings of that module.

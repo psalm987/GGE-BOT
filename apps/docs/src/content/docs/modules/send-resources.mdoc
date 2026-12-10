@@ -1,7 +1,7 @@
 ---
 title: Send resources by cart
 description: Send wood, stone or food by market cart from one of your castles to another castle, load after load, until the total you set has gone.
-appRoute: /m/send-resources
+appRoute: /a/:accountId/automation/send-resources
 plugin: sendResources
 sources:
   - packages/bot-core/plugins/sendResources.js
@@ -61,7 +61,7 @@ Turn on **Log only: write the sends to the log instead of sending them**. The bo
 
 ## Read the status {% #status %}
 
-The {% ui key="client:module.status" /%} card tells you what the plugin did last:
+While the bot is running, the module's row on the {% ui key="client:nav.automation" /%} page tells you what the plugin did last:
 
 - **Sent** an amount to a target, and how much of the row's total has gone.
 - **Carts are out** to a target. The next load leaves 10 seconds after they are home.
@@ -76,6 +76,8 @@ The {% ui key="client:module.status" /%} card tells you what the plugin did last
 - **No send is set up.** Add a row.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.send-resources.name" /%} row in the {% ui key="client:automation.group.utility" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 {% settings plugin="sendResources" /%}
 

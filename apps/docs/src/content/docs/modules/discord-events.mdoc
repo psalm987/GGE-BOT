@@ -1,7 +1,7 @@
 ---
 title: Discord event alerts
 description: Keep one Discord message up to date each for the fortresses, the Aquamarine Islands and the Aquamarine Towers.
-appRoute: /m/discord-events
+appRoute: /a/:accountId/discord/events
 plugin: fortress
 sources:
   - packages/bot-core/plugins/discord/fortress.js
@@ -10,13 +10,15 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="trumpet-flag" size=32 /%}A live board for your alliance. Discord event alerts has three {% term id="plugin" %}plugins{% /term %}, each on its own tab of the {% term id="module" %}module{% /term %} page. Each one keeps a single Discord message up to date with what is open on the map.
+{% icon id="trumpet-flag" size=32 /%}A live board for your alliance. Discord event alerts has three {% term id="plugin" %}plugins{% /term %}, each on its own tab of the {% term id="module" %}module{% /term %}. Each one keeps a single Discord message up to date with what is open on the map.
 
 {% terms_on_page /%}
 
 - **Fortress** lists the {% term id="fortress" %}fortresses{% /term %} in Burning Sands, Everwinter Glacier and Fire Peaks.
 - **Aquamarine Islands** lists the free islands in the {% term id="storm-islands" %}Storm Islands{% /term %}.
 - **Aquamarine Towers** lists the towers in the Storm Islands that are open now.
+
+To open the settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.discord" /%} in its sidebar, then the {% ui key="client:modules.discord-events.name" /%} tab. The settings work like any [settings panel](/modules/#open-settings), with {% ui key="client:panel.save" /%} at the bottom.
 
 ## How the message stays up to date {% #how-it-works %}
 

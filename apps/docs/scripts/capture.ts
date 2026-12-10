@@ -84,28 +84,26 @@ async function openPage(browser: any, width: Width, activity: unknown) {
     return page
 }
 
-const openSidebar = async (page: any, width: Width) => {
-    if (width !== 390) return
-    await page.getByRole("button", { name: "Open menu" }).click()
-    await page.getByRole("dialog").waitFor()
-}
-
-/** Goes to a page the way a player does: filter the sidebar, click the link. */
-async function viaSidebar(page: any, width: Width, name: string) {
+async function openAccount(page: any, account: string) {
     await page.goto(CLIENT_URL)
-    await openSidebar(page, width)
-    await page.getByLabel("Find a module").fill(name)
-    const link = page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: new RegExp(`^${name}( Soon)?$`) }).first()
-    await link.click()
+    await page.getByRole("link", { name: `Open ${account}` }).click()
+    await page.waitForURL(/\/a\/[^/]+\/live$/)
 }
 
-async function pickAccount(page: any, account: string) {
-    const picker = page.locator("#module-account")
-    await picker.waitFor()
-    if (!(await picker.locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).startsWith(account)) {
-        await picker.click()
-        await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", { hasText: account }).first().click()
+async function viaSidebar(page: any, width: Width, name: string) {
+    if (width === 390) {
+        await page.getByRole("button", { name: "Open menu" }).click()
+        await page.getByRole("dialog").waitFor()
     }
+    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: new RegExp(`^${name}( Soon)?$`) }).click()
+    await page.getByRole("heading", { level: 1, name }).waitFor()
+}
+
+async function moduleSettings(page: any, width: Width, name: string) {
+    await openAccount(page, "Ironhold")
+    await viaSidebar(page, width, "Automation")
+    await page.getByRole("button", { name: `Settings for ${name}` }).click()
+    return page.getByRole("dialog", { name })
 }
 
 async function pick(page: any, scope: any, name: string) {
@@ -132,38 +130,35 @@ const SHOTS: Shot[] = [
         await page.getByRole("dialog", { name: "Account overview" }).getByText("48,250,310").waitFor()
         await page.locator(".gge-top-accounts").waitFor()
     } },
-    { id: "sidebar", async show(page, width) {
-        await page.goto(CLIENT_URL)
-        await openSidebar(page, width)
-        await page.getByRole("button", { name: /^Attacks and gear$/i }).click()
-    }, async clip(page, width) {
-        if (width === 390) return undefined
-        const box = await page.getByRole("navigation", { name: "Modules" }).boundingBox()
-        return { x: 0, y: 0, width: 232, height: Math.min(900, box.y + box.height + 24) }
+    { id: "automation", async show(page, width) {
+        await openAccount(page, "Ironhold")
+        await viaSidebar(page, width, "Automation")
+        await page.getByRole("region", { name: "Offense" }).getByRole("article", { name: "Towers" }).waitFor()
     } },
     { id: "towers", async show(page, width) {
-        await viaSidebar(page, width, "Towers")
-        await pickAccount(page, "Ironhold")
-        await page.getByText("Account daily cap").waitFor()
+        const panel = await moduleSettings(page, width, "Towers")
+        await panel.getByText("Account daily cap").waitFor()
     } },
     { id: "army-editor", async show(page, width) {
-        await viaSidebar(page, width, "Fortress")
-        await pickAccount(page, "Ironhold")
-        await page.getByRole("tab", { name: "Attack fortresses (Burning Sands)", selected: true }).waitFor()
-        const form = page.getByRole("tabpanel")
+        const panel = await moduleSettings(page, width, "Fortress")
+        await panel.getByRole("tab", { name: "Attack fortresses (Burning Sands)", selected: true }).waitFor()
+        const form = panel.getByRole("tabpanel")
         await form.locator(`[aria-label="Army"] .ant-segmented-item`, { hasText: "Waves" }).click()
-        const headers = form.locator(".ant-collapse-header")
-        await headers.nth(0).click()
+        const wave1 = form.locator(".ant-collapse-header").first()
+        if (await wave1.getAttribute("aria-expanded") !== "true") await wave1.click()
         await form.locator(`[aria-label="Wave 1 comes from"] .ant-segmented-item`, { hasText: "Custom slots" }).click()
         await pick(page, form, "Wave 1, Left flank, troop 1")
         await form.getByRole("spinbutton", { name: "Wave 1, Left flank, troop 1: how many" }).fill("40")
         await form.getByRole("spinbutton", { name: "Wave 1, Left flank, troop 1: how many" }).blur()
     }, async frame(page) {
-        await page.getByRole("tabpanel").locator(`[aria-label="Army"]`).evaluate((el: HTMLElement) => window.scrollTo(0, Math.round(el.getBoundingClientRect().top + window.scrollY) - 140))
+        await page.getByRole("dialog").getByRole("tabpanel").locator(`[aria-label="Army"]`).evaluate((el: HTMLElement) => {
+            const body = el.closest(".gge-panel-body")!
+            body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 48
+        })
     } },
     { id: "virtual-presets", async show(page, width) {
+        await openAccount(page, "Ironhold")
         await viaSidebar(page, width, "Virtual presets")
-        await pickAccount(page, "Ironhold")
         await page.getByRole("button", { name: "New preset" }).waitFor()
         await page.locator(".gge-preset-list li, :text('No virtual presets yet')").first().waitFor()
         if (await page.locator(".gge-preset-list li").count() === 0) {
@@ -178,10 +173,11 @@ const SHOTS: Shot[] = [
         }
         await page.locator(".gge-preset-list li", { hasText: "Ranged first" }).waitFor()
     } },
-    { id: "logs", async show(page) {
-        await page.goto(`${CLIENT_URL}/logs`)
+    { id: "logs", async show(page, width) {
+        await openAccount(page, "Ironhold")
+        await viaSidebar(page, width, "Logs")
         await page.getByRole("log", { name: "Bot log" }).getByText("Attacking", { exact: false }).first().waitFor()
-        await page.getByRole("button", { name: "Pause" }).click()
+        await page.getByRole("button", { name: /^(pause )?Pause$/ }).click()
     } },
     { id: "alerts-bell", async show(page) {
         await page.goto(CLIENT_URL)
@@ -198,8 +194,12 @@ const SHOTS: Shot[] = [
         await page.getByLabel("Game account name").waitFor()
     } },
     { id: "coming-soon", async show(page, width) {
-        await viaSidebar(page, width, "Castle manager")
-        await page.getByRole("heading", { name: "Castle manager" }).first().waitFor()
+        await openAccount(page, "Ironhold")
+        await viaSidebar(page, width, "Automation")
+        const soon = page.getByRole("button", { name: /^Coming soon/ })
+        if (await soon.getAttribute("aria-expanded") !== "true") await soon.click()
+        await page.getByRole("button", { name: "Settings for Castle manager" }).click()
+        await page.getByRole("dialog", { name: "Castle manager" }).getByRole("link", { name: "Ask for it" }).waitFor()
     } },
 ]
 
@@ -221,7 +221,6 @@ async function settle(page: any) {
         for (let node = walker.nextNode(); node; node = walker.nextNode()) node.nodeValue = mask(node.nodeValue ?? "")
         for (const input of document.querySelectorAll("input")) if (input.value.includes("@")) input.value = mask(input.value)
         for (const live of document.querySelectorAll("[data-live], .gge-live, .gge-reconnect")) (live as HTMLElement).style.visibility = "hidden"
-        for (const dev of document.querySelectorAll('a[href="/m/dev-preview"]')) ((dev.closest("li") ?? dev) as HTMLElement).style.display = "none"
     })
     await page.waitForTimeout(400)
 }

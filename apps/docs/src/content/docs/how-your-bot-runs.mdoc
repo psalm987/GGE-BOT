@@ -10,12 +10,12 @@ Pressed Start and wondering what your bot is up to? This page follows a bot from
 ## From Start to running {% #start-to-running %}
 
 1. Add your {% term id="game-account" %}game account{% /term %} with its name, {% term id="server" %}server{% /term %} and game password.
-2. Switch on the {% term id="plugin" %}plugins{% /term %} you want, on the account or on each {% term id="module" %}module{% /term %} page.
-3. Press {% ui key="common:action.start" /%}.
+2. Switch on the {% term id="plugin" %}plugins{% /term %} you want, on the account's {% ui key="client:nav.automation" /%} page. Each {% term id="module" %}module{% /term %} there has its own row.
+3. Press {% ui key="common:action.start" /%} on the account's card, or {% ui key="client:overview.start" /%} at the top of its Command Center.
 
 The status changes to {% ui key="ui:status.starting" /%} while the bot signs in to the game. Once it is in, the status shows {% ui key="ui:status.running" /%}. Each plugin you switched on then does its job on its own, at its own pace, until the bot stops.
 
-One stretch of work, from sign-in to stop, is a {% term id="run" %}bot run{% /term %}. Open an account and choose the {% ui key="client:drawer.runHistory" /%} tab to see past runs, how long each one lasted, and why it ended.
+One stretch of work, from sign-in to stop, is a {% term id="run" %}bot run{% /term %}. Open an account, choose {% ui key="client:nav.logs" /%} in its sidebar, then the {% ui key="client:drawer.runHistory" /%} tab to see past runs, how long each one lasted, and why it ended.
 
 ## Change settings while the bot runs {% #change-settings %}
 
@@ -26,7 +26,7 @@ You do not need to stop the bot to change a setting. What happens after you save
 
 ## What each status means {% #statuses %}
 
-The status shows on the {% ui key="client:nav.accounts" /%} page, on each module page and at the top of the account. When the bot left a message, hold the pointer over the status to read it.
+The status shows on each card of the {% ui key="client:nav.accounts" /%} page and at the top of the account's Command Center. When the bot left a message, hold the pointer over the status to read it.
 
 - {% ui key="ui:status.starting" /%}. The bot is signing in to the game.
 - {% ui key="ui:status.running" /%}. The bot is signed in and its plugins are working.
@@ -51,12 +51,12 @@ How long it keeps trying depends on whose side the problem is on:
 When GGE Command itself restarts, every run ends with {% ui key="ui:runs.reason.deploy" /%} in the run history. Bots that were started sign in again by themselves.
 
 {% aside type="caution" id="wrong-password-no-retry" %}
-The bot does not try again after a wrong password or a ban, because a new try would fail the same way. For a wrong password, type the new one in {% ui key="client:drawer.passwordEdit" /%} on the account's {% ui key="common:nav.settings" /%} tab, save, and press {% ui key="common:action.start" /%}. For a ban, wait until the ban ends, then press {% ui key="common:action.start" /%}.
+The bot does not try again after a wrong password or a ban, because a new try would fail the same way. For a wrong password, choose **Edit** in the account card's **…** menu, type the new one in {% ui key="client:drawer.passwordEdit" /%}, save, and press {% ui key="common:action.start" /%}. For a ban, wait until the ban ends, then press {% ui key="common:action.start" /%}.
 {% /aside %}
 
 ## Run on a schedule {% #schedule %}
 
-A schedule keeps the bot to the hours you choose. Open the account from the {% ui key="client:nav.accounts" /%} page, go to its {% ui key="common:nav.settings" /%} page and choose the {% ui key="client:drawer.schedule" /%} tab.
+A schedule keeps the bot to the hours you choose. Open the account from the {% ui key="client:nav.accounts" /%} page, choose {% ui key="common:nav.settings" /%} in its sidebar and choose the {% ui key="client:drawer.schedule" /%} tab.
 
 1. Switch on {% ui key="client:schedule.toggle" /%}.
 2. Check the {% ui key="client:schedule.timeZone" /%}. It starts as the time zone of your browser.
@@ -75,7 +75,7 @@ A new schedule starts as every day from 08:00 to 22:00. Change it before you sav
 
 ## Stop the bot after a set time {% #shutoff %}
 
-The {% term id="shutoff-timer" %}shutoff timer{% /term %} stops the bot a set number of hours after it signs in. Open the account, choose the {% ui key="client:drawer.accountSettings" /%} tab, and switch on **Shutoff timer**. Type the number of hours. The bot stops when the time is up, and you get an alert. Start it again when you are ready.
+The {% term id="shutoff-timer" %}shutoff timer{% /term %} stops the bot a set number of hours after it signs in. Open the account, choose {% ui key="common:nav.settings" /%} in its sidebar, then the {% ui key="client:drawer.accountSettings" /%} tab, and switch on **Shutoff timer**. Type the number of hours. The bot stops when the time is up, and you get an alert. Start it again when you are ready.
 
 ## Limits on attacks {% #attack-limits %}
 
@@ -83,7 +83,7 @@ Two settings limit the attacks.
 
 The {% term id="attack-cap" %}attack cap{% /term %} is the most attack plugins one game account can have switched on at once. GGE Command sets it for your user as 4, 8 or no limit, and it applies to each of your game accounts on its own. It does not depend on your plan. If you switch on more than the cap allows, the settings do not save. If an account already has too many, the bot does not start. See [PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap) and [TOO_MANY_ATTACK_PLUGINS](/errors/#too-many-attack-plugins).
 
-The {% term id="daily-attack-limit" %}daily attack limit{% /term %} is the most attacks the bot sends in a day, across every attack module of the account. Set it on the {% ui key="client:drawer.accountSettings" /%} tab, under **Attack**. When the bot reaches it, it stops attacking for the day. The game's own daily limit still applies.
+The {% term id="daily-attack-limit" %}daily attack limit{% /term %} is the most attacks the bot sends in a day, across every attack module of the account. Set it in the account's {% ui key="common:nav.settings" /%}, on the {% ui key="client:drawer.accountSettings" /%} tab, under **Attack**. When the bot reaches it, it stops attacking for the day. The game's own daily limit still applies.
 
 ## When the game says not now {% #not-now %}
 
@@ -91,7 +91,7 @@ Sometimes the game says {% term id="not-now" %}not now{% /term %}. It refuses an
 
 The {% term id="log" %}logs{% /term %} mark these lines {% ui key="ui:level.notNow" /%}. They are not errors, and the figures for all accounts do not count them as errors. The bot carries on with its other work.
 
-The account's {% ui key="client:drawer.overview" /%} tab lists the game's most common refusals for that bot. A {% ui key="client:overview.errors.severe" /%} refusal means the account or the bot is in trouble, so open the [Logs page](/war-room/logs/) and read the lines around it.
+The {% ui key="client:overview.problems.title" /%} list on the account's {% ui key="client:modules.live-view.name" /%} page, tab {% ui key="client:nav.tab.castles" /%}, shows the game's most common refusals for that bot. A {% ui key="client:overview.errors.severe" /%} refusal means the account or the bot is in trouble, so open the [Logs page](/war-room/logs/) and read the lines around it.
 
 ## Related pages {% #related %}
 
