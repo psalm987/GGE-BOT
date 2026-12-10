@@ -1,7 +1,7 @@
 ---
 title: Shops
 description: Buy from the Master Blacksmith and the event shops, buy siege tools from the armourer, start feasts and sell stored equipment, with a tab for each.
-appRoute: /a/:accountId/automation/shops
+appRoute: /a/:accountId/shops
 plugin: buyTools
 sources:
   - packages/bot-core/plugins/eventShopBlacksmith.js
@@ -20,11 +20,11 @@ sources:
 
 {% terms_on_page /%}
 
-To open the tabs, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.shops.name" /%} row in the {% ui key="client:automation.group.shops" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
+To open the tabs, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.shops" /%} in its sidebar. {% ui key="client:modules.shops.name" /%} is the only module on that page, so its settings fill the page. See [how a module's settings work](/modules/#open-settings).
 
 This module buys on its own, by the rules you set. To buy something yourself, right now, use the [Store page](/war-room/store/) instead.
 
-Offer buyer, which watches the shop for offers you describe and buys them within {% term id="ruby" %}ruby{% /term %} limits you set, is in the panel as a Soon item and does nothing yet.
+Offer buyer, which watches the shop for offers you describe and buys them within {% term id="ruby" %}ruby{% /term %} limits you set, is on the page as a Soon item and does nothing yet.
 
 ## Master Blacksmith and event shops {% #event-shops %}
 

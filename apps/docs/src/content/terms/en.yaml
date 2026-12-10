@@ -5,7 +5,7 @@ terms:
     category: bot
     short: One job your bot does, such as collecting taxes or sending attacks. You switch each plugin on or off.
     long: >-
-      A plugin is one task the bot knows how to do. Each plugin has its own switch and its own settings. You can run several at once, and attack plugins count toward your attack cap. Each module on an account's Automation page holds one or more plugins.
+      A plugin is one task the bot knows how to do. Each plugin has its own switch and its own settings. You can run several at once, and attack plugins count toward your attack cap. Each module holds one or more plugins.
       Think of it like apps on a phone. The phone does nothing special until you open one, and each app does a single thing.
     seeAlso: [module, attack-cap]
   - id: log
@@ -126,9 +126,9 @@ terms:
     image: cog
     term: Module
     category: bot
-    short: A group of plugins for one kind of job, such as Towers or Daily chores. Each module is a row on an account's Automation page.
+    short: A group of plugins for one kind of job, such as Towers or Daily chores. Each module is a tab of its group's page.
     long: >-
-      Modules group the plugins by what they do. Open a game account, choose Automation, and choose the gear on a module's row to change its settings. A module marked Soon is not built yet.
+      Modules group the plugins by what they do. To change a module's settings, open a game account, choose the module's group in the sidebar, such as Offense, and choose the module's tab. A module marked Soon is not built yet.
       Think of it like a room in a house. Each room holds the tools for one kind of job.
     seeAlso: [plugin]
   - id: run-schedule

@@ -76,13 +76,13 @@ Your plan decides how many bots you can run. See [plans](/plans/).
 
 ## A module shows Waiting {% #waiting %}
 
-**What you see:** on the account's {% ui key="client:nav.automation" /%} page, or in the settings of a {% term id="module" %}module{% /term %}, the status of a plugin shows {% ui key="client:plugins.state.waiting" /%}, with a reason. Or the [logs](/war-room/logs/#levels) show lines at the level {% ui key="ui:level.notNow" /%}.
+**What you see:** on the tab of a {% term id="module" %}module{% /term %}, a plugin shows {% ui key="client:plugins.state.waiting" /%}. The module's card on [Live map](/modules/live-map/#modules) gives the reason. Or the [logs](/war-room/logs/#levels) show lines at the level {% ui key="ui:level.notNow" /%}.
 
 **Why:** the game said "{% term id="not-now" %}not now{% /term %}", and it passes by itself. The reason tells you what the plugin waits for. For example, the event isn't running, the {% term id="daily-attack-limit" %}daily attack limit{% /term %} is reached, or troops have to come home first.
 
 **What to do:** usually nothing. The plugin carries on when the reason is gone. Two other states need you:
 
-- {% ui key="client:plugins.state.off" /%}: turn the plugin on with its switch on the {% ui key="client:nav.automation" /%} page.
+- {% ui key="client:plugins.state.off" /%}: turn the plugin on with its switch on the module's tab, then choose {% ui key="client:panel.save" /%}.
 - {% ui key="client:plugins.state.botStopped" /%}: start the bot on the [Accounts page](/war-room/dashboard/#start-stop).
 
 ## Attacks aren't going out {% #no-attacks %}
@@ -91,7 +91,7 @@ Your plan decides how many bots you can run. See [plans](/plans/).
 
 **What to do:** check these causes in order.
 
-- **Too many attack plugins.** Each account has an {% term id="attack-cap" %}attack cap{% /term %}. The {% ui key="client:nav.automation" /%} page shows **Attack plugins on** with your limit. You can't save more than that ([PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap)), and the bot won't start with more ([TOO_MANY_ATTACK_PLUGINS](/errors/#too-many-attack-plugins)). Turn some attack plugins off.
+- **Too many attack plugins.** Each account has an {% term id="attack-cap" %}attack cap{% /term %}. The {% ui key="client:module.status" /%} card of each attack module shows **Attack plugins on** with your limit. You can't save more than that ([PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap)), and the bot won't start with more ([TOO_MANY_ATTACK_PLUGINS](/errors/#too-many-attack-plugins)). Turn some attack plugins off.
 - **The daily limit is reached.** The account's **Daily attack limit** is under {% ui key="client:drawer.accountSettings" /%}. When the bot reaches it, attacks pause until the next day. The game's own daily limit also applies.
 - **No commanders free.** An attack plugin sends only the {% term id="commander-game" %}commanders{% /term %} you picked for it. When all of them are out, the plugin waits until one comes home. Pick more commanders in the module's settings, or leave the list empty to allow any.
 - **No troops at home.** The plugin waits until enough troops come home. Its status says so.

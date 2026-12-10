@@ -1,7 +1,7 @@
 ---
 title: Troop transfer
 description: Keep troops and tools stocked in each kingdom. When a kingdom runs low, another kingdom's castle sends enough to fill it back up.
-appRoute: /a/:accountId/automation/troop-transfer
+appRoute: /a/:accountId/production/troop-transfer
 plugin: troopTransfer
 sources:
   - packages/bot-core/plugins/troopTransfer.js
@@ -62,7 +62,7 @@ Turn on **Log only: write the transfers to the log instead of sending them**. Th
 
 ## Read the status {% #status %}
 
-While the bot is running, the module's row on the {% ui key="client:nav.automation" /%} page tells you what the plugin did on its last check:
+While the bot is running, the module's card on [Live map](/modules/live-map/#modules) tells you what the plugin did on its last check:
 
 - **Every kingdom is at or above its floor.** Nothing to send.
 - **Sent** a number of transfers with a number of troops and tools.
@@ -74,7 +74,7 @@ While the bot is running, the module's row on the {% ui key="client:nav.automati
 
 ## Settings {% #settings %}
 
-To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.troop-transfer.name" /%} row in the {% ui key="client:automation.group.utility" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.utility" /%} in its sidebar, then the {% ui key="client:modules.troop-transfer.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
 
 {% settings plugin="troopTransfer" /%}
 

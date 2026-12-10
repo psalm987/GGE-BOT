@@ -1,7 +1,7 @@
 ---
 title: Towers
 description: Attack Robber Baron towers in all four kingdoms, each kingdom with its own switch, source castle, limits and army.
-appRoute: /a/:accountId/automation/towers
+appRoute: /a/:accountId/offense/towers
 plugin: attackBarronsGreatEmpire
 sources:
   - packages/bot-core/plugins/attack/attackBarrons*.js
@@ -17,7 +17,7 @@ sources:
 
 Use it to farm towers for loot all day, or to level towers up with {% term id="time-skip" %}time skips{% /term %}.
 
-{% screenshot id="towers" alt="The Towers settings panel over the Automation page: the Simple and Advanced switch and the Guide button at the top, the Status card with the attack plugin count, the All kingdoms card with the account daily cap and three settings marked Coming soon, then the panels of the Green and Sands kingdoms." /%}
+{% screenshot id="towers" alt="The Towers tab of the Offense page: the Simple and Advanced switch and the Guide button at the top, the Status card with the attack plugin count, the All kingdoms card with the account daily cap and three settings marked Coming soon, then the top of the Green kingdom's panel." /%}
 
 ## The kingdom panels {% #kingdoms %}
 
@@ -92,7 +92,7 @@ Turn on **Auto-buy from the armourer** and the bot keeps the {% term id="source-
 
 ## Settings {% #settings %}
 
-To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.towers.name" /%} row in the {% ui key="client:automation.group.attacks" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.attacks" /%} in its sidebar, then the {% ui key="client:modules.towers.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
 
 Each kingdom has the same settings. Only the default of **Waves** and the tower levels differ.
 

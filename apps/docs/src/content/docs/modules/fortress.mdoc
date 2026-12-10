@@ -1,7 +1,7 @@
 ---
 title: Fortress
 description: Attack the fortresses of Burning Sands, Everwinter Glacier and Fire Peaks from the castle you pick in each kingdom, nearest first.
-appRoute: /a/:accountId/automation/fortress
+appRoute: /a/:accountId/offense/fortress
 plugin: attackFortressesBurningSands
 sources:
   - packages/bot-core/plugins/attack/attackFortresses*.js
@@ -37,7 +37,7 @@ Each kingdom is its own {% term id="plugin" %}plugin{% /term %}. Each kingdom th
 
 {% ui key="client:army.mode.waves" /%} sends exactly the waves you write, or a [virtual preset](/modules/virtual-presets/). Autofill sends no {% term id="tool" %}tools{% /term %}, so use Waves if you want tools in your fortress attacks.
 
-{% screenshot id="army-editor" alt="The army setting in the Fortress settings panel, set to Waves: the Written here and Virtual preset switch, a note on how waves repeat, and wave 1 open with tool and troop slots for the left flank, the front and the right flank." /%}
+{% screenshot id="army-editor" alt="The army setting on the Fortress tab, set to Waves: the Written here and Virtual preset switch, a note on how waves repeat, and wave 1 open with tool and troop slots for the left flank, the front and the right flank." /%}
 
 ## Horse and troop order {% #horse-and-order %}
 
@@ -47,7 +47,7 @@ Each kingdom is its own {% term id="plugin" %}plugin{% /term %}. Each kingdom th
 
 ## Settings {% #settings %}
 
-To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.fortress.name" /%} row in the {% ui key="client:automation.group.attacks" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.attacks" /%} in its sidebar, then the {% ui key="client:modules.fortress.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
 
 The three tabs have the same settings.
 

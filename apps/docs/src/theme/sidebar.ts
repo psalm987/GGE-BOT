@@ -6,7 +6,6 @@ export const sidebar: Group[] = [
     // Labels without a translation yet stay English in every locale, so the keys are in place for the translation pass.
     { label: "Your war room", translations: { de: "Your war room", ar: "Your war room" }, items: [{ slug: "war-room/dashboard" }, { slug: "war-room/logs" }, { slug: "war-room/store" }, { slug: "war-room/trackers" }, { slug: "war-room/alerts-and-emails" }, { slug: "war-room/settings" }] },
     { label: "Modules", translations: { de: "Modules", ar: "Modules" }, items: [{ slug: "modules" }, { slug: "modules/live-view" }, { slug: "modules/live-map" }, { slug: "modules/virtual-presets" }] },
-    // The module groups and their order follow the Automation page (automation.group.* in the client catalogs).
     {
         label: "Offense",
         translations: { de: "Angriff", ar: "الهجوم" },
@@ -22,7 +21,8 @@ export const sidebar: Group[] = [
             { slug: "modules/blade-coast" },
         ],
     },
-    { label: "Defense & PvP", translations: { de: "Verteidigung & PvP", ar: "الدفاع وPvP" }, items: [{ slug: "modules/alert-autostation" }, { slug: "modules/attack-castle-lords" }, { slug: "modules/asset-monitor" }] },
+    { label: "Defense", translations: { de: "Verteidigung", ar: "الدفاع" }, items: [{ slug: "modules/alert-autostation" }, { slug: "modules/asset-monitor" }] },
+    { label: "PvP", translations: { de: "PvP", ar: "PvP" }, items: [{ slug: "modules/attack-castle-lords" }] },
     { label: "Shops", translations: { de: "Shops", ar: "المتاجر" }, items: [{ slug: "modules/shops" }] },
     {
         label: "Production & upkeep",
