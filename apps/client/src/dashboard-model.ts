@@ -71,3 +71,12 @@ export function accountCardModel(account: PublicAccount, twinned: ReadonlySet<st
         canTwin: !account.externalEvent && !twinned.has(twinKey(account)),
     }
 }
+
+export type Figures = { running: number; attacks: number }
+
+export function figuresOf(accounts: readonly PublicAccount[]): Figures {
+    return {
+        running: accounts.filter(a => a.status?.actualState === "running").length,
+        attacks: accounts.reduce((total, a) => total + (a.status?.resources?.attackDailyCount ?? 0), 0),
+    }
+}

@@ -7,7 +7,6 @@ import { marchProgress, type PublicAccount, type ReadBack, type SessionGains, ty
 import { ParchmentCard } from "@gge/ui"
 import { useCurrentAccount } from "../current-account.tsx"
 import { AccountOverview } from "../components/AccountOverview.tsx"
-import { ModuleIntro } from "../components/ModuleIntro.tsx"
 import { LiveReading } from "../components/LiveReading.tsx"
 import { BladeCoastCard } from "../components/BladeCoastCard.tsx"
 import { MarchRoute } from "../components/MarchRoute.tsx"
@@ -46,7 +45,6 @@ export function LiveCastles() {
     const session = account.status?.session ?? null
     return (
         <div className="gge-module">
-            <ModuleIntro module="live-view" />
             <ParchmentCard title={t("drawer.overview")}><AccountOverview account={account} /></ParchmentCard>
             {readBack && (
                 <>

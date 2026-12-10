@@ -196,6 +196,13 @@ async function openSidebar(page) {
 const SIDEBAR_PAGES = ["Live view", "Automation", "Store", "Virtual presets", "Discord", "Event worlds", "Trackers", "Logs", "Settings"]
 /** The account card's Open link, which enters that account's Command Center. */
 const openLink = (page, account = "Ironhold") => page.getByRole("article", { name: account, exact: true }).getByRole("link", { name: `Open ${account}`, exact: true })
+const figuresPill = page => page.getByRole("button", { name: /^Account overview/ })
+async function openFigures(page) {
+    await figuresPill(page).click()
+    const drawer = page.getByRole("dialog", { name: "Account overview" })
+    await drawer.waitFor()
+    return drawer
+}
 /** Opens the Command Center on an account from the account center, as a player does, and waits for its header. */
 async function openAccount(page, account = "Ironhold") {
     await page.goto(CLIENT_URL)
@@ -2066,6 +2073,15 @@ async function driveAccountCards(page) {
     assert(await card("Duskmere").getByText("Error", { exact: true }).isVisible(), "the error account says Error in words")
     const href = await card("Ironhold").getByRole("link", { name: "Open Ironhold", exact: true }).getAttribute("href")
     assert(href === `/a/${listed.find(a => a.name === "Ironhold").id}`, `a card's primary action is Open, to that account's Command Center (${href})`)
+    await card("Ironhold").getByRole("button", { name: "More actions for Ironhold" }).click()
+    await page.getByRole("menuitem", { name: /^Edit/ }).first().waitFor()
+    assert(new URL(page.url()).pathname === "/", "a click on a card's own menu does not open the account")
+    await page.keyboard.press("Escape")
+    await card("Ironhold").locator(".gge-account-card-name").click()
+    await page.waitForURL(url => url.pathname === `/a/${listed.find(a => a.name === "Ironhold").id}/live`)
+    assert(true, "a click on a card's name opens that account's Command Center")
+    await page.goto(CLIENT_URL)
+    await cards.first().waitFor()
     assert(await card("Ironhold").getByRole("link", { name: /^Automation for/ }).count() === 0 && await card("Ironhold").getByRole("button", { name: /^Account settings for/ }).count() === 0, "a card has no Automation link and no gear")
     await axe(page, "account cards 1440")
     await page.screenshot({ path: `${out}/phase4-cards-light-1440.png`, fullPage: true })
@@ -2136,6 +2152,84 @@ async function driveAccountCards(page) {
 }
 
 const cardsFit = page => page.evaluate(() => [...document.querySelectorAll(".gge-account-grid > *")].every(el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 }))
+async function driveOverviewShell(page, ironhold, other) {
+    const pathOf = id => url => url.pathname === `/a/${id}/live`
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(CLIENT_URL)
+    await openLink(page).waitFor()
+    const header = page.locator(".gge-center-header")
+    assert(await header.count() === 1 && await page.locator("header.ant-layout-header").count() === 1, "the account center has one header row")
+    const brand = await header.innerText()
+    assert(/GGE Command/.test(brand) && /Account center/.test(brand) && await header.getByRole("tablist").getByRole("tab", { name: /Accounts$/ }).count() === 1, "the header holds the brand, Account center and the tabs")
+    assert(await page.locator(".ant-layout-sider").count() === 0 && await page.getByRole("navigation", { name: "Modules" }).count() === 0, "the account center has no sidebar")
+    assert(await page.getByRole("heading", { level: 1, name: "Accounts" }).isVisible() && await page.getByText("Open an account to manage its tasks").isVisible(), "the page head has the title and its line")
+    assert(await page.locator(".gge-page-head").getByRole("button", { name: "Add account" }).isVisible(), "the page head has Add account")
+
+    await header.getByRole("button", { name: /Command Center$/ }).click()
+    await page.waitForURL(pathOf(ironhold.id))
+    assert(true, "the Command Center button opens the last account")
+    await page.goto(CLIENT_URL)
+    const switcher = page.getByRole("combobox", { name: "Switch account" })
+    await page.waitForFunction(name => document.querySelector(".gge-center-switch")?.innerText.startsWith(name), `${ironhold.name} · `, { timeout: 10_000 })
+    assert((await selectShown(switcher)).startsWith(`${ironhold.name} · `), `the switcher shows the last account and its status (${await selectShown(switcher)})`)
+    await switcher.click()
+    await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", { hasText: other.name }).first().click()
+    await page.waitForURL(pathOf(other.id))
+    assert(true, "the switcher opens the account picked")
+
+    await page.goto(CLIENT_URL)
+    await openLink(page).waitFor()
+    await page.getByRole("article", { name: ironhold.name, exact: true }).locator(".gge-account-card-sub").click()
+    await page.waitForURL(pathOf(ironhold.id))
+    assert(true, "a click on the card's body opens its Command Center")
+
+    await page.goto(CLIENT_URL)
+    const drawer = await openFigures(page)
+    await drawer.getByRole("button", { name: `Open ${ironhold.name}` }).click()
+    await page.waitForURL(pathOf(ironhold.id))
+    await page.getByRole("dialog", { name: "Account overview" }).waitFor({ state: "hidden" })
+    assert(true, "the pill opens the drawer, and its account link opens that account")
+
+    await page.evaluate(() => localStorage.removeItem("gge.lastAccount"))
+    await page.goto(CLIENT_URL)
+    await openLink(page).waitFor()
+    assert(await header.getByRole("button", { name: /Command Center$/ }).isDisabled(), "with no account opened yet the Command Center button is off")
+    await page.evaluate(id => localStorage.setItem("gge.lastAccount", id), ironhold.id)
+
+    for (const [name, path] of [["accounts", "/"], ["plan", "/plan"], ["settings", "/settings"]]) {
+        for (const [width, height] of [[1440, 900], [390, 844]]) {
+            for (const theme of ["light", "dark"]) {
+                await page.setViewportSize({ width, height })
+                await page.evaluate(t => t === "dark" ? localStorage.setItem("gge.theme", "dark") : localStorage.removeItem("gge.theme"), theme)
+                await page.goto(CLIENT_URL + path)
+                await page.locator(".gge-center-tabs").waitFor()
+                await page.waitForTimeout(500)
+                assert(await overflowOf(page) <= 0, `no horizontal overflow on the account center's ${name} at ${width}, ${theme}`)
+                if (theme === "light") await axe(page, `account center ${name} ${width}`)
+                await page.screenshot({ path: `${out}/account-center-${name}-${theme}-${width}.png` })
+                if (name === "accounts") {
+                    await openFigures(page)
+                    await page.waitForTimeout(400)
+                    if (theme === "light") await axe(page, `account center figures drawer ${width}`)
+                    await page.screenshot({ path: `${out}/account-center-${name}-drawer-${theme}-${width}.png` })
+                }
+            }
+        }
+    }
+    await page.evaluate(() => localStorage.removeItem("gge.theme"))
+    await page.setViewportSize(WIDE_VIEW)
+
+    await rpc(page, "account/setLocale", { locale: "ar" })
+    await page.goto(CLIENT_URL)
+    await page.getByRole("article").first().waitFor({ timeout: 90_000 })
+    const box = await page.locator(".gge-figures-pill").boundingBox()
+    assert(await page.evaluate(() => document.documentElement.dir) === "rtl" && box.x < 720, `in Arabic the pill is at the bottom left (x ${Math.round(box.x)})`)
+    await axe(page, "account center Arabic 1440")
+    await page.screenshot({ path: `${out}/account-center-accounts-ar-1440.png` })
+    await rpc(page, "account/setLocale", { locale: null })
+    await page.setViewportSize(WIDE_VIEW)
+}
+
 /** The Command Center: a card's Open, the sidebar and header, switching account on the same page, every tab by its own address, the old links, an unknown id. Light and dark, 1440 and 390. */
 async function driveCommandCenter(page) {
     const accounts = await rpc(page, "accounts/list")
@@ -2177,6 +2271,7 @@ async function driveCommandCenter(page) {
     assert(true, "Live view opens on its Castles tab")
     await axe(page, "command center live 1440")
     await shot("live")
+    await driveOverviewShell(page, ironhold, other)
 
     const tabs = [
         ["live", [["Castles", ""], ["Marches", "/marches"], ["Defence", "/defence"], ["Live map", "/map"]]],
@@ -2658,7 +2753,11 @@ async function driveDashboardHome(page, browser) {
     await insertLogLine({ accountName: "Ironhold", level: 2, plugin: "ggeBot", parts: ["closedReason", "timedOut"] })
     await page.setViewportSize(WIDE_VIEW)
     await page.goto(CLIENT_URL)
-    const card = title => page.locator(".gge-kpi-card").filter({ hasText: title })
+    await figuresPill(page).waitFor()
+    assert(await page.locator(".gge-kpi-card").count() === 0 && await page.getByText("Top accounts", { exact: true }).count() === 0, "the figures are not in the page body until the pill opens them")
+    assert(/Running \d+ · Attacks today [\d,]+/.test(await figuresPill(page).innerText()), `the pill sums up the figures (${(await figuresPill(page).innerText()).replace(/\s+/g, " ")})`)
+    const drawer = await openFigures(page)
+    const card = title => drawer.locator(".gge-kpi-card").filter({ hasText: title })
     const value = title => card(title).first().locator(".ant-statistic-content").innerText()
     await card("Attacks").locator(".ant-statistic-content").waitFor()
     const activity = await rpc(page, "logs/activity")
@@ -2668,24 +2767,38 @@ async function driveDashboardHome(page, browser) {
     assert(shown(await value("Attacks")) === attacks && attacks >= 4, `the Attacks tile shows the API's count (${attacks}), including the lines just written`)
     assert(shown(await value("Errors")) === errors && errors >= 1, `the Errors tile shows the API's count (${errors})`)
     assert(await card("Attacks").innerText().then(t => /in the last 24 hours/.test(t)) && await card("Errors").innerText().then(t => /in the last 7 days/.test(t)), "each tile names its window")
-    assert(/counted from the log lines kept for each account: the newest 500, and none older than 7 days/.test(await page.locator(".gge-kpi-footnote").innerText()), "the page states the bound the counts come from")
+    assert(/counted from the log lines kept for each account: the newest 500, and none older than 7 days/.test(await drawer.locator(".gge-kpi-footnote").innerText()), "the drawer states the bound the counts come from")
     assert(/^\d+\s*\/\s*1$/.test((await value("Accounts")).replace(/\s+/g, " ").trim()), "the Accounts tile keeps the limit that applies")
-    const topRows = page.locator(".gge-top-accounts tbody tr")
+    const topRows = drawer.locator(".gge-top-accounts tbody tr")
     await topRows.first().waitFor()
     const ranked = activity.accounts.filter(a => a.attacks > 0).sort((a, b) => b.attacks - a.attacks)
     assert(await topRows.count() === Math.min(5, ranked.length) && (await topRows.first().innerText()).startsWith("Ironhold") && ranked[0].attacks === Math.max(...ranked.map(a => a.attacks)), `Top accounts lists the ${await topRows.count()} accounts that attacked most, Ironhold first`)
     const attacksColumn = await topRows.evaluateAll(rows => rows.map(r => Number(r.querySelector("td")?.textContent.replace(/[^\d]/g, ""))))
     assert(attacksColumn.every((n, i) => i === 0 || attacksColumn[i - 1] >= n), `the attacks column runs from most to fewest (${attacksColumn.join(", ")})`)
-    const top = async locator => (await locator.first().boundingBox())?.y ?? Infinity
-    assert(await top(page.getByText("Roster", { exact: true })) < await top(page.getByText("Top accounts", { exact: true })), "the roster comes first, the figures under it")
-    await axe(page, "dashboard home")
+    assert(await page.getByText("Roster", { exact: true }).count() === 0, "the cards sit straight on the page, with no Roster frame")
+    assert((await drawer.boundingBox()).width <= 481, "the drawer is 480 px wide on a desktop")
+    await axe(page, "dashboard home figures drawer 1440")
+    await page.screenshot({ path: `${out}/dashboard-home-drawer-1440.png` })
+    await page.keyboard.press("Escape")
+    await drawer.waitFor({ state: "hidden" })
+    await page.waitForFunction(() => document.activeElement?.classList.contains("gge-figures-pill"))
+    assert(true, "closing the drawer puts focus back on the pill")
+    await page.setViewportSize(PHONE_VIEW)
+    await openFigures(page)
+    assert((await drawer.boundingBox()).width >= 389 && await overflowOf(page) <= 0, "on a phone the drawer takes the full width with no overflow")
+    await axe(page, "dashboard home figures drawer 390")
+    await page.screenshot({ path: `${out}/dashboard-home-drawer-390.png` })
+    await page.keyboard.press("Escape")
+    await drawer.waitFor({ state: "hidden" })
+    await page.setViewportSize(WIDE_VIEW)
     await atBothWidths(page, "dashboard-home", "the dashboard home")
     await page.setViewportSize({ width: 320, height: 640 })
     await page.waitForTimeout(300)
     assert(await overflowOf(page) <= 0, "no horizontal overflow on the dashboard home at 320")
     await page.screenshot({ path: `${out}/dashboard-home-320.png`, fullPage: true })
     await page.setViewportSize(WIDE_VIEW)
-    await page.getByRole("button", { name: "Open Ironhold" }).click()
+    await openFigures(page)
+    await drawer.getByRole("button", { name: "Open Ironhold" }).click()
     await page.waitForURL(/\/a\/[^/]+$|\/a\/[^/]+\/live$/)
     assert(true, "a Top accounts row opens that account's Command Center")
     await page.goto(CLIENT_URL)
@@ -2698,6 +2811,7 @@ async function driveDashboardHome(page, browser) {
     const empty = await (await browser.newContext({ viewport: WIDE_VIEW })).newPage()
     await empty.context().addCookies([asCookie(fresh.cookie, CLIENT_URL)])
     await empty.goto(CLIENT_URL)
+    await openFigures(empty)
     await empty.getByText("No attacks logged yet").waitFor()
     assert(await empty.getByText(/Turn on an attack plugin/).isVisible() && !/\+/.test(await empty.locator(".gge-kpi-card").filter({ hasText: "Attacks" }).innerText()), "with nothing logged the Top accounts card says what to do, and the Attacks tile is an exact zero")
     await axe(empty, "dashboard home, nothing logged")

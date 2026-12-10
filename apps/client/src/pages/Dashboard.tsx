@@ -5,15 +5,16 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
-import { CrestEmpty, messageOf, ParchmentCard } from "@gge/ui"
+import { CrestEmpty, messageOf } from "@gge/ui"
 import { usePlanHint, useSetDesiredState } from "../account-state.ts"
 import { orpc, queryClient } from "../api.ts"
 import { useMe } from "../auth.tsx"
 import { AccountDrawer } from "../components/AccountDrawer.tsx"
 import { AccountCard } from "../components/AccountCard.tsx"
 import { DashboardOverview } from "../components/DashboardOverview.tsx"
+import { FiguresPill } from "../components/FiguresPill.tsx"
 import { needsAttention } from "../attention.ts"
-import { accountCardModel, twinKey } from "../dashboard-model.ts"
+import { accountCardModel, figuresOf, twinKey } from "../dashboard-model.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 
 const MOVED_KEY = "gge.commandCenterNoticeSeen"
@@ -74,9 +75,12 @@ export function Dashboard() {
                 <Alert type="info" showIcon title={t("moved.title")} description={t("moved.body")} style={{ marginBottom: 16 }}
                     action={<Button size="small" onClick={() => { rememberMovedNotice(); setMovedSeen(true) }}>{t("moved.dismiss")}</Button>} />
             )}
-            <ParchmentCard
-                title={t("dashboard.roster")}
-                extra={selected.length > 0 ? (
+            <header className="gge-page-head">
+                <div className="gge-page-head-text">
+                    <Typography.Title level={1} className="gge-display gge-page-title">{t("nav.accounts")}</Typography.Title>
+                    <Typography.Text type="secondary">{t("accountCenter.intro")}</Typography.Text>
+                </div>
+                {selected.length > 0 ? (
                     <Space wrap>
                         <Typography.Text type="secondary">{t("dashboard.selected", { count: selected.length })}</Typography.Text>
                         <Tooltip title={selectedOverLimit ? t("dashboard.selectionOverLimit", { hint: planHint }) : undefined}>
@@ -92,40 +96,45 @@ export function Dashboard() {
                     <Tooltip title={limitHint}>
                         <Button type="primary" icon={<PlusOutlined />} aria-label={t("account.add")} disabled={atLimit} onClick={() => setDrawer({ open: true })} className="gge-press">{phone ? null : t("account.add")}</Button>
                     </Tooltip>
-                )}>
-                {/* Being over the limit has its own banner above the page. */}
-                {atLimit && !overLimit && <Typography.Paragraph type="secondary" role="status">{limitHint}</Typography.Paragraph>}
-                {!accounts.isPending && list.length === 0 ? (
-                    <CrestEmpty title={t("dashboard.emptyTitle")} hint={t("dashboard.emptyHint")}
-                        action={<Button type="primary" icon={<PlusOutlined />} disabled={atLimit} onClick={() => setDrawer({ open: true })}>{t("dashboard.addFirst")}</Button>} />
-                ) : accounts.isPending ? <Skeleton active /> : (
-                    <div className="gge-account-grid">
-                        {list.map(a => (
-                            <AccountCard key={a.id} account={a} model={accountCardModel(a, twinned)} planHint={planHint}
-                                serverLabel={serverLabel.get(a.serverId) ?? t("dashboard.server", { id: a.serverId })}
-                                selected={selected.includes(a.id)} removing={remove.isPending}
-                                actions={{
-                                    onSelect: on => setSelected(current => on ? [...current, a.id] : current.filter(id => id !== a.id)),
-                                    onStart: () => setState.mutate({ ids: [a.id], state: "running" }),
-                                    onStop: () => setState.mutate({ ids: [a.id], state: "stopped" }),
-                                    onEdit: () => setDrawer({ open: true, account: a }),
-                                    onTwin: () => setDrawer({ open: true, twinOf: a }),
-                                    onRemove: () => remove.mutate({ ids: [a.id] }),
-                                }} />
-                        ))}
-                        <Tooltip title={limitHint}>
-                            <div className="gge-account-add-slot">
-                                <button type="button" className="gge-account-add" disabled={atLimit} onClick={() => setDrawer({ open: true })}>
-                                    <PlusOutlined aria-hidden />{t("account.add")}
-                                </button>
-                            </div>
-                        </Tooltip>
-                    </div>
                 )}
-            </ParchmentCard>
+            </header>
+            {/* Being over the limit has its own banner above the page. */}
+            {atLimit && !overLimit && <Typography.Paragraph type="secondary" role="status">{limitHint}</Typography.Paragraph>}
+            {!accounts.isPending && list.length === 0 ? (
+                <CrestEmpty title={t("dashboard.emptyTitle")} hint={t("dashboard.emptyHint")}
+                    action={<Button type="primary" icon={<PlusOutlined />} disabled={atLimit} onClick={() => setDrawer({ open: true })}>{t("dashboard.addFirst")}</Button>} />
+            ) : accounts.isPending ? <Skeleton active /> : (
+                <div className="gge-account-grid">
+                    {list.map(a => (
+                        <AccountCard key={a.id} account={a} model={accountCardModel(a, twinned)} planHint={planHint}
+                            serverLabel={serverLabel.get(a.serverId) ?? t("dashboard.server", { id: a.serverId })}
+                            selected={selected.includes(a.id)} removing={remove.isPending}
+                            actions={{
+                                onSelect: on => setSelected(current => on ? [...current, a.id] : current.filter(id => id !== a.id)),
+                                onStart: () => setState.mutate({ ids: [a.id], state: "running" }),
+                                onStop: () => setState.mutate({ ids: [a.id], state: "stopped" }),
+                                onEdit: () => setDrawer({ open: true, account: a }),
+                                onTwin: () => setDrawer({ open: true, twinOf: a }),
+                                onRemove: () => remove.mutate({ ids: [a.id] }),
+                            }} />
+                    ))}
+                    <Tooltip title={limitHint}>
+                        <div className="gge-account-add-slot">
+                            <button type="button" className="gge-account-add" disabled={atLimit} onClick={() => setDrawer({ open: true })}>
+                                <PlusOutlined aria-hidden />{t("account.add")}
+                            </button>
+                        </div>
+                    </Tooltip>
+                </div>
+            )}
 
             {list.length > 0 && (
-                <DashboardOverview accounts={list} counted={counted} limit={limit} online={running} attention={attention} onOpen={account => void navigate(`/a/${account.id}`)} />
+                <FiguresPill figures={figuresOf(list)}>
+                    {close => (
+                        <DashboardOverview accounts={list} counted={counted} limit={limit} online={running} attention={attention}
+                            onOpen={account => { close(); void navigate(`/a/${account.id}`) }} />
+                    )}
+                </FiguresPill>
             )}
 
             <AccountDrawer open={drawer.open} account={drawer.account} twinOf={drawer.twinOf} onClose={() => setDrawer({ open: false })} />
