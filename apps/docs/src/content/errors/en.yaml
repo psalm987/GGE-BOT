@@ -34,6 +34,14 @@ RATE_LIMITED:
   fix: "You sent requests too quickly. Wait a minute, then try again."
 ACCOUNT_NOT_FOUND:
   fix: "The game account is gone. Reload the Dashboard. If you removed it on another device, add it again."
+BOT_STOPPED:
+  fix: "The Store works through the running bot. Start the bot with Start at the top of the account, wait until it shows Running, then open the Store again."
+STORE_BUSY:
+  fix: "One purchase at a time per account. Wait a few seconds for the one in progress to finish, then buy again."
+STORE_SLOW:
+  fix: "The bot is connected but did not answer in time, often because the game is slow. Wait a moment and try again. If it keeps happening, stop and start the bot."
+STORE_REQUEST_REUSED:
+  fix: "Close the buy window and open the item again, so the purchase starts fresh. Nothing was bought."
 SERVER_UNKNOWN:
   fix: "Pick the server from the list. If yours is missing, the game may have renamed or retired it, so check the game and tell support."
 ACCOUNT_DUPLICATE:

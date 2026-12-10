@@ -187,7 +187,7 @@ terms:
     category: account
     short: A copy of a game account that plays a temporary event server. It does not count toward the number of bots you can run.
     long: >-
-      Some events run on a server of their own for a short time. Choose Add event twin on the account's row of the Overview page. The new account copies the name and server and has External event account switched on. A twin counts as part of the account it copies.
+      Some events run on a server of their own for a short time. Choose Add event twin in the account card's menu on the Accounts page. The new account copies the name and server and has External event account switched on. A twin counts as part of the account it copies.
       Think of it like a holiday home. You visit for a while, and your real home stays where it is.
     seeAlso: [game-account, server]
   - id: gge-command-account

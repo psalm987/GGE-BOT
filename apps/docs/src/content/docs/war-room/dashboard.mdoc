@@ -1,46 +1,41 @@
 ---
-title: The Overview page
-description: See all your bots at a glance, open an account for its figures, logs and runs, and start, stop, add or remove game accounts.
+title: The Accounts page
+description: See every game account as a card, start and stop bots, add or remove accounts, open an account's Command Center, and read the figures for all your bots.
 appRoute: /
 ---
 
-Welcome to your war room. The {% ui key="client:dashboard.title" /%} page opens when you sign in. It shows how every bot is doing, and you manage your {% term id="game-account" %}game accounts{% /term %} from here.
+Welcome to your war room. The {% ui key="client:nav.accounts" /%} page opens when you sign in. Every {% term id="game-account" %}game account{% /term %} you added is a card here. Open a card to manage that account in its own Command Center.
 
 {% terms_on_page /%}
 
-## The figures at the top {% #figures %}
+## The account center {% #account-center %}
 
-A row of tiles sums up all your accounts:
+The {% ui key="client:nav.accounts" /%} page is part of the {% ui key="client:accountCenter.title" /%}, which has no sidebar. The header holds everything that is about you rather than one account:
 
-- {% ui key="client:dashboard.stats.accounts" /%}: how many game accounts you have added.
-- {% ui key="client:dashboard.stats.online" /%}: how many bots are running right now.
-- {% ui key="client:dashboard.kpi.attacks" /%}: the attacks your bots sent in the last 24 hours.
-- {% ui key="client:dashboard.kpi.errors" /%}: the error lines of the last 7 days.
-- {% ui key="client:dashboard.kpi.coins" /%} and {% ui key="client:dashboard.kpi.rubies" /%}: the total from each account's last report.
-- {% ui key="client:dashboard.stats.attention" /%}: accounts that stopped and need you, such as a ban or a wrong password.
+- The tabs {% ui key="client:nav.accounts" /%} and {% ui key="common:nav.settings" /%}. {% ui key="common:nav.settings" /%} is your GGE Command login, see [the Settings page](/war-room/settings/). A {% ui key="client:nav.plan" /%} tab shows when plans apply to you.
+- The bell, with your [alerts](/war-room/alerts-and-emails/).
+- {% ui key="ui:palette.trigger" /%}, which opens the [command palette](#command-palette).
+- {% ui key="client:accountCenter.commandCenter" /%}: it opens the last account you had open. It stays off until you have opened one.
+- {% ui key="client:commandCenter.switchAccount" /%}: a list of your accounts with each one's status. Pick one to open it.
+- The theme, the language and your name, with {% ui key="ui:nav.signOut" /%}.
 
-{% screenshot id="overview" alt="The Overview page: tiles for accounts, accounts online, attacks, errors, coins, rubies and accounts that need attention, then the Top accounts table." /%}
+On a phone the tabs sit on a second row, and {% ui key="client:accountCenter.commandCenter" /%} and the account list move into the menu under your name.
 
-{% aside type="note" id="counted-from-logs" %}
-Attacks and errors are counted from the {% term id="log" %}log{% /term %} lines GGE Command keeps for each account: the newest 500, and none older than 7 days. A plus after a number means some lines may have been dropped, so the real figure is at least that. Lines the game said "{% term id="not-now" %}not now{% /term %}" to are not errors.
-{% /aside %}
+## The account cards {% #cards %}
 
-A dash in a tile means no account has reported that figure yet. If the counts fail to load, they try again within a minute.
+Each card shows:
 
-## Top accounts {% #top-accounts %}
-
-With more than one account, {% ui key="client:dashboard.top.title" /%} lists the five accounts that attacked most in the last 24 hours. Each row shows the attacks, the errors and the account's status. Select a name to open that account. An account that sent no attacks is not listed.
-
-## The roster {% #roster %}
-
-The {% ui key="client:dashboard.roster" /%} lists every account, 20 to a page. Each row shows:
-
-- {% ui key="client:dashboard.col.account" /%}: the name and the {% term id="server" %}server{% /term %}. An {% term id="event-twin" %}event account{% /term %} also says **event**.
-- {% ui key="common:field.status" /%}: what the bot is doing now.
+- The account's name and its {% term id="server" %}server{% /term %}. An {% term id="event-twin" %}event account{% /term %} also says **{% ui key="client:dashboard.event" /%}**.
+- What the bot is doing now. See [what each status means](#status).
 - {% ui key="client:dashboard.col.plugins" /%}: how many {% term id="plugin" %}plugins{% /term %} are on.
-- {% ui key="client:dashboard.col.lastSeen" /%}: when the bot last reported. Hover for the exact time.
+- {% ui key="client:dashboard.card.attacksToday" /%}: the attacks the bot sent today.
+- {% ui key="client:dashboard.col.lastSeen" /%}: when the bot last reported. Hold the pointer over it for the exact time.
 
-The buttons at the end of each row are {% ui key="common:action.start" /%} or {% ui key="common:action.stop" /%}, **Add event twin** (the lightning bolt), account settings (the gear) and edit (the pencil).
+At the bottom are {% ui key="common:action.start" /%} or {% ui key="common:action.stop" /%}, and {% ui key="client:dashboard.card.open" /%}. The **…** menu at the top has **Edit**, **Add event twin** and **Remove**.
+
+A card with an amber border needs you, for example after a ban or a wrong password.
+
+{% screenshot id="overview" alt="The Accounts page: the header with the Accounts and Settings tabs, then a grid of account cards, each with its status, plugins, attacks today, last seen, Start or Stop, and Open." /%}
 
 ### What each status means {% #status %}
 
@@ -49,43 +44,74 @@ The buttons at the end of each row are {% ui key="common:action.start" /%} or {%
 - {% ui key="ui:status.stopped" /%}: the bot is off until you start it.
 - {% ui key="ui:status.auth_failed" /%}: the game refused to let the bot sign in. See [wrong game password](/troubleshooting/#wrong-password).
 - {% ui key="ui:status.banned" /%}: the game banned the account. See [banned](/troubleshooting/#banned).
-- {% ui key="ui:status.error" /%}: something went wrong. Hover over the status to read the last error.
+- {% ui key="ui:status.error" /%}: something went wrong. Hold the pointer over the status to read the last error.
 - {% ui key="ui:status.crash_loop" /%}: the bot failed again and again, so GGE Command stopped trying. This is a {% term id="crash-loop" %}crash loop{% /term %}.
 - **Sleeping until Tue 08:07**: the bot is started, but it waits for the next window of its {% term id="run-schedule" %}schedule{% /term %}. The time is your own.
-- {% ui key="client:dashboard.overPlan" /%}: you have more accounts than you can run, so this one cannot start. Hover for the reason.
+- {% ui key="client:dashboard.overPlan" /%}: you have more accounts than you can run, so this one cannot start. Hold the pointer over it for the reason.
+
+## Open an account {% #open-account %}
+
+Choose anywhere on a card, or its {% ui key="client:dashboard.card.open" /%} button. The account's Command Center opens. Its sidebar lists the account's pages:
+
+- {% ui key="client:nav.groupOperations" /%}: {% ui key="client:modules.live-view.name" /%}, {% ui key="client:nav.automation" /%}, {% ui key="client:nav.store" /%}, the presets, Discord, the trackers and {% ui key="client:nav.logs" /%}.
+- {% ui key="client:nav.groupSystem" /%}: {% ui key="common:nav.settings" /%}, with this account's {% ui key="client:drawer.accountSettings" /%} and {% ui key="client:drawer.schedule" /%} tabs.
+
+The header shows which account is open, its status, its attacks today, and {% ui key="common:action.start" /%} or {% ui key="common:action.stop" /%}. Pick another account there to switch without going back.
+
+A few places worth knowing:
+
+- {% ui key="client:modules.live-view.name" /%}, tab {% ui key="client:nav.tab.castles" /%}: what the bot last read from the game, such as coins, {% term id="ruby" %}rubies{% /term %}, food, {% term id="mead" %}mead{% /term %} and {% term id="aquamarine" %}aquamarine{% /term %}. Below them, {% ui key="client:overview.problems.title" /%} lists what the game refused the bot lately, in plain words. The list keeps the last 100 kinds of refusal, also after the bot stops.
+- {% ui key="client:nav.automation" /%}: every {% term id="module" %}module{% /term %} with its switch. See [modules](/modules/).
+- {% ui key="client:nav.logs" /%}: this account's {% term id="log" %}log{% /term %} lines, live, and its {% ui key="client:drawer.runHistory" /%}: the last 20 runs, with when each started, how long it ran and why it ended. See [the Logs page](/war-room/logs/#account-logs).
+- {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.accountSettings" /%}: the pause between attacks, the **Daily attack limit**, which {% term id="time-skip" %}time skips{% /term %} the bot may use, the **Shutoff timer**, and whether the bot may read [gge-tracker.com timetables](#gge-tracker).
+- {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.schedule" /%}: turn on {% ui key="client:schedule.toggle" /%} to let the bot work only inside the windows you set.
 
 ## Start and stop a bot {% #start-stop %}
 
-Choose {% ui key="common:action.start" /%} on the row. The bot signs in and the status changes to {% ui key="ui:status.running" /%}. Choose {% ui key="common:action.stop" /%} to end the {% term id="run" %}bot run{% /term %}. A stopped bot stays stopped until you start it again.
+Choose {% ui key="common:action.start" /%} on the card, or at the top of the account's Command Center. The bot signs in and the status changes to {% ui key="ui:status.running" /%}. Choose {% ui key="common:action.stop" /%} to end the {% term id="run" %}bot run{% /term %}. A stopped bot stays stopped until you start it again.
 
-To act on several accounts at once, tick the box at the start of each row. The box in the header ticks every account on the page. Buttons for {% ui key="common:action.start" /%}, {% ui key="common:action.stop" /%} and {% ui key="common:action.remove" /%} appear above the roster.
+To act on several accounts at once, tick the box at the top of each card. {% ui key="common:action.start" /%}, {% ui key="common:action.stop" /%} and {% ui key="common:action.remove" /%} then take the place of {% ui key="client:account.add" /%} at the top of the page.
 
 ## Add a game account {% #add-account %}
 
-Choose {% ui key="client:account.add" /%} at the top of the page. The {% ui key="client:drawer.titleNew" /%} panel opens. The [quick start](/quick-start/#add-account) walks you through each field.
+Choose {% ui key="client:account.add" /%} at the top of the page, or the dashed card after the last account. The {% ui key="client:drawer.titleNew" /%} panel opens with the account name, the server, the game password and the {% ui key="client:drawer.eventLabel" /%} switch. The [quick start](/quick-start/#add-account) walks you through each field. You choose the plugins later, on the account's {% ui key="client:nav.automation" /%} page.
 
-{% screenshot id="add-account" alt="The Add game account panel with the account name, server and game password fields, the External event account switch and the list of plugins." /%}
+{% screenshot id="add-account" alt="The Add game account panel with the account name, server and game password fields and the External event account switch." /%}
 
-Some events run on a temporary event server. To play one, choose **Add event twin** on the account's row. The new account copies the name and the server, and {% ui key="client:drawer.eventLabel" /%} is already on. Event twins do not count toward the number of bots you can run.
+Some events run on a temporary event server. To play one, choose **Add event twin** in the account's **…** menu. The new account copies the name and the server, and {% ui key="client:drawer.eventLabel" /%} is already on. Event twins do not count toward the number of bots you can run.
 
-## Open an account {% #account-drawer %}
+## Change an account's login {% #edit-account %}
 
-Choose the pencil on a row, or the account's name in {% ui key="client:dashboard.top.title" /%}. A panel opens with six tabs.
+Choose **Edit** in the card's **…** menu. The panel has the account name, the server, the game password and the event switch. Leave the password empty to keep the current one. Choose {% ui key="client:drawer.saveChanges" /%} when you are done. If you change the game password, the server or the event switch, a running bot signs in again.
 
-- {% ui key="client:drawer.overview" /%}: six tiles with what the bot last read from the game: {% ui key="client:overview.figure.cash" /%}, {% ui key="client:overview.figure.gold" /%}, {% ui key="client:overview.figure.food" /%}, {% ui key="client:overview.figure.mead" /%}, {% ui key="client:overview.figure.aquamarine" /%} and {% ui key="client:overview.figure.attackDailyCount" /%}. Food, {% term id="mead" %}mead{% /term %} and {% term id="aquamarine" %}aquamarine{% /term %} are the {% term id="storm-islands" %}Storm Islands{% /term %} castle's. Below the tiles, {% ui key="client:overview.problems.title" /%} lists what the game refused the bot lately, in plain words, with the plugin that asked, how often and when. Each row is marked {% ui key="client:overview.errors.severe" /%}, {% ui key="client:overview.errors.notNow" /%} or {% ui key="client:overview.errors.other" /%}. The list keeps the last 100 kinds of refusal, also after the bot stops.
-- {% ui key="common:nav.settings" /%}: the account name, the server, the game password, the event switch and the plugin list, which shows every {% term id="module" %}module{% /term %} as a card in groups you can open and close. {% ui key="client:automation.card.setUp" /%} or {% ui key="client:automation.card.edit" /%} on a card takes you to its module page. Leave the password empty to keep the current one. Choose {% ui key="client:drawer.saveChanges" /%} when you are done.
-- {% ui key="client:drawer.accountSettings" /%}: the pause between attacks, the **Daily attack limit**, which {% term id="time-skip" %}time skips{% /term %} the bot may use, the **Shutoff timer**, and whether the bot may read [gge-tracker.com timetables](#gge-tracker). This tab has its own save bar. The gear on the roster opens it directly.
-- {% ui key="client:drawer.schedule" /%}: turn on {% ui key="client:schedule.toggle" /%} to let the bot work only inside the windows you set.
-- {% ui key="client:nav.logs" /%}: this account's log lines, live. See [the Logs page](/war-room/logs/#account-logs).
-- {% ui key="client:drawer.runHistory" /%}: the last 20 runs, with when each started, how long it ran and why it ended.
+## The figures for all accounts {% #figures %}
 
-If you change the game password, the server, the event switch or which plugins are on, a running bot signs in again. A change to a plugin's options reaches the running bot without a new sign-in.
+The button at the bottom right of the {% ui key="client:nav.accounts" /%} page shows how many bots are running and today's attacks. On a phone it is a round chart button. Choose it to open {% ui key="client:dashboard.overview" /%}, a panel with a tile for each figure:
+
+- {% ui key="client:dashboard.stats.accounts" /%}: how many game accounts you have added.
+- {% ui key="client:dashboard.stats.online" /%}: how many bots are running right now.
+- {% ui key="client:dashboard.kpi.attacks" /%}: the attacks your bots sent in the last 24 hours.
+- {% ui key="client:dashboard.kpi.errors" /%}: the error lines of the last 7 days.
+- {% ui key="client:dashboard.kpi.coins" /%} and {% ui key="client:dashboard.kpi.rubies" /%}: the total from each account's last report.
+- {% ui key="client:dashboard.stats.attention" /%}: accounts that stopped and need you, such as a ban or a wrong password.
+
+{% screenshot id="figures" alt="The Account overview panel open over the Accounts page: tiles for accounts, accounts online, attacks, errors, coins, rubies and accounts that need attention, then the Top accounts table." /%}
+
+{% aside type="note" id="counted-from-logs" %}
+Attacks and errors are counted from the {% term id="log" %}log{% /term %} lines GGE Command keeps for each account: the newest 500, and none older than 7 days. A plus after a number means some lines may have been dropped, so the real figure is at least that. Lines the game said "{% term id="not-now" %}not now{% /term %}" to are not errors.
+{% /aside %}
+
+A dash in a tile means no account has reported that figure yet. If the counts fail to load, they try again within a minute.
+
+### Top accounts {% #top-accounts %}
+
+With more than one account, the panel also lists {% ui key="client:dashboard.top.title" /%}: the five accounts that attacked most in the last 24 hours. Each row shows the attacks, the errors and the account's status. Choose a name to open that account. An account that sent no attacks is not listed.
 
 ## Use gge-tracker.com timetables {% #gge-tracker %}
 
 gge-tracker.com is a community website. Goodgame does not run it. It lists when each {% term id="fortress" %}fortress{% /term %} and Storm fort can be attacked again. With your permission, the Fortress and Storm forts plugins read those times instead of scanning the map. Your bot then finds targets all over the {% term id="kingdom" %}kingdom{% /term %}, not only near your castle.
 
-Both boxes are on the account's {% ui key="client:drawer.accountSettings" /%} tab. Both are off until you tick them.
+Both boxes are in the account's Command Center, on the {% ui key="client:drawer.accountSettings" /%} tab of {% ui key="common:nav.settings" /%}. Both are off until you tick them.
 
 - **Use gge-tracker.com timetables**: the bot asks the site for your game server's timetables. It sends only the name of your game server, for example IN1.
 - **Include my player name**: this box shows under the first one. The bot also sends your player name. The fortress times then include your own wait after each of your hits. Without your name, the site gives the times for every player.
@@ -98,7 +124,7 @@ The site's times are a hint. Your bot still checks each target in the game befor
 
 ## Remove an account {% #remove-account %}
 
-Tick the account's box in the roster, then choose {% ui key="common:action.remove" /%} and confirm.
+Choose **Remove** in the card's **…** menu and confirm. To remove several, tick their boxes, then choose {% ui key="common:action.remove" /%} at the top of the page.
 
 {% aside type="caution" id="remove-is-final" %}
 Removing an account stops its bot and deletes its settings. You cannot undo it.
@@ -106,13 +132,13 @@ Removing an account stops its bot and deletes its settings. You cannot undo it.
 
 ## Find anything with the command palette {% #command-palette %}
 
-Press **⌘K** on a Mac, or **Ctrl+K** on other computers. You can also choose {% ui key="ui:palette.trigger" /%} in the header. On a phone, open your account menu and choose {% ui key="ui:palette.open" /%}.
+Press **⌘K** on a Mac, or **Ctrl+K** on other computers. You can also choose {% ui key="ui:palette.trigger" /%} in the header. On a phone, open the menu under your name and choose {% ui key="ui:palette.open" /%}.
 
 Type a few letters. The {% term id="command-palette" %}palette{% /term %} finds:
 
-- {% ui key="ui:palette.group.pages" /%}: every page in the sidebar.
-- {% ui key="ui:palette.group.accounts" /%}: your game accounts. Choose one to open its panel.
-- {% ui key="ui:palette.group.plugins" /%}: each plugin that has settings, once per account. Choose one to open its module page with that account picked.
+- {% ui key="ui:palette.group.pages" /%}: the tabs of the account center, or the pages in an account's sidebar.
+- {% ui key="ui:palette.group.accounts" /%}: your game accounts. Choose one to open its Command Center.
+- {% ui key="ui:palette.group.plugins" /%}: each plugin that has settings, once per account. Choose one to open its settings with that account open.
 - {% ui key="ui:palette.group.language" /%}: every language of the app.
 - {% ui key="ui:palette.group.session" /%}: {% ui key="ui:nav.signOut" /%}.
 

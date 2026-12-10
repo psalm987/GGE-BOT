@@ -78,7 +78,7 @@ async function openPage(browser: any, width: Width, activity: unknown) {
     await page.getByLabel("Username or email").fill("demo")
     await page.getByLabel("Password").fill("demo-password")
     await page.getByRole("button", { name: "Sign in" }).click()
-    await page.getByRole("heading", { name: "Overview" }).waitFor()
+    await page.getByRole("heading", { name: "Accounts", level: 1 }).waitFor()
     const gotIt = page.getByRole("button", { name: "Got it" })
     if (await gotIt.count()) await gotIt.click()
     return page
@@ -124,7 +124,12 @@ type Shot = { id: string; show: (page: any, width: Width) => Promise<void>; fram
 const SHOTS: Shot[] = [
     { id: "overview", async show(page) {
         await page.goto(CLIENT_URL)
-        await page.getByText("48,250,310").waitFor()
+        await page.getByRole("link", { name: "Open Ironhold" }).waitFor()
+    } },
+    { id: "figures", async show(page) {
+        await page.goto(CLIENT_URL)
+        await page.getByRole("button", { name: /^Account overview\./ }).click()
+        await page.getByRole("dialog", { name: "Account overview" }).getByText("48,250,310").waitFor()
         await page.locator(".gge-top-accounts").waitFor()
     } },
     { id: "sidebar", async show(page, width) {
@@ -180,7 +185,7 @@ const SHOTS: Shot[] = [
     } },
     { id: "alerts-bell", async show(page) {
         await page.goto(CLIENT_URL)
-        await page.getByText("48,250,310").waitFor()
+        await page.getByRole("link", { name: "Open Ironhold" }).waitFor()
         await page.getByRole("button", { name: /^Notifications, [1-9]\d* unread$/ }).click()
         await page.getByText("Raider is attacking Ironhold Keep on Ironhold").first().waitFor()
     } },
