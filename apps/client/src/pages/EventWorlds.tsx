@@ -2,7 +2,6 @@ import { Tag } from "antd"
 import { useTranslation } from "react-i18next"
 import { MODULES } from "@gge/contracts"
 import { Icon } from "@gge/ui"
-import "../components/automation.css"
 import "./module.css"
 
 export function BeyondTheHorizon() {

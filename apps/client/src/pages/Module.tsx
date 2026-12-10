@@ -6,6 +6,7 @@ import { Navigate, useSearchParams } from "react-router"
 import { CommanderMap, MODULES, type ModuleDef, type PluginCatalogEntry, type PublicAccount } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
+import { commandHref } from "../nav.ts"
 import { ComingSoon } from "./ComingSoon.tsx"
 import { useCurrentAccount } from "../current-account.tsx"
 import { GlobalCard, KingdomPanel, SoonCard } from "../components/KingdomPanels.tsx"
@@ -24,36 +25,32 @@ import { setUnsaved } from "../unsaved.ts"
 import "../components/module-panel.css"
 import "./module.css"
 
-/**
- * A module's settings: the body of its panel on the Automation page, and of a Discord page's tabs. With `onClose` it is a panel
- * with a close button, and Cancel closes it; without, it sits in the page and Cancel only drops the edits.
- */
-export function ModuleView({ module, onClose }: { module: ModuleDef; onClose?: () => void }) {
-    return module.status === "live" ? <LiveModule module={module} onClose={onClose} /> : <SoonModule module={module} onClose={onClose} />
+export function ModuleView({ module }: { module: ModuleDef }) {
+    return module.status === "live" ? <LiveModule module={module} /> : <SoonModule module={module} />
 }
 
-function SoonModule({ module, onClose }: { module: ModuleDef; onClose?: () => void }) {
+function SoonModule({ module }: { module: ModuleDef }) {
     return (
-        <div className="gge-panel" data-inline={onClose ? undefined : ""}>
-            <PanelHeader module={module} onClose={onClose} />
+        <div className="gge-panel" data-inline="">
+            <PanelHeader module={module} />
             <div className="gge-panel-body"><ComingSoon module={module} intro={false} /></div>
         </div>
     )
 }
 
-function LiveModule({ module, onClose }: { module: ModuleDef; onClose?: () => void }) {
+function LiveModule({ module }: { module: ModuleDef }) {
     const account = useCurrentAccount()
     const catalog = useQuery(orpc.plugins.catalog.queryOptions())
     const attackLimit = useQuery(orpc.plugins.attackLimit.queryOptions())
     const entries = useMemo(() => module.plugins.flatMap(key => catalog.data?.find(e => e.key === key && !e.hidden) ?? []), [module, catalog.data])
 
-    if (module.devOnly && catalog.data && !entries.length) return <Navigate to={`/a/${account.id}/automation`} replace />
-    if (catalog.isPending) return <div className="gge-panel" data-inline={onClose ? undefined : ""}><div className="gge-panel-body"><Skeleton active paragraph={{ rows: 8 }} /></div></div>
-    return <ModuleBody module={module} entries={entries} catalog={catalog.data!} account={account} attackLimit={attackLimit.data ?? null} onClose={onClose} />
+    if (module.devOnly && catalog.data && !entries.length) return <Navigate to={commandHref(account.id)} replace />
+    if (catalog.isPending) return <div className="gge-panel" data-inline=""><div className="gge-panel-body"><Skeleton active paragraph={{ rows: 8 }} /></div></div>
+    return <ModuleBody module={module} entries={entries} catalog={catalog.data!} account={account} attackLimit={attackLimit.data ?? null} />
 }
 
-function ModuleBody({ module, entries, catalog, account, attackLimit, onClose }: {
-    module: ModuleDef; entries: PluginCatalogEntry[]; catalog: PluginCatalogEntry[]; account: PublicAccount; attackLimit: number | null; onClose?: () => void
+function ModuleBody({ module, entries, catalog, account, attackLimit }: {
+    module: ModuleDef; entries: PluginCatalogEntry[]; catalog: PluginCatalogEntry[]; account: PublicAccount; attackLimit: number | null
 }) {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
@@ -106,7 +103,6 @@ function ModuleBody({ module, entries, catalog, account, attackLimit, onClose }:
     function cancel() {
         discard()
         setUnsaved(false)
-        onClose?.()
     }
 
     const attackEntries = entries.filter(e => e.category === "attack" && !e.force)
@@ -158,8 +154,8 @@ function ModuleBody({ module, entries, catalog, account, attackLimit, onClose }:
     )
 
     return (
-        <div className="gge-panel" data-inline={onClose ? undefined : ""}>
-            <PanelHeader module={module} mode={hasAdvanced ? mode : undefined} onMode={pickMode} enable={enable || undefined} onClose={onClose} />
+        <div className="gge-panel" data-inline="">
+            <PanelHeader module={module} mode={hasAdvanced ? mode : undefined} onMode={pickMode} enable={enable || undefined} />
             <div className="gge-panel-body">
                 {showStatus && (
                     <ParchmentCard title={t("module.status")}>
@@ -214,7 +210,7 @@ function ModuleBody({ module, entries, catalog, account, attackLimit, onClose }:
                         onChange={set => dispatch({ type: "commanders", plugins: pickerPlugins, set })} />
                 )}
             </div>
-            <PanelFooter state={footerState(changeCount(entries, state), invalid)} saving={save.isPending} cancelDisabled={!onClose && !dirty}
+            <PanelFooter state={footerState(changeCount(entries, state), invalid)} saving={save.isPending} cancelDisabled={!dirty}
                 onCancel={cancel} onSave={() => void onSave()} />
         </div>
     )

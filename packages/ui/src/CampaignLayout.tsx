@@ -11,8 +11,8 @@ import { type Preference } from "./i18n/store.ts"
 import { palette } from "./palette.ts"
 
 /**
- * A page link. With `children` it is a collapsible group instead, and the sidebar shows real links with a filter box;
- * without any group the sidebar is the plain menu. `tag` is a small word after the label, such as "Soon". An empty `nav` leaves the sidebar out.
+ * A page link. With `children` it is a collapsible group instead. A sidebar with a group or with any `href` shows real links;
+ * one with neither is the plain menu. `tag` is a small word after the label, such as "Soon". An empty `nav` leaves the sidebar out.
  */
 export type NavItem = { key: string; label: string; icon?: ReactNode; href?: string; tag?: string; children?: NavItem[] }
 
@@ -59,7 +59,7 @@ export function CampaignLayout({ product, tagline, nav, activeKey, onNavigate, t
     const phone = !screens.md
     const [drawerOpen, setDrawerOpen] = useState(false)
     const { direction } = useContext(ConfigProvider.ConfigContext)
-    const grouped = nav.some(item => item.children)
+    const grouped = nav.some(item => item.children || item.href)
     const sidebar = nav.length > 0
     const tools = useHeaderTools({ nav, onNavigate, commands, username, onLogout, accountMenu, onLanguageChange, search: phone ? "menu" : "full", compact: phone })
     const menu = (compact: boolean, close?: () => void) => grouped

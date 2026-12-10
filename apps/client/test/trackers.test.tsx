@@ -20,10 +20,8 @@ const memory = (initial?: string) => {
 }
 
 describe("the Trackers sidebar item", () => {
-    test("is an item of the Operations group, as a link to the account's trackers", () => {
-        const nav = buildNav("a1", labels)
-        expect(nav.some(item => item.key === "trackers")).toBe(false)
-        const trackers = nav.find(item => item.key === "group:operations")!.children!.find(item => item.key === "trackers")
+    test("is an item of the sidebar, as a link to the account's trackers", () => {
+        const trackers = buildNav("a1", labels).find(item => item.key === "trackers")
         expect(trackers).toMatchObject({ label: "Trackers", href: "/a/a1/trackers" })
         expect(trackers!.children).toBeUndefined()
     })

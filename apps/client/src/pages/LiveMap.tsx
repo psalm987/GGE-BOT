@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import type { FeedAction, PublicAccount, ReadBack } from "@gge/contracts"
+import { MODULES } from "@gge/contracts"
 import { Icon, ParchmentCard } from "@gge/ui"
 import { feedLink, feedSentence } from "../action-feed.ts"
 import { MarchRoute } from "../components/MarchRoute.tsx"
@@ -172,7 +173,7 @@ function Threats({ accountId, plans, now, dryRun, onShow }: { accountId: string;
                                 </>
                             ) : (
                                 <p className="gge-map-why">
-                                    {t(`liveMap.plan.${plan.plan.kind}`)} <Link to={`/a/${accountId}/automation/alert-autostation`}>{t("liveMap.plan.settings")}</Link>
+                                    {t(`liveMap.plan.${plan.plan.kind}`)} <Link to={moduleHref(accountId, MODULES.find(module => module.id === "alert-autostation")!)}>{t("liveMap.plan.settings")}</Link>
                                 </p>
                             )}
                         </li>

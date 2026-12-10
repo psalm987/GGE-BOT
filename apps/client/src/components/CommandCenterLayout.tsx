@@ -7,7 +7,7 @@ import { SigilStatus } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { dailyAttackCap } from "../command-center.ts"
 import { CurrentAccount, useCurrentAccount } from "../current-account.tsx"
-import { buildNav, commandHref, labelText, pageOf } from "../nav.ts"
+import { buildNav, labelText, navPath, pageOf } from "../nav.ts"
 import { Shell, useGuardedNavigate } from "./Shell.tsx"
 import { StartStop } from "./StartStop.tsx"
 import "../pages/module.css"
@@ -50,7 +50,7 @@ function CommandCenterShell() {
     const title = page ? labelText({ client: t, common: tc }, page.label) : ""
     const description = page?.description ? labelText({ client: t, common: tc }, page.description) : null
     return (
-        <Shell scope="account" nav={nav} activeKey={pageKey} pathOf={key => commandHref(account.id, pageOf(key))} title={null} moduleAccountId={account.id}
+        <Shell scope="account" nav={nav} activeKey={pageKey} pathOf={key => navPath(account.id, key)} title={null} moduleAccountId={account.id}
             {...phone ? { subheader: <div className="gge-account-strip"><AccountBar /></div> } : { extra: <AccountBar /> }}>
             <Fragment key={account.id}>
                 <div className="gge-page-head">
