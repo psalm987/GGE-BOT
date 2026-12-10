@@ -1,7 +1,7 @@
 const optionDefs = [
     { type: "Checkbox", key: "wheelClassic", default: false },
     { type: "Checkbox", key: "wheelAffluence", default: true },
-    { type: "Number", key: "wheelKeepTickets", min: 0, max: 1_000_000, step: 1, default: 0 },
+    { type: "Number", key: "wheelKeepTickets", min: 0, max: 1_000_000, step: 1, default: 0, advanced: true },
     { type: "Number", key: "wheelMaxPerDay", min: 0, max: 5000, step: 1, default: 0 },
     { type: "Checkbox", key: "fortuneTeller", default: false },
 ]

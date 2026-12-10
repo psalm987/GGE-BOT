@@ -15,7 +15,7 @@ const optionDefs = [
         min: 0,
         max: 1_000_000,
         step: 100,
-        default: 4000
+        default: 4000, advanced: true
     },
     {
         type: "Number",
@@ -24,7 +24,7 @@ const optionDefs = [
         max: 2_147_483_647,
         step: 1000,
         unit: "coins",
-        default: 0
+        default: 0, advanced: true
     },
     {
         type: "Number",
@@ -33,12 +33,12 @@ const optionDefs = [
         max: 2_147_483_647,
         step: 1000,
         unit: "coins",
-        default: 500_000
+        default: 500_000, advanced: true
     },
     {
         type: "Checkbox",
         key: "burnOverflow",
-        default: false
+        default: false, advanced: true
     },
     {
         type: "Number",
@@ -47,12 +47,12 @@ const optionDefs = [
         max: 2_147_483_647,
         step: 1_000_000,
         unit: "coins",
-        default: 2_000_000_000
+        default: 2_000_000_000, advanced: true
     },
     {
         type: "Checkbox",
         key: "dryRunOrders",
-        default: false
+        default: false, advanced: true
     }
 
 ]

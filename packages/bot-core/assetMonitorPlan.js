@@ -21,7 +21,7 @@ const NOT_A_TRY = new Set(["PLAYER_HAS_PEACE", "TARGET_HAS_PEACE", "NO_MORE_TROO
 const optionDefs = () => [
     { type: "Checkbox", key: "assetLogOnly", default: true },
     { type: "Checkbox", key: "assetProtect", default: true },
-    { type: "Number", key: "assetCheckMinutes", min: 1, max: 60, step: 1, unit: "minutes", default: 5 },
+    { type: "Number", key: "assetCheckMinutes", min: 1, max: 60, step: 1, unit: "minutes", default: 5, advanced: true },
     { type: "Checkbox", key: "assetWatchCapitals", default: true },
     { type: "Checkbox", key: "assetWatchMetropolises", default: true },
     { type: "CastlePicker", key: "sourceCastle", default: null },

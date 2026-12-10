@@ -30,7 +30,7 @@ const account = (over: Partial<NonNullable<PublicAccount["status"]>> = {}, autoS
     isTwin: false, entitled: true, schedule: null, sleepingUntil: null,
     plugins: { autoStation: { enabled: autoStationOn, options: {} }, feast: { enabled: true, options: {} } },
     status: {
-        actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, castles: [KEEP, SANDS], commanders: null, gamePresets: [], resources: null,
+        actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, castles: [KEEP, SANDS], commanders: null, gamePresets: [], resources: null, storeBalances: {},
         readBack: null, session: null, bladeCoast: null, overseers: null, actions: [],
         pluginStates: { autoStation: { state: "running", reasonKey: "statusStationWatching", params: { count: 2 } }, feast: { state: "waiting", reasonKey: null, params: {} } },
         autoStation: {
@@ -143,8 +143,8 @@ describe("the feed of what the bot did", () => {
 
     test("links an entry to its log line, and one without a line to its script's lines", () => {
         const html = page(shown)
-        expect(html).toMatch(new RegExp(`href="/logs\\?account=${shown.id}&amp;tag=autoStation&amp;line=42"[^>]*>${client["liveMap.feed.log"]}</a>`))
-        expect(html).toMatch(new RegExp(`href="/logs\\?account=${shown.id}&amp;tag=attackKhan"[^>]*>${client["liveMap.feed.logs"]}</a>`))
+        expect(html).toMatch(new RegExp(`href="/a/${shown.id}/logs\\?tag=autoStation&amp;line=42"[^>]*>${client["liveMap.feed.log"]}</a>`))
+        expect(html).toMatch(new RegExp(`href="/a/${shown.id}/logs\\?tag=attackKhan"[^>]*>${client["liveMap.feed.logs"]}</a>`))
     })
 
     test("says what a stopped bot did last, and that it is stopped", () => {

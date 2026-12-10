@@ -1,25 +1,21 @@
-import { CaretRightFilled } from "@ant-design/icons"
-import { useQuery } from "@tanstack/react-query"
-import { Alert, Button, Progress, Segmented, Skeleton, Tag, Typography } from "antd"
+import { Progress, Segmented, Tag, Typography } from "antd"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
-import { marchProgress, type ModuleDef, type PublicAccount, type ReadBack, type SessionGains, type StockForecast, type StockKey } from "@gge/contracts"
-import { CrestEmpty, ParchmentCard } from "@gge/ui"
-import { useSetDesiredState } from "../account-state.ts"
-import { orpc } from "../api.ts"
+import { marchProgress, type PublicAccount, type ReadBack, type SessionGains, type StockForecast, type StockKey } from "@gge/contracts"
+import { ParchmentCard } from "@gge/ui"
+import { useCurrentAccount } from "../current-account.tsx"
+import { AccountOverview } from "../components/AccountOverview.tsx"
+import { LiveReading } from "../components/LiveReading.tsx"
 import { BladeCoastCard } from "../components/BladeCoastCard.tsx"
 import { MarchRoute } from "../components/MarchRoute.tsx"
 import { StartStop } from "../components/StartStop.tsx"
 import {
     SIDE_FILTERS, countdown, forecastTime, isStationed, marchesUnderWay, sessionFigures, sideCounts, storesByKingdom, type CastleStores, type Gain, type SideFilter,
 } from "../live-view-model.ts"
-import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { Defence, Rage, UnitChips } from "./LiveViewDefence.tsx"
 import { LiveViewSoon } from "./LiveViewSoon.tsx"
-import { ModuleHead, useAccountChoice } from "../components/AccountPicker.tsx"
 import "./module.css"
 import "./live-view.css"
 
@@ -40,33 +36,57 @@ export function useNow(everyMs: number, ticking: boolean) {
     return now
 }
 
-/** What the bot last read from the game for one account: session gains, the marches on the map, the main castle's defence, the Khan rage bar and each castle's stores. */
-export function LiveView({ module }: { module: ModuleDef }) {
+export function LiveCastles() {
     const { t } = useTranslation("client")
-    const accounts = useQuery({ ...orpc.accounts.list.queryOptions(), refetchInterval: pollInterval(useRealtimeState()) })
-    const { account, choose } = useAccountChoice(accounts.data)
-    const start = useSetDesiredState()
-
-    if (accounts.isPending) return <Skeleton active paragraph={{ rows: 8 }} />
-    const readBack = account?.status?.readBack ?? null
-    const wanted = account?.desiredState === "running"
+    const account = useCurrentAccount()
+    const readBack = account.status?.readBack ?? null
+    const now = useNow(1000, (readBack?.movements.length ?? 0) > 0)
+    const running = account.status?.actualState === "running"
+    const session = account.status?.session ?? null
     return (
         <div className="gge-module">
-            <ModuleHead module={module} accounts={accounts.data ?? []} account={account} onPick={choose} />
-            {!account && (
-                <Alert type="info" showIcon title={t("module.noAccounts")} action={<Link to="/?add=1"><Button size="small">{t("module.addAccount")}</Button></Link>} />
+            <ParchmentCard title={t("drawer.overview")}><AccountOverview account={account} /></ParchmentCard>
+            {readBack && (
+                <>
+                    <ParchmentCard title={t(session && session.endedAt === null ? "liveView.session.title" : "liveView.session.lastTitle")} extra={<StartStop account={account} />}>
+                        {session
+                            ? <Session session={session} showAqua={session.aqua > 0 || account.status?.resources?.aquamarine != null} />
+                            : <Typography.Paragraph type="secondary">{t("liveView.session.none")}</Typography.Paragraph>}
+                        <Typography.Paragraph type="secondary" className="gge-overview-note gge-live-note">
+                            {session && <>{t("liveView.session.basis")} </>}
+                            <ReportedAt at={readBack.at} running={running} />
+                        </Typography.Paragraph>
+                    </ParchmentCard>
+                    <BladeCoastCard blade={account.status?.bladeCoast ?? null} />
+                    <ParchmentCard title={t("liveView.castles.title")}>
+                        <Stores readBack={readBack} castles={account.status?.castles ?? []} now={now} />
+                    </ParchmentCard>
+                </>
             )}
-            {account && !readBack && (
-                <CrestEmpty
-                    title={t("overview.emptyTitle")}
-                    hint={wanted ? t("overview.emptyStarting") : account.entitled ? t("overview.emptyStopped") : t("overview.emptyLimit")}
-                    action={!wanted && account.entitled && (
-                        <Button type="primary" icon={<CaretRightFilled />} loading={start.isPending} onClick={() => start.mutate({ ids: [account.id], state: "running" })}>{t("overview.start")}</Button>
-                    )} />
-            )}
-            {account && readBack && <Snapshot key={account.id} account={account} readBack={readBack} />}
             <LiveViewSoon />
         </div>
+    )
+}
+
+export function LiveMarches() {
+    return <LiveReading>{readBack => <LiveNow readBack={readBack} />}</LiveReading>
+}
+
+function LiveNow({ readBack }: { readBack: ReadBack }) {
+    const now = useNow(1000, readBack.movements.length > 0)
+    return <Marches readBack={readBack} now={now} />
+}
+
+export function LiveDefence() {
+    return (
+        <LiveReading>
+            {(readBack, account) => (
+                <>
+                    <Defence readBack={readBack} castles={account.status?.castles ?? []} />
+                    <Rage readBack={readBack} />
+                </>
+            )}
+        </LiveReading>
     )
 }
 
@@ -78,33 +98,6 @@ export function ReportedAt({ at, running }: { at: number | string | Date; runnin
         <time dateTime={reported.toISOString()} title={dayjs(reported).format("D MMM YYYY HH:mm:ss")}>
             {t(running ? "overview.updated" : "overview.lastKnown", { when: dayjs(reported).fromNow() })}
         </time>
-    )
-}
-
-function Snapshot({ account, readBack }: { account: PublicAccount; readBack: ReadBack }) {
-    const { t } = useTranslation("client")
-    const running = account.status?.actualState === "running"
-    const session = account.status?.session ?? null
-    const now = useNow(1000, readBack.movements.length > 0)
-    return (
-        <>
-            <ParchmentCard title={t(session && session.endedAt === null ? "liveView.session.title" : "liveView.session.lastTitle")} extra={<StartStop account={account} />}>
-                {session
-                    ? <Session session={session} showAqua={session.aqua > 0 || account.status?.resources?.aquamarine != null} />
-                    : <Typography.Paragraph type="secondary">{t("liveView.session.none")}</Typography.Paragraph>}
-                <Typography.Paragraph type="secondary" className="gge-overview-note gge-live-note">
-                    {session && <>{t("liveView.session.basis")} </>}
-                    <ReportedAt at={readBack.at} running={running} />
-                </Typography.Paragraph>
-            </ParchmentCard>
-            <Marches readBack={readBack} now={now} />
-            <BladeCoastCard blade={account.status?.bladeCoast ?? null} />
-            <Defence readBack={readBack} castles={account.status?.castles ?? []} />
-            <Rage readBack={readBack} />
-            <ParchmentCard title={t("liveView.castles.title")}>
-                <Stores readBack={readBack} castles={account.status?.castles ?? []} now={now} />
-            </ParchmentCard>
-        </>
     )
 }
 

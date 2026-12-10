@@ -30,7 +30,9 @@ function subscribe(listener: () => void) {
     return () => { listeners.delete(listener) }
 }
 
-export const useLocale = () => useSyncExternalStore(subscribe, () => state)
+const snapshot = () => state
+
+export const useLocale = () => useSyncExternalStore(subscribe, snapshot, snapshot)
 
 export function readStorage(key: string): string | null {
     try { return localStorage.getItem(key) } catch { return null }

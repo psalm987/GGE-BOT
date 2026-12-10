@@ -7,7 +7,6 @@ import { LanguagePicker, messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { useMe, useSaveLocale } from "../auth.tsx"
 import { ChangeEmailCard, DeleteAccountCard, DiscordEventAlertsCard, DiscordStatusCard, ExportDataCard } from "../components/UserSettingsCards.tsx"
-import { AppLayout } from "../components/AppLayout.tsx"
 import { PasswordFields } from "../components/PasswordFields.tsx"
 import { useBillingConfig } from "../use-billing.ts"
 
@@ -68,7 +67,7 @@ export function Settings() {
         },
     }))
     return (
-        <AppLayout activeKey="settings" title={t("nav.settings")}>
+        <>
             <ParchmentCard title={t("language.label")} style={{ maxWidth: 480, marginBottom: 16 }}>
                 <LanguagePicker variant="inline" onChange={saveLocale} />
                 <Typography.Paragraph type="secondary" style={{ margin: "12px 0 0" }}>{t("language.geoipAttribution")}</Typography.Paragraph>
@@ -89,6 +88,6 @@ export function Settings() {
             </ParchmentCard>
             <ExportDataCard />
             {me && <DeleteAccountCard me={me} />}
-        </AppLayout>
+        </>
     )
 }

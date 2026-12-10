@@ -11,6 +11,7 @@ import { generateTotpSecret, stepAt, totpCode } from "../src/auth/totp.ts"
 import type { Env } from "../src/env.ts"
 import type { Mailer, MailMessage } from "../src/services/mailer.ts"
 import { buildServer } from "../src/server.ts"
+import type { StoreWait } from "../src/services/store.ts"
 
 export const CLIENT_ORIGIN = "https://app.test"
 export const ADMIN_ORIGIN = "https://admin.test"
@@ -49,7 +50,7 @@ function browser(baseUrl: string, path: string, origin: string, ip: string) {
     return { jar, link }
 }
 
-export async function startApi(env: Partial<Env> = {}) {
+export async function startApi(env: Partial<Env> = {}, { storeWait }: { storeWait?: StoreWait } = {}) {
     const db: Db = createDb(inject("databaseUrl"))
     await db.execute(sql`truncate ${users}, ${servers}, ${pluginCatalog} restart identity cascade`)
     await db.insert(servers).values([
@@ -71,7 +72,7 @@ export async function startApi(env: Partial<Env> = {}) {
         },
     }
     const app = await buildServer({
-        db, logger: false, mailer, workers: false,
+        db, logger: false, mailer, workers: false, storeWait,
         env: { DATABASE_URL: inject("databaseUrl"), SEAL_PUBLIC_KEY: keys.publicKey, TOTP_ENCRYPTION_KEY: totpKey, CLIENT_ORIGINS: [CLIENT_ORIGIN], ADMIN_ORIGINS: [ADMIN_ORIGIN], DOCS_ORIGINS: [DOCS_ORIGIN], HOST: "127.0.0.1", PORT: 0, COOKIE_SECURE: false, ...env },
     })
     await app.listen({ host: "127.0.0.1", port: 0 })

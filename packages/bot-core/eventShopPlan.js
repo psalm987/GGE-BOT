@@ -1,3 +1,5 @@
+const { SHOPS: TABLE, trusts } = require("./shopTable.js")
+
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
 
 const RULES = ["atStart", "beforeEnd", "currencyReaches", "weekly", "byHand"]
@@ -7,28 +9,34 @@ const CATCH_UP_MS = DAY
 const CURRENCY_GAP_MS = 30 * MINUTE
 const SAME_EVENT_MS = 15 * MINUTE
 
-const SHOPS = {
-    blacksmith: { plugin: "eventShopBlacksmith", label: "Master Blacksmith", events: [92], priceField: undefined, currency: undefined, command: undefined },
-    nomadKhan: { plugin: "eventShopNomadKhan", label: "Nomad and Khan shop", events: [94], priceField: undefined, currency: undefined, command: undefined },
-    samurai: { plugin: "eventShopSamurai", label: "Samurai shop", events: [80], priceField: "costSamuraiToken", currency: "samuraiToken", command: undefined },
-}
+/**
+ * The shops the event-shop plugins buy from, by shop id: each is the tab of the shop table its plugin automates.
+ * `command` is what a purchase sends, and is undefined unless the tab is trusted for automation.
+ */
+const SHOPS = Object.fromEntries(Object.entries(TABLE).filter(([, shop]) => shop.automation).map(([id, shop]) => {
+    const tab = shop.tabs.find(row => row.id == shop.automation.tab)
+    return [id, {
+        plugin: shop.automation.plugin, label: shop.label, events: [tab.event], priceField: tab.priceField, currency: tab.currency,
+        command: trusts(tab, "automation") ? { BT: tab.BT, TID: tab.TID, KID: 0 } : undefined,
+    }]
+}))
 
 const row = (key, type, rest) => ({ key, type, ...rest })
 function optionDefs() {
     const rule = idx => ({ showWhen: { key: "shopRule", in: [idx] } })
     return [
         { type: "Select", key: "shopRule", selection: ["shopRuleAtStart", "shopRuleBeforeEnd", "shopRuleCurrency", "shopRuleWeekly", "shopRuleByHand"], default: 0 },
-        { type: "Number", key: "shopMinutesBefore", min: 1, max: 10_080, unit: "minutes", default: 30, ...rule(1) },
-        { type: "Number", key: "shopCurrencyAt", min: 1, max: 2_000_000_000, step: 1000, default: 10_000, ...rule(2) },
-        { type: "Select", key: "shopDay", selection: DAYS.map(day => `shopDay${day[0].toUpperCase()}${day.slice(1)}`), default: 0, ...rule(3) },
-        { type: "Number", key: "shopHour", min: 0, max: 23, default: 10, ...rule(3) },
-        { type: "Number", key: "shopUtcOffset", min: -12, max: 14, step: 0.5, default: 0, ...rule(3) },
+        { type: "Number", key: "shopMinutesBefore", min: 1, max: 10_080, unit: "minutes", default: 30, ...rule(1), advanced: true },
+        { type: "Number", key: "shopCurrencyAt", min: 1, max: 2_000_000_000, step: 1000, default: 10_000, ...rule(2), advanced: true },
+        { type: "Select", key: "shopDay", selection: DAYS.map(day => `shopDay${day[0].toUpperCase()}${day.slice(1)}`), default: 0, ...rule(3), advanced: true },
+        { type: "Number", key: "shopHour", min: 0, max: 23, default: 10, ...rule(3), advanced: true },
+        { type: "Number", key: "shopUtcOffset", min: -12, max: 14, step: 0.5, default: 0, ...rule(3), advanced: true },
         {
             type: "Rows", key: "shopPackages", default: [],
             columns: [row("shopPackage", "number", { min: 1, max: 99_999_999 }), row("shopMost", "number", { min: 1, max: 1000, default: 1 })],
         },
-        { type: "Number", key: "shopFloor", min: 0, max: 2_000_000_000, step: 1000, default: 0 },
-        { type: "Number", key: "shopCap", min: 0, max: 2_000_000_000, step: 1000, default: 0 },
+        { type: "Number", key: "shopFloor", min: 0, max: 2_000_000_000, step: 1000, default: 0, advanced: true },
+        { type: "Number", key: "shopCap", min: 0, max: 2_000_000_000, step: 1000, default: 0, advanced: true },
         { type: "Checkbox", key: "shopLogOnly", default: true },
     ]
 }

@@ -48,16 +48,17 @@ describe("an entry's sentence", () => {
 })
 
 describe("an entry's link", () => {
-    test("opens the Logs page on its line, among its account's lines with that tag", () => {
+    test("opens its account's Logs on its line, among the lines with that tag", () => {
         const url = new URL(feedLink(ACCOUNT, attack), "http://app.test")
-        expect(url.pathname).toBe("/logs")
-        expect(readLogParams(url.searchParams)).toMatchObject({ accountIds: [ACCOUNT], plugins: ["sharedBarronAttackLogic"] })
+        expect(url.pathname).toBe(`/a/${ACCOUNT}/logs`)
+        expect(readLogParams(url.searchParams)).toMatchObject({ plugins: ["sharedBarronAttackLogic"] })
         expect(readFocusLine(url.searchParams)).toBe(42)
     })
 
     test("without a line, opens the account's lines from the script that did it", () => {
         const url = new URL(feedLink(ACCOUNT, refused(1)), "http://app.test")
-        expect(readLogParams(url.searchParams)).toMatchObject({ accountIds: [ACCOUNT], plugins: ["attackKhan"] })
+        expect(url.pathname).toBe(`/a/${ACCOUNT}/logs`)
+        expect(readLogParams(url.searchParams)).toMatchObject({ plugins: ["attackKhan"] })
         expect(readFocusLine(url.searchParams)).toBeUndefined()
     })
 })

@@ -24,12 +24,12 @@ const optionDefs = [
     {
         type: "Text",
         key: "minimumFood",
-        default: "150000"
+        default: "150000", advanced: true
     },
     {
         type: "Text",
         key: "minimumFoodRate",
-        default: "0"
+        default: "0", advanced: true
     },
 ]
 

@@ -8,7 +8,6 @@ import { ParchmentCard, palette } from "@gge/ui"
 import { formatWhen } from "../alert-banners.ts"
 import { orpc } from "../api.ts"
 import { useMe } from "../auth.tsx"
-import { AppLayout } from "../components/AppLayout.tsx"
 import { RequireVerified } from "../components/EmailGate.tsx"
 import { refreshPlan, useCodeError } from "../components/plan/RedeemCodeCard.tsx"
 import { clearPendingCode, pendingCode, savePendingCode } from "../plan-model.ts"
@@ -62,7 +61,7 @@ function Redeeming({ code }: { code: string }) {
     const period = redeem.data?.period
     const notLive = (redeem.error as { data?: { code?: string } } | null)?.data?.code === "BILLING_NOT_LIVE"
     return (
-        <AppLayout activeKey="plan" title={t("redeem.title")}>
+        <>
             <ParchmentCard style={{ maxWidth: 640, margin: "0 auto" }}>
                 {redeem.isPending || redeem.isIdle ? (
                     <div className="gge-return" role="status" aria-busy><Typography.Text>{t("redeem.working", { code })}</Typography.Text><Skeleton active paragraph={{ rows: 2 }} /></div>
@@ -88,6 +87,6 @@ function Redeeming({ code }: { code: string }) {
                     </div>
                 )}
             </ParchmentCard>
-        </AppLayout>
+        </>
     )
 }

@@ -9,6 +9,8 @@ const army = ArmyMode.optional()
 const showWhen = z.object({ key, in: z.array(z.number().int()).min(1) }).optional()
 /** Draws the option in its own card under the module's Status card, titled by the plugin's `<plugin>.<card>.title` text, instead of among the plugin's other options. */
 const card = key.optional()
+/** Hides the option while the settings panel is on Simple. The option keeps its saved value and its default; only what the player sees changes. */
+const advanced = z.literal(true).optional()
 
 /** One of the player's castles, as a bot reports it: the castle's object id within its kingdom. */
 export const CastleRef = z.object({ kingdom: z.number().int().min(0), id: z.number().int() })
@@ -167,38 +169,38 @@ export const buildingCountLimit = (choice: BuildingChoice) => choice.upgradeOnly
 export const PluginOptionDef = z.discriminatedUnion("type", [
     /** Layout gap in the settings grid; holds no value. */
     z.looseObject({ type: z.literal(""), key: z.undefined().optional() }),
-    z.looseObject({ type: z.literal("Label"), key, showWhen, army }),
+    z.looseObject({ type: z.literal("Label"), key, advanced, showWhen, army }),
     /** `min` and `max` make it a number field; an empty value means "use the default". */
-    z.looseObject({ type: z.literal("Text"), key, default: z.string().optional(), min: z.number().optional(), max: z.number().optional(), showWhen, army }),
-    z.looseObject({ type: z.literal("Checkbox"), key, default: z.boolean().optional(), showWhen, army, card }),
+    z.looseObject({ type: z.literal("Text"), key, advanced, default: z.string().optional(), min: z.number().optional(), max: z.number().optional(), showWhen, army }),
+    z.looseObject({ type: z.literal("Checkbox"), key, advanced, default: z.boolean().optional(), showWhen, army, card }),
     /** `copyToAll` offers to copy the choice to the other plugins of the module's page: its other kingdoms, or its other events. */
-    z.looseObject({ type: z.literal("Select"), key, selection: z.array(z.string()), default: z.union([z.string(), z.number()]).optional(), legacy: LegacyChoice.optional(), copyToAll: z.literal(true).optional(), showWhen, army }),
-    z.looseObject({ type: z.literal("Channel"), key, default: z.string().optional(), showWhen }),
+    z.looseObject({ type: z.literal("Select"), key, advanced, selection: z.array(z.string()), default: z.union([z.string(), z.number()]).optional(), legacy: LegacyChoice.optional(), copyToAll: z.literal(true).optional(), showWhen, army }),
+    z.looseObject({ type: z.literal("Channel"), key, advanced, default: z.string().optional(), showWhen }),
     /**
      * `display` "slider" draws a slider beside the number field. `legacy` "text" says the option was a Text once: a
      * stored string reads as its number, brought into the range, and an empty or unreadable one as nothing stored.
      */
-    z.looseObject({ type: z.literal("Number"), key, min: z.number(), max: z.number(), step: z.number().positive().optional(), unit: NumberUnit.optional(), display: z.literal("slider").optional(), default: z.number().optional(), legacy: z.literal("text").optional(), showWhen, army }),
+    z.looseObject({ type: z.literal("Number"), key, advanced, min: z.number(), max: z.number(), step: z.number().positive().optional(), unit: NumberUnit.optional(), display: z.literal("slider").optional(), default: z.number().optional(), legacy: z.literal("text").optional(), showWhen, army }),
     /** Items from `catalog` in the order the plugin tries them, as wodIDs. */
-    z.looseObject({ type: z.literal("OrderedList"), key, catalog: ItemCatalog, default: z.array(z.number().int()), showWhen, army }),
-    z.looseObject({ type: z.literal("Rows"), key, columns: z.array(RowColumn).min(1), default: z.array(RowValue), showWhen, army, card }),
+    z.looseObject({ type: z.literal("OrderedList"), key, advanced, catalog: ItemCatalog, default: z.array(z.number().int()), showWhen, army }),
+    z.looseObject({ type: z.literal("Rows"), key, advanced, columns: z.array(RowColumn).min(1), default: z.array(RowValue), showWhen, army, card }),
     /** One of the account's castles; null until the player picks one. `kingdom` lists only that kingdom's castles. */
-    z.looseObject({ type: z.literal("CastlePicker"), key, kingdom: z.number().int().min(0).optional(), default: z.null().optional(), showWhen }),
+    z.looseObject({ type: z.literal("CastlePicker"), key, advanced, kingdom: z.number().int().min(0).optional(), default: z.null().optional(), showWhen }),
     /** The time skips this plugin may spend; null follows the account's Skips settings. */
-    z.looseObject({ type: z.literal("SkipTypes"), key, default: z.null().optional(), showWhen }),
+    z.looseObject({ type: z.literal("SkipTypes"), key, advanced, default: z.null().optional(), showWhen }),
     /** Autofill or Waves. `autofill` says which options make up the autofill, for its one-line summary. */
-    z.looseObject({ type: z.literal("ArmyMode"), key, default: ArmyMode.optional(), autofill: AutofillSource, showWhen }),
+    z.looseObject({ type: z.literal("ArmyMode"), key, advanced, default: ArmyMode.optional(), autofill: AutofillSource, showWhen }),
     /**
      * The account's commander map, with the shared buckets a commander may go to besides a plugin. `keepsOwnList` names
      * the defence plugins that keep their own commander list while the map gives them nothing.
      */
-    z.looseObject({ type: z.literal("CommanderMap"), key, default: CommanderMap, buckets: z.array(CommanderBucket), keepsOwnList: z.array(key).optional(), showWhen }),
+    z.looseObject({ type: z.literal("CommanderMap"), key, advanced, default: CommanderMap, buckets: z.array(CommanderBucket), keepsOwnList: z.array(key).optional(), showWhen }),
     /** A wave plan; unset until the player writes one. */
-    z.looseObject({ type: z.literal("Waves"), key, default: z.undefined().optional(), showWhen, army }),
+    z.looseObject({ type: z.literal("Waves"), key, advanced, default: z.undefined().optional(), showWhen, army }),
     /** A BladeCoastSetup picked from `troops` and `tools`, the units the Blade Coast camp takes; null until the player sets it up. */
-    z.looseObject({ type: z.literal("BladeCoastSetup"), key, troops: z.array(BladeCoastUnit), tools: z.array(BladeCoastTool), default: z.null().optional(), showWhen }),
+    z.looseObject({ type: z.literal("BladeCoastSetup"), key, advanced, troops: z.array(BladeCoastUnit), tools: z.array(BladeCoastTool), default: z.null().optional(), showWhen }),
     /** A BuildPlan written from `buildings`, the kinds the Build plugin can build or upgrade; empty until the player writes one. */
-    z.looseObject({ type: z.literal("BuildPlan"), key, buildings: z.array(BuildingChoice), default: z.array(BuildPlanCastle).max(0), showWhen }),
+    z.looseObject({ type: z.literal("BuildPlan"), key, advanced, buildings: z.array(BuildingChoice), default: z.array(BuildPlanCastle).max(0), showWhen }),
 ])
 export type PluginOptionDef = z.infer<typeof PluginOptionDef>
 /** An option that holds a value: every type but the layout gap and the label. */

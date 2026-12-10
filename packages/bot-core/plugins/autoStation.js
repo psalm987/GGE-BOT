@@ -4,9 +4,9 @@
  */
 const GATE_CHOICES = ["Off", "Open the gates for 6 hours", "Open the gates for 12 hours"]
 const optionDefs = [
-    { type: "Number", key: "stationLeadSeconds", min: 20, max: 600, step: 5, unit: "seconds", default: 60 },
+    { type: "Number", key: "stationLeadSeconds", min: 20, max: 600, step: 5, unit: "seconds", default: 60, advanced: true },
     { type: "Select", key: "stationDestination", selection: ["Auto: the nearest alliance castle under protection", "Fixed: the castles listed below"], default: 0 },
-    { type: "Number", key: "stationMinProtectionHours", min: 1, max: 168, step: 1, unit: "hours", default: 1 },
+    { type: "Number", key: "stationMinProtectionHours", min: 1, max: 168, step: 1, unit: "hours", default: 1, advanced: true },
     {
         type: "Rows", key: "stationFixedDestinations", default: [], columns: [
             { key: "stationKingdom", type: "kingdom" },
@@ -20,20 +20,20 @@ const optionDefs = [
             { key: "castle", type: "castle" },
             { key: "troop", type: "troop" },
             { key: "stationKeep", type: "number", min: 0, max: 10_000_000 },
-        ],
+        ], advanced: true,
     },
     ...require("../commanderOptions.js").commanderOptions(),
-    { type: "Select", key: "stationGateFallback", selection: GATE_CHOICES, default: 0 },
-    { type: "Number", key: "stationGateMaxRubies", min: 0, max: 60_000, step: 10, unit: "rubies", default: 700 },
-    { type: "Number", key: "stationMinArmy", min: 0, max: 10_000_000, step: 1, unit: "troops", default: 0 },
-    { type: "Checkbox", key: "stationAllowOutposts", default: false },
-    { type: "Number", key: "stationMaxCommanders", min: 0, max: 20, step: 1, default: 0 },
-    { type: "Checkbox", key: "stationRecallAfterReport", default: true },
+    { type: "Select", key: "stationGateFallback", selection: GATE_CHOICES, default: 0, advanced: true },
+    { type: "Number", key: "stationGateMaxRubies", min: 0, max: 60_000, step: 10, unit: "rubies", default: 700, advanced: true },
+    { type: "Number", key: "stationMinArmy", min: 0, max: 10_000_000, step: 1, unit: "troops", default: 0, advanced: true },
+    { type: "Checkbox", key: "stationAllowOutposts", default: false, advanced: true },
+    { type: "Number", key: "stationMaxCommanders", min: 0, max: 20, step: 1, default: 0, advanced: true },
+    { type: "Checkbox", key: "stationRecallAfterReport", default: true, advanced: true },
     { type: "Number", key: "stationHours", min: 1, max: 12, step: 1, unit: "hours", default: 12 },
-    { type: "Checkbox", key: "stationScopeMain", default: true },
-    { type: "Checkbox", key: "stationScopeOutposts", default: true },
-    { type: "Checkbox", key: "stationScopeCaptures", default: true },
-    { type: "Checkbox", key: "stationDryRun", default: false },
+    { type: "Checkbox", key: "stationScopeMain", default: true, advanced: true },
+    { type: "Checkbox", key: "stationScopeOutposts", default: true, advanced: true },
+    { type: "Checkbox", key: "stationScopeCaptures", default: true, advanced: true },
+    { type: "Checkbox", key: "stationDryRun", default: false, advanced: true },
 ]
 
 if (require("node:worker_threads").isMainThread)

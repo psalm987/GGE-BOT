@@ -700,6 +700,7 @@ xtHandler.on("lli", async (obj, r) => {
 
 // Keeps the in-game presets listed for the wave editor and the attack plugins.
 require("./gamePresets.js")
+require("./storeDesk.js")
 
 try {
     require("./plugins/misc.js")

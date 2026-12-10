@@ -21,6 +21,8 @@ import { assignProxies } from "./proxies.ts"
 import { createMetrics, serveMetrics, type MetricBatch } from "./metrics.ts"
 import { edgeDelayMs, loadSpecs } from "./specs.ts"
 import { createStore } from "./store.ts"
+import { StoreDesk } from "./store-desk.ts"
+import { publishStoreNames, readStoreNames } from "./store-names.ts"
 import { createActionFeed } from "./action-feed.ts"
 import { LIVENESS, Supervisor } from "./supervisor.ts"
 import { loadVerifiedChannels, VerifiedChannels } from "./verified-channels.ts"
@@ -59,7 +61,9 @@ const zoneIds = new Map<number, string | undefined>()
 /** Each server's 1.xml names, from which gge-tracker.com's name for it is found. Filled with zoneIds. */
 const serverNames = new Map<number, ServerNames>()
 const maintenanceEndsAt = gameMaintenance()
-const supervisor = new Supervisor({
+const storeDesk = new StoreDesk({ db, workerOf: accountId => supervisor.workerOf(accountId), logger: console })
+const supervisor: Supervisor = new Supervisor({
+    storeDesk,
     maintenanceEndsAt: spec => maintenanceEndsAt(zoneIds.get(spec.serverId)),
     discord,
     status,
@@ -115,11 +119,15 @@ for (const { zoneId, names, ...server } of await readServers(paths.data)) {
         serverNames.set(server.id, names)
     await db.insert(servers).values(server).onConflictDoUpdate({ target: servers.id, set: { ...server, updatedAt: sql`now()` } })
 }
-await publishGameItems(db, await readGameItems(paths.data))
+async function publishGameData() {
+    await publishGameItems(db, await readGameItems(paths.data))
+    await publishStoreNames(db, await readStoreNames(paths.data))
+}
+await publishGameData()
 async function followGameData() {
     try {
         if ((await refreshGameData(paths.data)).itemsChanged)
-            await publishGameItems(db, await readGameItems(paths.data))
+            await publishGameData()
     } catch (error) {
         console.error("refreshing game data failed", error)
     }
@@ -156,8 +164,10 @@ async function reconcile() {
 }
 
 // The lock's connection doubles as the listener: if it drops, we lose both together.
-lock.client.on("notification", () => void reconcile())
+await storeDesk.start()
+lock.client.on("notification", ({ channel, payload }) => void (channel === CHANNELS.store ? storeDesk.take(payload ?? "") : reconcile()))
 await lock.client.query(`listen ${CHANNELS.desired}`)
+await lock.client.query(`listen ${CHANNELS.store}`)
 
 const startedAt = new Date()
 const timers = [
@@ -181,6 +191,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const)
         clearTimeout(edgeTimer)
         metricsServer.close()
         await supervisor.stopAll("deploy")
+        await storeDesk.flush()
         await actionFeed.flush()
         await store.flush()
         await lock.release()

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { BUILD_PLAN_MAX_CASTLES, PluginCatalogEntry, PluginSettingsError, attackPluginLimit, buildingFitsKingdom, effectivePluginConfig, normalizePluginSettings, readLegacy, withLatestItems, type BladeCoastSetup, type BuildPlan, type BuildingChoice, type PluginOptionDef } from "../src/index.ts"
+import { BUILD_PLAN_MAX_CASTLES, PluginCatalogEntry, PluginSettingsError, attackPluginLimit, buildingFitsKingdom, effectivePluginConfig, normalizePluginSettings, readLegacy, withLatestItems, type BladeCoastSetup, type BuildPlan, type BuildingChoice, PluginOptionDef } from "../src/index.ts"
 
 const catalog: PluginCatalogEntry[] = [
     {
@@ -503,5 +503,17 @@ describe("withLatestItems", () => {
         ))
         const ownDuplicates = rows({ castle: home, tool: 5, stock: 1, batch: 1 }, { castle: home, tool: 5, stock: 2, batch: 2 })
         expect(withLatestItems(recruit, ownDuplicates, latest), "rows that were the same before any swap are the player's to keep").toEqual(ownDuplicates)
+    })
+})
+
+describe("an option marked advanced", () => {
+    test("is read as it is declared, on any option that has a key", () => {
+        expect(PluginOptionDef.parse({ type: "Number", key: "coinFloor", min: 0, max: 10, advanced: true })).toMatchObject({ advanced: true })
+        expect(PluginOptionDef.parse({ type: "Checkbox", key: "dryRun", advanced: true })).toMatchObject({ advanced: true })
+        expect(PluginOptionDef.parse({ type: "Checkbox", key: "dryRun" })).not.toHaveProperty("advanced")
+    })
+
+    test("can only be true", () => {
+        expect(PluginOptionDef.safeParse({ type: "Checkbox", key: "dryRun", advanced: false }).success).toBe(false)
     })
 })

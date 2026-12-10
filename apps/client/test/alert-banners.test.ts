@@ -61,6 +61,11 @@ describe("which banners show", () => {
         expect(bannerModels(alerts, [{ id: "a1", name: "Ironhold" }], now).map(b => b.id))
             .toEqual(["down", "over-limit", "attention", "plan", "news", "points"])
     })
+
+    test("inside one account's Command Center the banners about the whole account list stay out", () => {
+        const alerts: Alerts = { ...none, overLimit: { limit: 1, counted: 2 }, noPlan: true }
+        expect(bannerModels(alerts, [{ id: "a1", name: "Ironhold" }], now, "account").map(b => b.kind)).toEqual(["noPlan"])
+    })
 })
 
 describe("dates in the viewer's language and time zone", () => {

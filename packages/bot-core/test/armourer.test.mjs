@@ -18,10 +18,12 @@ function armourer({ refuse = () => 0, delay = 100 } = {}) {
     vi.useFakeTimers()
     vi.spyOn(console, "warn").mockImplementation(() => {})
     const bot = fakeBot()
+    const raw = []
     const reply = (cmd, body, result = 0, ms = 1) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), ms)
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
         bot.sent.push([cmd, p])
+        raw.push([cmd, params])
         if (cmd == "jca")
             reply("jaa", { KID: p.KID, grc: { KID: p.KID, AID: p.CID }, gca: { BD: [], scl: { OIDL: [] } }, gpa: {} })
         if (cmd == "gbc")
@@ -34,7 +36,7 @@ function armourer({ refuse = () => 0, delay = 100 } = {}) {
     bot.events.emit("load")
     bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 100, 100, 10, 0, 0, 0, 0, 0, 0, "Keep"] }] }] }, 0)
     bot.xtHandler.emit("sei", { E: [{ EID: 27, PIDS: [LADDER, RAM] }] }, 0)
-    return { bot, mod, castle: () => protocols.castles.find(c => c.id == 10) }
+    return { bot, mod, raw, castle: () => protocols.castles.find(c => c.id == 10) }
 }
 
 test("two buys at once go through the shop one after the other, and each takes its own reply", async () => {
@@ -54,4 +56,24 @@ test("a dry run joins nothing and sends nothing", async () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(await mod.buy(mod.liveOffers().get(614), 5, castle(), true)).toBe(0)
     expect(bot.sent).toEqual([])
+})
+
+test("a buy opens the castle's armourer and sends one order for the Armourer's event, byte for byte as before the shop table", async () => {
+    const { mod, raw, castle } = armourer()
+    await vi.advanceTimersByTimeAsync(0)
+    const buying = mod.buy(mod.liveOffers().get(614), 3, castle())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await buying).toBe(0)
+    expect(raw.filter(([cmd]) => cmd != "jca")).toEqual([
+        ["gbc", '{"CID":10,"KID":0}'],
+        ["sbp", '{"PID":28,"BT":0,"TID":27,"AMT":3,"KID":0,"AID":-1,"PC2":-1,"BA":0,"PWR":0,"_PO":-1}'],
+    ])
+})
+
+test("a dry run logs the same order", async () => {
+    const { mod, castle } = armourer()
+    const log = vi.spyOn(console, "log").mockImplementation(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    await mod.buy(mod.liveOffers().get(611), 2, castle(), true)
+    expect(log).toHaveBeenCalledWith("dryRunSbp", '{"PID":32,"BT":0,"TID":27,"AMT":2,"KID":0,"AID":-1,"PC2":-1,"BA":0,"PWR":0,"_PO":-1}')
 })
