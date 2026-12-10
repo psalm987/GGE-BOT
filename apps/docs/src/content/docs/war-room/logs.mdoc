@@ -30,7 +30,7 @@ A divider marks each new day: **Today**, **Yesterday** or the date. Select a tag
 
 - {% ui key="ui:level.info" /%}: normal work, such as an attack sent or taxes collected.
 - {% ui key="ui:level.warn" /%}: the game refused something, or something may be off. The bot carries on.
-- {% ui key="ui:level.error" /%}: a serious failure or refusal. These lines count in the **Errors** tile on the [Overview page](/war-room/dashboard/#figures).
+- {% ui key="ui:level.error" /%}: a serious failure or refusal. These lines count in the **Errors** tile of the [figures for all accounts](/war-room/dashboard/#figures).
 - {% ui key="ui:level.notNow" /%}: the game refused for now, and it passes by itself. Think of a cooldown, a full queue or too few resources. These lines are not errors, and you usually have nothing to do.
 
 {% aside type="tip" id="errors-first" %}
@@ -76,6 +76,6 @@ Choose {% ui key="client:logs.refresh" /%} to load the lines again.
 
 ## One account's logs {% #account-logs %}
 
-Open an account from the [Overview page](/war-room/dashboard/#account-drawer) and choose its {% ui key="client:nav.logs" /%} tab. It shows the same live lines for that one account, with the text, level and tag filters.
+[Open an account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.logs" /%} in its sidebar. It shows the same live lines for that one account, with the text, level and tag filters.
 
 Two more ways lead to the right lines. On the account's {% ui key="client:drawer.overview" /%} tab, {% ui key="client:overview.errors.seeLogs" /%} opens this page for that account. Under the bell, {% ui key="client:notifications.viewLogs" /%} opens the lines that explain an alert. See [notifications and emails](/war-room/alerts-and-emails/#bell).

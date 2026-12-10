@@ -37,7 +37,7 @@ The status shows on the {% ui key="client:nav.accounts" /%} page, on each module
 - {% ui key="ui:status.auth_failed" /%}. The game rejected the saved game password. The bot stops.
 - {% ui key="ui:status.banned" /%}. The game banned the account. The bot stops.
 
-The last four count under {% ui key="client:dashboard.stats.attention" /%} on the Overview page. An account that is sleeping never counts there, whatever its last run said.
+The last four count under {% ui key="client:dashboard.stats.attention" /%} in the [figures for all accounts](/war-room/dashboard/#figures). An account that is sleeping never counts there, whatever its last run said.
 
 ## When something fails {% #retries %}
 
@@ -89,7 +89,7 @@ The {% term id="daily-attack-limit" %}daily attack limit{% /term %} is the most 
 
 Sometimes the game says {% term id="not-now" %}not now{% /term %}. It refuses an action because of the state of the game, not because of a problem. A cooldown is still running, a queue is full, or a castle has too few resources. These refusals pass by themselves.
 
-The {% term id="log" %}logs{% /term %} mark these lines {% ui key="ui:level.notNow" /%}. They are not errors, and the Overview page does not count them as errors. The bot carries on with its other work.
+The {% term id="log" %}logs{% /term %} mark these lines {% ui key="ui:level.notNow" /%}. They are not errors, and the figures for all accounts do not count them as errors. The bot carries on with its other work.
 
 The account's {% ui key="client:drawer.overview" /%} tab lists the game's most common refusals for that bot. A {% ui key="client:overview.errors.severe" /%} refusal means the account or the bot is in trouble, so open the [Logs page](/war-room/logs/) and read the lines around it.
 
