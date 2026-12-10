@@ -9,45 +9,65 @@ sources:
   - packages/bot-core/army.js
 ---
 
-Welcome to the war table. A {% term id="module" %}module{% /term %} is one page in the sidebar of GGE Command. Each module edits one or more {% term id="plugin" %}plugins{% /term %}, the jobs your bot does. Pick a module, pick the account at the top, change its settings and save.
+Welcome to the war table. A {% term id="module" %}module{% /term %} groups the jobs of one kind, such as Towers or Daily chores. Each module edits one or more {% term id="plugin" %}plugins{% /term %}, the jobs your bot does. Every {% term id="game-account" %}game account{% /term %} has its own modules, in its Command Center.
 
 {% terms_on_page /%}
 
-{% screenshot id="sidebar" alt="The sidebar of GGE Command with the Attacks and gear group open. Each module is one page, and a Soon tag marks a module that is not built yet." /%}
+## The Automation page {% #automation %}
 
-The {% ui key="client:nav.automation" /%} page lists every module as a row, in groups that open and close, for the account you pick at the top. A row has its module's switch and what the module is doing now. A module with several plugins shows how many are on. Switching a row changes that plugin at once, without a save. The gear at the end of a row opens the module's settings in a panel over the page. Close the panel to come back to the list.
+[Open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. The page lists every module as a row, in groups that open and close. A group's header counts its modules that are on, that need attention and that are off.
 
-A module with several plugins shows them as tabs, as a panel for each {% term id="kingdom" %}kingdom{% /term %}, or one below the other. Each plugin keeps its own switch on the {% ui key="client:module.status" /%} card or in its panel.
+{% screenshot id="automation" alt="The Automation page of the account Ironhold: the Offense group open with a row for each module, each with its switch or how many of its plugins are on, and a gear at the end; the Defense and PvP and Shops groups below." /%}
 
-## Overview {% #overview %}
+Each row shows its module's name and what it is doing now:
 
-- [Live view](/modules/live-view/) shows what the bot last read from the game: castle stores, marches and session gains.
-- [Live map](/modules/live-map/) draws what the bot is doing now: your castles and marches on a map, attacks on you with what the bot plans to do about them, and each module's work.
+- A module with one plugin has its switch at the start of the row. Switching it changes the plugin at once, without a save.
+- A module with several plugins shows how many are on, such as **1 of 3 on**, and names each one that is on.
+- A tag shows each plugin's state, such as {% ui key="client:plugins.state.off" /%}, {% ui key="client:plugins.state.running" /%} or {% ui key="client:plugins.state.waiting" /%}. While the bot is running, a module with one plugin also says in words what the plugin is doing.
+- {% ui key="client:automation.card.problem" /%} means the game refused that plugin something lately.
 
-## Account manager {% #account-manager %}
+The line above the groups counts the attack plugins that are on against your [attack cap](#attack-cap). Modules marked Soon are in the last group, {% ui key="client:automation.group.soon" /%}.
 
-- [Wheel spin](/modules/wheel-spin/) spins the event wheels with the tickets you hold, keeps a reserve and stops at your daily limit.
-- [Overseers](/modules/overseers/) keeps the King's Market overseers, marauder, tax collector and drill instructor running within a daily limit of {% term id="ruby" %}rubies{% /term %}. It starts in {% term id="log-only" %}Log only{% /term %}.
-- [Messages](/modules/messages/) copies your alliance chat to a Discord channel and sends what you write there back to the game.
+## Open a module's settings {% #open-settings %}
 
-## Attacks and gear {% #attacks-and-gear %}
+Choose the gear at the end of a row. The module's settings open in a panel over the {% ui key="client:nav.automation" /%} page. On a phone, the panel fills the screen. The panel's address is its own, so you can bookmark it or send it to yourself.
 
+- At the top are the module's name, its switch if it has one plugin, and {% ui key="client:panel.guide" /%}, which opens the module's page in these docs.
+- {% ui key="client:panel.simple" /%} and {% ui key="client:panel.advanced" /%} choose how many settings you see. {% ui key="client:panel.simple" /%} shows the main ones. {% ui key="client:panel.advanced" /%} shows them all. Your browser remembers the choice. A module with no advanced settings has no such switch.
+- A module with several plugins shows them as tabs, as a panel for each {% term id="kingdom" %}kingdom{% /term %}, or one below the other. Each plugin has its own switch, on the {% ui key="client:module.status" /%} card or in its kingdom's panel.
+- The bar at the bottom counts your unsaved changes. Choose {% ui key="client:panel.save" /%} to save them. If you close the panel with changes, the app asks first.
+
+## Modules with a page of their own {% #overview %}
+
+These modules are not rows on the {% ui key="client:nav.automation" /%} page. Each one has its own place in the account's sidebar.
+
+- [Live view](/modules/live-view/) is the page an account opens on. It shows what the bot last read from the game: castle stores, marches and session gains.
+- [Live map](/modules/live-map/) is a tab of Live view. It draws what the bot is doing now: your castles and marches on a map, attacks on you with what the bot plans to do about them, and each module's work.
+- [Virtual presets](/modules/virtual-presets/) saves attack {% term id="wave" %}waves{% /term %} under a name, so any attack module can send them.
+
+## Offense {% #attacks-and-gear %}
+
+- [{% ui key="client:modules.berimond.name" /%}](/modules/berimond/) attacks the watchtowers of the {% term id="berimond" %}Berimond{% /term %} kingdom from your camp during the Berimond Kingdom event, and keeps the camp stocked with troops.
 - [Towers](/modules/towers/) attacks {% term id="robber-baron" %}Robber Baron{% /term %} towers in all four kingdoms, each kingdom with its own switch.
-- [Fortress](/modules/fortress/) attacks the {% term id="fortress" %}fortresses{% /term %} in Burning Sands, Everwinter Glacier and Fire Peaks.
 - [Nomads, Samurai and Daimyo](/modules/nom-sam-daimyo/) attacks {% term id="nomad" %}Nomad{% /term %} and {% term id="samurai" %}Samurai{% /term %} camps during their events.
-- [Storms](/modules/storms/) attacks the {% term id="storm-islands" %}Storm Islands{% /term %} fortresses and sends {% term id="mead" %}mead{% /term %} to your Storm Islands castle.
+- [Storms](/modules/storms/) attacks the {% term id="storm-islands" %}Storm Islands{% /term %} {% term id="fortress" %}fortresses{% /term %} and sends {% term id="mead" %}mead{% /term %} to your Storm Islands castle.
+- [Fortress](/modules/fortress/) attacks the fortresses in Burning Sands, Everwinter Glacier and Fire Peaks.
 - [Khan](/modules/khan/) attacks {% term id="khan-camp" %}Khan camps{% /term %} during the Khan event, {% term id="taunt" %}taunts{% /term %} the Khan and can refill your defence.
 - [Green Berimond](/modules/green-berimond/) attacks the camps of the {% term id="berimond-invasion" %}Berimond Invasion{% /term %} event with event {% term id="tool" %}tools{% /term %}.
-- [{% ui key="client:modules.berimond.name" /%}](/modules/berimond/) attacks the watchtowers of the {% term id="berimond" %}Berimond{% /term %} kingdom from your camp during the Berimond Kingdom event, and keeps the camp stocked with troops.
 - [Invasion events](/modules/invasion-events/) attacks {% term id="foreign-lord" %}Foreign Lords{% /term %} and {% term id="bloodcrow" %}Bloodcrow{% /term %} camps for {% term id="glory" %}glory{% /term %}.
 - [Blade Coast](/modules/blade-coast/) plays the Blade Coast event, from building the camp to attacking the Kraken, and never pays with {% term id="ruby" %}rubies{% /term %}.
-- [Virtual presets](/modules/virtual-presets/) saves attack {% term id="wave" %}waves{% /term %} under a name, so any attack module can send them.
+
+## Defense & PvP {% #pvp %}
+
+- [Alert and autostation](/modules/alert-autostation/) moves a castle's troops to a protected alliance castle before a player's attack lands.
+- [Player attacks](/modules/attack-castle-lords/) sends the attack profiles you save against other players' castles. It starts in {% term id="log-only" %}Log only{% /term %}, and it sends nothing while the game command is unconfirmed.
+- [Asset monitor](/modules/asset-monitor/) watches your capitals and metropolises and, when one is captured, clears it with one attack from a castle you pick. It starts in {% term id="log-only" %}Log only{% /term %} and sends no attack until the game's commands for these areas are confirmed.
 
 ## Shops {% #shops %}
 
 - [Shops](/modules/shops/) holds every shop in one page: the Master Blacksmith, the Nomad and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop by a rule you set for each, siege tools from the armourer when a castle runs low, feasts in castles with spare food, and the equipment colours you pick from storage.
 
-## Utilities {% #utilities %}
+## Production & upkeep {% #utilities %}
 
 - [Recruit, tools and heal](/modules/recruit-tools-heal/) keeps each castle's troops and tools at the stock you set.
 - [Refinery and Toolsmith](/modules/refinery-toolsmith/) builds siege and defence tools in your workshops up to the stock you set, and keeps your Refinery and Toolsmith crafting the components you pick.
@@ -58,13 +78,15 @@ A module with several plugins shows them as tabs, as a panel for each {% term id
 - [Send resources by cart](/modules/send-resources/) sends wood, stone or food by market cart from one castle to another until the total you set has gone.
 - [Castle builder](/modules/castle-builder/) upgrades and builds your castles to the plan you write, buys expansions with wood and stone, and sends wood and stone to your Storm Islands castle when its plan runs short.
 
-## PvP {% #pvp %}
+## Account {% #account-manager %}
 
-- [Alert and autostation](/modules/alert-autostation/) moves a castle's troops to a protected alliance castle before a player's attack lands.
-- [Player attacks](/modules/attack-castle-lords/) sends the attack profiles you save against other players' castles. It starts in {% term id="log-only" %}Log only{% /term %}, and it sends nothing while the game command is unconfirmed.
-- [Asset monitor](/modules/asset-monitor/) watches your capitals and metropolises and, when one is captured, clears it with one attack from a castle you pick. It starts in {% term id="log-only" %}Log only{% /term %} and sends no attack until the game's commands for these areas are confirmed.
+- [Wheel spin](/modules/wheel-spin/) spins the event wheels with the tickets you hold, keeps a reserve and stops at your daily limit.
+- [Overseers](/modules/overseers/) keeps the King's Market overseers, marauder, tax collector and drill instructor running within a daily limit of {% term id="ruby" %}rubies{% /term %}. It starts in {% term id="log-only" %}Log only{% /term %}.
+- [Messages](/modules/messages/) copies your alliance chat to a Discord channel and sends what you write there back to the game.
 
 ## Discord {% #discord %}
+
+Both Discord modules are on the {% ui key="client:nav.discord" /%} page in the account's sidebar, one tab each.
 
 - [Discord attack alerts](/modules/discord-attacks/) posts attacks on you, and your own attacks, to Discord channels.
 - [Discord event alerts](/modules/discord-events/) keeps one Discord message up to date each for the fortresses, the {% term id="aquamarine" %}Aquamarine{% /term %} Islands and the Aquamarine Towers.
@@ -83,7 +105,7 @@ The cap counts plugins, not modules. Several modules share it because many modul
 - Fortress has one for each kingdom, so up to 3.
 - Nomads, Samurai and {% term id="daimyo" %}Daimyo{% /term %} has 2, and Invasion events has 2.
 - Storms, Khan and {% ui key="client:modules.green-berimond.name" /%} have 1 each. The **Mead replace** tab of Storms does not count.
-- Armourer, Blade Coast, {% ui key="client:modules.berimond.name" /%}, {% term id="virtual-preset" %}Virtual presets{% /term %} and the modules outside Attacks and gear do not count.
+- Armourer, Blade Coast, {% ui key="client:modules.berimond.name" /%}, {% term id="virtual-preset" %}Virtual presets{% /term %} and the modules outside Offense do not count.
 
 So with a cap of 4, all four Towers kingdoms leave room for nothing else, while the default cap of 8 leaves room for four more. The {% ui key="client:module.status" /%} card of each attack module shows how many attack plugins are on and your cap. When you reach the cap, the other switches lock and show {% ui key="client:plugins.attackLimitReached" /%}.
 
@@ -140,11 +162,15 @@ GGE Command measures map distances in {% term id="click" %}clicks{% /term %}, on
 
 ## Modules still to come {% #soon %}
 
-Modules marked Soon in the app have no page here yet. They are: {% ui key="client:modules.castle-manager.name" /%}, {% ui key="client:modules.shops.soon.offerBuyer.name" /%}, {% ui key="client:modules.food-manager.name" /%}, {% ui key="client:modules.rift-raid.name" /%}, {% ui key="client:modules.leveller.name" /%}, {% ui key="client:modules.coin-farmer.name" /%}, {% ui key="client:modules.bth-blacksmith.name" /%}, {% ui key="client:modules.influence-farming.name" /%}, {% ui key="client:modules.recruiter.name" /%}, {% ui key="client:modules.equipment-manager.name" /%}, {% ui key="client:modules.or-storms.name" /%} and {% ui key="client:modules.mp-builder.name" /%}.
+Modules marked Soon in the app have no page here yet. You find them in three places:
 
-Each one has a page in the app that says what it will do. Choose {% ui key="client:module.soon.contact" /%} on that page to open the [Contact](/contact/) page and tell us you want it.
+- On the {% ui key="client:nav.automation" /%} page, the {% ui key="client:automation.group.soon" /%} group holds {% ui key="client:modules.castle-manager.name" /%}, {% ui key="client:modules.food-manager.name" /%}, {% ui key="client:modules.rift-raid.name" /%} and {% ui key="client:modules.leveller.name" /%}.
+- In the account's sidebar, {% ui key="client:nav.eventWorlds" /%} is marked Soon. Its {% ui key="client:nav.tab.beyondTheHorizon" /%} tab lists {% ui key="client:modules.coin-farmer.name" /%}, {% ui key="client:modules.bth-blacksmith.name" /%}, {% ui key="client:modules.influence-farming.name" /%}, {% ui key="client:modules.recruiter.name" /%}, {% ui key="client:modules.equipment-manager.name" /%}, {% ui key="client:modules.or-storms.name" /%} and {% ui key="client:modules.mp-builder.name" /%}.
+- In the settings of [Shops](/modules/shops/), {% ui key="client:modules.shops.soon.offerBuyer.name" /%} is marked Soon.
 
-{% screenshot id="coming-soon" alt="The Castle manager page, a module marked Soon: a Coming soon tag, one line on what the module will do, and the Ask for it button." /%}
+The gear on a row in {% ui key="client:automation.group.soon" /%} opens a panel that says what the module will do. Some also show the settings they will have, greyed out, so you can see them but not change them. Choose {% ui key="client:module.soon.contact" /%} there to open the [Contact](/contact/) page and tell us you want it.
+
+{% screenshot id="coming-soon" alt="The Castle manager panel over the Automation page, a module marked Soon: one line on what the module will do, a Coming soon note with the Ask for it button, and the settings it will have, greyed out." /%}
 
 ## Related errors {% #errors %}
 

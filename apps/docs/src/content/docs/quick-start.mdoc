@@ -19,11 +19,11 @@ Your email address is only for your {% term id="gge-command-account" %}GGE Comma
 
 Choose {% ui key="client:account.add" /%}. Fill in your {% term id="game-account" %}game account{% /term %} name, pick the {% term id="server" %}server{% /term %}, and enter your game password. The app stores the password encrypted, and it only uses it to sign in to the game for you. Pick the same server you play on, because a bot that signs in to the wrong world can only fail, and that failure shows up in your {% term id="log" %}logs{% /term %} as a login error that looks scary but only means the world does not match.{% sidenote id="server-match" %}Not sure which server you are on? Open the game and check the server name on the login screen.{% /sidenote %} If the app shows a login error, check the name and the server first.
 
-{% hotspots id="add-account" alt="The Add game account drawer: the fields for the account name, the server and the game password, the list of switches, and the Add account button." at="92,14.7 92,25.1 90,35.4 63,70 95,96.9" narrow="88,15.8 88,26.8 85,37.8 12,75.5 83,96.7" %}
+{% hotspots id="add-account" alt="The Add game account panel: the fields for the account name, the server and the game password, the External event account switch, and the Add account button." at="92,14.7 92,25.1 90,35.4 58,48.9 95,96.9" narrow="88,15.8 88,26.8 85,37.8 22,54.3 83,96.7" %}
 1. Type your game account name, exactly as the game shows it.
 2. Choose the server you play on.
 3. Type your game password. The app stores it encrypted.
-4. Switch on the jobs you want. You can change them later.
+4. Leave {% ui key="client:drawer.eventLabel" /%} off, unless this account plays a temporary event server.
 5. Select **Add account** to save.
 {% /hotspots %}
 
@@ -37,9 +37,13 @@ Your plan decides how many bots you can run.
 
 ## Start your bot {% #start %}
 
-Pick the {% term id="plugin" %}plugins{% /term %} you want, then hit {% ui key="common:action.start" /%} on the account card. Your bot signs in and gets going.{% sidenote id="plugin-def" %}A plugin is one job the bot does, such as collecting taxes or sending attacks.{% /sidenote %}
+Choose your new account's card, or its {% ui key="client:dashboard.card.open" /%} button. The account's Command Center opens, with its own sidebar.
 
-{% screenshot id="sidebar" alt="The sidebar of GGE Command with the Attacks and gear group open. Each module is one page, and a Soon tag marks a module that is not built yet." /%}
+1. Choose {% ui key="client:nav.automation" /%} in the sidebar. On a phone, choose {% ui key="ui:nav.openMenu" /%} first.
+2. Switch on the {% term id="plugin" %}plugins{% /term %} you want.{% sidenote id="plugin-def" %}A plugin is one job the bot does, such as collecting taxes or sending attacks.{% /sidenote %} The gear at the end of a row opens the settings of that {% term id="module" %}module{% /term %}. See [how the settings panel works](/modules/#open-settings).
+3. Choose {% ui key="client:overview.start" /%} at the top of the page. Your bot signs in and gets going.
+
+{% screenshot id="automation" alt="The Automation page of the account Ironhold: the Offense group open with a row for each module, each with its switch or how many of its plugins are on, and a gear at the end; the Defense and PvP and Shops groups below." /%}
 
 {% aside type="tip" id="start-small" %}
 Start with one or two plugins. Add more once you have watched the logs for a day.
@@ -47,9 +51,9 @@ Start with one or two plugins. Add more once you have watched the logs for a day
 
 ## Watch the logs {% #watch-logs %}
 
-Open the {% ui key="client:nav.logs" /%} page. Each move your bot makes shows up there live.
+Choose {% ui key="client:nav.logs" /%} in the account's sidebar. Each move your bot makes shows up there live.
 
-{% screenshot id="logs" alt="The Logs page: a live list of the bot's moves with the time, level, tag, account and message of each line." /%}
+{% screenshot id="logs" alt="The Logs page of the account Ironhold: the filters for text, tags, time and level, then a list of the bot's moves with the time, level, tag and message of each line." /%}
 
 {% aside type="danger" id="account-risk" %}
 Game accounts can be banned. Using a bot is against the game's rules, and you take that risk.

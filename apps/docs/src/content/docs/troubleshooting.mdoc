@@ -44,7 +44,7 @@ Your plan decides how many bots you can run. See [plans](/plans/).
 
 **Why:** each {% term id="game-account" %}game account{% /term %} lives on one {% term id="server" %}server{% /term %}. On any other server, your name doesn't exist, so the game refuses the sign-in.
 
-**What to do:** open the account's {% ui key="common:nav.settings" /%} tab and pick the right server in {% ui key="common:field.server" /%}. Choose {% ui key="client:drawer.saveChanges" /%}, then {% ui key="common:action.start" /%}. Not sure which server you play on? Check the server name on the game's login screen. If your server is not in the list, see [SERVER_UNKNOWN](/errors/#server-unknown).
+**What to do:** on the [Accounts page](/war-room/dashboard/#edit-account), choose **Edit** in the account's **…** menu and pick the right server in {% ui key="common:field.server" /%}. Choose {% ui key="client:drawer.saveChanges" /%}, then {% ui key="common:action.start" /%}. Not sure which server you play on? Check the server name on the game's login screen. If your server is not in the list, see [SERVER_UNKNOWN](/errors/#server-unknown).
 
 ## The bot stopped after repeated crashes {% #crash-loop %}
 
@@ -55,7 +55,7 @@ Your plan decides how many bots you can run. See [plans](/plans/).
 **What to do:**
 
 1. Read the last error in the notification, or hover over the status.
-2. Open the [Logs page](/war-room/logs/#filters), pick the account and the {% ui key="ui:level.error" /%} level, and read the lines just before the stop.
+2. Open the account's [Logs page](/war-room/logs/#filters), pick the {% ui key="ui:level.error" /%} level, and read the lines just before the stop.
 3. Fix the cause, such as a wrong setting, then choose {% ui key="common:action.start" /%}. The bot does not restart by itself.
 
 ## The game account is banned {% #banned %}
@@ -72,17 +72,17 @@ Your plan decides how many bots you can run. See [plans](/plans/).
 
 **Why:** the account has a {% term id="run-schedule" %}schedule{% /term %}, and right now is outside its windows. The bot is still started. It signs in by itself when the next window opens, at the time shown in your own time zone.
 
-**What to do:** nothing, if that is what you planned. To run now, open the account's {% ui key="client:drawer.schedule" /%} tab. Turn off {% ui key="client:schedule.toggle" /%}, or change the windows. Then choose {% ui key="client:drawer.saveChanges" /%}.
+**What to do:** nothing, if that is what you planned. To run now, open the account's {% ui key="common:nav.settings" /%} and its {% ui key="client:drawer.schedule" /%} tab. Turn off {% ui key="client:schedule.toggle" /%}, or change the windows. Then choose {% ui key="client:drawer.saveChanges" /%}.
 
 ## A module shows Waiting {% #waiting %}
 
-**What you see:** on a {% term id="module" %}module{% /term %} page, the status of a plugin shows {% ui key="client:plugins.state.waiting" /%}, with a reason. Or the [logs](/war-room/logs/#levels) show lines at the level {% ui key="ui:level.notNow" /%}.
+**What you see:** on the account's {% ui key="client:nav.automation" /%} page, or in the settings of a {% term id="module" %}module{% /term %}, the status of a plugin shows {% ui key="client:plugins.state.waiting" /%}, with a reason. Or the [logs](/war-room/logs/#levels) show lines at the level {% ui key="ui:level.notNow" /%}.
 
 **Why:** the game said "{% term id="not-now" %}not now{% /term %}", and it passes by itself. The reason tells you what the plugin waits for. For example, the event isn't running, the {% term id="daily-attack-limit" %}daily attack limit{% /term %} is reached, or troops have to come home first.
 
 **What to do:** usually nothing. The plugin carries on when the reason is gone. Two other states need you:
 
-- {% ui key="client:plugins.state.off" /%}: turn the plugin on in the plugin list, then save.
+- {% ui key="client:plugins.state.off" /%}: turn the plugin on with its switch on the {% ui key="client:nav.automation" /%} page.
 - {% ui key="client:plugins.state.botStopped" /%}: start the bot on the [Accounts page](/war-room/dashboard/#start-stop).
 
 ## Attacks aren't going out {% #no-attacks %}
@@ -91,9 +91,9 @@ Your plan decides how many bots you can run. See [plans](/plans/).
 
 **What to do:** check these causes in order.
 
-- **Too many attack plugins.** Each account has an {% term id="attack-cap" %}attack cap{% /term %}. The plugin list shows **Attack plugins on** with your limit. You can't save more than that ([PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap)), and the bot won't start with more ([TOO_MANY_ATTACK_PLUGINS](/errors/#too-many-attack-plugins)). Turn some attack plugins off.
+- **Too many attack plugins.** Each account has an {% term id="attack-cap" %}attack cap{% /term %}. The {% ui key="client:nav.automation" /%} page shows **Attack plugins on** with your limit. You can't save more than that ([PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap)), and the bot won't start with more ([TOO_MANY_ATTACK_PLUGINS](/errors/#too-many-attack-plugins)). Turn some attack plugins off.
 - **The daily limit is reached.** The account's **Daily attack limit** is under {% ui key="client:drawer.accountSettings" /%}. When the bot reaches it, attacks pause until the next day. The game's own daily limit also applies.
-- **No commanders free.** An attack plugin sends only the {% term id="commander-game" %}commanders{% /term %} you picked for it. When all of them are out, the plugin waits until one comes home. Pick more commanders on the module page, or leave the list empty to allow any.
+- **No commanders free.** An attack plugin sends only the {% term id="commander-game" %}commanders{% /term %} you picked for it. When all of them are out, the plugin waits until one comes home. Pick more commanders in the module's settings, or leave the list empty to allow any.
 - **No troops at home.** The plugin waits until enough troops come home. Its status says so.
 - **Auto Station is busy.** While [Auto Station](/modules/alert-autostation/) moves a castle's troops out of the way of an attack, no attack leaves that castle ([CASTLE_LOCKED](/errors/#castle-locked)). Attacks resume by themselves.
 - **The event isn't running.** Event modules wait until the event opens.
