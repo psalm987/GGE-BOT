@@ -48,10 +48,19 @@ function CommandCenterShell() {
     const nav = useMemo(() => buildNav(account.id, { client: t, common: tc }), [account.id, t, tc])
     const page = pageOf(pageKey)
     const title = page ? labelText({ client: t, common: tc }, page.label) : ""
+    const description = page?.description ? labelText({ client: t, common: tc }, page.description) : null
     return (
-        <Shell scope="account" nav={nav} activeKey={pageKey} pathOf={key => commandHref(account.id, pageOf(key))} title={title} moduleAccountId={account.id}
+        <Shell scope="account" nav={nav} activeKey={pageKey} pathOf={key => commandHref(account.id, pageOf(key))} title={null} moduleAccountId={account.id}
             {...phone ? { subheader: <div className="gge-account-strip"><AccountBar /></div> } : { extra: <AccountBar /> }}>
-            <Fragment key={account.id}><Outlet /></Fragment>
+            <Fragment key={account.id}>
+                <div className="gge-page-head">
+                    <div className="gge-page-head-text">
+                        <h1 className="gge-display gge-page-title">{title}</h1>
+                        {description && <p className="gge-module-intro">{description}</p>}
+                    </div>
+                </div>
+                <Outlet />
+            </Fragment>
         </Shell>
     )
 }

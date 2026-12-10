@@ -2,7 +2,7 @@ import { CaretRightFilled, EllipsisOutlined, PauseOutlined } from "@ant-design/i
 import { Button, Checkbox, Dropdown, Popconfirm, Tag, Tooltip, Typography } from "antd"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
-import { useState } from "react"
+import { useState, type MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
@@ -43,8 +43,16 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
         { key: "remove", label: t("dashboard.card.remove", { name }), danger: true, onClick: () => setConfirmRemove(true) },
     ]
 
+    const open = () => void navigate(openPath)
+    const openFromCard = (event: MouseEvent<HTMLElement>) => {
+        const target = event.target as HTMLElement
+        if (!event.currentTarget.contains(target) || target.closest("a, button, input, label, [tabindex]") || event.metaKey || event.ctrlKey || event.shiftKey) return
+        if (window.getSelection()?.toString()) return
+        open()
+    }
+
     return (
-        <article className="gge-account-card" data-attention={model.attention || undefined} data-selected={selected || undefined} aria-label={name}>
+        <article className="gge-account-card" data-attention={model.attention || undefined} data-selected={selected || undefined} aria-label={name} onClick={openFromCard}>
             <header className="gge-account-card-head">
                 <Checkbox className="gge-account-card-select" checked={selected} aria-label={t("dashboard.card.select", { name })} onChange={e => actions.onSelect(e.target.checked)} />
                 <div className="gge-account-card-title">
@@ -89,7 +97,7 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
                         </Tooltip>
                     )}
                 <Button type="primary" href={openPath} aria-label={t("dashboard.top.open", { name })}
-                    onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); void navigate(openPath) } }}>{t("dashboard.card.open")}</Button>
+                    onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); open() } }}>{t("dashboard.card.open")}</Button>
             </footer>
         </article>
     )

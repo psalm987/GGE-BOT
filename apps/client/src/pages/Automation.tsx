@@ -59,7 +59,6 @@ export function Automation() {
     if (catalog.isPending) return <Skeleton active paragraph={{ rows: 8 }} />
     return (
         <div className="gge-module">
-            <p className="gge-module-intro">{t("automation.intro")}</p>
             <AttackCount catalog={catalog.data!} values={values} limit={attackLimit.data ?? null} />
             <AutomationGroups catalog={catalog.data!} values={values} account={account} problems={problemPlugins} attackLimit={attackLimit.data ?? null}
                 disabled={busy} onToggle={(key, on) => void toggle(key, on)} onOpenModule={id => void navigate(`/a/${account.id}/automation/${id}`)} />

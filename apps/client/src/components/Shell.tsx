@@ -16,27 +16,16 @@ import { hasUnsaved, setUnsaved } from "../unsaved.ts"
 import { AlertBanners } from "./AlertBanners.tsx"
 import { NotificationBell } from "./NotificationBell.tsx"
 
-type Go = (to: string, options?: { replace?: boolean }) => void
-const GuardedNavigate = createContext<Go>(() => {})
+export type ShellPage = { key: string; label: string; icon: ReactNode; path: string }
+
+export type Go = (to: string, options?: { replace?: boolean }) => void
+export const GuardedNavigate = createContext<Go>(() => {})
 
 export const useGuardedNavigate = () => useContext(GuardedNavigate)
 
-export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, pages = [], moduleAccountId, children }: {
-    scope: BannerScope
-    nav: NavItem[]
-    activeKey: string
-    pathOf: (key: string) => string
-    title: ReactNode
-    extra?: ReactNode
-    subheader?: ReactNode
-    pages?: { key: string; label: string; icon: ReactNode; path: string }[]
-    moduleAccountId?: string
-    children: ReactNode
-}) {
+export function useShellNavigate() {
     const routerNavigate = useNavigate()
     const { t } = useTranslation("client")
-    const { t: tc } = useTranslation("common")
-    const { t: tb } = useTranslation("bot")
     const { modal } = App.useApp()
     const navigate = useCallback<Go>((to, options) => {
         if (!hasUnsaved()) return void routerNavigate(to, options)
@@ -45,15 +34,23 @@ export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, 
             onOk: () => { setUnsaved(false); void routerNavigate(to, options) },
         })
     }, [routerNavigate, modal, t])
-    const me = useMe()
-    const logout = useLogout()
-    const saveLocale = useSaveLocale()
-    const verified = !!me.data?.emailVerified
-    const { pathname, key: locationKey } = useLocation()
+    const { pathname } = useLocation()
+    const verified = !!useMe().data?.emailVerified
+    useEffect(() => {
+        if (verified && pathname !== "/redeem" && pendingCode())
+            navigate("/redeem", { replace: true })
+    }, [verified, pathname, navigate])
+    return navigate
+}
+
+export function useShellCommands(navigate: Go, pages: ShellPage[], moduleAccountId: string | undefined) {
+    const { t } = useTranslation("client")
+    const { t: tb } = useTranslation("bot")
+    const verified = !!useMe().data?.emailVerified
     const accounts = useQuery({ ...orpc.accounts.list.queryOptions(), enabled: verified })
     const servers = useQuery({ ...orpc.servers.list.queryOptions(), enabled: verified })
     const catalog = useQuery({ ...orpc.plugins.catalog.queryOptions(), enabled: verified })
-    const commands = useMemo<CommandItem[]>(() => {
+    return useMemo<CommandItem[]>(() => {
         const serverLabel = new Map(servers.data?.map(s => [s.id, s.label]))
         const configurable = catalog.data?.filter(entry => entry.options.length > 0 && moduleOfPlugin(entry.key)) ?? []
         const modules = moduleAccountId ? moduleCommands(t, new Set(catalog.data?.map(entry => entry.key)), moduleAccountId, navigate) : []
@@ -71,18 +68,42 @@ export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, 
             }),
         ])]
     }, [accounts.data, servers.data, catalog.data, pages, moduleAccountId, tb, t, navigate])
-    useEffect(() => {
-        if (verified && pathname !== "/redeem" && pendingCode())
-            navigate("/redeem", { replace: true })
-    }, [verified, pathname, navigate])
-    async function signOut() {
+}
+
+export function useSignOut() {
+    const routerNavigate = useNavigate()
+    const logout = useLogout()
+    return async () => {
         await logout.mutateAsync({})
         void routerNavigate("/login", { replace: true })
     }
+}
+
+export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, pages = [], moduleAccountId, children }: {
+    scope: BannerScope
+    nav: NavItem[]
+    activeKey: string
+    pathOf: (key: string) => string
+    title: ReactNode
+    extra?: ReactNode
+    subheader?: ReactNode
+    pages?: ShellPage[]
+    moduleAccountId?: string
+    children: ReactNode
+}) {
+    const { t } = useTranslation("client")
+    const { t: tc } = useTranslation("common")
+    const navigate = useShellNavigate()
+    const me = useMe()
+    const saveLocale = useSaveLocale()
+    const signOut = useSignOut()
+    const { key: locationKey } = useLocation()
+    const commands = useShellCommands(navigate, pages, moduleAccountId)
     return (
         <GuardedNavigate.Provider value={navigate}>
             <CampaignLayout
                 product="GGE Command"
+                tagline={t("accountCenter.commandCenter")}
                 nav={nav}
                 activeKey={activeKey}
                 onNavigate={key => navigate(pathOf(key))}
@@ -95,14 +116,14 @@ export function Shell({ scope, nav, activeKey, pathOf, title, extra, subheader, 
                 commands={commands}
                 accountMenu={[{ key: "settings", icon: <SettingOutlined />, label: tc("nav.settings"), onClick: () => navigate("/settings") },
                     { key: "credits", icon: <InfoCircleOutlined />, label: t("credits.link"), onClick: () => navigate("/credits") }]}
-                extra={<><Extra>{extra}</Extra><NotificationBell /></>}>
+                extra={<><ConnectionStatus>{extra}</ConnectionStatus><NotificationBell /></>}>
                 <ErrorBoundary resetKey={locationKey}>{children}</ErrorBoundary>
             </CampaignLayout>
         </GuardedNavigate.Provider>
     )
 }
 
-function Extra({ children }: { children: ReactNode }) {
+export function ConnectionStatus({ children }: { children?: ReactNode }) {
     const { t } = useTranslation("client")
     const phone = !Grid.useBreakpoint().md
     const reconnecting = useRealtimeState() === "polling"

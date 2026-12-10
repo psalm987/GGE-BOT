@@ -10,7 +10,6 @@ import { accountsSending, planCounts } from "../army-values.ts"
 import { WavePlanEditor } from "../components/WavePlanEditor.tsx"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
 import { hasUnsaved, setUnsaved } from "../unsaved.ts"
-import { ModuleIntro } from "../components/ModuleIntro.tsx"
 import { useCurrentAccount } from "../current-account.tsx"
 import "./module.css"
 
@@ -83,7 +82,6 @@ export function VirtualPresets() {
     const full = list.length >= MAX_VIRTUAL_PRESETS
     return (
         <div className="gge-module">
-            <ModuleIntro module="virtual-presets" />
             <ParchmentCard title={t("presets.title")}>
                 <Typography.Paragraph type="secondary">{t("presets.shared", { name: account.name })}</Typography.Paragraph>
                 <div className="gge-preset-actions">

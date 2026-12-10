@@ -12,13 +12,13 @@ const client = (key: string): Label => ({ key })
 
 export type TabDef = { key: string; label: Label; module?: string; group?: ModuleGroup }
 
-export type PageDef = { key: string; group: "operations" | "system"; label: Label; icon: ReactNode; module?: string; soon?: true; tabs?: readonly [TabDef, ...TabDef[]] }
+export type PageDef = { key: string; group: "operations" | "system"; label: Label; description?: Label; icon: ReactNode; module?: string; soon?: true; tabs?: readonly [TabDef, ...TabDef[]] }
 
 const game = (icon: IconId) => createElement(Icon, { icon })
 
 export const COMMAND_PAGES: readonly PageDef[] = [
     {
-        key: "live", group: "operations", label: client("modules.live-view.name"), icon: game("all-seeing-eye"), module: "live-view",
+        key: "live", group: "operations", label: client("modules.live-view.name"), description: client("modules.live-view.description"), icon: game("all-seeing-eye"), module: "live-view",
         tabs: [
             { key: "castles", label: client("nav.tab.castles"), module: "live-view" },
             { key: "marches", label: client("liveView.marches.title") },
@@ -26,7 +26,7 @@ export const COMMAND_PAGES: readonly PageDef[] = [
             { key: "map", label: client("modules.live-map.name"), module: "live-map" },
         ],
     },
-    { key: "automation", group: "operations", label: client("nav.automation"), icon: game("cog") },
+    { key: "automation", group: "operations", label: client("nav.automation"), description: client("automation.intro"), icon: game("cog") },
     {
         key: "store", group: "operations", label: client("nav.store"), icon: game("shopping-cart"),
         tabs: [
@@ -37,7 +37,7 @@ export const COMMAND_PAGES: readonly PageDef[] = [
             { key: "kingsMarket", label: client("store.shop.kingsMarket") },
         ],
     },
-    { key: "presets", group: "operations", label: client("modules.virtual-presets.name"), icon: game("battle-gear"), module: "virtual-presets" },
+    { key: "presets", group: "operations", label: client("modules.virtual-presets.name"), description: client("modules.virtual-presets.description"), icon: game("battle-gear"), module: "virtual-presets" },
     {
         key: "discord", group: "operations", label: client("nav.discord"), icon: game("trumpet-flag"),
         tabs: [
