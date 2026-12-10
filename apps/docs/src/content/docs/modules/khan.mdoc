@@ -1,7 +1,7 @@
 ---
 title: Khan
 description: Attack Khan camps for tablets and event points, taunt the Khan, refill your defence after each Khan attack and keep defence tools in stock.
-appRoute: /m/khan
+appRoute: /a/:accountId/automation/khan
 plugin: attackKhan
 sources:
   - packages/bot-core/plugins/attack/attackKhan.js
@@ -90,6 +90,8 @@ If 10 spy trips bring no report, or the castle has no spies, the bot waits 10 mi
 Turn on **Log only: write the attacks to the log instead of sending them**. The bot builds each attack and writes it to the log. It sends no attack, no time skip, no taunt and no armourer order.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.khan.name" /%} row in the {% ui key="client:automation.group.attacks" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 {% settings plugin="attackKhan" /%}
 

@@ -1,7 +1,7 @@
 ---
 title: Towers
 description: Attack Robber Baron towers in all four kingdoms, each kingdom with its own switch, source castle, limits and army.
-appRoute: /m/towers
+appRoute: /a/:accountId/automation/towers
 plugin: attackBarronsGreatEmpire
 sources:
   - packages/bot-core/plugins/attack/attackBarrons*.js
@@ -17,11 +17,11 @@ sources:
 
 Use it to farm towers for loot all day, or to level towers up with {% term id="time-skip" %}time skips{% /term %}.
 
-{% screenshot id="towers" alt="The Towers page: the Status card with the attack plugin count, the All kingdoms card with the account daily cap and three settings marked Coming soon, and the Commanders card with numbered commander tiles." /%}
+{% screenshot id="towers" alt="The Towers settings panel over the Automation page: the Simple and Advanced switch and the Guide button at the top, the Status card with the attack plugin count, the All kingdoms card with the account daily cap and three settings marked Coming soon, then the panels of the Green and Sands kingdoms." /%}
 
 ## The kingdom panels {% #kingdoms %}
 
-The page has one panel for each kingdom. The header shows the kingdom's switch, its short name (Green, Sands, Ice or Fire), its full name and its kingdom id. Tick the switch to turn the kingdom on, and the panel opens. Choose the header to open or close a panel without changing the switch.
+The settings have one panel for each kingdom. The header shows the kingdom's switch, its short name (Green, Sands, Ice or Fire), its full name and its kingdom id. Tick the switch to turn the kingdom on, and the panel opens. Choose the header to open or close a panel without changing the switch.
 
 Each kingdom is its own {% term id="plugin" %}plugin{% /term %}, so each kingdom that is on counts toward your {% term id="attack-cap" %}attack cap{% /term %}. With all four kingdoms on and a cap of 4, no other attack module can be on. When you reach the cap, the other switches are locked and show {% ui key="client:plugins.attackLimitReached" /%}.
 
@@ -91,6 +91,8 @@ Turn on **Auto-buy from the armourer** and the bot keeps the {% term id="source-
 **Most coins spent on them in one check** caps one check. The bot never buys if it would leave you with fewer coins than **Coins to keep**.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.towers.name" /%} row in the {% ui key="client:automation.group.attacks" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 Each kingdom has the same settings. Only the default of **Waves** and the tower levels differ.
 

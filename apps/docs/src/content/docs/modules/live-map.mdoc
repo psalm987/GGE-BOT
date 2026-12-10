@@ -1,7 +1,7 @@
 ---
 title: Live map
 description: Watch your bot at work. Your castles on a map of each kingdom, marches on the move, attacks on you with Auto Station's plan, and what the bot just did.
-appRoute: /m/live-map
+appRoute: /a/:accountId/live/map
 sources:
   - apps/client/src/pages/LiveMap.tsx
   - apps/client/src/pages/LiveMapBoard.tsx
@@ -18,7 +18,7 @@ sources:
 
 {% terms_on_page /%}
 
-The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. Open {% ui key="client:modules.live-map.name" /%} in the sidebar and pick the account at the top. The map is the bot's own drawing from what the game tells it, not a picture of the game.
+The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. [Open the account](/war-room/dashboard/#open-account), choose {% ui key="client:modules.live-view.name" /%} in its sidebar, then the {% ui key="client:modules.live-map.name" /%} tab. The map is the bot's own drawing from what the game tells it, not a picture of the game.
 
 ## The map {% #map %}
 
@@ -74,7 +74,7 @@ The third card lists what the bot did lately, newest first, in plain words. It s
 - Troops Auto Station moved out of a castle, and where to. Troops it called home.
 - Gates it opened with {% term id="ruby" %}rubies{% /term %}, and what they cost.
 - Purchases in an event's shop, from the Overseers and at the armourer, with what they cost.
-- Each request the game refused, in the same words as the account's {% ui key="client:overview.problems.title" /%} list on the [dashboard](/war-room/dashboard/). A refusal that comes again right away shows once, with how often.
+- Each request the game refused, in the same words as the account's {% ui key="client:overview.problems.title" /%} list on the {% ui key="client:modules.live-view.name" /%} page, tab {% ui key="client:nav.tab.castles" /%}. A refusal that comes again right away shows once, with how often.
 
 Each entry says how long ago it happened. Select {% ui key="client:liveMap.feed.log" /%} to open the {% term id="log" %}logs{% /term %} on the line that tells of it, among the account's other lines from the same part of the bot. An entry without its own line has {% ui key="client:liveMap.feed.logs" /%} instead, which opens those lines.
 

@@ -1,7 +1,7 @@
 ---
 title: Wheel spin
 description: Spin the event wheels with the tickets you already hold, keep a reserve of tickets, and set a daily spin limit.
-appRoute: /m/wheel-spin
+appRoute: /a/:accountId/automation/wheel-spin
 plugin: wheelSpin
 sources:
   - packages/bot-core/plugins/wheelSpin.js
@@ -41,7 +41,7 @@ The Fortune Teller event pays {% term id="ruby" %}rubies{% /term %} for a chance
 
 A wheel in Pro mode costs ten times the tickets per spin. The bot does not spin a wheel while Pro mode is on. It also stops at once if a spin shows that Pro mode is now on.
 
-When that happens, the {% term id="module" %}module{% /term %} page shows **The wheel is in Pro mode, which costs far more tickets per spin.** Turn Pro mode off in the game. The bot spins again on its next check.
+When that happens, the row of the {% term id="module" %}module{% /term %} on the {% ui key="client:nav.automation" /%} page shows **The wheel is in Pro mode, which costs far more tickets per spin.** Turn Pro mode off in the game. The bot spins again on its next check.
 
 ## Keep tickets and limit spins {% #keep-and-limit %}
 
@@ -51,11 +51,13 @@ When that happens, the {% term id="module" %}module{% /term %} page shows **The 
 
 ## Settings {% #settings %}
 
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.wheel-spin.name" /%} row in the {% ui key="client:automation.group.account" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
+
 {% settings plugin="wheelSpin" /%}
 
 ## Read the status {% #status %}
 
-The {% ui key="client:module.status" /%} card on the module page tells you what the plugin is doing now:
+While the bot is running, the module's row on the {% ui key="client:nav.automation" /%} page tells you what the plugin is doing now:
 
 - **No wheel event is running.** The bot waits until one starts.
 - **There are not enough tickets to spin and still keep** your reserve. The bot waits for more tickets.

@@ -1,7 +1,7 @@
 ---
 title: Virtual presets
 description: Save attack waves under a name, then send them from any attack module on any of your accounts. Up to 30 presets in all.
-appRoute: /m/virtual-presets
+appRoute: /a/:accountId/presets
 sources:
   - apps/client/src/pages/VirtualPresets.tsx
   - apps/client/src/components/WavePlanEditor.tsx
@@ -10,7 +10,7 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="battle-gear" size=32 /%}Same army, many targets? A {% term id="virtual-preset" %}virtual preset{% /term %} is a set of attack {% term id="wave" %}waves{% /term %} saved under a name. Any attack {% term id="module" %}module{% /term %} on any of your accounts can send it, so you write the waves once and use them on many pages and accounts.
+{% icon id="battle-gear" size=32 /%}Same army, many targets? A {% term id="virtual-preset" %}virtual preset{% /term %} is a set of attack {% term id="wave" %}waves{% /term %} saved under a name. Any attack {% term id="module" %}module{% /term %} on any of your accounts can send it, so you write the waves once and use them in many modules and accounts.
 
 {% terms_on_page /%}
 
@@ -20,7 +20,7 @@ Virtual presets live in GGE Command, not in the game. That is why they are calle
 
 ## Make a preset {% #make %}
 
-1. Open {% ui key="client:modules.virtual-presets.name" /%} in the sidebar. Every one of your accounts shows the same presets. The account you pick at the top only gives the wave editor its in-game preset names.
+1. [Open an account](/war-room/dashboard/#open-account) and choose {% ui key="client:modules.virtual-presets.name" /%} in its sidebar. Every one of your accounts shows the same presets. The account you open only gives the wave editor its in-game preset names.
 2. Choose {% ui key="client:presets.new" /%}.
 3. Give the preset a name, such as "Towers, ranged first". Each name can be used once among your presets.
 4. Write the waves in the wave editor, as described below.
@@ -30,15 +30,15 @@ You keep up to 30 presets across all your accounts. The page shows how many you 
 
 ## Presets on several accounts {% #accounts %}
 
-Each account sends a preset with its own army. The troops and {% term id="tool" %}tools{% /term %} a preset names must be in the castle of the account that sends it. As with waves you write on a module page, the bot waits while that castle holds less than a slot needs. A wave set to an in-game preset sends the preset saved in the game on the sending account, so the same slot can hold different troops on two accounts.
+Each account sends a preset with its own army. The troops and {% term id="tool" %}tools{% /term %} a preset names must be in the castle of the account that sends it. As with waves you write in a module's settings, the bot waits while that castle holds less than a slot needs. A wave set to an in-game preset sends the preset saved in the game on the sending account, so the same slot can hold different troops on two accounts.
 
 Presets made before they were shared now show on all your accounts. If two of your accounts had a preset with the same name, the newer one now ends with its account's name in brackets, such as "Wall (Ravenmoor)". Removing an account keeps your presets.
 
 ## The wave editor {% #wave-editor %}
 
-The same editor appears on the attack pages when **Army** is set to {% ui key="client:army.mode.waves" /%}.
+The same editor appears in the settings of the attack modules when **Army** is set to {% ui key="client:army.mode.waves" /%}.
 
-{% screenshot id="army-editor" alt="The wave editor on an attack page: wave 1 open on Custom slots, with tool and troop slots for the left flank, the front and the right flank, and an Archer slot with an amount of 40." /%}
+{% screenshot id="army-editor" alt="The wave editor in the settings of an attack module: wave 1 open on Custom slots, with tool and troop slots for the left flank, the front and the right flank, and an Archer slot with an amount of 40." /%}
 
 - Write 1 to 25 waves. A new plan starts with 4. Choose {% ui key="client:waves.add" /%} for another.
 - The last wave is sent again for each wave after it, so the castle needs troops for those waves too.
@@ -56,14 +56,14 @@ The bot sends what the preset holds at the time of each attack. If you change a 
 
 ## Use a preset in a module {% #use %}
 
-1. Open an attack module and pick any of your accounts.
+1. Open the settings of an attack module, on any of your accounts. See [how the settings panel works](/modules/#open-settings).
 2. Set **Army** to {% ui key="client:army.mode.waves" /%}.
 3. Under **Waves**, switch from {% ui key="client:waves.source.manual" /%} to {% ui key="client:waves.source.virtual" /%}, and pick the preset.
 4. Save the module.
 
-The module now sends the preset's waves. When you edit the preset, every module that sends it gets the change, with no need to save those modules again. {% ui key="client:waves.source.manage" /%} on the module page takes you here.
+The module now sends the preset's waves. When you edit the preset, every module that sends it gets the change, with no need to save those modules again. {% ui key="client:waves.source.manage" /%} in the module's settings takes you here.
 
-If you switch back to {% ui key="client:waves.source.manual" /%}, the waves you wrote on that page before come back.
+If you switch back to {% ui key="client:waves.source.manual" /%}, the waves you wrote there before come back.
 
 ## Duplicate a preset {% #duplicate %}
 

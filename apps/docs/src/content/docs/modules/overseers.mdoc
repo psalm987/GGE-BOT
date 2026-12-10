@@ -1,7 +1,7 @@
 ---
 title: Overseers
 description: Keep your King's Market overseers, marauder, tax collector and drill instructor running within a daily ruby limit. It starts in Log only and buys nothing.
-appRoute: /m/overseers
+appRoute: /a/:accountId/automation/overseers
 plugin: overseers
 sources:
   - packages/bot-core/plugins/overseers.js
@@ -61,5 +61,7 @@ The game's requests for hiring and renewing these services have not been capture
 The **Your services** card shows one row for each service: whether it is on, the time left, the offer the market showed with any sale, and the last result. Below it are the last and next check, the last purchase, what was spent today, and the newest history. Spent today starts again from 0 at midnight UTC, even before the next check. Skipped services show the reason, such as **Already running, renewal is not due**, **The price is above your highest price for it** or **No offer for it in the market**.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.overseers.name" /%} row in the {% ui key="client:automation.group.account" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 {% settings plugin="overseers" /%}

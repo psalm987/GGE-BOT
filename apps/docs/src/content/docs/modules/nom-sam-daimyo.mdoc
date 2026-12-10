@@ -1,7 +1,7 @@
 ---
 title: Nomads, Samurai and Daimyo
 description: Attack Nomad and Samurai camps and Daimyo castles during their events, with camp modes, a difficulty, time skip budgets and score limits.
-appRoute: /m/nom-sam-daimyo
+appRoute: /a/:accountId/automation/nom-sam-daimyo
 plugin: attackNomads
 sources:
   - packages/bot-core/plugins/attack/attackNomads.js
@@ -111,6 +111,8 @@ If 10 spy trips bring no report, or the castle has no spies, the bot waits 10 mi
 Turn on **Log only: write the attacks to the log instead of sending them**. The bot builds each attack and writes it to the {% term id="log" %}log{% /term %}, but sends nothing to the game. It spends no time skips either.
 
 ## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.nom-sam-daimyo.name" /%} row in the {% ui key="client:automation.group.attacks" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 ### Nomads {% #settings-nomads %}
 

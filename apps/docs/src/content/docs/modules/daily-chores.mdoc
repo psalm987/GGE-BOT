@@ -1,7 +1,7 @@
 ---
 title: Daily chores
 description: Claim the daily login bonus with the reward you prefer, keep the tax collector working, and ask your alliance for help.
-appRoute: /m/daily-chores
+appRoute: /a/:accountId/automation/daily-chores
 plugin: loginBonus
 sources:
   - packages/bot-core/plugins/loginBonus.js
@@ -10,13 +10,15 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="calendar" size=32 /%}Let the bot handle the small jobs you do every day. Daily chores has three {% term id="plugin" %}plugins{% /term %}, one below another on the {% term id="module" %}module{% /term %} page. Switch on the ones you want.
+{% icon id="calendar" size=32 /%}Let the bot handle the small jobs you do every day. Daily chores has three {% term id="plugin" %}plugins{% /term %}, one below another in the settings of the {% term id="module" %}module{% /term %}. Switch on the ones you want.
 
 {% terms_on_page /%}
 
 - **Daily login bonus** claims your login reward once a day.
 - **Tax collector** sends the tax collector out and collects the taxes, again and again.
 - **Help requests** asks your alliance for help when the game offers it.
+
+To find the switches, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.daily-chores.name" /%} row in the {% ui key="client:automation.group.utility" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
 
 ## Daily login bonus {% #login-bonus %}
 
