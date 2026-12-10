@@ -1,5 +1,8 @@
 {
   "nav.logs": "Дневници",
+  "nav.automation": "Автоматизация",
+  "nav.groupOperations": "Операции",
+  "nav.groupSystem": "Система",
   "logs.count_one": "{{shown, number}} от {{count, number}} ред",
   "logs.count_other": "{{shown, number}} от {{count, number}} реда",
   "logs.countMore_one": "{{shown, number}} от {{count, number}} ред, има още по-стари за зареждане",
@@ -838,6 +841,7 @@
   "automation.group.shops": "Магазини",
   "automation.group.utility": "Производство и поддръжка",
   "automation.group.account": "Акаунт",
+  "automation.group.soon": "Очаквайте скоро",
   "automation.card.problem": "Изисква внимание",
   "automation.tab.on": "Включено",
   "module.status": "Състояние",

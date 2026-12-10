@@ -1,5 +1,8 @@
 {
   "nav.logs": "Jurnale",
+  "nav.automation": "Automatizare",
+  "nav.groupOperations": "Operațiuni",
+  "nav.groupSystem": "Sistem",
   "logs.count_one": "{{shown, number}} din {{count, number}} linie",
   "logs.count_few": "{{shown, number}} din {{count, number}} linii",
   "logs.count_other": "{{shown, number}} din {{count, number}} de linii",
@@ -868,6 +871,7 @@
   "automation.group.shops": "Magazine",
   "automation.group.utility": "Producție și întreținere",
   "automation.group.account": "Cont",
+  "automation.group.soon": "În curând",
   "automation.card.problem": "Cere atenție",
   "automation.tab.on": "Pornit",
   "module.status": "Stare",

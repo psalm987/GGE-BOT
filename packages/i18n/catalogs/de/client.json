@@ -1,5 +1,8 @@
 {
   "nav.logs": "Protokolle",
+  "nav.automation": "Automatisierung",
+  "nav.groupOperations": "Betrieb",
+  "nav.groupSystem": "System",
   "logs.count_one": "{{shown, number}} von {{count, number}} Zeile",
   "logs.count_other": "{{shown, number}} von {{count, number}} Zeilen",
   "logs.countMore_one": "{{shown, number}} von {{count, number}} Zeile, ältere lassen sich nachladen",
@@ -838,6 +841,7 @@
   "automation.group.shops": "Shops",
   "automation.group.utility": "Produktion & Unterhalt",
   "automation.group.account": "Konto",
+  "automation.group.soon": "Demnächst",
   "automation.card.problem": "Braucht Aufmerksamkeit",
   "automation.tab.on": "An",
   "module.status": "Status",

@@ -1,5 +1,8 @@
 {
   "nav.logs": "Záznamy",
+  "nav.automation": "Automatizace",
+  "nav.groupOperations": "Operace",
+  "nav.groupSystem": "Systém",
   "logs.count_one": "{{shown, number}} z {{count, number}} řádku",
   "logs.count_few": "{{shown, number}} z {{count, number}} řádků",
   "logs.count_many": "{{shown, number}} z {{count, number}} řádku",
@@ -898,6 +901,7 @@
   "automation.group.shops": "Obchody",
   "automation.group.utility": "Výroba a údržba",
   "automation.group.account": "Účet",
+  "automation.group.soon": "Již brzy",
   "automation.card.problem": "Vyžaduje pozornost",
   "automation.tab.on": "Zapnuto",
   "module.status": "Stav",

@@ -1,5 +1,8 @@
 {
   "nav.logs": "Žurnalai",
+  "nav.automation": "Automatizavimas",
+  "nav.groupOperations": "Operacijos",
+  "nav.groupSystem": "Sistema",
   "logs.count_one": "{{shown, number}} iš {{count, number}} eilutės",
   "logs.count_few": "{{shown, number}} iš {{count, number}} eilučių",
   "logs.count_many": "{{shown, number}} iš {{count, number}} eilutės",
@@ -898,6 +901,7 @@
   "automation.group.shops": "Parduotuvės",
   "automation.group.utility": "Gamyba ir priežiūra",
   "automation.group.account": "Paskyra",
+  "automation.group.soon": "Netrukus",
   "automation.card.problem": "Reikia dėmesio",
   "automation.tab.on": "Įjungta",
   "module.status": "Būsena",

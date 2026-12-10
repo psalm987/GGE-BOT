@@ -1,5 +1,8 @@
 {
   "nav.logs": "Logid",
+  "nav.automation": "Automatiseerimine",
+  "nav.groupOperations": "Toimingud",
+  "nav.groupSystem": "Süsteem",
   "logs.count_one": "{{shown, number}} / {{count, number}} rida",
   "logs.count_other": "{{shown, number}} / {{count, number}} rida",
   "logs.countMore_one": "{{shown, number}} / {{count, number}} rida, laadida saab veel vanemaid",
@@ -838,6 +841,7 @@
   "automation.group.shops": "Poed",
   "automation.group.utility": "Tootmine ja hooldus",
   "automation.group.account": "Konto",
+  "automation.group.soon": "Tulekul",
   "automation.card.problem": "Vajab tähelepanu",
   "automation.tab.on": "Sees",
   "module.status": "Olek",

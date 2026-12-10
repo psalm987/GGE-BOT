@@ -1,5 +1,8 @@
 {
   "nav.logs": "Logboeken",
+  "nav.automation": "Automatisering",
+  "nav.groupOperations": "Operaties",
+  "nav.groupSystem": "Systeem",
   "logs.count_one": "{{shown, number}} van {{count, number}} regel",
   "logs.count_other": "{{shown, number}} van {{count, number}} regels",
   "logs.countMore_one": "{{shown, number}} van {{count, number}} regel, oudere regels zijn nog te laden",
@@ -838,6 +841,7 @@
   "automation.group.shops": "Winkels",
   "automation.group.utility": "Productie en onderhoud",
   "automation.group.account": "Account",
+  "automation.group.soon": "Binnenkort beschikbaar",
   "automation.card.problem": "Vraagt aandacht",
   "automation.tab.on": "Aan",
   "module.status": "Status",

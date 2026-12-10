@@ -1,5 +1,8 @@
 {
   "nav.logs": "Registros",
+  "nav.automation": "Automatización",
+  "nav.groupOperations": "Operaciones",
+  "nav.groupSystem": "Sistema",
   "logs.count_one": "{{shown, number}} de {{count, number}} línea",
   "logs.count_many": "{{shown, number}} de {{count, number}} de líneas",
   "logs.count_other": "{{shown, number}} de {{count, number}} líneas",
@@ -868,6 +871,7 @@
   "automation.group.shops": "Tiendas",
   "automation.group.utility": "Producción y mantenimiento",
   "automation.group.account": "Cuenta",
+  "automation.group.soon": "Próximamente",
   "automation.card.problem": "Necesita atención",
   "automation.tab.on": "Activado",
   "module.status": "Estado",

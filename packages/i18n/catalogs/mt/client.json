@@ -1,5 +1,8 @@
 {
   "nav.logs": "Reġistri",
+  "nav.automation": "Awtomatizzazzjoni",
+  "nav.groupOperations": "Operazzjonijiet",
+  "nav.groupSystem": "Sistema",
   "logs.count_one": "{{shown, number}} minn {{count, number}} linja",
   "logs.count_two": "{{shown, number}} minn żewġ linji",
   "logs.count_few": "{{shown, number}} minn {{count, number}} linji",
@@ -928,6 +931,7 @@
   "automation.group.shops": "Ħwienet",
   "automation.group.utility": "Produzzjoni u manutenzjoni",
   "automation.group.account": "Kont",
+  "automation.group.soon": "Ġej dalwaqt",
   "automation.card.problem": "Jeħtieġ attenzjoni",
   "automation.tab.on": "Mixgħul",
   "module.status": "Stat",

@@ -1,5 +1,8 @@
 {
   "nav.logs": "Logge",
+  "nav.automation": "Automatisering",
+  "nav.groupOperations": "Drift",
+  "nav.groupSystem": "System",
   "logs.count_one": "{{shown, number}} af {{count, number}} linje",
   "logs.count_other": "{{shown, number}} af {{count, number}} linjer",
   "logs.countMore_one": "{{shown, number}} af {{count, number}} linje, flere ældre kan indlæses",
@@ -838,6 +841,7 @@
   "automation.group.shops": "Butikker",
   "automation.group.utility": "Produktion og vedligehold",
   "automation.group.account": "Konto",
+  "automation.group.soon": "Kommer snart",
   "automation.card.problem": "Kræver opmærksomhed",
   "automation.tab.on": "Slået til",
   "module.status": "Status",

@@ -1,5 +1,8 @@
 {
   "nav.logs": "Журнали",
+  "nav.automation": "Автоматизація",
+  "nav.groupOperations": "Операції",
+  "nav.groupSystem": "Система",
   "logs.count_one": "{{shown, number}} із {{count, number}} рядка",
   "logs.count_few": "{{shown, number}} із {{count, number}} рядків",
   "logs.count_many": "{{shown, number}} із {{count, number}} рядків",
@@ -898,6 +901,7 @@
   "automation.group.shops": "Крамниці",
   "automation.group.utility": "Виробництво та утримання",
   "automation.group.account": "Акаунт",
+  "automation.group.soon": "Незабаром",
   "automation.card.problem": "Потребує уваги",
   "automation.tab.on": "Увімкнено",
   "module.status": "Стан",

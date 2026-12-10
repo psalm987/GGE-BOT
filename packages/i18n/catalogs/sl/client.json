@@ -1,5 +1,8 @@
 {
   "nav.logs": "Dnevniki",
+  "nav.automation": "Avtomatizacija",
+  "nav.groupOperations": "Operacije",
+  "nav.groupSystem": "Sistem",
   "logs.count_one": "{{shown, number}} od {{count, number}} vrstice",
   "logs.count_two": "{{shown, number}} od {{count, number}} vrstic",
   "logs.count_few": "{{shown, number}} od {{count, number}} vrstic",
@@ -898,6 +901,7 @@
   "automation.group.shops": "Trgovine",
   "automation.group.utility": "Proizvodnja in vzdrževanje",
   "automation.group.account": "Račun",
+  "automation.group.soon": "Kmalu na voljo",
   "automation.card.problem": "Zahteva pozornost",
   "automation.tab.on": "Vklopljeno",
   "module.status": "Stanje",

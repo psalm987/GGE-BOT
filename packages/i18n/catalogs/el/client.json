@@ -1,5 +1,8 @@
 {
   "nav.logs": "Καταγραφές",
+  "nav.automation": "Αυτοματισμός",
+  "nav.groupOperations": "Λειτουργίες",
+  "nav.groupSystem": "Σύστημα",
   "logs.count_one": "{{shown, number}} από {{count, number}} γραμμή",
   "logs.count_other": "{{shown, number}} από {{count, number}} γραμμές",
   "logs.countMore_one": "{{shown, number}} από {{count, number}} γραμμή, υπάρχουν κι άλλες παλαιότερες",
@@ -838,6 +841,7 @@
   "automation.group.shops": "Καταστήματα",
   "automation.group.utility": "Παραγωγή και συντήρηση",
   "automation.group.account": "Λογαριασμός",
+  "automation.group.soon": "Έρχεται σύντομα",
   "automation.card.problem": "Θέλει προσοχή",
   "automation.tab.on": "Ενεργό",
   "module.status": "Κατάσταση",

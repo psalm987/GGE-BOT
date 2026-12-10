@@ -1,5 +1,8 @@
 {
   "nav.logs": "Žurnāli",
+  "nav.automation": "Automatizācija",
+  "nav.groupOperations": "Darbības",
+  "nav.groupSystem": "Sistēma",
   "logs.count_zero": "Rindas: {{shown, number}} no {{count, number}}",
   "logs.count_one": "Rindas: {{shown, number}} no {{count, number}}",
   "logs.count_other": "Rindas: {{shown, number}} no {{count, number}}",
@@ -868,6 +871,7 @@
   "automation.group.shops": "Veikali",
   "automation.group.utility": "Ražošana un uzturēšana",
   "automation.group.account": "Konts",
+  "automation.group.soon": "Drīzumā",
   "automation.card.problem": "Jāpievērš uzmanība",
   "automation.tab.on": "Ieslēgts",
   "module.status": "Stāvoklis",
