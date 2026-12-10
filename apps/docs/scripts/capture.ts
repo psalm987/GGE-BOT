@@ -99,11 +99,12 @@ async function viaSidebar(page: any, width: Width, name: string) {
     await page.getByRole("heading", { level: 1, name }).waitFor()
 }
 
-async function moduleSettings(page: any, width: Width, name: string) {
+async function moduleTab(page: any, width: Width, group: string, name: string) {
     await openAccount(page, "Ironhold")
-    await viaSidebar(page, width, "Automation")
-    await page.getByRole("button", { name: `Settings for ${name}` }).click()
-    return page.getByRole("dialog", { name })
+    await viaSidebar(page, width, group)
+    await page.getByRole("tab", { name: new RegExp(`^${name}( On| Needs attention)?( Soon)?$`) }).click()
+    await page.getByRole("heading", { level: 2, name }).waitFor()
+    return page.locator(".gge-panel")
 }
 
 async function pick(page: any, scope: any, name: string) {
@@ -130,17 +131,17 @@ const SHOTS: Shot[] = [
         await page.getByRole("dialog", { name: "Account overview" }).getByText("48,250,310").waitFor()
         await page.locator(".gge-top-accounts").waitFor()
     } },
-    { id: "automation", async show(page, width) {
+    { id: "offense", async show(page, width) {
         await openAccount(page, "Ironhold")
-        await viaSidebar(page, width, "Automation")
-        await page.getByRole("region", { name: "Offense" }).getByRole("article", { name: "Towers" }).waitFor()
+        await viaSidebar(page, width, "Offense")
+        await page.getByRole("heading", { level: 2, name: "Berimond" }).waitFor()
     } },
     { id: "towers", async show(page, width) {
-        const panel = await moduleSettings(page, width, "Towers")
+        const panel = await moduleTab(page, width, "Offense", "Towers")
         await panel.getByText("Account daily cap").waitFor()
     } },
     { id: "army-editor", async show(page, width) {
-        const panel = await moduleSettings(page, width, "Fortress")
+        const panel = await moduleTab(page, width, "Offense", "Fortress")
         await panel.getByRole("tab", { name: "Attack fortresses (Burning Sands)", selected: true }).waitFor()
         const form = panel.getByRole("tabpanel")
         await form.locator(`[aria-label="Army"] .ant-segmented-item`, { hasText: "Waves" }).click()
@@ -151,9 +152,9 @@ const SHOTS: Shot[] = [
         await form.getByRole("spinbutton", { name: "Wave 1, Left flank, troop 1: how many" }).fill("40")
         await form.getByRole("spinbutton", { name: "Wave 1, Left flank, troop 1: how many" }).blur()
     }, async frame(page) {
-        await page.getByRole("dialog").getByRole("tabpanel").locator(`[aria-label="Army"]`).evaluate((el: HTMLElement) => {
-            const body = el.closest(".gge-panel-body")!
-            body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 48
+        await page.locator(".gge-panel").getByRole("tabpanel").locator(`[aria-label="Army"]`).evaluate((el: HTMLElement) => {
+            el.scrollIntoView({ block: "start" })
+            scrollBy(0, -48)
         })
     } },
     { id: "virtual-presets", async show(page, width) {
@@ -194,12 +195,8 @@ const SHOTS: Shot[] = [
         await page.getByLabel("Game account name").waitFor()
     } },
     { id: "coming-soon", async show(page, width) {
-        await openAccount(page, "Ironhold")
-        await viaSidebar(page, width, "Automation")
-        const soon = page.getByRole("button", { name: /^Coming soon/ })
-        if (await soon.getAttribute("aria-expanded") !== "true") await soon.click()
-        await page.getByRole("button", { name: "Settings for Castle manager" }).click()
-        await page.getByRole("dialog", { name: "Castle manager" }).getByRole("link", { name: "Ask for it" }).waitFor()
+        const panel = await moduleTab(page, width, "Account", "Castle manager")
+        await panel.getByRole("link", { name: "Ask for it" }).waitFor()
     } },
 ]
 

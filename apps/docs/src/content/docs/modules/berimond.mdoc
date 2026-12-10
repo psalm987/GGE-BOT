@@ -1,7 +1,7 @@
 ---
 title: Berimond
 description: Attack the watchtowers of the Berimond kingdom from your camp during the Berimond Kingdom event, and keep the camp stocked with troops, never with rubies.
-appRoute: /a/:accountId/automation/berimond
+appRoute: /a/:accountId/offense
 plugin: berimondKingdom
 sources:
   - packages/bot-core/plugins/berimondKingdom.js
@@ -73,7 +73,7 @@ Turn on **Log only: write the attacks to the log instead of sending them**. The 
 
 ## Settings {% #settings %}
 
-To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.berimond.name" /%} row in the {% ui key="client:automation.group.attacks" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.attacks" /%} in its sidebar, then the {% ui key="client:modules.berimond.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
 
 {% settings plugin="berimondKingdom" /%}
 

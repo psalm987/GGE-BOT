@@ -1,8 +1,5 @@
 {
   "nav.logs": "Logleabhair",
-  "nav.automation": "Uathoibriú",
-  "nav.groupOperations": "Oibríochtaí",
-  "nav.groupSystem": "Córas",
   "logs.count_one": "{{shown, number}} as {{count, number}} líne",
   "logs.count_two": "{{shown, number}} as {{count, number}} líne",
   "logs.count_few": "{{shown, number}} as {{count, number}} líne",
@@ -931,7 +928,6 @@
   "automation.group.shops": "Siopaí",
   "automation.group.utility": "Táirgeadh agus cothabháil",
   "automation.group.account": "Cuntas",
-  "automation.group.soon": "Ag teacht go luath",
   "automation.card.problem": "Teastaíonn aird",
   "automation.tab.on": "Air",
   "module.status": "Stádas",

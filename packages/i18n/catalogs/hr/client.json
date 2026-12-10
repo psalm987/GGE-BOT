@@ -1,8 +1,5 @@
 {
   "nav.logs": "Zapisnici",
-  "nav.automation": "Automatizacija",
-  "nav.groupOperations": "Operacije",
-  "nav.groupSystem": "Sustav",
   "logs.count_one": "{{shown, number}} od {{count, number}} retka",
   "logs.count_few": "{{shown, number}} od {{count, number}} retka",
   "logs.count_other": "{{shown, number}} od {{count, number}} redaka",
@@ -871,7 +868,6 @@
   "automation.group.shops": "Trgovine",
   "automation.group.utility": "Proizvodnja i održavanje",
   "automation.group.account": "Račun",
-  "automation.group.soon": "Uskoro dolazi",
   "automation.card.problem": "Traži pažnju",
   "automation.tab.on": "Uključeno",
   "module.status": "Stanje",

@@ -1,8 +1,5 @@
 {
   "nav.logs": "السجلات",
-  "nav.automation": "الأتمتة",
-  "nav.groupOperations": "العمليات",
-  "nav.groupSystem": "النظام",
   "logs.count_zero": "{{shown, number}} من {{count, number}} سطر",
   "logs.count_one": "{{shown, number}} من سطر واحد",
   "logs.count_two": "{{shown, number}} من سطرين",
@@ -961,7 +958,6 @@
   "automation.group.shops": "المتاجر",
   "automation.group.utility": "الإنتاج والصيانة",
   "automation.group.account": "الحساب",
-  "automation.group.soon": "قريبًا",
   "automation.card.problem": "تحتاج إلى انتباه",
   "automation.tab.on": "مفعّل",
   "module.status": "الحالة",

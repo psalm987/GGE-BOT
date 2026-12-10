@@ -51,17 +51,21 @@ A card with an amber border needs you, for example after a ban or a wrong passwo
 
 ## Open an account {% #open-account %}
 
-Choose anywhere on a card, or its {% ui key="client:dashboard.card.open" /%} button. The account's Command Center opens. Its sidebar lists the account's pages:
+Choose anywhere on a card, or its {% ui key="client:dashboard.card.open" /%} button. The account's Command Center opens. Its sidebar lists the account's pages, from top to bottom:
 
-- {% ui key="client:nav.groupOperations" /%}: {% ui key="client:modules.live-view.name" /%}, {% ui key="client:nav.automation" /%}, [{% ui key="client:nav.store" /%}](/war-room/store/), the presets, Discord, the [trackers](/war-room/trackers/) and [{% ui key="client:nav.logs" /%}](/war-room/logs/).
-- {% ui key="client:nav.groupSystem" /%}: {% ui key="common:nav.settings" /%}, with this account's {% ui key="client:drawer.accountSettings" /%} and {% ui key="client:drawer.schedule" /%} tabs.
+- {% ui key="client:nav.accounts" /%}, which takes you back to all your accounts.
+- {% ui key="client:modules.live-view.name" /%}, the page an account opens on.
+- A page for each group of {% term id="module" %}modules{% /term %}: {% ui key="client:automation.group.attacks" /%}, {% ui key="client:automation.group.defense" /%}, {% ui key="client:automation.group.pvp" /%}, {% ui key="client:automation.group.shops" /%}, {% ui key="client:automation.group.utility" /%} and {% ui key="client:automation.group.account" /%}.
+- {% ui key="client:modules.virtual-presets.name" /%}, {% ui key="client:nav.discord" /%} and {% ui key="client:nav.eventWorlds" /%}.
+- [{% ui key="client:nav.store" /%}](/war-room/store/), [{% ui key="client:nav.trackers" /%}](/war-room/trackers/) and [{% ui key="client:nav.logs" /%}](/war-room/logs/).
+- {% ui key="common:nav.settings" /%}, with this account's {% ui key="client:drawer.accountSettings" /%} and {% ui key="client:drawer.schedule" /%} tabs.
 
 The header shows which account is open, its status, its attacks today, and {% ui key="common:action.start" /%} or {% ui key="common:action.stop" /%}. Pick another account there to switch without going back.
 
 A few places worth knowing:
 
 - {% ui key="client:modules.live-view.name" /%}, tab {% ui key="client:nav.tab.castles" /%}: what the bot last read from the game, such as coins, {% term id="ruby" %}rubies{% /term %}, food, {% term id="mead" %}mead{% /term %} and {% term id="aquamarine" %}aquamarine{% /term %}. Below them, {% ui key="client:overview.problems.title" /%} lists what the game refused the bot lately, in plain words. The list keeps the last 100 kinds of refusal, also after the bot stops.
-- {% ui key="client:nav.automation" /%}: every {% term id="module" %}module{% /term %} with its switch. See [modules](/modules/).
+- {% ui key="client:automation.group.attacks" /%} and the other module pages: a tab for each module, with its switch and its settings. See [the module pages](/modules/#module-pages).
 - {% ui key="client:nav.logs" /%}: this account's {% term id="log" %}log{% /term %} lines, live, and its {% ui key="client:drawer.runHistory" /%}: the last 20 runs, with when each started, how long it ran and why it ended. See [the Logs page](/war-room/logs/#account-logs).
 - {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.accountSettings" /%}: the pause between attacks, the **Daily attack limit**, which {% term id="time-skip" %}time skips{% /term %} the bot may use, the **Shutoff timer**, and whether the bot may read [gge-tracker.com timetables](#gge-tracker).
 - {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.schedule" /%}: turn on {% ui key="client:schedule.toggle" /%} to let the bot work only inside the windows you set.
@@ -74,7 +78,7 @@ To act on several accounts at once, tick the box at the top of each card. {% ui 
 
 ## Add a game account {% #add-account %}
 
-Choose {% ui key="client:account.add" /%} at the top of the page, or the dashed card after the last account. The {% ui key="client:drawer.titleNew" /%} panel opens with the account name, the server, the game password and the {% ui key="client:drawer.eventLabel" /%} switch. The [quick start](/quick-start/#add-account) walks you through each field. You choose the plugins later, on the account's {% ui key="client:nav.automation" /%} page.
+Choose {% ui key="client:account.add" /%} at the top of the page, or the dashed card after the last account. The {% ui key="client:drawer.titleNew" /%} panel opens with the account name, the server, the game password and the {% ui key="client:drawer.eventLabel" /%} switch. The [quick start](/quick-start/#add-account) walks you through each field. You choose the plugins later, on the account's [module pages](/modules/#module-pages).
 
 {% screenshot id="add-account" alt="The Add game account panel with the account name, server and game password fields and the External event account switch." /%}
 

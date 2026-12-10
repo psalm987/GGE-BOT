@@ -1,7 +1,7 @@
 ---
 title: Castle builder
 description: Write a build plan for each castle, and the bot builds to it, buys expansions, sends wood and stone to your Storm Islands castle, and never pays with rubies.
-appRoute: /a/:accountId/automation/castle-builder
+appRoute: /a/:accountId/production/castle-builder
 plugin: build
 sources:
   - packages/bot-core/plugins/build.js
@@ -109,7 +109,7 @@ The {% ui key="client:module.status" /%} card says what the plugin is doing and 
 
 ## Settings {% #settings %}
 
-To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. Find the {% ui key="client:modules.castle-builder.name" /%} row in the {% ui key="client:automation.group.utility" /%} group and choose its gear. The settings open in a panel over the page. See [how the settings panel works](/modules/#open-settings).
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.utility" /%} in its sidebar, then the {% ui key="client:modules.castle-builder.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
 
 ### Build {% #settings-build %}
 

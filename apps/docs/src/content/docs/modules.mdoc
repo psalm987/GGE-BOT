@@ -13,33 +13,32 @@ Welcome to the war table. A {% term id="module" %}module{% /term %} groups the j
 
 {% terms_on_page /%}
 
-## The Automation page {% #automation %}
+## The module pages {% #module-pages %}
 
-[Open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.automation" /%} in its sidebar. The page lists every module as a row, in groups that open and close. A group's header counts its modules that are on, that need attention and that are off.
+[Open the account](/war-room/dashboard/#open-account). Its sidebar has one page for each group of modules: {% ui key="client:automation.group.attacks" /%}, {% ui key="client:automation.group.defense" /%}, {% ui key="client:automation.group.pvp" /%}, {% ui key="client:automation.group.shops" /%}, {% ui key="client:automation.group.utility" /%} and {% ui key="client:automation.group.account" /%}. Each module of the group is a tab on its page, and the page opens on the first tab. {% ui key="client:automation.group.pvp" /%} and {% ui key="client:automation.group.shops" /%} hold one module each, so they show its settings with no tabs.
 
-{% screenshot id="automation" alt="The Automation page of the account Ironhold: the Offense group open with a row for each module, each with its switch or how many of its plugins are on, and a gear at the end; the Defense and PvP and Shops groups below." /%}
+{% screenshot id="offense" alt="The Offense page of the account Ironhold: Offense marked in the sidebar, a tab for each Offense module from Berimond to Blade Coast with Rift raid and Leveller marked Soon at the end, and the Berimond tab open with its switch, the Simple and Advanced switch, the Guide button and its settings." /%}
 
-Each row shows its module's name and what it is doing now:
+A tab's name tells you how its module is doing:
 
-- A module with one plugin has its switch at the start of the row. Switching it changes the plugin at once, without a save.
-- A module with several plugins shows how many are on, such as **1 of 3 on**, and names each one that is on.
-- A tag shows each plugin's state, such as {% ui key="client:plugins.state.off" /%}, {% ui key="client:plugins.state.running" /%} or {% ui key="client:plugins.state.waiting" /%}. While the bot is running, a module with one plugin also says in words what the plugin is doing.
-- {% ui key="client:automation.card.problem" /%} means the game refused that plugin something lately.
+- A green dot means at least one of the module's plugins is on.
+- An amber dot means a plugin that is on needs attention. The bot reported an error, or the game refused that plugin something lately.
+- {% ui key="client:modules.soonTag" /%} marks a module that is not built yet. These tabs come last. See [modules still to come](#soon).
 
-The line above the groups counts the attack plugins that are on against your [attack cap](#attack-cap). Modules marked Soon are in the last group, {% ui key="client:automation.group.soon" /%}.
+## Change a module's settings {% #open-settings %}
 
-## Open a module's settings {% #open-settings %}
-
-Choose the gear at the end of a row. The module's settings open in a panel over the {% ui key="client:nav.automation" /%} page. On a phone, the panel fills the screen. The panel's address is its own, so you can bookmark it or send it to yourself.
+Choose the module's tab. Its settings fill the page below the tabs. The address names the page and the tab, so you can bookmark it or send it to yourself.
 
 - At the top are the module's name, its switch if it has one plugin, and {% ui key="client:panel.guide" /%}, which opens the module's page in these docs.
 - {% ui key="client:panel.simple" /%} and {% ui key="client:panel.advanced" /%} choose how many settings you see. {% ui key="client:panel.simple" /%} shows the main ones. {% ui key="client:panel.advanced" /%} shows them all. Your browser remembers the choice. A module with no advanced settings has no such switch.
 - A module with several plugins shows them as tabs, as a panel for each {% term id="kingdom" %}kingdom{% /term %}, or one below the other. Each plugin has its own switch, on the {% ui key="client:module.status" /%} card or in its kingdom's panel.
-- The bar at the bottom counts your unsaved changes. Choose {% ui key="client:panel.save" /%} to save them. If you close the panel with changes, the app asks first.
+- A switch is a change like any other. The bar at the bottom counts your unsaved changes. Choose {% ui key="client:panel.save" /%} to save them. If you leave the tab with changes, the app asks first.
+
+While the bot is running, a plugin that is on shows its state next to its switch, such as {% ui key="client:plugins.state.running" /%} or {% ui key="client:plugins.state.waiting" /%}. In a module with several plugins, each plugin also says in words what it is doing now, on the {% ui key="client:module.status" /%} card or in its kingdom's panel. [Live map](/modules/live-map/#modules) shows those words for every module.
 
 ## Modules with a page of their own {% #overview %}
 
-These modules are not rows on the {% ui key="client:nav.automation" /%} page. Each one has its own place in the account's sidebar.
+These modules are not on a group page. Each one has its own place in the account's sidebar.
 
 - [Live view](/modules/live-view/) is the page an account opens on. It shows what the bot last read from the game: castle stores, marches and session gains.
 - [Live map](/modules/live-map/) is a tab of Live view. It draws what the bot is doing now: your castles and marches on a map, attacks on you with what the bot plans to do about them, and each module's work.
@@ -57,11 +56,14 @@ These modules are not rows on the {% ui key="client:nav.automation" /%} page. Ea
 - [Invasion events](/modules/invasion-events/) attacks {% term id="foreign-lord" %}Foreign Lords{% /term %} and {% term id="bloodcrow" %}Bloodcrow{% /term %} camps for {% term id="glory" %}glory{% /term %}.
 - [Blade Coast](/modules/blade-coast/) plays the Blade Coast event, from building the camp to attacking the Kraken, and never pays with {% term id="ruby" %}rubies{% /term %}.
 
-## Defense & PvP {% #pvp %}
+## Defense {% #defense %}
 
 - [Alert and autostation](/modules/alert-autostation/) moves a castle's troops to a protected alliance castle before a player's attack lands.
-- [Player attacks](/modules/attack-castle-lords/) sends the attack profiles you save against other players' castles. It starts in {% term id="log-only" %}Log only{% /term %}, and it sends nothing while the game command is unconfirmed.
 - [Asset monitor](/modules/asset-monitor/) watches your capitals and metropolises and, when one is captured, clears it with one attack from a castle you pick. It starts in {% term id="log-only" %}Log only{% /term %} and sends no attack until the game's commands for these areas are confirmed.
+
+## PvP {% #pvp %}
+
+- [Player attacks](/modules/attack-castle-lords/) sends the attack profiles you save against other players' castles. It starts in {% term id="log-only" %}Log only{% /term %}, and it sends nothing while the game command is unconfirmed.
 
 ## Shops {% #shops %}
 
@@ -164,13 +166,13 @@ GGE Command measures map distances in {% term id="click" %}clicks{% /term %}, on
 
 Modules marked Soon in the app have no page here yet. You find them in three places:
 
-- On the {% ui key="client:nav.automation" /%} page, the {% ui key="client:automation.group.soon" /%} group holds {% ui key="client:modules.castle-manager.name" /%}, {% ui key="client:modules.food-manager.name" /%}, {% ui key="client:modules.rift-raid.name" /%} and {% ui key="client:modules.leveller.name" /%}.
+- On the {% ui key="client:automation.group.attacks" /%} page, the last tabs are {% ui key="client:modules.rift-raid.name" /%} and {% ui key="client:modules.leveller.name" /%}. On the {% ui key="client:automation.group.account" /%} page, they are {% ui key="client:modules.castle-manager.name" /%} and {% ui key="client:modules.food-manager.name" /%}.
 - In the account's sidebar, {% ui key="client:nav.eventWorlds" /%} is marked Soon. Its {% ui key="client:nav.tab.beyondTheHorizon" /%} tab lists {% ui key="client:modules.coin-farmer.name" /%}, {% ui key="client:modules.bth-blacksmith.name" /%}, {% ui key="client:modules.influence-farming.name" /%}, {% ui key="client:modules.recruiter.name" /%}, {% ui key="client:modules.equipment-manager.name" /%}, {% ui key="client:modules.or-storms.name" /%} and {% ui key="client:modules.mp-builder.name" /%}.
 - In the settings of [Shops](/modules/shops/), {% ui key="client:modules.shops.soon.offerBuyer.name" /%} is marked Soon.
 
-The gear on a row in {% ui key="client:automation.group.soon" /%} opens a panel that says what the module will do. Some also show the settings they will have, greyed out, so you can see them but not change them. Choose {% ui key="client:module.soon.contact" /%} there to open the [Contact](/contact/) page and tell us you want it.
+The tab of a module marked Soon says what the module will do. Some also show the settings they will have, greyed out, so you can see them but not change them. Choose {% ui key="client:module.soon.contact" /%} there to open the [Contact](/contact/) page and tell us you want it.
 
-{% screenshot id="coming-soon" alt="The Castle manager panel over the Automation page, a module marked Soon: one line on what the module will do, a Coming soon note with the Ask for it button, and the settings it will have, greyed out." /%}
+{% screenshot id="coming-soon" alt="The Castle manager tab of the Account page, a module marked Soon: one line on what the module will do, a Coming soon note with the Ask for it button, and the settings it will have, greyed out." /%}
 
 ## Related errors {% #errors %}
 

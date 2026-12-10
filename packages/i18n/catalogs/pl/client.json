@@ -1,8 +1,5 @@
 {
   "nav.logs": "Dzienniki",
-  "nav.automation": "Automatyzacja",
-  "nav.groupOperations": "Operacje",
-  "nav.groupSystem": "System",
   "logs.count_one": "{{shown, number}} z {{count, number}} wiersza",
   "logs.count_few": "{{shown, number}} z {{count, number}} wierszy",
   "logs.count_many": "{{shown, number}} z {{count, number}} wierszy",
@@ -901,7 +898,6 @@
   "automation.group.shops": "Sklepy",
   "automation.group.utility": "Produkcja i utrzymanie",
   "automation.group.account": "Konto",
-  "automation.group.soon": "Już wkrótce",
   "automation.card.problem": "Wymaga uwagi",
   "automation.tab.on": "Włączone",
   "module.status": "Status",
