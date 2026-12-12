@@ -785,7 +785,7 @@ exports[`Nomads, the Event Camp options > sides: only the ticked sides are fille
   "BPC": 0,
   "CD": 99,
   "FC": 0,
-  "HBW": -1,
+  "HBW": 1,
   "ICA": 0,
   "KID": 0,
   "LID": 9,
@@ -1207,7 +1207,7 @@ exports[`Nomads, the Event Camp options > source castle: attacks leave from the 
   "KID": 0,
   "LID": 9,
   "LP": 0,
-  "PTT": 0,
+  "PTT": 1,
   "RW": [
     [
       603,
@@ -1619,7 +1619,7 @@ exports[`Nomads, the Event Camp options > tools: No tools sends troops only, and
   "BPC": 0,
   "CD": 99,
   "FC": 0,
-  "HBW": -1,
+  "HBW": 1,
   "ICA": 0,
   "KID": 0,
   "LID": 9,
@@ -2453,7 +2453,7 @@ exports[`Samurai, the Event Camp options > sides: only the ticked sides are fill
   "BPC": 0,
   "CD": 99,
   "FC": 0,
-  "HBW": -1,
+  "HBW": 1,
   "ICA": 0,
   "KID": 0,
   "LID": 9,
@@ -2875,7 +2875,7 @@ exports[`Samurai, the Event Camp options > source castle: attacks leave from the
   "KID": 0,
   "LID": 9,
   "LP": 0,
-  "PTT": 0,
+  "PTT": 1,
   "RW": [
     [
       603,
@@ -3287,7 +3287,7 @@ exports[`Samurai, the Event Camp options > tools: No tools sends troops only, an
   "BPC": 0,
   "CD": 99,
   "FC": 0,
-  "HBW": -1,
+  "HBW": 1,
   "ICA": 0,
   "KID": 0,
   "LID": 9,

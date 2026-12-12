@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 const require = createRequire(import.meta.url)
 const { melee, ranged, tool, unit } = require("./harness/army-bots.cjs")
 const { runEvent } = require("./harness/event-bots.cjs")
-const { parseTarget, campQueue, hitsBeforeCooldown, eventCampOptions, EVENT_PROFILES } = require("../eventCamps.js")
+const { parseTarget, campQueue, hitsBeforeCooldown, eventCampOptions, EVENT_PROFILES, LANDING_GAP_MS, LANDED_HOLD_MS, NOT_READY_HOLD_MS } = require("../eventCamps.js")
 const { campAttackLine } = require("../attackLog.js")
 
 const camp = (x, y, wait = 0, type = 27) => ({ type, x, y, extraData: [0, 0, wait, 0, 0, 5, 0], timeSinceRequest: Date.now() })
@@ -72,6 +72,56 @@ describe("a camp plugin's target", () => {
             expect(campQueue(parseTarget({}), [first, second], () => 2).pick([march, march], 0)).toBe(second)
             const onlyOne = campQueue(parseTarget({}), [{ ...first }], () => 2)
             expect(onlyOne.pick([march, march], 0)).toBeUndefined()
+        })
+        test("with skips a full camp takes one more march once the landing gap has passed since it was last handed out", () => {
+            const area = { x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 }
+            const queue = campQueue(parseTarget({}), [area])
+            const march = { targetAttack: { x: 1, y: 1 } }
+            expect(queue.pick([], 0)).toBe(area)
+            expect(queue.pick([march], LANDING_GAP_MS - 1)).toBeUndefined()
+            expect(queue.pick([march], LANDING_GAP_MS)).toBe(area)
+            expect(queue.pick([march, march], LANDING_GAP_MS + 1)).toBeUndefined()
+            expect(queue.pick([march, march], 2 * LANDING_GAP_MS)).toBe(area)
+        })
+        test("a full camp gets no march past its room without skips, out of skips, or with the skip budget spent", () => {
+            const march = { targetAttack: { x: 1, y: 1 } }
+            const fresh = () => ({ x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 })
+            const later = 10 * LANDING_GAP_MS
+
+            const waiting = campQueue(parseTarget({ targetMode: 1 }), [fresh()])
+            waiting.pick([], 0)
+            expect(waiting.pick([march], later)).toBeUndefined()
+
+            const outOfSkips = campQueue(parseTarget({}), [fresh()])
+            outOfSkips.pick([], 0)
+            outOfSkips.outOfSkips(later)
+            expect(outOfSkips.pick([march], later)).toBeUndefined()
+
+            const budgetSpent = campQueue(parseTarget({ skipBudgetPerDay: 1 }), [fresh()])
+            budgetSpent.pick([], 0)
+            budgetSpent.skipped(0)
+            expect(budgetSpent.pick([march], later)).toBeUndefined()
+        })
+        test("a camp the game refused is held briefly right after one of the plugin's marches landed on it, and 5 minutes otherwise", () => {
+            const now = 1_000_000
+            const area = () => ({ x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: now })
+
+            const justLanded = campQueue(parseTarget({}), [area()])
+            justLanded.update({ x: 1, y: 1, extraData: [0, 0, 1800] }, now)
+            justLanded.refused(justLanded.areas[0], now + 2_000)
+            expect(justLanded.pick([], now + 2_000 + LANDED_HOLD_MS - 1)).toBeUndefined()
+            expect(justLanded.pick([], now + 2_000 + LANDED_HOLD_MS)).toBe(justLanded.areas[0])
+
+            const longAgo = campQueue(parseTarget({}), [area()])
+            longAgo.update({ x: 1, y: 1, extraData: [0, 0, 1800] }, now)
+            longAgo.refused(longAgo.areas[0], now + LANDED_HOLD_MS)
+            expect(longAgo.pick([], now + LANDED_HOLD_MS + NOT_READY_HOLD_MS - 1)).toBeUndefined()
+
+            const noSkips = campQueue(parseTarget({ targetMode: 1 }), [area()])
+            noSkips.update({ x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: now }, now)
+            noSkips.refused(noSkips.areas[0], now + 2_000)
+            expect(noSkips.pick([], now + 2_000 + LANDED_HOLD_MS)).toBeUndefined()
+            expect(noSkips.pick([], now + 2_000 + NOT_READY_HOLD_MS)).toBe(noSkips.areas[0])
         })
         test("a camp's room is one by default", () => {
             const ready = { x: 2, y: 2, extraData: [0, 0, 0], timeSinceRequest: 0 }
@@ -185,7 +235,7 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(targets(sent)).toEqual([[110, 105]])
     })
 
-    test("with skips one camp gets no more marches than the hits it takes before its wait starts", async () => {
+    test("with skips one camp gets no more marches than the hits it takes before its wait starts, inside the landing gap", async () => {
         const marching = []
         const marchOut = cra => { marching.push({ kingdomID: 0, targetAttack: { x: cra.TX, y: cra.TY } }) }
         const rows = [{ eventAutoScalingCampID: 5, camplevel: "50", coolDown: "0" }, { eventAutoScalingCampID: 6, coolDown: "0" }, { eventAutoScalingCampID: 7, coolDown: "600" }]
@@ -307,7 +357,7 @@ describe.each([["Nomads", nomads, 27, "attackNomads"], ["Samurai", samurai, 29, 
         const old = await run({ noChests: true, useFeather: true }, game())
         const now = await run({ tools: 1, horse: 2 }, game())
         expect(now.cra).toEqual(old.cra)
-        const everySide = await run({ attackLeft: true, attackMiddle: true, attackRight: true, attackCourtyard: true, attackWaves: 0, minTroops: 0, tools: 2, horse: 0, attacksPerRun: 0 }, game())
+        const everySide = await run({ attackLeft: true, attackMiddle: true, attackRight: true, attackCourtyard: true, attackWaves: 0, minTroops: 0, tools: 2, horse: 3, attacksPerRun: 0 }, game())
         expect(everySide.cra).toEqual((await run({}, game())).cra)
     })
 
