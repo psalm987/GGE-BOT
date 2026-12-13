@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 import type { PluginCatalogEntry, PluginOptionDef } from "@gge/contracts"
-import { footerState, groupShows, hiddenBy, invalidOptions, optionGroups, readPanelMode, rememberPanelMode, summaryOf, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
+import { footerState, formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, readPanelMode, rememberPanelMode, summaryOf, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
 
 const def = (value: unknown) => value as PluginOptionDef
 const fortress = [
@@ -40,6 +40,22 @@ describe("what Simple and Advanced show", () => {
         const titles = (context: ShowContext) => optionGroups(towers).filter(group => groupShows(group, context)).map(group => group.title)
         expect(titles(ctx())).toEqual(["targetSettings", "limitSettings", "armyMode", "attackSettings"])
         expect(titles(ctx({ mode: "advanced" }))).toEqual(["targetSettings", "limitSettings", "horseSettings", "armyMode", "attackSettings", "armourySettings"])
+    })
+
+    test("the commander options the module's picker draws don't keep a group of advanced options in sight", () => {
+        const camps = {
+            key: "attackNomads", force: false, hidden: false,
+            options: [
+                def({ type: "Label", key: "horseSettings" }),
+                def({ type: "Select", key: "horse", selection: ["none", "coin"], default: 1, advanced: true }),
+                def({ type: "Text", key: "commanderWhiteList", default: "" }),
+                def({ type: "Number", key: "vipCommanders", min: 0, max: 300, default: 0 }),
+            ],
+            checks: [{ type: "commanders", option: "commanderWhiteList", vip: "vipCommanders" }],
+        } as PluginCatalogEntry
+        const titles = (context: ShowContext) => optionGroups(formOptions(camps)).filter(group => groupShows(group, context)).map(group => group.title)
+        expect(titles(ctx())).toEqual([])
+        expect(titles(ctx({ mode: "advanced" }))).toEqual(["horseSettings"])
     })
 
     test("the army mode still picks which army options show, whatever the panel's mode", () => {

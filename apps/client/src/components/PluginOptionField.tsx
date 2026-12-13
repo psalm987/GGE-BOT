@@ -482,8 +482,6 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
     const number = (value: number | undefined) => value === undefined ? undefined : new Intl.NumberFormat(i18n.language).format(value)
     if (def.type === "")
         return hidden ? null : <Col xs={0} sm={12} />
-    if ((entry.checks ?? []).some(check => check.option === def.key || check.vip === def.key))
-        return null
     // A module that is still "soon" has no bot text yet, so its previewed options carry theirs in the client's catalog.
     const previewKey = previewKeyOf(plugin, def)
     const label = t(def.key, { defaultValue: tc(previewKey, { defaultValue: def.key }) })
