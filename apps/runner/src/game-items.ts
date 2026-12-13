@@ -12,7 +12,7 @@ const { orderOf, armourerTools } = require("@gge/bot-core/orderable.js") as {
     armourerTools: (packages: unknown) => Set<number>
 }
 const { recruitRules } = require("@gge/bot-core/recruitable.js") as {
-    recruitRules: (items: { buildings?: unknown[]; researches?: unknown[]; sceatSkills?: unknown[] }) => { madeNowhere: (unit: Unit) => boolean }
+    recruitRules: (items: { buildings?: unknown[]; researches?: unknown[]; sceatSkills?: unknown[]; titles?: unknown[] }) => { madeNowhere: (unit: Unit) => boolean }
 }
 const { parseAllowedToAttack } = require("@gge/bot-core/attackTargets.js") as { parseAllowedToAttack: (value: unknown) => AttackTarget[] | null }
 
@@ -93,13 +93,13 @@ export function blocksOf(unit: Unit, armourer: Set<number>, madeNowhere: (unit: 
 const asRows = (rows: unknown) => Array.isArray(rows) ? rows : []
 
 /**
- * Whether no castle ever makes a unit or any other version of it, by the buildings, research and Sceat skills in
+ * Whether no castle ever makes a unit or any other version of it, by the buildings, research, Sceat skills and titles in
  * `dataDir` (recruitable.js). A picker shows a unit's versions as one item, which Recruit and tools orders as the
  * version the castle can make, so one version made somewhere keeps the item.
  */
 export async function madeNowhereIn(dataDir: string, units: unknown[], english: Strings) {
-    const [buildings, researches, sceatSkills] = await Promise.all(["buildings", "researches", "sceatSkills"].map(name => readJson(path.join(dataDir, "items", `${name}.json`))))
-    const { madeNowhere } = recruitRules({ buildings: asRows(buildings), researches: asRows(researches), sceatSkills: asRows(sceatSkills) })
+    const [buildings, researches, sceatSkills, titles] = await Promise.all(["buildings", "researches", "sceatSkills", "titles"].map(name => readJson(path.join(dataDir, "items", `${name}.json`))))
+    const { madeNowhere } = recruitRules({ buildings: asRows(buildings), researches: asRows(researches), sceatSkills: asRows(sceatSkills), titles: asRows(titles) })
     const byId = new Map(units.filter(isUnit).map(unit => [unit.wodID, unit]))
     const groups = versionGroups(units, english)
     return (unit: Unit) => (groups.get(unit.wodID) ?? [unit.wodID]).every(id => madeNowhere(byId.get(id)!))
