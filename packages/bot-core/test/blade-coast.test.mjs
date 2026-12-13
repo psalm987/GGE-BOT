@@ -5,6 +5,7 @@ import { BladeCoastStatus } from "@gge/contracts"
 const require = createRequire(import.meta.url)
 const { bladeCoastGame, nodesOf } = require("./harness/blade-coast-game.cjs")
 const { PluginFinished, PluginMemory, StatusUser } = require("../actions.json")
+const { MAPS } = require("../bladeCoastPlan.js")
 
 afterEach(() => {
     vi.restoreAllMocks()
@@ -87,6 +88,19 @@ describe("the Blade Coast plugin", () => {
         expect(played.slice(0, played.indexOf("tfm") + 1)).toEqual(["csc", "ebu 265", "ebu 263", "ebu 330", "tut", "thm", "ule", "thm", "tfm"])
         expect(game.camps.get(22).won).toEqual(new Set(Object.values(nodesOf(22))))
         expect(logged.filter(rubySpend)).toEqual([])
+    })
+
+    test("a camp short of morale with no room left and no expansion to buy still attacks", async () => {
+        const decorations = Array.from({ length: 100 }, (_, i) => ({ wod: 330, oid: i + 1, x: (i % 10) * 2, y: Math.floor(i / 10) * 2 }))
+        const full = { MU: MAPS[22].space, M: 0, MRW: 3000 + 10 * 7500, buildings: decorations, nextOID: 101 }
+        const { bot } = await started({ camps: { 22: full } })
+
+        await runFor(30 * MINUTE)
+
+        const sent = ours(bot)
+        const attack = sent.findIndex(([cmd, p]) => cmd == "thm" && p.NID == nodesOf(22).island)
+        expect(attack).toBeGreaterThan(-1)
+        expect(sent.slice(0, attack).map(([cmd]) => cmd)).not.toContain("ebu")
     })
 
     test("after a restart it remembers the maps closed this event and goes on with the next level", async () => {
