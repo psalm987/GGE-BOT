@@ -26,6 +26,10 @@ export function hiddenBy(def: PluginOptionDef, { mode, armyMode, values }: ShowC
     return undefined
 }
 
+/** The options a plugin's own form draws: a check's options, such as the commander list, are drawn once for the whole module. */
+export const formOptions = (entry: PluginCatalogEntry) =>
+    entry.options.filter(def => !(entry.checks ?? []).some(check => check.option === def.key || check.vip === def.key))
+
 /**
  * Options that sit together under one title. A Label starts a group and gives it its title; so does an ArmyMode option, which
  * opens the plugin's army settings and is titled by its own name. Options before the first start belong to a group with no head.
