@@ -585,14 +585,15 @@ async function pass() {
 
     // 1. The camp: storehouses, tents, decorations, and expansions for room.
     const need = plan.campNeed(camp, mid)
-    if (need) {
-        const outcome = await setCastle(undefined, () => buildInCamp(mid, need)).catch(error => ({ blocked: "bladeCampRefused", error }))
+    const outcome = need && await setCastle(undefined, () => buildInCamp(mid, need)).catch(error => ({ blocked: "bladeCampRefused", error }))
+    if (outcome?.blocked)
+        once("build", "warn", outcome.blocked)
+    // A full camp with no expansion left is as built as it gets, so the map goes on with what it has.
+    if (outcome && outcome.blocked != "bladeNoRoom") {
         if (outcome.built || outcome.again) {
             forget("build")
             return quickWait()
         }
-        if (outcome.blocked)
-            once("build", "warn", outcome.blocked)
         if (outcome.needGoods && camp.goodsTrip.seconds == 0) {
             await sendGoods(mid, camp, setup.castle, { need: outcome.needGoods })
             return STEP_WAIT
