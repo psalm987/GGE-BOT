@@ -555,6 +555,59 @@ describe("why a castle can't make a unit", () => {
     })
 })
 
+describe("a troop a Berimond title unlocks", () => {
+    const MARKSMAN_L11 = 507, BARRACKS = 2162
+    const unitItems = [...units, { wodID: MARKSMAN_L11, type: "ScaleShardMarksman", name: "Barracks", role: "ranged", level: "11", buildingLevel: "1", researchLocked: "1", recruitmentTime: "60", costC1: "198" }]
+    const buildingItems = [{ wodID: BARRACKS, name: "Barracks", level: "6" }]
+    /** The last points title, then the top 20 and top 10 titles, as the game's titles.json chains them. */
+    const titles = [
+        { titleID: "123", previousTitleID: "122", type: "FACTION", threshold: "350000", effects: "375&15" },
+        { titleID: "116", previousTitleID: "123", type: "FACTION", topX: "20", effects: "46&508" },
+        { titleID: "126", previousTitleID: "116", type: "FACTION", topX: "10", effects: "46&507" },
+        { titleID: "1", type: "FAME", threshold: "0", effects: "46&507" },
+    ]
+    /** The plugin after the game listed the account's research and Sceat skills, and, given `rank`, its Berimond points and rank. */
+    function started({ rank, points = 400_000 } = {}) {
+        const run_ = run({ options: { troopTargets: [unitRow(MARKSMAN_L11, 100)] }, world: [castle(10, { buildings: [BARRACKS] })], unitItems, buildingItems, items: { titles } })
+        run_.bot.xtHandler.emit("rei", { BR: [] }, 0)
+        run_.bot.xtHandler.emit("skl", { SIDS: [] }, 0)
+        if (rank !== undefined) {
+            run_.bot.xtHandler.emit("ufp", { CFP: points, HFP: points, NHT: -1 }, 0)
+            run_.bot.xtHandler.emit("uar", { BTM: { CTXT: rank, NTFP: [] }, FTM: { CTXT: -1, NTFP: [] }, PFX: "", SFX: "" }, 0)
+        }
+        return run_
+    }
+
+    test("is ordered for a player ranked within the title's top X", async () => {
+        const { bups } = started({ rank: 7 })
+        await settle()
+        expect(bups().map(p => p.WID)).toEqual([MARKSMAN_L11])
+    })
+
+    test("is not ordered for a player ranked below it, or unranked, and the status says it is locked", async () => {
+        for (const rank of [15, -1]) {
+            vi.useRealTimers()
+            const { bups, status } = started({ rank })
+            await settle()
+            expect(bups()).toEqual([])
+            expect(status()).toMatchObject({ reasonKey: "statusRecruitToolsResearchLocked" })
+        }
+    })
+
+    test("is not ordered for a top 10 player who hasn't reached every points title before it", async () => {
+        const { bups } = started({ rank: 7, points: 349_999 })
+        await settle()
+        expect(bups()).toEqual([])
+    })
+
+    test("waits until the game has sent the player's Berimond rank and points", async () => {
+        const { bups, status } = started()
+        await settle()
+        expect(bups()).toEqual([])
+        expect(status()).toMatchObject({ reasonKey: "statusRecruitToolsResearchUnknown" })
+    })
+})
+
 describe("the castles of the 2026-12-04 capture, whose recruit lists the game showed", () => {
     const { research, skills, castles: capturedCastles, listed, appOnly, items: { units: unitItems, buildings: buildingItems, researches, sceatSkills } } = capturedLists
     const world = (added = {}) => capturedCastles.map(({ kingdom, buildings }) => castle(10 + kingdom, { kingdom, buildings: [...buildings, ...added[kingdom] ?? []] }))

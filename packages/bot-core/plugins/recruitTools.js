@@ -32,6 +32,7 @@ const { askAllianceHelp, HELP_RECRUIT } = require("../allianceHelp.js")
 const { gatesPaidFor } = require("../openGate.js")
 const { versionGroups } = require("../gameItems.js")
 const { PRODUCERS, recruitRules } = require("../recruitable.js")
+const { heldBerimondTitles } = require("../berimondTitles.js")
 const paths = require("../paths.js")
 const loadItem = paths.loadItem
 
@@ -66,9 +67,17 @@ const versions = versionGroups([...units.values()], (() => {
         return {}
     }
 })())
-const rules = recruitRules({ buildings: loadItem("buildings"), researches: loadItem("researches"), sceatSkills: loadItem("sceatSkills") })
-/** The account's Sceat skills (`skl` SIDS) and bought research (`rei` BR) as the game last listed them, at login or when asked; undefined before. */
-const known = { skills: undefined, research: undefined }
+const titles = loadItem("titles")
+const rules = recruitRules({ buildings: loadItem("buildings"), researches: loadItem("researches"), sceatSkills: loadItem("sceatSkills"), titles })
+/**
+ * The account's Sceat skills (`skl` SIDS) and bought research (`rei` BR) as the game last listed them, at login or when
+ * asked, and the Berimond titles it holds once the game has sent its Berimond points and rank; undefined before.
+ */
+const known = { skills: undefined, research: undefined, titles: undefined }
+const berimond = { points: undefined, rank: undefined }
+const readTitles = () => Number.isFinite(berimond.points) && Number.isFinite(berimond.rank) && (known.titles = heldBerimondTitles(titles, berimond))
+xtHandler.on("ufp", reply => reply?.CFP !== undefined && (berimond.points = Number(reply.CFP), readTitles()))
+xtHandler.on("uar", reply => reply?.BTM?.CTXT !== undefined && (berimond.rank = Number(reply.BTM.CTXT), readTitles()))
 xtHandler.on("skl", reply => Array.isArray(reply?.SIDS) && (known.skills = reply.SIDS.map(Number)))
 xtHandler.on("rei", reply => Array.isArray(reply?.BR) && (known.research = reply.BR.map(Number)))
 /** The account as recruitable.js reads it: what the game listed and every castle the bot knows. */

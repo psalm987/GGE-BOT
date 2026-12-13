@@ -6,37 +6,40 @@ const PRODUCERS = { Barracks: "barracks", Workshop: "siege workshop", Dworkshop:
 const idsIn = list => new Set(String(list ?? "").split(",").filter(id => id.trim() !== "").map(Number))
 
 /**
- * Why a castle can't make a unit, read from the items file (`buildings`, `researches` and `sceatSkills`) and what the
- * bot knows of the account. A recruit list shows a unit only when all of these hold, checked in this order:
+ * Why a castle can't make a unit, read from the items file (`buildings`, `researches`, `sceatSkills` and `titles`) and
+ * what the bot knows of the account. A recruit list shows a unit only when all of these hold, checked in this order:
  * - `noBuilding`, `buildingLevel`: the castle has the building, at the unit's `buildingLevel` or higher.
  * - `researchUnknown`: the game has listed the account's research (`rei` BR) and Sceat skills (`skl` SIDS), when
- *   research decides the unit, so the bot never guesses.
+ *   research decides the unit, so the bot never guesses; likewise the account's Berimond titles, when a title decides it.
  * - `researchReplaced`: no research, skill or building the account has disables it (`84&`), as research that turns a
  *   Spearman into a Veteran spearman does.
- * - `researchLocked`: a `researchLocked` unit needs research or a skill that enables it (`46&`).
+ * - `researchLocked`: a `researchLocked` unit needs research, a skill or a held Berimond title that enables it (`46&`).
  * - `notOffered`: the building's level lists the unit in `unlockIDs`, or something the account has enables it. A level 6
  *   barracks lists the Veteran halberdier where a level 5 one lists the Halberdier.
  * - `palaceLocked`: a unit with `palaceLockedByKID` needs a castle in that kingdom whose palace lists it in
  *   `palaceUnlockID`, and is made only in that kingdom.
  * Undefined when the castle can make it. While the castle's buildings are not known, the checks that read them pass.
  */
-function recruitRules({ buildings = [], researches = [], sceatSkills = [] } = {}) {
+function recruitRules({ buildings = [], researches = [], sceatSkills = [], titles = [] } = {}) {
     const producers = new Map(buildings.filter(b => b.name in PRODUCERS).map(b => [Number(b.wodID), b]))
     const areaEffects = new Map(buildings.map(b => [Number(b.wodID), b.areaSpecificEffects]))
     const palaceUnlocks = new Map(buildings.filter(b => b.palaceUnlockID).map(b => [Number(b.wodID), idsIn(b.palaceUnlockID)]))
     const researchEffects = new Map(researches.map(r => [Number(r.researchID), r.effects]))
     const skillEffects = new Map(sceatSkills.map(s => [Number(s.skillID), s.effects]))
+    const titleEffects = new Map(titles.map(t => [Number(t.titleID), t.effects]))
     const decidedByResearch = unitEffects([...researchEffects.values(), ...skillEffects.values()])
+    const decidedByTitles = unitEffects([...titleEffects.values()])
 
     /** What the account's skills and research, as far as the game has listed them, and the castle's buildings enable and disable. */
     function effectsIn(castle, account) {
         return unitEffects([
             ...(account.skills ?? []).map(id => skillEffects.get(id)), ...(account.research ?? []).map(id => researchEffects.get(id)),
+            ...(account.titles ?? []).map(id => titleEffects.get(id)),
             ...(castle.buildings ?? []).map(building => areaEffects.get(building.wodID)),
         ])
     }
 
-    /** `account` is `{ research, skills, castles }`: the game's lists, undefined until it sends them, and every castle the bot knows. */
+    /** `account` is `{ research, skills, titles, castles }`: the game's lists, undefined until it sends them, and every castle the bot knows. */
     function whyNot(unit, castle, account) {
         const building = PRODUCERS[unit.name]
         if (!building)
@@ -52,6 +55,8 @@ function recruitRules({ buildings = [], researches = [], sceatSkills = [] } = {}
             return { outcome: "buildingLevel", building, level: String(needed) }
         const researchKnown = Array.isArray(account.research) && Array.isArray(account.skills)
         if (!researchKnown && (researchLocked || decidedByResearch.enabled.has(id) || decidedByResearch.disabled.has(id)))
+            return { outcome: "researchUnknown" }
+        if (!Array.isArray(account.titles) && (decidedByTitles.enabled.has(id) || decidedByTitles.disabled.has(id)))
             return { outcome: "researchUnknown" }
         const { enabled, disabled } = effectsIn(castle, account)
         if (disabled.has(id))
@@ -72,7 +77,7 @@ function recruitRules({ buildings = [], researches = [], sceatSkills = [] } = {}
 
     const listed = new Map(Object.keys(PRODUCERS).map(name => [name, [...producers.values()].filter(item => item.name == name && item.unlockIDs !== undefined)]))
     const everListed = new Set([...listed.values()].flat().flatMap(item => [...idsIn(item.unlockIDs)]))
-    const everEnabled = unitEffects([...researchEffects.values(), ...skillEffects.values(), ...areaEffects.values()]).enabled
+    const everEnabled = unitEffects([...researchEffects.values(), ...skillEffects.values(), ...titleEffects.values(), ...areaEffects.values()]).enabled
     /**
      * Whether no level of the unit's building lists it and nothing enables it, so no castle ever makes it. False when
      * the items give that building's levels no `unlockIDs`, since then it can't be told.
