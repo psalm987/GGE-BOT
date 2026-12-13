@@ -104,12 +104,12 @@ describe("event camp options stored before the horse and tools Selects and the n
         expect(readLegacy(nomads, stored)).toEqual(contractsRead(nomads, stored))
         expect(readLegacy(samurai, stored)).toEqual(contractsRead(samurai, stored))
     })
-    test("a record with none of the replaced options gets defaults that mean what the old defaults did", () => {
+    test("a record with none of the replaced options gets defaults that mean what the old defaults did, but rides by distance", () => {
         const entry = options => [{ key: "camps", force: false, hidden: false, options }]
         const read = (options, stored) => effectivePluginConfig(entry(options), { camps: { enabled: true, options: stored } }).camps
         for (const options of [nomads, samurai]) {
             const fromOld = read(options, { noChests: false, useFeather: false, useCoin: false, scoreShutoff: "" })
-            expect(read(options, {})).toEqual(fromOld)
+            expect(read(options, {})).toEqual({ ...fromOld, horse: 3 })
             expect(fromOld).toMatchObject({
                 targetMode: 0, eventDifficulty: "13", horse: 0, tools: 2, attackWaves: 0, minTroops: 0, attacksPerRun: 0, scoreShutoff: 0,
                 attackLeft: true, attackMiddle: true, attackRight: true, attackCourtyard: true, sourceCastle: null,

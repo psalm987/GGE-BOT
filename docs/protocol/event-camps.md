@@ -68,6 +68,14 @@ On 2026-12-04 a player's bot logged one Daimyo castle entry on the classic diffi
 - The taunt. `ldt` (`C2SLaunchDaimyoTauntAttackVO`) calls a Daimyo attack on the player's own castle.
 - The fields of `gda` (`C2SGetDaimyoAreasEventVO`), which lists the player's castles and townships. `DAIMYO_CASTLES_PER_PLAYER` and `DAIMYO_TOWNSHIPS_PER_PLAYER` are both 4. `gdc` and `gdw` list the alliance's Daimyo contracts and war efforts.
 
+## Attacks that land one after another on a cooling camp
+
+A Daimyo castle starts its wait after every hit, and a Nomad or Samurai camp starts one after the last hit of its run of cooldown-free camps (`hitsBeforeCooldown`). In the modes that spend time skips, the bot sends the next attack at such a camp `LANDING_GAP_MS` (10 s) after the last one left, without waiting for the landing. Marches from one castle on one horse land in the order they left and as far apart, so each lands after the previous hit and after the skip that the march home spends on the new wait.
+
+The operator confirmed on 2026-12-13 that an attack landing a second or two after the previous hit, while that hit's wait is being skipped, counts as a normal hit. No trace has recorded it. Account 2 can't reproduce it, because it has no Nomad difficulty picked and its camps read as placeholders.
+
+A refused attack screen within `LANDED_HOLD_MS` (15 s) of one of the bot's own landings holds the camp for 15 s, because that landing's skip is clearing the wait. Any other refusal holds it for 5 minutes.
+
 ## Luna's trade boat sells these for aquamarine
 
 The bot buys from the Storm Islands shop with `sbp` and `BT` 3, one package for each request. These rows of `packages` have a `packagePriceAquamarine`.

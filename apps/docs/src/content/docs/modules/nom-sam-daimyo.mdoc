@@ -43,6 +43,8 @@ The Nomad camps and the [Khan](/modules/khan/) camps are part of the same event.
 
 In the two modes that spend skips, **Time skips the bot may use** picks the skips, and **Time skips a day** caps how many the module spends in any 24 hours. 0 sets no cap. When the cap is used up, the bot waits for camps instead of skipping.
 
+With time skips, the bot doesn't wait for an attack to land before it sends the next one to the same camp. It sends the next attack about 10 seconds after the last one, so the attacks land one after another, and it skips the camp's wait after each landing. Without skips, or once the skips run out, it waits for each attack to land.
+
 If no camp is found near the castle, the tab stops. Restart the bot to look again.
 
 ## Daimyo castles {% #daimyo %}
@@ -75,7 +77,7 @@ The {% ui key="client:module.global.titleEvents" /%} card shows the account's da
 
 ## Horse {% #horse %}
 
-**Horse** is **No horse** by default. **Coin horse** needs a stable. **Feather** spends one {% term id="horse-feather" %}fast horse feather{% /term %} on each attack. **By distance** rides the {% term id="coin-horse" %}coin horse{% /term %} to near camps and spends a feather on camps farther than **Feather beyond**. Without feathers, far camps get the coin horse.
+**Horse** is **By distance** by default. **No horse** walks. **Coin horse** needs a stable. **Feather** spends one {% term id="horse-feather" %}fast horse feather{% /term %} on each attack. **By distance** rides the {% term id="coin-horse" %}coin horse{% /term %} to near camps and spends a feather on camps farther than **Feather beyond**. Without feathers, far camps get the coin horse.
 
 The button {% ui key="client:plugins.copyToAllEvents" /%} under **Horse** copies the choice into both tabs. Save to keep the copy.
 

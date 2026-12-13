@@ -10,7 +10,7 @@ const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("
 const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { readLegacy } = require("../../legacyOptions.js")
-const { parseTarget, campQueue, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
+const { parseTarget, campQueue, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
 const { campAttackLine } = require("../../attackLog.js")
 const { xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
@@ -25,8 +25,6 @@ const minTroopCount = 100
 /** A count of attacks in a status is rounded down to this step once it passes it, so the status isn't rewritten after every attack. */
 const STATUS_STEP = 10
 
-/** A camp the game refused as not ready (a refused skip or screen, COOLING_DOWN, WONT_REACH_IN_TIME) is left alone this long. */
-const NOT_READY_HOLD_MS = 5 * 60_000
 /** Short of coins, the plugin waits this long before it tries again. */
 const COINS_WAIT_MS = 10 * 60_000
 
@@ -49,7 +47,7 @@ function eventCampAttacks(profile, filename) {
         return {
             options,
             toolSet: choice(CAMP_TOOL_SETS, options.tools, "all"),
-            horseChoice: choice(CAMP_HORSES, options.horse, "none"),
+            horseChoice: choice(CAMP_HORSES, options.horse, "distance"),
             horseDistance: Number(options.horseDistance) || 15,
             scoreShutoff: Number(options.scoreShutoff) > 0 ? Number(options.scoreShutoff) : Infinity,
             runLimit: Math.max(0, Number(options.attacksPerRun) || 0),
@@ -574,7 +572,9 @@ function eventCampAttacks(profile, filename) {
             } catch (e) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
                 console.warn(e)
-                if (sending.camp && ["ATTACK_SCREEN_REFUSED", "COOLING_DOWN", "WONT_REACH_IN_TIME"].includes(e))
+                if (sending.camp && ["ATTACK_SCREEN_REFUSED", "COOLING_DOWN"].includes(e))
+                    queue.refused(sending.camp)
+                else if (sending.camp && e == "WONT_REACH_IN_TIME")
                     queue.hold(sending.camp, NOT_READY_HOLD_MS)
                 switch (e) {
                     case "NOT_ENOUGH_CURRENCY1":
