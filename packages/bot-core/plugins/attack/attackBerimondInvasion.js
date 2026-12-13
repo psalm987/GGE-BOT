@@ -19,12 +19,12 @@ if (require('node:worker_threads').isMainThread)
             {
                 type: "Checkbox",
                 key: "useFeather",
-                default: false, advanced: true
+                default: false
             },
             {
                 type: "Checkbox",
                 key: "useCoin",
-                default: false, advanced: true
+                default: false
             },
             ...require("../../commanderOptions.js").commanderOptions(),
             { type: "SkipTypes", key: "skipTypes", default: null, advanced: true },

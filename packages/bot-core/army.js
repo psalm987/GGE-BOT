@@ -56,7 +56,7 @@ const SUPPLY_SWITCHES = {
     otherwise: 0,
 }
 const supplyOption = legacy => ({ type: "Select", key: "supply", selection: SUPPLY_CHOICES, default: 0, ...(legacy && { legacy }), army: "autofill", advanced: true })
-const horseOption = horse => ({ type: "Select", key: "horse", selection: HORSE_CHOICES, default: horse, advanced: true })
+const horseOption = horse => ({ type: "Select", key: "horse", selection: HORSE_CHOICES, default: horse })
 
 const MIN_WAVES = 1
 const MAX_WAVES = 25

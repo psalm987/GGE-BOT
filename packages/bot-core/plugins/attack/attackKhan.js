@@ -42,12 +42,12 @@ if (require('node:worker_threads').isMainThread)
             {
                 type: "Checkbox",
                 key: "useFeather",
-                default: false, advanced: true
+                default: false
             },
             {
                 type: "Checkbox",
                 key: "useCoin",
-                default: true, advanced: true
+                default: true
             },
             { type: "Checkbox", key: "spyWaveOne", default: false, advanced: true },
             {

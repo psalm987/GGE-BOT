@@ -52,9 +52,9 @@ if (require('node:worker_threads').isMainThread) {
             {
                 type: "Checkbox",
                 key: "useFeather",
-                default: false, advanced: true
+                default: false
             },
-            { type: "Checkbox", key: "useCoin", default: false, advanced: true },
+            { type: "Checkbox", key: "useCoin", default: false },
             // { type: "Checkbox", key: "meadReplace", default: false },
             { type: "Checkbox", key: "resourceSend", default: false, advanced: true },
         ]

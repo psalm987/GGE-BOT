@@ -60,7 +60,7 @@ const eventCampOptions = profile => [
     { type: "Label", key: "horseSettings" },
     {
         type: "Select", key: "horse", selection: ["No horse", "Coin horse", "Feather", "By distance"], default: CAMP_HORSES.indexOf("distance"), copyToAll: true,
-        legacy: { from: { useFeather: false, useCoin: false }, cases: [[{ useFeather: true }, 2], [{ useCoin: true }, 1]], otherwise: 0 }, advanced: true,
+        legacy: { from: { useFeather: false, useCoin: false }, cases: [[{ useFeather: true }, 2], [{ useCoin: true }, 1]], otherwise: 0 },
     },
     { type: "Number", key: "horseDistance", min: 1, max: 100, unit: "clicks", default: 15, showWhen: { key: "horse", in: [CAMP_HORSES.indexOf("distance")] }, advanced: true },
     ...require("./commanderOptions.js").commanderOptions(),
