@@ -112,6 +112,24 @@ The second attack raised `CFP` by 4,965 and event 3's `OP` by the same 4,965, 87
 
 `FN` is the player's faction record. `FID` is 1 and `MC` is 55, the main camp id. `TID` is -1 in `sei` and 125 in the `jaa` reply, and 115 for another player in `hgh`, so `TID` looks like a team or town id and is not the side. The player's tower targets are owned by -410 (blue), and the player's `FID` is 1. The player presumably attacks the enemy faction's towers, so `FID` 1 is probably red (-411) by elimination. That is an inference from one account and is not confirmed.
 
+## Berimond titles: `ufp` and `uar` at login
+
+The game pushes `ufp` and `uar` right after login, before the bot's `load` event, with no request from the bot. A read-only login on account 2 on 2026-12-13 received both:
+
+| Push | Fields read | Value seen |
+|---|---|---|
+| `ufp` (`S2C_USER_FACTION_POINTS`) | `CFP`, the player's Berimond points | 4,979 |
+| `uar` (`S2C_USER_ACHIEVED_RANKS`) | `BTM.CTXT`, the player's current Berimond rank, -1 when unranked | -1 |
+
+`uar` also carries `FTM` (glory), `ITM` (islands), `PFX` and `SFX`. `BTM.NTFP` holds the points of the top-X places, highest first.
+
+The client's `CastleTitleData.setupThisUsersTitlesinSystem` (byte 2550073 of `Game.bundle.0a573a85e2a663c5b880.js`, read on 2026-12-13) works out the titles a player holds. It walks the `titles` rows of type `FACTION` from the first title of the chain:
+- a points title is held when `CFP` reaches its `threshold`;
+- a top-X title is held while `CTXT` is above 0 and no higher than its `topX`;
+- the first title not held ends the walk.
+
+Two titles unlock troops (`46&`): 116 (top 20) unlocks Mead Ranger level 11 (508), and 126 (top 10) unlocks Scaleshard Marksman level 11 (507). A player reported on 2026-12-12 that their Berimond title let them make both, so the effects of every held title count. `berimondTitles.js` follows this walk, and Recruit and tools reads it.
+
 ## The Berimond camp: `jaa`, `dcl`, `laa`
 
 The camp's coordinates are in the player's `AP` list as `[[10, 55, 1296, 111]]`, the kingdom, the camp id and the position (live).
