@@ -48,6 +48,7 @@ if (require('node:worker_threads').isMainThread)
 
 const { botConfig } = require("../ggeBot")
 const { resources } = require('../protocols')
+const pretty = require("pretty-time")
 
 const MinuteSkipType = Object.freeze({
     MS1: 1,
@@ -134,13 +135,27 @@ function haveEnoughSkips(time, skipTypes) {
 
 const resourceOf = key => SKIPS.find(skip => skip.key == key).resource
 
+/**
+ * The log line for a wait of `minutes` that no skip is spent on. With skips of an allowed kind left, pickSkip turned
+ * them all down as more than four times the wait; otherwise the player holds none of the allowed kinds, or none at all.
+ */
+function whyNoSkip(allowed, minutes) {
+    const left = pretty(Math.max(minutes, 1) * 60e9, "m")
+    if (Object.values(allowed).some(count => count > 0))
+        return ["skipsTooLong", left]
+    if (SKIPS.some(({ resource }) => Number(resources[resource]) > 0))
+        return ["skipsNotAllowed", left]
+    return ["noMoreSkips"]
+}
+
 /** Picks a skip for `time` seconds and takes it off the count at once, since the game's new count can come after the next pick. */
 function spendSkip(time, skipTypes) {
     const minutes = Math.ceil(time / 60)
-    const skip = minutes > 0 ? pickSkip(spendable(skipTypes), minutes) : undefined
+    const allowed = spendable(skipTypes)
+    const skip = minutes > 0 ? pickSkip(allowed, minutes) : undefined
 
     if (skip == undefined)
-        return console.warn("noMoreSkips")
+        return console.warn(...whyNoSkip(allowed, minutes))
 
     resources[resourceOf(skip)]--
     console.debug("usingSkip", skip)

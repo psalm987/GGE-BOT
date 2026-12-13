@@ -73,6 +73,21 @@ test("a plugin's own skip types replace the Skips settings", () => {
     expect(spendSkip(5 * MINUTES, [5])).toBe("MS2")
 })
 
+test("spending nothing, the log says why: none held, none of the kinds held allowed, or every allowed kind too long", () => {
+    const none = skips({})
+    expect(none.spendSkip(5 * 60 * MINUTES, [1440])).toBeUndefined()
+    expect(console.warn).toHaveBeenLastCalledWith("noMoreSkips")
+
+    const tooLong = skips({ "24HourSkip": 4 })
+    expect(tooLong.spendSkip(5 * 60 * MINUTES, [1440])).toBeUndefined()
+    expect(console.warn).toHaveBeenLastCalledWith("skipsTooLong", "5h 0m")
+    expect(tooLong.resources["24HourSkip"]).toBe(4)
+
+    const notAllowed = skips({ "30MinSkip": 4 })
+    expect(notAllowed.spendSkip(90 * MINUTES, [1440])).toBeUndefined()
+    expect(console.warn).toHaveBeenLastCalledWith("skipsNotAllowed", "1h 30m")
+})
+
 test("haveEnoughSkips adds up the skips it would spend, without spending them", () => {
     const { haveEnoughSkips, resources } = skips({ "60MinSkip": 2 })
     expect(haveEnoughSkips(120 * MINUTES)).toBe(true)
