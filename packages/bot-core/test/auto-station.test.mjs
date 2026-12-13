@@ -2388,6 +2388,71 @@ describe("the switch to bring troops home right after the battle report", () => 
     })
 })
 
+describe("when the game warns of maintenance", () => {
+    const MIN = 60 * S
+    const ONE_CASTLE = [CASTLES[0]]
+    const warned = options => {
+        const run = autoStation({ castles: ONE_CASTLE, options: { stationOnMaintenance: true, ...options } })
+        run.bot.xtHandler.emit("ssd", {}, 0)
+        return run
+    }
+
+    test("does nothing while the option is off", async () => {
+        const run = autoStation({ castles: ONE_CASTLE })
+        run.bot.xtHandler.emit("ssd", {}, 0)
+        await vi.advanceTimersByTimeAsync(65 * MIN)
+        expect(run.sent("cds")).toEqual([])
+    })
+
+    test("stations the troops the set minutes before the shutdown, an hour after the warning, for the set hours", async () => {
+        const run = warned({ stationMaintenanceLeadMinutes: 20, stationMaintenanceHours: 8 })
+        await vi.advanceTimersByTimeAsync(39 * MIN)
+        expect(run.sent("cds")).toEqual([])
+        await vi.advanceTimersByTimeAsync(2 * MIN)
+        expect(run.sent("cds").map(p => [p.SID, p.WT])).toEqual([[KEEP, 8]])
+        expect(run.keys()).toContain("stationMaintenance")
+    })
+
+    test("a second warning plans nothing more", async () => {
+        const run = warned({ stationMaintenanceLeadMinutes: 20 })
+        await vi.advanceTimersByTimeAsync(10 * MIN)
+        run.bot.xtHandler.emit("ssd", {}, 0)
+        await vi.advanceTimersByTimeAsync(55 * MIN)
+        expect(run.sent("cds")).toHaveLength(1)
+    })
+
+    test("never opens the gates with rubies, whatever the gate fallback says", async () => {
+        const run = autoStation({ castles: ONE_CASTLE, members: [], options: { stationOnMaintenance: true, stationGateFallback: 2 } })
+        run.bot.xtHandler.emit("ssd", {}, 0)
+        await vi.advanceTimersByTimeAsync(65 * MIN)
+        expect(run.sent("mos")).toEqual([])
+    })
+
+    test("the troops stay away through the shutdown and after the restart, and the memory says so", async () => {
+        const run = warned({ stationMaintenanceLeadMinutes: 20 })
+        await vi.advanceTimersByTimeAsync(70 * MIN)
+        expect(run.sent("cds")).toHaveLength(1)
+        expect(run.sent("mcm")).toEqual([])
+        expect(run.memory()).toEqual({ away: [{ kingdom: 0, castle: KEEP, armies: [STATIONED_MID], stayAway: true }] })
+
+        const back = autoStation({ castles: ONE_CASTLE, memory: run.memory(), away: [{ id: STATIONED_MID }], options: { stationOnMaintenance: true } })
+        await vi.advanceTimersByTimeAsync(30 * MIN)
+        expect(back.sent("mcm")).toEqual([])
+    })
+
+    test("with Call the troops home once the game is back, the restart calls them home 60 seconds after it", async () => {
+        const run = warned({ stationMaintenanceLeadMinutes: 20 })
+        await vi.advanceTimersByTimeAsync(70 * MIN)
+        expect(run.sent("mcm")).toEqual([])
+
+        const back = autoStation({ castles: ONE_CASTLE, memory: run.memory(), away: [{ id: STATIONED_MID }], options: { stationOnMaintenance: true, stationMaintenanceRecall: true } })
+        await vi.advanceTimersByTimeAsync(59 * S)
+        expect(back.sent("mcm")).toEqual([])
+        await vi.advanceTimersByTimeAsync(2 * S)
+        expect(back.sent("mcm")).toEqual([stationFrames.recall_mcm.payload])
+    })
+})
+
 describe("after the bot restarts", () => {
     const stoppedWhileStationed = async () => {
         const run = autoStation()
