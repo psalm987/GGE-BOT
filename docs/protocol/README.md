@@ -38,6 +38,7 @@ These pages describe the game commands that four planned plugins need: Foreign L
 | [assets.md](assets.md) | Capitals and metropolises for the Asset Monitor: their area types, how an owned one and an occupation show, the `ali`, `cci` and `cti` screens and what only the trace can confirm |
 | [pvp.md](pvp.md) | Player attacks: the `aci` screen on a player's castle, the Generals roster (`gie`), assigning a General (`gla`), gear (`eeq`) and the two meanings of "general" |
 | [kings-market.md](kings-market.md) | The King's Market services (`ovs`, `bms`, `bis`, `boi`) for Overseers, and the event shops' `sbp` variants for Blacksmith and event shops |
+| [global-effects.md](global-effects.md) | The global effect events (610, 612), the boosts they sell (`GEB`), `bie` and buying a boost with `agb`, for Accelerated movement in Overseers |
 | [capture-backlog.md](capture-backlog.md) | What the 2026-11-21 trace captured, the features that still need a capture, and a checklist for the next trace |
 
 ## How the findings were obtained

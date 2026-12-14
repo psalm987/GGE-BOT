@@ -1,12 +1,13 @@
 ---
 title: Overseers
-description: Keep your King's Market overseers, marauder, tax collector and drill instructor running within a daily ruby limit. It starts in Log only and buys nothing.
+description: Keep your King's Market services running and buy the Accelerated movement boost, within a daily ruby limit. It starts in Log only and buys nothing.
 appRoute: /a/:accountId/account/overseers
 plugin: overseers
 sources:
   - packages/bot-core/plugins/overseers.js
   - packages/bot-core/overseers.js
   - packages/bot-core/overseersProtocol.js
+  - packages/bot-core/globalEffectsProtocol.js
   - packages/contracts/src/modules.ts
 ---
 
@@ -16,11 +17,12 @@ sources:
 
 ## What it buys {% #services %}
 
-Nine services, each with its own switch, its own **Renew when less than this is left** time and its own optional **Highest price**:
+Ten services, each with its own switch and its own optional **Highest price**. The nine King's Market services also have their own **Renew when less than this is left** time:
 
 - **Marauder**, which adds {% term id="glory" %}glory{% /term %} and loot. It has its own category, because it is not a production overseer.
 - Five production overseers for food, stone, wood, {% term id="mead" %}mead{% /term %} and beef, and one for honey.
 - **Tax collector** and **Drill instructor**.
+- **Accelerated movement**, under **Event boosts**. It is not sold in the King's Market. See [Accelerated movement](#accelerated-movement).
 
 No service is switched on at first. Nothing is bought for a service you did not switch on, and nothing is bought in its place if its offer is missing.
 
@@ -33,6 +35,12 @@ No service is switched on at first. Nothing is bought for a service you did not 
 5. It skips the service when the price is above your **Highest price**, when buying would leave you with fewer rubies than **Always keep at least**, or when it would pass **Spend at most per day**.
 6. Just before it buys, it reads the price again. If the price moved, it stops.
 7. After a purchase it reads the service again, and writes success to the {% term id="log" %}log{% /term %} only when the service is running with more time than before.
+
+## Accelerated movement {% #accelerated-movement %}
+
+Accelerated movement makes military, espionage and trade travel faster. The game sells a boost to it only while the Global Effect Buff event runs, and the boost lasts until the global effects end. So it has no renew time: the bot buys it once per event.
+
+The bot does not send a request to read this offer. It reads the price from the event list the game sends, and whether you already have the boost from the list of boosted effects the game sends at sign-in. When the event sells the boost and you don't have it yet, the bot buys it at the price the event shows, within the same limits as every other service. Outside the event, the history says there is no offer.
 
 ## Rubies it will not spend {% #limits %}
 
@@ -54,7 +62,9 @@ Look through the log first. Turn **Log only** off only when the lines look right
 
 ## What is not confirmed yet {% #not-confirmed %}
 
-The game's requests for hiring and renewing these services have not been captured in a live game yet. Until they are, the bot has no hire request to send, and it will not guess one. With **Log only** off it still sends no purchase: it writes **It would buy, but the game's hire command is not confirmed yet** and goes on. It also skips a service whose state or price it cannot read yet, and says so. The protocol notes list what is missing.
+Accelerated movement is bought with the request the game's own client sends, but no purchase has been seen in a live game yet. The first one is the test. If the game refuses it, the purchase costs nothing and the log names the error.
+
+The game's requests for hiring and renewing the King's Market services have not been captured in a live game yet. Until they are, the bot has no hire request to send, and it will not guess one. With **Log only** off it still sends no purchase: it writes **It would buy, but the game's hire command is not confirmed yet** and goes on. It also skips a service whose state or price it cannot read yet, and says so. The protocol notes list what is missing.
 
 ## Read the page {% #page %}
 
