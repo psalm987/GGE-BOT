@@ -26,9 +26,9 @@ describe("a duration", () => {
 })
 
 describe("the rows", () => {
-    test("list the nine services in order, the marauder as its own category", () => {
+    test("list the ten services in order, the marauder as its own category", () => {
         const rows = overseerRows(status(), () => false, NOW)
-        expect(rows.map(row => row.id)).toEqual(["marauder", "food", "stone", "wood", "mead", "beef", "honey", "taxCollector", "drillInstructor"])
+        expect(rows.map(row => row.id)).toEqual(["marauder", "food", "stone", "wood", "mead", "beef", "honey", "taxCollector", "drillInstructor", "speedBoost"])
         expect(rows[0]!.category).toBe("marauder")
     })
 

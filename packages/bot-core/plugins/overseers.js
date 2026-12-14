@@ -1,18 +1,18 @@
 const { SERVICES, nameKey, reasonKey, readSettings, isDue, decide, spentToday, dayEndsAt, addSpend } = require("../overseers.js")
 
 const heading = key => ({ type: "Label", key })
-const CATEGORY_HEADINGS = { production: "overseerCategoryProduction", other: "overseerCategoryOther" }
+const CATEGORY_HEADINGS = { production: "overseerCategoryProduction", other: "overseerCategoryOther", globalEffect: "overseerCategoryGlobalEffect" }
 const optionDefs = [
     { type: "Checkbox", key: "master", default: false },
     { type: "Checkbox", key: "logOnly", default: true },
     { type: "Number", key: "checkEvery", min: 5, max: 720, unit: "minutes", default: 30, advanced: true },
     { type: "Number", key: "dailyRubies", min: 0, max: 1_000_000, step: 500, unit: "rubies", default: 5000 },
     { type: "Number", key: "keepRubies", min: 0, max: 100_000_000, step: 1000, unit: "rubies", default: 50_000, advanced: true },
-    ...SERVICES.flatMap(({ id, category }, index) => [
+    ...SERVICES.flatMap(({ id, category, renews = true }, index) => [
         ...CATEGORY_HEADINGS[category] && SERVICES[index - 1].category != category ? [heading(CATEGORY_HEADINGS[category])] : [],
         heading(nameKey(id)),
         { type: "Checkbox", key: `${id}Auto`, default: false },
-        { type: "Number", key: `${id}Below`, min: 0, max: 720, unit: "hours", default: 24 },
+        ...renews ? [{ type: "Number", key: `${id}Below`, min: 0, max: 720, unit: "hours", default: 24 }] : [],
         { type: "Number", key: `${id}MaxPrice`, min: 0, max: 1_000_000, step: 100, unit: "rubies", advanced: true },
     ]),
 ]
@@ -29,7 +29,27 @@ const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const { statusReporter, reportAction } = require("../pluginStatus.js")
 const { pluginMemory } = require("../pluginMemory.js")
-const protocol = require("../overseersProtocol.js")
+const kingsMarket = require("../overseersProtocol.js")
+const globalEffects = require("../globalEffectsProtocol.js")
+const sources = [kingsMarket, globalEffects]
+
+/** The King's Market and the Global Effect Buff event, read through one protocol. Each buys only its own services. */
+const protocol = {
+    async readState(ask) {
+        const reads = []
+        for (const source of sources)
+            reads.push(await source.readState(ask))
+        const known = reads.filter(Boolean)
+        return known.length ? new Map(known.flatMap(read => [...read])) : undefined
+    },
+    async readOffers(ask) {
+        const reads = []
+        for (const source of sources)
+            reads.push(await source.readOffers(ask))
+        return new Map(reads.flatMap(read => [...read ?? []]))
+    },
+    hire: (setting, offer) => (globalEffects.serves(setting.id) ? globalEffects : kingsMarket).hire(setting, offer),
+}
 
 const MINUTE = 60_000
 const HISTORY_MAX = 30

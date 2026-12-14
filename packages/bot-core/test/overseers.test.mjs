@@ -116,7 +116,7 @@ describe("the day's ledger", () => {
     })
 })
 
-function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result: 0 }), mute = [], rubies = 200_000, memory, protocol = "fake", confirmed = true } = {}) {
+function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result: 0 }), boost = () => ({ result: 0 }), mute = [], rubies = 200_000, memory, protocol = "fake", confirmed = true, items = {} } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     const bot = fakeBot()
@@ -124,7 +124,7 @@ function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result
     if (memory)
         bot.botConfig.pluginMemory = { overseers: memory }
     bot.playerInfo.rubies = rubies
-    const game = { running: structuredClone(running), offers: structuredClone(offers), hires: [], reads: [] }
+    const game = { running: structuredClone(running), offers: structuredClone(offers), hires: [], reads: [], boosts: [] }
     const replies = []
     const reply = (cmd, body, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), 100)
     bot.sendXT = async (cmd, params) => {
@@ -143,6 +143,12 @@ function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result
             const outcome = hire(p, game)
             if (outcome)
                 reply("hire", {}, outcome.result)
+        }
+        if (cmd == "agb") {
+            game.boosts.push(p)
+            const outcome = boost(p, game)
+            if (outcome)
+                reply("agb", {}, outcome.result)
         }
     }
     const fake = {
@@ -163,7 +169,7 @@ function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result
     vi.spyOn(console, "log").mockImplementation((...args) => logs.push(["log", ...args]))
     vi.spyOn(console, "warn").mockImplementation((...args) => logs.push(["warn", ...args]))
     vi.spyOn(console, "debug").mockImplementation(() => {})
-    loadModule("plugins/overseers.js", { bot, parentPort, extra: protocol == "fake" ? { "overseersProtocol.js": fake } : {} })
+    loadModule("plugins/overseers.js", { bot, parentPort, items, extra: protocol == "fake" ? { "overseersProtocol.js": fake } : {} })
     const cards = () => posted.filter(([type]) => type == StatusUser).map(([, status]) => status.overseers)
     const run = async minutes => {
         await vi.advanceTimersByTimeAsync(minutes * MINUTE)
@@ -189,9 +195,11 @@ describe("the plugin's settings", () => {
         expect(byKey.keepRubies.default).toBe(50_000)
         for (const { id } of OVERSEER_SERVICES) {
             expect(byKey[`${id}Auto`].default).toBe(false)
-            expect(byKey[`${id}Below`]).toMatchObject({ type: "Number", min: 0 })
             expect(byKey[`${id}MaxPrice`]).toMatchObject({ type: "Number", min: 0 })
         }
+        for (const { id } of OVERSEER_SERVICES.filter(({ id }) => id != "speedBoost"))
+            expect(byKey[`${id}Below`]).toMatchObject({ type: "Number", min: 0 })
+        expect(byKey.speedBoostBelow, "a boost lasts until its event ends and can't be renewed").toBeUndefined()
     })
 
     test("name every service and every message the plugin uses in en.json", () => {
@@ -526,5 +534,84 @@ describe("the status card", () => {
         const { start, card } = setup({ ...food, memory: { history: past } })
         await start(10)
         expect(card().history.map(h => h.id)).toContain("wood")
+    })
+})
+
+describe("Accelerated movement, a boost of the Global Effect Buff event", () => {
+    const DAY_S = 24 * 3600
+    const globalEffects = [{ globalEffectID: "2", name: "SpeedBoost" }, { globalEffectID: "11", name: "SpeedBoost" }, { globalEffectID: "3", name: "CollectorTempServerBoost" }]
+    const eventList = (price = 2500) => ({ E: [{ EID: 4, RS: DAY_S }, { EID: 610, RS: 3 * DAY_S }, { EID: 612, RS: 2 * DAY_S, GEB: [{ GEID: 3, C2: 900, BV: 10 }, { GEID: 2, C2: price, BV: 50 }] }] })
+    const speed = (options = {}, rest = {}) => setup({ options: { speedBoostAuto: true, ...options }, items: { globalEffects }, ...rest })
+    const login = (bot, { list = eventList(), boosted = [] } = {}) => {
+        bot.xtHandler.emit("sei", list, 0)
+        bot.xtHandler.emit("bie", { GE: boosted }, 0)
+    }
+
+    test("while the event offers it, it is bought once at the event's price, with agb and its effect id, and runs until the global effects end", async () => {
+        const { bot, game, start, said, card, logs } = speed()
+        login(bot)
+        await start(240)
+        expect(game.boosts).toEqual([{ GEID: 2 }])
+        expect(said("overseersBought")).toEqual([["log", "overseersBought", "overseerNameSpeedBoost", " ", 2500, " ", expect.any(Number)]])
+        expect(said("overseersBought")[0][6], "hours left of the global effects").toBeGreaterThan(71.8)
+        expect(card().spentToday).toBe(2500)
+        const row = card().services.find(service => service.id == "speedBoost")
+        expect(row).toMatchObject({ enabled: true, active: true, due: false })
+        expect(Math.abs(row.endsAt - (NOW + 3 * DAY_S * 1000))).toBeLessThan(10 * MINUTE)
+        expect(logs.filter(line => line[0] == "warn")).toEqual([])
+    })
+
+    test("without the event, nothing is sent and the history says there is no offer", async () => {
+        const { bot, game, start, card } = speed()
+        login(bot, { list: { E: [{ EID: 4, RS: DAY_S }] } })
+        await start(240)
+        expect(game.boosts).toEqual([])
+        expect(bot.sent.filter(([cmd]) => cmd == "agb")).toEqual([])
+        expect(card().history.at(-1)).toMatchObject({ id: "speedBoost", outcome: "skipped", reason: "offerMissing" })
+    })
+
+    test("a boost the game already lists as bought is not bought again", async () => {
+        const { bot, game, start, card } = speed()
+        login(bot, { boosted: [2] })
+        await start(240)
+        expect(game.boosts).toEqual([])
+        expect(card().services.find(service => service.id == "speedBoost")).toMatchObject({ active: true, due: false })
+    })
+
+    test("above its highest price it is skipped, and with log only on it is only written down", async () => {
+        const capped = speed({ speedBoostMaxPrice: 2000 })
+        login(capped.bot)
+        await capped.start(60)
+        expect(capped.game.boosts).toEqual([])
+        expect(capped.card().history.at(-1)).toMatchObject({ id: "speedBoost", outcome: "skipped", reason: "overCap", price: 2500 })
+
+        const logged = speed({ logOnly: true })
+        login(logged.bot)
+        await logged.start(60)
+        expect(logged.game.boosts).toEqual([])
+        expect(logged.said("overseersWouldBuyLogOnly")).toEqual([["log", "overseersWouldBuyLogOnly", "overseerNameSpeedBoost", " ", 2500]])
+    })
+
+    test("the daily limit and the ruby floor apply to it", async () => {
+        const daily = speed({ dailyRubies: 2000 })
+        login(daily.bot)
+        await daily.start(60)
+        expect(daily.game.boosts).toEqual([])
+        expect(daily.card().history.at(-1)).toMatchObject({ outcome: "skipped", reason: "overDaily" })
+
+        const poor = speed({}, { rubies: 51_000 })
+        login(poor.bot)
+        await poor.start(60)
+        expect(poor.game.boosts).toEqual([])
+        expect(poor.card().history.at(-1)).toMatchObject({ outcome: "skipped", reason: "belowFloor" })
+    })
+
+    test("a purchase the game refuses costs nothing and is not tried again straight away", async () => {
+        const { bot, game, start, said, card } = speed({ checkEvery: 5 }, { boost: () => ({ result: 5 }) })
+        login(bot)
+        await start(10)
+        expect(game.boosts).toEqual([{ GEID: 2 }])
+        expect(said("overseersRefused")).toHaveLength(1)
+        expect(card().spentToday).toBe(0)
     })
 })
