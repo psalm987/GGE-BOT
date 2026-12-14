@@ -1,8 +1,9 @@
 import * as z from "zod"
 
 /**
- * The King's Market services the Overseers module manages, in the order its page lists them. Each id is also the prefix
- * of its three options (`foodAuto`, `foodBelow`, `foodMaxPrice`) and names its text (`overseerName<Id>` in the bot's catalog).
+ * The services the Overseers module manages, in the order its page lists them: the King's Market's, then the boosts of
+ * the Global Effect Buff event. Each id is also the prefix of its options (`foodAuto`, `foodBelow`, `foodMaxPrice`; a
+ * boost has no `Below`, as it lasts until its event ends) and names its text (`overseerName<Id>` in the bot's catalog).
  */
 export const OVERSEER_SERVICES = [
     { id: "marauder", category: "marauder" },
@@ -14,6 +15,7 @@ export const OVERSEER_SERVICES = [
     { id: "honey", category: "production" },
     { id: "taxCollector", category: "other" },
     { id: "drillInstructor", category: "other" },
+    { id: "speedBoost", category: "globalEffect" },
 ] as const
 export const OverseerServiceId = z.enum(OVERSEER_SERVICES.map(service => service.id) as [string, ...string[]])
 export type OverseerServiceId = z.infer<typeof OverseerServiceId>

@@ -8,6 +8,8 @@ const SERVICES = [
     { id: "honey", category: "production", name: "overseerNameHoney" },
     { id: "taxCollector", category: "other", name: "overseerNameTaxCollector" },
     { id: "drillInstructor", category: "other", name: "overseerNameDrillInstructor" },
+    // A boost lasts until the global effects end and can't be renewed, so it has no "renew below" setting.
+    { id: "speedBoost", category: "globalEffect", name: "overseerNameSpeedBoost", renews: false },
 ]
 
 const nameKey = id => SERVICES.find(service => service.id == id).name
@@ -34,10 +36,10 @@ function readSettings(options) {
         checkEveryMinutes: Math.max(5, whole(read.checkEvery, DEFAULTS.checkEveryMinutes)),
         dailyRubies: whole(read.dailyRubies, DEFAULTS.dailyRubies),
         keepRubies: whole(read.keepRubies, DEFAULTS.keepRubies),
-        services: SERVICES.map(({ id, category }) => ({
+        services: SERVICES.map(({ id, category, renews = true }) => ({
             id, category,
             auto: read[`${id}Auto`] === true,
-            belowHours: whole(read[`${id}Below`], DEFAULTS.belowHours),
+            belowHours: renews ? whole(read[`${id}Below`], DEFAULTS.belowHours) : 0,
             maxPrice: whole(read[`${id}MaxPrice`], 0),
         })),
     }

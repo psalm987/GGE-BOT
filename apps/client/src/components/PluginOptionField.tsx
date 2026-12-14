@@ -450,7 +450,7 @@ const extraOf = (...lines: (ReactNode | undefined)[]) => {
     return shown.length ? <>{shown.map((line, i) => <div key={i}>{line}</div>)}</> : undefined
 }
 
-/** A checkbox is named by its label. The nine Overseers switches share one label, so each also names its service. */
+/** A checkbox is named by its label. The Overseers switches share a label, so each also names its service. */
 function checkboxName(t: (key: string) => string, plugin: string, key: string, label: string) {
     const service = plugin === "overseers" ? OVERSEER_SERVICES.find(({ id }) => key === `${id}Auto`) : undefined
     return service ? `${label}: ${t(`overseerName${service.id[0]!.toUpperCase()}${service.id.slice(1)}`)}` : undefined
