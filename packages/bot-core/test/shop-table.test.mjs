@@ -39,7 +39,8 @@ test("a row that may be bought from has everything a purchase reads and sends", 
 
 test("the table has the Store's shops and the King's Market services of @gge/contracts, and no others", () => {
     expect(Object.keys(SHOPS).sort()).toEqual([...StoreShopId.options].sort())
-    expect(Object.keys(SERVICES).sort()).toEqual(OVERSEER_SERVICES.map(service => service.id).sort())
+    const kingsMarket = OVERSEER_SERVICES.filter(service => service.category != "globalEffect")
+    expect(Object.keys(SERVICES).sort(), "an event boost is not sold in the King's Market").toEqual(kingsMarket.map(service => service.id).sort())
 })
 
 test("the currencies the app shows balances for are the ones the table's tabs are paid in", () => {

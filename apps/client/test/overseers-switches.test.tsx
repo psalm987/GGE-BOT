@@ -26,7 +26,7 @@ const html = (plugin: string, def: PluginOptionDef) => renderToStaticMarkup(
 const names = (text: string) => [...text.matchAll(/aria-label="([^"]*)"/g)].map(match => match[1])
 
 describe("the Overseers service switches", () => {
-    test("each one is named by its service, so a screen reader can tell the nine apart", () => {
+    test("each one is named by its service, so a screen reader can tell them apart", () => {
         const accessible = OVERSEER_SERVICES.map(({ id }) => names(html("overseers", { type: "Checkbox", key: `${id}Auto`, default: false }))[0])
         expect(accessible[0]).toBe("Buy and renew automatically: Marauder (more glory and loot)")
         expect(accessible[7]).toBe("Buy and renew automatically: Tax collector")
