@@ -44,7 +44,7 @@ const baronOptions = ({ kingdom, attackWaves = 0 }) => [
     { type: "Label", key: "horseSettings" },
     {
         type: "Select", key: "horse", selection: ["No horse", "Coin horse", "Feather", "By distance"], default: 1, copyToAll: true,
-        legacy: { from: { useFeather: false, useCoin: true }, cases: [[{ useFeather: true }, 2], [{ useCoin: true }, 1]], otherwise: 0 }, advanced: true,
+        legacy: { from: { useFeather: false, useCoin: true }, cases: [[{ useFeather: true }, 2], [{ useCoin: true }, 1]], otherwise: 0 },
     },
     { type: "Number", key: "horseDistance", min: 1, max: 100, unit: "clicks", default: 15, showWhen: { key: "horse", in: [3] }, advanced: true },
     { type: "Checkbox", key: "useTimeSkips", default: false, advanced: true },
