@@ -163,6 +163,12 @@ At the alliance level, `A.AP` is the alliance's aqua points, not castle position
 
 A castle attackers cannot hit is an `AP` entry in your kingdom whose member has `RPT > 0`. An attack on it fails with error 131, `TARGET_HAS_PEACE`.
 
+## The maintenance warning: `ssd`
+
+`ssd` is `S2C_SERVER_SHUTDOWN`. The client's `SSDCommand` (byte 14171591 of `Game.bundle.0a573a85e2a663c5b880.js`, read on 2026-12-13) reads nothing from the frame. On `ALL_OK` it shows the `servershutdownpremonition_registered_copy` warning, built with the number 60. The operator confirmed on 2026-12-13 that the warning comes 60 minutes before the shutdown, and that troops already on the march are safe through it.
+
+Auto Station's **Station the troops when the game warns of maintenance** option acts on this frame. No live `ssd` has been captured yet.
+
 ## Evidence and confidence
 
 | Fact | Confidence | Confirm with |

@@ -173,6 +173,18 @@ The daily {% term id="vip" %}VIP{% /term %} cap is saved, but the bot does not u
 
 **Hours to station if the bot can't call the troops home** is how long the station lasts. Normally the bot calls the troops back long before. If it can't, for example because the bot stopped and did not start again, the troops come home on their own when these hours end. Stations of 12 hours or less are free. The default is 12.
 
+## Station the troops before maintenance {% #maintenance %}
+
+The game warns an hour before it shuts down for maintenance. After maintenance, some players hunt armies left in castles while their owners are still away. Turn on **Station the troops when the game warns of maintenance** to move the troops out before the shutdown. It is off by default.
+
+When the warning comes, every castle the bot watches sends its troops to a protected alliance castle, the same way it does before an attack. Troops on the march are safe while the game is down.
+
+- **Minutes before maintenance to station** is when the troops leave, counted back from the shutdown. The default is 30. Attacks from the castle stop shortly before the troops leave.
+- **Hours to station for maintenance** is how long the troops stay away. The default is 12.
+- **Call the troops home once the game is back** is off by default. Off, the troops stay away for their whole stay, and the game sends them home. On, the bot calls them home a minute after it signs in again after maintenance.
+
+The bot never opens the gates with rubies for maintenance, whatever [the gate setting](#gates) says.
+
 ## Test with a dry run {% #dry-run %}
 
 Turn on **Log only: write the station, recall and gate commands to the log instead of sending them**. The bot then writes each move to your log and sends nothing to the game. It names a different commander for each set it would send, keeps to **Most commanders away on stations at once**, and takes none, so your attacks go on as usual. If it would have no commander for a set, the log says so. You still get the alert when an attack comes, but no second alert about the troops.

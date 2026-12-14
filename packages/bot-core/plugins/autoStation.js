@@ -30,6 +30,10 @@ const optionDefs = [
     { type: "Number", key: "stationMaxCommanders", min: 0, max: 20, step: 1, default: 0, advanced: true },
     { type: "Checkbox", key: "stationRecallAfterReport", default: true, advanced: true },
     { type: "Number", key: "stationHours", min: 1, max: 12, step: 1, unit: "hours", default: 12 },
+    { type: "Checkbox", key: "stationOnMaintenance", default: false },
+    { type: "Number", key: "stationMaintenanceHours", min: 1, max: 12, step: 1, unit: "hours", default: 12, showWhen: { key: "stationOnMaintenance", in: [1] } },
+    { type: "Checkbox", key: "stationMaintenanceRecall", default: false, showWhen: { key: "stationOnMaintenance", in: [1] } },
+    { type: "Number", key: "stationMaintenanceLeadMinutes", min: 1, max: 60, step: 1, unit: "minutes", default: 30, showWhen: { key: "stationOnMaintenance", in: [1] }, advanced: true },
     { type: "Checkbox", key: "stationScopeMain", default: true, advanced: true },
     { type: "Checkbox", key: "stationScopeOutposts", default: true, advanced: true },
     { type: "Checkbox", key: "stationScopeCaptures", default: true, advanced: true },
@@ -78,6 +82,12 @@ const REPORT_READ_MIN_MS = 2_000
 const REPORT_READ_MAX_MS = 6_000
 /** A report comes a little before the landing time its march gave (1.3 s in the Khan trace), so it counts from this long before. */
 const REPORT_EARLY_MS = 15_000
+/** The game's `ssd` warns of a shutdown this long ahead, as the client's warning says and players see. */
+const MAINTENANCE_WARNING_MS = 60 * 60_000
+/** A maintenance the connection outlives by this long did not happen, and its threats stop waiting for it. */
+const MAINTENANCE_OVERRUN_MS = 10 * 60_000
+/** The key of the stand-in attack a maintenance puts in a threat's attacks: march ids are never negative. */
+const MAINTENANCE = -1
 /** A destination tried later than this before the attack lands could not get the troops out in time. */
 const LAST_TRY_MS = 2_000
 /** Gates opened later than this before the attack lands may open after the battle, and the rubies buy nothing. */
@@ -177,6 +187,8 @@ const isAttackTroop = info =>
  * @property {Army[]} held the armies of an earlier evacuation not home again, still listed while the castle evacuates again
  * @property {Number} [tripMs] how long its armies march to the castle that took them
  * @property {() => void} [wake] ends a later army's wait for a commander
+ * @property {Boolean} [stayAway] stationed for a maintenance: no gates are bought, and the troops stay away for their
+ *   whole stay unless the player asked for them home once the game is back
  * @property {NodeJS.Timeout} [timer]
  */
 /**
@@ -248,9 +260,11 @@ function freeIfHome(lordID) {
 }
 /** The commanders that are, or may be, away with troops no threat tracks any more, until a march home or the end of the station time. */
 const untracked = new Set()
-const stayMs = () => Number(setting("stationHours")) * 3600 * 1000
+/** How many hours a threat's armies are stationed for: the maintenance setting while it stays away, else `stationHours`. */
+const stayHours = threat => Number(setting(threat?.stayAway ? "stationMaintenanceHours" : "stationHours"))
+const stayMs = threat => stayHours(threat) * 3600 * 1000
 /** When an army that leaves now is home at the latest: after its whole stay and the way there and back. */
-const homeByAfter = tripMs => Date.now() + stayMs() + 2 * tripMs
+const homeByAfter = (tripMs, threat) => Date.now() + stayMs(threat) + 2 * tripMs
 /**
  * The commander of troops whose return no tracked march will announce comes home when a station time from now is up,
  * and no sooner than `homeBy`, when its army is home at the latest.
@@ -278,7 +292,7 @@ const firstLanding = threat => Math.min(...[...threat.attacks.values()].map(atta
  * attacked first leaves first. A time only ever moves earlier. Returns the castles whose time moved.
  */
 function schedule() {
-    const due = threat => firstLanding(threat) - leadFor(threat.castle)
+    const due = threat => Math.min(...[...threat.attacks.values()].map(attack => attack.leaveAt ?? attack.arrivesAt - leadFor(threat.castle)))
     const latestFirst = [...threats.values()].filter(t => t.phase == "threatened" && t.attacks.size > 0).reverse().sort((a, b) => due(b) - due(a))
     const moved = []
     let next = Infinity
@@ -498,14 +512,16 @@ function rememberAway() {
     if (!restoreDone)
         return
     const byCastle = new Map()
-    const add = (kingdom, castle, armies) => {
+    const add = (kingdom, castle, armies, stayAway) => {
         const entry = byCastle.get(`${kingdom}:${castle}`) ?? { kingdom, castle, armies: [] }
         entry.armies = [...new Set([...entry.armies, ...armies.filter(id => id >= 0)])]
+        if (stayAway)
+            entry.stayAway = true
         byCastle.set(`${kingdom}:${castle}`, entry)
     }
     for (const threat of threats.values())
-        add(threat.castle.kingdomID, threat.castle.id, [...threat.held, ...threat.armies].filter(army => army.recall != "done").map(army => army.movementId))
-    strays.forEach(entry => add(entry.kingdom, entry.castle, entry.armies))
+        add(threat.castle.kingdomID, threat.castle.id, [...threat.held, ...threat.armies].filter(army => army.recall != "done").map(army => army.movementId), threat.stayAway)
+    strays.forEach(entry => add(entry.kingdom, entry.castle, entry.armies, entry.stayAway))
     const away = [...byCastle.values()].filter(entry => entry.armies.length > 0)
     const json = JSON.stringify(away)
     if (json != keptAway && memory.set("away", away.length > 0 ? away : null))
@@ -545,6 +561,12 @@ function plan(threat) {
                     end(threat)
                 })
             })
+    } else if (["stationed", "restored"].includes(threat.phase) && threat.stayAway && !setting("stationMaintenanceRecall")) {
+        threat.recallAt = undefined
+        // The game sends the troops home when their stay is over, so the threat ends once they are all back.
+        const homeAt = Math.max(...stillAway(threat).map(army => army.homeBy))
+        if (threat.attacks.size == 0)
+            threat.timer = Number.isFinite(homeAt) ? later(homeAt - Date.now(), () => end(threat)) : (end(threat), undefined)
     } else if (["stationed", "restored"].includes(threat.phase)) {
         threat.recallAt = threat.attacks.size == 0 ? recallTime(threat) : undefined
         if (threat.recallAt)
@@ -621,6 +643,35 @@ function onGone(/** @type {import("./incoming.js").IncomingAttack} */ attack, la
 }
 events.on("incoming:cancelled", attack => onGone(attack, false))
 events.on("incoming:cleared", attack => onGone(attack, true))
+
+/**
+ * The game's `ssd` warns that the server shuts down for maintenance in an hour. With the option on, every watched
+ * castle's troops leave `stationMaintenanceLeadMinutes` before the shutdown, as if an attack landed then, and stay
+ * away for `stationMaintenanceHours`: troops on the march are safe through a shutdown, and players hunt armies the
+ * moment the game is back.
+ */
+function onMaintenance() {
+    if (!setting("stationOnMaintenance") || [...threats.values()].some(threat => threat.attacks.has(MAINTENANCE)))
+        return
+    const shutdownAt = Date.now() + MAINTENANCE_WARNING_MS
+    const lead = Number(setting("stationMaintenanceLeadMinutes"))
+    console.log("stationMaintenance", String(lead))
+    for (const castle of watched()) {
+        const threat = threats.get(keyOf(castle)) ?? newThreat(castle)
+        threats.set(keyOf(castle), threat)
+        threat.stayAway = true
+        threat.attacks.set(MAINTENANCE, { movementId: MAINTENANCE, arrivesAt: shutdownAt, leaveAt: shutdownAt - lead * 60_000 })
+        plan(threat)
+    }
+    later(MAINTENANCE_WARNING_MS + MAINTENANCE_OVERRUN_MS, () => {
+        for (const threat of threats.values())
+            if (threat.attacks.delete(MAINTENANCE)) {
+                threat.clearedAt = Date.now()
+                plan(threat)
+            }
+    })
+}
+xtHandler.on("ssd", (_, result) => result == 0 && onMaintenance())
 
 /**
  * Each of our castles' kingdom, area type and name as the castle list gave them, by castle key; a march's map data can
@@ -853,7 +904,7 @@ async function station(/** @type {Threat} */ threat, destination, army, pick) {
     const { castle } = threat
     const requestWith = commander => JSON.stringify({
         SID: castle.id, TX: destination.x, TY: destination.y, LID: commander.lordID,
-        WT: Number(setting("stationHours")), HBW: -1, BPC: 0, PTT: 0, SD: 0, A: army,
+        WT: stayHours(threat), HBW: -1, BPC: 0, PTT: 0, SD: 0, A: army,
     })
     if (dryRun()) {
         const commander = pick()
@@ -1099,7 +1150,7 @@ const mayBeOpenUntil = new Map()
  */
 async function openGates(/** @type {Threat} */ threat) {
     const { castle, name } = threat
-    const gate = GATES[Number(setting("stationGateFallback"))]
+    const gate = threat.stayAway ? undefined : GATES[Number(setting("stationGateFallback"))]
     if (!gate)
         return
     if (castle.kingdomID == KingdomID.berimond)
@@ -1360,7 +1411,7 @@ async function sendSets(/** @type {Threat} */ threat, sets, choices, auto, allFa
                     next++
                 continue
             }
-            const homeBy = homeByAfter(sent.tripMs)
+            const homeBy = homeByAfter(sent.tripMs, threat)
             if (!dryRun())
                 commanderStationed(sent.commander.lordID, homeBy)
             threat.armies.push({ commander: sent.commander, movementId: sent.movementId, homeBy })
@@ -1657,10 +1708,12 @@ function takeBack(entry) {
     }
     if (["gated", "unprotected", "empty"].includes(threat.phase))
         threat.phase = "stationed"
+    if (entry.stayAway)
+        threat.stayAway = true
     const known = new Set([...threat.held, ...threat.armies].map(army => army.movementId))
     for (const station of stations.filter(m => !known.has(m.id))) {
         // The later of the list's end of the stay and a whole stay from now, as the list may name no stay.
-        const homeBy = Math.max(station.endsAt + station.totalTime, homeByAfter(station.totalTime))
+        const homeBy = Math.max(station.endsAt + station.totalTime, homeByAfter(station.totalTime, threat))
         if (station.lord?.lordID >= 0)
             commanderStationed(station.lord.lordID, homeBy)
         threat.held.push({ commander: station.lord, movementId: station.id, homeBy })
