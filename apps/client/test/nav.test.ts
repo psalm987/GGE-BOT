@@ -60,8 +60,8 @@ test("each module group is a page whose tabs are its modules in list order, the 
         expect(tabsOf(page).filter(tab => tab.soon).map(tab => tab.module), page.key).toEqual(modules.filter(m => m.status === "soon").map(m => m.id))
     }
     const tabs = (key: string) => tabsOf(COMMAND_PAGES.find(page => page.key === key)!).map(tab => tab.key)
-    expect(tabs("offense")[0]).toBe("berimond")
-    expect(tabs("offense").slice(-2)).toEqual(["rift-raid", "leveller"])
+    expect(tabs("offense")[0]).toBe("rift-raid")
+    expect(tabs("offense").slice(-2)).toEqual(["blade-coast", "leveller"])
     expect(tabs("defense")).toEqual(["alert-autostation", "asset-monitor"])
     expect(tabs("pvp")).toEqual(["attack-castle-lords"])
     expect(tabs("shops")).toEqual(["shops"])
@@ -126,7 +126,8 @@ test("a module is found on the page or tab that shows its body", () => {
 test("a module's address is its page, or its tab on its group's page, and a plugin picks its tab", () => {
     const module = (id: string) => MODULES.find(m => m.id === id)!
     expect(moduleHref(A, module("khan"))).toBe(`/a/${A}/offense/khan`)
-    expect(moduleHref(A, module("berimond"))).toBe(`/a/${A}/offense`)
+    expect(moduleHref(A, module("rift-raid"))).toBe(`/a/${A}/offense`)
+    expect(moduleHref(A, module("berimond"))).toBe(`/a/${A}/offense/berimond`)
     expect(moduleHref(A, module("shops"), "feast")).toBe(`/a/${A}/shops?tab=feast`)
     expect(moduleHref(A, module("discord-events"), "aquaTower")).toBe(`/a/${A}/discord/events?tab=aquaTower`)
     expect(moduleHref(A, module("live-map"))).toBe(`/a/${A}/live/map`)

@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "automatisch vullen",
     "assetArmyWaves": "golven: ",
     "assetArmyPreset": "voorinstelling",
-    "assetArmyCustom": "eigen"
+    "assetArmyCustom": "eigen",
+    "attackRift": "Rift Raid aanvallen",
+    "attackRift.description": "Valt tijdens het event het portaal van de Rift Raid aan, met één commandant tegelijk, en toont de baas en je punten op zijn pagina.",
+    "riftOnlyLevelRewards": "Stoppen bij de punten die de beloningen van dit baasniveau vragen",
+    "attackRift.riftOnlyLevelRewards.help": "Stopt met aanvallen zodra je punten op het niveau, samen met de aanvallen die onderweg zijn, halen wat de beloningen vragen. De bot gaat door op het volgende niveau.",
+    "attackRift.sourceCastle.help": "Het kasteel waar de aanvallen vertrekken. Blijft het leeg, dan gebruikt de bot je hoofdkasteel.",
+    "statusRiftNoBoss": "Er is geen Rift-baas. Dit gaat verder zodra de volgende komt.",
+    "statusRiftLevelRewards": "Je {{points}} punten dekken de beloningen van dit niveau ({{needed}} nodig). De aanvallen gaan verder op het volgende niveau.",
+    "statusRiftPortalNotFound": "Het Rift-portaal staat niet op de kaart. De bot kijkt over {{minutes}} min opnieuw.",
+    "statusRiftRefused": "Het spel weigerde een aanval met {{reason}}, dus dit is gestopt. Start de bot opnieuw om het nog eens te proberen.",
+    "riftNoBoss": "Er is geen Rift-baas, wachten op de volgende",
+    "riftLevelRewardsReached": "De beloningen van dit baasniveau zijn gedekt, wachten op het volgende niveau. Punten: ",
+    "riftPortalNotFound": "Het Rift-portaal is niet op de kaart gevonden",
+    "riftBossUp": "Er is een Rift-baas: ",
+    "riftBoss_1": "Necromant",
+    "riftBoss_2": "Zwamzwerm",
+    "riftBoss_3": "Legendarische draak"
 }

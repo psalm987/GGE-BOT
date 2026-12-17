@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "otomatik doldurma",
     "assetArmyWaves": "dalgalar: ",
     "assetArmyPreset": "ön ayar",
-    "assetArmyCustom": "özel"
+    "assetArmyCustom": "özel",
+    "attackRift": "Yarık baskınına saldır",
+    "attackRift.description": "Etkinlik boyunca Yarık baskını portalına, her seferinde bir komutanla saldırır ve patronu ile puanlarını sayfasında gösterir.",
+    "riftOnlyLevelRewards": "Bu patron seviyesinin ödüllerinin istediği puanda dur",
+    "attackRift.riftOnlyLevelRewards.help": "Seviyedeki puanların, yoldaki saldırılarla birlikte, ödüllerin istediğine ulaşınca saldırmayı bırakır. Bot bir sonraki seviyede devam eder.",
+    "attackRift.sourceCastle.help": "Saldırıların çıktığı kale. Boş bırakılırsa bot ana kaleni kullanır.",
+    "statusRiftNoBoss": "Yarık patronu yok. Bir sonraki geldiğinde devam eder.",
+    "statusRiftLevelRewards": "{{points}} puanın bu seviyenin ödüllerini karşılıyor ({{needed}} gerekli). Saldırılar bir sonraki seviyede devam eder.",
+    "statusRiftPortalNotFound": "Yarık portalı haritada yok. Bot {{minutes}} dk sonra yeniden bakar.",
+    "statusRiftRefused": "Oyun bir saldırıyı {{reason}} ile reddetti, bu yüzden durdu. Yeniden denemek için botu yeniden başlat.",
+    "riftNoBoss": "Yarık patronu yok, bir sonraki bekleniyor",
+    "riftLevelRewardsReached": "Bu patron seviyesinin ödülleri karşılandı, bir sonraki seviye bekleniyor. Puan: ",
+    "riftPortalNotFound": "Yarık portalı haritada bulunamadı",
+    "riftBossUp": "Bir Yarık patronu geldi: ",
+    "riftBoss_1": "Ölü çağırıcı",
+    "riftBoss_2": "Mantar sürüsü",
+    "riftBoss_3": "Efsanevi ejderha"
 }

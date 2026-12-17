@@ -1804,5 +1804,21 @@
     "assetArmyAutofill": "autowypełnianie",
     "assetArmyWaves": "fale: ",
     "assetArmyPreset": "ustawienie wstępne",
-    "assetArmyCustom": "własna"
+    "assetArmyCustom": "własna",
+    "attackRift": "Atakuj Rajd na Szczelinę",
+    "attackRift.description": "Atakuje portal Rajdu na Szczelinę podczas wydarzenia, jednym dowódcą naraz, i pokazuje bossa oraz Twoje punkty na swojej stronie.",
+    "riftOnlyLevelRewards": "Zatrzymaj się na punktach, których wymagają nagrody tego poziomu bossa",
+    "attackRift.riftOnlyLevelRewards.help": "Przestaje atakować, gdy Twoje punkty na poziomie wraz z atakami w drodze osiągną to, czego wymagają nagrody. Bot wraca do ataków na następnym poziomie.",
+    "attackRift.sourceCastle.help": "Zamek, z którego wychodzą ataki. Jeśli pole jest puste, bot używa Twojego głównego zamku.",
+    "statusRiftNoBoss": "Nie ma bossa Szczeliny. To wznowi się, gdy pojawi się następny.",
+    "statusRiftLevelRewards": "Twoje {{points}} pkt pokrywa nagrody tego poziomu (potrzeba {{needed}}). Ataki wrócą na następnym poziomie.",
+    "statusRiftPortalNotFound": "Portalu Szczeliny nie ma na mapie. Bot poszuka go ponownie za {{minutes}} min.",
+    "statusRiftRefused": "Gra odrzuciła atak z błędem {{reason}}, więc to się zatrzymało. Uruchom bota ponownie, aby spróbować jeszcze raz.",
+    "riftNoBoss": "Nie ma bossa Szczeliny, czekam na następnego",
+    "riftLevelRewardsReached": "Nagrody za ten poziom bossa są pokryte, czekam na następny poziom. Punkty: ",
+    "riftPortalNotFound": "Nie znaleziono portalu Szczeliny na mapie",
+    "riftBossUp": "Boss Szczeliny jest na miejscu: ",
+    "riftBoss_1": "Nekromanta",
+    "riftBoss_2": "Grzybowy rój",
+    "riftBoss_3": "Legendarny smok"
 }

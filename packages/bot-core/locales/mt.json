@@ -1806,5 +1806,21 @@
     "assetArmyAutofill": "mili awtomatiku",
     "assetArmyWaves": "mewġ: ",
     "assetArmyPreset": "issettjar minn qabel",
-    "assetArmyCustom": "personalizzat"
+    "assetArmyCustom": "personalizzat",
+    "attackRift": "Attakka r-Rejd tal-Qasma",
+    "attackRift.description": "Jattakka l-portal tar-Rejd tal-Qasma matul l-avveniment, kmandant wieħed kull darba, u juri l-bożż u l-punti tiegħek fil-paġna tiegħu.",
+    "riftOnlyLevelRewards": "Waqqaf fil-punti li l-premjijiet ta' dan il-livell tal-bożż jitolbu",
+    "attackRift.riftOnlyLevelRewards.help": "Jieqaf jattakka meta l-punti tiegħek fil-livell, flimkien mal-attakki li huma fit-triq, jilħqu dak li jitolbu l-premjijiet. Il-bot ikompli fil-livell li jmiss.",
+    "attackRift.sourceCastle.help": "Il-kastell li minnu jitilqu l-attakki. Jekk jitħalla vojt, il-bot juża l-kastell prinċipali tiegħek.",
+    "statusRiftNoBoss": "M'hemm l-ebda bożż tal-Qasma. Dan jissokta meta jasal it-tali.",
+    "statusRiftLevelRewards": "Il-{{points}} punt tiegħek ikopru l-premjijiet ta' dan il-livell ({{needed}} meħtieġa). L-attakki jissoktaw fil-livell li jmiss.",
+    "statusRiftPortalNotFound": "Il-portal tal-Qasma mhuwiex fuq il-mappa. Il-bot jerġa' jfittex fi żmien {{minutes}} min.",
+    "statusRiftRefused": "Il-logħba rrifjutat attakk b'{{reason}}, għalhekk dan waqaf. Erġa' ibda l-bot biex terġa' tipprova.",
+    "riftNoBoss": "M'hemm l-ebda bożż tal-Qasma, nistenna t-tali",
+    "riftLevelRewardsReached": "Il-premjijiet ta' dan il-livell tal-bożż huma koperti, nistenna l-livell li jmiss. Punti: ",
+    "riftPortalNotFound": "Il-portal tal-Qasma ma nstabx fuq il-mappa",
+    "riftBossUp": "Hemm bożż tal-Qasma: ",
+    "riftBoss_1": "Nekromanta",
+    "riftBoss_2": "Sriep tal-moffa",
+    "riftBoss_3": "Dragun leġġendarju"
 }

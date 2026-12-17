@@ -1804,5 +1804,21 @@
     "assetArmyAutofill": "samodejno polnjenje",
     "assetArmyWaves": "valovi: ",
     "assetArmyPreset": "prednastavitev",
-    "assetArmyCustom": "po meri"
+    "assetArmyCustom": "po meri",
+    "attackRift": "Napadi na razpoko",
+    "attackRift.description": "Med dogodkom napada portal napada na razpoko, z enim poveljnikom naenkrat, in na svoji strani prikaže šefa ter tvoje točke.",
+    "riftOnlyLevelRewards": "Ustavi se pri točkah, ki jih zahtevajo nagrade te ravni šefa",
+    "attackRift.riftOnlyLevelRewards.help": "Preneha napadati, ko tvoje točke na ravni skupaj z napadi na poti dosežejo, kar zahtevajo nagrade. Bot nadaljuje na naslednji ravni.",
+    "attackRift.sourceCastle.help": "Grad, iz katerega napadi odidejo. Če ostane prazno, bot uporabi tvoj glavni grad.",
+    "statusRiftNoBoss": "Šefa razpoke ni. To se nadaljuje, ko pride naslednji.",
+    "statusRiftLevelRewards": "Tvojih {{points}} točk pokrije nagrade te ravni (potrebnih je {{needed}}). Napadi se nadaljujejo na naslednji ravni.",
+    "statusRiftPortalNotFound": "Portala razpoke ni na zemljevidu. Bot ga znova poišče čez {{minutes}} min.",
+    "statusRiftRefused": "Igra je zavrnila napad z {{reason}}, zato se je to ustavilo. Znova zaženi bota, da poskusiš še enkrat.",
+    "riftNoBoss": "Šefa razpoke ni, čakam na naslednjega",
+    "riftLevelRewardsReached": "Nagrade te ravni šefa so pokrite, čakam na naslednjo raven. Točke: ",
+    "riftPortalNotFound": "Portal razpoke ni bil najden na zemljevidu",
+    "riftBossUp": "Šef razpoke je tu: ",
+    "riftBoss_1": "Nekromant",
+    "riftBoss_2": "Glivji roj",
+    "riftBoss_3": "Legendarni zmaj"
 }

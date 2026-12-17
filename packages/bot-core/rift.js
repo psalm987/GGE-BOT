@@ -5,6 +5,9 @@
  * be/plugins/attackRift.js (MIT). The shapes are in docs/protocol/rift-raid.md.
  */
 
+/** Each boss's name in the bot's catalog, which the log and the module page show. */
+const BOSS_NAME_KEYS = Object.freeze({ 1: "riftBoss_1", 2: "riftBoss_2", 3: "riftBoss_3" })
+
 /** The boss before the game has said anything. `id` is kept when the boss goes down, so the card can still name it. */
 const NO_BOSS = Object.freeze({ active: false, id: 0, levelId: 0, stage: 0, health: 0 })
 
@@ -84,6 +87,21 @@ function usableAgainstBoss(unitInfo, bossId, bossEffects) {
 }
 
 /**
+ * The wave plan with the tools `blocked` (a wodID test) names taken out: their slots are left empty and their support
+ * slots cleared. A plan that names a tool made for another boss then still goes out against this one, as the game's
+ * client greys such a tool out and sends the rest. Waves that name an in-game preset are left as they are.
+ */
+function withoutBlockedTools(plan, blocked) {
+    const keep = slot => slot && !blocked(slot.item) ? slot : null
+    const flank = side => ({ ...side, tools: side.tools.map(keep) })
+    return {
+        ...plan,
+        waves: plan.waves.map(wave => wave.kind == "custom" ? { ...wave, left: flank(wave.left), front: flank(wave.front), right: flank(wave.right) } : wave),
+        ast: plan.ast.map(item => item !== null && blocked(item) ? null : item),
+    }
+}
+
+/**
  * How long a send has to wait so its army lands `gapMs` or more from every attack in `arrivals` (when each lands, in ms
  * since the epoch), leaving `now` with `travelMs` on the way. 0 means send now. A landing too close to one is moved to just
  * after it, and then checked against the next, which may have moved it again.
@@ -114,4 +132,4 @@ function riftStatus({ boss, levels, points, onlyLevelRewards }) {
     }
 }
 
-module.exports = { NO_BOSS, readBoss, bossLevels, levelRewardsCovered, bossEffectsOf, usableAgainstBoss, landingDelay, riftStatus }
+module.exports = { BOSS_NAME_KEYS, NO_BOSS, readBoss, bossLevels, levelRewardsCovered, bossEffectsOf, usableAgainstBoss, withoutBlockedTools, landingDelay, riftStatus }

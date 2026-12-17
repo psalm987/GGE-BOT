@@ -1802,5 +1802,21 @@
     "assetArmyAutofill": "autorrelleno",
     "assetArmyWaves": "oleadas: ",
     "assetArmyPreset": "preajuste",
-    "assetArmyCustom": "personalizada"
+    "assetArmyCustom": "personalizada",
+    "attackRift": "Atacar la Incursión en la Fisura",
+    "attackRift.description": "Ataca el portal de la Incursión en la Fisura durante el evento, con un comandante cada vez, y muestra el jefe y tus puntos en su página.",
+    "riftOnlyLevelRewards": "Parar en los puntos que piden las recompensas de este nivel del jefe",
+    "attackRift.riftOnlyLevelRewards.help": "Deja de atacar cuando tus puntos en el nivel, con los ataques en camino, alcanzan lo que piden sus recompensas. El bot sigue en el nivel siguiente.",
+    "attackRift.sourceCastle.help": "El castillo desde el que salen los ataques. Si lo dejas vacío, el bot usa tu castillo principal.",
+    "statusRiftNoBoss": "No hay ningún jefe de la Fisura. Esto sigue cuando llegue el siguiente.",
+    "statusRiftLevelRewards": "Tus {{points}} puntos cubren las recompensas de este nivel (hacen falta {{needed}}). Los ataques siguen en el nivel siguiente.",
+    "statusRiftPortalNotFound": "El portal de la Fisura no está en el mapa. El bot lo busca otra vez en {{minutes}} min.",
+    "statusRiftRefused": "El juego rechazó un ataque con {{reason}}, así que esto se detuvo. Reinicia el bot para volver a intentarlo.",
+    "riftNoBoss": "No hay ningún jefe de la Fisura, esperando al siguiente",
+    "riftLevelRewardsReached": "Las recompensas de este nivel del jefe están cubiertas, esperando al nivel siguiente. Puntos: ",
+    "riftPortalNotFound": "No se encontró el portal de la Fisura en el mapa",
+    "riftBossUp": "Hay un jefe de la Fisura: ",
+    "riftBoss_1": "Nigromante",
+    "riftBoss_2": "Enjambre fúngico",
+    "riftBoss_3": "Dragón legendario"
 }

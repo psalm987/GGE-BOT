@@ -1806,5 +1806,21 @@
     "assetArmyAutofill": "uathlíonadh",
     "assetArmyWaves": "tonnta: ",
     "assetArmyPreset": "réamhshocrú",
-    "assetArmyCustom": "saincheaptha"
+    "assetArmyCustom": "saincheaptha",
+    "attackRift": "Ionsaigh Ruathar na scoilte",
+    "attackRift.description": "Ionsaíonn sé tairseach Ruathar na scoilte le linn na hócáide, ceannasaí amháin ag an am, agus taispeánann sé an bos agus do chuid pointí ar a leathanach.",
+    "riftOnlyLevelRewards": "Stad ag na pointí a bhfuil duaiseanna an leibhéil bhoss seo á n-iarraidh",
+    "attackRift.riftOnlyLevelRewards.help": "Scoirfidh sé d'ionsaí nuair a shroicheann do chuid pointí ar an leibhéal, mar aon leis na hionsaithe atá ar an mbealach, an méid a iarrann na duaiseanna. Leanann an bot ar aghaidh ar an gcéad leibhéal eile.",
+    "attackRift.sourceCastle.help": "An caisleán óna n-imíonn na hionsaithe. Má fhágtar folamh é, úsáideann an bot do phríomhchaisleán.",
+    "statusRiftNoBoss": "Níl aon bhos scoilte ann. Leanfar ar aghaidh nuair a thiocfaidh an chéad cheann eile.",
+    "statusRiftLevelRewards": "Clúdaíonn do {{points}} pointe duaiseanna an leibhéil seo (tá {{needed}} ag teastáil). Leanfar ar aghaidh leis na hionsaithe ar an gcéad leibhéal eile.",
+    "statusRiftPortalNotFound": "Níl tairseach na scoilte ar an léarscáil. Féachfaidh an bot arís i gceann {{minutes}} nóim.",
+    "statusRiftRefused": "Dhiúltaigh an cluiche d'ionsaí le {{reason}}, mar sin stop sé seo. Atosaigh an bot chun triail eile a bhaint as.",
+    "riftNoBoss": "Níl aon bhos scoilte ann, ag fanacht leis an gcéad cheann eile",
+    "riftLevelRewardsReached": "Clúdaítear duaiseanna an leibhéil bhoss seo, ag fanacht leis an gcéad leibhéal eile. Pointí: ",
+    "riftPortalNotFound": "Níor aimsíodh tairseach na scoilte ar an léarscáil",
+    "riftBossUp": "Tá bos scoilte ann: ",
+    "riftBoss_1": "Necreamancer",
+    "riftBoss_2": "Scaoth fhungasach",
+    "riftBoss_3": "Dragan finscéalach"
 }

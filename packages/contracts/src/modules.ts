@@ -134,7 +134,7 @@ export const MODULES: readonly ModuleDef[] = [
     live("overseers", "account", "overlord-helm", ["overseers"]),
     soon("food-manager", "account", "bread"),
     live("messages", "account", "envelope", ["chat"]),
-    soon("rift-raid", "attacks", "magic-portal"),
+    live("rift-raid", "attacks", "magic-portal", ["attackRift"]),
     live("berimond", "attacks", "crossed-axes", ["berimondKingdom"]),
     {
         ...live("towers", "attacks", "stone-tower",

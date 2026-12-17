@@ -120,6 +120,39 @@ describe("the tools a boss lets through", () => {
     })
 })
 
+describe("a wave plan against one boss", () => {
+    const slot = (item, amount) => ({ item, amount })
+    const custom = (leftTools, rightTools) => ({
+        kind: "custom", left: { tools: leftTools, units: [slot(601, 40), null] },
+        front: { tools: [slot(579, 1), null, null], units: [null, null, null, null, null, null] }, right: { tools: rightTools, units: [null, null] },
+    })
+    const preset = { kind: "preset", preset: 3 }
+    const plan = { kind: "manual", waves: [custom([slot(579, 5), slot(964, 5)], [null, slot(964, 2)]), preset], ast: [964, null, 579], rw: [slot(601, 10), null, null, null, null, null, null, null] }
+    const blockedFor = boss => wod => ({ 579: 1, 964: 2 })[wod] !== boss
+
+    test("loses the tools another boss made, in every slot of every side and in the support slots", () => {
+        const kept = rift.withoutBlockedTools(plan, blockedFor(1))
+        expect(kept.waves[0].left.tools).toEqual([slot(579, 5), null])
+        expect(kept.waves[0].right.tools).toEqual([null, null])
+        expect(kept.waves[0].front.tools).toEqual([slot(579, 1), null, null])
+        expect(kept.ast).toEqual([null, null, 579])
+    })
+
+    test("keeps the soldiers, the courtyard and the waves that name an in-game preset", () => {
+        const kept = rift.withoutBlockedTools(plan, blockedFor(2))
+        expect(kept.waves[0].left.units).toEqual(plan.waves[0].left.units)
+        expect(kept.waves[1]).toBe(plan.waves[1])
+        expect(kept.rw).toBe(plan.rw)
+        expect(kept.waves[0].left.tools).toEqual([null, slot(964, 5)])
+    })
+
+    test("leaves the plan it was given as it was", () => {
+        const before = structuredClone(plan)
+        rift.withoutBlockedTools(plan, blockedFor(1))
+        expect(plan).toEqual(before)
+    })
+})
+
 describe("the wait for a clear landing", () => {
     const GAP = 4000
     const NOW = 1_000_000

@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "autofyld",
     "assetArmyWaves": "bølger: ",
     "assetArmyPreset": "forudindstilling",
-    "assetArmyCustom": "tilpasset"
+    "assetArmyCustom": "tilpasset",
+    "attackRift": "Angrib Rift Raid",
+    "attackRift.description": "Angriber Rift Raid-portalen under eventet, én kommandør ad gangen, og viser bossen og dine point på sin side.",
+    "riftOnlyLevelRewards": "Stop ved de point, som dette bossniveaus belønninger kræver",
+    "attackRift.riftOnlyLevelRewards.help": "Stopper med at angribe, når dine point på niveauet sammen med de angreb, der er på vej, når det, belønningerne kræver. Botten fortsætter på næste niveau.",
+    "attackRift.sourceCastle.help": "Slottet, angrebene sendes fra. Er det tomt, bruger botten dit hovedslot.",
+    "statusRiftNoBoss": "Der er ingen Rift-boss. Det fortsætter, når den næste kommer.",
+    "statusRiftLevelRewards": "Dine {{points}} point dækker dette niveaus belønninger ({{needed}} kræves). Angrebene fortsætter på næste niveau.",
+    "statusRiftPortalNotFound": "Rift-portalen er ikke på kortet. Botten leder igen om {{minutes}} min.",
+    "statusRiftRefused": "Spillet afviste et angreb med {{reason}}, så dette stoppede. Genstart botten for at prøve igen.",
+    "riftNoBoss": "Der er ingen Rift-boss, venter på den næste",
+    "riftLevelRewardsReached": "Dette bossniveaus belønninger er dækket, venter på næste niveau. Point: ",
+    "riftPortalNotFound": "Rift-portalen blev ikke fundet på kortet",
+    "riftBossUp": "En Rift-boss er her: ",
+    "riftBoss_1": "Nekromantiker",
+    "riftBoss_2": "Svampesværm",
+    "riftBoss_3": "Legendarisk drage"
 }

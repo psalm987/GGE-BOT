@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "automatikus kitöltés",
     "assetArmyWaves": "hullámok: ",
     "assetArmyPreset": "előbeállítás",
-    "assetArmyCustom": "egyéni"
+    "assetArmyCustom": "egyéni",
+    "attackRift": "Hasadék Rajtaütés támadása",
+    "attackRift.description": "Az esemény alatt a Hasadék Rajtaütés portálját támadja, egyszerre egy parancsnokkal, és az oldalán megmutatja a főellenséget és a pontjaidat.",
+    "riftOnlyLevelRewards": "Állj meg annál a pontszámnál, amit e főellenség-szint jutalmai kérnek",
+    "attackRift.riftOnlyLevelRewards.help": "Abbahagyja a támadást, amint a szinten szerzett pontjaid az úton lévő támadásokkal együtt elérik, amit a jutalmak kérnek. A bot a következő szinten folytatja.",
+    "attackRift.sourceCastle.help": "A kastély, ahonnan a támadások indulnak. Ha üresen hagyod, a bot a fő kastélyodat használja.",
+    "statusRiftNoBoss": "Nincs Hasadék-főellenség. Ez folytatódik, amint megjön a következő.",
+    "statusRiftLevelRewards": "A {{points}} pontod fedezi e szint jutalmait ({{needed}} kell). A támadások a következő szinten folytatódnak.",
+    "statusRiftPortalNotFound": "A Hasadék-portál nincs a térképen. A bot {{minutes}} perc múlva újra keresi.",
+    "statusRiftRefused": "A játék elutasított egy támadást ({{reason}}), ezért ez leállt. Indítsd újra a botot az újrapróbáláshoz.",
+    "riftNoBoss": "Nincs Hasadék-főellenség, a következőre várok",
+    "riftLevelRewardsReached": "E főellenség-szint jutalmai fedezve vannak, a következő szintre várok. Pontok: ",
+    "riftPortalNotFound": "A Hasadék-portált nem találtam a térképen",
+    "riftBossUp": "Hasadék-főellenség van itt: ",
+    "riftBoss_1": "Nekromanta",
+    "riftBoss_2": "Gombaraj",
+    "riftBoss_3": "Legendás sárkány"
 }

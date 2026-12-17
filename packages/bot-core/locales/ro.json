@@ -1802,5 +1802,21 @@
     "assetArmyAutofill": "umplere automată",
     "assetArmyWaves": "valuri: ",
     "assetArmyPreset": "presetare",
-    "assetArmyCustom": "personalizat"
+    "assetArmyCustom": "personalizat",
+    "attackRift": "Atacă Raidul în Rift",
+    "attackRift.description": "Atacă portalul Raidului în Rift în timpul evenimentului, cu un comandant pe rând, și arată șeful și punctele tale pe pagina lui.",
+    "riftOnlyLevelRewards": "Oprește-te la punctele cerute de recompensele acestui nivel al șefului",
+    "attackRift.riftOnlyLevelRewards.help": "Încetează să atace când punctele tale de la nivel, împreună cu atacurile aflate pe drum, ating ce cer recompensele. Botul continuă la nivelul următor.",
+    "attackRift.sourceCastle.help": "Castelul din care pleacă atacurile. Dacă rămâne gol, botul folosește castelul tău principal.",
+    "statusRiftNoBoss": "Nu există niciun șef Rift. Continuă când vine următorul.",
+    "statusRiftLevelRewards": "Cele {{points}} puncte ale tale acoperă recompensele acestui nivel (sunt necesare {{needed}}). Atacurile continuă la nivelul următor.",
+    "statusRiftPortalNotFound": "Portalul Rift nu este pe hartă. Botul îl caută din nou peste {{minutes}} min.",
+    "statusRiftRefused": "Jocul a refuzat un atac cu {{reason}}, așa că s-a oprit. Repornește botul pentru a încerca din nou.",
+    "riftNoBoss": "Nu există niciun șef Rift, aștept pe următorul",
+    "riftLevelRewardsReached": "Recompensele acestui nivel al șefului sunt acoperite, aștept nivelul următor. Puncte: ",
+    "riftPortalNotFound": "Portalul Rift nu a fost găsit pe hartă",
+    "riftBossUp": "Un șef Rift este aici: ",
+    "riftBoss_1": "Necromant",
+    "riftBoss_2": "Roi fungic",
+    "riftBoss_3": "Dragon legendar"
 }
