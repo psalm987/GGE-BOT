@@ -341,8 +341,6 @@ async function attackLoop() {
                 portal = undefined
             if (!boss.active)
                 continue
-            if (PORTAL_GONE.has(e))
-                await nap(PORTAL_GONE_WAIT_MS)
             switch (e) {
                 case "NOT_ENOUGH_CURRENCY1":
                     await nap(COINS_WAIT_MS)
@@ -357,10 +355,12 @@ async function attackLoop() {
                     console.log("shuttingDownEvent", "eventEnded")
                     stopped = true
                     break
-                case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "TARGETAREA_DOES_NOT_EXSIST":
                 case "NO_TARGET":
+                    await nap(PORTAL_GONE_WAIT_MS)
+                    break
+                case "LORD_IS_USED":
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
