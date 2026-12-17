@@ -18,5 +18,6 @@
     .gge-rift-table th, .gge-rift-table td { border-bottom: 0; padding: 2px 8px; }
     .gge-rift-table tbody th { font-weight: 600; }
     .gge-rift-table td::before { content: attr(data-label) ": "; color: var(--gge-muted); font-size: 13px; }
+    .gge-rift-table tbody th::before { content: attr(data-label) " "; }
     .gge-rift-table td.gge-num { text-align: start; }
 }

@@ -37,13 +37,17 @@ export function RiftCard({ status }: { status: RiftStatus | null }) {
             <dl className="gge-rift-figures">
                 <div>
                     <dt>{t("rift.card.health")}</dt>
-                    <dd>{number.format(status.health)}%</dd>
-                    <Progress percent={status.health} showInfo={false} size="small" aria-label={t("rift.card.health")} />
+                    <dd>
+                        {number.format(status.health)}%
+                        <Progress percent={status.health} showInfo={false} size="small" aria-label={t("rift.card.health")} />
+                    </dd>
                 </div>
                 <div>
                     <dt>{t("rift.card.points")}</dt>
-                    <dd>{pointsText}</dd>
-                    {share !== null && <Progress percent={share} showInfo={false} size="small" aria-label={t("rift.card.points")} />}
+                    <dd>
+                        {pointsText}
+                        {share !== null && <Progress percent={share} showInfo={false} size="small" aria-label={t("rift.card.points")} />}
+                    </dd>
                 </div>
             </dl>
             {rows.length > 0 && (
@@ -62,7 +66,7 @@ export function RiftCard({ status }: { status: RiftStatus | null }) {
                     <tbody>
                         {rows.map(row => (
                             <tr key={row.level} data-you={row.you ?? undefined}>
-                                <th scope="row">{number.format(row.level)}</th>
+                                <th scope="row" data-label={t("rift.ladder.level")}>{number.format(row.level)}</th>
                                 <td data-label={t("rift.ladder.minPoints")} className="gge-num">{number.format(row.minPoints)}</td>
                                 <td data-label={t("rift.ladder.troops")} className="gge-num">{row.troops ? number.format(row.troops) : "—"}</td>
                                 <td data-label={t("rift.ladder.riftCoins")} className="gge-num">{row.riftCoins ? number.format(row.riftCoins) : "—"}</td>
