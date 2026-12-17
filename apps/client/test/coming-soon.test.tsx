@@ -16,13 +16,14 @@ import { previewKey } from "../src/previews/keys.ts"
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 const i18n = createServerI18n({ en: { client, common, bot } })
 
-const page = (id: string) => renderToStaticMarkup(
+const pageOf = (module: (typeof MODULES)[number]) => renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={new QueryClient()}>
-            <ComingSoon module={MODULES.find(m => m.id === id)!} />
+            <ComingSoon module={module} />
         </QueryClientProvider>
     </I18nextProvider>,
 )
+const page = (id: string) => pageOf(MODULES.find(m => m.id === id)!)
 const controls = (html: string) => html.match(/<(?:input|button|select|textarea)\b[^>]*>/g) ?? []
 const fields = (html: string) => html.match(/class="ant-form-item[ "]/g)?.length ?? 0
 const settings = (options: { type: string }[]) => options.filter(def => def.type !== "Label" && def.type !== "").length
@@ -113,7 +114,7 @@ describe("the live view's coming-soon panels", () => {
 
 describe("a coming-soon module without a preview", () => {
     test("keeps the plain card: the promise and where to ask, no form", () => {
-        const html = page("rift-raid")
+        const html = pageOf({ ...MODULES.find(m => m.id === "rift-raid")!, status: "soon", plugins: [] })
         expect(html).toContain(client["module.soon.tag"])
         expect(html).toContain(client["modules.rift-raid.description"])
         expect(html).toContain(client["module.soon.contact"])

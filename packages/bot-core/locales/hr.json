@@ -1802,5 +1802,21 @@
     "assetArmyAutofill": "automatsko popunjavanje",
     "assetArmyWaves": "valovi: ",
     "assetArmyPreset": "predložak",
-    "assetArmyCustom": "prilagođeno"
+    "assetArmyCustom": "prilagođeno",
+    "attackRift": "Napadni na pukotinu",
+    "attackRift.description": "Tijekom događaja napada portal napada na pukotinu, jednim zapovjednikom odjednom, i na svojoj stranici prikazuje šefa i tvoje bodove.",
+    "riftOnlyLevelRewards": "Zaustavi se na bodovima koje traže nagrade ove razine šefa",
+    "attackRift.riftOnlyLevelRewards.help": "Prestaje napadati kad tvoji bodovi na razini, zajedno s napadima na putu, dosegnu ono što nagrade traže. Bot nastavlja na sljedećoj razini.",
+    "attackRift.sourceCastle.help": "Dvorac iz kojeg napadi kreću. Ako ostane prazno, bot koristi tvoj glavni dvorac.",
+    "statusRiftNoBoss": "Nema šefa pukotine. Nastavlja se kad dođe sljedeći.",
+    "statusRiftLevelRewards": "Tvojih {{points}} bodova pokriva nagrade ove razine (potrebno je {{needed}}). Napadi se nastavljaju na sljedećoj razini.",
+    "statusRiftPortalNotFound": "Portala pukotine nema na karti. Bot ga ponovno traži za {{minutes}} min.",
+    "statusRiftRefused": "Igra je odbila napad s {{reason}}, pa se ovo zaustavilo. Ponovno pokreni bota da pokušaš opet.",
+    "riftNoBoss": "Nema šefa pukotine, čekam sljedećeg",
+    "riftLevelRewardsReached": "Nagrade ove razine šefa su pokrivene, čekam sljedeću razinu. Bodovi: ",
+    "riftPortalNotFound": "Portal pukotine nije pronađen na karti",
+    "riftBossUp": "Šef pukotine je tu: ",
+    "riftBoss_1": "Nekromant",
+    "riftBoss_2": "Gljivični roj",
+    "riftBoss_3": "Legendarni zmaj"
 }

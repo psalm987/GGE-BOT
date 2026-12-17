@@ -9,6 +9,7 @@ import { OverseersStatus } from "./overseers.ts"
 import { AccountCastle, PluginStates } from "./plugin-checks.ts"
 import { AttackPluginCap, PluginSettings } from "./plugins.ts"
 import { ReadBack, SessionGains } from "./read-back.ts"
+import { RiftStatus } from "./rift.ts"
 import { Schedule } from "./schedule.ts"
 import { StoreBalances } from "./store.ts"
 
@@ -84,6 +85,8 @@ export const BotStatus = z.object({
     bladeCoast: BladeCoastStatus.nullable().default(null),
     /** The Overseers module from the worker's last report; null while the plugin isn't running. */
     overseers: OverseersStatus.nullable().default(null),
+    /** The Rift Raid boss from the worker's last report; null until the bot has seen a boss in the event, and again once the event ends. A boss that is down keeps its card. */
+    rift: RiftStatus.nullable().default(null),
     /** Auto Station's plan for each castle under player attack, from the worker's last report; null while the plugin isn't running. */
     autoStation: AutoStationStatus.nullable().default(null),
     /** What the bot did lately, newest first, for the live map's feed; kept after the bot stops. Empty for a runner older than the feed. */

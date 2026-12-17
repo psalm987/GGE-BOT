@@ -1802,5 +1802,21 @@
     "assetArmyAutofill": "riempimento automatico",
     "assetArmyWaves": "ondate: ",
     "assetArmyPreset": "preimpostazione",
-    "assetArmyCustom": "personalizzata"
+    "assetArmyCustom": "personalizzata",
+    "attackRift": "Attacca il Raid della Faglia",
+    "attackRift.description": "Attacca il portale del Raid della Faglia durante l'evento, un comandante alla volta, e mostra il boss e i tuoi punti nella sua pagina.",
+    "riftOnlyLevelRewards": "Fermati ai punti che servono per le ricompense di questo livello del boss",
+    "attackRift.riftOnlyLevelRewards.help": "Smette di attaccare quando i tuoi punti sul livello, con gli attacchi in arrivo, raggiungono quanto chiedono le sue ricompense. Il bot riprende al livello successivo.",
+    "attackRift.sourceCastle.help": "Il castello da cui partono gli attacchi. Se lo lasci vuoto, il bot usa il tuo castello principale.",
+    "statusRiftNoBoss": "Non c'è nessun boss della Faglia. Riprende quando arriva il prossimo.",
+    "statusRiftLevelRewards": "I tuoi {{points}} punti coprono le ricompense di questo livello (ne servono {{needed}}). Gli attacchi riprendono al livello successivo.",
+    "statusRiftPortalNotFound": "Il portale della Faglia non è sulla mappa. Il bot riprova tra {{minutes}} min.",
+    "statusRiftRefused": "Il gioco ha rifiutato un attacco con {{reason}}, quindi qui ci si è fermati. Riavvia il bot per riprovare.",
+    "riftNoBoss": "Nessun boss della Faglia, in attesa del prossimo",
+    "riftLevelRewardsReached": "Le ricompense di questo livello del boss sono coperte, in attesa del livello successivo. Punti: ",
+    "riftPortalNotFound": "Il portale della Faglia non è stato trovato sulla mappa",
+    "riftBossUp": "C'è un boss della Faglia: ",
+    "riftBoss_1": "Negromante",
+    "riftBoss_2": "Sciame fungino",
+    "riftBoss_3": "Drago leggendario"
 }

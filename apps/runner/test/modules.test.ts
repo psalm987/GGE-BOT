@@ -48,6 +48,14 @@ test("the wheel spin module is live and edits the wheelSpin plugin", () => {
     expect(shown).toContain("wheelSpin")
 })
 
+test("the Rift raid module is live under Attacks with the attackRift plugin, which runs only during event 133 and attacks the portal", () => {
+    expect(MODULES.find(m => m.id === "rift-raid")).toMatchObject({ status: "live", group: "attacks", plugins: ["attackRift"] })
+    const entry = readPluginRegistry({ discordHub: true }).catalog.find(e => e.key === "attackRift")!
+    expect(entry).toMatchObject({ force: false, hidden: false, category: "attack", eventOnly: 133, targets: [{ kingdom: 0, areaType: 43 }] })
+    expect(entry.breaksPeace).toBeUndefined()
+    expect(entry.options.find(def => def.key === "riftOnlyLevelRewards")).toMatchObject({ type: "Checkbox", default: false })
+})
+
 test("every setting a module says is still to come, on its global card or its own list, has its English name and description", () => {
     for (const module of MODULES) for (const item of [...module.global?.soon ?? [], ...module.soon ?? []]) for (const part of ["name", "description"])
         expect(en[`modules.${module.id}.soon.${item}.${part}`], `${module.id} ${item} ${part}`).toBeTruthy()

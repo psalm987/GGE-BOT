@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "automaattitäyttö",
     "assetArmyWaves": "aallot: ",
     "assetArmyPreset": "esiasetus",
-    "assetArmyCustom": "oma"
+    "assetArmyCustom": "oma",
+    "attackRift": "Hyökkää Repeämähyökkäykseen",
+    "attackRift.description": "Hyökkää Repeämähyökkäyksen portaaliin tapahtuman aikana yhdellä komentajalla kerrallaan ja näyttää pomon ja pisteesi sivullaan.",
+    "riftOnlyLevelRewards": "Pysähdy pisteisiin, joita tämän pomotason palkinnot vaativat",
+    "attackRift.riftOnlyLevelRewards.help": "Lopettaa hyökkäämisen, kun pisteesi tasolla ja matkalla olevat hyökkäykset yhdessä yltävät siihen, mitä sen palkinnot vaativat. Botti jatkaa seuraavalla tasolla.",
+    "attackRift.sourceCastle.help": "Linna, josta hyökkäykset lähtevät. Jos kenttä on tyhjä, botti käyttää päälinnaasi.",
+    "statusRiftNoBoss": "Repeämäpomoa ei ole. Tämä jatkuu, kun seuraava tulee.",
+    "statusRiftLevelRewards": "{{points}} pistettäsi kattaa tämän tason palkinnot ({{needed}} tarvitaan). Hyökkäykset jatkuvat seuraavalla tasolla.",
+    "statusRiftPortalNotFound": "Repeämäportaalia ei ole kartalla. Botti etsii sitä uudelleen {{minutes}} min kuluttua.",
+    "statusRiftRefused": "Peli hylkäsi hyökkäyksen koodilla {{reason}}, joten tämä pysähtyi. Käynnistä botti uudelleen yrittääksesi uudestaan.",
+    "riftNoBoss": "Repeämäpomoa ei ole, odotetaan seuraavaa",
+    "riftLevelRewardsReached": "Tämän pomotason palkinnot on katettu, odotetaan seuraavaa tasoa. Pisteet: ",
+    "riftPortalNotFound": "Repeämäportaalia ei löytynyt kartalta",
+    "riftBossUp": "Repeämäpomo on ilmestynyt: ",
+    "riftBoss_1": "Nekromantikko",
+    "riftBoss_2": "Sienilauma",
+    "riftBoss_3": "Legendaarinen lohikäärme"
 }

@@ -1802,5 +1802,21 @@
     "assetArmyAutofill": "remplissage automatique",
     "assetArmyWaves": "vagues : ",
     "assetArmyPreset": "préréglage",
-    "assetArmyCustom": "personnalisée"
+    "assetArmyCustom": "personnalisée",
+    "attackRift": "Attaquer le Raid de Faille",
+    "attackRift.description": "Attaque le portail du Raid de Faille pendant l'événement, un commandant à la fois, et montre le boss et vos points sur sa page.",
+    "riftOnlyLevelRewards": "S'arrêter aux points que demandent les récompenses de ce niveau de boss",
+    "attackRift.riftOnlyLevelRewards.help": "Cesse d'attaquer dès que vos points sur le niveau, avec les attaques en route, atteignent ce que demandent ses récompenses. Le bot reprend au niveau suivant.",
+    "attackRift.sourceCastle.help": "Le château d'où partent les attaques. S'il reste vide, le bot utilise votre château principal.",
+    "statusRiftNoBoss": "Aucun boss de Faille n'est présent. Cela reprend à l'arrivée du prochain.",
+    "statusRiftLevelRewards": "Vos {{points}} points couvrent les récompenses de ce niveau ({{needed}} requis). Les attaques reprennent au niveau suivant.",
+    "statusRiftPortalNotFound": "Le portail de Faille n'est pas sur la carte. Le bot le cherchera de nouveau dans {{minutes}} min.",
+    "statusRiftRefused": "Le jeu a refusé une attaque avec {{reason}}, donc l'arrêt a eu lieu. Redémarrez le bot pour réessayer.",
+    "riftNoBoss": "Aucun boss de Faille n'est présent, attente du prochain",
+    "riftLevelRewardsReached": "Les récompenses de ce niveau de boss sont couvertes, attente du niveau suivant. Points : ",
+    "riftPortalNotFound": "Le portail de Faille est introuvable sur la carte",
+    "riftBossUp": "Un boss de Faille est présent : ",
+    "riftBoss_1": "Nécromancien",
+    "riftBoss_2": "Essaim fongique",
+    "riftBoss_3": "Dragon légendaire"
 }

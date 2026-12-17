@@ -1804,5 +1804,21 @@
     "assetArmyAutofill": "automatické doplnění",
     "assetArmyWaves": "vlny: ",
     "assetArmyPreset": "předvolba",
-    "assetArmyCustom": "vlastní"
+    "assetArmyCustom": "vlastní",
+    "attackRift": "Útok na Nájezd na Říši trhlin",
+    "attackRift.description": "Během události útočí na portál Nájezdu na Říši trhlin, vždy jedním velitelem, a ukazuje bosse a vaše body na své stránce.",
+    "riftOnlyLevelRewards": "Zastavit u bodů, které vyžadují odměny této úrovně bosse",
+    "attackRift.riftOnlyLevelRewards.help": "Přestane útočit, jakmile vaše body na úrovni spolu s útoky na cestě dosáhnou toho, co odměny vyžadují. Bot pokračuje na další úrovni.",
+    "attackRift.sourceCastle.help": "Hrad, ze kterého útoky vyrážejí. Když pole zůstane prázdné, bot použije váš hlavní hrad.",
+    "statusRiftNoBoss": "Žádný boss trhliny není. Pokračuje se, až přijde další.",
+    "statusRiftLevelRewards": "Vašich {{points}} bodů pokrývá odměny této úrovně (potřeba {{needed}}). Útoky pokračují na další úrovni.",
+    "statusRiftPortalNotFound": "Portál trhliny na mapě není. Bot ho zkusí najít znovu za {{minutes}} min.",
+    "statusRiftRefused": "Hra odmítla útok s chybou {{reason}}, takže se to zastavilo. Restartujte bota a zkuste to znovu.",
+    "riftNoBoss": "Žádný boss trhliny není, čeká se na dalšího",
+    "riftLevelRewardsReached": "Odměny za tuto úroveň bosse jsou pokryty, čeká se na další úroveň. Body: ",
+    "riftPortalNotFound": "Portál trhliny nebyl na mapě nalezen",
+    "riftBossUp": "Boss trhliny je tu: ",
+    "riftBoss_1": "Nekromant",
+    "riftBoss_2": "Houbový roj",
+    "riftBoss_3": "Legendární drak"
 }

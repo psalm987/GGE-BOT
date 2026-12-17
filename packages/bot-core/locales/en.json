@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "autofill",
     "assetArmyWaves": "waves: ",
     "assetArmyPreset": "preset",
-    "assetArmyCustom": "custom"
+    "assetArmyCustom": "custom",
+    "attackRift": "Attack Rift Raid",
+    "attackRift.description": "Attacks the Rift Raid portal during the event, one commander at a time, and shows the boss and your points on its page.",
+    "riftOnlyLevelRewards": "Stop at the points this boss level's rewards need",
+    "attackRift.riftOnlyLevelRewards.help": "Stops attacking once your points on the level, with the attacks on their way, reach what its rewards need. The bot resumes at the next level.",
+    "attackRift.sourceCastle.help": "The castle the attacks leave from. Left empty, the bot uses your main castle.",
+    "statusRiftNoBoss": "No Rift boss is up. This resumes when the next one comes.",
+    "statusRiftLevelRewards": "Your {{points}} points cover this level's rewards ({{needed}} needed). Attacks resume at the next level.",
+    "statusRiftPortalNotFound": "The Rift portal is not on the map. The bot looks again in {{minutes}} min.",
+    "statusRiftRefused": "The game refused an attack with {{reason}}, so this stopped. Restart the bot to try again.",
+    "riftNoBoss": "No Rift boss is up, waiting for the next one",
+    "riftLevelRewardsReached": "This boss level's rewards are covered, waiting for the next level. Points: ",
+    "riftPortalNotFound": "The Rift portal was not found on the map",
+    "riftBossUp": "A Rift boss is up: ",
+    "riftBoss_1": "Necromancer",
+    "riftBoss_2": "Fungal Swarm",
+    "riftBoss_3": "Legendary Dragon"
 }

@@ -1436,10 +1436,10 @@ async function driveSidebar(page) {
     await axe(page, "sidebar and module page 1440")
     await page.screenshot({ path: `${out}/60-sidebar-1440.png` })
 
-    await sidebar(page, "Rift raid")
+    await sidebar(page, "Leveller")
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
-    await page.locator(".gge-panel").getByText("Coming soon", { exact: true }).waitFor()
-    assert(await page.getByRole("switch").count() === 0 && await page.locator(".gge-panel form").count() === 0, "a coming-soon page with no preview has no form and no switches")
+    await page.getByText("Coming soon", { exact: true }).first().waitFor()
+    assert(await page.getByRole("switch").count() === 0, "a coming-soon page has no switches")
     assert(await page.getByRole("link", { name: "Ask for it" }).count() === 1 && (await page.getByRole("link", { name: "Ask for it" }).getAttribute("href")).endsWith("/contact/"), "a coming-soon page links to the docs Contact page")
     await axe(page, "coming soon page 1440")
     await page.screenshot({ path: `${out}/61-coming-soon-1440.png` })
@@ -1494,11 +1494,7 @@ async function driveSidebar(page) {
     await page.getByText("Tower level to reach", { exact: true }).waitFor()
     assert(await page.getByLabel("Tower level to reach").inputValue() === "70" && await page.getByLabel(/^Stop if the game keeps refusing/).isChecked(),
         "moving from one preview to another shows the new form's own defaults: Tower level to reach 70 and the refusal stop checked")
-    await sidebar(page, "Rift raid")
-    await page.locator(".gge-panel form").waitFor({ state: "detached" })
-    await page.getByRole("link", { name: "Ask for it" }).waitFor()
-    assert(await page.locator(".gge-panel form").count() === 0, "a coming-soon page with no preview, Rift Raid, keeps the plain card")
-    console.log(`ok: sweep: ${previews} previews and 1 card`)
+    console.log(`ok: sweep: ${previews} previews`)
 
     await page.goto(`${CLIENT_URL}/?account=${ironhold.id}&plugin=attackKhan`)
     await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/offense/khan`)
@@ -2358,7 +2354,7 @@ async function driveGroupPages(page) {
         await page.getByRole("heading", { name: "Offense", level: 1 }).waitFor()
         assert(await tabNamed(page, "Berimond", true).count() === 1 && pathOf() === `${base}/offense`, "Offense opens on its first tab, Berimond")
         const names = await tabs().getByRole("tab").allInnerTexts()
-        assert(names.at(-2)?.startsWith("Rift raid") && /Soon/.test(names.at(-2)) && /Soon/.test(names.at(-1)), `the modules still to come are the last tabs, tagged Soon (${names.slice(-2).join(", ")})`)
+        assert(names.at(-1)?.startsWith("Leveller") && /Soon/.test(names.at(-1)) && !/Soon/.test(names.at(-2)), `the module still to come is the last tab, tagged Soon (${names.slice(-2).join(", ")})`)
 
         await tabNamed(page, "Khan").click()
         await page.waitForURL(url => url.pathname === `${base}/offense/khan`)
@@ -2371,11 +2367,12 @@ async function driveGroupPages(page) {
         assert(await page.evaluate(() => localStorage.getItem("gge.panelMode")) === "advanced" && await page.locator(".gge-panel-mode .ant-segmented-item-selected").innerText() === "Advanced", "the Simple or Advanced pick survives a reload")
         await page.evaluate(() => localStorage.removeItem("gge.panelMode"))
 
-        await tabNamed(page, "Rift raid").click()
-        await page.waitForURL(url => url.pathname === `${base}/offense/rift-raid`)
-        await page.locator(".gge-panel-name", { hasText: "Rift raid" }).waitFor()
-        await page.locator(".gge-panel").getByText("Coming soon", { exact: true }).first().waitFor()
-        assert(await page.getByRole("switch").count() === 0 && await page.locator(DIRTY_FOOTER).count() === 0, "a Soon tab shows the Coming soon preview with no switch and no save bar")
+        await tabNamed(page, "Leveller").click()
+        await page.waitForURL(url => url.pathname === `${base}/offense/leveller`)
+        await page.getByText("Coming soon", { exact: true }).first().waitFor()
+        const soonSwitches = page.locator(".gge-preview").getByRole("switch")
+        assert(await soonSwitches.count() === await page.locator(".gge-preview").locator("[role=switch]:disabled, [role=switch][aria-disabled=true]").count() && await page.locator(DIRTY_FOOTER).count() === 0,
+            "a Soon tab shows the Coming soon preview with only disabled switches and no save bar")
 
         await page.goto(`${CLIENT_URL}${base}/defense`)
         await page.getByRole("heading", { name: "Defense", level: 1 }).waitFor()
@@ -4287,6 +4284,57 @@ const bladeCoastFixture = now => ({
     ],
 })
 
+async function driveRiftRaid(page) {
+    const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const resourcesBefore = await withDatabase(async db => (await db.query("select resources from bot_status where account_id = $1", [ironhold.id])).rows[0]?.resources ?? null)
+    const ladder = [[1, 5, 12_000, 0], [2, 15, 60_000, 0], [3, 40, 68_000, 100], [4, 80, 100_000, 630], [5, 110, 200_000, 1_750]]
+        .map(([level, minPoints, troops, riftCoins]) => ({ level, minPoints, troops, riftCoins, lootBox: true }))
+    const report = rift => insertResources({ accountName: "Ironhold", resources: { ...resourcesBefore, rift } })
+    const card = page.locator(".ant-card", { hasText: "Rift raid boss" })
+    try {
+        await page.setViewportSize(WIDE_VIEW)
+        await report(null)
+        await page.goto(`${CLIENT_URL}/a/${ironhold.id}/offense/rift-raid`)
+        await page.locator(".gge-panel-name", { hasText: "Rift raid" }).waitFor()
+        assert(await page.locator(".gge-preview").count() === 0 && await page.getByRole("link", { name: "Ask for it" }).count() === 0, "Rift raid is a live module, not a Coming soon page")
+        assert(await page.locator(".gge-panel-head").getByRole("switch").count() === 1, "the page has the plugin's on switch in its header")
+        await card.getByText("The bot has not seen a boss yet.", { exact: false }).waitFor()
+        assert(true, "before the bot has seen a boss the card says so")
+        assert(await page.getByText("Stop at the points this boss level's rewards need", { exact: true }).count() === 1, "the level-rewards option is on the page")
+
+        await report({ bossId: 2, active: true, level: 3, health: 61.5, points: 12, needed: 40, onlyLevelRewards: true, levels: ladder })
+        await page.reload()
+        await card.getByText("Fungal Swarm", { exact: true }).waitFor()
+        assert(await card.getByText("Level 3", { exact: true }).count() === 1 && await card.getByText("12 of 40", { exact: true }).count() === 1, "the card names the boss, its level and the points against the level's minimum")
+        assert(await card.getByText("Level rewards only", { exact: true }).count() === 1, "the card tags the level-rewards-only mode")
+        const rows = card.locator("tbody tr")
+        assert(await rows.count() === 5, `the ladder lists the boss's five levels (${await rows.count()})`)
+        const you = async i => (await rows.nth(i).locator("td").last().innerText()).trim()
+        assert(await you(0) === "—" && await you(1) === "—" && await you(2) === "This level" && await you(3) === "Not yet",
+            `the You column leaves the levels below blank, as points count on the current level only, then reads This level and Not yet (${[await you(0), await you(1), await you(2), await you(3)].join(", ")})`)
+        assert((await rows.nth(4).innerText()).includes("1,750"), "a level's Rift coins show in the row")
+        assert(await page.locator(".ant-card img").count() === 0, "no game art in the card")
+        await axe(page, "rift card 1440")
+        await card.screenshot({ path: `${out}/95-rift-card-1440.png` })
+        await page.screenshot({ path: `${out}/95-rift-page-1440.png`, fullPage: true })
+
+        await report({ bossId: 2, active: false, level: 3, health: 0, points: 12, needed: 40, onlyLevelRewards: false, levels: ladder })
+        await page.reload()
+        await card.getByText("No boss is up right now.", { exact: false }).waitFor()
+        assert(await card.getByText("Level rewards only", { exact: true }).count() === 0, "with the box off the card shows no level-rewards tag")
+        assert(true, "with the boss down the card says the bot waits for the next one")
+
+        await page.setViewportSize(PHONE_VIEW)
+        await page.waitForTimeout(400)
+        assert(await overflowOf(page) <= 0, "no horizontal overflow on the Rift raid page at 390")
+        await axe(page, "rift card 390")
+        await card.screenshot({ path: `${out}/95-rift-card-390.png` })
+        await page.setViewportSize(WIDE_VIEW)
+    } finally {
+        await insertResources({ accountName: "Ironhold", resources: resourcesBefore })
+    }
+}
+
 /**
  * The Blade Coast setup editor on the Settings preview module, and the Blade Coast card on Live view, as `demo` on
  * Ironhold. Ironhold's report gets a Berimond castle, a read-back snapshot and a Blade Coast camp for the run.
@@ -5081,6 +5129,17 @@ async function driveStore(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveNewModules(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "rift-raid") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveRiftRaid(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

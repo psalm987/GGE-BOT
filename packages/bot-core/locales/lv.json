@@ -1802,5 +1802,21 @@
     "assetArmyAutofill": "automātiska aizpilde",
     "assetArmyWaves": "viļņi: ",
     "assetArmyPreset": "sagatave",
-    "assetArmyCustom": "pielāgota"
+    "assetArmyCustom": "pielāgota",
+    "attackRift": "Uzbrukt plaisas reidam",
+    "attackRift.description": "Pasākuma laikā uzbrūk plaisas reida portālam, ar vienu komandieri reizē, un savā lapā rāda bosu un tavus punktus.",
+    "riftOnlyLevelRewards": "Apstāties pie punktiem, ko prasa šī bosa līmeņa balvas",
+    "attackRift.riftOnlyLevelRewards.help": "Pārstāj uzbrukt, kad tavi punkti līmenī kopā ar ceļā esošajiem uzbrukumiem sasniedz balvām vajadzīgo. Bots turpina nākamajā līmenī.",
+    "attackRift.sourceCastle.help": "Pils, no kuras dodas uzbrukumi. Ja atstāj tukšu, bots izmanto tavu galveno pili.",
+    "statusRiftNoBoss": "Plaisas bosa nav. Tas turpināsies, kad pienāks nākamais.",
+    "statusRiftLevelRewards": "Tavi {{points}} punkti sedz šī līmeņa balvas (vajag {{needed}}). Uzbrukumi turpināsies nākamajā līmenī.",
+    "statusRiftPortalNotFound": "Plaisas portāla kartē nav. Bots to meklēs vēlreiz pēc {{minutes}} min.",
+    "statusRiftRefused": "Spēle noraidīja uzbrukumu ar {{reason}}, tāpēc tas apstājās. Pārstartē botu, lai mēģinātu vēlreiz.",
+    "riftNoBoss": "Plaisas bosa nav, gaidu nākamo",
+    "riftLevelRewardsReached": "Šī bosa līmeņa balvas ir nosegtas, gaidu nākamo līmeni. Punkti: ",
+    "riftPortalNotFound": "Plaisas portālu kartē neatrada",
+    "riftBossUp": "Plaisas bosa ir klāt: ",
+    "riftBoss_1": "Nekromants",
+    "riftBoss_2": "Sēņu bars",
+    "riftBoss_3": "Leģendārais pūķis"
 }

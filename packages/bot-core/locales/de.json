@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "Autofüllen",
     "assetArmyWaves": "Wellen: ",
     "assetArmyPreset": "Voreinstellung",
-    "assetArmyCustom": "eigene"
+    "assetArmyCustom": "eigene",
+    "attackRift": "Riss-Überfall angreifen",
+    "attackRift.description": "Greift während des Events das Portal des Riss-Überfalls an, immer mit einem Kommandanten, und zeigt Boss und Eure Punkte auf der Seite.",
+    "riftOnlyLevelRewards": "Bei den Punkten aufhören, die die Belohnungen dieser Boss-Stufe brauchen",
+    "attackRift.riftOnlyLevelRewards.help": "Hört auf anzugreifen, sobald Eure Punkte auf der Stufe samt den unterwegs befindlichen Angriffen reichen, was ihre Belohnungen brauchen. Auf der nächsten Stufe geht der Bot weiter.",
+    "attackRift.sourceCastle.help": "Die Burg, von der die Angriffe ausgehen. Bleibt das Feld leer, nimmt der Bot Eure Hauptburg.",
+    "statusRiftNoBoss": "Gerade ist kein Riss-Boss da. Es geht weiter, wenn der nächste kommt.",
+    "statusRiftLevelRewards": "Eure {{points}} Punkte decken die Belohnungen dieser Stufe ({{needed}} nötig). Auf der nächsten Stufe geht es weiter.",
+    "statusRiftPortalNotFound": "Das Riss-Portal ist nicht auf der Karte. Der Bot schaut in {{minutes}} Min. wieder nach.",
+    "statusRiftRefused": "Das Spiel hat einen Angriff mit {{reason}} abgelehnt, daher wurde hier angehalten. Startet den Bot neu, um es erneut zu versuchen.",
+    "riftNoBoss": "Gerade ist kein Riss-Boss da, warte auf den nächsten",
+    "riftLevelRewardsReached": "Die Belohnungen dieser Boss-Stufe sind gedeckt, warte auf die nächste Stufe. Punkte: ",
+    "riftPortalNotFound": "Das Riss-Portal wurde auf der Karte nicht gefunden",
+    "riftBossUp": "Ein Riss-Boss ist da: ",
+    "riftBoss_1": "Nekromant",
+    "riftBoss_2": "Pilzschwarm",
+    "riftBoss_3": "Legendärer Drache"
 }

@@ -1802,5 +1802,21 @@
     "assetArmyAutofill": "preenchimento automático",
     "assetArmyWaves": "ondas: ",
     "assetArmyPreset": "predefinição",
-    "assetArmyCustom": "personalizada"
+    "assetArmyCustom": "personalizada",
+    "attackRift": "Atacar a Incursão da Fenda",
+    "attackRift.description": "Ataca o portal da Incursão da Fenda durante o evento, um comandante por vez, e mostra o chefe e seus pontos na página dele.",
+    "riftOnlyLevelRewards": "Parar nos pontos que as recompensas deste nível do chefe pedem",
+    "attackRift.riftOnlyLevelRewards.help": "Para de atacar quando seus pontos no nível, com os ataques a caminho, chegam ao que as recompensas dele pedem. O bot continua no próximo nível.",
+    "attackRift.sourceCastle.help": "O castelo de onde saem os ataques. Se ficar vazio, o bot usa seu castelo principal.",
+    "statusRiftNoBoss": "Não há nenhum chefe da Fenda. Isto continua quando o próximo chegar.",
+    "statusRiftLevelRewards": "Seus {{points}} pontos cobrem as recompensas deste nível ({{needed}} necessários). Os ataques continuam no próximo nível.",
+    "statusRiftPortalNotFound": "O portal da Fenda não está no mapa. O bot procura de novo em {{minutes}} min.",
+    "statusRiftRefused": "O jogo recusou um ataque com {{reason}}, então isto parou. Reinicie o bot para tentar de novo.",
+    "riftNoBoss": "Não há nenhum chefe da Fenda, esperando pelo próximo",
+    "riftLevelRewardsReached": "As recompensas deste nível do chefe estão cobertas, esperando pelo próximo nível. Pontos: ",
+    "riftPortalNotFound": "O portal da Fenda não foi encontrado no mapa",
+    "riftBossUp": "Há um chefe da Fenda: ",
+    "riftBoss_1": "Necromante",
+    "riftBoss_2": "Enxame fúngico",
+    "riftBoss_3": "Dragão lendário"
 }

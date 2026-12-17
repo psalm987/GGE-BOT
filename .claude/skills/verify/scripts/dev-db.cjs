@@ -106,7 +106,7 @@ function statusOf(row) {
             aquamarine: figure(stored.aquamarin_name), attackDailyCount: figure(stored.attackDailyCount), reportedAt: stored.reportedAt,
         },
         storeBalances: Object.fromEntries(STORE_CURRENCIES.flatMap(currency => typeof stored?.resources?.[currency] === "number" ? [[currency, stored.resources[currency]]] : [])),
-        readBack: stored?.readBack ?? null, bladeCoast: stored?.bladeCoast ?? null, autoStation: stored?.autoStation ?? null, session: session ?? null,
+        readBack: stored?.readBack ?? null, bladeCoast: stored?.bladeCoast ?? null, autoStation: stored?.autoStation ?? null, rift: stored?.rift ?? null, session: session ?? null,
     }
 }
 

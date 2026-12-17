@@ -1804,5 +1804,21 @@
     "assetArmyAutofill": "automatinis užpildymas",
     "assetArmyWaves": "bangos: ",
     "assetArmyPreset": "šablonas",
-    "assetArmyCustom": "pasirinktinė"
+    "assetArmyCustom": "pasirinktinė",
+    "attackRift": "Pulti Plyšio reidą",
+    "attackRift.description": "Renginio metu puola Plyšio reido portalą, vienu vadu iš karto, ir savo puslapyje rodo bosą bei Jūsų taškus.",
+    "riftOnlyLevelRewards": "Sustoti ties taškais, kurių reikia šio boso lygio apdovanojimams",
+    "attackRift.riftOnlyLevelRewards.help": "Nustoja pulti, kai Jūsų taškai lygyje kartu su keliaujančiais išpuoliais pasiekia tai, ko reikia apdovanojimams. Botas tęsia kitame lygyje.",
+    "attackRift.sourceCastle.help": "Pilis, iš kurios išeina puolimai. Palikus tuščią, botas naudoja Jūsų pagrindinę pilį.",
+    "statusRiftNoBoss": "Plyšio boso nėra. Tai tęsis, kai ateis kitas.",
+    "statusRiftLevelRewards": "Jūsų {{points}} taškų padengia šio lygio apdovanojimus (reikia {{needed}}). Puolimai tęsiasi kitame lygyje.",
+    "statusRiftPortalNotFound": "Plyšio portalo žemėlapyje nėra. Botas vėl ieškos po {{minutes}} min.",
+    "statusRiftRefused": "Žaidimas atmetė puolimą su {{reason}}, todėl tai sustojo. Iš naujo paleiskite botą, kad bandytumėte vėl.",
+    "riftNoBoss": "Plyšio boso nėra, laukiama kito",
+    "riftLevelRewardsReached": "Šio boso lygio apdovanojimai padengti, laukiama kito lygio. Taškai: ",
+    "riftPortalNotFound": "Plyšio portalo žemėlapyje nerasta",
+    "riftBossUp": "Atsirado Plyšio bosas: ",
+    "riftBoss_1": "Nekromantas",
+    "riftBoss_2": "Grybų spiečius",
+    "riftBoss_3": "Legendinis drakonas"
 }

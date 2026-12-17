@@ -1,0 +1,23 @@
+.gge-rift-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gge-rift-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 24px; margin: 0 0 16px; }
+.gge-rift-figures dt { color: var(--gge-muted); font-size: 13px; font-weight: 500; }
+.gge-rift-figures dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gge-rift-table { width: 100%; border-collapse: collapse; border: 1px solid var(--gge-rule); border-radius: 8px; font-size: 14px; }
+.gge-rift-table th, .gge-rift-table td { padding: 6px 8px; text-align: start; border-bottom: 1px solid var(--gge-rule); font-weight: 400; vertical-align: top; }
+.gge-rift-table thead th { color: var(--gge-muted); font-size: 13px; }
+.gge-rift-table tbody th { font-weight: 500; }
+.gge-rift-table tbody tr:last-child > * { border-bottom: 0; }
+.gge-rift-table tbody tr[data-you="current"], .gge-rift-table tbody tr[data-you="reached"] { background: var(--gge-tint); }
+.gge-rift-table .gge-num { text-align: end; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+    .gge-rift-table, .gge-rift-table tbody, .gge-rift-table tr, .gge-rift-table th, .gge-rift-table td { display: block; width: 100%; }
+    .gge-rift-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .gge-rift-table tbody tr { padding: 8px 0; border-bottom: 1px solid var(--gge-rule); }
+    .gge-rift-table tbody tr:last-child { border-bottom: 0; }
+    .gge-rift-table th, .gge-rift-table td { border-bottom: 0; padding: 2px 8px; }
+    .gge-rift-table tbody th { font-weight: 600; }
+    .gge-rift-table td::before { content: attr(data-label) ": "; color: var(--gge-muted); font-size: 13px; }
+    .gge-rift-table tbody th::before { content: attr(data-label) " "; }
+    .gge-rift-table td.gge-num { text-align: start; }
+}

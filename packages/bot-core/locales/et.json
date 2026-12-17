@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "automaattäide",
     "assetArmyWaves": "lained: ",
     "assetArmyPreset": "eelseade",
-    "assetArmyCustom": "oma"
+    "assetArmyCustom": "oma",
+    "attackRift": "Ründa lõhe rüüsteretke",
+    "attackRift.description": "Ründab sündmuse ajal lõhe rüüsteretke portaali, ühe väejuhiga korraga, ja näitab ülemust ning sinu punkte oma lehel.",
+    "riftOnlyLevelRewards": "Peatu punktide juures, mida selle ülemuse taseme auhinnad nõuavad",
+    "attackRift.riftOnlyLevelRewards.help": "Lõpetab ründamise, kui sinu punktid tasemel koos teel olevate rünnakutega ulatuvad sellele, mida auhinnad nõuavad. Bot jätkab järgmisel tasemel.",
+    "attackRift.sourceCastle.help": "Loss, kust rünnakud väljuvad. Tühjaks jättes kasutab bot sinu peamist lossi.",
+    "statusRiftNoBoss": "Lõhe ülemust pole. See jätkub, kui järgmine tuleb.",
+    "statusRiftLevelRewards": "Sinu {{points}} punkti katavad selle taseme auhinnad (vaja on {{needed}}). Rünnakud jätkuvad järgmisel tasemel.",
+    "statusRiftPortalNotFound": "Lõhe portaali pole kaardil. Bot vaatab uuesti {{minutes}} min pärast.",
+    "statusRiftRefused": "Mäng lükkas rünnaku tagasi veaga {{reason}}, mistõttu see peatus. Taaskäivita bot, et uuesti proovida.",
+    "riftNoBoss": "Lõhe ülemust pole, ootan järgmist",
+    "riftLevelRewardsReached": "Selle ülemuse taseme auhinnad on kaetud, ootan järgmist taset. Punkte: ",
+    "riftPortalNotFound": "Lõhe portaali ei leitud kaardilt",
+    "riftBossUp": "Lõhe ülemus on platsis: ",
+    "riftBoss_1": "Nekromant",
+    "riftBoss_2": "Seenerüü",
+    "riftBoss_3": "Legendaarne draakon"
 }

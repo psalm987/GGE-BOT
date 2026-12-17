@@ -1800,5 +1800,21 @@
     "assetArmyAutofill": "autofyll",
     "assetArmyWaves": "vågor: ",
     "assetArmyPreset": "förinställning",
-    "assetArmyCustom": "egen"
+    "assetArmyCustom": "egen",
+    "attackRift": "Anfall riftraid",
+    "attackRift.description": "Anfaller riftraidens portal under eventet, en befälhavare i taget, och visar bossen och dina poäng på sin sida.",
+    "riftOnlyLevelRewards": "Sluta vid de poäng som den här bossnivåns belöningar kräver",
+    "attackRift.riftOnlyLevelRewards.help": "Slutar anfalla när dina poäng på nivån, tillsammans med anfallen som är på väg, når det belöningarna kräver. Boten fortsätter på nästa nivå.",
+    "attackRift.sourceCastle.help": "Slottet anfallen skickas från. Lämnas det tomt använder boten ditt huvudslott.",
+    "statusRiftNoBoss": "Ingen riftboss finns. Det här fortsätter när nästa kommer.",
+    "statusRiftLevelRewards": "Dina {{points}} poäng täcker den här nivåns belöningar ({{needed}} krävs). Anfallen fortsätter på nästa nivå.",
+    "statusRiftPortalNotFound": "Riftportalen finns inte på kartan. Boten letar igen om {{minutes}} min.",
+    "statusRiftRefused": "Spelet avvisade ett anfall med {{reason}}, så det här stoppade. Starta om boten för att försöka igen.",
+    "riftNoBoss": "Ingen riftboss finns, väntar på nästa",
+    "riftLevelRewardsReached": "Den här bossnivåns belöningar är täckta, väntar på nästa nivå. Poäng: ",
+    "riftPortalNotFound": "Riftportalen hittades inte på kartan",
+    "riftBossUp": "En riftboss finns: ",
+    "riftBoss_1": "Nekromantiker",
+    "riftBoss_2": "Svampsvärm",
+    "riftBoss_3": "Legendarisk drake"
 }
