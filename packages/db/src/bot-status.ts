@@ -1,4 +1,4 @@
-import { ACTIONS_KEPT, AccountCastle, AutoStationStatus, BladeCoastStatus, FeedAction, GamePreset, OverseersStatus, PluginStates, ReadBack, SessionGains, storeBalancesIn, type PublicAccount } from "@gge/contracts"
+import { ACTIONS_KEPT, AccountCastle, AutoStationStatus, BladeCoastStatus, FeedAction, GamePreset, OverseersStatus, PluginStates, ReadBack, RiftStatus, SessionGains, storeBalancesIn, type PublicAccount } from "@gge/contracts"
 import type { botStatus } from "./schema.ts"
 
 const figure = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : null
@@ -39,6 +39,7 @@ export function publicStatus(row: Pick<typeof botStatus.$inferSelect, "actualSta
     const bladeCoast = BladeCoastStatus.safeParse((row.resources as { bladeCoast?: unknown } | null)?.bladeCoast)
     const overseers = OverseersStatus.safeParse((row.resources as { overseers?: unknown } | null)?.overseers)
     const autoStation = AutoStationStatus.safeParse((row.resources as { autoStation?: unknown } | null)?.autoStation)
+    const rift = RiftStatus.safeParse((row.resources as { rift?: unknown } | null)?.rift)
     const session = SessionGains.safeParse(row.session)
     return {
         actualState: row.actualState, heartbeatAt: row.heartbeatAt, lastError: row.lastError, bannedUntil: row.bannedUntil,
@@ -51,6 +52,7 @@ export function publicStatus(row: Pick<typeof botStatus.$inferSelect, "actualSta
         readBack: readBack.success ? readBack.data : null,
         bladeCoast: bladeCoast.success ? bladeCoast.data : null,
         overseers: overseers.success ? overseers.data : null,
+        rift: rift.success ? rift.data : null,
         autoStation: autoStation.success ? autoStation.data : null,
         session: session.success ? session.data : null,
         actions: actionsOf(row.actions),
