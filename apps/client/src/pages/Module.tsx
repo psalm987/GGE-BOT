@@ -14,6 +14,7 @@ import { CommanderPicker } from "../components/CommanderPicker.tsx"
 import { GateCosts } from "../components/GateCosts.tsx"
 import { CopyToAll } from "../components/PluginOptionField.tsx"
 import { OverseersCard } from "../components/OverseersCard.tsx"
+import { RiftCard } from "../components/RiftCard.tsx"
 import { PluginSection } from "../components/PluginSection.tsx"
 import { PanelFooter, PanelHeader } from "../components/PanelChrome.tsx"
 import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } from "../components/PluginPanels.tsx"
@@ -174,6 +175,7 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
                     </ParchmentCard>
                 )}
                 {cards}
+                {module.id === "rift-raid" && <RiftCard status={account?.status?.rift ?? null} />}
                 {module.id === "overseers" && (
                     <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />
                 )}
