@@ -4284,10 +4284,6 @@ const bladeCoastFixture = now => ({
     ],
 })
 
-/**
- * The Blade Coast setup editor on the Settings preview module, and the Blade Coast card on Live view, as `demo` on
- * Ironhold. Ironhold's report gets a Berimond castle, a read-back snapshot and a Blade Coast camp for the run.
- */
 async function driveRiftRaid(page) {
     const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const resourcesBefore = await withDatabase(async db => (await db.query("select resources from bot_status where account_id = $1", [ironhold.id])).rows[0]?.resources ?? null)
@@ -4339,6 +4335,10 @@ async function driveRiftRaid(page) {
     }
 }
 
+/**
+ * The Blade Coast setup editor on the Settings preview module, and the Blade Coast card on Live view, as `demo` on
+ * Ironhold. Ironhold's report gets a Berimond castle, a read-back snapshot and a Blade Coast camp for the run.
+ */
 async function driveBladeCoast(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const ironhold = await account()
