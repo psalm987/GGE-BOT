@@ -16,9 +16,7 @@ export function youOn(row: RiftLevel, status: Pick<RiftStatus, "level" | "points
 
 export const riftRows = (status: RiftStatus): RiftRow[] => status.levels.map(row => ({ ...row, you: youOn(row, status) }))
 
-/** The player's points as a share of what the level's rewards need, 0 to 100, or null while the need is unknown or zero. */
 export const pointsShare = (status: Pick<RiftStatus, "points" | "needed">): number | null =>
     status.needed ? Math.min(100, Math.round(status.points / status.needed * 100)) : null
 
-/** The bot catalog's key for a boss's name. */
 export const bossNameKey = (bossId: number) => `riftBoss_${bossId}`

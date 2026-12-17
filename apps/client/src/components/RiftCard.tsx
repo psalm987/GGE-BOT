@@ -7,10 +7,6 @@ import "./rift.css"
 
 const YOU_COLOR: Record<NonNullable<RiftYou>, string | undefined> = { reached: "green", current: "blue", notYet: undefined }
 
-/**
- * The Rift Raid boss as the bot last read it (`status.rift`): its name and level, its health, the player's points on the
- * level against what the level's rewards need, and the boss's reward ladder with where the player stands on it.
- */
 export function RiftCard({ status }: { status: RiftStatus | null }) {
     const { t, i18n } = useTranslation("client")
     const { t: tb } = useTranslation("bot")

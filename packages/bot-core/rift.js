@@ -1,14 +1,7 @@
-/**
- * What the Rift Raid plugin works out from the game's data, with no I/O: the boss as the event's data and its `bbs`
- * pushes describe it, the reward ladder from the item tables, whether the player's points cover a level, which tools a
- * boss lets through, and when an attack should leave so it lands clear of the others. After Lazy Lord's
- * be/plugins/attackRift.js (MIT). The shapes are in docs/protocol/rift-raid.md.
- */
+/** After Lazy Lord's be/plugins/attack/attackRift.js (MIT). The shapes are in docs/protocol/rift-raid.md. */
 
-/** Each boss's name in the bot's catalog, which the log and the module page show. */
 const BOSS_NAME_KEYS = Object.freeze({ 1: "riftBoss_1", 2: "riftBoss_2", 3: "riftBoss_3" })
 
-/** The boss before the game has said anything. `id` is kept when the boss goes down, so the card can still name it. */
 const NO_BOSS = Object.freeze({ active: false, id: 0, levelId: 0, stage: 0, health: 0 })
 
 /**

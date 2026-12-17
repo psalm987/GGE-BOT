@@ -49,7 +49,7 @@ describe("the attacks it sends", () => {
         expect(times.length).toBeGreaterThan(2)
         expect(times[0]).toBe(0)
         expect(times.slice(1).map((at, i) => at - times[i]).every(gap => gap >= 4 * SECOND)).toBe(true)
-        expect(game.game.mostHeld).toBe(1)
+        expect(game.game.mostCommandersHeld).toBe(1)
     })
 
     test("send nothing in log only mode, which looks at the attack screen without opening it", async () => {
@@ -156,11 +156,10 @@ describe("the portal", () => {
 })
 
 describe("the wait for a clear landing", () => {
-    /** The player's own attack, sent 45 s ago, tells the plugin its commander takes 50 s to the portal. */
-    const earlier = march({ id: 1, ownerID: OWN, lordID: 9, arrivesAt: T0 + 5 * SECOND })
+    const commander9Travel50s = march({ id: 1, ownerID: OWN, lordID: 9, arrivesAt: T0 + 5 * SECOND })
 
     test("is over before the plugin takes a commander, so none is held while it waits", async () => {
-        const game = riftGame({ movements: [earlier, march({ id: 2, arrivesAt: T0 + 51 * SECOND })] })
+        const game = riftGame({ movements: [commander9Travel50s, march({ id: 2, arrivesAt: T0 + 51 * SECOND })] })
         game.start()
         await run(4 * SECOND)
         expect(game.game.taken).toEqual([])
@@ -172,7 +171,7 @@ describe("the wait for a clear landing", () => {
 
     test("holds a commander at most 8 seconds after the plugin took one, however long the others keep landing", async () => {
         const others = Array.from({ length: 60 }, (_, i) => march({ id: 10 + i, arrivesAt: T0 + 50 * SECOND + i * 3 * SECOND }))
-        const game = riftGame({ movements: [earlier, ...others] })
+        const game = riftGame({ movements: [commander9Travel50s, ...others] })
         game.start()
         await run(2 * MINUTE)
 
@@ -203,7 +202,7 @@ describe("a stop and a start while it waits", () => {
         await run(60 * SECOND)
 
         expect(game.game.sent.length).toBeGreaterThan(2)
-        expect(game.game.mostHeld).toBe(1)
+        expect(game.game.mostCommandersHeld).toBe(1)
     })
 
     test("send nothing while the event is closed, and go on when it opens again", async () => {
@@ -220,7 +219,7 @@ describe("a stop and a start while it waits", () => {
         game.start()
         await run(100)
         expect(game.game.sent.length).toBeGreaterThan(before)
-        expect(game.game.mostHeld).toBe(1)
+        expect(game.game.mostCommandersHeld).toBe(1)
     })
 })
 
@@ -310,7 +309,7 @@ describe("what the game refuses", () => {
 
         expect(game.game.troopsWaits).toBe(1)
         expect(game.game.sent.length).toBeGreaterThan(0)
-        expect(game.game.held).toBe(0)
+        expect(game.game.commandersHeld).toBe(0)
     })
 
     test("a refusal it does not know stops the plugin and shows what it was", async () => {
@@ -320,6 +319,6 @@ describe("what the game refuses", () => {
 
         expect(game.game.refused).toEqual(["SOMETHING_NEW"])
         expect(game.pills().at(-1)).toMatchObject({ state: "error", reasonKey: "statusRiftRefused", params: { reason: "SOMETHING_NEW" } })
-        expect(game.game.held).toBe(0)
+        expect(game.game.commandersHeld).toBe(0)
     })
 })

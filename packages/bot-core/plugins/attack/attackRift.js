@@ -1,9 +1,7 @@
 /**
  * Rift Raid (event 133): the alliance's raid boss behind one portal in the Great Empire (area type 43, owner -1202).
- * Every member attacks the portal, and the boss's health goes down for the whole alliance. This plugin tracks the boss
- * and the player's points, sends attacks at the portal one commander at a time, and reports the boss and the reward
- * ladder to the module page. The model is in rift.js and the game's side in docs/protocol/rift-raid.md. Ported from Lazy
- * Lord's be/plugins/attack/attackRift.js (MIT) without its wall check and recall, which are still to come.
+ * Every member attacks the portal, and the boss's health goes down for the whole alliance. The model is in rift.js and
+ * the game's side in docs/protocol/rift-raid.md. Ported from Lazy Lord's be/plugins/attack/attackRift.js (MIT).
  */
 const EVENT = 133
 
@@ -56,21 +54,17 @@ const PORTAL_OWNER_ID = -1202
 const DEFENDER_LEVEL = 120
 const MIN_TROOPS = 100
 
-/** With no boss up the plugin looks again after this long at the latest, and the same while a covered level waits for the next. */
 const IDLE_MS = 2 * 60_000
 const NO_PORTAL_WAIT_MS = 10 * 60_000
 const COINS_WAIT_MS = 10 * 60_000
 const DRY_RUN_WAIT_MS = 60_000
 /** Own attacks land at least this far from any other attack heading at the portal, which keeps hits off the walls a boss stage brings back. */
 const LANDING_GAP_MS = 4_000
-/** The longest a send waits for a clear landing before it takes a commander, and with one in hand. */
-const CLEAR_LANDING_WAIT_MS = 60_000
-const CLEAR_LANDING_HOLD_MS = 8_000
-/** A refusal that says the portal is gone: the next send looks for it again. */
+const MAX_WAIT_BEFORE_COMMANDER_MS = 60_000
+const MAX_COMMANDER_HOLD_MS = 8_000
 const PORTAL_GONE = new Set(["ATTACK_SCREEN_REFUSED", "TARGETAREA_DOES_NOT_EXSIST", "NO_TARGET"])
 const PORTAL_GONE_WAIT_MS = 30_000
 
-/** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
 function settings() {
     const options = botConfig.plugins[NAME] ?? {}
     return { options, autofill: parseAutofill(options), horse: choice(HORSES, options.horse, HORSES[0]) }
@@ -79,19 +73,15 @@ function settings() {
 const tables = { raidBossLevels: loadItem("raidBossLevels"), rewards: loadItem("rewards") }
 const bossEffects = rift.bossEffectsOf(loadItem("effects"))
 const unitByWod = new Map(loadItem("units").map(unit => [Number(unit.wodID), unit]))
-/** Whether the game's client would grey this tool out against the boss that is up. */
 const blockedByBoss = wodID => !rift.usableAgainstBoss(unitByWod.get(Number(wodID)), boss.id, bossEffects)
 
 let boss = rift.NO_BOSS
 let ladder = []
 /** The player's points on the boss's current level, which the event's data (`BLPP`) and `pep` carry. */
 let levelPoints = 0
-/** The points the last landing brought, to count the attacks still on their way. */
 let lastGain = 0
-/** The portal's map object, found once for a boss. */
 let portal
 
-/** Waits that end early when `wake` is called. A wait removes itself when it ends either way. */
 const napping = new Set()
 function nap(ms) {
     return new Promise(resolve => {
@@ -149,8 +139,7 @@ function takePoints(value) {
 const levelNeeded = () => ladder.find(row => row.levelId == boss.levelId)?.minPoints ?? NaN
 const isOwnPortalAttack = movement => movement.owner?.ownerID == playerInfo.playerID && movement.targetAttack?.type == type &&
     movement.targetOwner?.ownerID != playerInfo.playerID
-/** How long a covered level waits before it counts again: until the first of the player's own attacks lands, whose points may fall short, or IDLE_MS. */
-const untilNextLanding = () => Math.max(1000, Math.min(IDLE_MS, ...movements.filter(isOwnPortalAttack).map(movement => movement.arrivesAt - Date.now() + 1000)))
+const recountAfterFirstOwnLanding = () => Math.max(1000, Math.min(IDLE_MS, ...movements.filter(isOwnPortalAttack).map(movement => movement.arrivesAt - Date.now() + 1000)))
 const levelRewardsCovered = () => rift.levelRewardsCovered({
     points: levelPoints, needed: levelNeeded(), onTheWay: movements.filter(isOwnPortalAttack).length, lastGain,
 })
@@ -169,7 +158,6 @@ function noteTravel(movement) {
 movementEvents.on("outgoing", noteTravel)
 
 let stopped = true
-/** Waits, for at most `maxMs`, until an army travelling `travelMs` would land `LANDING_GAP_MS` clear of every attack heading in. */
 async function waitForClearLanding(travelMs, maxMs) {
     if (!Number.isFinite(travelMs))
         return
@@ -190,8 +178,7 @@ async function findPortal() {
     return portal = areaInfo
 }
 
-/** Soldiers on every side and in the courtyard, the castle's order or the picked one, and no tools. */
-function fillAutofill(attackInfo, inventory, autofill, room) {
+function fillSoldiersOnly(attackInfo, inventory, autofill, room) {
     const troops = inventory.filter(unit => unit.amount > 0 && unit.unitInfo.fightType == 0 && unit.unitInfo.beefSupply == undefined &&
         unit.unitInfo.role && eats(autofill.supply, unit.unitInfo))
     orderUnits(troops, autofill.unitOrder)
@@ -228,7 +215,6 @@ events.on("configModified", reportCard)
 xtHandler.on("bbs", (obj, result) => result == 0 && takeBoss(obj))
 xtHandler.on("pep", (obj, result) => result == 0 && obj?.EID == EVENT && takePoints(obj.BLPP))
 
-/** The loop that sends the attacks: at most one runs, whatever the event does meanwhile. */
 let running
 
 events.on("eventStart", eventInfo => {
@@ -270,7 +256,7 @@ async function attackLoop() {
                 console.log("riftLevelRewardsReached", `${levelPoints}/${levelNeeded()}`)
             saidCoveredLevel = boss.levelId
             reportStatus("waiting", "statusRiftLevelRewards", { points: levelPoints, needed: levelNeeded() })
-            await nap(untilNextLanding())
+            await nap(recountAfterFirstOwnLanding())
             continue
         }
 
@@ -284,7 +270,7 @@ async function attackLoop() {
             console.warn("towersSourceCastleGone", castleName(castle))
         warnedFallback = source.fellBack
 
-        await waitForClearLanding(shortestTravel(), CLEAR_LANDING_WAIT_MS)
+        await waitForClearLanding(shortestTravel(), MAX_WAIT_BEFORE_COMMANDER_MS)
         if (stopped)
             break
         const commander = await waitForCommanderAvailable(options.commanderWhiteList, undefined,
@@ -316,8 +302,8 @@ async function attackLoop() {
                 if (army.mode == "waves")
                     fillFromPlan(attackInfo, rift.withoutBlockedTools(army.waves, blockedByBoss), inventory, room, { kingdom: kingdomID, areaType: type })
                 else
-                    fillAutofill(attackInfo, inventory, autofill, room)
-                await waitForClearLanding(travelByLord.get(commander.lordID), CLEAR_LANDING_HOLD_MS)
+                    fillSoldiersOnly(attackInfo, inventory, autofill, room)
+                await waitForClearLanding(travelByLord.get(commander.lordID), MAX_COMMANDER_HOLD_MS)
                 if (stopped || !boss.active)
                     return
                 return await sendAttack(attackInfo, kingdomID, areaInfo.x, areaInfo.y, { dryRun: options.dryRun })

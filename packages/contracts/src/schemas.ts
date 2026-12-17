@@ -85,7 +85,7 @@ export const BotStatus = z.object({
     bladeCoast: BladeCoastStatus.nullable().default(null),
     /** The Overseers module from the worker's last report; null while the plugin isn't running. */
     overseers: OverseersStatus.nullable().default(null),
-    /** The Rift Raid boss and the player's points from the worker's last report; null while no boss is up or the plugin isn't running. */
+    /** The Rift Raid boss from the worker's last report; null until the bot has seen a boss in the event, and again once the event ends. A boss that is down keeps its card. */
     rift: RiftStatus.nullable().default(null),
     /** Auto Station's plan for each castle under player attack, from the worker's last report; null while the plugin isn't running. */
     autoStation: AutoStationStatus.nullable().default(null),

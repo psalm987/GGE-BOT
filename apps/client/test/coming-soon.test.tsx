@@ -114,7 +114,6 @@ describe("the live view's coming-soon panels", () => {
 
 describe("a coming-soon module without a preview", () => {
     test("keeps the plain card: the promise and where to ask, no form", () => {
-        // Every module still to come has a preview now, so the Rift raid page stands in as one with none.
         const html = pageOf({ ...MODULES.find(m => m.id === "rift-raid")!, status: "soon", plugins: [] })
         expect(html).toContain(client["module.soon.tag"])
         expect(html).toContain(client["modules.rift-raid.description"])

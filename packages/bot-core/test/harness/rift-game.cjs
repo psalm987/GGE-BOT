@@ -1,12 +1,3 @@
-/**
- * A stand-in for the game around the Rift Raid plugin, for plugin tests. The real attack engine builds each frame and the
- * real army, towers and status modules run; the portal lookup, the attack queue, the attack screen, the commander pool and
- * the send are stood in. The plugin starts when a test emits `eventStart` through `start`.
- *
- * `lookups` is what each `fnm` asked for. A send is recorded in `sent` with the time it left (`at`), takes one commander
- * of the stand-in pool and puts the march on `movements` the way protocols.js does. `held` is how many commanders the
- * plugin holds without having sent or freed them, and `mostHeld` the most it held at once.
- */
 const { EventEmitter } = require("node:events")
 const { loadModule, fakeBot } = require("./load.cjs")
 const { melee, ranged, tool } = require("./army-bots.cjs")
@@ -23,7 +14,6 @@ const horses = [
 const BOSS = { BID: 1, BLID: 1, BS: 0, HP: 100 }
 const inventory = () => [melee(601, 500_000, { meleeAttack: "90" }), ranged(603, 500_000, { rangeAttack: "80" })]
 
-/** A march at the portal as protocols.js lists it. `ownerID` 7 is the player. */
 const march = ({ id, ownerID = 99, lordID = 50, arrivesAt, totalTime = 50_000 }) => ({
     id, totalTime, arrivesAt, lord: { lordID }, owner: { ownerID }, targetOwner: { ownerID: -1202 }, targetAttack: { type: AreaType.riftPortal, x: 640, y: 650 },
 })
@@ -40,7 +30,7 @@ function riftGame({
     const castle = Object.assign(new EventEmitter(), {
         id: 1, kingdomID: 0, areaInfo: { type: AreaType.mainCastle, x: 100, y: 100 }, unlockedHorses: [1, 2], unitInventory: units,
     })
-    const game = { portal, lookups: [], sent: [], screens: [], refused: [], held: 0, mostHeld: 0, taken: [], troopsWaits: 0, nextMarch: 1000 }
+    const game = { portal, lookups: [], sent: [], screens: [], refused: [], commandersHeld: 0, mostCommandersHeld: 0, taken: [], troopsWaits: 0, nextMarch: 1000 }
     const protocols = {
         castles: [castle], movements, movementEvents, ClassTypes: {}, AreaType, KingdomID: { greatEmpire: 0 },
         resources: { pegasusTicket: 5, coins: 0 }, lookTurn: task => task(),
@@ -73,7 +63,7 @@ function riftGame({
                 throw refusal
             }
             game.sent.push({ at: Date.now(), x, y, kid, lordID: attackInfo.LID, cra: structuredClone(attackInfo) })
-            game.held--
+            game.commandersHeld--
             const sent = march({ id: game.nextMarch++, ownerID: OWN, lordID: attackInfo.LID, arrivesAt: Date.now() + 50_000 })
             movements.push(sent)
             setTimeout(() => movements.splice(movements.indexOf(sent), 1), 50_000)
@@ -85,11 +75,11 @@ function riftGame({
         waitForCommanderAvailable: async () => {
             const lordID = 9 + game.taken.length % commanders
             game.taken.push(Date.now())
-            game.mostHeld = Math.max(game.mostHeld, ++game.held)
+            game.mostCommandersHeld = Math.max(game.mostCommandersHeld, ++game.commandersHeld)
             return { lordID, getEffects: () => effects }
         },
-        freeCommander: () => { game.held-- },
-        commanderRefused: () => { game.held-- },
+        freeCommander: () => { game.commandersHeld-- },
+        commanderRefused: () => { game.commandersHeld-- },
     }
     const army = require("../../army.js")
     const { mod } = loadModule("plugins/attack/attackRift.js", {
@@ -102,9 +92,7 @@ function riftGame({
     })
     return {
         bot, mod, game, messages, movements, movementEvents, castle,
-        /** Every status pill the plugin set, oldest first. */
         pills: () => messages.filter(([type]) => type == ActionType.PluginStatus).map(([, report]) => report),
-        /** The Rift card of each status report, oldest first. */
         cards: () => messages.filter(([type]) => type == ActionType.StatusUser).map(([, status]) => status.rift),
         start: (info = {}) => bot.events.emit("eventStart", { EID: 133, BSE: BOSS, BLPP: 0, ...info }),
         stop: () => bot.events.emit("eventStop", { EID: 133 }),

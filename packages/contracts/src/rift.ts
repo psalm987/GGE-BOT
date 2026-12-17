@@ -14,7 +14,7 @@ export type RiftLevel = z.infer<typeof RiftLevel>
 
 /**
  * The Rift Raid boss and the player's points as the plugin last read them, in the worker's status report as `rift`. After
- * Lazy Lord's be/plugins/attackRift.js status. `bossId` names the boss (`riftBoss_<id>` in the bot's catalog). `level` and
+ * Lazy Lord's be/plugins/attack/attackRift.js status. `bossId` names the boss (`riftBoss_<id>` in the bot's catalog). `level` and
  * `needed` are null while the game's level is not in the item tables, and `points` counts the player's points on the
  * current level only. `levels` is the boss's reward ladder, worst reward first.
  */
