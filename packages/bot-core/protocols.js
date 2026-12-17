@@ -1160,9 +1160,12 @@ async function clientAllianceQuestPointCount() {
 const parseEffectList = text => String(text ?? "").split(",").filter(Boolean).map(pair => pair.split("&"))
 /** A value the game sends as a number or as `[number, ...]`. */
 const firstNumber = value => Number(Array.isArray(value) ? value[0] : value)
-/** Targets the game controls. PvP-only bonuses don't count against them, and PvE-only bonuses count only against them. */
+/**
+ * Targets the game controls. PvP-only bonuses don't count against them, and PvE-only bonuses count only against them.
+ * The Rift Raid portal's owner (-1202) is an NPC, as the game client's PlayerHelper.isNPCPlayer has it.
+ */
 const PVE_AREA_TYPES = new Set([AreaType.barron, AreaType.fortress, AreaType.watchTower, AreaType.stormIsland, AreaType.stormTower,
-    AreaType.nomadCamp, AreaType.samCamp, AreaType.beriCamp, AreaType.khanCamp, AreaType.daimyoCastle])
+    AreaType.nomadCamp, AreaType.samCamp, AreaType.beriCamp, AreaType.khanCamp, AreaType.daimyoCastle, AreaType.riftPortal])
 const gemsByID = new Map(gems.map(gem => [Number(gem.gemID), gem]))
 /** Each gear set's thresholds: `{ neededItems, effects }` rows by `setID`. */
 const setThresholds = Map.groupBy(equipmentSets, row => Number(row.setID))

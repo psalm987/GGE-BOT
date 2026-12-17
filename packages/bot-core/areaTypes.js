@@ -17,7 +17,9 @@ const AreaType = Object.freeze({
     fortress : 11,
     beriCastle : 15,
     stormTower : 25,
-    khanCamp : 35
+    khanCamp : 35,
+    /** The Rift Raid portal (event 133), AREA_TYPE_ARE_PORTAL in the game client. */
+    riftPortal : 43
 })
 
 module.exports = { AreaType }

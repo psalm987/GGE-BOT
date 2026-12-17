@@ -501,6 +501,12 @@ describe("a commander's bonuses", () => {
         expect(lord.getEffects(1).speedBonus, "a player's castle").toBe(10)
         expect(lord.getEffects().speedBonus).toBe(17)
     })
+
+    test("the Rift Raid portal is a game target, whose owner is an NPC: PvP-only bonuses don't count against it", () => {
+        const { lord } = commander({ E: [[4, [10], 0], [5, [7], 0]] })
+
+        expect(lord.getEffects(43).speedBonus).toBe(7)
+    })
 })
 
 describe("market carts", () => {

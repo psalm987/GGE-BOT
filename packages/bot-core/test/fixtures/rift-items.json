@@ -1,0 +1,491 @@
+{
+ "raidBosses": [
+  {
+   "raidBossID": "1",
+   "rarity": "2",
+   "name": "Necromancer",
+   "leaguetypeID": "1",
+   "lifebarColor": "69F761"
+  },
+  {
+   "raidBossID": "2",
+   "rarity": "1",
+   "name": "FungalSwarm",
+   "leaguetypeID": "1",
+   "lifebarColor": "7DDCF2"
+  },
+  {
+   "raidBossID": "3",
+   "rarity": "4",
+   "name": "LegendaryDragon",
+   "leaguetypeID": "1",
+   "lifebarColor": "F97F00",
+   "q": "dialog_selectionCardText_20percent"
+  }
+ ],
+ "raidBossLevels": [
+  {
+   "raidBossLevelID": "1",
+   "raidBossID": "1",
+   "level": "1",
+   "wallRegenerationTime": "1200",
+   "courtyardReserveUnits": "505+2000000#506+2000000",
+   "courtyardMeleePercent": "70",
+   "courtyardSize": "50000",
+   "rewardIDs": "9402",
+   "minPointsForBossRewards": "5",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "2",
+   "raidBossID": "1",
+   "level": "2",
+   "wallRegenerationTime": "1200",
+   "courtyardReserveUnits": "505+4000000#506+4000000",
+   "courtyardMeleePercent": "70",
+   "courtyardSize": "75000",
+   "rewardIDs": "9403",
+   "minPointsForBossRewards": "15",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "3",
+   "raidBossID": "1",
+   "level": "3",
+   "wallRegenerationTime": "1200",
+   "courtyardReserveUnits": "505+6000000#506+6000000",
+   "courtyardMeleePercent": "70",
+   "courtyardSize": "150000",
+   "rewardIDs": "9404",
+   "minPointsForBossRewards": "60",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "4",
+   "raidBossID": "1",
+   "level": "4",
+   "wallRegenerationTime": "1200",
+   "courtyardReserveUnits": "505+15000000#506+25000000",
+   "courtyardMeleePercent": "70",
+   "courtyardSize": "300000",
+   "rewardIDs": "9405",
+   "minPointsForBossRewards": "140",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "9",
+   "raidBossID": "1",
+   "level": "9",
+   "wallRegenerationTime": "1200",
+   "courtyardReserveUnits": "505+60000000#506+100000000",
+   "courtyardMeleePercent": "70",
+   "courtyardSize": "900000",
+   "rewardIDs": "9410",
+   "minPointsForBossRewards": "850",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "11",
+   "raidBossID": "2",
+   "level": "1",
+   "wallRegenerationTime": "300",
+   "courtyardReserveUnits": "593+2000000#596+1500000",
+   "courtyardMeleePercent": "50",
+   "courtyardSize": "100000",
+   "rewardIDs": "9557",
+   "minPointsForBossRewards": "5",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "12",
+   "raidBossID": "2",
+   "level": "2",
+   "wallRegenerationTime": "300",
+   "courtyardReserveUnits": "593+2500000#596+2000000",
+   "courtyardMeleePercent": "50",
+   "courtyardSize": "150000",
+   "rewardIDs": "9558",
+   "minPointsForBossRewards": "15",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "13",
+   "raidBossID": "2",
+   "level": "3",
+   "wallRegenerationTime": "300",
+   "courtyardReserveUnits": "593+5000000#596+4000000",
+   "courtyardMeleePercent": "50",
+   "courtyardSize": "200000",
+   "rewardIDs": "9559",
+   "minPointsForBossRewards": "40",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "41",
+   "raidBossID": "3",
+   "level": "1",
+   "wallRegenerationTime": "600",
+   "courtyardReserveUnits": "785+100000#786+50000#787+100000#783+500000#784+700000",
+   "courtyardMeleePercent": "30",
+   "courtyardSize": "10000",
+   "rewardIDs": "9917",
+   "minPointsForBossRewards": "5",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "42",
+   "raidBossID": "3",
+   "level": "2",
+   "wallRegenerationTime": "600",
+   "courtyardReserveUnits": "785+200000#786+100000#787+200000#783+600000#784+850000",
+   "courtyardMeleePercent": "30",
+   "courtyardSize": "11000",
+   "rewardIDs": "9918",
+   "minPointsForBossRewards": "15",
+   "lootBoxTombolaID": "109"
+  },
+  {
+   "raidBossLevelID": "43",
+   "raidBossID": "3",
+   "level": "3",
+   "wallRegenerationTime": "600",
+   "courtyardReserveUnits": "785+300000#786+150000#787+300000#783+700000#784+1000000",
+   "courtyardMeleePercent": "30",
+   "courtyardSize": "12000",
+   "rewardIDs": "9919",
+   "minPointsForBossRewards": "110",
+   "lootBoxTombolaID": "109"
+  }
+ ],
+ "rewards": [
+  {
+   "rewardID": "9402",
+   "comment1": "Necromancer Defeat Reward 1",
+   "comment2": "Lootbox T1",
+   "lootBox": "35+1",
+   "units": "215+6000#216+6000",
+   "hiddenMead": "60000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9403",
+   "comment1": "Necromancer Defeat Reward 2",
+   "comment2": "Lootbox T1",
+   "lootBox": "35+1",
+   "units": "215+30000#216+30000",
+   "hiddenMead": "300000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9404",
+   "comment1": "Necromancer Defeat Reward 3",
+   "comment2": "Lootbox T1",
+   "lootBox": "35+1",
+   "addRiftCoin": "100",
+   "units": "215+34000#216+34000",
+   "hiddenMead": "340000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9405",
+   "comment1": "Necromancer Defeat Reward 4",
+   "comment2": "Lootbox T2 + Rift Coin",
+   "lootBox": "36+1",
+   "addRiftCoin": "630",
+   "units": "215+50000#216+50000",
+   "hiddenMead": "500000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9410",
+   "comment1": "Necromancer Defeat Reward 9",
+   "comment2": "Lootbox T3 + General Exp",
+   "lootBox": "37+1",
+   "addRiftCoin": "9000",
+   "addGenXP15000": "80"
+  },
+  {
+   "rewardID": "9557",
+   "comment1": "Fungal Swarm Defeat Reward 1",
+   "comment2": "Lootbox T1",
+   "lootBox": "41+1",
+   "units": "215+3000#216+3000",
+   "hiddenMead": "30000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9558",
+   "comment1": "Fungal Swarm Defeat Reward 2",
+   "comment2": "Lootbox T1",
+   "lootBox": "41+1",
+   "units": "215+15000#216+15000",
+   "hiddenMead": "150000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9559",
+   "comment1": "Fungal Swarm Defeat Reward 3",
+   "comment2": "Lootbox T1",
+   "lootBox": "41+1",
+   "addRiftCoin": "100",
+   "units": "215+17000#216+17000",
+   "hiddenMead": "170000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9917",
+   "comment1": "Legendary Dragon Defeat Reward 1",
+   "comment2": "Lootbox T1",
+   "lootBox": "44+1",
+   "units": "215+9000#216+9000",
+   "hiddenMead": "90000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9918",
+   "comment1": "Legendary Dragon Defeat Reward 2",
+   "comment2": "Lootbox T1",
+   "lootBox": "44+1",
+   "units": "215+40000#216+40000",
+   "hiddenMead": "400000",
+   "ignoreResourceStorageCapacity": "1"
+  },
+  {
+   "rewardID": "9919",
+   "comment1": "Legendary Dragon Defeat Reward 3",
+   "comment2": "Lootbox T2",
+   "lootBox": "45+1",
+   "addRiftCoin": "100",
+   "units": "215+45000#216+45000",
+   "hiddenMead": "450000",
+   "ignoreResourceStorageCapacity": "1"
+  }
+ ],
+ "effects": [
+  {
+   "effectID": "439",
+   "name": "infectionRateBaseMalus",
+   "effectTypeID": "202",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "1"
+  },
+  {
+   "effectID": "440",
+   "name": "infectionRateMeleeMalus",
+   "effectTypeID": "203",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "1"
+  },
+  {
+   "effectID": "441",
+   "name": "infectionRateRangeMalus",
+   "effectTypeID": "204",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "1"
+  },
+  {
+   "effectID": "442",
+   "name": "infectionRateWallMalus",
+   "effectTypeID": "205",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "1"
+  },
+  {
+   "effectID": "443",
+   "name": "infectionRateCourtyardMalus",
+   "effectTypeID": "206",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "1"
+  },
+  {
+   "effectID": "460",
+   "name": "raidBossWallRegenerationDelayLeft",
+   "effectTypeID": "209",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "461",
+   "name": "raidBossWallRegenerationDelayFront",
+   "effectTypeID": "210",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "462",
+   "name": "raidBossWallRegenerationDelayRight",
+   "effectTypeID": "211",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "463",
+   "name": "raidBossWallRegenerationDelayAll",
+   "effectTypeID": "212",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "464",
+   "name": "reserveUnitKill",
+   "effectTypeID": "208",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "465",
+   "name": "spawnReserveUnit",
+   "effectTypeID": "213",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "466",
+   "name": "mutateReserveUnit",
+   "effectTypeID": "214",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "487",
+   "name": "spawnReserveUnitLegendaryDragon",
+   "effectTypeID": "213",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "488",
+   "name": "mutateReserveUnitLegendaryDragon",
+   "effectTypeID": "214",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "489",
+   "name": "meleeDefenseMalus",
+   "effectTypeID": "215",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "490",
+   "name": "meleeDefenseMalusYard",
+   "effectTypeID": "216",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "491",
+   "name": "rangeDefenseMalus",
+   "effectTypeID": "217",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "492",
+   "name": "rangeDefenseMalusYard",
+   "effectTypeID": "218",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "493",
+   "name": "reserveUnitKillLegendaryDragon",
+   "effectTypeID": "208",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "494",
+   "name": "raidBossWallRegenerationDelayLeftLegendaryDragon",
+   "effectTypeID": "209",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "495",
+   "name": "raidBossWallRegenerationDelayFrontLegendaryDragon",
+   "effectTypeID": "210",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "496",
+   "name": "raidBossWallRegenerationDelayRightLegendaryDragon",
+   "effectTypeID": "211",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "497",
+   "name": "raidBossWallRegenerationDelayAllLegendaryDragon",
+   "effectTypeID": "212",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  },
+  {
+   "effectID": "775",
+   "name": "TemporaryCommonAttackBonus",
+   "effectTypeID": "36",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "2"
+  },
+  {
+   "effectID": "776",
+   "name": "TemporaryRareAttackBonus",
+   "effectTypeID": "36",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "1"
+  },
+  {
+   "effectID": "778",
+   "name": "TemporaryLegendaryAttackBonus",
+   "effectTypeID": "36",
+   "capID": "99",
+   "areaTypeID": "43",
+   "raidBossID": "3"
+  }
+ ],
+ "units": [
+  {
+   "wodID": 579,
+   "name": "Eventtool",
+   "effects": "439&5"
+  },
+  {
+   "wodID": 964,
+   "name": "Eventtool",
+   "effects": "460&30"
+  },
+  {
+   "wodID": 789,
+   "name": "Eventtool",
+   "effects": "494&30"
+  }
+ ]
+}
