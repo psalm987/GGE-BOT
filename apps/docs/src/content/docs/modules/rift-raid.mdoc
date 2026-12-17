@@ -1,0 +1,98 @@
+---
+title: Rift raid
+description: Attack the Rift Raid boss with your alliance. The bot sends one attack at a time at the portal and shows the boss, your points and the reward ladder.
+appRoute: /a/:accountId/offense/rift-raid
+plugin: attackRift
+sources:
+  - packages/bot-core/plugins/attack/attackRift.js
+  - packages/bot-core/rift.js
+  - packages/bot-core/eventPlugins.js
+  - packages/contracts/src/modules.ts
+  - packages/contracts/src/rift.ts
+---
+
+{% icon id="magic-portal" size=32 /%}A boss steps out of the rift, and the whole alliance fights it. The Rift raid {% term id="module" %}module{% /term %} sends your attacks at the portal of the Rift Raid event, one {% term id="commander-game" %}commander{% /term %} at a time, and shows the boss and your points on its page.
+
+{% terms_on_page /%}
+
+Every member of your alliance attacks the same portal, and each attack lowers the boss's health for all of you. Your points on the boss's current level decide which rewards you get. Each level pays Rift coins, troops and sometimes a loot box.
+
+The Rift raid module is an attack {% term id="plugin" %}plugin{% /term %}, so it counts toward your {% term id="attack-cap" %}attack cap{% /term %}.
+
+## It runs only during the event {% #event-only %}
+
+The settings show {% ui key="client:plugins.eventOnly" /%}. The plugin switches itself off when the event isn't running. Switch it on again for the next event.
+
+While the switch is on and the event hasn't started, the status says the bot is waiting for the event.
+
+## How it works {% #how-it-works %}
+
+1. The bot reads the boss and your points from the event data the game sends. It sees a new boss, a new level and a change in the boss's health as they happen.
+2. With no boss up, it waits and starts again by itself when the next boss comes. The status says that no boss is up.
+3. It looks for the portal once for each boss, and uses the same portal for every attack. It looks again only when the game says the portal is gone, or when a new boss comes.
+4. It sends an attack from **Castle to attack from**, one of your castles in the {% term id="great-empire" %}Great Empire{% /term %}. Left empty, that is your {% term id="main-castle" %}main castle{% /term %}.
+5. It takes a free commander from the {% ui key="client:plugins.commanderPicker.title" /%} card. It first waits until your attack would land clear of the other attacks on the portal, and only then takes the commander. The commander is held for at most 8 seconds before the attack goes out.
+6. It sends the next attack while the first is on its way, with a different commander, until no commander is free.
+
+Only one attack loop runs at a time, however often you switch the plugin off and on.
+
+## Stop at the points a level needs {% #level-rewards %}
+
+**Stop at the points this boss level's rewards need** is off at first. With it on, the bot stops sending once your points on the current level, plus the attacks already on their way, reach what that level's rewards need. It sends again as soon as the next level starts. The status says that the level is covered.
+
+Leave it off to keep hitting the boss until it is beaten.
+
+## What the page shows {% #card %}
+
+The **Rift raid boss** card on the module page shows what the bot last read:
+
+- The boss's name, its level and its health as a bar.
+- Your points on this level against the least points its rewards need.
+- A **Level rewards only** tag when the setting above is on.
+- A table with every level of this boss. For each level it lists the least points, the troops, the Rift coins and whether a loot box comes with it. The **You** column says whether you have reached a level's rewards, are working on them, or have not got there yet.
+
+The card shows nothing until the bot has seen a boss. A level below the current one has no mark in the **You** column, because the bot reads only your points on the current level.
+
+## Army: Autofill or Waves {% #army %}
+
+The portal's defender is level 120, and the attack screen sets the troop and {% term id="tool" %}tool{% /term %} limits for it. The bot reads those limits from the game before it fills the army.
+
+{% ui key="client:army.mode.autofill" /%} fills the left {% term id="flank" %}flank{% /term %}, the front, the right flank and the {% term id="courtyard" %}courtyard{% /term %} with troops. It sends no tools. It waits until the castle holds at least 100 troops. **Unit order** and **Troop supply** pick which troops go first.
+
+{% ui key="client:army.mode.waves" /%} sends exactly the {% term id="wave" %}waves{% /term %} you write, or a [virtual preset](/modules/virtual-presets/). This is the way to send tools.
+
+A tool named for one boss works only against that boss. The bot leaves out a tool that belongs to another boss, so an attack never stalls on a tool the game would refuse.
+
+For the horse, **Use a coin horse** and **Use fast horse feathers** work as they do in the other attack modules.
+
+## Test with Log only {% #log-only %}
+
+Turn on **Log only: write the attacks to the log instead of sending them**. The bot reads the boss and the portal and writes each attack it would send to the {% term id="log" %}log{% /term %}. It sends none. It then waits a minute before it looks again.
+
+## When the bot waits or stops {% #waits %}
+
+- **No boss is up.** It waits for the next one.
+- **The level is covered.** It waits for the next level, when the setting above is on.
+- **The portal is not on the map.** It looks again in 10 minutes.
+- **No commander is free.** It waits until one lands.
+- **Fewer than 100 troops.** It waits until the castle holds more.
+- **Not enough coins for the horse.** It waits 10 minutes.
+- **Your daily attack limit is reached.** It waits until the limit resets.
+- **The game refuses an attack for a reason the bot does not know.** The plugin stops and the status names the reason. Switch it on again to try once more.
+
+## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.attacks" /%} in its sidebar, then the {% ui key="client:modules.rift-raid.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
+
+{% settings plugin="attackRift" /%}
+
+## Not done yet {% #not-yet %}
+
+{% status kind="beta" /%} The bot does not check the portal's walls before an attack, and it does not recall an attack on its way. When the boss reaches a stage that rebuilds its walls, attacks already sent may land on them. The module keeps attacks 4 seconds apart at the portal to make this rarer, and a check and recall are planned.
+
+It does not yet keep a log window for the event, and it does not stop when the boss is beaten. It waits for the next boss.
+
+Every request the plugin sends comes from another bot's capture of the event, not from our own. Before you trust it on your main account, check it on a spare account with **Log only** off:
+
+- The attack goes out and lands on the portal.
+- The card shows the boss, its health and your points, and they move as you attack.

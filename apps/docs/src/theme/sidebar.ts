@@ -11,6 +11,7 @@ export const sidebar: Group[] = [
         translations: { de: "Angriff", ar: "الهجوم" },
         items: [
             { slug: "modules/berimond" },
+            { slug: "modules/rift-raid" },
             { slug: "modules/towers" },
             { slug: "modules/nom-sam-daimyo" },
             { slug: "modules/storms" },
