@@ -284,7 +284,7 @@ describe("toolAllowedAt and NPC targets", () => {
     const { toolAllowedAt } = require("../attackTargets.js")
     test("canBeUsedToAttackNPC 0 bars a tool from NPC targets, and not from Foreign or Bloodcrow castles, which the game treats as players", () => {
         const playerOnly = { canBeUsedToAttackNPC: "0" }
-        for (const areaType of [2, 11, 17, 24, 25, 27, 29, 30, 35, 37])
+        for (const areaType of [2, 11, 17, 24, 25, 27, 29, 30, 35, 37, 43])
             expect(toolAllowedAt(playerOnly, { kingdom: 0, areaType })).toBe(false)
         expect(toolAllowedAt(playerOnly, { kingdom: 0, areaType: 21 })).toBe(true)
         expect(toolAllowedAt(playerOnly, { kingdom: 0, areaType: 34 })).toBe(true)
