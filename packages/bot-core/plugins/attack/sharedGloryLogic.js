@@ -22,6 +22,7 @@ const gloryOptions = [
     ...require("../../commanderOptions.js").commanderOptions(),
     { type: "Select", key: "horse", selection: ["No horse", "Coin horse", "Feather"], default: 0 },
     { type: "Checkbox", key: "spyWaveOne", default: false, advanced: true },
+    { type: "Checkbox", key: "spyWaveRanged", default: true, advanced: true },
     ...armyOptions({
         sides: { left: true, front: true, right: true, courtyard: "courtyardWave" }, waves: "all", tools: ["waveTemplate"],
         unitOrder: "unitOrder", supply: "soldiers", minTroops: "minTroopsHome",
@@ -402,7 +403,7 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
         // The level read is unconfirmed: Lazy Lord uses a fixed 70 for these castles.
         const level = Number(camp.extraData[0])
         const effects = commander.getEffects(areaType)
-        const firstWave = report && spyWave(report, { inventory, level, effects })
+        const firstWave = report && spyWave(report, { inventory, level, effects, ranged: setting("spyWaveRanged") !== false })
         const maxTools = { flank: getTotalAmountToolsFlank(level, 0), front: getTotalAmountToolsFront(level) }
         if (army.mode == "waves") {
             const attackInfo = getAttackInfo(kingdomID, castle, camp, commander, level, undefined, horse(), effects.additionalWaves)

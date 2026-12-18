@@ -318,7 +318,7 @@ function eventCampAttacks(profile, filename) {
                         if (areaInfo.extraData[2] > 0 && !options.dryRun)
                             return
                     }
-                    const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(areaInfo.type) })
+                    const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(areaInfo.type), ranged: options.spyWaveRanged !== false })
 
                     if (army.mode == "waves") {
                         const effects = lord.getEffects(areaInfo.type)

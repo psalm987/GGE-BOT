@@ -716,9 +716,9 @@ const slotsAt = (levels, level) => levels.filter(needed => needed <= level).leng
  * Throws NOT_ENOUGH_TOOLS, taking nothing, when the castle's tools leave a wall or gate standing, and NO_MORE_TROOPS
  * with no ranged troop.
  */
-function spyWave(report, { inventory, level, effects = {} }) {
+function spyWave(report, { inventory, level, effects = {}, ranged = true }) {
     const wave = planSpyWave({
-        ...report, effects, inventory,
+        ...report, effects, inventory, ranged,
         room: {
             flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
             flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),

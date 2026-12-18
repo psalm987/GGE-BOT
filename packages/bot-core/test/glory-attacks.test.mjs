@@ -876,6 +876,13 @@ describe("wave 1 from a spy report", () => {
         expect(cra.A[1].L.T[0][0], "the later waves are autofill's").toBe(LADDER)
     })
 
+    test("with the ranged defence left out, wave 1 takes only the wall and gate tools", async () => {
+        const { sent } = await glory("attackForeign", { options: { spyWaveOne: true, spyWaveRanged: false }, replies: spyReplies() })
+        const [cra] = sent("cra")
+        expect(cra.A[0].L.T).toEqual([[LADDER, 3], empty])
+        expect(cra.A[0].M.T.slice(0, 2)).toEqual([[LADDER, 3], [RAM, 2]])
+    })
+
     test("with Waves, wave 1 comes from the report and the plan's own wave 1 is not filled", async () => {
         const side = (tools, units) => ({ tools: Array(tools).fill(null), units: Array(units).fill(null) })
         const custom = () => ({ kind: "custom", left: side(2, 2), front: side(3, 6), right: side(2, 2) })

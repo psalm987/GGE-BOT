@@ -3,10 +3,11 @@
  * be/waveOneAutofill.js, MIT). One ranged troop fills every side, and each side gets just enough tools to cancel the
  * defence the report shows there. Nothing here talks to the game; docs/protocol/attacks.md lists the fields read.
  *
- * Per side, in the game's order: the wall, then the gate (front only), then the defenders' ranged defence. The moat is
- * left alone. For each, the best tool kind that cancels it alone, the highest bonus first and event and elite tools
- * first at the same bonus; when none can, the one kind that cancels the most. A tool that lowers two defences, such
- * as the fortified ram, counts for both.
+ * Per side, in the game's order: the wall, then the gate (front only), then the defenders' ranged defence unless the
+ * player leaves it out. The moat is left alone. For each, a tool kind already in this wave that cancels it alone, else
+ * the best one that does, the highest bonus first and event and elite tools first at the same bonus; when none can,
+ * the one kind that cancels the most. Reusing a kind keeps wave 1 to a few tool kinds instead of a new one on every
+ * side. A tool that lowers two defences, such as the fortified ram, counts for both.
  */
 const { toolAllowedAt } = require("./attackTargets.js")
 
@@ -53,12 +54,13 @@ function bestTroop(inventory, effects, needed) {
  * its `B.AIE`, `structure` the target's own `{ wall, gate }` (structureOf), `effects` the commander's bonuses against
  * the target, `inventory` the castle's units, `room` the attack's `{ flankUnits, frontUnits, flankTools, frontTools }`,
  * `slots` wave 1's `{ flankTools, frontTools }` slot counts, `target` the `{ kingdom, areaType }` attacked, and
- * `unitInfo` looks a spied defence tool up by wodID. Nothing is taken out of `inventory`.
+ * `unitInfo` looks a spied defence tool up by wodID. With `ranged` false no tool is spent on the ranged defence.
+ * Nothing is taken out of `inventory`.
  *
  * Returns each side's `{ troop, tools, uncancelled }`: `troop` and each tool as `{ unit, amount }` (`troop` undefined
  * when there is none left), and what is left of each defence after the tools.
  */
-function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, room, slots, target, unitInfo }) {
+function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, room, slots, target, unitInfo, ranged = true }) {
     const troop = bestTroop(inventory, effects, 2 * room.flankUnits + room.frontUnits)
     let troopsLeft = troop?.amount ?? 0
     const stock = inventory
@@ -67,13 +69,14 @@ function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, r
     const rangedDefence = RANGED_DEFENCE_BASE + targetValue(targetEffects, TARGET_EFFECT.rangedDefence) + targetValue(targetEffects, TARGET_EFFECT.defence)
 
     const wave = {}
+    const inWave = new Set()
     for (const [side, index] of SIDES) {
         const spied = kind => (Array.isArray(spy?.[index]) ? spy[index] : [])
             .reduce((sum, [id, amount]) => sum + number(amount) * number(unitInfo(id)?.[BONUS[kind]]), 0)
         const protection = kind => number(structure?.[kind]) + targetValue(targetEffects, TARGET_EFFECT[kind]) + spied(kind) - number(effects[REDUCTION[kind]])
-        const needs = side == "M"
-            ? { wall: protection("wall"), gate: protection("gate"), ranged: rangedDefence + spied("ranged") }
-            : { wall: protection("wall"), ranged: rangedDefence + spied("ranged") }
+        const needs = side == "M" ? { wall: protection("wall"), gate: protection("gate") } : { wall: protection("wall") }
+        if (ranged)
+            needs.ranged = rangedDefence + spied("ranged")
 
         let toolRoom = side == "M" ? room.frontTools : room.flankTools
         const kinds = side == "M" ? slots.frontTools : slots.flankTools
@@ -87,7 +90,8 @@ function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, r
             const options = stock
                 .filter(entry => bonus(entry) > 0 && fitsSide(entry.unit.unitInfo, side) && usable(entry) > 0 && (picked.has(entry) || picked.size < kinds))
                 .sort((a, b) => bonus(b) - bonus(a) || groupRank(a.unit.unitInfo) - groupRank(b.unit.unitInfo))
-            const entry = options.find(option => cancels(option) >= needs[kind]) ?? [...options].sort((a, b) => cancels(b) - cancels(a))[0]
+            const alone = options.filter(option => cancels(option) >= needs[kind])
+            const entry = alone.find(option => inWave.has(option)) ?? alone[0] ?? [...options].sort((a, b) => cancels(b) - cancels(a))[0]
             if (!entry)
                 continue
             const amount = Math.min(Math.ceil(needs[kind] / bonus(entry)), usable(entry))
@@ -95,6 +99,7 @@ function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, r
             entry.waveLeft -= amount
             toolRoom -= amount
             picked.set(entry, (picked.get(entry) ?? 0) + amount)
+            inWave.add(entry)
             for (const other of Object.keys(needs))
                 needs[other] -= amount * number(entry.unit.unitInfo[BONUS[other]])
         }
