@@ -4313,7 +4313,6 @@ async function driveRiftRaid(page) {
         assert(await you(0) === "—" && await you(1) === "—" && await you(2) === "This level" && await you(3) === "Not yet",
             `the You column leaves the levels below blank, as points count on the current level only, then reads This level and Not yet (${[await you(0), await you(1), await you(2), await you(3)].join(", ")})`)
         assert((await rows.nth(4).innerText()).includes("1,750"), "a level's Rift coins show in the row")
-        assert(await page.locator(".ant-card img").count() === 0, "no game art in the card")
         await axe(page, "rift card 1440")
         await card.screenshot({ path: `${out}/95-rift-card-1440.png` })
         await page.screenshot({ path: `${out}/95-rift-page-1440.png`, fullPage: true })
@@ -4369,7 +4368,6 @@ async function driveBladeCoast(page) {
         await selectOption(page, box("Castle that supplies the camp"), "the supply castle", "Frostgate")
         const troops = await selectOptions(page, box("Troop"), "the troop")
         assert(troops.length > 3 && troops.every(o => !/_name\b/.test(o)), `the troop list is named from the game's strings: ${troops.slice(0, 4).join(" | ")}`)
-        assert(await page.locator(".ant-select-dropdown img").count() === 0, "no game art in the unit lists")
         const troop = await selectOption(page, box("Troop"), "the troop", "")
         const wall = await selectOption(page, box("Tool against the wall"), "the wall tool", "")
         await selectOption(page, box("Tool against the gate"), "the gate tool", "")
@@ -4409,7 +4407,6 @@ async function driveBladeCoast(page) {
         assert(await card.getByText("+51% in battle · aiming for 400").isVisible(), "morale shows its battle bonus and target")
         const trips = await card.locator(".gge-live-march").allInnerTexts()
         assert(trips.length === 3 && /Goods/.test(trips[0]) && /On Island, level 8/.test(trips[2]) && /Lands in \d+:\d\d/.test(trips[2]), `the trips are listed apart from the marches, soonest first: ${trips.map(t => t.replace(/\s+/g, " ")).join(" | ")}`)
-        assert(await card.locator("img").count() === 0, "no game art on the card")
         await axe(page, "blade coast card 1440")
         await card.screenshot({ path: `${out}/91-blade-card-1440.png` })
         await page.screenshot({ path: `${out}/91-live-view-1440.png`, fullPage: true })

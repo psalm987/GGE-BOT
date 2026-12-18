@@ -1,5 +1,6 @@
 import { Progress, Typography } from "antd"
 import dayjs from "dayjs"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { PublicAccount, ReadBack, UnitCount } from "@gge/contracts"
 import { ParchmentCard } from "@gge/ui"
@@ -19,14 +20,30 @@ export function useUnitName() {
     }
 }
 
-/** Units as a row of chips, "Balistraria: 686"; `fallback` names a kind the catalog doesn't list. */
+/**
+ * One item and its amount: the item's icon from public/item-icons, named on hover and to screen readers, or
+ * "Balistraria: 686" when the folder has no icon for it.
+ */
+function ItemChip({ wodID, name, amount }: { wodID: number; name: string; amount: string }) {
+    const { t } = useTranslation("client")
+    const [missing, setMissing] = useState(false)
+    if (missing) return <>{t("liveView.defence.slot", { name, formatted: amount })}</>
+    return (
+        <span className="gge-item-chip" title={t("liveView.defence.slot", { name, formatted: amount })}>
+            <img src={`${import.meta.env.BASE_URL}item-icons/${wodID}.webp`} alt={name} width={28} height={28} loading="lazy" onError={() => setMissing(true)} />
+            <span>{amount}</span>
+        </span>
+    )
+}
+
+/** Units as a row of icon chips with their amounts; `fallback` names a kind the catalog doesn't list. */
 export function UnitChips({ units, fallback = "unit" }: { units: UnitCount[]; fallback?: "tool" | "unit" }) {
-    const { t, i18n } = useTranslation("client")
+    const { i18n } = useTranslation("client")
     const nameOf = useUnitName()
     const number = new Intl.NumberFormat(i18n.language)
     return (
         <ul className="gge-live-slots">
-            {units.map(unit => <li key={unit.wodID}>{t("liveView.defence.slot", { name: nameOf(unit.wodID, fallback), formatted: number.format(unit.amount) })}</li>)}
+            {units.map(unit => <li key={unit.wodID}><ItemChip wodID={unit.wodID} name={nameOf(unit.wodID, fallback)} amount={number.format(unit.amount)} /></li>)}
         </ul>
     )
 }
@@ -58,7 +75,7 @@ export function Defence({ readBack, castles }: { readBack: ReadBack; castles: No
     const cell = (slot: SlotCell, index: number) => {
         if (slot.kind === "locked") return <li key={index} data-empty data-locked>{t("liveView.defence.lockedSlot")}</li>
         if (slot.kind === "empty") return <li key={index} data-empty>{slot.gate && gateTag}{t("liveView.defence.emptySlot")}</li>
-        return <li key={index}>{slot.gate && gateTag}{t("liveView.defence.slot", { name: nameOf(slot.tool.wodID, "tool"), formatted: number.format(slot.tool.amount) })}</li>
+        return <li key={index}>{slot.gate && gateTag}<ItemChip wodID={slot.tool.wodID} name={nameOf(slot.tool.wodID, "tool")} amount={number.format(slot.tool.amount)} /></li>
     }
     const slots = (list: SlotCell[]) => list.length === 0 ? <span aria-hidden>{"—"}</span> : <ul className="gge-live-slots">{list.map(cell)}</ul>
     const anyLocked = sides.some(row => row.wall.some(slot => slot.kind === "locked"))

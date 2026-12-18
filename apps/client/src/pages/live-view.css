@@ -45,6 +45,9 @@
 .gge-live-slots { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
 .gge-live-slots li { padding: 1px 8px; border: 1px solid var(--gge-rule); border-radius: 6px; background: var(--gge-raised); font-size: 13px; font-variant-numeric: tabular-nums; }
 .gge-live-slots li[data-empty] { color: var(--gge-muted); background: none; border-style: dashed; }
+.gge-item-chip { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+.gge-item-chip img { width: 28px; height: 28px; object-fit: contain; }
+.gge-live-slots li:has(> .gge-item-chip) { padding: 1px 8px 1px 3px; }
 .gge-live-subhead { margin-top: 16px; }
 .gge-live-rage-figure { margin: 0 0 4px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gge-live-rage-state { margin: 8px 0 4px; }
