@@ -19,7 +19,7 @@ Turn on the tab of the event you play. The bot starts when the event starts and 
 
 ## How it works {% #how-it-works %}
 
-1. When the event starts with no difficulty set, the bot sets the one in **Difficulty**.
+1. When the event starts with no difficulty set, the bot sets the one in **Difficulty**, unless it keeps the game's own.
 2. It checks whether your account is under beginner or peace {% term id="protection" %}protection{% /term %}. An attack would end it, so the bot waits, as described below.
 3. It finds the open camps around your {% term id="main-castle" %}main castle{% /term %} in the Great Empire, nearest first. If it finds none, it looks again every 10 minutes.
 4. It takes a free {% term id="commander-game" %}commander{% /term %} from the {% ui key="client:plugins.commanderPicker.title" /%} card and attacks the camps in turn.
@@ -31,7 +31,7 @@ Each tab is its own {% term id="plugin" %}plugin{% /term %}, so each tab that is
 
 ## Difficulty {% #difficulty %}
 
-**Difficulty** is used only when the event has no difficulty yet. **Highest unlocked without rubies** never spends {% term id="ruby" %}rubies{% /term %}, and it is the default.
+**Difficulty** is used only when the event has no difficulty yet. **Highest unlocked without rubies** never spends {% term id="ruby" %}rubies{% /term %}, and it is the default. A tier you unlocked with its achievement counts as free. **Keep the game's current difficulty** sets nothing: the bot plays on the difficulty you picked in the game, and attacks nothing until you pick one.
 
 {% aside type="caution" id="rented-difficulty" %}
 The difficulties marked **rented with rubies** cost rubies. If you pick one and have enough rubies, the bot pays without asking. If you don't have enough, the tab stops.

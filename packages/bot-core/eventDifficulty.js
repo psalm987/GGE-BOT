@@ -9,8 +9,6 @@ const eventsDifficulties = loadItem("eventAutoScalingDifficulties")
 const err = require("./err.json")
 const { HIGHEST_DIFFICULTY } = require("./eventCamps.js")
 
-/** What renting a tier costs in rubies: a locked tier has a rent price, an unlocked one costs nothing. */
-const rentCost = row => row.isLocked == "1" ? Number(row.rentC2Cost) : 0
 
 /** difficultyID -> the achievement whose finishing unlocks it. */
 const unlockingAchievement = new Map(loadItem("achievements").filter(a => a.unlocksDifficulty)
@@ -34,6 +32,9 @@ function unlocked(row) {
         return true
     return finishedAchievements.has(unlockingAchievement.get(Number(row.difficultyID)))
 }
+
+/** What setting a tier costs in rubies: only a tier the player hasn't unlocked is rented. */
+const rentCost = row => unlocked(row) ? 0 : Number(row.rentC2Cost) || 0
 
 /** The `sede` of each event that started and has not stopped, as a promise of what `settleDifficulty` resolves to. */
 const settled = new Map()

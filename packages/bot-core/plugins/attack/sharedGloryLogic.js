@@ -7,7 +7,10 @@ const DIFFICULTIES = [
     "Easy", "Easy+", "Intermediate", "Intermediate+",
     "Hard (rented with rubies)", "Hard+ (rented with rubies)", "Expert (rented with rubies)", "Expert+ (rented with rubies)",
     "Master (rented with rubies)", "Master+ (rented with rubies)", "Archmaster (rented with rubies)",
+    "Keep the game's current difficulty",
 ]
+/** The `gloryDifficulty` choice that sets nothing and plays on the difficulty the player picked in the game. */
+const KEEP_DIFFICULTY = DIFFICULTIES.indexOf("Keep the game's current difficulty")
 
 const { toolAllowedAt } = require("../../attackTargets.js")
 const { armyOptions, unitOrderOption, parseAutofill, readArmy, fillFromPlan, withoutFirstWave, orderUnits, HORSES } = require("../../army.js")
@@ -68,6 +71,8 @@ const kingdomID = KingdomID.greatEmpire
 /** `fnm` finds Foreign Lords and Bloodcrow camps under this owner id (BASIC_INVASION_CAMP_PLAYER_ID). */
 const INVASION_CAMP_OWNER = -701
 const MIN_TROOPS = 100
+/** The `sede` refusal that says the event already has a difficulty. */
+const ALREADY_PICKED = "ALREADY_SELECTED_EVENT_DIFFICULTY_ID"
 const DETHRONE_MIN_LEVEL = 70
 const NO_CAMPS_RETRY_MS = 10 * 60 * 1000
 const PROTECTION_RETRY_MS = 30 * 60 * 1000
@@ -163,11 +168,15 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
     const wait = (target, ms) => Promise.race([target.halted, new Promise(resolve => setTimeout(resolve, ms).unref?.())])
 
     const scoreTarget = () => Number(setting("scoreShutoff")) || Infinity
+    // The game sends the same points twice after a hit, so a total is logged once.
+    let loggedPoints
     xtHandler.on("pep", obj => {
         if (obj.EID != eventID)
             return
         const points = Number(obj.OP?.[0])
-        console.log("gloryEventPoints", points)
+        if (points !== loggedPoints)
+            console.log("gloryEventPoints", points)
+        loggedPoints = points
         if (run && !run.stopped && points >= scoreTarget()) {
             console.log("gloryScoreReached", points)
             stop(run, "stopped", "statusScoreReached", { score: points })
@@ -233,16 +242,26 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
 
     reportStatus("waiting", "statusEventClosed")
 
-    /** Picks the difficulty when the event has none yet. Returns false when it stopped the run instead. */
+    /**
+     * Picks the difficulty when the event has none yet. Returns false when it stopped the run instead. The game
+     * answering that one is already picked means the player picked it, and the run plays on it.
+     */
     async function chooseDifficulty(target, eventInfo) {
         const chosen = Number(eventInfo.EDID)
         if (chosen >= firstDifficulty && chosen <= lastDifficulty)
             return true
+        const wanted = Number(setting("gloryDifficulty"))
+        if (wanted == KEEP_DIFFICULTY) {
+            if (chosen != -1)
+                return true
+            console.warn("gloryDifficultyNotSet")
+            stop(target, "waiting", "statusGloryDifficultyNotSet")
+            return false
+        }
 
         const tiers = difficultyRows
             .filter(row => row.eventID == eventID && row.difficultyID >= firstDifficulty && row.difficultyID <= lastDifficulty)
             .sort((a, b) => a.difficultyTypeID - b.difficultyTypeID)
-        const wanted = Number(setting("gloryDifficulty"))
         const tier = wanted == 0 ? tiers.findLast(unlocked) : tiers.find(row => row.difficultyTypeID == wanted)
         if (!tier) {
             console.error("gloryDifficultyUnknown")
@@ -255,12 +274,16 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
             stop(target, "stopped", "statusRentTooExpensive", { cost: rent })
             return false
         }
-        if (rent > 0)
-            console.log("gloryRentDifficulty", rent)
-        console.log("gloryDifficultyChosen", tier.difficultyTypeID)
-        const reply = waitForResult("sede", 1000 * 10)
+        const reply = waitForResult("sede", 1000 * 10, undefined, [ALREADY_PICKED])
         await sendXT("sede", JSON.stringify({ EID: eventID, EDID: Number(tier.difficultyID), C2U: rent > 0 ? 1 : 0 }))
-        await reply
+        const [, result] = await reply
+        if (err[result] == ALREADY_PICKED)
+            console.log("gloryDifficultyKept")
+        else if (result == 0) {
+            if (rent > 0)
+                console.log("gloryRentDifficulty", rent)
+            console.log("gloryDifficultyChosen", tier.difficultyTypeID)
+        }
         return true
     }
 

@@ -24,6 +24,7 @@ const EVENT = {
 /** The game's items, in the shape the downloaded items file has them. */
 const items = {
     eventAutoScalingDifficulties: costTables.alienDifficulties_sede_EDID,
+    achievements: [{ achievementID: "900", unlocksDifficulty: "6" }],
     rerollCosts: costTables.dethrone_rerollCosts_alien.map(row => ({
         type: "alien", rerollCount: String(row.rerollCount), c1Cost: String(row.exile_c1), c2Cost: String(row.fortify_c2),
         costGoldToken: String(row.exile_goldToken), costSilverToken: String(row.exile_silverToken), costSamuraiToken: String(row.exile_samuraiToken),
@@ -56,7 +57,7 @@ const army = () => [melee(1, 5000), ranged(2, 5000), ...siegeTools()]
 async function glory(plugin, {
     options = {}, start = {}, camps = [camp(20, 20, { type: EVENT[plugin].type })], nextCamp, inventory = army(),
     player = {}, resources = {}, attacks = 1, points = 0, replies = {}, protection = { NS: 0, PMS: -1, PMT: 0 }, movements = [], onCommander,
-    marches = false,
+    marches = false, finished = [],
 } = {}) {
     const { EID } = EVENT[plugin]
     const bot = fakeBot()
@@ -119,6 +120,7 @@ async function glory(plugin, {
         },
     })
     const startedAt = statuses.length
+    bot.xtHandler.emit("vli", { FA: finished }, 0)
     bot.events.emit("eventStart", { EID, EDID: 1, RS: 24 * 60 * 60, CRE: 1, RCKS: ["C1"], RCSC: 0, RCHC: 0, ...start })
     for (let i = 0; i < 400; i++)
         await new Promise(resolve => setImmediate(resolve))
@@ -281,6 +283,50 @@ describe("difficulty", () => {
         const { sent } = await glory("attackForeign", { options: { gloryDifficulty: 0 }, start: { EDID: 3 } })
 
         expect(sent("sede")).toEqual([])
+    })
+
+    test("a tier unlocked by its achievement is set without rubies, as the top free tier", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const { sent } = await glory("attackForeign", { options: { gloryDifficulty: 0 }, start: { EDID: -1 }, finished: [900], player: { rubies: 10_000_000 } })
+
+        expect(sent("sede")).toEqual([sede(71, 6, 0)])
+        expect(logged(log)).not.toContain("gloryRentDifficulty")
+    })
+
+    test("a tier unlocked by its achievement and picked by hand is not rented", async () => {
+        const { sent } = await glory("attackForeign", { options: { gloryDifficulty: 6 }, start: { EDID: -1 }, finished: [900] })
+
+        expect(sent("sede")).toEqual([sede(71, 6, 0)])
+    })
+
+    test("the game saying a difficulty is already picked keeps it, and the run attacks without claiming a new tier", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const { sent, targets } = await glory("attackForeign", {
+            options: { gloryDifficulty: 5 }, start: { EDID: undefined }, player: { rubies: 10_000 },
+            replies: { sede: () => [{}, 438] },
+        })
+
+        expect(sent("sede")).toHaveLength(1)
+        expect(logged(log)).toContain("gloryDifficultyKept")
+        expect(logged(log)).not.toContain("gloryDifficultyChosen")
+        expect(logged(log)).not.toContain("gloryRentDifficulty")
+        expect(targets()).toHaveLength(1)
+    })
+
+    test("keeping the game's difficulty sets none, and attacks on the one the player picked", async () => {
+        const { sent, targets } = await glory("attackForeign", { options: { gloryDifficulty: 12 }, start: { EDID: undefined } })
+
+        expect(sent("sede")).toEqual([])
+        expect(targets()).toHaveLength(1)
+    })
+
+    test("keeping the game's difficulty with none picked yet attacks nothing and says to pick one", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const { sent, statuses } = await glory("attackForeign", { options: { gloryDifficulty: 12 }, start: { EDID: -1 } })
+
+        expect(sent("sede")).toEqual([])
+        expect(sent("cra")).toEqual([])
+        expect(statuses.at(-1)).toEqual({ plugin: "attackForeign", state: "waiting", reasonKey: "statusGloryDifficultyNotSet", params: {} })
     })
 })
 
@@ -723,6 +769,24 @@ describe("logging", () => {
             expect(keys).toContain(key)
             expect(en[key]).toBeTypeOf("string")
         }
+    })
+})
+
+describe("event points", () => {
+    test("the same total sent twice after a hit is logged once", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        await glory("attackForeign", {
+            points: 100, attacks: 1,
+            replies: {
+                cra: (payload, bot) => {
+                    setImmediate(() => [0, 1].forEach(() => bot.xtHandler.emit("pep", { EID: 71, OR: [1, 1], OP: [250, 0] }, 0)))
+                    return [{ AAM: { UM: { L: { VIS: 0 } }, M: { KID: 0, TA: [0, payload.TX, payload.TY], TT: 60, PT: 0 } } }, 0]
+                },
+            },
+        })
+
+        const points = log.mock.calls.filter(([key]) => key == "gloryEventPoints").map(([, value]) => value)
+        expect(points).toEqual([100, 250])
     })
 })
 
