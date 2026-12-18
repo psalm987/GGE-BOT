@@ -692,7 +692,6 @@
     "attackSamurai.skipTypes.help": "Odznacz pierwsze pole, aby wybrać pomijacze czasu, które może wydawać tylko ta wtyczka. Spośród dozwolonych pomijaczy bot bierze największy, którego masz około 950 lub więcej, a w przeciwnym razie największy, jaki masz.",
     "attackKhan.skipTypes.help": "Odznacz pierwsze pole, aby wybrać pomijacze czasu, które może wydawać tylko ta wtyczka.",
     "attackKhan.sourceCastle.help": "Zamek, z którego wychodzą ataki. Jeśli zostawisz puste, bot użyje Twojego zamku głównego w tym królestwie. Ataki chana nadal docierają do twojego głównego zamku, a opcje obrony dalej go uzupełniają.",
-    "attackBerimondInvasion.skipTypes.help": "Odznacz pierwsze pole, aby wybrać pomijacze czasu, które może wydawać tylko ta wtyczka.",
     "attackBerimondInvasion.sourceCastle.help": "Zamek, z którego wychodzą ataki i wokół którego bot szuka obozów. Jeśli zostawisz puste, bot użyje Twojego zamku głównego.",
     "army": "Armia",
     "armyMode": "Armia",

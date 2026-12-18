@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Fjern fluebenet i det første felt for at vælge de tidsspring, kun dette plugin må bruge. Af de tilladte tager botten det største, du har omkring 950 eller flere af, og ellers det største, du har.",
     "attackKhan.skipTypes.help": "Fjern fluebenet i det første felt for at vælge de tidsspring, kun dette plugin må bruge.",
     "attackKhan.sourceCastle.help": "Borgen, angrebene udgår fra. Står den tom, bruger botten din hovedborg i dette kongerige. Khan-angrebene lander stadig på din hovedborg, og forsvarsindstillingerne bliver ved med at genopfylde den.",
-    "attackBerimondInvasion.skipTypes.help": "Fjern fluebenet i det første felt for at vælge de tidsspring, kun dette plugin må bruge.",
     "attackBerimondInvasion.sourceCastle.help": "Borgen, angrebene udgår fra, og som botten leder efter lejre omkring. Står den tom, bruger botten din hovedborg.",
     "army": "Hær",
     "armyMode": "Hær",

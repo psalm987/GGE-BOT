@@ -690,7 +690,6 @@
     "attackSamurai.skipTypes.help": "Togli la spunta dalla prima casella per scegliere i salti temporali che può spendere solo questo plugin. Tra i salti che può spendere, il bot prende il più grande di cui hai circa 950 o più, altrimenti il più grande che hai.",
     "attackKhan.skipTypes.help": "Togli la spunta dalla prima casella per scegliere i salti temporali che può spendere solo questo plugin.",
     "attackKhan.sourceCastle.help": "Il castello da cui partono gli attacchi. Se lo lasci vuoto, il bot usa il tuo castello principale in questo regno. Gli attacchi del Khan arrivano sempre al tuo castello principale, e le opzioni di difesa continuano a ripristinarlo.",
-    "attackBerimondInvasion.skipTypes.help": "Togli la spunta dalla prima casella per scegliere i salti temporali che può spendere solo questo plugin.",
     "attackBerimondInvasion.sourceCastle.help": "Il castello da cui partono gli attacchi, e quello intorno a cui il bot cerca gli accampamenti. Se lo lasci vuoto, il bot usa il tuo castello principale.",
     "army": "Milizia",
     "armyMode": "Milizia",

@@ -692,7 +692,6 @@
     "attackSamurai.skipTypes.help": "Nuimkite pirmojo langelio žymėjimą, kad šiam papildiniui pasirinktumėte atskirus laiko praleidimus. Iš leidžiamų praleidimų botas ima didžiausią, kurio turite apie 950 ar daugiau, o jei tokio nėra, didžiausią turimą.",
     "attackKhan.skipTypes.help": "Nuimkite pirmojo langelio žymėjimą, kad šiam papildiniui pasirinktumėte atskirus laiko praleidimus.",
     "attackKhan.sourceCastle.help": "Pilis, iš kurios išeina puolimai. Jei palikta tuščia, botas naudoja jūsų pagrindinę pilį šioje karalystėje. Chano puolimai vis tiek ateina į jūsų pagrindinę pilį, o gynybos parinktys ją toliau papildo.",
-    "attackBerimondInvasion.skipTypes.help": "Nuimkite pirmojo langelio žymėjimą, kad šiam papildiniui pasirinktumėte atskirus laiko praleidimus.",
     "attackBerimondInvasion.sourceCastle.help": "Pilis, iš kurios išeina puolimai ir aplink kurią botas ieško stovyklų. Jei palikta tuščia, botas naudoja jūsų pagrindinę pilį.",
     "army": "Kariuomenė",
     "armyMode": "Kariuomenė",

@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Vink het eerste vakje uit om de tijdsprongen te kiezen die alleen deze plugin mag uitgeven. Van de tijdsprongen die hij mag uitgeven, neemt de bot de grootste waarvan je er ongeveer 950 of meer hebt, en anders de grootste die je hebt.",
     "attackKhan.skipTypes.help": "Vink het eerste vakje uit om de tijdsprongen te kiezen die alleen deze plugin mag uitgeven.",
     "attackKhan.sourceCastle.help": "Het kasteel waar de aanvallen vandaan vertrekken. Leeg gelaten gebruikt de bot je hoofdkasteel in dit koninkrijk. De Khan-aanvallen komen nog steeds aan op je hoofdkasteel, en de verdedigingsopties blijven het aanvullen.",
-    "attackBerimondInvasion.skipTypes.help": "Vink het eerste vakje uit om de tijdsprongen te kiezen die alleen deze plugin mag uitgeven.",
     "attackBerimondInvasion.sourceCastle.help": "Het kasteel waar de aanvallen vandaan vertrekken en waaromheen de bot naar kampen zoekt. Leeg gelaten gebruikt de bot je hoofdkasteel.",
     "army": "Leger",
     "armyMode": "Leger",

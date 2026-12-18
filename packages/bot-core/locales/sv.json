@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Avmarkera den första rutan för att välja vilka tidskipp just det här pluginet får använda. Av de skipp det får använda tar botten det största som du har ungefär 950 eller fler av, och annars det största du har.",
     "attackKhan.skipTypes.help": "Avmarkera den första rutan för att välja vilka tidskipp just det här pluginet får använda.",
     "attackKhan.sourceCastle.help": "Slottet som anfallen utgår från. Lämnas det tomt använder botten ditt huvudslott i det här kungadömet. Khan-anfallen träffar fortfarande ditt huvudslott, och försvarsvalen fortsätter att fylla på det.",
-    "attackBerimondInvasion.skipTypes.help": "Avmarkera den första rutan för att välja vilka tidskipp just det här pluginet får använda.",
     "attackBerimondInvasion.sourceCastle.help": "Slottet som anfallen utgår från, och det som botten letar efter läger runt. Lämnas det tomt använder botten ditt huvudslott.",
     "army": "Armé",
     "armyMode": "Armé",

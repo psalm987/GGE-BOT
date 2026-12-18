@@ -692,7 +692,6 @@
     "attackSamurai.skipTypes.help": "Zrušte zaškrtnutí prvního políčka a vyberte časové skoky, které smí použít jen tento plugin. Z povolených skoků bot vezme největší, kterého máte asi 950 nebo víc, jinak největší, který máte.",
     "attackKhan.skipTypes.help": "Zrušte zaškrtnutí prvního políčka a vyberte časové skoky, které smí použít jen tento plugin.",
     "attackKhan.sourceCastle.help": "Hrad, ze kterého útoky vycházejí. Když ho necháte prázdný, bot použije váš hlavní hrad v tomto království. Útoky chána dál dopadají na váš hlavní hrad a volby obrany ho dál doplňují.",
-    "attackBerimondInvasion.skipTypes.help": "Zrušte zaškrtnutí prvního políčka a vyberte časové skoky, které smí použít jen tento plugin.",
     "attackBerimondInvasion.sourceCastle.help": "Hrad, ze kterého útoky vycházejí a kolem kterého bot hledá tábory. Když ho necháte prázdný, bot použije váš hlavní hrad.",
     "army": "Armáda",
     "armyMode": "Armáda",

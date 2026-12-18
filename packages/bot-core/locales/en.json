@@ -696,7 +696,6 @@
     "attackSamurai.skipTypes.help": "Untick the first box to pick the time skips this plugin alone may spend. Of the skips it may spend, the bot takes the largest one you hold about 950 or more of, and otherwise the largest one you hold.",
     "attackKhan.skipTypes.help": "Untick the first box to pick the time skips this plugin alone may spend.",
     "attackKhan.sourceCastle.help": "The castle the attacks leave from. Left empty, the bot uses your main castle in this kingdom. The Khan's attacks still land on your main castle, and the defence options keep refilling it.",
-    "attackBerimondInvasion.skipTypes.help": "Untick the first box to pick the time skips this plugin alone may spend.",
     "attackBerimondInvasion.sourceCastle.help": "The castle the attacks leave from, and the one the bot looks for camps around. Left empty, the bot uses your main castle.",
     "army": "Army",
     "armyMode": "Army",

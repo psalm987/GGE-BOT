@@ -694,7 +694,6 @@
     "attackSamurai.skipTypes.help": "Bain an tic den chéad bhosca chun na scipeanna ama is féidir leis an mbreiseán seo amháin a chaitheamh a roghnú. As na scipeanna is féidir leis a chaitheamh, tógann an bot an ceann is mó a bhfuil thart ar 950 nó níos mó de agat, agus murach sin an ceann is mó atá agat.",
     "attackKhan.skipTypes.help": "Bain an tic den chéad bhosca chun na scipeanna ama is féidir leis an mbreiseán seo amháin a chaitheamh a roghnú.",
     "attackKhan.sourceCastle.help": "An caisleán as a n-imíonn na hionsaithe. Má fhágtar folamh é, úsáideann an bot do phríomhchaisleán sa ríocht seo. Tagann ionsaithe an Khan i dtír ar do phríomhchaisleán i gcónaí, agus leanann na roghanna cosanta á athlíonadh.",
-    "attackBerimondInvasion.skipTypes.help": "Bain an tic den chéad bhosca chun na scipeanna ama is féidir leis an mbreiseán seo amháin a chaitheamh a roghnú.",
     "attackBerimondInvasion.sourceCastle.help": "An caisleán as a n-imíonn na hionsaithe, agus an ceann a lorgaíonn an bot campaí timpeall air. Má fhágtar folamh é, úsáideann an bot do phríomhchaisleán.",
     "army": "Arm",
     "armyMode": "Arm",

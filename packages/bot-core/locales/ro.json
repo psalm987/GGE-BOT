@@ -690,7 +690,6 @@
     "attackSamurai.skipTypes.help": "Debifează prima casetă ca să alegi salturile în timp pe care doar acest plugin le poate cheltui. Dintre salturile permise, botul îl ia pe cel mai mare din care ai aproximativ 950 sau mai multe, iar altfel pe cel mai mare pe care îl ai.",
     "attackKhan.skipTypes.help": "Debifează prima casetă ca să alegi salturile în timp pe care doar acest plugin le poate cheltui.",
     "attackKhan.sourceCastle.help": "Castelul din care pleacă atacurile. Dacă rămâne gol, botul folosește castelul tău principal din acest regat. Atacurile Hanului ajung în continuare la castelul tău principal, iar opțiunile de apărare continuă să-l reumple.",
-    "attackBerimondInvasion.skipTypes.help": "Debifează prima casetă ca să alegi salturile în timp pe care doar acest plugin le poate cheltui.",
     "attackBerimondInvasion.sourceCastle.help": "Castelul din care pleacă atacurile și în jurul căruia botul caută tabere. Dacă rămâne gol, botul folosește castelul tău principal.",
     "army": "Armată",
     "armyMode": "Armată",

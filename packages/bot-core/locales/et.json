@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Eemalda esimesest kastist linnuke, et valida ajahüpped, mida ainult see plugin tohib kulutada. Lubatutest võtab bot suurima, mida sul on umbes 950 või rohkem, muidu suurima, mis sul on.",
     "attackKhan.skipTypes.help": "Eemalda esimesest kastist linnuke, et valida ajahüpped, mida ainult see plugin tohib kulutada.",
     "attackKhan.sourceCastle.help": "Loss, kust rünnakud lähtuvad. Kui jätad selle tühjaks, kasutab bot sinu põhilossi selles kuningriigis. Khaani rünnakud jõuavad ikka sinu peaslossi ja kaitsevalikud täidavad seda edasi.",
-    "attackBerimondInvasion.skipTypes.help": "Eemalda esimesest kastist linnuke, et valida ajahüpped, mida ainult see plugin tohib kulutada.",
     "attackBerimondInvasion.sourceCastle.help": "Loss, kust rünnakud lähtuvad ja mille ümbert bot laagreid otsib. Kui jätad selle tühjaks, kasutab bot sinu põhilossi.",
     "army": "Armee",
     "armyMode": "Armee",

@@ -27,7 +27,6 @@ if (require('node:worker_threads').isMainThread)
                 default: false
             },
             ...require("../../commanderOptions.js").commanderOptions(),
-            { type: "SkipTypes", key: "skipTypes", default: null, advanced: true },
             { type: "Select", key: "campSide", selection: ["All camps", "Red camps only", "Blue camps only"], default: 0 },
             { type: "CastlePicker", key: "sourceCastle", kingdom: 0, default: null },
             ...require("../../army.js").armyOptions({ sides: { left: true, front: true, right: true, courtyard: true }, waves: "all", tools: ["noEventTools", "reputation", "lowValueChests"], whenNoTools: "eventTools", unitOrder: "unitOrder", supply: "supply" }),
@@ -60,14 +59,12 @@ if (require('node:worker_threads').isMainThread)
         ]
 
     }
-const { spendSkip } = require("../skips.js")
-const { oneSkipPerCamp } = require("../../campSkips.js")
-const { movementEvents, ClassTypes, castles, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
+const { castles, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require('../commander.js')
 const { areasAround } = require("../../mapScan.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
-const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require('../../ggeBot.js')
+const { sendXT, waitForResult, xtHandler, events, botConfig } = require('../../ggeBot.js')
 
 
 const pretty = require('pretty-time')
@@ -96,7 +93,7 @@ const type = AreaType.beriCamp
 const minTroopCount = 100
 const eventID = 85
 
-/** A camp the game refused as not ready (a refused skip or screen, COOLING_DOWN, WONT_REACH_IN_TIME) is left alone this long. */
+/** A camp the game refused as not ready (a refused screen, COOLING_DOWN, WONT_REACH_IN_TIME) is left alone this long. */
 const NOT_READY_HOLD_MS = 5 * 60_000
 /** Short of coins, the plugin waits this long before it tries again. */
 const COINS_WAIT_MS = 10 * 60_000
@@ -106,39 +103,6 @@ const IDLE_MS = [5_000, 60_000]
 const heldUntil = new Map()
 const keyOf = areaInfo => `${areaInfo.x}:${areaInfo.y}`
 const readyAt = areaInfo => Math.max((areaInfo.timeSinceRequest ?? 0) + (Number(areaInfo.extraData[2]) || 0) * 1000, heldUntil.get(keyOf(areaInfo)) ?? 0)
-
-let saidOutOfSkips = false
-/** Skips a camp's wait. With no skip left the plugin attacks camps that are ready on their own instead of stopping. */
-const skipTarget = oneSkipPerCamp(async areaInfo => {
-    while (areaInfo.extraData[2] > 0) {
-        const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
-        if (skip == undefined) {
-            if (!saidOutOfSkips)
-                console.warn("campOutOfSkips")
-            saidOutOfSkips = true
-            break
-        }
-
-        const { result } = await ClientCommands.skipTarget(type, areaInfo.x, areaInfo.y, kingdomID, skip)
-
-        if (result != 0) {
-            heldUntil.set(keyOf(areaInfo), Date.now() + NOT_READY_HOLD_MS)
-            break
-        }
-        saidOutOfSkips = false
-    }
-})
-
-movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
-    if (movement.targetOwner.ownerID != playerInfo.playerID)
-        return
-
-    if (movement.sourceAttack.type != type)
-        return
-
-    if (!settings().options.dryRun)
-        skipTarget(movement.sourceAttack).catch(e => console.warn(e))
-})
 
 let quit = false
 
@@ -179,20 +143,14 @@ events.on("eventStart", async eventInfo => {
     else
         reportStatus("running")
 
-    /**
-     * The next camp in turn that is ready, its wait skipped where the player has skips, or undefined. A camp still
-     * cooling down after that is passed over: before, it got the attack anyway.
-     */
+    /** The next camp in turn that is ready, or undefined. No time skip is spent on these camps, so a cooling one is passed over. */
     async function readyCamp(options) {
         for (let tries = 0; tries < areas.length; tries++) {
             const areaInfo = areas.shift()
             areas.push(areaInfo)
             if ((heldUntil.get(keyOf(areaInfo)) ?? 0) > Date.now())
                 continue
-            if (options.dryRun)
-                return areaInfo
-            await skipTarget(areaInfo)
-            if (readyAt(areaInfo) <= Date.now())
+            if (options.dryRun || readyAt(areaInfo) <= Date.now())
                 return areaInfo
         }
     }

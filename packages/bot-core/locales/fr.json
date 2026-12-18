@@ -690,7 +690,6 @@
     "attackSamurai.skipTypes.help": "Décochez la première case pour choisir les accélérateurs de temps que ce plugin seul peut dépenser. Parmi ceux-ci, le bot prend le plus long dont vous avez environ 950 ou plus, sinon le plus long que vous avez.",
     "attackKhan.skipTypes.help": "Décochez la première case pour choisir les accélérateurs de temps que ce plugin seul peut dépenser.",
     "attackKhan.sourceCastle.help": "Le château d'où partent les attaques. Laissé vide, le bot utilise votre château principal dans ce royaume. Les attaques du Khan arrivent toujours sur votre château principal, et les options de défense continuent de le remplir.",
-    "attackBerimondInvasion.skipTypes.help": "Décochez la première case pour choisir les accélérateurs de temps que ce plugin seul peut dépenser.",
     "attackBerimondInvasion.sourceCastle.help": "Le château d'où partent les attaques, et autour duquel le bot cherche des camps. Laissé vide, le bot utilise votre château principal.",
     "army": "Armée",
     "armyMode": "Armée",

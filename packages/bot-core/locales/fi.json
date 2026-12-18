@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Poista valinta ensimmäisestä ruudusta valitaksesi ajanohitukset, joita vain tämä lisäosa saa käyttää. Sallituista botti ottaa suurimman, jota sinulla on noin 950 tai enemmän, ja muuten suurimman, joka sinulla on.",
     "attackKhan.skipTypes.help": "Poista valinta ensimmäisestä ruudusta valitaksesi ajanohitukset, joita vain tämä lisäosa saa käyttää.",
     "attackKhan.sourceCastle.help": "Linna, josta hyökkäykset lähtevät. Jos jätät sen tyhjäksi, botti käyttää päälinnaasi tässä kuningaskunnassa. Kaanin hyökkäykset osuvat yhä päälinnaasi, ja puolustusvalinnat täydentävät sitä edelleen.",
-    "attackBerimondInvasion.skipTypes.help": "Poista valinta ensimmäisestä ruudusta valitaksesi ajanohitukset, joita vain tämä lisäosa saa käyttää.",
     "attackBerimondInvasion.sourceCastle.help": "Linna, josta hyökkäykset lähtevät ja jonka ympäriltä botti etsii leirejä. Jos jätät sen tyhjäksi, botti käyttää päälinnaasi.",
     "army": "Armeija",
     "armyMode": "Armeija",

@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Fjern haken i den første boksen for å velge tidshoppene bare denne pluginen kan bruke. Av tidshoppene den kan bruke, tar boten det største du har rundt 950 eller flere av, og ellers det største du har.",
     "attackKhan.skipTypes.help": "Fjern haken i den første boksen for å velge tidshoppene bare denne pluginen kan bruke.",
     "attackKhan.sourceCastle.help": "Slottet angrepene går ut fra. Står det tomt, bruker boten hovedslottet ditt i dette kongeriket. Khan-angrepene treffer fortsatt hovedslottet ditt, og forsvarsvalgene fortsetter å fylle det opp.",
-    "attackBerimondInvasion.skipTypes.help": "Fjern haken i den første boksen for å velge tidshoppene bare denne pluginen kan bruke.",
     "attackBerimondInvasion.sourceCastle.help": "Slottet angrepene går ut fra, og som boten leter etter leirer rundt. Står det tomt, bruker boten hovedslottet ditt.",
     "army": "Hær",
     "armyMode": "Hær",

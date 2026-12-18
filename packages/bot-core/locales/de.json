@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Entfernt den ersten Haken, um die Zeitbeschleuniger zu wählen, die nur dieses Plugin nutzen darf. Von den erlaubten nimmt der Bot den größten, von dem Ihr etwa 950 oder mehr habt, sonst den größten, den Ihr habt.",
     "attackKhan.skipTypes.help": "Entfernt den ersten Haken, um die Zeitbeschleuniger zu wählen, die nur dieses Plugin nutzen darf.",
     "attackKhan.sourceCastle.help": "Die Burg, von der die Angriffe ausgehen. Leer gelassen nutzt der Bot Eure Hauptburg in diesem Königreich. Die Khan-Angriffe schlagen weiterhin in Eurer Hauptburg ein, und die Verteidigungsoptionen füllen sie weiter auf.",
-    "attackBerimondInvasion.skipTypes.help": "Entfernt den ersten Haken, um die Zeitbeschleuniger zu wählen, die nur dieses Plugin nutzen darf.",
     "attackBerimondInvasion.sourceCastle.help": "Die Burg, von der die Angriffe ausgehen und um die der Bot nach Lagern sucht. Leer gelassen nutzt der Bot Eure Hauptburg.",
     "army": "Armee",
     "armyMode": "Armee",

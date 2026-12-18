@@ -692,7 +692,6 @@
     "attackSamurai.skipTypes.help": "Odznači prvo polje, da izbereš preskoke časa, ki jih sme porabiti samo ta vtičnik. Med preskoki, ki jih sme porabiti, bot vzame največjega, ki ga imaš približno 950 ali več, sicer pa največjega, ki ga imaš.",
     "attackKhan.skipTypes.help": "Odznači prvo polje, da izbereš preskoke časa, ki jih sme porabiti samo ta vtičnik.",
     "attackKhan.sourceCastle.help": "Grad, iz katerega gredo napadi. Če ostane prazno, bot uporabi tvoj glavni grad v tem kraljestvu. Kanovi napadi še vedno zadenejo tvoj glavni grad, možnosti obrambe pa ga še naprej dopolnjujejo.",
-    "attackBerimondInvasion.skipTypes.help": "Odznači prvo polje, da izbereš preskoke časa, ki jih sme porabiti samo ta vtičnik.",
     "attackBerimondInvasion.sourceCastle.help": "Grad, iz katerega gredo napadi in okoli katerega bot išče tabore. Če ostane prazno, bot uporabi tvoj glavni grad.",
     "army": "Vojska",
     "armyMode": "Vojska",

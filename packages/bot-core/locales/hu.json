@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Vedd ki a pipát az első négyzetből, hogy kiválaszd, mely időátugrásokat költheti csak ez a bővítmény. A költhető átugrások közül a bot a legnagyobbat veszi, amelyből kb. 950 vagy több van, egyébként a legnagyobbat, amely van.",
     "attackKhan.skipTypes.help": "Vedd ki a pipát az első négyzetből, hogy kiválaszd, mely időátugrásokat költheti csak ez a bővítmény.",
     "attackKhan.sourceCastle.help": "A kastély, ahonnan a támadások indulnak. Ha üresen hagyod, a bot az ebben a királyságban lévő főkastélyodat használja. A Kán támadásai továbbra is a főkastélyodba csapódnak be, és a védelmi beállítások továbbra is feltöltik.",
-    "attackBerimondInvasion.skipTypes.help": "Vedd ki a pipát az első négyzetből, hogy kiválaszd, mely időátugrásokat költheti csak ez a bővítmény.",
     "attackBerimondInvasion.sourceCastle.help": "A kastély, ahonnan a támadások indulnak, és amelynek környékén a bot táborokat keres. Ha üresen hagyod, a bot a főkastélyodat használja.",
     "army": "Sereg",
     "armyMode": "Sereg",

@@ -688,7 +688,6 @@
     "attackSamurai.skipTypes.help": "Yalnızca bu eklentinin harcayabileceği süre atlamaları seçmek için ilk kutunun işaretini kaldır. Bot, harcayabileceği atlamalardan yaklaşık 950 veya daha fazla elinde olan en büyüğünü, yoksa elindeki en büyüğünü alır.",
     "attackKhan.skipTypes.help": "Yalnızca bu eklentinin harcayabileceği süre atlamaları seçmek için ilk kutunun işaretini kaldır.",
     "attackKhan.sourceCastle.help": "Saldırıların çıktığı kale. Boş bırakılırsa bot bu krallıktaki ana kaleni kullanır. Han saldırıları yine ana kalene ulaşır ve savunma seçenekleri onu doldurmaya devam eder.",
-    "attackBerimondInvasion.skipTypes.help": "Yalnızca bu eklentinin harcayabileceği süre atlamaları seçmek için ilk kutunun işaretini kaldır.",
     "attackBerimondInvasion.sourceCastle.help": "Saldırıların çıktığı ve botun çevresinde kamp aradığı kale. Boş bırakılırsa bot ana kaleni kullanır.",
     "army": "Ordu",
     "armyMode": "Ordu",
