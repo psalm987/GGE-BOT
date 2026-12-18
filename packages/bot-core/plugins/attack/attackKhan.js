@@ -50,6 +50,7 @@ if (require('node:worker_threads').isMainThread)
                 default: true
             },
             { type: "Checkbox", key: "spyWaveOne", default: false, advanced: true },
+            { type: "Checkbox", key: "spyWaveRanged", default: true, advanced: true },
             {
                 type: "Checkbox",
                 key: "noChests",
@@ -515,7 +516,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
 
                 const level = Number(classic ? (80 + campInfo.countVictory) : campInfo.camplevel)
                 const context = { level, extraData: areaInfo.extraData, campID: campInfo?.eventAutoScalingCampID ?? campInfo?.id, dryRun: options.dryRun }
-                const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(type) })
+                const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(type), ranged: options.spyWaveRanged !== false })
 
                 if (army.mode == "waves") {
                     const effects = lord.getEffects(type)

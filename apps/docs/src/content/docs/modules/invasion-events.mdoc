@@ -19,7 +19,7 @@ Turn on the tab of the event you play. The bot starts when the event starts and 
 
 ## How it works {% #how-it-works %}
 
-1. When the event starts with no difficulty set, the bot sets the one in **Difficulty**.
+1. When the event starts with no difficulty set, the bot sets the one in **Difficulty**, unless it keeps the game's own.
 2. It checks whether your account is under beginner or peace {% term id="protection" %}protection{% /term %}. An attack would end it, so the bot waits, as described below.
 3. It finds the open camps around your {% term id="main-castle" %}main castle{% /term %} in the Great Empire, nearest first. If it finds none, it looks again every 10 minutes.
 4. It takes a free {% term id="commander-game" %}commander{% /term %} from the {% ui key="client:plugins.commanderPicker.title" /%} card and attacks the camps in turn.
@@ -31,7 +31,7 @@ Each tab is its own {% term id="plugin" %}plugin{% /term %}, so each tab that is
 
 ## Difficulty {% #difficulty %}
 
-**Difficulty** is used only when the event has no difficulty yet. **Highest unlocked without rubies** never spends {% term id="ruby" %}rubies{% /term %}, and it is the default.
+**Difficulty** is used only when the event has no difficulty yet. **Highest unlocked without rubies** never spends {% term id="ruby" %}rubies{% /term %}, and it is the default. A tier you unlocked with its achievement counts as free. **Keep the game's current difficulty** sets nothing: the bot plays on the difficulty you picked in the game, and attacks nothing until you pick one.
 
 {% aside type="caution" id="rented-difficulty" %}
 The difficulties marked **rented with rubies** cost rubies. If you pick one and have enough rubies, the bot pays without asking. If you don't have enough, the tab stops.
@@ -80,7 +80,8 @@ For the horse, **Horse** is **No horse** by default. A {% term id="coin-horse" %
 1. The bot sends every spy in the castle. Your other attacks go on while the spies travel.
 2. When they land, it opens the attack screen again and reads the report.
 3. Wave 1 gets one ranged troop on every side: the strongest one the castle has enough of.
-4. Each side gets just enough {% term id="tool" %}tools{% /term %} to break its wall, the front's gate and the defenders' ranged defence, with event and elite tools first. Wave 1 takes them before the other waves.
+4. Each side gets just enough {% term id="tool" %}tools{% /term %} to break its wall, the front's gate and the defenders' ranged defence. A tool kind already in wave 1 is used again before a new one, so the wave holds a few kinds. Otherwise event and elite tools go first. Wave 1 takes them before the other waves.
+5. Turn off **Cancel the ranged defence too** and wave 1 gets tools only for the wall and the gate.
 
 A feather goes only when **Horse** is **Feather** and you have one. Otherwise the spies ride the coin horse with the best spy speed when **Horse** picks any horse, and walk when it is **No horse**.
 

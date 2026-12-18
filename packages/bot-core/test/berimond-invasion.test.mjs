@@ -1,4 +1,3 @@
-import { EventEmitter } from "node:events"
 import { createRequire } from "node:module"
 import { describe, expect, test, vi } from "vitest"
 import { readLegacy as contractsRead } from "@gge/contracts"
@@ -59,26 +58,8 @@ describe("the Berimond invasion", () => {
         expect(cra.A.slice(1).some(hasTools)).toBe(false)
     })
 
-    test("a march home and the attack loop spend one skip between them on the camp they share", async () => {
-        const movementEvents = new EventEmitter()
-        const area = { ...camp(110, RED), extraData: [0, 12, 300, 0, RED, 0, 100] }
-        const waitToAttack = async job => {
-            movementEvents.emit("returning", { targetOwner: { ownerID: 7 }, sourceAttack: area })
-            return job()
-        }
-        const { sent, skipped } = await berimond({}, { areas: [area], movementEvents, waitToAttack, skipLands: () => new Promise(resolve => setTimeout(resolve, 2)) })
-        expect(skipped).toEqual(["MS3"])
-        expect(sent).toHaveLength(1)
-    })
-
-    test("running out of skips after a march home goes to the plugin's log", async () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        const movementEvents = new EventEmitter()
-        await berimond({}, { areas: [camp(110, RED)], movementEvents, spendSkip: () => undefined })
-        movementEvents.emit("returning", { targetOwner: { ownerID: 7 }, sourceAttack: { ...camp(110, RED), extraData: [0, 12, 300, 0, RED, 0, 100] } })
-        await new Promise(resolve => setTimeout(resolve, 5))
-        expect(warn).toHaveBeenCalledWith("campOutOfSkips")
-        warn.mockRestore()
+    test("offers no time skips", () => {
+        expect(options.map(option => option.type)).not.toContain("SkipTypes")
     })
 
     test("a picked capital is where the camps are looked for around and the attacks leave from", async () => {
@@ -109,9 +90,10 @@ describe("camps that are not ready", () => {
     const cooling = (x, owner) => ({ ...camp(x, owner), extraData: [0, 12, 600, 0, owner, 0, 100], timeSinceRequest: Date.now() })
     const quiet = () => { vi.spyOn(console, "warn").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}) }
 
-    test("out of skips the plugin does not stop: it attacks the camp that is ready on its own", async () => {
+    test("a cooling camp is never skipped: the plugin attacks the camp that is ready on its own", async () => {
         quiet()
-        const { sent, statuses } = await berimond({}, { areas: [cooling(110, BLUE), camp(120, RED)], spendSkip: () => undefined, wait: 20 })
+        const { sent, skipped, statuses } = await berimond({}, { areas: [cooling(110, BLUE), camp(120, RED)], wait: 20 })
+        expect(skipped).toEqual([])
         expect(sent.map(cra => cra.TX)).toEqual([120])
         expect(statuses.map(status => status.state)).not.toContain("stopped")
         vi.restoreAllMocks()

@@ -69,7 +69,7 @@ The table has one row for each side of the castle.
 
 {% ui key="client:liveView.defence.stock" /%} lists the defence tools in the castle's storage, the largest stock first. It lists at most 24 kinds.
 
-The bot reads the defence a few minutes after it signs in, and again every 15 to 25 minutes. It is the same request the game makes when you open the defence screen. When the Khan {% term id="plugin" %}plugin{% /term %} has just read the defence, the page uses that reading and the bot does not ask again. Until the first reading, the card says the bot hasn't read the defence yet.
+The bot reads the defence a few minutes after it signs in, and again every 15 to 25 minutes. It is the same request the game makes when you open the defence screen. While the bot is working in a castle of another kingdom, it skips that reading and reads at the next one. When the Khan {% term id="plugin" %}plugin{% /term %} has just read the defence, the page uses that reading and the bot does not ask again. Until the first reading, the card says the bot hasn't read the defence yet.
 
 The card shows your defence. It does not change it. To have the bot refill the defence after Khan attacks, see [Khan](/modules/khan/#defence).
 
@@ -94,6 +94,8 @@ The {% ui key="client:liveView.castles.title" /%} card on the {% ui key="client:
 | {% ui key="client:liveView.castles.forecast" /%} | When the storage is full, or when the stock runs out, at the current rate. |
 
 A resource the castle neither holds nor makes has no row.
+
+Under each table, the castle's troops and tools show as their game icons with how many there are. Point at an icon to see its name. The defence card's tool slots and storage show the same way.
 
 ## How fresh the page is {% #freshness %}
 

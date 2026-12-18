@@ -330,7 +330,7 @@ const EVENT_PROFILES = {
         eventID: 80, areaType: "daimyoCastle", logName: "daimyoCastle", kingdom: 0, booster: undefined, classicCamps: "daimyoCastles",
         plainToolCount: 20, splitToolRoom: false,
         targetOptions: DAIMYO_RANKS.map(rank => ({ type: "Checkbox", key: `daimyoRank${rank}`, default: rank == 1 })),
-        ownOptions: [{ type: "Checkbox", key: "spyWaveOne", default: false, advanced: true }],
+        ownOptions: [{ type: "Checkbox", key: "spyWaveOne", default: false, advanced: true }, { type: "Checkbox", key: "spyWaveRanged", default: true, advanced: true }],
         omitOptions: ["eventDifficulty", "scoreShutoff", "lowValueChests"],
         isEventTool: () => false,
         isTroop: info => info.fightType == 0,

@@ -46,6 +46,24 @@ const ids = side => ({
 })
 
 describe("wave 1 from a spy report", () => {
+    test("a side reuses the wave's kind even where a stronger one would also do", () => {
+        const wave = plan({
+            spy: [[], [], [], []], targetEffects: [], structure: { wall: 50, gate: 0 }, effects: {},
+            inventory: [ranged(ARCHER, 1000, 20), tool(TOWER, 4, { wallBonus: "20", slotTypes: "1" }), tool(LADDER, 100, { wallBonus: "10" })],
+            ranged: false,
+        })
+        // Left can't use towers (front only), so ladders; the front could take three towers but takes ladders again.
+        expect(ids(wave.L).tools).toEqual([[LADDER, 5]])
+        expect(ids(wave.M).tools).toEqual([[LADDER, 5]])
+    })
+
+    test("with the ranged defence left out, wave 1 gets tools only for the wall and the gate", () => {
+        const wave = plan({ ranged: false })
+        expect([wave.L, wave.M, wave.R].flatMap(side => ids(side).tools).map(([id]) => id)).not.toContain(MANTLET)
+        expect(wave.M.uncancelled).not.toHaveProperty("ranged")
+        expect(wallOrGateLeft(wave)).toBe(false)
+    })
+
     test("each side gets one ranged troop and just enough tools for its wall, the front's gate, and the ranged defence", () => {
         const wave = plan()
         // Left: wall 20 + 10 (bonus) + 2 x 5 (spied) - 10 (commander) = 30; ranged 100 + 20 + 10 + 50 (spied) = 180.

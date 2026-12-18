@@ -66,7 +66,7 @@ describe("the catalog entry", () => {
         expect(PluginCatalogEntry.safeParse(entry).error).toBeUndefined()
         expect(mod.pluginOptions.map(o => o.key)).toEqual([
             "donateCastles", "donateWood", "donateStone", "donateIron", "donateOil", "donateGlass", "donateCoal",
-            "donateAllianceCoins", "allianceCoinsKeep", "donateRiftCoins", "riftCoinsKeep", "donateLegendaryRiftCoins", "legendaryRiftCoinsKeep", "dryRunDonations",
+            "donateAllianceCoins", "allianceCoinsKeep", "donateRiftCoins", "riftCoinsKeep", "donateLegendaryRiftCoins", "legendaryRiftCoinsKeep", "donateEveryMinutes", "dryRunDonations",
         ])
         expect(mod.pluginOptions[0].columns.map(c => c.key)).toEqual(["castle", "storageKeep"])
     })
@@ -113,6 +113,24 @@ describe("what each castle gives", () => {
         await vi.advanceTimersByTimeAsync(5 * MINUTE)
         expect(donations()).toEqual([])
         expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusAllianceDonationBelowKeep" })
+    })
+
+    test("Donate every sets the gap between rounds", async () => {
+        const { looks } = run({ options: { donateCastles: [row(0, 10)], donateEveryMinutes: 30 } })
+        await vi.advanceTimersByTimeAsync(4 * MINUTE)
+        expect(looks()).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(looks()).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(14 * MINUTE)
+        expect(looks()).toHaveLength(2)
+    })
+
+    test("a Donate every under 5 minutes is read as 5", async () => {
+        const { looks } = run({ options: { donateCastles: [row(0, 10)], donateEveryMinutes: 1 } })
+        await vi.advanceTimersByTimeAsync(4.5 * MINUTE)
+        expect(looks()).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(4.5 * MINUTE)
+        expect(looks()).toHaveLength(2)
     })
 
     test("gives again about every 10 minutes", async () => {
