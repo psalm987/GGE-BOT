@@ -33,8 +33,11 @@ xtHandler.on("skl", reply => {
 /**
  * Starts keeping the defence. `mainCastle()` gives the castle as protocols.js keeps it, or undefined until the game has
  * listed it, and `unitOf` turns a `[wodID, amount]` pair of the reply's storage into a unit with its `unitInfo`.
+ * `awayFrom(castle)` says the player is in a castle of another kingdom. A read from there was refused as INVALID_AREA
+ * now and then, so that read is skipped until the next one; joining the main castle for it could pull the player out
+ * of another part's work.
  */
-function watchDefence(mainCastle, unitOf) {
+function watchDefence(mainCastle, unitOf, awayFrom = () => false) {
     xtHandler.on("dfc", (reply, result) => {
         const castle = mainCastle()
         if (Number(result) != 0 || !reply?.dfw || !castle || reply.A?.[0] != castle.areaInfo.type || reply.A[3] != castle.id)
@@ -47,7 +50,7 @@ function watchDefence(mainCastle, unitOf) {
         if (sinceRead < READ_GAP_MS)
             return nextRead() - sinceRead
         const castle = mainCastle()
-        if (castle)
+        if (castle && !awayFrom(castle))
             await ask("dfc", { CX: castle.areaInfo.x, CY: castle.areaInfo.y, AID: castle.id, KID: -1 })
         return nextRead()
     }, boxMullerRandom(...FIRST_READ_MS)))

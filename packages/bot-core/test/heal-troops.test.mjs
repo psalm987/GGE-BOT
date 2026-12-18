@@ -4,7 +4,7 @@ import { PluginCatalogEntry } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
-const { PluginStatus } = require("../actions.json")
+const { PluginStatus, PluginMemory } = require("../actions.json")
 const en = require("../locales/en.json")
 
 const MINUTE = 60_000
@@ -29,13 +29,15 @@ const castle = (id, { kingdom = 0, hospital = 1, wounded = {}, slots = [FREE, FR
  * The plugin against a game that answers dcl, jca, hfl, hru and ahr from `world`. `refuse(params, n)` gives the n-th
  * hru's refusal code, 0 to accept. An accepted heal starts a batch of `batchSeconds` in the first free slot.
  */
-function run({ options = {}, world = [castle(10, { wounded: { [SWORD]: 500 } })], coins = 1_000_000, refuse = () => 0, batchSeconds = 3600, alliance = -1 } = {}) {
+function run({ options = {}, world = [castle(10, { wounded: { [SWORD]: 500 } })], coins = 1_000_000, refuse = () => 0, batchSeconds = 3600, alliance = -1, memory } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
+    if (memory)
+        bot.botConfig.pluginMemory = { healTroops: memory }
     bot.playerInfo.playerID = 7
     bot.playerInfo.alliance = { id: alliance }
     bot.botConfig.plugins.healTroops = { state: true, coinFloor: 0, ...options }
-    const logs = [], warns = [], reports = []
+    const logs = [], warns = [], reports = [], kept = []
     const state = { coins, heals: 0, batch: 500 }
     const reply = (cmd, body, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), 100)
     const find = (kingdom, id) => world.find(c => c.kingdom == kingdom && c.id == id)
@@ -65,7 +67,7 @@ function run({ options = {}, world = [castle(10, { wounded: { [SWORD]: 500 } })]
         if (cmd == "ahr")
             reply("ahh", { LID: 90, PID: 7, TID: p.T, P: 0, AC: 0, OP: { AID: world.find(w => w.current)?.id }, RT: 3600 })
     }
-    const parentPort = { postMessage: message => message[0] == PluginStatus && reports.push(message[1]), on() {} }
+    const parentPort = { postMessage: message => message[0] == PluginStatus ? reports.push(message[1]) : message[0] == PluginMemory && kept.push(message[1]), on() {} }
     vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "warn").mockImplementation((...args) => warns.push(args[0]))
     loadModule("plugins/healTroops.js", { bot, parentPort, items: { units } })
@@ -73,7 +75,7 @@ function run({ options = {}, world = [castle(10, { wounded: { [SWORD]: 500 } })]
     bot.xtHandler.emit("gcu", { C1: coins, C2: 0 }, 0)
     const sent = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const setCoins = c => { state.coins = c; bot.xtHandler.emit("gcu", { C1: c, C2: 0 }, 0) }
-    return { bot, sent, status: () => reports.at(-1), logs, warns, world, state, setCoins }
+    return { bot, sent, status: () => reports.at(-1), logs, warns, world, state, setCoins, kept }
 }
 
 const row = (amount, id = 10, kingdom = 0) => ({ castle: { kingdom, id }, healAmount: amount })
@@ -205,6 +207,24 @@ describe("refusals", () => {
         await nextRound()
         expect(sent("hru").map(p => p.A)).toEqual([100, 50])
         expect(warns).toContain("healTooMany")
+    })
+
+    test("the amount the game took is kept, so a restart starts from it instead of being refused again", async () => {
+        const first = run({ options: { healCastles: [row(100)] }, refuse: (_p, n) => n == 0 ? 88 : 0 })
+        await settle()
+        const caps = first.kept.at(-1)
+        expect(caps).toMatchObject({ plugin: "healTroops", key: "caps" })
+        vi.useRealTimers()
+
+        const again = run({ options: { healCastles: [row(100)] }, memory: { caps: caps.value } })
+        await settle()
+        expect(again.sent("hru").map(p => p.A)).toEqual([50])
+    })
+
+    test("a kept amount a day old is forgotten", async () => {
+        const { sent } = run({ options: { healCastles: [row(100)] }, memory: { caps: { "0:10": { cap: 5, at: Date.now() - 25 * 60 * MINUTE } } } })
+        await settle()
+        expect(sent("hru").map(p => p.A)).toEqual([100])
     })
 
     test("a full queue is retried later without a word in the log", async () => {

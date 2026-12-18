@@ -19,6 +19,7 @@ const { setCastle, forgetCurrentCastle, castleQueue, castles, resources } = requ
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const { refusalMemory } = require("../refusals.js")
+const { pluginMemory } = require("../pluginMemory.js")
 const { askAllianceHelp, HELP_HEAL } = require("../allianceHelp.js")
 const { gatesPaidFor } = require("../openGate.js")
 const stock = require("./stock.js")
@@ -87,8 +88,23 @@ function batchToHelp(castle) {
         hospital.at + (Number(slot[2]) || 0) * 1000 > Date.now() + HELP_TIME_LEFT_MS)
 }
 
+/**
+ * How long a castle's learned "too many" amount is kept across restarts. Each restart used to learn it again from
+ * refusals, a few for every castle; a day on, the castle may take more again.
+ */
+const CAP_KEPT_MS = 24 * 60 * 60_000
+const memory = pluginMemory(__filename)
+/** Castle -> `{ cap, at }`, the amount the game last took and when it was learned. */
+const keptCaps = Object.fromEntries(Object.entries(memory.get("caps") ?? {}).filter(([, kept]) => Date.now() - Number(kept?.at) < CAP_KEPT_MS))
 /** Backoff by castle, a round apart at first. */
-const learned = refusalMemory({ round: intervalMs() })
+const learned = refusalMemory({
+    round: intervalMs(),
+    caps: Object.fromEntries(Object.entries(keptCaps).map(([key, kept]) => [key, Number(kept.cap)])),
+    onCap(key, cap) {
+        keptCaps[key] = { cap, at: Date.now() }
+        memory.set("caps", keptCaps)
+    },
+})
 /** The coins each castle waits for after NOT_ENOUGH_CURRENCY1: the price of the heal the game refused. */
 const coinsNeeded = new Map()
 /** Looks in a row that showed a castle with no hospital, by castle. */

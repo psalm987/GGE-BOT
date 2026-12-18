@@ -1549,7 +1549,7 @@ xtHandler.on("msd", (obj, r) => {
 })
 
 const mainCastle = () => castles.find(castle => castle.kingdomID == KingdomID.greatEmpire && castle.areaInfo?.type == AreaType.mainCastle)
-watchDefence(mainCastle, Unit)
+watchDefence(mainCastle, Unit, castle => currentCastle !== undefined && currentCastle.kingdomID != castle.kingdomID)
 watchCastleList()
 
 /** The Khan camp rows, for the rage a hit earns; empty when the game's items lack the table. */
