@@ -29,6 +29,7 @@ const optionDefs = [
         { type: "Checkbox", key: option, default: false },
         { type: "Number", key: keep, min: 0, max: 2_147_483_647, step: 100, default: 0, advanced: true },
     ]),
+    { type: "Number", key: "donateEveryMinutes", min: 5, max: 1440, step: 1, unit: "minutes", default: 10 },
     { type: "Checkbox", key: "dryRunDonations", default: false, advanced: true },
 ]
 
@@ -112,7 +113,11 @@ const STATUS_KEY = {
     noAlliance: "statusAllianceDonationNoAlliance", justJoined: "statusAllianceDonationJustJoined", fundsFull: "statusAllianceDonationFundsFull",
     refused: "statusAllianceDonationRefused", short: "statusAllianceDonationShort", belowKeep: "statusAllianceDonationBelowKeep",
 }
-const nextRound = () => boxMullerRandom(9.5 * 60_000, 10.5 * 60_000)
+/** The gap between two rounds, about the player's Donate every, 5% either way. */
+function nextRound() {
+    const minutes = Math.min(1440, Math.max(5, Number(pluginOptions.donateEveryMinutes) || 10))
+    return boxMullerRandom(0.95 * minutes * 60_000, 1.05 * minutes * 60_000)
+}
 
 async function cycle(active) {
     if (!(Number(playerInfo.alliance?.id) > 0)) {

@@ -19,7 +19,7 @@ Each tab is its own {% term id="plugin" %}plugin{% /term %} with its own switch.
 
 ### How it works {% #alliance-how %}
 
-1. A minute or two after your bot signs in, and then every 10 minutes, the bot checks that you are in an alliance. If you aren't, it waits.
+1. A minute or two after your bot signs in, and then every 10 minutes or as often as **Donate every** says, the bot checks that you are in an alliance. If you aren't, it waits.
 2. For each castle in **Castles that give**, it asks the game what the castle holds.
 3. For each resource ticked below, it gives what the castle holds above **Keep (% of storage)** of that resource's storage.
 4. If you ticked any coins, it gives them from your {% term id="main-castle" %}main castle{% /term %}, keeping the amount you set for each.
@@ -36,13 +36,13 @@ Food can't be given. Only castles in the four {% term id="kingdom" %}kingdoms{% 
 
 ### When it stops for the round {% #alliance-stops %}
 
-The bot stops the round and tries again in 10 minutes when the game says you aren't in an alliance, you joined it too recently, or the alliance's funds are full. When one castle is short, it says so once and goes on with the next castle.
+The bot stops the round and tries again at the next donation when the game says you aren't in an alliance, you joined it too recently, or the alliance's funds are full. When one castle is short, it says so once and goes on with the next castle.
 
 ## Colossus donation {% #colossus %}
 
 ### How it works {% #colossus-how %}
 
-1. A minute or two after your bot signs in, and then every 10 minutes, the bot looks at each castle in **Castles that give**.
+1. A minute or two after your bot signs in, and then every 10 minutes or as often as **Donate every** says, the bot looks at each castle in **Castles that give**.
 2. When a castle's wood or stone reaches **Give from (% of storage)**, it gives that resource down to **Keep (% of storage)**. The defaults are 90 and 50. With those, a castle whose wood storage holds 10,000 gives once it has 9,000 wood and keeps 5,000.
 3. If the game refuses a castle for another reason, that castle waits an hour.
 
