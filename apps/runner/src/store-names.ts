@@ -7,7 +7,7 @@ import { readLanguages } from "./game-items.ts"
 
 const require = createRequire(import.meta.url)
 const { storeNameKeys } = require("@gge/bot-core/storeNames.js") as {
-    storeNameKeys: (items: Record<"packages" | "events" | "units", unknown[]>, english: Record<string, string>) => Pick<PublishedStoreName, "kind" | "key" | "nameKey">[]
+    storeNameKeys: (items: Record<"packages" | "units", unknown[]>, english: Record<string, string>) => Pick<PublishedStoreName, "kind" | "key" | "nameKey">[]
 }
 
 const rowsOf = (dataDir: string, name: string) =>
@@ -15,7 +15,7 @@ const rowsOf = (dataDir: string, name: string) =>
 
 /** The Store's currency and package names from the game's files in `dataDir`, with the text in every app locale the game has. */
 export async function readStoreNames(dataDir: string): Promise<PublishedStoreName[]> {
-    const items = { packages: await rowsOf(dataDir, "packages"), events: await rowsOf(dataDir, "events"), units: await rowsOf(dataDir, "units") }
+    const items = { packages: await rowsOf(dataDir, "packages"), units: await rowsOf(dataDir, "units") }
     const languages = await readLanguages(dataDir)
     const english = languages.en ?? {}
     return storeNameKeys(items, english).map(row => ({
