@@ -70,7 +70,7 @@ On 2026-12-04 a player's bot logged one Daimyo castle entry on the classic diffi
 
 ## Attacks that land one after another on a cooling camp
 
-A Daimyo castle starts its wait after every hit, and a Nomad or Samurai camp starts one after the last hit of its run of cooldown-free camps (`hitsBeforeCooldown`). In the modes that spend time skips, the bot sends the next attack at such a camp `LANDING_GAP_MS` (10 s) after the last one left, without waiting for the landing. Marches from one castle on one horse land in the order they left and as far apart, so each lands after the previous hit and after the skip that the march home spends on the new wait.
+A Daimyo castle starts its wait after every hit, and a Nomad or Samurai camp starts one after the last hit of its run of cooldown-free camps (`hitsBeforeCooldown`). In the modes that spend time skips, the bot sends the next attack at such a camp `LANDING_GAP_MS` (4 s) or the player's attack delay after the last one left, whichever is longer, without waiting for the landing. Marches from one castle on one horse land in the order they left and as far apart, so each lands after the previous hit. The gap was 10 s until 2026-12-19, when a player saw Daimyo attacks 10 s apart instead of their 4 to 6 s delay.
 
 The operator confirmed on 2026-12-13 that an attack landing a second or two after the previous hit, while that hit's wait is being skipped, counts as a normal hit. No trace has recorded it. Account 2 can't reproduce it, because it has no Nomad difficulty picked and its camps read as placeholders.
 
