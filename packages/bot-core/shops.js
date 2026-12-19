@@ -10,7 +10,7 @@ const { pause } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
 const overseersProtocol = require("./overseersProtocol.js")
 const { SHOPS, SERVICES, trusts, tabOf } = require("./shopTable.js")
-const { shopView, idList } = require("./shopView.js")
+const { shopView, idList, costsOf } = require("./shopView.js")
 
 const HOME_KINGDOM = 0
 const DAY_SECONDS = 86_400
@@ -135,6 +135,10 @@ function refusal(tab, pid, quantity, expectedPrice) {
     const item = viewOf(shop).find(row => row.currency == tab.currency)?.items.find(row => row.pid == pid)
     if (!item)
         return "notSold"
+    // sbp names no currency, so a package with prices in two currencies is bought only on the tab of its first one,
+    // where the game's window shows it. Which price the game takes on another tab no capture has shown.
+    if (costsOf(packages.get(pid))[0]?.currency != tab.currency)
+        return "unconfirmed"
     if (!Number.isInteger(quantity) || quantity < 1)
         return "badQuantity"
     if (item.price !== expectedPrice)
