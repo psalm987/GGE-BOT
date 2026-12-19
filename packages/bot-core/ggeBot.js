@@ -456,6 +456,8 @@ xtHandler.on("gxp", obj => {
     // Apart, as the game's building rows ask for each on its own (requiredLevel, requiredLegendLevel).
     playerInfo.playerLevel = Number(obj.LVL)
     playerInfo.legendLevel = Number(obj.LL)
+    // Sent with the next report: a stopped bot's Store hides the packages of other levels by them.
+    Object.assign(status, { playerLevel: playerInfo.playerLevel, legendLevel: playerInfo.legendLevel })
 
     if (!botConfig.externalEvent)
         return

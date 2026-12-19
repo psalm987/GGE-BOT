@@ -1,6 +1,11 @@
 const { parentPort } = require("node:worker_threads")
-const { Store: ACTION } = require("./actions.json")
+const { Store: ACTION, ShopListed: LISTED } = require("./actions.json")
+const { events } = require("./ggeBot.js")
 const shops = require("./shops.js")
+const { SHOPS } = require("./shopTable.js")
+const { idList } = require("./shopView.js")
+
+const SHOP_EVENTS = new Set(Object.values(SHOPS).flatMap(shop => shop.event ?? []))
 
 const ANSWERS = {
     read: async ({ shop }) => ({ kind: "read", shop: await shops.readShop(shop) ?? null }),
@@ -25,4 +30,12 @@ parentPort.on("message", ([type, ask]) => {
         answer => parentPort.postMessage([ACTION, { id: ask.id, answer }]),
         error => console.debug("storeReadFailed", String(error?.message ?? error)),
     )
+})
+
+/** A shop's lists are the same for every account on the server, so the runner keeps them for the Store of a stopped bot. */
+events.on("eventStart", entry => {
+    const eventId = Number(entry?.EID)
+    const secondsLeft = Number(entry?.RS)
+    if (SHOP_EVENTS.has(eventId) && secondsLeft > 0)
+        parentPort.postMessage([LISTED, { eventId, endsAt: Math.round(Date.now() + secondsLeft * 1000), entry: { PIDS: idList(entry.PIDS, ",") } }])
 })

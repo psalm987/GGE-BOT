@@ -32,5 +32,6 @@
     "LoginCooldown": 30,
     "EventStarted": 31,
     "BotAction": 32,
-    "Store": 33
+    "Store": 33,
+    "ShopListed": 34
 }
