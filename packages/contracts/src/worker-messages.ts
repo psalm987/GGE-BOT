@@ -1,5 +1,5 @@
 import * as z from "zod"
-import { StoreRequest, StoreWorkerAnswer } from "./store.ts"
+import { ShopEntry, StoreRequest, StoreWorkerAnswer } from "./store.ts"
 
 /** The most one plugin's memory on one account may hold, as JSON text. A write that would pass it is refused. */
 export const PLUGIN_MEMORY_MAX_BYTES = 16 * 1024
@@ -97,3 +97,10 @@ export type StoreAsk = z.infer<typeof StoreAsk>
 /** A worker's Store message: its answer to the StoreAsk of the same `id`. */
 export const StoreReply = z.object({ id: z.uuid(), answer: StoreWorkerAnswer })
 export type StoreReply = z.infer<typeof StoreReply>
+
+/**
+ * A worker's ShopListed message: the game listed one of the Store's shop events, with `entry` from its `sei` entry and
+ * `endsAt` when it ends, epoch milliseconds. The runner keeps it for every account on the bot's server.
+ */
+export const ShopListed = z.object({ eventId: z.number().int().positive(), endsAt: z.number().int(), entry: ShopEntry })
+export type ShopListed = z.infer<typeof ShopListed>
