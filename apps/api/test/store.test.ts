@@ -249,9 +249,9 @@ test("the Store's names come in the player's language, in English where the game
     expect(names.packages).toEqual([{ pid: 28, name: "Scala" }])
 })
 
-test("the account's status carries the Store's balances from the bot's last report, and leaves out what the game hasn't said", async () => {
+test("the account's status carries every balance of the bot's last report, and leaves out what the game hasn't said", async () => {
     const p = await playerWithBot()
-    await api.db.update(botStatus).set({ resources: { cash: 5, resources: { coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0, riftCoin: null, wood: 9 } } }).where(eq(botStatus.accountId, p.accountId))
+    await api.db.update(botStatus).set({ resources: { cash: 5, resources: { coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0, xmasLTPEToken: 40, riftCoin: null } } }).where(eq(botStatus.accountId, p.accountId))
     const [account] = await p.api.accounts.list()
-    expect(account!.status!.storeBalances).toEqual({ coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0 })
+    expect(account!.status!.storeBalances).toEqual({ coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0, xmasLTPEToken: 40 })
 })

@@ -8,26 +8,28 @@ export type StoreShopId = z.infer<typeof StoreShopId>
 const count = z.number().int().min(0)
 
 /**
- * The currencies the Store's tabs are paid in, each by its key in the worker's `resources`. The shop table's
- * `currency` values are these.
+ * A currency, by its key in the worker's `resources`: `coins`, `rubies`, or the game's name for it with its first letter
+ * in lower case (`sceatToken`, `xmasLTPEToken`). A shop's tabs come and go with the game's events, so the list is open:
+ * any key of that form is one.
  */
-export const STORE_CURRENCIES = ["coins", "rubies", "goldToken", "silverToken", "imperialDucat", "riftCoin", "samuraiToken"] as const
-export const StoreCurrency = z.enum(STORE_CURRENCIES)
+export const StoreCurrency = z.string().max(64).regex(/^[a-z0-9][A-Za-z0-9]*$/)
 export type StoreCurrency = z.infer<typeof StoreCurrency>
 
-/** What the account holds of each Store currency, from the worker's last report. A currency the game hasn't reported is left out. */
-export const StoreBalances = z.partialRecord(StoreCurrency, z.number())
+/** What the account holds of each currency, from the worker's last report. A currency the game hasn't reported is left out. */
+export const StoreBalances = z.record(StoreCurrency, z.number())
 export type StoreBalances = z.infer<typeof StoreBalances>
 
 const WorkerReport = z.object({ resources: z.record(z.string(), z.unknown()) })
 
-/** The Store's balances in a worker's status report, which holds every balance the bot reads under `resources`. */
+/**
+ * The balances in a worker's status report. Its `resources` holds only the game's currencies: coins and rubies from
+ * `gcu`, and every other one under its `currencies` name from `sce`. So every finite number there is a balance, and
+ * a currency the game hasn't reported yet is not a number.
+ */
 export function storeBalancesIn(report: unknown): StoreBalances {
     const { data } = WorkerReport.safeParse(report)
-    return Object.fromEntries(STORE_CURRENCIES.flatMap(currency => {
-        const balance = data?.resources[currency]
-        return typeof balance === "number" && Number.isFinite(balance) ? [[currency, balance]] : []
-    }))
+    return Object.fromEntries(Object.entries(data?.resources ?? {}).flatMap(([key, balance]) =>
+        typeof balance === "number" && Number.isFinite(balance) && StoreCurrency.safeParse(key).success ? [[key, balance]] : []))
 }
 
 /**

@@ -70,13 +70,13 @@ const KIND_OF_TAB: Readonly<Record<string, ItemKind>> = {
     "samurai/main": "lootBox",
 }
 
-const WEIGHT: Readonly<Record<StoreCurrency, number>> = {
+const WEIGHT: Readonly<Partial<Record<StoreCurrency, number>>> = {
     coins: 1, rubies: 120, goldToken: 40, silverToken: 10, imperialDucat: 150, riftCoin: 60, samuraiToken: 30,
 }
 const TIERS: readonly [number, Frame][] = [[2_000, "common"], [20_000, "rare"], [200_000, "epic"]]
 const BUMPED: ReadonlySet<ItemKind> = new Set(["lootBox", "gem", "equipment"])
 
-const weightOf = (currency: string | null) => (currency && currency in WEIGHT ? WEIGHT[currency as StoreCurrency] : 1)
+const weightOf = (currency: string | null) => (currency ? WEIGHT[currency] : undefined) ?? 1
 
 export function frameOf(price: number, currency: string | null, kind: ItemKind | undefined): Frame {
     const value = price * weightOf(currency)

@@ -18,7 +18,7 @@ const TAB_CURRENCY: Readonly<Record<string, StoreCurrency | undefined>> = {
     "blacksmith/ducats": "imperialDucat", "blacksmith/rubies": "rubies", "blacksmith/fireWyrm": "riftCoin", "samurai/main": "samuraiToken",
 }
 
-const CURRENCY_ICON: Readonly<Record<StoreCurrency, IconId>> = {
+const CURRENCY_ICON: Readonly<Partial<Record<StoreCurrency, IconId>>> = {
     coins: "coins-pile", rubies: "gems", goldToken: "two-coins", silverToken: "horseshoe", imperialDucat: "crown-coin", riftCoin: "dragon-head", samuraiToken: "katana",
 }
 const UNKNOWN_CURRENCY_ICON: IconId = "anvil"
@@ -28,7 +28,7 @@ const isCurrency = (key: string | null | undefined): key is StoreCurrency => key
 export const currencyOf = (shop: StoreShopId, tab: string, read: StoreTab | undefined): StoreCurrency | undefined =>
     isCurrency(read?.currency) ? read.currency : TAB_CURRENCY[`${shop}/${tab}`]
 
-export const iconOfCurrency = (currency: StoreCurrency | undefined): IconId => currency ? CURRENCY_ICON[currency] : UNKNOWN_CURRENCY_ICON
+export const iconOfCurrency = (currency: StoreCurrency | undefined): IconId => (currency ? CURRENCY_ICON[currency] : undefined) ?? UNKNOWN_CURRENCY_ICON
 
 export const currencyName = (names: StoreNames | undefined, currency: StoreCurrency | undefined) =>
     currency ? names?.currencies.find(entry => entry.currency === currency)?.name : undefined

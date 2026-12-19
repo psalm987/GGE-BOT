@@ -2,7 +2,6 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, expect, inject, test } from "vitest"
-import { STORE_CURRENCIES } from "@gge/contracts"
 import { createDb, storeNames, type Db } from "@gge/db"
 import { publishStoreNames, readStoreNames } from "../src/store-names.ts"
 
@@ -53,7 +52,6 @@ test("every Store currency is named by the game's text, whatever case its key ha
     expect(await named("currency")).toEqual({
         coins: "Coins", rubies: "Rubies", goldToken: "Gold pieces", silverToken: "Silver pieces", imperialDucat: "Imperial ducats", riftCoin: "Rift Coin", samuraiToken: "Samurai tokens",
     })
-    expect(Object.keys(await named("currency")).sort()).toEqual([...STORE_CURRENCIES].sort())
 })
 
 test("a package a tab can list is named by its unit or by the one currency it gives", async () => {
