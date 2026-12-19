@@ -1431,6 +1431,7 @@
   "nav.store": "Negozio",
   "store.shop.kingsMarket": "Mercato del Re",
   "store.stopped": "Bot fermo · avvialo per vedere e comprare",
+  "store.shared": "Elenchi letti da un bot di questo server {{when}}. Avvia il bot per comprare.",
   "store.affordable": "Solo ciò che si può pagare",
   "store.search": "Cerca in questo negozio",
   "store.automate": "Automatizza questo negozio",

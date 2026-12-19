@@ -1461,6 +1461,7 @@
   "nav.store": "Obchod",
   "store.shop.kingsMarket": "Královský trh",
   "store.stopped": "Bot je zastavený · spusťte ho, abyste viděli a nakupovali",
+  "store.shared": "Seznamy, které bot na tomto serveru načetl {{when}}. Spusťte bota, abyste mohli nakupovat.",
   "store.affordable": "Jen to, na co stačí zůstatek",
   "store.search": "Hledat v tomto obchodě",
   "store.automate": "Automatizovat tento obchod",

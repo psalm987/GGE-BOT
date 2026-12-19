@@ -1461,6 +1461,7 @@
   "nav.store": "Parduotuvė",
   "store.shop.kingsMarket": "Karaliaus turgus",
   "store.stopped": "Botas sustabdytas · paleiskite jį, kad matytumėte ir pirktumėte",
+  "store.shared": "Sąrašai, kuriuos šio serverio botas nuskaitė {{when}}. Paleiskite botą, kad pirktumėte.",
   "store.affordable": "Tik tai, ką galima sau leisti",
   "store.search": "Ieškoti šioje parduotuvėje",
   "store.automate": "Automatizuoti šią parduotuvę",

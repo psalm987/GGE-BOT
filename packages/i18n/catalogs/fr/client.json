@@ -1431,6 +1431,7 @@
   "nav.store": "Boutique",
   "store.shop.kingsMarket": "Marché du roi",
   "store.stopped": "Bot arrêté · le démarrer pour voir et acheter",
+  "store.shared": "Listes lues par un bot de ce serveur {{when}}. Démarrer le bot pour acheter.",
   "store.affordable": "Seulement ce qui est abordable",
   "store.search": "Rechercher dans cette boutique",
   "store.automate": "Automatiser cette boutique",

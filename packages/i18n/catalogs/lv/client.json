@@ -1431,6 +1431,7 @@
   "nav.store": "Veikals",
   "store.shop.kingsMarket": "Karaļa tirgus",
   "store.stopped": "Bots ir apturēts · palaid to, lai redzētu un pirktu",
+  "store.shared": "Saraksti, ko šī servera bots nolasīja {{when}}. Palaid botu, lai pirktu.",
   "store.affordable": "Tikai pieejamais par savu naudu",
   "store.search": "Meklēt šajā veikalā",
   "store.automate": "Automatizēt šo veikalu",

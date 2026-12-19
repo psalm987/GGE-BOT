@@ -1431,6 +1431,7 @@
   "nav.store": "Magazin",
   "store.shop.kingsMarket": "Piața Regelui",
   "store.stopped": "Botul este oprit · pornește-l ca să vezi și să cumperi",
+  "store.shared": "Liste citite de un bot de pe acest server {{when}}. Pornește botul ca să cumperi.",
   "store.affordable": "Doar ce poți plăti",
   "store.search": "Caută în acest magazin",
   "store.automate": "Automatizează acest magazin",

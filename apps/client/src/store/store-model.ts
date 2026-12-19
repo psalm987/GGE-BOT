@@ -19,6 +19,12 @@ export const packageName = (names: StoreNames | undefined, pid: number) => names
 export const balanceOf = (currency: StoreCurrency | undefined, balances: StoreBalances | undefined, read: StoreTab | undefined) =>
     (currency ? balances?.[currency] : undefined) ?? read?.balance
 
+/** Whether shop `shop` can be read while the account's bot is not running: from the lists a bot on its server saw. */
+export const readsWithoutBot = (shop: StoreShopId) => shop !== "kingsMarket"
+
+/** When a bot on the server saw the lists `read` shows, for a read from shared lists that shows any. */
+export const sharedSince = (read: StoreShop | undefined) => read?.shared && !read.reason ? read.shared.seenAt : undefined
+
 export type Unbuyable = StoreBlock | "stopped"
 export const unbuyable = (tab: Pick<StoreTab, "canBuy" | "reason"> | undefined, running: boolean): Unbuyable | undefined =>
     !running ? "stopped" : tab && !tab.canBuy ? tab.reason ?? "unconfirmed" : undefined

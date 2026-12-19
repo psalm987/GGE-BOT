@@ -1401,6 +1401,7 @@
   "nav.store": "Winkel",
   "store.shop.kingsMarket": "Koningsmarkt",
   "store.stopped": "Bot gestopt · start hem om te zien en te kopen",
+  "store.shared": "Lijsten die een bot op deze server {{when}} las. Start de bot om te kopen.",
   "store.affordable": "Alleen wat te betalen is",
   "store.search": "Zoeken in deze winkel",
   "store.automate": "Deze winkel automatiseren",

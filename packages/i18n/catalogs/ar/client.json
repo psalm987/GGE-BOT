@@ -1521,6 +1521,7 @@
   "nav.store": "المتجر",
   "store.shop.kingsMarket": "سوق الملك",
   "store.stopped": "البوت متوقف · شغّله لتشاهد وتشتري",
+  "store.shared": "قوائم قرأها بوت على هذا الخادم {{when}}. شغّل البوت لتشتري.",
   "store.affordable": "فقط ما يمكن دفع ثمنه",
   "store.search": "ابحث في هذا المتجر",
   "store.automate": "أتمتة هذا المتجر",
