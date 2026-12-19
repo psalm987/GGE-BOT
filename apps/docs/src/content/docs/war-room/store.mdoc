@@ -1,6 +1,6 @@
 ---
 title: The Store page
-description: Buy from the game's shops yourself, inside GGE Command. One tab per shop, your balances as the bot reads them, Buy and Hire. The bot must be running.
+description: Buy from the game's shops yourself, inside GGE Command. One tab per shop, your balances as the bot reads them, Buy and Hire. The bot must be running to buy.
 appRoute: /a/:accountId/store
 sources:
   - apps/client/src/store/StoreShopPage.tsx
@@ -16,7 +16,20 @@ Need something from a shop right now? The {% ui key="client:nav.store" /%} page 
 
 [Open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:nav.store" /%} in its sidebar. The page has one tab for each shop: {% ui key="client:store.shop.blacksmith" /%}, {% ui key="client:store.shop.armourer" /%}, {% ui key="client:store.shop.nomadKhan" /%}, {% ui key="client:store.shop.samurai" /%} and {% ui key="client:store.shop.kingsMarket" /%}.
 
-The bot must be running, because it reads the shops and buys for you. While it is stopped, the page says {% ui key="client:store.stopped" /%} and shows {% ui key="client:overview.start" /%}. Nothing can be bought until it is running again.
+The bot must be running to buy, because it makes the purchase in the game. While it is stopped, the page shows {% ui key="client:overview.start" /%}, and nothing can be bought until you start it again.
+
+## While the bot is stopped {% #stopped %}
+
+A shop sells the same items to every player on a game {% term id="server" %}server{% /term %}. When any bot on your server sees a shop's lists in the game, GGE Command keeps them. So while your bot is stopped, the shop tabs still show what each shop sells, from the newest lists a bot on your server saw.
+
+- The banner says when those lists were read, for example "Lists from 2 hours ago, read by a bot on this server. Start the bot to buy."
+- The items show for your level when your bot has read your level before. Otherwise the tab shows the items for every level.
+- Your balances are the ones your bot read last.
+- {% ui key="client:store.trade.buy" /%} stays off with the reason {% ui key="client:store.block.stopped" /%}.
+- A shop whose event has ended, or that no bot on your server has seen, says {% ui key="client:store.block.closed" /%}.
+- The {% ui key="client:store.shop.kingsMarket" /%} has no such lists. While the bot is stopped, it says {% ui key="client:store.empty.notRead" /%}
+
+When you start the bot, the page reads the shop again through it.
 
 ## What a shop shows {% #shop %}
 
