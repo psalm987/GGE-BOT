@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next"
-import type { IconId, StoreItem } from "@gge/contracts"
-import { Icon } from "@gge/ui"
+import type { StoreItem } from "@gge/contracts"
+import { CurrencyPicture } from "./CurrencyPicture.tsx"
 import type { ItemArt } from "./item-art.ts"
+import type { CurrencyLook } from "./store-art.ts"
 import { StoreItemArt } from "./StoreItemArt.tsx"
 import type { CardState } from "./store-model.ts"
 
-type Props = { item: StoreItem; name: string; art: ItemArt; currencyName: string | undefined; currencyIcon: IconId; state: CardState; onOpen: () => void }
+type Props = { item: StoreItem; name: string; art: ItemArt; currencyName: string | undefined; currencyLook: CurrencyLook; state: CardState; onOpen: () => void }
 
 function useStateText(item: StoreItem, state: CardState) {
     const { t } = useTranslation("client")
@@ -15,7 +16,7 @@ function useStateText(item: StoreItem, state: CardState) {
     return item.left !== undefined ? t("store.card.left", { left: item.left }) : undefined
 }
 
-export function ItemCard({ item, name, art, currencyName, currencyIcon, state, onOpen }: Props) {
+export function ItemCard({ item, name, art, currencyName, currencyLook, state, onOpen }: Props) {
     const { i18n } = useTranslation("client")
     const note = useStateText(item, state)
     const number = new Intl.NumberFormat(i18n.language)
@@ -25,7 +26,7 @@ export function ItemCard({ item, name, art, currencyName, currencyIcon, state, o
             <StoreItemArt art={art} amount={item.amount} language={i18n.language} />
             <span className="gge-store-card-name">{name}</span>
             <span className="gge-store-card-price">
-                <Icon icon={currencyIcon} size={20} />
+                <CurrencyPicture look={currencyLook} size={20} />
                 <span>{number.format(item.price)}</span>
                 {currencyName && <span className="gge-sr-only">{currencyName}</span>}
             </span>

@@ -6,22 +6,32 @@ import { storeNames, type Db } from "@gge/db"
 import { readLanguages } from "./game-items.ts"
 
 const require = createRequire(import.meta.url)
-const { storeNameKeys } = require("@gge/bot-core/storeNames.js") as {
-    storeNameKeys: (items: Record<"packages" | "units", unknown[]>, english: Record<string, string>) => Pick<PublishedStoreName, "kind" | "key" | "nameKey">[]
+type NameKey = Pick<PublishedStoreName, "kind" | "key" | "nameKey"> & { params: string[] }
+const { storeNameKeys, STORE_NAME_TABLES } = require("@gge/bot-core/storeNames.js") as {
+    storeNameKeys: (items: Record<string, unknown[]>, english: Record<string, string>) => NameKey[]
+    STORE_NAME_TABLES: string[]
 }
 
 const rowsOf = (dataDir: string, name: string) =>
     readFile(path.join(dataDir, "items", `${name}.json`), "utf8").then(text => JSON.parse(text) as unknown, () => undefined).then(rows => Array.isArray(rows) ? rows as unknown[] : [])
 
+/** The text of `nameKey` in `strings` with `{0}`, `{1}`… filled by the texts of `params`, in English where `strings` lacks one. */
+const textOf = (strings: Record<string, string>, english: Record<string, string>, { nameKey, params }: NameKey) =>
+    strings[nameKey]!.replace(/\{(\d+)\}/g, (slot, index: string) => {
+        const param = params[Number(index)]
+        return param === undefined ? slot : strings[param] ?? english[param] ?? slot
+    })
+
 /** The Store's currency and package names from the game's files in `dataDir`, with the text in every app locale the game has. */
 export async function readStoreNames(dataDir: string): Promise<PublishedStoreName[]> {
-    const items = { packages: await rowsOf(dataDir, "packages"), units: await rowsOf(dataDir, "units") }
+    const items = Object.fromEntries(await Promise.all(STORE_NAME_TABLES.map(async name => [name, await rowsOf(dataDir, name)] as const)))
     const languages = await readLanguages(dataDir)
     const english = languages.en ?? {}
-    return storeNameKeys(items, english).map(row => ({
+    return storeNameKeys(items, english).map(({ params, ...row }) => ({
         ...row,
-        name: english[row.nameKey]!,
-        names: Object.fromEntries(Object.entries(languages).flatMap(([locale, strings]) => typeof strings?.[row.nameKey] === "string" ? [[locale, strings[row.nameKey]]] : [])),
+        name: textOf(english, english, { ...row, params }),
+        names: Object.fromEntries(Object.entries(languages).flatMap(([locale, strings]) =>
+            typeof strings?.[row.nameKey] === "string" ? [[locale, textOf(strings, english, { ...row, params })]] : [])),
     }))
 }
 

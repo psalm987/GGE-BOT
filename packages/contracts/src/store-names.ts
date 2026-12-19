@@ -18,7 +18,7 @@ export type PublishedStoreName = z.infer<typeof PublishedStoreName>
 
 /**
  * The Store's names in one locale, in English where the game has no text in it. Only the packages the game's texts
- * name are here: the ones that hold a unit or give one currency. The page names any other package itself.
+ * name are here, by the name the game's shop gives them. The page names any other package itself.
  */
 export const StoreNames = z.object({
     currencies: z.array(z.object({ currency: StoreCurrency, name: z.string() })),

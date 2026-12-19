@@ -2,16 +2,17 @@ import { MinusOutlined, PlusOutlined } from "@ant-design/icons"
 import { Button, InputNumber, Modal, Slider } from "antd"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import type { IconId, StoreItem, StoreShopId } from "@gge/contracts"
-import { Icon } from "@gge/ui"
+import type { StoreItem, StoreShopId } from "@gge/contracts"
 import { client } from "../api.ts"
+import { CurrencyPicture } from "./CurrencyPicture.tsx"
 import type { ItemArt } from "./item-art.ts"
+import type { CurrencyLook } from "./store-art.ts"
 import { StoreItemArt } from "./StoreItemArt.tsx"
 import { TradeActions, TradeResult } from "./TradeActions.tsx"
 import { clampQuantity, maxQuantity, type TradePhase, type Unbuyable } from "./store-model.ts"
 import { useTrade } from "./use-trade.ts"
 
-export type BuyTarget = { shop: StoreShopId; tab: string; item: StoreItem; name: string; art: ItemArt; currencyName: string | undefined; currencyIcon: IconId; balance: number | undefined; blocked: Unbuyable | undefined }
+export type BuyTarget = { shop: StoreShopId; tab: string; item: StoreItem; name: string; art: ItemArt; currencyName: string | undefined; currencyLook: CurrencyLook; balance: number | undefined; blocked: Unbuyable | undefined }
 
 type FormProps = {
     target: BuyTarget
@@ -34,7 +35,7 @@ function useBlockedText(target: BuyTarget, max: number) {
 
 export function BuyForm({ target, quantity, phase, onQuantity, onConfirm, onChange, onClose }: FormProps) {
     const { t, i18n } = useTranslation("client")
-    const { item, balance, art, name, currencyName, currencyIcon } = target
+    const { item, balance, art, name, currencyName, currencyLook } = target
     const max = maxQuantity(item, balance)
     const locked = phase.step !== "idle"
     const blocked = useBlockedText(target, max)
@@ -61,7 +62,7 @@ export function BuyForm({ target, quantity, phase, onQuantity, onConfirm, onChan
             </div>
             <p className="gge-store-cost">
                 <span>{t("store.dialog.cost")}</span>
-                <Icon icon={currencyIcon} size={22} />
+                <CurrencyPicture look={currencyLook} size={22} />
                 <strong>{number.format(cost)}</strong>
                 <span className="gge-store-muted">{balance === undefined ? t("store.balanceUnknown") : `/ ${number.format(balance)}`}</span>
                 {currencyName && <span className="gge-sr-only">{currencyName}</span>}

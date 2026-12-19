@@ -79,7 +79,7 @@ describe("the frame follows the price and the kind", () => {
     })
 })
 
-describe("the Store's art is original", () => {
+describe("the Store's art comes from the app itself", () => {
     const folder = join(import.meta.dirname, "../src/store")
     const sources = readdirSync(folder).filter(file => /\.(tsx?|css)$/.test(file)).map(file => [file, readFileSync(join(folder, file), "utf8")] as const)
 
