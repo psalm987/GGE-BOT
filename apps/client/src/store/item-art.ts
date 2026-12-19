@@ -7,7 +7,8 @@ type Tint = "amber" | "emerald" | "azure" | "crimson" | "dusk" | "muted"
 
 type ItemKind = "tool" | "unit" | "currency" | "lootBox" | "building" | "decoration" | "equipment" | "gem"
 
-export type ItemArt = { icon: IconId; tint: Tint; frame: Frame; by: "package" | "name" | "kind" | "fallback" }
+/** A card's glyph, tint and price frame, and `picture`, the game's own picture of it when the app has one. */
+export type ItemArt = { icon: IconId; tint: Tint; frame: Frame; by: "package" | "name" | "kind" | "fallback"; picture?: string }
 type Look = { icon: IconId; tint: Tint }
 
 export type ArtInput = { pid: number; name?: string; price: number; shop: StoreShopId; currency: string | null }

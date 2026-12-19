@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import type { LocaleCode, StoreService, StoreShop, StoreShopId, StoreTab } from "@gge/contracts"
-import { Icon, messageOf } from "@gge/ui"
+import { messageOf } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { StartStop } from "../components/StartStop.tsx"
 import { useCurrentAccount } from "../current-account.tsx"
@@ -14,7 +14,9 @@ import { spanText } from "./format.ts"
 import { itemArt } from "./item-art.ts"
 import { ItemCard } from "./ItemCard.tsx"
 import { HireDialog, ServiceCard } from "./ServiceCard.tsx"
-import { activeTab, automationHref, balanceOf, cardState, currencyName, iconOfCurrency, matchesSearch, packageName, unbuyable } from "./store-model.ts"
+import { CurrencyPicture } from "./CurrencyPicture.tsx"
+import { lookOfCurrency, useStoreArt, type ArtIndex } from "./store-art.ts"
+import { activeTab, automationHref, balanceOf, cardState, currencyName, matchesSearch, packageName, unbuyable } from "./store-model.ts"
 import { useNow } from "./use-now.ts"
 import "./store.css"
 
@@ -33,6 +35,7 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
     const now = useNow()
 
     const names = useQuery({ ...orpc.store.names.queryOptions({ input: { locale: i18n.language as LocaleCode } }), staleTime: 60 * 60_000 })
+    const art = useStoreArt()
     const read = useQuery({
         ...orpc.store.read.queryOptions({ input: { accountId: account.id, shop } }),
         enabled: running, retry: false, refetchOnWindowFocus: false, staleTime: READ_FRESH_MS, gcTime: READ_KEPT_MS,
@@ -62,7 +65,7 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
             )}
             <div className="gge-store-head">
                 {currency && <p className="gge-store-fig" aria-label={t("store.balance")}>
-                    <Icon icon={iconOfCurrency(currency)} size={28} />
+                    <CurrencyPicture look={lookOfCurrency(currency, art)} size={28} />
                     <span className="gge-store-balance">
                         {balance === undefined ? "—" : tab?.cap === undefined ? number.format(balance) : t("store.balanceOfCap", { balance, cap: tab.cap })}
                     </span>
@@ -88,7 +91,7 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
                             items={tabIds.map(id => ({ key: id, label: tabLabel(id) }))} />
                     )}
                     <Cards shop={shop} read={shopRead} tab={tab} loading={running && read.isPending} running={running} blocked={blocked} balance={balance}
-                        names={names.data} search={search} affordable={affordable} onBuy={setBuying} />
+                        names={names.data} art={art} search={search} affordable={affordable} onBuy={setBuying} />
                 </>
             )}
             <p className="gge-store-automate"><Link to={automationHref(account.id, shop)}>{t("store.automate")}</Link></p>
@@ -101,12 +104,12 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
 
 type CardsProps = {
     shop: StoreShopId; read: StoreShop | undefined; tab: StoreTab | undefined; loading: boolean; running: boolean; blocked: ReturnType<typeof unbuyable>; balance: number | undefined
-    names: Parameters<typeof packageName>[0]; search: string; affordable: boolean; onBuy: (target: BuyTarget) => void
+    names: Parameters<typeof packageName>[0]; art: ArtIndex; search: string; affordable: boolean; onBuy: (target: BuyTarget) => void
 }
 
-function Cards({ shop, read, tab, loading, blocked, balance, names, search, affordable, onBuy }: CardsProps) {
+function Cards({ shop, read, tab, loading, blocked, balance, names, art, search, affordable, onBuy }: CardsProps) {
     const { t } = useTranslation("client")
-    const icon = iconOfCurrency(tab?.id)
+    const currencyLook = lookOfCurrency(tab?.id, art)
     const name = currencyName(names, tab?.id)
     const shown = useMemo(() => (tab?.items ?? []).flatMap(item => {
         const label = packageName(names, item.pid) ?? t("store.item.unnamed", { pid: item.pid })
@@ -125,11 +128,11 @@ function Cards({ shop, read, tab, loading, blocked, balance, names, search, affo
             {shown.length === 0 && <Empty description={t("store.empty.noMatch")} />}
             <ul className="gge-store-grid">
                 {shown.map(({ item, label }) => {
-                    const art = itemArt({ pid: item.pid, name: label, price: item.price, shop, currency: tab.id })
+                    const look = { ...itemArt({ pid: item.pid, name: label, price: item.price, shop, currency: tab.id }), picture: art.packageArt(item.pid) }
                     return (
                         <li key={item.pid}>
-                            <ItemCard item={item} name={label} art={art} currencyName={name} currencyIcon={icon} state={cardState(item, balance, blocked)}
-                                onOpen={() => onBuy({ shop, tab: tab.id, item, name: label, art, currencyName: name, currencyIcon: icon, balance, blocked })} />
+                            <ItemCard item={item} name={label} art={look} currencyName={name} currencyLook={currencyLook} state={cardState(item, balance, blocked)}
+                                onOpen={() => onBuy({ shop, tab: tab.id, item, name: label, art: look, currencyName: name, currencyLook, balance, blocked })} />
                         </li>
                     )
                 })}

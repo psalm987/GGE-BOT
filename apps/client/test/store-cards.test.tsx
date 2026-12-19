@@ -22,7 +22,7 @@ const card = (patch: Partial<StoreItem> = {}, balance: number | undefined = 14_3
     const it = item(patch)
     const state = cardState(it, balance, blocked)
     const art = itemArt({ pid: it.pid, name: "Silver pieces", price: it.price, shop: "blacksmith", currency: "goldToken" })
-    return html(<ItemCard item={it} name="Silver pieces" art={art} currencyName="Gold pieces" currencyIcon="two-coins" state={state} onOpen={() => undefined} />)
+    return html(<ItemCard item={it} name="Silver pieces" art={art} currencyName="Gold pieces" currencyLook={{ icon: "two-coins" }} state={state} onOpen={() => undefined} />)
 }
 
 describe("an item card", () => {
@@ -69,7 +69,7 @@ test("a stopped bot is said once by the page's banner, so its cards stay readabl
 const target = (patch: Partial<BuyTarget> = {}): BuyTarget => {
     const it = patch.item ?? item({ price: 2_500, maxPerClick: 100 })
     return {
-        shop: "blacksmith", tab: "goldToken", item: it, name: "Silver pieces", currencyName: "Gold pieces", currencyIcon: "two-coins", balance: 14_391, blocked: undefined,
+        shop: "blacksmith", tab: "goldToken", item: it, name: "Silver pieces", currencyName: "Gold pieces", currencyLook: { icon: "two-coins" }, balance: 14_391, blocked: undefined,
         art: itemArt({ pid: it.pid, name: "Silver pieces", price: it.price, shop: "blacksmith", currency: "goldToken" }), ...patch,
     }
 }
@@ -196,5 +196,27 @@ describe("the Hire confirm", () => {
         const markup = confirm({ step: "unknown" })
         expect(text(markup)).toContain("Check the balance before trying again")
         expect(buttons(markup).slice(-1)).toEqual([{ label: "Close", disabled: false }])
+    })
+})
+
+describe("the game's pictures", () => {
+    const pictured = (look: Partial<BuyTarget> = {}) => {
+        const it = item()
+        const art = { ...itemArt({ pid: it.pid, name: "Silver pieces", price: it.price, shop: "blacksmith", currency: "goldToken" }), picture: "/store-art/Collectable_Currency_SilverToken.webp" }
+        return { it, art, currencyLook: { icon: "two-coins" as const, picture: "/store-art/Collectable_Currency_GoldToken.webp" }, ...look }
+    }
+    test("a card shows the package's picture and its price's currency from the app's own folder, without the glyph's frame", () => {
+        const { it, art, currencyLook } = pictured()
+        const markup = html(<ItemCard item={it} name="Silver pieces" art={art} currencyName="Gold pieces" currencyLook={currencyLook} state={cardState(it, 14_391, undefined)} onOpen={() => undefined} />)
+        expect(markup).toContain('src="/store-art/Collectable_Currency_SilverToken.webp"')
+        expect(markup).toContain('src="/store-art/Collectable_Currency_GoldToken.webp"')
+        expect(markup).not.toMatch(/gge-store-art-(common|rare|epic|legendary)/)
+        expect(text(markup)).toBe("100× Silver pieces 2,500 Gold pieces")
+    })
+    test("the Buy dialog shows the same pictures", () => {
+        const { art, currencyLook } = pictured()
+        const markup = form({ step: "idle" }, { art, currencyLook })
+        expect(markup).toContain('src="/store-art/Collectable_Currency_SilverToken.webp"')
+        expect(markup).toContain('src="/store-art/Collectable_Currency_GoldToken.webp"')
     })
 })
