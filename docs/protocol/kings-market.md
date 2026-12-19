@@ -188,33 +188,29 @@ The window shows its time left ("6.3 days" on the day). Each card shows the pack
 
 ### Event shop command values
 
-Every shop tab is one row of `SHOPS` in `packages/bot-core/shopTable.js`, and the table below is that file in words. `shop-table.test.mjs` fails when the two disagree. The Store (`shops.js`) and the Blacksmith and event shops plugins (P15) both read their rows from it, and the Store, the Armourer and those plugins build their `sbp` in `shops.js`. The native village and the Storm Islands shop still send their own (`BT` 3). The Store opens a shop with `gbc {CID, KID: 0}` in the main castle of kingdom 0, as the capture did. The Armourer module opens it in the castle its row names.
+Every shop is one row of `SHOPS` in `packages/bot-core/shopTable.js`, and the table below is that file in words. `shop-table.test.mjs` fails when the two disagree. The Store (`shops.js`) and the Blacksmith and event shops plugins (P15) both read their rows from it, and the Store, the Armourer and those plugins build their `sbp` in `shops.js`. The native village and the Storm Islands shop still send their own (`BT` 3). The Store opens a shop with `gbc {CID, KID: 0}` in the main castle of kingdom 0, as the capture did. The Armourer module opens it in the castle its row names.
 
-Each row has one `trust` level in the code: `readOnly`, `store` or `automation`. The table shows it as two status columns:
+A shop is one event, and the bot does not list its tabs. `shopView.js` builds them from the game's data, as the client does (see [What a shop window shows](#what-a-shop-window-shows)). A tab is named by its currency, the key of the balance in the bot's `resources`: `coins`, `rubies`, or the name after `cost` in the price field with its first letter in lower case (`costSceatToken` is `sceatToken`). `gcu` fills coins and rubies, and `sce` fills the rest under the `Name` of the currency's `currencies` row.
 
-- **Store** says whether a player's own purchase from the Store may be sent (`store` and `automation`). A row is `confirmed` only from a live purchase on that tab, not from analogy with another tab. An unconfirmed row can be read but never bought from, and `shops.js` refuses to build its request.
-- **Automation** says whether a plugin may buy from the row on its own (`automation`). Such a row is confirmed for the Store too.
+`BT` is 0 and `TID` is the event id for every shop here. The client sends that for every `BuyPackagesEventVO` (`getBuyTypeId`, offset 4943075, and the `buyType` getter, offset 820245). Live purchases showed it for the Armourer and for event 116.
 
-On an unconfirmed row, `BT` and `TID` are the likely values, or "not known".
+Each tab has one `trust` level in the code: `readOnly`, `store` or `automation`. A shop's row names the currencies it trusts, and every other tab is `readOnly`. The table shows them as two columns:
 
-| Shop | Tab | Event | `BT` | `TID` | Price field | Currency | Store | Automation |
-|---|---|---|---|---|---|---|---|---|
-| Armourer | coins | 27 | 0 | 27 | `packagePriceC1` | `coins` | confirmed | confirmed |
-| Armourer | rubies | 27 | 0 | 27 | `packagePriceC2` | `rubies` | unconfirmed | unconfirmed |
-| Master Blacksmith | blacksmithTokens | 92 | 0 | 92 | not known | not known | unconfirmed | unconfirmed |
-| Master Blacksmith | gold | always open | 0 | 116 | `costGoldToken` | `goldToken` | confirmed | unconfirmed |
-| Master Blacksmith | silver | always open | 0 | 116 | `costSilverToken` | `silverToken` | unconfirmed | unconfirmed |
-| Master Blacksmith | ducats | not known | not known | not known | `costImperialDucat` | `imperialDucat` | unconfirmed | unconfirmed |
-| Master Blacksmith | rubies | not known | not known | not known | `packagePriceC2` | `rubies` | unconfirmed | unconfirmed |
-| Master Blacksmith | fireWyrm | 138 | 0 | 138 | `costRiftCoin` | `riftCoin` | unconfirmed | unconfirmed |
-| Nomad and Khan shop | main | 94 | not known | not known | not known | not known | unconfirmed | unconfirmed |
-| Samurai shop | main | 80 | not known | not known | `costSamuraiToken` | `samuraiToken` | unconfirmed | unconfirmed |
+- **Store buys on** lists the tabs a player's own purchase from the Store may be sent on (`store` and `automation`). A tab is listed only from a live purchase on that tab, not from analogy with another tab. Any other tab can be read but never bought from, and `shops.js` refuses to build its request.
+- **Plugins buy on** lists the tabs a plugin may buy from on its own (`automation`). The Store may buy there too.
 
-The currency is the key of the balance in the bot's `resources`, which `gcu` (coins and rubies) and `sce` fill. `goldToken` and `silverToken` are the `sce` keys `GTO` and `STO` (live, 2026-12-09). The others are inferred from the price field's name.
+| Shop | Event | `BT` | `TID` | Tabs first | Store buys on | Plugins buy on | Plugin |
+|---|---|---|---|---|---|---|---|
+| Armourer | 27 | 0 | 27 | `coins` | `coins` | `coins` | none |
+| Master Blacksmith | 116 | 0 | 116 | `sceatToken`, `goldToken`, `silverToken` | `goldToken` | none | `eventShopBlacksmith` on `sceatToken` |
+| Nomad and Khan shop | 94 | 0 | 94 | none | none | none | `eventShopNomadKhan` on `khanTablet` |
+| Samurai shop | 80 | 0 | 80 | none | none | none | `eventShopSamurai` on `samuraiToken` |
 
-**What a plugin sends.** Each event shop plugin automates one tab: the Master Blacksmith plugin the blacksmithTokens tab, and the other two their shop's only tab. `SHOPS` in `eventShopPlan.js` is derived from those rows, and a plugin has a command to send only when its tab is trusted for automation. Until then it writes what it would buy to the log and refuses to send, whatever the Log only switch says. The gold tab is confirmed for the Store only, so no plugin buys there. The Master Blacksmith and the Nomad and Khan plugins also have no known price field or currency, so a pass over them buys nothing and the log says the price is not known.
+**Tabs first.** The Master Blacksmith window puts Sceat, gold and silver first (`ApprenticeSmithEventDialog.sortTabs`, offset 4619819). The Armourer's window sorts its packages by kind, not by currency, so the Store puts the coin tab first, as it is the one the bot buys on.
 
-**What the Store reads.** A tab's package list comes from its event's `sei` entry (`PIDS`) for the Armourer and the Fire Wyrm tab, and from the `events` row's `packageIDs` for the Samurai shop. The other tabs have no known list. The game data does not give one for the gold and silver tabs: event 116 has no `packageIDs`, and 342 of the 460 packages priced in `costGoldToken` are retired rows that no field tells apart (items version 791.03). So the gold tab lists only the packages a live capture showed there, which is package 3021 today, and the Store marks that list as partial. A package that is not in a tab's list can't be bought. The shape of a `gbc` `PL` entry is not known either, so the Store shows a package's stock but not how many packs are left.
+**What a plugin sends.** Each event shop plugin automates one tab of its shop: the Master Blacksmith plugin the Sceat tab, the Nomad and Khan plugin the Khan tablet tab, and the Samurai plugin the Samurai token tab. `SHOPS` in `eventShopPlan.js` is derived from those rows, and a plugin has a command to send only when its tab is trusted for automation. Until then it writes what it would buy to the log and refuses to send, whatever the Log only switch says. The gold tab is trusted for the Store only, so no plugin buys there.
+
+**What the Store reads.** A shop shows nothing while its event is not open, and the Store calls it closed. While it is open, `shopView.js` lists its packages from the `events` row's `packageIDs` and the `sei` entry's `PIDS`, hides the ones the client hides from the player's level and legend level (`gxp` `LVL` and `LL`), and makes the tabs. A package that is not on a tab can't be bought. The shape of a `gbc` `PL` entry is not known, so the Store shows a package's stock but not how many packs are left. A tab shows the currency's cap when the window does: the `softCap` of its `currencyCaps` row, unless `hideClientCapDisplay` is 1 (99,999 Sceat and 2,000 ducats).
 
 **The King's Market services** are the rows of `SERVICES` in the same file. Only the food overseer is confirmed: `ovs {T: 2, PO: -1}`, and `BO` `ID` 2 (live, 2026-12-09). The Store's hire reads the price first through `overseersProtocol.js`, which has no price read yet, so it refuses every hire with `priceUnknown` until a capture shows where the price comes from.
 

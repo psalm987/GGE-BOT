@@ -4,37 +4,36 @@ import { expect, test } from "vitest"
 import { OVERSEER_SERVICES, StoreCurrency, StoreShopId } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
-const { SHOPS, SERVICES, trusts } = require("../shopTable.js")
+const { SHOPS, SERVICES, trusts, tabOf } = require("../shopTable.js")
 
-const rows = Object.entries(SHOPS).flatMap(([shop, { label, tabs }]) => tabs.map(tab => ({ shop, label, tab })))
-const cell = value => value === undefined ? "not known" : String(value)
-const code = value => value === undefined ? "not known" : `\`${value}\``
-const status = (row, buyer) => trusts(row, buyer) ? "confirmed" : "unconfirmed"
+const eventShops = Object.entries(SHOPS).filter(([, shop]) => shop.event)
+const codes = values => values.length ? values.map(value => `\`${value}\``).join(", ") : "none"
+const trustedFor = (id, buyer) => Object.keys(SHOPS[id].trust).filter(currency => trusts(tabOf(id, currency), buyer))
 
-test("the docs table of shop tabs is the shop table, row for row", () => {
+test("the docs table of shops is the shop table, row for row", () => {
     const docs = readFileSync(new URL("../../../docs/protocol/kings-market.md", import.meta.url), "utf8")
     const table = docs.split("### Event shop command values")[1]?.split("\n##")[0] ?? ""
     const documented = table.split("\n").filter(line => line.startsWith("| ") && !/^\| (Shop|---)/.test(line))
         .map(line => line.split("|").slice(1, -1).map(text => text.trim()))
-    expect(documented).toEqual(rows.map(({ label, tab }) => [
-        label, tab.id, tab.alwaysOpen ? "always open" : cell(tab.event), cell(tab.BT), cell(tab.TID), code(tab.priceField), code(tab.currency),
-        status(tab, "store"), status(tab, "automation"),
+    expect(documented).toEqual(eventShops.map(([id, shop]) => [
+        shop.label, String(shop.event), String(shop.BT), String(shop.TID), codes(shop.firstTabs ?? []), codes(trustedFor(id, "store")), codes(trustedFor(id, "automation")),
+        shop.automation ? `\`${shop.automation.plugin}\` on \`${shop.automation.tab}\`` : "none",
     ]))
 })
 
-test("only the rows a live purchase showed may be bought from: the Armourer for coins, the gold tab for the Store, and the food overseer", () => {
-    const trusted = buyer => rows.filter(({ tab }) => trusts(tab, buyer)).map(({ shop, tab }) => `${shop}.${tab.id}`)
-    expect(trusted("store")).toEqual(["armourer.coins", "blacksmith.gold"])
+test("only the tabs a live purchase showed may be bought from: the Armourer's coins, the Master Blacksmith's gold for the Store, and the food overseer", () => {
+    const trusted = buyer => eventShops.flatMap(([id]) => trustedFor(id, buyer).map(currency => `${id}.${currency}`))
+    expect(trusted("store")).toEqual(["armourer.coins", "blacksmith.goldToken"])
     expect(trusted("automation")).toEqual(["armourer.coins"])
     expect(Object.keys(SERVICES).filter(id => trusts(SERVICES[id], "store"))).toEqual(["food"])
     expect(Object.keys(SERVICES).filter(id => trusts(SERVICES[id], "automation"))).toEqual([])
 })
 
-test("a row that may be bought from has everything a purchase reads and sends", () => {
-    for (const { shop, tab } of rows.filter(({ tab }) => trusts(tab, "store"))) {
-        expect([tab.BT, tab.TID, tab.priceField, tab.currency, tab.catalog].every(value => value !== undefined), `${shop}.${tab.id}`).toBe(true)
-        expect(tab.alwaysOpen || Number.isInteger(tab.event), `${shop}.${tab.id}`).toBe(true)
-    }
+test("a tab the table leaves out is read-only, and a shop with no event has no tabs", () => {
+    expect(tabOf("blacksmith", "silverToken")).toEqual({ shop: "blacksmith", currency: "silverToken", event: 116, BT: 0, TID: 116, trust: "readOnly" })
+    expect(tabOf("blacksmith", "toString").trust).toBe("readOnly")
+    expect(tabOf("kingsMarket", "rubies")).toBeUndefined()
+    expect(tabOf("constructor", "rubies")).toBeUndefined()
 })
 
 test("the table has the Store's shops and the King's Market services of @gge/contracts, and no others", () => {
@@ -43,7 +42,8 @@ test("the table has the Store's shops and the King's Market services of @gge/con
     expect(Object.keys(SERVICES).sort(), "an event boost is not sold in the King's Market").toEqual(kingsMarket.map(service => service.id).sort())
 })
 
-test("every currency a tab is paid in is a currency of @gge/contracts", () => {
-    for (const { tab } of rows.filter(({ tab }) => tab.currency))
-        expect(StoreCurrency.safeParse(tab.currency).success, tab.currency).toBe(true)
+test("every currency the table names is a currency of @gge/contracts", () => {
+    const named = eventShops.flatMap(([, shop]) => [...shop.firstTabs ?? [], ...Object.keys(shop.trust), ...shop.automation ? [shop.automation.tab] : []])
+    for (const currency of named)
+        expect(StoreCurrency.safeParse(currency).success, currency).toBe(true)
 })

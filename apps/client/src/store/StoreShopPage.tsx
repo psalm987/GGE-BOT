@@ -14,9 +14,7 @@ import { spanText } from "./format.ts"
 import { itemArt } from "./item-art.ts"
 import { ItemCard } from "./ItemCard.tsx"
 import { HireDialog, ServiceCard } from "./ServiceCard.tsx"
-import {
-    automationHref, balanceOf, cardState, currencyName, currencyOf, iconOfCurrency, matchesSearch, packageName, tabsOfShop, unbuyable,
-} from "./store-model.ts"
+import { activeTab, automationHref, balanceOf, cardState, currencyName, iconOfCurrency, matchesSearch, packageName, unbuyable } from "./store-model.ts"
 import { useNow } from "./use-now.ts"
 import "./store.css"
 
@@ -42,18 +40,17 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
     const settled = () => void queryClient.invalidateQueries({ queryKey: orpc.store.read.key() })
 
     const shopRead = read.data
-    const tabIds = tabsOfShop(shop, shopRead)
-    const wanted = params.get("tab")
-    const activeId = tabIds.find(id => id === wanted) ?? tabIds[0]
-    const tab = shopRead?.tabs.find(entry => entry.id === activeId)
+    const tabIds = shopRead?.tabs.map(entry => entry.id) ?? []
+    const tab = activeTab(shopRead, params.get("tab"))
     const balances = account.status?.storeBalances
-    const currency = shop === "kingsMarket" ? "rubies" as const : activeId ? currencyOf(shop, activeId, tab) : undefined
+    const currency = shop === "kingsMarket" ? "rubies" : tab?.id
     const balance = balanceOf(currency, balances, tab)
     const blocked = unbuyable(tab, running)
     const number = new Intl.NumberFormat(i18n.language)
-    const tabLabel = (id: string) => currencyName(names.data, currencyOf(shop, id, shopRead?.tabs.find(entry => entry.id === id))) ?? t(`store.tab.${id}`)
+    const tabLabel = (id: string) => currencyName(names.data, id) ?? id
 
-    const timeLeft = tab?.endsAt === undefined ? undefined : tab.endsAt > now ? t("store.endsIn", { time: spanText(tab.endsAt - now, i18n.language) }) : t("store.block.closed")
+    const endsAt = shopRead?.endsAt
+    const timeLeft = endsAt === undefined ? undefined : endsAt > now ? t("store.endsIn", { time: spanText(endsAt - now, i18n.language) }) : t("store.block.closed")
 
     return (
         <div className="gge-store">
@@ -87,10 +84,10 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
             ) : (
                 <>
                     {tabIds.length > 1 && (
-                        <Tabs className="gge-store-tabs" activeKey={activeId} onChange={id => setParams(id === tabIds[0] ? {} : { tab: id }, { replace: true })}
+                        <Tabs className="gge-store-tabs" activeKey={tab?.id} onChange={id => setParams(id === tabIds[0] ? {} : { tab: id }, { replace: true })}
                             items={tabIds.map(id => ({ key: id, label: tabLabel(id) }))} />
                     )}
-                    <Cards shop={shop} tabId={activeId!} tab={tab} loading={running && read.isPending} running={running} blocked={blocked} balance={balance} currency={currency}
+                    <Cards shop={shop} read={shopRead} tab={tab} loading={running && read.isPending} running={running} blocked={blocked} balance={balance}
                         names={names.data} search={search} affordable={affordable} onBuy={setBuying} />
                 </>
             )}
@@ -103,14 +100,14 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
 }
 
 type CardsProps = {
-    shop: StoreShopId; tabId: string; tab: StoreTab | undefined; loading: boolean; running: boolean; blocked: ReturnType<typeof unbuyable>; balance: number | undefined
-    currency: ReturnType<typeof currencyOf>; names: Parameters<typeof packageName>[0]; search: string; affordable: boolean; onBuy: (target: BuyTarget) => void
+    shop: StoreShopId; read: StoreShop | undefined; tab: StoreTab | undefined; loading: boolean; running: boolean; blocked: ReturnType<typeof unbuyable>; balance: number | undefined
+    names: Parameters<typeof packageName>[0]; search: string; affordable: boolean; onBuy: (target: BuyTarget) => void
 }
 
-function Cards({ shop, tabId, tab, loading, blocked, balance, currency, names, search, affordable, onBuy }: CardsProps) {
+function Cards({ shop, read, tab, loading, blocked, balance, names, search, affordable, onBuy }: CardsProps) {
     const { t } = useTranslation("client")
-    const icon = iconOfCurrency(currency)
-    const name = currencyName(names, currency)
+    const icon = iconOfCurrency(tab?.id)
+    const name = currencyName(names, tab?.id)
     const shown = useMemo(() => (tab?.items ?? []).flatMap(item => {
         const label = packageName(names, item.pid) ?? t("store.item.unnamed", { pid: item.pid })
         if (!matchesSearch(`${label} #${item.pid}`, search)) return []
@@ -119,21 +116,20 @@ function Cards({ shop, tabId, tab, loading, blocked, balance, currency, names, s
     }), [tab, names, search, affordable, balance, t])
 
     if (loading) return <Skeleton active paragraph={{ rows: 6 }} />
-    if (!tab) return <Empty description={t("store.empty.notRead")} />
-    const listing = tab.items.length === 0 ? t(tab.listing === "unknown" ? "store.listing.unknown" : "store.empty.none") : undefined
+    if (!read) return <Empty description={t("store.empty.notRead")} />
+    if (read.reason) return <Empty description={t(`store.block.${read.reason}`)} />
+    if (!tab || tab.items.length === 0) return <Empty description={t("store.empty.none")} />
     return (
         <>
             {blocked && blocked !== "stopped" && <Alert type="info" showIcon className="gge-store-banner" title={t(`store.block.${blocked}`)} />}
-            {tab.items.length > 0 && tab.listing === "partial" && <p className="gge-store-muted">{t("store.listing.partial")}</p>}
-            {listing && <Empty description={listing} />}
-            {tab.items.length > 0 && shown.length === 0 && <Empty description={t("store.empty.noMatch")} />}
+            {shown.length === 0 && <Empty description={t("store.empty.noMatch")} />}
             <ul className="gge-store-grid">
                 {shown.map(({ item, label }) => {
-                    const art = itemArt({ pid: item.pid, name: label, price: item.price, shop, tab: tabId, currency: tab.currency })
+                    const art = itemArt({ pid: item.pid, name: label, price: item.price, shop, currency: tab.id })
                     return (
                         <li key={item.pid}>
                             <ItemCard item={item} name={label} art={art} currencyName={name} currencyIcon={icon} state={cardState(item, balance, blocked)}
-                                onOpen={() => onBuy({ shop, tab: tabId, item, name: label, art, currencyName: name, currencyIcon: icon, balance, blocked })} />
+                                onOpen={() => onBuy({ shop, tab: tab.id, item, name: label, art, currencyName: name, currencyIcon: icon, balance, blocked })} />
                         </li>
                     )
                 })}

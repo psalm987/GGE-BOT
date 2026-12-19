@@ -1,4 +1,5 @@
-const { SHOPS: TABLE, trusts } = require("./shopTable.js")
+const { SHOPS: TABLE, trusts, tabOf } = require("./shopTable.js")
+const { priceFieldOf } = require("./shopView.js")
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
 
@@ -14,9 +15,9 @@ const SAME_EVENT_MS = 15 * MINUTE
  * `command` is what a purchase sends, and is undefined unless the tab is trusted for automation.
  */
 const SHOPS = Object.fromEntries(Object.entries(TABLE).filter(([, shop]) => shop.automation).map(([id, shop]) => {
-    const tab = shop.tabs.find(row => row.id == shop.automation.tab)
+    const tab = tabOf(id, shop.automation.tab)
     return [id, {
-        plugin: shop.automation.plugin, label: shop.label, events: [tab.event], priceField: tab.priceField, currency: tab.currency,
+        plugin: shop.automation.plugin, label: shop.label, events: [tab.event], priceField: priceFieldOf(tab.currency), currency: tab.currency,
         command: trusts(tab, "automation") ? { BT: tab.BT, TID: tab.TID, KID: 0 } : undefined,
     }]
 }))

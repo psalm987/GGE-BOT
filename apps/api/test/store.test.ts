@@ -8,10 +8,10 @@ import { startApi, type Api } from "./harness.ts"
 
 const WAIT = { takenMs: 300, answerMs: 1200, pollMs: 20 }
 const SHOP: StoreShop = {
-    id: "blacksmith", services: [],
-    tabs: [{ id: "gold", currency: "goldToken", balance: 132_188, listing: "partial", canBuy: true, items: [{ pid: 3021, amount: 2, price: 1, maxPerClick: null }] }],
+    id: "blacksmith", services: [], endsAt: 1_766_000_000_000,
+    tabs: [{ id: "goldToken", balance: 132_188, canBuy: true, items: [{ pid: 3021, amount: 2, price: 1, maxPerClick: null }] }],
 }
-const GOLD = { shop: "blacksmith" as const, tab: "gold", pid: 3021, quantity: 2, expectedPrice: 1 }
+const GOLD = { shop: "blacksmith" as const, tab: "goldToken", pid: 3021, quantity: 2, expectedPrice: 1 }
 const BOUGHT: StoreWorkerAnswer = { kind: "trade", result: { ok: true, balanceAfter: 132_186 } }
 
 const refusal = (promise: Promise<unknown>) => promise.then(() => "ok", (e: { code: string; data?: { code?: string } }) => `${e.code} ${e.data?.code}`)
@@ -108,7 +108,7 @@ test("a buy reaches the bot once, returns its result, and leaves one audit row s
     expect(asked).toEqual([{ id: requestId, request: { kind: "buy", ...GOLD } }])
     expect((await storeAudits(p)).map(({ actorId, action, targetType, targetId, meta }) => ({ actorId, action, targetType, targetId, meta }))).toEqual([{
         actorId: p.userId, action: "store.buy", targetType: "account", targetId: p.accountId,
-        meta: { requestId, shop: "blacksmith", tab: "gold", pid: 3021, quantity: 2, expectedPrice: 1, outcome: "bought" },
+        meta: { requestId, shop: "blacksmith", tab: "goldToken", pid: 3021, quantity: 2, expectedPrice: 1, outcome: "bought" },
     }])
 })
 

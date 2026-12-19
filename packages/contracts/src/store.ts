@@ -57,19 +57,14 @@ export const StoreBlock = z.enum(["unconfirmed", "closed", "priceUnknown"])
 export type StoreBlock = z.infer<typeof StoreBlock>
 
 /**
- * One tab of a shop window: its own shop event, paid in one currency. `currency` is the bot's name for the balance
- * (a key of the worker's `resources`), null while the tab's currency is not known. `cap` is the most a player can hold.
- * `endsAt` (ms) is when the tab's event closes; a tab that is always open has none. `listing` says how much of the
- * tab `items` holds: all of it, only the packages seen in a live capture (`partial`), or none because the game gives
- * no list (`unknown`). A package that is not in `items` can't be bought.
+ * One tab of a shop window: what the shop sells now for one currency, as the game's window shows it to the player.
+ * `id` is that currency. `cap` is the most of it a player can hold, when the window shows one. A package that is not
+ * in `items` can't be bought.
  */
 export const StoreTab = z.object({
-    id: z.string().min(1).max(32),
-    currency: z.string().min(1).max(64).nullable(),
+    id: StoreCurrency,
     balance: count.optional(),
     cap: count.optional(),
-    endsAt: z.number().int().optional(),
-    listing: z.enum(["complete", "partial", "unknown"]),
     items: z.array(StoreItem),
     canBuy: z.boolean(),
     reason: StoreBlock.optional(),
@@ -90,11 +85,16 @@ export const StoreService = z.object({
 })
 export type StoreService = z.infer<typeof StoreService>
 
-/** A shop as the worker reads it now. Only the King's Market has `services`. */
+/**
+ * A shop as the worker reads it now. Its `tabs` are in the window's order, and there are none while the shop's event
+ * is not running (`reason` `closed`). `endsAt` (ms) is when the event closes. Only the King's Market has `services`.
+ */
 export const StoreShop = z.object({
     id: StoreShopId,
     tabs: z.array(StoreTab),
     services: z.array(StoreService),
+    endsAt: z.number().int().optional(),
+    reason: StoreBlock.extract(["closed"]).optional(),
 })
 export type StoreShop = z.infer<typeof StoreShop>
 

@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest"
 
 const require = createRequire(import.meta.url)
 const { shopView, priceFieldOf, currencyOfField } = require("../shopView.js")
-const SHOPS = { blacksmith: { event: 116, firstTabs: ["sceatToken", "goldToken", "silverToken"] }, armourer: { event: 27, firstTabs: ["coins"] } }
+const { SHOPS } = require("../shopTable.js")
 const capture = require("./fixtures/protocol/sei-shops-20261219.json")
 
 const packages = new Map(capture.packages.map(row => [Number(row.packageID), row]))

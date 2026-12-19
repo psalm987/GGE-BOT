@@ -5,20 +5,24 @@ import { describe, expect, test } from "vitest"
 import { ICON_IDS } from "@gge/contracts"
 import { FRAMES, frameOf, itemArt, type ArtInput } from "../src/store/item-art.ts"
 import fixture from "../../../packages/bot-core/test/fixtures/protocol/shops-20261209.json"
+import shops from "../../../packages/bot-core/test/fixtures/protocol/sei-shops-20261219.json"
 
 const require = createRequire(import.meta.url)
-const { SHOPS } = require("../../../packages/bot-core/shopTable.js") as { SHOPS: Record<string, { tabs: { id: string; seen?: number[]; currency?: string }[] }> }
+const { shopView } = require("../../../packages/bot-core/shopView.js") as { shopView: (shop: object, read: object) => { currency: string; items: { pid: number; price: number }[] }[] }
 
 const packagesIn = (value: unknown): number[] =>
     Array.isArray(value) ? value.flatMap(packagesIn)
         : value && typeof value === "object" ? Object.entries(value).flatMap(([key, inner]) => key === "PID" && typeof inner === "number" ? [inner] : packagesIn(inner))
             : []
 
-const input = (patch: Partial<ArtInput>): ArtInput => ({ pid: 1, price: 100, shop: "blacksmith", tab: "gold", currency: "goldToken", ...patch })
+const input = (patch: Partial<ArtInput>): ArtInput => ({ pid: 1, price: 100, shop: "blacksmith", currency: "goldToken", ...patch })
 
 describe("the glyph of every package the app can show today", () => {
     const captured = [...new Set(packagesIn(fixture))]
-    const tabbed = Object.entries(SHOPS).flatMap(([shop, { tabs }]) => tabs.flatMap(tab => (tab.seen ?? []).map(pid => ({ pid, shop, tab: tab.id, currency: tab.currency ?? null }))))
+    const packages = new Map(shops.packages.map(row => [Number(row.packageID), row]))
+    const listed = ([[27, "armourer"], [116, "blacksmith"]] as const).flatMap(([event, shop]) =>
+        shopView({}, { entry: shops.sei.find(entry => entry.EID === event), packages, level: 70, legendLevel: 50 })
+            .flatMap(tab => tab.items.map(item => ({ pid: item.pid, price: item.price, shop, currency: tab.currency }))))
 
     test("the captured fixture names at least one package", () => expect(captured.length).toBeGreaterThan(0))
 
@@ -26,22 +30,22 @@ describe("the glyph of every package the app can show today", () => {
         for (const pid of captured) expect(itemArt(input({ pid })), `package ${pid}`).toMatchObject({ by: "package" })
     })
 
-    test("every package the shop table lists has a glyph that is not the fallback", () => {
-        expect(tabbed.length).toBeGreaterThan(0)
-        for (const { pid, shop, tab, currency } of tabbed) expect(itemArt(input({ pid, shop: shop as ArtInput["shop"], tab, currency })).by, `package ${pid}`).not.toBe("fallback")
+    test("every package the Armourer and the Master Blacksmith listed on 2026-12-19 has a glyph that is not the fallback", () => {
+        expect(listed.length).toBeGreaterThan(0)
+        for (const row of listed) expect(itemArt(input(row)).by, `package ${row.pid}`).not.toBe("fallback")
     })
 
     test("every glyph the table can pick is one the app draws", () => {
         const names = ["sundial", "bell", "offering", "silver", "ducat", "token", "gold", "chest", "barrel", "ladder", "flask", "gun", "vip", "ticket", "wyrm", "samurai", "diamond", "ruby", "tool", "armour", "soldier", "tower", "fountain", "ballista", "banner"]
         for (const name of names) expect(ICON_IDS, name).toContain(itemArt(input({ pid: 999_999, name: `A ${name}` })).icon)
-        for (const tab of ["gold", "blacksmithTokens"]) expect(ICON_IDS).toContain(itemArt(input({ pid: 999_999, tab })).icon)
+        for (const shop of ["armourer", "blacksmith", "nomadKhan", "samurai"] as const) expect(ICON_IDS).toContain(itemArt(input({ pid: 999_999, shop })).icon)
     })
 })
 
-describe("siege tools and banners get their own glyph, not the tab's coin", () => {
+describe("siege tools and banners get their own glyph, not the shop's", () => {
     test("Ballista and a banner on the gold tab", () => {
-        expect(itemArt(input({ pid: 999_998, name: "Ballista", tab: "gold" }))).toMatchObject({ icon: "ballista", by: "name" })
-        expect(itemArt(input({ pid: 999_997, name: "Banner of the demon slayers", tab: "gold" }))).toMatchObject({ icon: "flying-flag", by: "name" })
+        expect(itemArt(input({ pid: 999_998, name: "Ballista" }))).toMatchObject({ icon: "ballista", by: "name" })
+        expect(itemArt(input({ pid: 999_997, name: "Banner of the demon slayers" }))).toMatchObject({ icon: "flying-flag", by: "name" })
     })
 })
 
@@ -49,15 +53,15 @@ describe("the rules run in order", () => {
     test("an exact package beats the words in its name", () => {
         expect(itemArt(input({ pid: 3021, name: "Barrel of Ladders" })).by).toBe("package")
     })
-    test("a word in the name beats the tab's kind", () => {
-        expect(itemArt(input({ pid: 5, name: "Golden Sundial", tab: "gold" }))).toMatchObject({ icon: "sundial", by: "name" })
+    test("a word in the name beats the shop's kind", () => {
+        expect(itemArt(input({ pid: 5, name: "Golden Sundial" }))).toMatchObject({ icon: "sundial", by: "name" })
     })
     test("a word counts as a whole word, so Isabella is no bell", () => {
-        expect(itemArt(input({ pid: 5, name: "Isabella", tab: "gold" })).icon).toBe("two-coins")
+        expect(itemArt(input({ pid: 5, name: "Isabella" })).icon).toBe("locked-chest")
     })
-    test("a package with no name takes its tab's kind, and a tab the page knows nothing of takes the fallback", () => {
-        expect(itemArt(input({ pid: 5, shop: "armourer", tab: "coins" }))).toMatchObject({ icon: "hammer-nails", by: "kind" })
-        expect(itemArt(input({ pid: 5, shop: "armourer", tab: "elsewhere" }))).toMatchObject({ icon: "shopping-cart", by: "fallback" })
+    test("a package with no name takes its shop's kind, and a shop of no kind takes the fallback", () => {
+        expect(itemArt(input({ pid: 5, shop: "armourer", currency: "coins" }))).toMatchObject({ icon: "hammer-nails", by: "kind" })
+        expect(itemArt(input({ pid: 5, shop: "kingsMarket", currency: "rubies" }))).toMatchObject({ icon: "shopping-cart", by: "fallback" })
     })
 })
 

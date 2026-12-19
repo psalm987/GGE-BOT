@@ -152,8 +152,8 @@ describe("the settings", () => {
 describe("the shops", () => {
     test("each plugin automates one tab of the shop table, and none has a command to send today", () => {
         expect(Object.fromEntries(Object.entries(plan.SHOPS).map(([id, shop]) => [id, [shop.plugin, shop.events, shop.priceField, shop.currency, shop.command]]))).toEqual({
-            blacksmith: ["eventShopBlacksmith", [92], undefined, undefined, undefined],
-            nomadKhan: ["eventShopNomadKhan", [94], undefined, undefined, undefined],
+            blacksmith: ["eventShopBlacksmith", [116], "costSceatToken", "sceatToken", undefined],
+            nomadKhan: ["eventShopNomadKhan", [94], "costKhanTablet", "khanTablet", undefined],
             samurai: ["eventShopSamurai", [80], "costSamuraiToken", "samuraiToken", undefined],
         })
     })
@@ -161,7 +161,7 @@ describe("the shops", () => {
     test("a tab gives its plugin a command only once it is trusted for automation, not when only the Store may buy there", () => {
         const table = require("../shopTable.js")
         const withSamurai = trust => loadModule("eventShopPlan.js", {
-            extra: { "./shopTable.js": { ...table, SHOPS: { ...table.SHOPS, samurai: { ...table.SHOPS.samurai, tabs: [{ ...table.SHOPS.samurai.tabs[0], BT: 0, TID: 80, trust }] } } } },
+            extra: { "./shopTable.js": { ...table, tabOf: (id, currency) => ({ ...table.tabOf(id, currency), ...(id == "samurai" && { trust }) }) } },
         }).mod.SHOPS.samurai.command
         expect(withSamurai("store")).toBeUndefined()
         expect(withSamurai("automation")).toEqual({ BT: 0, TID: 80, KID: 0 })

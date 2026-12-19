@@ -1,13 +1,13 @@
 import { describe, expect, test, vi } from "vitest"
 import type { StoreItem, StoreNames, StoreTab } from "@gge/contracts"
 import {
-    automationHref, balanceOf, cardState, clampQuantity, currencyName, currencyOf, matchesSearch, maxQuantity, packageName, phaseOf, tabsOfShop, unbuyable,
+    activeTab, automationHref, balanceOf, cardState, clampQuantity, currencyName, matchesSearch, maxQuantity, packageName, phaseOf, unbuyable,
 } from "../src/store/store-model.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 
 const item = (patch: Partial<StoreItem> = {}): StoreItem => ({ pid: 1, amount: 1, price: 100, maxPerClick: null, ...patch })
-const tab = (patch: Partial<StoreTab> = {}): StoreTab => ({ id: "gold", currency: "goldToken", listing: "complete", items: [], canBuy: true, ...patch })
+const tab = (patch: Partial<StoreTab> = {}): StoreTab => ({ id: "goldToken", items: [], canBuy: true, ...patch })
 
 describe("what one press may buy", () => {
     test("is what the balance pays for", () => expect(maxQuantity(item({ price: 300 }), 1_000)).toBe(3))
@@ -52,12 +52,6 @@ describe("the balance and the names", () => {
         expect(balanceOf("goldToken", {}, tab({ balance: 10 }))).toBe(10)
         expect(balanceOf(undefined, { coins: 5 }, undefined)).toBeUndefined()
     })
-    test("a tab's currency is the bot's word once read, else the one the page knows", () => {
-        expect(currencyOf("blacksmith", "silver", undefined)).toBe("silverToken")
-        expect(currencyOf("blacksmith", "silver", tab({ currency: "coins" }))).toBe("coins")
-        expect(currencyOf("blacksmith", "blacksmithTokens", tab({ currency: null }))).toBeUndefined()
-        expect(currencyOf("armourer", "rubies", undefined)).toBe("rubies")
-    })
     test("names come from the published list", () => {
         const names: StoreNames = { currencies: [{ currency: "goldToken", name: "Gold pieces" }], packages: [{ pid: 3021, name: "Gold to Silver" }] }
         expect(currencyName(names, "goldToken")).toBe("Gold pieces")
@@ -89,10 +83,13 @@ describe("a purchase's outcome", () => {
 })
 
 describe("the shops", () => {
-    test("the Master Blacksmith has its six tabs before any read, and a tab the bot adds comes last", () => {
-        expect(tabsOfShop("blacksmith", undefined)).toEqual(["gold", "silver", "blacksmithTokens", "ducats", "rubies", "fireWyrm"])
-        expect(tabsOfShop("blacksmith", { id: "blacksmith", tabs: [tab({ id: "gold" }), tab({ id: "newcomer" })], services: [] }).at(-1)).toBe("newcomer")
-        expect(tabsOfShop("kingsMarket", undefined)).toEqual([])
+    test("the open tab is the one the address names, or the shop's first when the address names none it has", () => {
+        const read = { id: "blacksmith" as const, tabs: [tab({ id: "sceatToken" }), tab({ id: "xmasLTPEToken" })], services: [] }
+        expect(activeTab(read, "xmasLTPEToken")?.id).toBe("xmasLTPEToken")
+        expect(activeTab(read, "gold")?.id).toBe("sceatToken")
+        expect(activeTab(read, null)?.id).toBe("sceatToken")
+        expect(activeTab({ ...read, tabs: [] }, "sceatToken")).toBeUndefined()
+        expect(activeTab(undefined, "sceatToken")).toBeUndefined()
     })
     test("each shop links to the tab that holds its settings", () => {
         expect(automationHref("a1", "blacksmith")).toBe("/a/a1/shops?tab=eventShopBlacksmith")

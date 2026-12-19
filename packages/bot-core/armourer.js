@@ -13,7 +13,7 @@ const loadItem = require("./paths.js").loadItem
 const { reportAction } = require("./pluginStatus.js")
 const shops = require("./shops.js")
 const { mainCastle } = shops
-const COINS_TAB = require("./shopTable.js").SHOPS.armourer.tabs.find(tab => tab.id == "coins")
+const COINS_TAB = require("./shopTable.js").tabOf("armourer", "coins")
 
 const ARMOURER_EVENT = COINS_TAB.event
 

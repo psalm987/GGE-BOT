@@ -11,32 +11,40 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 const NOW = Date.parse("2026-12-09T08:00:00Z")
 const DAY = 86_400
 const CASTLE = capture.blacksmith_open.send.payload.CID
-const GOLD_TO_SILVER = 3021, LADDER = 28, RAM = 32, BREW = 2031, WYRM_BOX = 4001, WYRM_TOOL = 4002, SAMURAI_TOKEN = 3307, SAMURAI_HORN = 3308, GOLD_UNSEEN = 2471
+const GOLD_TO_SILVER = 3021, LADDER = 28, RAM = 32, BREW = 2031, SAMURAI_TOKEN = 3307, SAMURAI_HORN = 3308, GOLD_DECO = 2471
+const SCEAT_BOX = 4001, CHARMS = 4002, DUCAT_BOX = 4003, RUBY_BOX = 4004, SILVER_CAT = 4005, GOLD_STOCKED = 4006, KHAN_TABLET = 3195
 
 const packages = [
-    { packageID: "3021", packageType: "currency", costGoldToken: "1", addSilverToken: "2", minLevel: 20, maxLevel: "99" },
-    { packageID: String(GOLD_UNSEEN), costGoldToken: "75000", buildingID: "1989", buildingAmount: "1" },
+    { packageID: "3021", packageType: "currency", costGoldToken: "1", addSilverToken: "2", minLevel: 20, maxLevel: "99", sortOrder: "5" },
+    { packageID: String(GOLD_DECO), costGoldToken: "75000", buildingID: "1989", buildingAmount: "1", sortOrder: "6" },
+    { packageID: String(GOLD_STOCKED), costGoldToken: "10", stock: "3", sortOrder: "7" },
     { packageID: String(LADDER), unitID: "614", unitAmount: "5", packagePriceC1: "220", maxBuyPerClick: "10" },
     { packageID: String(RAM), unitID: "611", unitAmount: "1", packagePriceC1: "430" },
     { packageID: String(BREW), packagePriceC2: "8000", addSaleDaysLuckyWheelTicket: "1" },
-    { packageID: String(WYRM_BOX), costRiftCoin: "50", stock: "3" },
-    { packageID: String(WYRM_TOOL), costRiftCoin: "20", unitID: "900", unitAmount: "10" },
+    { packageID: String(DUCAT_BOX), costImperialDucat: "100", lootBox: "33+1", sortOrder: "1" },
+    { packageID: String(CHARMS), costXmasLTPEToken: "20", unitID: "900", unitAmount: "10", sortOrder: "2" },
+    { packageID: String(SILVER_CAT), costSilverToken: "5000", addDecoCatalyst70: "1", sortOrder: "3" },
+    { packageID: String(SCEAT_BOX), costSceatToken: "50", stock: "3", sortOrder: "4" },
+    { packageID: String(RUBY_BOX), packagePriceC2: "15000", lootBox: "33+1", sortOrder: "8" },
     { packageID: String(SAMURAI_TOKEN), costSamuraiToken: "100", addResourceVillageToken: "1", stock: "15" },
     { packageID: String(SAMURAI_HORN), costSamuraiToken: "250" },
-    { packageID: "3195", costKhanTablet: "40" },
+    { packageID: String(KHAN_TABLET), costKhanTablet: "40" },
 ]
-const events = [{ eventID: "80", packageIDs: `${SAMURAI_TOKEN}+${SAMURAI_HORN}+3195` }, { eventID: "116" }, { eventID: "92" }]
-const currencies = [["GTO", "GoldToken"], ["STO", "SilverToken"], ["RC", "RiftCoin"], ["ST", "SamuraiToken"], ["IDCT", "ImperialDucat"]].map(([JSONKey, Name]) => ({ JSONKey, Name }))
+const events = [{ eventID: "80", packageIDs: `${SAMURAI_TOKEN}+${SAMURAI_HORN}+` }, { eventID: "116" }, { eventID: "94" }]
+const currencies = [["35", "GTO", "GoldToken"], ["36", "STO", "SilverToken"], ["15", "STP", "SceatToken"], ["51", "XST", "XmasLTPEToken"], ["7", "ST", "SamuraiToken"], ["64", "IDCT", "ImperialDucat"], ["1", "KT", "KhanTablet"]]
+    .map(([currencyID, JSONKey, Name]) => ({ currencyID, JSONKey, Name }))
+const currencyCaps = [{ currencyID: "15", softCap: "99999", hardCap: "125000" }, { currencyID: "64", softCap: "2000", hardCap: "5000" }, { currencyID: "1", softCap: "500", hideClientCapDisplay: "1" }]
 
 const ARMOURER = { EID: 27, RS: 3 * DAY, PIDS: [LADDER, RAM, BREW] }
-const FIRE_WYRM = { EID: 138, RS: 6 * DAY, PIDS: `${WYRM_BOX},${WYRM_TOOL}` }
-const BALANCES = [["GTO", 132_188], ["STO", 89_507], ["RC", 200], ["IDCT", 0]]
+const BLACKSMITH = { EID: 116, RS: 6 * DAY, PIDS: [GOLD_TO_SILVER, GOLD_DECO, GOLD_STOCKED, DUCAT_BOX, CHARMS, SILVER_CAT, SCEAT_BOX, RUBY_BOX].join(",") }
+const BALANCES = [["GTO", 132_188], ["STO", 89_507], ["STP", 6279], ["XST", 200], ["IDCT", 0]]
 
-async function game({ sei = [], balances = BALANCES, coins = 50_000, rubies = 203_255, castle = true, onBuy = () => 0, onHire = () => 0, join = 0, offers, table } = {}) {
+async function game({ sei = [BLACKSMITH], balances = BALANCES, coins = 50_000, rubies = 203_255, castle = true, onBuy = () => 0, onHire = () => 0, join = 0, offers, level } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const bot = fakeBot()
+    Object.assign(bot.playerInfo, level)
     const raw = []
     const reply = (cmd, body, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), 100)
     bot.sendXT = async (cmd, params) => {
@@ -56,8 +64,8 @@ async function game({ sei = [], balances = BALANCES, coins = 50_000, rubies = 20
         if (cmd == "ovs" && onHire() !== undefined)
             reply("ovs", onHire() === 0 ? capture.kings_market_extend_food_overseer.reply.payload : {}, onHire())
     }
-    const extra = { ...(offers && { "./overseersProtocol.js": { readOffers: async () => offers } }), ...(table && { "./shopTable.js": table }) }
-    const { mod } = loadModule("shops.js", { bot, items: { packages, events, currencies }, extra })
+    const extra = { ...(offers && { "./overseersProtocol.js": { readOffers: async () => offers } }) }
+    const { mod } = loadModule("shops.js", { bot, items: { packages, events, currencies, currencyCaps }, extra })
     const protocols = require("../protocols.js")
     bot.events.emit("load")
     if (castle)
@@ -71,85 +79,82 @@ async function game({ sei = [], balances = BALANCES, coins = 50_000, rubies = 20
         await vi.advanceTimersByTimeAsync(60_000)
         return promise
     }
-    const tab = async (shop, id) => (await mod.readShop(shop)).tabs.find(t => t.id == id)
-    return { bot, mod, raw, protocols, settle, tab, sentOf: cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p) }
+    return { bot, mod, raw, protocols, settle, sentOf: cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p) }
 }
 
 describe("reading a shop", () => {
     test.each(["blacksmith", "armourer", "nomadKhan", "samurai", "kingsMarket"])("%s reads as a StoreShop of @gge/contracts and sends nothing", async id => {
-        const { mod, bot } = await game({ sei: [ARMOURER, FIRE_WYRM, { EID: 80, RS: DAY }, { EID: 94, RS: DAY }] })
+        const { mod, bot } = await game({ sei: [ARMOURER, BLACKSMITH, { EID: 80, RS: DAY }, { EID: 94, RS: DAY, PIDS: [KHAN_TABLET] }] })
         const shop = await mod.readShop(id)
         expect(StoreShop.safeParse(shop).error).toBeUndefined()
         expect(shop.id).toBe(id)
         expect(bot.sent).toEqual([])
     })
 
-    test("the Master Blacksmith is six tabs, each with its own currency and balance", async () => {
+    test("the Master Blacksmith has a tab for each currency its event prices a package in, Sceat, gold and silver first, each with its balance and the cap the window shows", async () => {
         const { mod } = await game()
-        const { tabs } = await mod.readShop("blacksmith")
-        expect(tabs.map(t => [t.id, t.currency, t.balance, t.cap])).toEqual([
-            ["blacksmithTokens", null, undefined, 99_999],
-            ["gold", "goldToken", 132_188, undefined],
-            ["silver", "silverToken", 89_507, undefined],
-            ["ducats", "imperialDucat", 0, 2000],
-            ["rubies", "rubies", 203_255, undefined],
-            ["fireWyrm", "riftCoin", 200, undefined],
+        const shop = await mod.readShop("blacksmith")
+        expect(shop.endsAt).toBe(NOW + 6 * DAY * 1000)
+        expect(shop.tabs.map(t => [t.id, t.balance, t.cap])).toEqual([
+            ["sceatToken", 6279, 99_999],
+            ["goldToken", 132_188, undefined],
+            ["silverToken", 89_507, undefined],
+            ["imperialDucat", 0, 2000],
+            ["xmasLTPEToken", 200, undefined],
+            ["rubies", 203_255, undefined],
         ])
     })
 
-    test("the gold tab is open with no event in sei, and lists the one package a live purchase showed", async () => {
-        const { tab } = await game({ sei: [] })
-        expect(await tab("blacksmith", "gold")).toEqual({
-            id: "gold", currency: "goldToken", balance: 132_188, canBuy: true, listing: "partial",
-            items: [{ pid: GOLD_TO_SILVER, amount: 2, price: 1, maxPerClick: null }],
+    test("the gold tab lists every gold package of the event in the game's order, and is the only tab the Store buys from", async () => {
+        const { mod } = await game()
+        const { tabs } = await mod.readShop("blacksmith")
+        expect(tabs.find(t => t.id == "goldToken")).toEqual({
+            id: "goldToken", balance: 132_188, canBuy: true,
+            items: [
+                { pid: GOLD_TO_SILVER, amount: 2, price: 1, maxPerClick: null },
+                { pid: GOLD_DECO, amount: 1, price: 75_000, maxPerClick: null },
+                { pid: GOLD_STOCKED, amount: 1, price: 10, maxPerClick: null, stock: 3 },
+            ],
         })
+        expect(tabs.filter(t => t.id != "goldToken").every(t => !t.canBuy && t.reason == "unconfirmed")).toBe(true)
     })
 
-    test("the silver tab can be read but not bought from, and has no list", async () => {
-        const { tab } = await game()
-        expect(await tab("blacksmith", "silver")).toMatchObject({ balance: 89_507, canBuy: false, reason: "unconfirmed", listing: "unknown", items: [] })
+    test("a package the game hides from the player's level is not listed", async () => {
+        const { mod } = await game({ level: { playerLevel: 15, legendLevel: 0 } })
+        const gold = (await mod.readShop("blacksmith")).tabs.find(t => t.id == "goldToken")
+        expect(gold.items.map(item => item.pid)).toEqual([GOLD_DECO, GOLD_STOCKED])
     })
 
-    test("the Fire Wyrm tab lists its event's packages with their stock while the event runs, and nothing after", async () => {
-        const open = await game({ sei: [FIRE_WYRM] })
-        expect(await open.tab("blacksmith", "fireWyrm")).toMatchObject({
-            canBuy: false, reason: "unconfirmed", listing: "complete", endsAt: NOW + 6 * DAY * 1000,
-            items: [{ pid: WYRM_BOX, amount: 1, price: 50, maxPerClick: null, stock: 3 }, { pid: WYRM_TOOL, amount: 10, price: 20, maxPerClick: null }],
-        })
-        const shut = await game({ sei: [] })
-        expect((await shut.tab("blacksmith", "fireWyrm")).items).toEqual([])
+    test("a shop whose event is not running is closed, with no tabs", async () => {
+        const { mod } = await game({ sei: [] })
+        expect(await mod.readShop("blacksmith")).toEqual({ id: "blacksmith", tabs: [], services: [], reason: "closed" })
+        expect(await mod.readShop("armourer")).toEqual({ id: "armourer", tabs: [], services: [], reason: "closed" })
     })
 
     test("the Armourer splits its event's packages into a coin tab and a ruby tab by price", async () => {
         const { mod } = await game({ sei: [ARMOURER] })
-        expect((await mod.readShop("armourer")).tabs).toEqual([
-            {
-                id: "coins", currency: "coins", balance: 50_000, canBuy: true, listing: "complete", endsAt: NOW + 3 * DAY * 1000,
-                items: [{ pid: LADDER, amount: 5, price: 220, maxPerClick: 10 }, { pid: RAM, amount: 1, price: 430, maxPerClick: null }],
-            },
-            {
-                id: "rubies", currency: "rubies", balance: 203_255, canBuy: false, reason: "unconfirmed", listing: "complete", endsAt: NOW + 3 * DAY * 1000,
-                items: [{ pid: BREW, amount: 1, price: 8000, maxPerClick: null }],
-            },
-        ])
-    })
-
-    test("the Armourer is closed while its event is not running", async () => {
-        const { tab } = await game({ sei: [] })
-        expect(await tab("armourer", "coins")).toMatchObject({ canBuy: false, reason: "closed", items: [] })
-    })
-
-    test("the Samurai shop lists the packages of its event's row that cost samurai tokens", async () => {
-        const { tab } = await game({ sei: [{ EID: 80, RS: DAY }], balances: [["ST", 900]] })
-        expect(await tab("samurai", "main")).toMatchObject({
-            currency: "samuraiToken", balance: 900, canBuy: false, reason: "unconfirmed", listing: "complete",
-            items: [{ pid: SAMURAI_TOKEN, amount: 1, price: 100, maxPerClick: null, stock: 15 }, { pid: SAMURAI_HORN, amount: 1, price: 250, maxPerClick: null }],
+        expect(await mod.readShop("armourer")).toEqual({
+            id: "armourer", services: [], endsAt: NOW + 3 * DAY * 1000,
+            tabs: [
+                { id: "coins", balance: 50_000, canBuy: true, items: [{ pid: LADDER, amount: 5, price: 220, maxPerClick: 10 }, { pid: RAM, amount: 1, price: 430, maxPerClick: null }] },
+                { id: "rubies", balance: 203_255, canBuy: false, reason: "unconfirmed", items: [{ pid: BREW, amount: 1, price: 8000, maxPerClick: null }] },
+            ],
         })
     })
 
-    test("the Nomad and Khan shop has no known currency or list", async () => {
-        const { tab } = await game({ sei: [{ EID: 94, RS: DAY }] })
-        expect(await tab("nomadKhan", "main")).toEqual({ id: "main", currency: null, canBuy: false, reason: "unconfirmed", listing: "unknown", items: [], endsAt: NOW + DAY * 1000 })
+    test("the Samurai shop lists the packages of its event's row", async () => {
+        const { mod } = await game({ sei: [{ EID: 80, RS: DAY }], balances: [["ST", 900]] })
+        expect((await mod.readShop("samurai")).tabs).toEqual([{
+            id: "samuraiToken", balance: 900, canBuy: false, reason: "unconfirmed",
+            items: [{ pid: SAMURAI_TOKEN, amount: 1, price: 100, maxPerClick: null, stock: 15 }, { pid: SAMURAI_HORN, amount: 1, price: 250, maxPerClick: null }],
+        }])
+    })
+
+    test("the Nomad and Khan shop lists its event's packages by currency, and shows no cap the game hides", async () => {
+        const { mod } = await game({ sei: [{ EID: 94, RS: DAY, PIDS: [KHAN_TABLET] }], balances: [["KT", 70]] })
+        expect((await mod.readShop("nomadKhan")).tabs).toEqual([
+            { id: "khanTablet", balance: 70, canBuy: false, reason: "unconfirmed", items: [{ pid: KHAN_TABLET, amount: 1, price: 40, maxPerClick: null }] },
+        ])
     })
 
     test("the King's Market lists its nine services, and the food overseer has no price the game gives", async () => {
@@ -176,10 +181,10 @@ describe("reading a shop", () => {
 })
 
 describe("buying a package", () => {
-    const gold = (mod, quantity = 1, price = 1, pid = GOLD_TO_SILVER) => mod.buy("blacksmith", "gold", pid, quantity, price)
+    const gold = (mod, quantity = 1, price = 1, pid = GOLD_TO_SILVER) => mod.buy("blacksmith", "goldToken", pid, quantity, price)
 
-    test("one pack on the gold tab sends the captured requests, byte for byte, with no event in sei", async () => {
-        const { mod, raw, settle } = await game({ sei: [] })
+    test("one pack on the gold tab sends the captured requests, byte for byte", async () => {
+        const { mod, raw, settle } = await game()
         const result = await settle(gold(mod))
         expect(raw.filter(([cmd]) => cmd != "jca")).toEqual([
             ["gbc", JSON.stringify(capture.blacksmith_open.send.payload)],
@@ -203,14 +208,18 @@ describe("buying a package", () => {
     })
 
     test.each([
-        ["unknown", "an unknown shop", {}, mod => mod.buy("bazaar", "gold", GOLD_TO_SILVER, 1, 1)],
-        ["unknown", "an unknown tab", {}, mod => mod.buy("blacksmith", "bronze", GOLD_TO_SILVER, 1, 1)],
-        ["unconfirmed", "the silver tab, which no purchase has confirmed", {}, mod => mod.buy("blacksmith", "silver", GOLD_TO_SILVER, 1, 1)],
-        ["unconfirmed", "the Fire Wyrm tab while its event runs", { sei: [FIRE_WYRM] }, mod => mod.buy("blacksmith", "fireWyrm", WYRM_TOOL, 1, 20)],
+        ["unknown", "an unknown shop", {}, mod => mod.buy("bazaar", "goldToken", GOLD_TO_SILVER, 1, 1)],
+        ["unknown", "the King's Market, which has no tabs", {}, mod => mod.buy("kingsMarket", "rubies", BREW, 1, 8000)],
+        ["unconfirmed", "the silver tab, which no purchase has confirmed", {}, mod => mod.buy("blacksmith", "silverToken", SILVER_CAT, 1, 5000)],
+        ["unconfirmed", "a tab the shop doesn't have", {}, mod => mod.buy("blacksmith", "bronzeToken", GOLD_TO_SILVER, 1, 1)],
+        ["unconfirmed", "the Wintertide charm tab while its event runs", {}, mod => mod.buy("blacksmith", "xmasLTPEToken", CHARMS, 1, 20)],
         ["unconfirmed", "the Armourer's ruby tab", { sei: [ARMOURER] }, mod => mod.buy("armourer", "rubies", BREW, 1, 8000)],
         ["unconfirmed", "the Samurai shop", { sei: [{ EID: 80, RS: DAY }], balances: [["ST", 900]] }, mod => mod.buy("samurai", "main", SAMURAI_HORN, 1, 250)],
         ["closed", "the Armourer with its event over", { sei: [] }, mod => mod.buy("armourer", "coins", LADDER, 1, 220)],
-        ["notSold", "a gold package no capture showed on the tab", {}, mod => gold(mod, 1, 75_000, GOLD_UNSEEN)],
+        ["closed", "the Master Blacksmith with its event over", { sei: [] }, mod => gold(mod)],
+        ["notSold", "a gold package the event doesn't list", { sei: [{ ...BLACKSMITH, PIDS: String(GOLD_TO_SILVER) }] }, mod => gold(mod, 1, 75_000, GOLD_DECO)],
+        ["notSold", "a gold package the game hides from the player's level", { level: { playerLevel: 15, legendLevel: 0 } }, mod => gold(mod)],
+        ["notSold", "a ruby package on the gold tab", {}, mod => gold(mod, 1, 15_000, RUBY_BOX)],
         ["notSold", "a ruby package on the Armourer's coin tab", { sei: [ARMOURER] }, mod => mod.buy("armourer", "coins", BREW, 1, 8000)],
         ["notSold", "a package the Armourer does not list", { sei: [{ ...ARMOURER, PIDS: [RAM] }] }, mod => mod.buy("armourer", "coins", LADDER, 1, 220)],
         ["badQuantity", "no packs", {}, mod => gold(mod, 0)],
@@ -229,10 +238,8 @@ describe("buying a package", () => {
     })
 
     test("refuses with stockShort for more packs than the package's stock", async () => {
-        const table = require("../shopTable.js")
-        const fireWyrm = { ...table.SHOPS.blacksmith.tabs.find(t => t.id == "fireWyrm"), trust: "store" }
-        const { mod, bot } = await game({ sei: [FIRE_WYRM], table: { ...table, SHOPS: { ...table.SHOPS, blacksmith: { ...table.SHOPS.blacksmith, tabs: [fireWyrm] } } } })
-        expect(await mod.buy("blacksmith", "fireWyrm", WYRM_BOX, 4, 50)).toEqual({ ok: false, reason: "stockShort" })
+        const { mod, bot } = await game()
+        expect(await gold(mod, 4, 10, GOLD_STOCKED)).toEqual({ ok: false, reason: "stockShort" })
         expect(bot.sent).toEqual([])
     })
 
@@ -275,7 +282,7 @@ describe("buying a package", () => {
     test("no caller can build a request for a read-only row", async () => {
         const { mod } = await game()
         const table = require("../shopTable.js")
-        expect(() => mod.orderOf(table.SHOPS.blacksmith.tabs.find(t => t.id == "silver"), 1690, 1, 0)).toThrow("eventShopsUnconfirmed")
+        expect(() => mod.orderOf(table.tabOf("blacksmith", "silverToken"), 1690, 1, 0)).toThrow("eventShopsUnconfirmed")
     })
 })
 

@@ -10,7 +10,7 @@ type ItemKind = "tool" | "unit" | "currency" | "lootBox" | "building" | "decorat
 export type ItemArt = { icon: IconId; tint: Tint; frame: Frame; by: "package" | "name" | "kind" | "fallback" }
 type Look = { icon: IconId; tint: Tint }
 
-export type ArtInput = { pid: number; name?: string; price: number; shop: StoreShopId; tab: string; currency: string | null }
+export type ArtInput = { pid: number; name?: string; price: number; shop: StoreShopId; currency: string | null }
 
 const FALLBACK: Look = { icon: "shopping-cart", tint: "muted" }
 
@@ -57,17 +57,11 @@ const BY_KIND: Readonly<Record<ItemKind, Look>> = {
     gem: { icon: "gems", tint: "crimson" },
 }
 
-const KIND_OF_TAB: Readonly<Record<string, ItemKind>> = {
-    "armourer/coins": "tool",
-    "armourer/rubies": "tool",
-    "blacksmith/gold": "currency",
-    "blacksmith/silver": "currency",
-    "blacksmith/blacksmithTokens": "lootBox",
-    "blacksmith/ducats": "lootBox",
-    "blacksmith/rubies": "lootBox",
-    "blacksmith/fireWyrm": "lootBox",
-    "nomadKhan/main": "lootBox",
-    "samurai/main": "lootBox",
+const KIND_OF_SHOP: Readonly<Partial<Record<StoreShopId, ItemKind>>> = {
+    armourer: "tool",
+    blacksmith: "lootBox",
+    nomadKhan: "lootBox",
+    samurai: "lootBox",
 }
 
 const WEIGHT: Readonly<Partial<Record<StoreCurrency, number>>> = {
@@ -85,8 +79,8 @@ export function frameOf(price: number, currency: string | null, kind: ItemKind |
     return FRAMES[Math.min(FRAMES.length - 1, index + (kind && BUMPED.has(kind) ? 1 : 0))]!
 }
 
-export function itemArt({ pid, name, price, shop, tab, currency }: ArtInput): ItemArt {
-    const kind = KIND_OF_TAB[`${shop}/${tab}`]
+export function itemArt({ pid, name, price, shop, currency }: ArtInput): ItemArt {
+    const kind = KIND_OF_SHOP[shop]
     const frame = (look: { frame?: Frame }) => look.frame ?? frameOf(price, currency, kind)
     const own = BY_PACKAGE[pid]
     if (own) return { icon: own.icon, tint: own.tint, frame: frame(own), by: "package" }

@@ -4,29 +4,10 @@ import {
 } from "@gge/contracts"
 import { moduleHref } from "../nav.ts"
 
-type ItemShop = Exclude<StoreShopId, "kingsMarket">
-
-export const SHOP_TABS: Readonly<Record<ItemShop, readonly string[]>> = {
-    blacksmith: ["gold", "silver", "blacksmithTokens", "ducats", "rubies", "fireWyrm"],
-    armourer: ["coins", "rubies"],
-    nomadKhan: ["main"],
-    samurai: ["main"],
-}
-
-const TAB_CURRENCY: Readonly<Record<string, StoreCurrency | undefined>> = {
-    "armourer/coins": "coins", "armourer/rubies": "rubies", "blacksmith/gold": "goldToken", "blacksmith/silver": "silverToken",
-    "blacksmith/ducats": "imperialDucat", "blacksmith/rubies": "rubies", "blacksmith/fireWyrm": "riftCoin", "samurai/main": "samuraiToken",
-}
-
 const CURRENCY_ICON: Readonly<Partial<Record<StoreCurrency, IconId>>> = {
     coins: "coins-pile", rubies: "gems", goldToken: "two-coins", silverToken: "horseshoe", imperialDucat: "crown-coin", riftCoin: "dragon-head", samuraiToken: "katana",
 }
 const UNKNOWN_CURRENCY_ICON: IconId = "anvil"
-
-const isCurrency = (key: string | null | undefined): key is StoreCurrency => key !== null && key !== undefined && key in CURRENCY_ICON
-
-export const currencyOf = (shop: StoreShopId, tab: string, read: StoreTab | undefined): StoreCurrency | undefined =>
-    isCurrency(read?.currency) ? read.currency : TAB_CURRENCY[`${shop}/${tab}`]
 
 export const iconOfCurrency = (currency: StoreCurrency | undefined): IconId => (currency ? CURRENCY_ICON[currency] : undefined) ?? UNKNOWN_CURRENCY_ICON
 
@@ -86,12 +67,9 @@ export function phaseOf(answer: StoreTradeAnswer): TradePhase {
     return { step: "refused", reason: result.reason, ...result.code && { code: result.code } }
 }
 
-export function tabsOfShop(shop: StoreShopId, read: StoreShop | undefined): string[] {
-    if (shop === "kingsMarket") return []
-    const known = SHOP_TABS[shop]
-    const extra = read?.tabs.map(tab => tab.id).filter(id => !known.includes(id)) ?? []
-    return [...known, ...extra]
-}
+/** The tab a `?tab=` id names, or the shop's first tab when it names none of them. */
+export const activeTab = (read: StoreShop | undefined, wanted: string | null): StoreTab | undefined =>
+    read?.tabs.find(tab => tab.id === wanted) ?? read?.tabs[0]
 
 const AUTOMATION: Readonly<Record<StoreShopId, { module: string; plugin?: string }>> = {
     blacksmith: { module: "shops", plugin: "eventShopBlacksmith" },

@@ -1,73 +1,37 @@
 /**
- * The shops of the Store, one row per tab, and the King's Market services. The facts and their capture dates are
- * in docs/protocol/kings-market.md.
+ * The shops of the Store, one row per shop event, and the King's Market services. The facts and their capture dates
+ * are in docs/protocol/kings-market.md.
  *
- * A tab is one shop event paid in one currency:
- * - `event` is its `sei` event. A tab with `alwaysOpen` never waits for it.
- * - `BT` and `TID` go into `sbp`. On a `readOnly` row they are the likely values, or undefined.
- * - `priceField` is the `packages` field that holds its price and `currency` the `resources` key of its balance.
- * - `catalog` says where its package list comes from: the event's `sei` entry (`PIDS`), the `events` row's
- *   `packageIDs`, or `seen`, the packages a live capture showed on a tab the game gives no list for. Without one the
- *   list can't be read.
- * - `cap` is the most of the currency a player can hold, as the window shows it.
- * - `trust` is how far the row's request is trusted, a step of TRUST. A `readOnly` row is never bought from. A
- *   `store` row is one a live purchase showed, and the Store buys from it. An `automation` row is one a plugin may
- *   also buy from on its own.
+ * A shop's tabs are not listed here: `shopView.js` reads them from the game, one per currency, named by its key in the
+ * worker's `resources`.
+ * - `event` is the shop's `sei` event. `BT` and `TID` go into `sbp`.
+ * - `firstTabs` are the currencies the window puts first, in that order.
+ * - `trust` maps a currency to how far a purchase on its tab is trusted, a step of TRUST. A currency it leaves out
+ *   is `readOnly`, and its tab is never bought from. A `store` tab is one a live purchase showed, and the Store buys
+ *   from it. An `automation` tab is one a plugin may also buy from on its own.
+ * - `automation` names the event-shop plugin that buys from the shop, and the currency of the tab it buys on.
  */
 const TRUST = ["readOnly", "store", "automation"]
-/** Whether `row`, a tab or a service, may be bought from by `buyer`: "store" or "automation". */
+/** Whether `row`, a tab of `tabOf` or a service, may be bought from by `buyer`: "store" or "automation". */
 const trusts = (row, buyer) => TRUST.indexOf(row.trust) >= TRUST.indexOf(buyer)
 
-const tab = (id, row) => ({
-    id, event: undefined, alwaysOpen: false, BT: undefined, TID: undefined, priceField: undefined, currency: undefined, catalog: undefined, seen: undefined,
-    cap: undefined, trust: "readOnly", ...row,
-})
-
 const SHOPS = {
-    armourer: {
-        label: "Armourer",
-        tabs: [
-            tab("coins", { event: 27, BT: 0, TID: 27, priceField: "packagePriceC1", currency: "coins", catalog: "sei", trust: "automation" }),
-            tab("rubies", { event: 27, BT: 0, TID: 27, priceField: "packagePriceC2", currency: "rubies", catalog: "sei" }),
-        ],
-    },
+    armourer: { label: "Armourer", event: 27, BT: 0, TID: 27, firstTabs: ["coins"], trust: { coins: "automation" } },
     blacksmith: {
-        label: "Master Blacksmith",
-        automation: { plugin: "eventShopBlacksmith", tab: "blacksmithTokens" },
-        tabs: [
-            tab("blacksmithTokens", { event: 92, BT: 0, TID: 92, cap: 99_999 }),
-            tab("gold", { alwaysOpen: true, BT: 0, TID: 116, priceField: "costGoldToken", currency: "goldToken", catalog: "seen", seen: [3021], trust: "store" }),
-            tab("silver", { alwaysOpen: true, BT: 0, TID: 116, priceField: "costSilverToken", currency: "silverToken" }),
-            tab("ducats", { priceField: "costImperialDucat", currency: "imperialDucat", cap: 2000 }),
-            tab("rubies", { priceField: "packagePriceC2", currency: "rubies" }),
-            tab("fireWyrm", { event: 138, BT: 0, TID: 138, priceField: "costRiftCoin", currency: "riftCoin", catalog: "sei" }),
-        ],
+        label: "Master Blacksmith", event: 116, BT: 0, TID: 116, firstTabs: ["sceatToken", "goldToken", "silverToken"], trust: { goldToken: "store" },
+        automation: { plugin: "eventShopBlacksmith", tab: "sceatToken" },
     },
-    nomadKhan: {
-        label: "Nomad and Khan shop",
-        automation: { plugin: "eventShopNomadKhan", tab: "main" },
-        tabs: [tab("main", { event: 94 })],
-    },
-    samurai: {
-        label: "Samurai shop",
-        automation: { plugin: "eventShopSamurai", tab: "main" },
-        tabs: [tab("main", { event: 80, priceField: "costSamuraiToken", currency: "samuraiToken", catalog: "eventRow" })],
-    },
-    kingsMarket: { label: "King's Market", tabs: [] },
+    nomadKhan: { label: "Nomad and Khan shop", event: 94, BT: 0, TID: 94, trust: {}, automation: { plugin: "eventShopNomadKhan", tab: "khanTablet" } },
+    samurai: { label: "Samurai shop", event: 80, BT: 0, TID: 80, trust: {}, automation: { plugin: "eventShopSamurai", tab: "samuraiToken" } },
+    kingsMarket: { label: "King's Market" },
 }
 
-const idList = (listed, separator) => (Array.isArray(listed) ? listed : String(listed ?? "").split(separator)).map(Number).filter(Number.isInteger)
-
-/**
- * The package ids `tab` lists whatever the game says now: the `events` row's for an `eventRow` tab and the captured
- * ones for a `seen` tab. Undefined for a `sei` tab, whose list only a live event entry gives, and for a tab with no
- * list. `eventRows` maps an event id to its row of the game's `events`.
- */
-function fixedCatalog(tab, eventRows) {
-    if (tab.catalog == "eventRow")
-        return idList(eventRows.get(tab.event)?.packageIDs, "+")
-    if (tab.catalog == "seen")
-        return tab.seen
+/** The tab of shop `shopId` paid in `currency`, with what a purchase on it sends and its trust, or undefined. */
+function tabOf(shopId, currency) {
+    const shop = Object.hasOwn(SHOPS, shopId) ? SHOPS[shopId] : undefined
+    if (!shop?.event)
+        return undefined
+    return { shop: shopId, currency, event: shop.event, BT: shop.BT, TID: shop.TID, trust: Object.hasOwn(shop.trust, currency) ? shop.trust[currency] : "readOnly" }
 }
 
 /**
@@ -88,4 +52,4 @@ const SERVICES = {
     drillInstructor: service("bis"),
 }
 
-module.exports = { TRUST, trusts, SHOPS, SERVICES, idList, fixedCatalog }
+module.exports = { TRUST, trusts, SHOPS, SERVICES, tabOf }
