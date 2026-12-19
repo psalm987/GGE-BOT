@@ -5042,6 +5042,8 @@ async function driveStore(page) {
         await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/${shop}`)
         await page.getByText("Not running now").first().waitFor()
         assert(await cards().count() === 0 && await page.locator(".gge-store-tabs").count() === 0, `${tab} shows Not running now with no tabs and no cards while its event is off`)
+        assert(await page.getByRole("textbox", { name: "Search this shop" }).count() === 0 && await page.locator(".gge-store-fig").count() === 0,
+            `${tab} shows no balance, search or affordable switch while its event is off`)
         await page.screenshot({ path: `${out}/store-${shop}-closed-1440.png` })
     }
     for (const [shop, tab, plugin] of [["blacksmith", "Master Blacksmith", "eventShopBlacksmith"], ["armourer", "Armourer", "buyTools"], ["nomadKhan", "Nomad & Khan", "eventShopNomadKhan"], ["samurai", "Samurai", "eventShopSamurai"]]) {

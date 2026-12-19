@@ -61,16 +61,16 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
                 <Alert type="error" showIcon className="gge-store-banner" title={messageOf(read.error)} action={<Button onClick={() => void read.refetch()}>{t("store.retry")}</Button>} />
             )}
             <div className="gge-store-head">
-                <p className="gge-store-fig" aria-label={t("store.balance")}>
+                {currency && <p className="gge-store-fig" aria-label={t("store.balance")}>
                     <Icon icon={iconOfCurrency(currency)} size={28} />
                     <span className="gge-store-balance">
                         {balance === undefined ? "—" : tab?.cap === undefined ? number.format(balance) : t("store.balanceOfCap", { balance, cap: tab.cap })}
                     </span>
                     {currencyName(names.data, currency) && <span className="gge-store-muted">{currencyName(names.data, currency)}</span>}
                     {balance === undefined && <span className="gge-sr-only">{t("store.balanceUnknown")}</span>}
-                </p>
+                </p>}
                 {timeLeft && <p className="gge-store-time">{timeLeft}</p>}
-                {shop !== "kingsMarket" && (
+                {shop !== "kingsMarket" && tab && (
                     <div className="gge-store-controls">
                         <Input allowClear size="large" prefix={<SearchOutlined />} placeholder={t("store.search")} aria-label={t("store.search")} value={search} onChange={event => setSearch(event.target.value)} />
                         <label className="gge-store-switch"><Switch checked={affordable} onChange={setAffordable} /> {t("store.affordable")}</label>
