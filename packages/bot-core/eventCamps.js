@@ -106,9 +106,10 @@ const OUT_OF_SKIPS_MS = 5 * 60_000
 /**
  * With skips, a camp whose hits before its wait are all on the way takes one more march this long after the last one
  * it was handed out for. Marches from one castle on one horse land in the order they left and as far apart, so each
- * lands after the previous one's hit and the skip the march home spends on the wait it started.
+ * lands after the previous one's hit, and a hit that lands while the last one's wait is being skipped counts. It is
+ * the attack delay's smallest default, so the player's delay paces the camp's marches.
  */
-const LANDING_GAP_MS = 10_000
+const LANDING_GAP_MS = 4_000
 /**
  * How long a camp is left alone after the game refused it as not ready: briefly when one of the plugin's own marches
  * landed on it within this long and its wait is being skipped, else for NOT_READY_HOLD_MS.
