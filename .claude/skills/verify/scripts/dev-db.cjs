@@ -91,7 +91,8 @@ function insertNotification({ accountName, kind = "crash_loop" }) {
     })
 }
 
-const STORE_CURRENCIES = ["coins", "rubies", "goldToken", "silverToken", "imperialDucat", "riftCoin", "samuraiToken"]
+/** A Store currency key, as contracts' `StoreCurrency` has it. */
+const STORE_CURRENCY = /^[a-z0-9][A-Za-z0-9]{0,63}$/
 
 /** A bot_status row as the API's publicStatus shows it, for the status event a write publishes. */
 function statusOf(row) {
@@ -105,7 +106,7 @@ function statusOf(row) {
             food: figure(stored.food), mead: figure(stored.mead), cash: figure(stored.cash), gold: figure(stored.gold),
             aquamarine: figure(stored.aquamarin_name), attackDailyCount: figure(stored.attackDailyCount), reportedAt: stored.reportedAt,
         },
-        storeBalances: Object.fromEntries(STORE_CURRENCIES.flatMap(currency => typeof stored?.resources?.[currency] === "number" ? [[currency, stored.resources[currency]]] : [])),
+        storeBalances: Object.fromEntries(Object.entries(stored?.resources ?? {}).filter(([currency, balance]) => Number.isFinite(balance) && STORE_CURRENCY.test(currency))),
         readBack: stored?.readBack ?? null, bladeCoast: stored?.bladeCoast ?? null, autoStation: stored?.autoStation ?? null, rift: stored?.rift ?? null, session: session ?? null,
     }
 }

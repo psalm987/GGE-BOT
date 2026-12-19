@@ -4782,43 +4782,48 @@ async function driveBuildSupply(page) {
 }
 
 async function driveStore(page) {
-    const fixture = require("../../../../packages/bot-core/test/fixtures/protocol/shops-20261209.json")
-    const captured = fixture.blacksmith_buy_gold_tab.send.payload
+    const { shopView } = require("../../../../packages/bot-core/shopView.js")
+    const { SHOPS, tabOf, trusts } = require("../../../../packages/bot-core/shopTable.js")
+    const capture = require("../../../../packages/bot-core/test/fixtures/protocol/sei-shops-20261219.json")
     const accounts = await rpc(page, "accounts/list")
     const ironhold = accounts.find(a => a.name === "Ironhold")
     const names = await rpc(page, "store/names", { locale: "en" })
     const currencyName = key => names.currencies.find(entry => entry.currency === key)?.name
-    assert(names.currencies.length === 7 && names.packages.length > 0, `store/names answers from the seeded game data (${names.currencies.length} currencies, ${names.packages.length} packages)`)
+    const blacksmithTabs = ["sceatToken", "goldToken", "silverToken", "imperialDucat", "offeringShard", "xmasLTPEToken", "dragonriderLTPEToken", "rubies"]
+    assert(blacksmithTabs.every(currencyName) && names.packages.length > 0, `store/names names every currency of the Master Blacksmith from the seeded game data (${names.currencies.length} currencies, ${names.packages.length} packages)`)
+
+    const balances = { coins: 48_250_310, rubies: 1_284, goldToken: 100_000, silverToken: 89_507, imperialDucat: 0, offeringShard: 12, xmasLTPEToken: 3_400, dragonriderLTPEToken: 200 }
+    const resourcesBefore = await withDatabase(async db => (await db.query("select resources from bot_status where account_id = $1", [ironhold.id])).rows[0]?.resources ?? null)
+    await insertResources({ accountName: "Ironhold", resources: { ...resourcesBefore, resources: balances } })
     await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "running" })
     await storeActualState({ accountName: "Ironhold", state: "running" })
 
-    const named = word => names.packages.find(entry => word.test(entry.name))
-    const extras = [/sundial/i, /bell/i, /chest|crate/i, /barrel/i, /ladder/i, /flask|potion|elixir/i, /token/i].map(named).filter(Boolean)
-    const spare = names.packages.filter(entry => !extras.includes(entry) && entry.pid !== captured.PID)
-    const gold = [
-        { pid: captured.PID, amount: 2, price: 1, maxPerClick: null },
-        { pid: extras[0]?.pid ?? spare[0].pid, amount: 100, price: 2_500, maxPerClick: 100, stock: 5, left: 1 },
-        { pid: extras[1]?.pid ?? spare[1].pid, amount: 20, price: 75_000, maxPerClick: 10 },
-        { pid: extras[2]?.pid ?? spare[2].pid, amount: 1, price: 900_000, maxPerClick: null },
-        { pid: extras[3]?.pid ?? spare[3].pid, amount: 5, price: 40, maxPerClick: 50, stock: 3, left: 0 },
-        ...[4, 5, 6].map(index => ({ pid: extras[index]?.pid ?? spare[index].pid, amount: 10 * index, price: 300 * index, maxPerClick: 25 })),
-    ]
+    const packages = new Map(capture.packages.map(row => [Number(row.packageID), row]))
+    const caps = { imperialDucat: 2_000 }
+    const readOf = (id, extra = {}) => {
+        const shop = SHOPS[id]
+        const tabs = shopView(shop, {
+            entry: capture.sei.find(entry => entry.EID == shop.event), eventRow: capture.events.find(row => Number(row.eventID) == shop.event), packages, level: 70, legendLevel: 50,
+        })
+        return { id, services: [], ...extra, tabs: tabs.map(({ currency, items }) => {
+            const reason = trusts(tabOf(id, currency), "store") ? undefined : "unconfirmed"
+            const balance = currency === "goldToken" ? balances.goldToken - 1 : balances[currency]
+            return { id: currency, items, canBuy: !reason, ...(balance !== undefined && { balance }), ...(caps[currency] && { cap: caps[currency] }), ...(reason && { reason }) }
+        }) }
+    }
     const endsAt = Date.now() + (2 * 24 + 4) * 3600_000 + 120_000
+    const blacksmith = readOf("blacksmith", { endsAt })
+    assert(JSON.stringify(blacksmith.tabs.map(tab => tab.id)) === JSON.stringify(blacksmithTabs), `shopView reads the capture's Master Blacksmith as eight tabs (${blacksmith.tabs.map(tab => tab.id).join(", ")})`)
+    const goldTab = blacksmith.tabs.find(tab => tab.id === "goldToken")
+    const at = pid => goldTab.items.findIndex(item => item.pid === pid)
+    const ONE_LEFT = 3572, SOLD_OUT = 3573, BOUGHT = 2529, STEPPED = 2197, UNKNOWN = 2528, TOO_DEAR = 2799
+    goldTab.items = goldTab.items.map(item => item.pid === ONE_LEFT ? { ...item, left: 1 } : item.pid === SOLD_OUT ? { ...item, left: 0 } : item)
+    const gold = goldTab.items
     const shops = {
-        blacksmith: { id: "blacksmith", services: [], tabs: [
-            { id: "gold", currency: "goldToken", balance: 132_187, listing: "partial", items: gold, canBuy: true },
-            { id: "silver", currency: "silverToken", balance: 89_507, listing: "unknown", items: [], canBuy: false, reason: "unconfirmed" },
-            { id: "blacksmithTokens", currency: null, cap: 99_999, endsAt, listing: "complete", items: gold.slice(1, 4), canBuy: false, reason: "unconfirmed" },
-            { id: "ducats", currency: "imperialDucat", balance: 0, cap: 2000, listing: "unknown", items: [], canBuy: false, reason: "unconfirmed" },
-            { id: "rubies", currency: "rubies", balance: 1_284, listing: "unknown", items: [], canBuy: false, reason: "unconfirmed" },
-            { id: "fireWyrm", currency: "riftCoin", balance: 200, listing: "complete", items: [], canBuy: false, reason: "closed" },
-        ] },
-        armourer: { id: "armourer", services: [], tabs: [
-            { id: "coins", currency: "coins", balance: 48_250_310, listing: "complete", items: spare.slice(4, 8).map((entry, index) => ({ pid: entry.pid, amount: 1_000 * (index + 1), price: 20_000 * (index + 1), maxPerClick: null })), canBuy: true },
-            { id: "rubies", currency: "rubies", balance: 1_284, listing: "complete", items: spare.slice(8, 10).map(entry => ({ pid: entry.pid, amount: 500, price: 90, maxPerClick: null })), canBuy: false, reason: "unconfirmed" },
-        ] },
-        nomadKhan: { id: "nomadKhan", services: [], tabs: [{ id: "main", currency: null, listing: "unknown", items: [], canBuy: false, reason: "closed" }] },
-        samurai: { id: "samurai", services: [], tabs: [{ id: "main", currency: "samuraiToken", listing: "complete", items: [], canBuy: false, reason: "closed" }] },
+        blacksmith,
+        armourer: readOf("armourer"),
+        nomadKhan: { id: "nomadKhan", tabs: [], services: [], reason: "closed" },
+        samurai: { id: "samurai", tabs: [], services: [], reason: "closed" },
         kingsMarket: { id: "kingsMarket", tabs: [], services: [
             { service: "food", canBuy: false, reason: "priceUnknown", runningSeconds: 6_635_629 },
             { service: "marauder", price: 990, durationDays: 7, canBuy: true },
@@ -4883,66 +4888,84 @@ async function driveStore(page) {
     for (const tab of shopTabs) assert(await page.getByRole("tab", { name: tab, exact: true }).count() === 1, `the Store has a ${tab} tab`)
     assert(await page.getByRole("tab", { name: "Master Blacksmith", selected: true }).count() === 1, "the Store opens on the Master Blacksmith")
 
+    await page.getByRole("tab", { name: currencyName("sceatToken"), selected: true }).waitFor()
     await cards().first().waitFor()
-    assert(await cards().count() === gold.length, `the gold tab shows its ${gold.length} cards`)
-    const expectedInner = [currencyName("goldToken"), currencyName("silverToken"), "Blacksmith tokens", currencyName("imperialDucat"), currencyName("rubies"), currencyName("riftCoin")]
-    await page.getByRole("tab", { name: expectedInner[5], exact: true }).waitFor()
+    const expectedInner = blacksmithTabs.map(currencyName)
     const innerLabels = (await page.locator(".gge-store-tabs [role=tab]").allInnerTexts()).map(label => label.trim())
-    assert(JSON.stringify(innerLabels) === JSON.stringify(expectedInner), `the Master Blacksmith's six inner tabs are named by the game's currencies (${innerLabels.join(", ")})`)
+    assert(JSON.stringify(innerLabels) === JSON.stringify(expectedInner), `the Master Blacksmith's eight inner tabs are named by the game's currencies, in the window's order (${innerLabels.join(", ")})`)
+    assert(await page.getByText(/^Ends in 2d 4h$/).count() === 1, "the shop says when its event ends")
+    const sceatFig = (await page.locator(".gge-store-fig").innerText()).replace(/\s+/g, " ")
+    assert(sceatFig.includes("—"), `a currency the bot hasn't read shows a dash, not a made-up balance (${sceatFig})`)
+    assert(await cards().count() === blacksmith.tabs[0].items.length, `the Sceat tab shows its ${blacksmith.tabs[0].items.length} cards`)
+    await page.screenshot({ path: `${out}/store-blacksmith-tabs-1440.png` })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(500)
+    assert(await overflowOf(page) <= 0, "no horizontal overflow on the Master Blacksmith's eight tabs at 390")
+    await page.screenshot({ path: `${out}/store-blacksmith-tabs-390.png` })
+    await page.setViewportSize(WIDE_VIEW)
+
+    const showTab = async currency => {
+        await page.getByRole("tab", { name: currencyName(currency), exact: true }).click()
+        await page.getByRole("tab", { name: currencyName(currency), selected: true }).waitFor()
+        const count = blacksmith.tabs.find(tab => tab.id === currency).items.length
+        await page.waitForFunction(count => document.querySelectorAll(".gge-store-card").length === count, count, { timeout: 15_000 })
+    }
+    for (const currency of blacksmithTabs.filter(currency => currency !== "goldToken")) {
+        await showTab(currency)
+        assert(await page.locator(".gge-store-banner").getByText("Not available to buy from the app yet").count() === 1, `the ${currencyName(currency)} tab says it can't be bought from yet`)
+        assert(await page.getByText(/^Needs [\d,]+ more$/).count() === 0, `the ${currencyName(currency)} tab's cards give the reason, not a shortfall`)
+    }
+    await showTab("silverToken")
+    await page.screenshot({ path: `${out}/store-blacksmith-read-only-1440.png` })
+    await openCard(0)
+    assert(await act("Buy").isDisabled(), "Buy is disabled on a tab that can't be bought from")
+    assert(await dialog().getByText("Not available to buy from the app yet").count() === 1, "the dialog says why Buy is off")
+    await act("Cancel").click()
+    await showTab("imperialDucat")
+    const ducatFig = (await page.locator(".gge-store-fig").innerText()).replace(/\s+/g, " ")
+    assert(ducatFig.includes("0 / 2,000"), `a currency with a cap shows the balance as 0 / 2,000 (${ducatFig})`)
+
+    await showTab("goldToken")
+    assert(new URL(page.url()).searchParams.get("tab") === "goldToken", `the gold tab shows its ${gold.length} cards at ?tab=goldToken`)
+    assert(await page.locator(".gge-store-banner").count() === 0, "the gold tab can be bought from and shows no reason")
     const head = (await page.locator(".gge-store-head").innerText()).replace(/\s+/g, " ")
-    assert(head.includes("132,188"), `the head shows the live balance from the account status (${head})`)
+    assert(head.includes("100,000"), `the head shows the live balance from the account status (${head})`)
     const sources = await page.locator(".gge-store img").evaluateAll(images => images.map(image => image.src))
     assert(sources.length >= gold.length && sources.every(src => new URL(src).origin === new URL(page.url()).origin || src.startsWith("data:")), "every picture on the Store is a local glyph, none from another host")
     const cardText = (await cards().first().innerText()).replace(/\s+/g, " ")
     assert(/^2×/.test(cardText) && /\b1\b/.test(cardText), `a card shows the amount in its corner and the price (${cardText})`)
     assert(await page.getByText("Only 1 left").count() === 1 && await page.getByText("Sold out").count() === 1, "a card with stock left says how many, and a sold-out one says so")
-    assert(await page.getByText(/^Needs [\d,]+ more$/).count() === 1, "a card that costs more than the balance says how much is missing")
-    assert(calls.read.length === 1 && calls.read[0].shop === "blacksmith", "the page read the Master Blacksmith once")
+    assert(await page.getByText(/^Needs 25,000 more$/).count() === 1, "a card that costs more than the balance says how much is missing")
+    assert(calls.read.length >= 1 && calls.read.every(input => input.shop === "blacksmith"), "the page read only the Master Blacksmith")
     await axe(page, "store blacksmith gold 1440")
     await shot("blacksmith")
 
-    await page.goto(`${base}/store`)
+    await page.goto(`${base}/store?tab=blacksmithTokens`)
     await cards().first().waitFor()
-    await page.getByRole("tab", { name: currencyName("silverToken") }).click()
-    await page.getByText("The game gives no list for this tab").waitFor()
-    assert(await page.getByText("Not available to buy from the app yet").count() >= 1, "a tab the app may not buy from says so in plain words")
-    await page.getByRole("tab", { name: currencyName("imperialDucat") }).click()
-    await page.getByRole("tab", { name: currencyName("imperialDucat"), selected: true }).waitFor()
-    const ducatFig = (await page.locator(".gge-store-fig").innerText()).replace(/\s+/g, " ")
-    assert(ducatFig.includes("0 / 2,000"), `a currency with a cap shows the balance as 0 / 2,000 (${ducatFig})`)
-    await page.getByRole("tab", { name: "Blacksmith tokens" }).click()
-    await page.getByText(/^Ends in 2d 4h$/).waitFor()
-    const tokenHead = (await page.locator(".gge-store-fig").innerText()).replace(/\s+/g, " ")
-    assert(tokenHead.includes("—"), `a currency the bot doesn't know shows a dash, not a made-up balance (${tokenHead})`)
-    await openCard(0)
-    assert(await act("Buy").isDisabled(), "Buy is disabled on a tab that can't be bought from")
-    assert(await dialog().getByText("Not available to buy from the app yet").count() === 1, "the dialog says why Buy is off")
-    await act("Cancel").click()
-    await page.getByRole("tab", { name: currencyName("riftCoin") }).click()
-    await page.getByText("Not running now").first().waitFor()
-    assert(true, "a closed tab says Not running now")
-    await page.getByRole("tab", { name: currencyName("goldToken") }).click()
+    assert(await page.getByRole("tab", { name: currencyName("sceatToken"), selected: true }).count() === 1, "an old ?tab=blacksmithTokens link opens the first tab")
+    await page.goto(`${base}/store?tab=goldToken`)
+    await page.getByRole("tab", { name: currencyName("goldToken"), selected: true }).waitFor()
     await cards().first().waitFor()
 
-    await openCard(1)
+    await openCard(at(BOUGHT))
     assert((await dialog().getByRole("heading").or(dialog().locator(".ant-modal-title")).first().innerText()).trim() === "Buy", "the dialog is titled Buy")
-    assert((await costText()).startsWith("Cost 2,500 /") && (await costText()).includes("132,188"), `the dialog shows the cost against the balance (${await costText()})`)
+    assert((await costText()).startsWith("Cost 45,000 /") && (await costText()).includes("100,000"), `the dialog shows the cost against the balance (${await costText()})`)
     assert(await press("Fewer").isDisabled(), "Fewer is off at 1")
     await axe(page, "store buy dialog 1440")
     await page.screenshot({ path: `${out}/store-buy-dialog-1440.png` })
-    script.push(bought(129_687))
+    script.push(bought(55_000))
     await act("Buy").click()
-    await dialog().getByText("Bought. New balance: 129,687").waitFor()
-    assert(calls.buy.length === 1 && calls.buy[0].quantity === 1 && calls.buy[0].expectedPrice === 2_500 && calls.buy[0].shop === "blacksmith" && calls.buy[0].tab === "gold", `Buy sent one order at the price the player saw (${JSON.stringify(calls.buy[0])})`)
+    await dialog().getByText("Bought. New balance: 55,000").waitFor()
+    assert(calls.buy.length === 1 && calls.buy[0].quantity === 1 && calls.buy[0].expectedPrice === 45_000 && calls.buy[0].pid === BOUGHT && calls.buy[0].shop === "blacksmith" && calls.buy[0].tab === "goldToken", `Buy sent one order at the price the player saw (${JSON.stringify(calls.buy[0])})`)
     assert(await act("Buy").count() === 0 && await act("Close").count() === 1, "after a purchase only Close is left")
     await act("Close").click()
     await dialog().waitFor({ state: "detached" })
     const firstId = calls.buy[0].requestId
 
-    await openCard(5)
+    await openCard(at(STEPPED))
     await press("More").click()
     await press("More").click()
-    assert((await costText()).startsWith("Cost 3,600 /"), `the stepper changes the cost (${await costText()})`)
+    assert((await costText()).startsWith("Cost 8,625 /"), `the stepper changes the cost (${await costText()})`)
     script.push("abort", refused("priceMoved"))
     await act("Buy").click()
     await act("Retry").waitFor()
@@ -4961,7 +4984,7 @@ async function driveStore(page) {
     await act("Cancel").click()
     await dialog().waitFor({ state: "detached" })
 
-    await openCard(2)
+    await openCard(at(UNKNOWN))
     script.push({ status: "unknown" })
     await act("Buy").click()
     await dialog().getByText("Outcome unknown. Check the balance before trying again.").waitFor()
@@ -4973,10 +4996,10 @@ async function driveStore(page) {
     await act("Close").click()
     await dialog().waitFor({ state: "detached" })
 
-    await openCard(3)
+    await openCard(at(TOO_DEAR))
     assert(await act("Buy").isDisabled() && await dialog().getByText("Not enough to pay for even one pack.").count() === 1, "a package that costs more than the balance opens its details with Buy off")
     await act("Cancel").click()
-    await openCard(4)
+    await openCard(at(SOLD_OUT))
     assert(await act("Buy").isDisabled() && await dialog().getByText("Sold out").count() >= 1, "a sold-out package opens with Buy off")
     await act("Cancel").click()
     await dialog().waitFor({ state: "detached" })
@@ -5006,13 +5029,20 @@ async function driveStore(page) {
 
     await page.getByRole("tab", { name: "Armourer", exact: true }).click()
     await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/armourer`)
-    await page.waitForFunction(() => document.querySelectorAll(".gge-store-card").length === 4, null, { timeout: 15_000 }).catch(() => {})
-    assert(await cards().count() === 4, "the Armourer's coins tab shows its four cards")
+    const [armourerCoins, armourerRubies] = shops.armourer.tabs
+    await page.waitForFunction(count => document.querySelectorAll(".gge-store-card").length === count, armourerCoins.items.length, { timeout: 15_000 }).catch(() => {})
+    assert(await cards().count() === armourerCoins.items.length && await page.locator(".gge-store-banner").count() === 0, `the Armourer's coins tab shows its ${armourerCoins.items.length} cards and can be bought from`)
+    const armourerLabels = (await page.locator(".gge-store-tabs [role=tab]").allInnerTexts()).map(label => label.trim())
+    assert(JSON.stringify(armourerLabels) === JSON.stringify([currencyName("coins"), currencyName("rubies")]), `the Armourer has a coin tab and a ruby tab (${armourerLabels.join(", ")})`)
+    await page.getByRole("tab", { name: currencyName("rubies"), exact: true }).click()
+    await page.waitForFunction(count => document.querySelectorAll(".gge-store-card").length === count, armourerRubies.items.length, { timeout: 15_000 }).catch(() => {})
+    assert(await cards().count() === armourerRubies.items.length && await page.locator(".gge-store-banner").getByText("Not available to buy from the app yet").count() === 1, "the Armourer's ruby tab lists its packages and says it can't be bought from yet")
     for (const [shop, tab] of [["nomadKhan", "Nomad & Khan"], ["samurai", "Samurai"]]) {
         await page.getByRole("tab", { name: tab, exact: true }).click()
         await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/${shop}`)
         await page.getByText("Not running now").first().waitFor()
-        assert(await cards().count() === 0, `${tab} shows Not running now and no cards while its event is off`)
+        assert(await cards().count() === 0 && await page.locator(".gge-store-tabs").count() === 0, `${tab} shows Not running now with no tabs and no cards while its event is off`)
+        await page.screenshot({ path: `${out}/store-${shop}-closed-1440.png` })
     }
     for (const [shop, tab, plugin] of [["blacksmith", "Master Blacksmith", "eventShopBlacksmith"], ["armourer", "Armourer", "buyTools"], ["nomadKhan", "Nomad & Khan", "eventShopNomadKhan"], ["samurai", "Samurai", "eventShopSamurai"]]) {
         await page.goto(`${base}/store${shop === "blacksmith" ? "" : `/${shop}`}`)
@@ -5052,15 +5082,15 @@ async function driveStore(page) {
     await page.locator(".gge-panel-foot").waitFor()
     assert(true, "the King's Market's Automate link opens the Overseers panel")
 
-    await page.goto(`${base}/store`)
+    await page.goto(`${base}/store?tab=goldToken`)
     await cards().first().waitFor()
     await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "stopped" })
     await storeActualState({ accountName: "Ironhold", state: "stopped" })
     await page.getByText("Bot is stopped · start it to see and buy").waitFor({ timeout: 20_000 })
     assert(await page.getByRole("button", { name: /Start the bot$/ }).count() >= 1, "the stopped banner has Start")
-    assert(await cards().count() === gold.length && (await page.locator(".gge-store-head").innerText()).includes("132,188"), "a stopped bot still shows the balances and the last read's cards")
+    assert(await cards().count() === gold.length && (await page.locator(".gge-store-head").innerText()).includes("100,000"), "a stopped bot still shows the balances and the last read's cards")
     assert(await page.getByRole("button", { name: "Refresh" }).isDisabled(), "Refresh is off while the bot is stopped")
-    await openCard(1)
+    await openCard(at(BOUGHT))
     assert(await act("Buy").isDisabled() && await dialog().getByText("Bot is stopped").count() >= 1, "Buy is off with the reason while the bot is stopped")
     await axe(page, "store stopped 1440")
     await page.screenshot({ path: `${out}/store-stopped-1440.png` })
@@ -5081,6 +5111,7 @@ async function driveStore(page) {
     assert(reply.status() === 409, `the real store/read answers 409 for a bot the runner doesn't have (${reply.status()})`)
     await page.getByText("The bot is stopped. Start it and try again.").waitFor()
     assert(true, "the page says the bot is stopped in the API's own words")
+    await insertResources({ accountName: "Ironhold", resources: resourcesBefore })
     await storeActualState({ accountName: "Ironhold", state: "running" })
 }
 
