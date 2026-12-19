@@ -1,6 +1,6 @@
 # King's Market services and event shops
 
-This page is reference for the game commands that Overseers auto-buy (P13) and Blacksmith and event shops (P15) need. Overseers buys and renews the King's Market services with rubies. Event shops buy packages with event currency through `sbp`, the command the Armourer and Native village modules already send. The first version of this page was written offline. The live trace of 2026-11-30 on the second test account (client build 1173016) then showed the King's Market's pages and the `boi` state with nothing running. It sent no hire and found no event shop. Facts from it are marked "live". A second trace on 2026-12-09, on a third test account, opened the Master Blacksmith, the Armorer and the King's Market, bought one package in the Master Blacksmith and extended one overseer. Facts from it are marked "live, 2026-12-09", and its frames are in `packages/bot-core/test/fixtures/protocol/shops-20261209.json`. The sources and confidence levels are the ones in [assets.md](assets.md#sources).
+This page is reference for the game commands that Overseers auto-buy (P13) and Blacksmith and event shops (P15) need. Overseers buys and renews the King's Market services with rubies. Event shops buy packages with event currency through `sbp`, the command the Armourer and Native village modules already send. The first version of this page was written offline. The live trace of 2026-11-30 on the second test account (client build 1173016) then showed the King's Market's pages and the `boi` state with nothing running. It sent no hire and found no event shop. Facts from it are marked "live". A second trace on 2026-12-09, on a third test account, opened the Master Blacksmith, the Armorer and the King's Market, bought one package in the Master Blacksmith and extended one overseer. Facts from it are marked "live, 2026-12-09", and its frames are in `packages/bot-core/test/fixtures/protocol/shops-20261209.json`. A read-only probe on 2026-12-19, on the second test account in India 1, recorded the login `sei` messages. Facts from it are marked "live, 2026-12-19", and its Armourer and Master Blacksmith entries are in `packages/bot-core/test/fixtures/protocol/sei-shops-20261219.json`. Facts read from the client bundle `Game.bundle.0a573a85e2a663c5b880.js` give its byte offset. The sources and confidence levels are the ones in [assets.md](assets.md#sources).
 
 ## The King's Market services
 
@@ -144,6 +144,8 @@ These `events` rows are package shops. The event id is what `sei`, `eventStart` 
 
 | Event id | `eventType` | `comment2` |
 |---|---|---|
+| 27 | `Armorer` | Armorer |
+| 116 | `apprenticeTokenVendor` | apprenticeTokenVendor, with `comment1` "compensation shop" |
 | 94 | `NomadInvasionVendor` | Nomad Invasion Vendor |
 | 49 | `NomadHunter` | Nomad hunter's camp |
 | 80 | `SamuraiInvasion` | Herald of the Samurai Invasion, with its own `packageIDs` |
@@ -153,26 +155,42 @@ These `events` rows are package shops. The event id is what `sei`, `eventStart` 
 | 138 | `RaidbossShopEvent` | ARE |
 | 101 | `EquipmentMerchant` | Equipment trader |
 
-The client names the Master Blacksmith: `eventBuilding_apprenticeSmith` is "Master Blacksmith", and the `currency_description_*Token` strings say tokens are exchanged "at the Master Blacksmith". The module's Master Blacksmith tab is therefore event 92, `apprenticeSmith`. Its `events` row has no `packageIDs` and its `comment1` is "compensation shop", so its packages are not known.
+The Master Blacksmith is event 116. Its window, `ApprenticeSmithEventDialog`, opens on `EVENTTYPE_APPRENTICE_TOKEN_VENDOR` unless it is told otherwise (`ApprenticeSmithEventDialogProperties`, offset 6966649), and the client names it `eventBuilding_apprenticeSmith`, "Master Blacksmith". The same window also serves event 138, the alliance raid boss shop (`dialog_are_raidbossShopEvent_title`), which the Store does not show. Event 92 is not the Master Blacksmith's window.
 
 Other shop commands in `cmd-names.json`: `gbc` (`C2SGetPackageBuyCountVO`) reads how many of each package the player bought, `spl` (`C2SShowPackageListVO`) shows a package list, `gpp` (`S2C_GET_PACKAGE_PRICE`) is a price push, and `vsh` (`C2SVisitedShopVO`, no reply) marks a shop as visited.
 
-### The Master Blacksmith window (live, 2026-12-09)
+### What a shop window shows
 
-The Master Blacksmith stands in the camp outside the castle ("Click to talk"). Its window holds six tabs, each a shop paid in its own currency:
+The client builds a shop window from data it already holds, and no request reads a catalog. `shopView.js` does the same, step by step:
 
-| Tab | Currency | Balance as shown | Shop event, the `TID` |
-|---|---|---|---|
-| 1 | Blacksmith tokens | 6,279 / 99,999 | not known (92 `apprenticeSmith` is likely) |
-| 2 | Gold pieces, `sce` key `GTO`, price field `costGoldToken` | 132,188 | 116 `apprenticeTokenVendor`, confirmed by a purchase |
-| 3 | Silver pieces, `sce` key `STO`, price field `costSilverToken` | 89,507 | 116 is likely: the same vendor sells both |
-| 4 | Imperial ducats, price field `costImperialDucat` | 0 / 2,000 | not known |
-| 5 | Rubies, `packagePriceC2` | the ruby balance | not known |
-| 6 | Fire Wyrm tokens, price field `costRiftCoin` | 200 | 138 `RaidbossShopEvent` is likely: its `sei` entry lists the rift coin packages in `PIDS` |
+1. **The packages.** A shop event is a `BuyPackagesEventVO`. Its packages are the `events` row's `packageIDs` (split on `+`) followed by the `sei` entry's `PIDS` (split on `,`) (offsets 817406 and 817618). An id that `packages` lacks is skipped. The client keeps a package that both lists name twice, and the Store keeps it once.
+2. **What the player sees.** `EventPackageVO.isVisible(level, legendLevel, areaType)` (offset 4095309) hides a package in a castle (area type 1) when `excludedAreaTypes` holds 1, when `hideInShop` is 1, or when the player's level is outside `minLevel` to `maxLevel` or the legend level outside `minLegendLevel` to `maxLegendLevel`. An absent bound is 0, 99 for `maxLevel`, and the legend cap for `maxLegendLevel`. The player's levels are `gxp` `LVL` and `LL`. The client also checks the rubies the player ever spent (`c2LifetimeSpentMin`, `c2LifetimeSpentMax`) and hides a `fillAllStorages` package from a player with one kingdom. One package of each kind exists, and the Store checks neither.
+3. **The order.** The visible packages are sorted by `sortOrder`.
+4. **The tabs.** `ADynamicTabPackageShopDialog.initTabsByPackages` (offset 11813369) makes one tab for each currency that is the first price of a visible package, in order of first sight, and shows up to 12. The Master Blacksmith then moves Sceat, gold and silver to the front, in that order (`sortTabs`, offset 4619819).
+5. **A tab's packages.** A tab lists every visible package priced in its currency, whether or not that price comes first (`getEventPackagesByCurrencyType`, offset 13436678).
+
+A package's prices come from `createCostList` (offset 7469677): `packagePriceC1` is coins, `packagePriceC2` is rubies, and `cost<Currency>` is that currency. Coins and rubies come first. No package of event 27 or 116 had two prices on 2026-12-19.
+
+The Nomad and Khan shop (event 94) shows the same tabs by currency, Khan tablets and Khan medals. The Samurai shop (event 80) lists its row's `packageIDs` and any `PIDS`. The Armourer (event 27) lists its `PIDS`.
+
+### The Master Blacksmith window
+
+The Master Blacksmith stands in the camp outside the castle ("Click to talk"). On 2026-12-09 its window held six tabs, each paid in its own currency (live, 2026-12-09):
+
+| Tab | Currency | Balance as shown |
+|---|---|---|
+| 1 | Sceat, `sce` key `STP`, price field `costSceatToken` | 6,279 / 99,999 |
+| 2 | Gold pieces, `sce` key `GTO`, price field `costGoldToken` | 132,188 |
+| 3 | Silver pieces, `sce` key `STO`, price field `costSilverToken` | 89,507 |
+| 4 | Imperial ducats, price field `costImperialDucat` | 0 / 2,000 |
+| 5 | Rubies, `packagePriceC2` | the ruby balance |
+| 6 | Fire Wyrm tokens, price field `costDragonriderLTPEToken` | 200 |
+
+The 2026-12-09 notes called tab 1 "Blacksmith tokens" and gave tab 6 the price field `costRiftCoin`. Both were wrong. The game's English names are "Sceat" (`currency_name_sceatToken`) and "Fire Wyrm tokens" (`currency_name_dragonriderLTPEToken`), and 99,999 is Sceat's `softCap` in `currencyCaps`. The window shows a cap when the currency's `currencyCaps` row has one and `hideClientCapDisplay` is not 1. The tabs change with the events: on 2026-12-19 event 116 also sold Wintertide charms (`costXmasLTPEToken`) and an Offering Shard package.
 
 The window shows its time left ("6.3 days" on the day). Each card shows the pack size, the name and the price. A card that costs more than the balance shows its price in red.
 
-**Open.** Opening the window, and switching to any of its tabs, sends `gbc {CID, KID: 0}` in the main castle and gets `gbc {PL: []}` back. `PL` is the purchase-limit list, empty because nothing with a stock had been bought. No other request reads the catalog or the prices, so the client builds each tab from `packages` and the events it already holds. The Armorer sends the same `gbc` when it opens.
+**Open.** Opening the window, and switching to any of its tabs, sends `gbc {CID, KID: 0}` in the main castle and gets `gbc {PL: []}` back. `PL` is the purchase-limit list, empty because nothing with a stock had been bought. The Armorer sends the same `gbc` when it opens (live, 2026-12-09).
 
 **Buy.** The Buy dialog has a quantity slider and shows "Cost: 1 / 132.19k". One pack of package 3021 ("Gold to Silver": 1 gold piece for 2 silver pieces) sent:
 
@@ -182,39 +200,37 @@ The window shows its time left ("6.3 days" on the day). Each card shows the pack
 
 `AMT` counts packs: the dialog said 2 because the pack holds 2. The server first pushed `sce [["GTO", 132187]]` and `sce [["STO", 89509]]`, the new balances, then replied with `{gcu, cpi, gui, grc, PID, AMT}`. That is the Armourer's request with the shop's event as `TID` (live, 2026-12-09).
 
-**Event 116 is not in `sei`.** The login `sei` of that day listed events 27, 46, 60, 68, 75, 83, 84, 87, 89, 90, 100, 103, 106, 114, 126, 133 and 138, and not 116 or 92. Yet the purchase with `TID` 116 went through. The gold and silver vendor is therefore always open and is not announced as an event. Only 27 (the Armorer) and 138 carried `PIDS`.
+**Event 116 is in `sei`.** The login sends several `sei` messages, each with the event list so far. On 2026-12-19 event 116 first came in the fifth, about 26 seconds after login, with `RS` 516,816 seconds (about 6 days) and 412 package ids in `PIDS`. Event 27 came in the second, with 67 (live, 2026-12-19). The 2026-12-09 notes said 116 was not in `sei` and that the gold and silver vendor was always open. They read only the first `sei` message, so that was wrong: 116 is a timed event like the others.
 
-**The Armorer** (event 27) sold ruby packages that day behind four tabs (Strong witch's brew 1,666 rubies, Purified water 100, Affluence tickets 8,000, and others). Its coin purchase in `armourer.js` was confirmed earlier, so nothing was bought there.
+Against items version 791.04, the first prices of 116's 412 packages were: 111 silver pieces, 82 gold pieces, 81 Wintertide charms, 81 Fire Wyrm tokens, 23 Sceat, 18 rubies, 15 imperial ducats and 1 Offering Shard. For a player of level 70 and legend level 50, 263 of them are visible: the Wintertide charm and Fire Wyrm packages come in four legend level bands of about 20, and 17 gold packages are for levels 20 to 69. `shop-view.test.mjs` checks these counts.
+
+**The Armorer** (event 27) sold ruby packages that day behind four tabs (Strong witch's brew 1,666 rubies, Purified water 100, Affluence tickets 8,000, and others). Its coin purchase in `armourer.js` was confirmed earlier, so nothing was bought there (live, 2026-12-09).
 
 ### Event shop command values
 
-Every shop tab is one row of `SHOPS` in `packages/bot-core/shopTable.js`, and the table below is that file in words. `shop-table.test.mjs` fails when the two disagree. The Store (`shops.js`) and the Blacksmith and event shops plugins (P15) both read their rows from it, and the Store, the Armourer and those plugins build their `sbp` in `shops.js`. The native village and the Storm Islands shop still send their own (`BT` 3). The Store opens a shop with `gbc {CID, KID: 0}` in the main castle of kingdom 0, as the capture did. The Armourer module opens it in the castle its row names.
+Every shop is one row of `SHOPS` in `packages/bot-core/shopTable.js`, and the table below is that file in words. `shop-table.test.mjs` fails when the two disagree. The Store (`shops.js`) and the Blacksmith and event shops plugins (P15) both read their rows from it, and the Store, the Armourer and those plugins build their `sbp` in `shops.js`. The native village and the Storm Islands shop still send their own (`BT` 3). The Store opens a shop with `gbc {CID, KID: 0}` in the main castle of kingdom 0, as the capture did. The Armourer module opens it in the castle its row names.
 
-Each row has one `trust` level in the code: `readOnly`, `store` or `automation`. The table shows it as two status columns:
+A shop is one event, and the bot does not list its tabs. `shopView.js` builds them from the game's data, as the client does (see [What a shop window shows](#what-a-shop-window-shows)). A tab is named by its currency, the key of the balance in the bot's `resources`: `coins`, `rubies`, or the name after `cost` in the price field with its first letter in lower case (`costSceatToken` is `sceatToken`). `gcu` fills coins and rubies, and `sce` fills the rest under the `Name` of the currency's `currencies` row.
 
-- **Store** says whether a player's own purchase from the Store may be sent (`store` and `automation`). A row is `confirmed` only from a live purchase on that tab, not from analogy with another tab. An unconfirmed row can be read but never bought from, and `shops.js` refuses to build its request.
-- **Automation** says whether a plugin may buy from the row on its own (`automation`). Such a row is confirmed for the Store too.
+`BT` is 0 and `TID` is the event id for every shop here. The client sends that for every `BuyPackagesEventVO` (`getBuyTypeId`, offset 4943075, and the `buyType` getter, offset 820245). Live purchases showed it for the Armourer and for event 116.
 
-On an unconfirmed row, `BT` and `TID` are the likely values, or "not known".
+Each tab has one `trust` level in the code: `readOnly`, `store` or `automation`. A shop's row names the currencies it trusts, and every other tab is `readOnly`. The table shows them as two columns:
 
-| Shop | Tab | Event | `BT` | `TID` | Price field | Currency | Store | Automation |
-|---|---|---|---|---|---|---|---|---|
-| Armourer | coins | 27 | 0 | 27 | `packagePriceC1` | `coins` | confirmed | confirmed |
-| Armourer | rubies | 27 | 0 | 27 | `packagePriceC2` | `rubies` | unconfirmed | unconfirmed |
-| Master Blacksmith | blacksmithTokens | 92 | 0 | 92 | not known | not known | unconfirmed | unconfirmed |
-| Master Blacksmith | gold | always open | 0 | 116 | `costGoldToken` | `goldToken` | confirmed | unconfirmed |
-| Master Blacksmith | silver | always open | 0 | 116 | `costSilverToken` | `silverToken` | unconfirmed | unconfirmed |
-| Master Blacksmith | ducats | not known | not known | not known | `costImperialDucat` | `imperialDucat` | unconfirmed | unconfirmed |
-| Master Blacksmith | rubies | not known | not known | not known | `packagePriceC2` | `rubies` | unconfirmed | unconfirmed |
-| Master Blacksmith | fireWyrm | 138 | 0 | 138 | `costRiftCoin` | `riftCoin` | unconfirmed | unconfirmed |
-| Nomad and Khan shop | main | 94 | not known | not known | not known | not known | unconfirmed | unconfirmed |
-| Samurai shop | main | 80 | not known | not known | `costSamuraiToken` | `samuraiToken` | unconfirmed | unconfirmed |
+- **Store buys on** lists the tabs a player's own purchase from the Store may be sent on (`store` and `automation`). A tab is listed only from a live purchase on that tab, not from analogy with another tab. Any other tab can be read but never bought from, and `shops.js` refuses to build its request.
+- **Plugins buy on** lists the tabs a plugin may buy from on its own (`automation`). The Store may buy there too.
 
-The currency is the key of the balance in the bot's `resources`, which `gcu` (coins and rubies) and `sce` fill. `goldToken` and `silverToken` are the `sce` keys `GTO` and `STO` (live, 2026-12-09). The others are inferred from the price field's name.
+| Shop | Event | `BT` | `TID` | Tabs first | Store buys on | Plugins buy on | Plugin |
+|---|---|---|---|---|---|---|---|
+| Armourer | 27 | 0 | 27 | `coins` | `coins` | `coins` | none |
+| Master Blacksmith | 116 | 0 | 116 | `sceatToken`, `goldToken`, `silverToken` | `goldToken` | none | `eventShopBlacksmith` on `sceatToken` |
+| Nomad and Khan shop | 94 | 0 | 94 | none | none | none | `eventShopNomadKhan` on `khanTablet` |
+| Samurai shop | 80 | 0 | 80 | none | none | none | `eventShopSamurai` on `samuraiToken` |
 
-**What a plugin sends.** Each event shop plugin automates one tab: the Master Blacksmith plugin the blacksmithTokens tab, and the other two their shop's only tab. `SHOPS` in `eventShopPlan.js` is derived from those rows, and a plugin has a command to send only when its tab is trusted for automation. Until then it writes what it would buy to the log and refuses to send, whatever the Log only switch says. The gold tab is confirmed for the Store only, so no plugin buys there. The Master Blacksmith and the Nomad and Khan plugins also have no known price field or currency, so a pass over them buys nothing and the log says the price is not known.
+**Tabs first.** The Master Blacksmith window puts Sceat, gold and silver first (`ApprenticeSmithEventDialog.sortTabs`, offset 4619819). The Armourer's window sorts its packages by kind, not by currency, so the Store puts the coin tab first, as it is the one the bot buys on.
 
-**What the Store reads.** A tab's package list comes from its event's `sei` entry (`PIDS`) for the Armourer and the Fire Wyrm tab, and from the `events` row's `packageIDs` for the Samurai shop. The other tabs have no known list. The game data does not give one for the gold and silver tabs: event 116 has no `packageIDs`, and 342 of the 460 packages priced in `costGoldToken` are retired rows that no field tells apart (items version 791.03). So the gold tab lists only the packages a live capture showed there, which is package 3021 today, and the Store marks that list as partial. A package that is not in a tab's list can't be bought. The shape of a `gbc` `PL` entry is not known either, so the Store shows a package's stock but not how many packs are left.
+**What a plugin sends.** Each event shop plugin automates one tab of its shop: the Master Blacksmith plugin the Sceat tab, the Nomad and Khan plugin the Khan tablet tab, and the Samurai plugin the Samurai token tab. `SHOPS` in `eventShopPlan.js` is derived from those rows, and a plugin has a command to send only when its tab is trusted for automation. Until then it writes what it would buy to the log and refuses to send, whatever the Log only switch says. The gold tab is trusted for the Store only, so no plugin buys there.
+
+**What the Store reads.** A shop shows nothing while its event is not open, and the Store calls it closed. While it is open, `shopView.js` lists its packages from the `events` row's `packageIDs` and the `sei` entry's `PIDS`, hides the ones the client hides from the player's level and legend level (`gxp` `LVL` and `LL`), and makes the tabs. A package that is not on a tab can't be bought. The shape of a `gbc` `PL` entry is not known, so the Store shows a package's stock but not how many packs are left. A tab shows the currency's cap when the window does: the `softCap` of its `currencyCaps` row, unless `hideClientCapDisplay` is 1 (99,999 Sceat and 2,000 ducats).
 
 **The King's Market services** are the rows of `SERVICES` in the same file. Only the food overseer is confirmed: `ovs {T: 2, PO: -1}`, and `BO` `ID` 2 (live, 2026-12-09). The Store's hire reads the price first through `overseersProtocol.js`, which has no price read yet, so it refuses every hire with `priceUnknown` until a capture shows where the price comes from.
 
@@ -234,7 +250,7 @@ The currency is the key of the balance in the bot's `resources`, which `gcu` (co
 
 ## Questions for the live trace
 
-The trace of 2026-11-30 answered one of the eight questions and part of another. The trace of 2026-12-09 answered three more. It hired no service (the marker says the hire dialog was cancelled), and it found no event shop to open: the marker for that step reads "no event shop found in time". The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
+The trace of 2026-11-30 answered one of the eight questions and part of another. The trace of 2026-12-09 answered three more, and the client bundle with the probe of 2026-12-19 answered the question of the shop lists and balances. The 2026-12-09 trace hired no service (the marker says the hire dialog was cancelled), and it found no event shop to open: the marker for that step reads "no event shop found in time". The capture steps are in [capture-backlog.md](capture-backlog.md#checklist-for-the-asset-pvp-and-kings-market-trace).
 
 ### Answered
 
@@ -243,7 +259,8 @@ The trace of 2026-11-30 answered one of the eight questions and part of another.
 | Does the King's Market offer more than one duration for a service, and which field picks it? | No. Every service showed one duration, so no field picks it. See [The window and its tabs](#the-window-and-its-tabs). |
 | What does the `boi` reply hold for each running service? | A `BO` entry `{ID, RT}` per service, plus `PC` or `L`. `RT` is seconds left (live, 2026-12-09). See [Read the running services](#read-the-running-services). |
 | Is a renew the same request as a hire, and does the reply give the new time left? | Yes. The extension was `ovs {T: 2, PO: -1}`, and the reply's `boi` carried the new `RT` (live, 2026-12-09). |
-| What does the Master Blacksmith send when it opens, and how does it buy? | `gbc {CID, KID: 0}` on opening and on each tab, then `sbp` with `BT` 0 and the tab's shop event as `TID` (116 on the gold tab) (live, 2026-12-09). See [The Master Blacksmith window](#the-master-blacksmith-window-live-2026-12-09). |
+| What does the Master Blacksmith send when it opens, and how does it buy? | `gbc {CID, KID: 0}` on opening and on each tab, then `sbp` with `BT` 0 and the shop's event, 116, as `TID` (live, 2026-12-09). See [The Master Blacksmith window](#the-master-blacksmith-window). |
+| Where does an event shop get its list and the balance of each event currency? | The list is the `events` row's `packageIDs` and the `sei` entry's `PIDS`, filtered and sorted as the client does (client). The prices come from `packages`, and each balance from `sce` under the currency's `currencies` row (live, 2026-12-09 and 2026-12-19). See [What a shop window shows](#what-a-shop-window-shows). |
 
 ### Partly answered
 
@@ -257,5 +274,5 @@ The trace of 2026-11-30 answered one of the eight questions and part of another.
 |---|---|
 | Which `T` does `ovs` send for the wood, stone, mead, honey and beef overseers? Food is `T` 2 and `PO` was -1 (live, 2026-12-09). Which `BO` `ID` is which service besides food (2)? | P13 identifies each service by its id, never by its position. |
 | What are the requests and fields for the marauder, the drill instructor and the tax collector bribe? | Three of P13's nine rows. |
-| Which `BT` and `TID` does `sbp` send in the Nomad shop and the Samurai shop, and on the Master Blacksmith's Blacksmith token, ducat, ruby and Fire Wyrm tabs? The gold tab is `BT` 0, `TID` 116, opened with `gbc` (live, 2026-12-09). | P15 opens each shop the way the client does. Neither invasion event ran on 2026-12-09. |
-| Where does an event shop get its stock and the balance of each event currency? In the Master Blacksmith the prices come from `packages`, the purchase limits from `gbc`'s `PL`, and the gold and silver balances from `sce` (`GTO`, `STO`) (live, 2026-12-09). The other currencies' keys are not known. | P15 must read the price and the balance before each buy. |
+| Does a purchase on the Master Blacksmith's other tabs, and in the Nomad shop and the Samurai shop, go through with `BT` 0 and the event as `TID`, as the client's code says? Only the gold tab and the Armourer's coins have been bought (live, 2026-12-09). | The Store and P15 buy only on a tab a live purchase confirmed. Neither invasion event ran on 2026-12-09. |
+| What does a `gbc` `PL` entry hold? | The Store shows a package's stock but not how many packs are left. |

@@ -3,19 +3,26 @@
  * the event-shop plugins share.
  */
 const err = require("./err.json")
-const { xtHandler, events } = require("./ggeBot.js")
+const { xtHandler, events, playerInfo } = require("./ggeBot.js")
 const { resources, activeEvent, castles, AreaType, setCastle, shopTurn } = require("./protocols.js")
 const { ask } = require("./chores.js")
 const { pause } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
 const overseersProtocol = require("./overseersProtocol.js")
-const { SHOPS, SERVICES, trusts, idList, fixedCatalog } = require("./shopTable.js")
+const { SHOPS, SERVICES, trusts, tabOf } = require("./shopTable.js")
+const { shopView, idList, costsOf } = require("./shopView.js")
 
 const HOME_KINGDOM = 0
 const DAY_SECONDS = 86_400
 
 const packages = new Map(loadItem("packages").map(pack => [Number(pack.packageID), pack]))
 const eventRows = new Map(loadItem("events").map(row => [Number(row.eventID), row]))
+const currencyNames = new Map(loadItem("currencies").map(row => [String(row.currencyID), String(row.Name)]))
+/** The most of each currency the game's window shows a player may hold: its soft cap, unless the game hides it. */
+const caps = new Map(loadItem("currencyCaps").flatMap(row => {
+    const name = currencyNames.get(String(row.currencyID))
+    return name && Number(row.hideClientCapDisplay) != 1 && Number(row.softCap) > 0 ? [[name[0].toLowerCase() + name.slice(1), Number(row.softCap)]] : []
+}))
 
 const MAIN_TYPES = [AreaType.mainCastle, AreaType.externalKingdom, AreaType.beriCastle]
 /** The kingdom's main castle: the home castle, or the castle of an outer kingdom. */
@@ -36,8 +43,8 @@ const openEntry = id => activeEvent(id) ?? (Date.now() < lastListed.get(id)?.clo
 const listedPackageIDs = id => idList(openEntry(id)?.PIDS, ",")
 
 /**
- * The `sbp` that buys `amount` packs of `pid` on `tab`, a row of the shop table, for `kingdom`. It throws for a
- * read-only row, so no caller can build a request no live purchase has shown.
+ * The `sbp` that buys `amount` packs of `pid` on `tab`, a tab of `tabOf`, for `kingdom`. It throws for a read-only
+ * tab, so no caller can build a request no live purchase has shown.
  */
 function orderOf(tab, pid, amount, kingdom) {
     if (tab.trust == "readOnly")
@@ -59,38 +66,19 @@ const open = (castle, kingdom) => ask("gbc", { CID: castle.id, KID: kingdom })
 const send = order => ask("sbp", order, undefined, (reply, result) => result != 0 || reply.grc?.KID === undefined || reply.grc.KID == order.KID)
 
 const balanceOf = currency => Number.isFinite(resources[currency]) ? resources[currency] : undefined
-const isOpen = tab => tab.alwaysOpen || Boolean(tab.event && openEntry(tab.event))
 
-const catalog = tab => tab.catalog == "sei" ? listedPackageIDs(tab.event) : fixedCatalog(tab, eventRows)
+/** The tabs of `shop`, a row of the shop table, as the game's window shows them to the player now. */
+const viewOf = shop => shopView(shop, {
+    entry: openEntry(shop.event), eventRow: eventRows.get(shop.event), packages, level: playerInfo.playerLevel, legendLevel: playerInfo.legendLevel,
+})
 
-/** What one pack holds: its units, or what its one `add…` field gives, or 1. */
-function packSize(pack) {
-    const adds = Object.keys(pack).filter(key => key.startsWith("add"))
-    return Number(pack.unitAmount) || (adds.length == 1 && Number(pack[adds[0]])) || 1
-}
-
-function itemOf(tab, pid) {
-    const pack = packages.get(pid)
-    const price = Number(pack?.[tab.priceField])
-    if (!(price > 0))
-        return undefined
+function readTab(shopId, { currency, items }) {
+    const reason = trusts(tabOf(shopId, currency), "store") ? undefined : "unconfirmed"
+    const balance = balanceOf(currency)
     return {
-        pid, amount: packSize(pack), price, maxPerClick: Number(pack.maxBuyPerClick) > 0 ? Number(pack.maxBuyPerClick) : null,
-        ...(Number(pack.stock) > 0 && { stock: Number(pack.stock) }),
-    }
-}
-
-function readTab(tab) {
-    const closesAt = tab.event && openEntry(tab.event) ? lastListed.get(tab.event)?.closesAt : undefined
-    const items = (isOpen(tab) && catalog(tab) || []).map(pid => itemOf(tab, pid)).filter(Boolean)
-    const reason = !trusts(tab, "store") ? "unconfirmed" : !isOpen(tab) ? "closed" : undefined
-    const balance = balanceOf(tab.currency)
-    return {
-        id: tab.id, currency: tab.currency ?? null, items, canBuy: !reason,
-        listing: !tab.catalog ? "unknown" : tab.catalog == "seen" ? "partial" : "complete",
+        id: currency, items, canBuy: !reason,
         ...(balance !== undefined && { balance }),
-        ...(tab.cap !== undefined && { cap: tab.cap }),
-        ...(Number.isFinite(closesAt) && { endsAt: closesAt }),
+        ...(caps.has(currency) && { cap: caps.get(currency) }),
         ...(reason && { reason }),
     }
 }
@@ -120,28 +108,37 @@ function readService(id, offer) {
 }
 
 /**
- * The shop `id` as it is now, a `StoreShop` of @gge/contracts, or undefined for an id the table doesn't have. The
- * tabs send nothing: prices come from the game's `packages`, the lists from `sei` and balances from `sce` and `gcu`.
+ * The shop `id` as it is now, a `StoreShop` of @gge/contracts, or undefined for an id the table doesn't have. A read
+ * sends nothing: prices come from the game's `packages`, the lists from `sei` and the `events` row, and balances
+ * from `sce` and `gcu`.
  */
 async function readShop(id) {
-    const shop = SHOPS[id]
+    const shop = Object.hasOwn(SHOPS, id) ? SHOPS[id] : undefined
     if (!shop)
         return undefined
-    const offers = id == "kingsMarket" ? await readOffers() : undefined
-    return {
-        id, tabs: shop.tabs.map(readTab),
-        services: id == "kingsMarket" ? Object.keys(SERVICES).map(service => readService(service, offers?.get(service))) : [],
+    if (id == "kingsMarket") {
+        const offers = await readOffers()
+        return { id, tabs: [], services: Object.keys(SERVICES).map(service => readService(service, offers?.get(service))) }
     }
+    if (!openEntry(shop.event))
+        return { id, tabs: [], services: [], reason: "closed" }
+    const closesAt = lastListed.get(shop.event)?.closesAt
+    return { id, tabs: viewOf(shop).map(tab => readTab(id, tab)), services: [], ...(Number.isFinite(closesAt) && { endsAt: closesAt }) }
 }
 
 function refusal(tab, pid, quantity, expectedPrice) {
     if (!trusts(tab, "store"))
         return "unconfirmed"
-    if (!isOpen(tab))
+    const shop = SHOPS[tab.shop]
+    if (!openEntry(shop.event))
         return "closed"
-    const item = catalog(tab)?.includes(pid) ? itemOf(tab, pid) : undefined
+    const item = viewOf(shop).find(row => row.currency == tab.currency)?.items.find(row => row.pid == pid)
     if (!item)
         return "notSold"
+    // sbp names no currency, so a package with prices in two currencies is bought only on the tab of its first one,
+    // where the game's window shows it. Which price the game takes on another tab no capture has shown.
+    if (costsOf(packages.get(pid))[0]?.currency != tab.currency)
+        return "unconfirmed"
     if (!Number.isInteger(quantity) || quantity < 1)
         return "badQuantity"
     if (item.price !== expectedPrice)
@@ -162,12 +159,12 @@ const answerRefusal = ({ result }) => result === undefined ? refused("noReply") 
 const bought = currency => ({ ok: true, ...(balanceOf(currency) !== undefined && { balanceAfter: balanceOf(currency) }) })
 
 /**
- * Buys `quantity` packs of package `pid` on tab `tabId` of shop `shopId` for the Store, at `expectedPrice` a pack.
- * Resolves to a `StoreBuyResult` of @gge/contracts. The price, the stock and the balance are read again before
- * anything is sent, and once more after the shop opened, so a refusal found first sends nothing.
+ * Buys `quantity` packs of package `pid` on the tab of shop `shopId` paid in `currency`, for the Store, at
+ * `expectedPrice` a pack. Resolves to a `StoreBuyResult` of @gge/contracts. The price, the stock and the balance are
+ * read again before anything is sent, and once more after the shop opened, so a refusal found first sends nothing.
  */
-async function buy(shopId, tabId, pid, quantity, expectedPrice) {
-    const tab = SHOPS[shopId]?.tabs.find(row => row.id == tabId)
+async function buy(shopId, currency, pid, quantity, expectedPrice) {
+    const tab = tabOf(shopId, currency)
     if (!tab)
         return refused("unknown")
     const blocked = () => refusal(tab, pid, quantity, expectedPrice)

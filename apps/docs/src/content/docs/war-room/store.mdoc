@@ -20,11 +20,12 @@ The bot must be running, because it reads the shops and buys for you. While it i
 
 ## What a shop shows {% #shop %}
 
-- At the top is your balance of the shop's currency, such as gold pieces or coins. The bot reads it from the game and the number updates by itself. A dash means the bot hasn't read it yet.
+- At the top is your balance of the open tab's currency, such as gold pieces or coins. The bot reads it from the game and the number updates by itself. A dash means the bot hasn't read it yet.
 - When an offer ends at a set time, the time left shows next to the balance.
 - {% ui key="client:store.search" /%} finds items by name. With {% ui key="client:store.affordable" /%} on, the page hides the items you can't pay for.
 - {% ui key="client:store.refresh" /%} reads the shop again.
-- {% ui key="client:store.shop.blacksmith" /%} and {% ui key="client:store.shop.armourer" /%} have a tab for each currency they take, such as {% ui key="client:store.tab.coins" /%} and {% ui key="client:store.tab.rubies" /%}.
+- A shop has a tab for each currency it takes now, in the game's order and with the game's names, such as Sceat or Gold pieces. The tabs change with the game's events. A link to a tab the shop no longer has opens its first tab.
+- While a shop's event is not running, the shop is empty and says {% ui key="client:store.block.closed" /%}.
 
 Each item is a card with its price. A card can also say:
 
@@ -32,7 +33,6 @@ Each item is a card with its price. A card can also say:
 - {% ui key="client:store.card.soldOut" /%}: none are left.
 - **Needs 1,200 more**: your balance is that much short.
 - {% ui key="client:store.block.unconfirmed" /%}: you can see what the tab sells, but GGE Command can't buy there yet.
-- {% ui key="client:store.block.closed" /%}: the shop or its offer is closed now.
 - {% ui key="client:store.block.priceUnknown" /%}: the bot hasn't read the price yet.
 
 ## Buy an item {% #buy %}

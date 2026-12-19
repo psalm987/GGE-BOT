@@ -59,7 +59,7 @@ Add one row for each package: the shop's **Package number** and the **Most to bu
 
 There is no package picker yet, so you type the number. The number is the `packageID` of the package in the game's own `packages` data, and the game does not show it in the shop. Where a player can read it from the shop itself is still pending the live trace of each shop. Until then, a number that is not in the game's data is skipped, and the log names it.
 
-The bot reads prices from the game's data and never uses fixed prices. The Samurai shop's price comes from the package's `costSamuraiToken` field. The Master Blacksmith and the Nomad and Khan shop have no known price field yet, so a pass over them skips every package and the log says the price is not known.
+The bot reads prices from the game's data and never uses fixed prices. Each plugin buys with one currency of its shop: the Master Blacksmith with Sceat, the Nomad and Khan shop with Khan tablets, and the Samurai shop with Samurai tokens. A package with no price in that currency is skipped, and the log says the price is not known.
 
 ### Floor and cap {% #event-shops-limits %}
 
@@ -74,7 +74,7 @@ Log only is on until you switch it off. While it is on, nothing is bought and no
 
 ### What is not confirmed yet {% #event-shops-unconfirmed %}
 
-The game's purchase request is the same `sbp` the Armourer and the Native village send, but its values for the event shops are not known. A shop sends a real purchase only when its row in the protocol notes says `confirmed`, and none does today. This is checked in the tests, so switching **Log only** off cannot make the bot guess. Where the shops get their live prices, stock and currency balance is also open, so a shop whose balance is unknown skips its packages.
+The game's purchase request is the same `sbp` the Armourer and the Native village send, but its values for the event shops are not known. A shop sends a real purchase only when the protocol notes list its currency under **Plugins buy on**, and none does today. This is checked in the tests, so switching **Log only** off cannot make the bot guess. A shop whose balance is unknown skips its packages.
 
 ### What it never does {% #event-shops-never %}
 

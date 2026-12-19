@@ -8,10 +8,10 @@ import { startApi, type Api } from "./harness.ts"
 
 const WAIT = { takenMs: 300, answerMs: 1200, pollMs: 20 }
 const SHOP: StoreShop = {
-    id: "blacksmith", services: [],
-    tabs: [{ id: "gold", currency: "goldToken", balance: 132_188, listing: "partial", canBuy: true, items: [{ pid: 3021, amount: 2, price: 1, maxPerClick: null }] }],
+    id: "blacksmith", services: [], endsAt: 1_766_000_000_000,
+    tabs: [{ id: "goldToken", balance: 132_188, canBuy: true, items: [{ pid: 3021, amount: 2, price: 1, maxPerClick: null }] }],
 }
-const GOLD = { shop: "blacksmith" as const, tab: "gold", pid: 3021, quantity: 2, expectedPrice: 1 }
+const GOLD = { shop: "blacksmith" as const, tab: "goldToken", pid: 3021, quantity: 2, expectedPrice: 1 }
 const BOUGHT: StoreWorkerAnswer = { kind: "trade", result: { ok: true, balanceAfter: 132_186 } }
 
 const refusal = (promise: Promise<unknown>) => promise.then(() => "ok", (e: { code: string; data?: { code?: string } }) => `${e.code} ${e.data?.code}`)
@@ -108,7 +108,7 @@ test("a buy reaches the bot once, returns its result, and leaves one audit row s
     expect(asked).toEqual([{ id: requestId, request: { kind: "buy", ...GOLD } }])
     expect((await storeAudits(p)).map(({ actorId, action, targetType, targetId, meta }) => ({ actorId, action, targetType, targetId, meta }))).toEqual([{
         actorId: p.userId, action: "store.buy", targetType: "account", targetId: p.accountId,
-        meta: { requestId, shop: "blacksmith", tab: "gold", pid: 3021, quantity: 2, expectedPrice: 1, outcome: "bought" },
+        meta: { requestId, shop: "blacksmith", tab: "goldToken", pid: 3021, quantity: 2, expectedPrice: 1, outcome: "bought" },
     }])
 })
 
@@ -249,9 +249,9 @@ test("the Store's names come in the player's language, in English where the game
     expect(names.packages).toEqual([{ pid: 28, name: "Scala" }])
 })
 
-test("the account's status carries the Store's balances from the bot's last report, and leaves out what the game hasn't said", async () => {
+test("the account's status carries every balance of the bot's last report, and leaves out what the game hasn't said", async () => {
     const p = await playerWithBot()
-    await api.db.update(botStatus).set({ resources: { cash: 5, resources: { coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0, riftCoin: null, wood: 9 } } }).where(eq(botStatus.accountId, p.accountId))
+    await api.db.update(botStatus).set({ resources: { cash: 5, resources: { coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0, xmasLTPEToken: 40, riftCoin: null } } }).where(eq(botStatus.accountId, p.accountId))
     const [account] = await p.api.accounts.list()
-    expect(account!.status!.storeBalances).toEqual({ coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0 })
+    expect(account!.status!.storeBalances).toEqual({ coins: 50_000, rubies: 203_255, goldToken: 132_188, silverToken: 0, xmasLTPEToken: 40 })
 })

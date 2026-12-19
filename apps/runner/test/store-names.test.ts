@@ -2,7 +2,6 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, expect, inject, test } from "vitest"
-import { STORE_CURRENCIES } from "@gge/contracts"
 import { createDb, storeNames, type Db } from "@gge/db"
 import { publishStoreNames, readStoreNames } from "../src/store-names.ts"
 
@@ -17,14 +16,16 @@ const ITEMS = {
         { packageID: "430", costSamuraiToken: "45", unitID: "34" },
         { packageID: "4002", costRiftCoin: "20", unitID: "614" },
         { packageID: "9000", costKhanTablet: "5", unitID: "614" },
+        { packageID: "9001", costXmasLTPEToken: "30", addSceatToken: "50" },
+        { packageID: "9002", unitID: "614", unitAmount: "1" },
     ],
-    events: [{ eventID: "80", packageIDs: "3307+3308" }],
     units: [{ wodID: 614, type: "Ladder" }, { wodID: 660, type: "RoyalBanner" }, { wodID: 34, type: "SamuraiMelee" }],
 }
 const LANG = {
     en: {
         cash: "Coins", gold: "Rubies", currency_name_goldToken: "Gold pieces", currency_name_silverToken: "Silver pieces", currency_name_ImperialDucat: "Imperial ducats",
         currency_name_RiftCoin: "Rift Coin", currency_name_SamuraiToken: "Samurai tokens", currency_name_ResourceVillageToken: "Village tokens",
+        currency_name_KhanTablet: "Khan tablets", currency_name_XmasLTPEToken: "Wintertide charms", currency_name_sceatToken: "Sceat",
         ladder_name: "Scaling ladder", royalBanner_name: "Royal banner", SamuraiMelee_name: "Samurai",
     },
     it: { cash: "Monete", currency_name_silverToken: "Pezzi d'argento", ladder_name: "Scala" },
@@ -49,22 +50,20 @@ afterAll(async () => {
 
 const named = async (kind: string) => Object.fromEntries((await readStoreNames(dataDir)).filter(row => row.kind === kind).map(row => [row.key, row.name]))
 
-test("every Store currency is named by the game's text, whatever case its key has", async () => {
+test("every currency a package is priced in is named by the game's text, whatever case its key has", async () => {
     expect(await named("currency")).toEqual({
-        coins: "Coins", rubies: "Rubies", goldToken: "Gold pieces", silverToken: "Silver pieces", imperialDucat: "Imperial ducats", riftCoin: "Rift Coin", samuraiToken: "Samurai tokens",
+        coins: "Coins", rubies: "Rubies", goldToken: "Gold pieces", samuraiToken: "Samurai tokens", riftCoin: "Rift Coin", khanTablet: "Khan tablets", xmasLTPEToken: "Wintertide charms",
     })
-    expect(Object.keys(await named("currency")).sort()).toEqual([...STORE_CURRENCIES].sort())
 })
 
-test("a package a tab can list is named by its unit or by the one currency it gives", async () => {
-    expect(await named("package")).toEqual({ 28: "Scaling ladder", 275: "Royal banner", 3021: "Silver pieces", 3307: "Village tokens", 4002: "Scaling ladder" })
+test("every priced package is named by its unit or by the one currency it gives, as any of them can be on a tab", async () => {
+    expect(await named("package")).toEqual({
+        28: "Scaling ladder", 275: "Royal banner", 3021: "Silver pieces", 3307: "Village tokens", 430: "Samurai", 4002: "Scaling ladder", 9000: "Scaling ladder", 9001: "Sceat",
+    })
 })
 
-test("a package no tab can list is left out: off the captured gold list, off the Samurai event's row, or priced in a currency no tab takes", async () => {
-    const packages = await named("package")
-    expect(packages).not.toHaveProperty("2471")
-    expect(packages).not.toHaveProperty("430")
-    expect(packages).not.toHaveProperty("9000")
+test("a package no shop can sell, one with no price, is left out", async () => {
+    expect(await named("package")).not.toHaveProperty("9002")
 })
 
 test("a listable package the game's texts don't name is left out", async () => {

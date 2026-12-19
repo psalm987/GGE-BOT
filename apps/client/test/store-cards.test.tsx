@@ -21,7 +21,7 @@ const item = (patch: Partial<StoreItem> = {}): StoreItem => ({ pid: 3021, amount
 const card = (patch: Partial<StoreItem> = {}, balance: number | undefined = 14_391, blocked?: Unbuyable) => {
     const it = item(patch)
     const state = cardState(it, balance, blocked)
-    const art = itemArt({ pid: it.pid, name: "Silver pieces", price: it.price, shop: "blacksmith", tab: "gold", currency: "goldToken" })
+    const art = itemArt({ pid: it.pid, name: "Silver pieces", price: it.price, shop: "blacksmith", currency: "goldToken" })
     return html(<ItemCard item={it} name="Silver pieces" art={art} currencyName="Gold pieces" currencyIcon="two-coins" state={state} onOpen={() => undefined} />)
 }
 
@@ -69,8 +69,8 @@ test("a stopped bot is said once by the page's banner, so its cards stay readabl
 const target = (patch: Partial<BuyTarget> = {}): BuyTarget => {
     const it = patch.item ?? item({ price: 2_500, maxPerClick: 100 })
     return {
-        shop: "blacksmith", tab: "gold", item: it, name: "Silver pieces", currencyName: "Gold pieces", currencyIcon: "two-coins", balance: 14_391, blocked: undefined,
-        art: itemArt({ pid: it.pid, name: "Silver pieces", price: it.price, shop: "blacksmith", tab: "gold", currency: "goldToken" }), ...patch,
+        shop: "blacksmith", tab: "goldToken", item: it, name: "Silver pieces", currencyName: "Gold pieces", currencyIcon: "two-coins", balance: 14_391, blocked: undefined,
+        art: itemArt({ pid: it.pid, name: "Silver pieces", price: it.price, shop: "blacksmith", currency: "goldToken" }), ...patch,
     }
 }
 const form = (phase: TradePhase, patch: Partial<BuyTarget> = {}, quantity = 1) => html(
