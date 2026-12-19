@@ -12,7 +12,8 @@ const { storeNameKeys, STORE_NAME_TABLES } = require("@gge/bot-core/storeNames.j
     STORE_NAME_TABLES: string[]
 }
 
-const rowsOf = (dataDir: string, name: string) =>
+/** The rows of the game's item file `name` in `dataDir`, or none when it is missing or no list. */
+export const rowsOf = (dataDir: string, name: string) =>
     readFile(path.join(dataDir, "items", `${name}.json`), "utf8").then(text => JSON.parse(text) as unknown, () => undefined).then(rows => Array.isArray(rows) ? rows as unknown[] : [])
 
 /** The text of `nameKey` in `strings` with `{0}`, `{1}`… filled by the texts of `params`, in English where `strings` lacks one. */

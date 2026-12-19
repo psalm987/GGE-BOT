@@ -7,7 +7,7 @@ import { and, asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
 import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule, type StoreRequest } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
-import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readStoreRequest, servers, users, type Db } from "@gge/db"
+import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readSharedShopList, readStoreRequest, servers, users, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { createActionFeed } from "../src/action-feed.ts"
 import { DiscordHub } from "../src/discord-hub.ts"
@@ -693,7 +693,7 @@ describe("when a bot ends on its own", () => {
         const worker = new EventEmitter() as EventEmitter & WorkerLike
         worker.postMessage = message => { posted.push(message) }
         worker.terminate = async () => { worker.emit("exit", 1); return 1 }
-        const storeDesk: StoreDesk = new StoreDesk({ db, workerOf: accountId => supervisor.workerOf(accountId) })
+        const storeDesk: StoreDesk = new StoreDesk({ db, workerOf: accountId => supervisor.workerOf(accountId), shopData: () => undefined })
         supervisor = makeSupervisor({ spawn: () => worker, storeDesk })
         const id = await addAccount("store-relay")
         await reconcile()
@@ -720,6 +720,22 @@ describe("when a bot ends on its own", () => {
         const afterStop = await ask({ kind: "read", shop: "armourer" })
         await storeDesk.flush()
         expect((await readStoreRequest(db, afterStop))?.outcome).toEqual({ end: "stopped" })
+    })
+
+    test("a worker's shop list is kept under its account's server", async () => {
+        const worker = new EventEmitter() as EventEmitter & WorkerLike
+        worker.postMessage = () => {}
+        worker.terminate = async () => { worker.emit("exit", 1); return 1 }
+        const storeDesk: StoreDesk = new StoreDesk({ db, workerOf: accountId => supervisor.workerOf(accountId), shopData: () => undefined })
+        supervisor = makeSupervisor({ spawn: () => worker, storeDesk })
+        const id = await addAccount("shop-lister")
+        await reconcile()
+        await until(() => supervisor.running === 1)
+
+        worker.emit("message", [34, { eventId: 116, endsAt: Date.parse("2031-01-01T00:00:00Z"), entry: { PIDS: [3021, 3572] } }])
+        await storeDesk.flush()
+        expect((await readSharedShopList(db, id, 116))?.listed).toMatchObject({ entry: { PIDS: [3021, 3572] }, endsAt: new Date("2031-01-01T00:00:00Z") })
+        await supervisor.stopAll("deploy")
     })
 
     test("the shutoff timer notifies the owner and leaves the status as a plain stop", async () => {

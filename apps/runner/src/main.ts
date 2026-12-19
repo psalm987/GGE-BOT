@@ -21,6 +21,7 @@ import { assignProxies } from "./proxies.ts"
 import { createMetrics, serveMetrics, type MetricBatch } from "./metrics.ts"
 import { edgeDelayMs, loadSpecs } from "./specs.ts"
 import { createStore } from "./store.ts"
+import { readShopData, type ShopData } from "./shop-data.ts"
 import { StoreDesk } from "./store-desk.ts"
 import { publishStoreNames, readStoreNames } from "./store-names.ts"
 import { createActionFeed } from "./action-feed.ts"
@@ -61,7 +62,9 @@ const zoneIds = new Map<number, string | undefined>()
 /** Each server's 1.xml names, from which gge-tracker.com's name for it is found. Filled with zoneIds. */
 const serverNames = new Map<number, ServerNames>()
 const maintenanceEndsAt = gameMaintenance()
-const storeDesk = new StoreDesk({ db, workerOf: accountId => supervisor.workerOf(accountId), logger: console })
+/** The game's shop data, which a stopped bot's Store reads shops with. Read with the rest of the game data below. */
+let shopData: ShopData | undefined
+const storeDesk = new StoreDesk({ db, workerOf: accountId => supervisor.workerOf(accountId), shopData: () => shopData, logger: console })
 const supervisor: Supervisor = new Supervisor({
     storeDesk,
     maintenanceEndsAt: spec => maintenanceEndsAt(zoneIds.get(spec.serverId)),
@@ -122,6 +125,7 @@ for (const { zoneId, names, ...server } of await readServers(paths.data)) {
 async function publishGameData() {
     await publishGameItems(db, await readGameItems(paths.data))
     await publishStoreNames(db, await readStoreNames(paths.data))
+    shopData = await readShopData(paths.data)
 }
 await publishGameData()
 async function followGameData() {

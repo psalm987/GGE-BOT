@@ -1,10 +1,23 @@
 import { randomUUID } from "node:crypto"
+import { createRequire } from "node:module"
 import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, expect, inject, test } from "vitest"
 import type { StoreRequest, StoreShop } from "@gge/contracts"
-import { auditLog, CHANNELS, createDb, gameAccounts, openStoreRequest, readStoreRequest, servers, storeRequests, users, type Db } from "@gge/db"
+import { auditLog, botStatus, CHANNELS, createDb, gameAccounts, openStoreRequest, readStoreRequest, servers, storeRequests, users, type Db } from "@gge/db"
 import { prunes } from "../src/maintenance.ts"
+import type { ShopData } from "../src/shop-data.ts"
 import { StoreDesk } from "../src/store-desk.ts"
+
+const require = createRequire(import.meta.url)
+const capture = require("@gge/bot-core/test/fixtures/protocol/sei-shops-20261219.json") as {
+    sei: { EID: number; PIDS: string }[]; events: { eventID: string }[]; packages: { packageID: string }[]
+}
+const SHOP_DATA: ShopData = {
+    packages: new Map(capture.packages.map(row => [Number(row.packageID), row])),
+    eventRows: new Map(capture.events.map(row => [Number(row.eventID), row])),
+    caps: new Map([["imperialDucat", 2_000]]),
+}
+const pidsOf = (eventId: number) => capture.sei.find(entry => entry.EID === eventId)!.PIDS.split(",").map(Number)
 
 const ACTION = 33
 const SHOP: StoreShop = { id: "armourer", tabs: [], services: [] }
@@ -35,8 +48,8 @@ function worker() {
 }
 type FakeWorker = ReturnType<typeof worker>
 
-const deskFor = (bot: () => FakeWorker | undefined, relayMs = { read: 5000, trade: 5000 }) =>
-    new StoreDesk({ db, workerOf: id => id === accountId ? bot() as never : undefined, relayMs })
+const deskFor = (bot: () => FakeWorker | undefined, relayMs = { read: 5000, trade: 5000 }, { shopData = (): ShopData | undefined => SHOP_DATA } = {}) =>
+    new StoreDesk({ db, workerOf: id => id === accountId ? bot() as never : undefined, shopData, relayMs })
 
 async function ask(request: StoreRequest) {
     const id = randomUUID()
@@ -195,4 +208,60 @@ test("the hourly prune drops requests older than a day and keeps the rest", asyn
     await prunes(db).find(prune => prune.name === "store_requests")!.run()
     expect(await readStoreRequest(db, old)).toBeUndefined()
     expect(await readStoreRequest(db, recent)).toBeDefined()
+})
+
+async function onServer(serverId: number) {
+    await db.insert(servers).values({ id: serverId, label: `Server ${serverId}`, wsHost: `s${serverId}.test`, zone: `EmpireEx_${serverId}` }).onConflictDoNothing()
+    await db.update(gameAccounts).set({ serverId }).where(eq(gameAccounts.id, accountId))
+}
+const readOn = async (desk: StoreDesk, shop: StoreShop["id"]) => {
+    const id = await ask({ kind: "read", shop })
+    await desk.take(id)
+    await desk.flush()
+    return outcomeOf(id)
+}
+const sharedShop = (outcome: Awaited<ReturnType<typeof outcomeOf>>) => outcome?.end === "answered" && outcome.answer.kind === "read" ? outcome.answer.shop : undefined
+
+test("a worker's shop list is kept for its server, and a stopped bot on that server reads the shop from it, read-only", async () => {
+    await onServer(41)
+    const endsAt = Date.now() + 3 * 86_400_000
+    await db.insert(botStatus).values({ accountId, resources: { playerLevel: 70, legendLevel: 50, resources: { goldToken: 100_000, imperialDucat: 12 } } })
+    const desk = deskFor(() => undefined)
+    const before = Date.now()
+    desk.listed(41, { eventId: 116, endsAt, entry: { PIDS: pidsOf(116) } })
+    await desk.flush()
+
+    const shop = sharedShop(await readOn(desk, "blacksmith"))
+    expect(shop?.tabs.map(tab => [tab.id, tab.items.length]), "the tabs a level 70, legend 50 player sees").toEqual([
+        ["sceatToken", 23], ["goldToken", 65], ["silverToken", 108], ["imperialDucat", 15], ["offeringShard", 1], ["xmasLTPEToken", 20], ["dragonriderLTPEToken", 20], ["rubies", 11],
+    ])
+    expect(shop?.tabs.every(tab => !tab.canBuy)).toBe(true)
+    expect(shop?.tabs.find(tab => tab.id === "goldToken")).toMatchObject({ balance: 100_000 })
+    expect(shop?.tabs.find(tab => tab.id === "imperialDucat")).toMatchObject({ balance: 12, cap: 2_000 })
+    expect(shop).toMatchObject({ id: "blacksmith", endsAt })
+    expect(shop?.shared?.seenAt).toBeGreaterThanOrEqual(before - 1000)
+})
+
+test("a stopped bot's read of a shop no bot on its server listed, or whose event has ended, answers closed", async () => {
+    await onServer(42)
+    const desk = deskFor(() => undefined)
+    expect(sharedShop(await readOn(desk, "armourer"))).toEqual({ id: "armourer", tabs: [], services: [], reason: "closed" })
+
+    desk.listed(43, { eventId: 27, endsAt: Date.now() + 86_400_000, entry: { PIDS: pidsOf(27) } })
+    desk.listed(42, { eventId: 27, endsAt: Date.now() - 1000, entry: { PIDS: pidsOf(27) } })
+    await desk.flush()
+    expect(sharedShop(await readOn(desk, "armourer"))).toMatchObject({ id: "armourer", tabs: [], reason: "closed", shared: {} })
+})
+
+test("with no worker a King's Market read, or any read before the game data is loaded, ends as stopped", async () => {
+    expect(await readOn(deskFor(() => undefined), "kingsMarket")).toEqual({ end: "stopped" })
+    expect(await readOn(deskFor(() => undefined, undefined, { shopData: () => undefined }), "blacksmith")).toEqual({ end: "stopped" })
+})
+
+test("a shop list that isn't one is dropped", async () => {
+    await onServer(44)
+    const desk = deskFor(() => undefined)
+    desk.listed(44, { eventId: 116, endsAt: Date.now() + 86_400_000, entry: { PIDS: "3021" } })
+    await desk.flush()
+    expect(sharedShop(await readOn(desk, "blacksmith"))).toEqual({ id: "blacksmith", tabs: [], services: [], reason: "closed" })
 })
