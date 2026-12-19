@@ -117,7 +117,25 @@ describe("buying the deficit", () => {
         await vi.advanceTimersByTimeAsync(3 * MINUTE)
         expect(buys()).toEqual([])
         await vi.advanceTimersByTimeAsync(10 * MINUTE)
-        expect(buys()).toEqual([order(LADDER, 400 + 4000)])
+        expect(buys()).toEqual([order(LADDER, 1000), order(LADDER, 1000), order(LADDER, 1000), order(LADDER, 1000), order(LADDER, 400)])
+    })
+
+    test("buys a shortfall above the game's 1,000 packages a purchase in purchases of at most 1,000", async () => {
+        const { buys } = run({ options: { targets: ladders(10_000) }, castles: [[0, 10, { 614: 600 }]] })
+        await vi.advanceTimersByTimeAsync(15 * MINUTE)
+        expect(buys().map(p => p.AMT)).toEqual([...Array(13).fill(1000), 400])
+    })
+
+    test("splits a shortfall the spend cap limits the same way", async () => {
+        const { buys } = run({ options: { targets: ladders(1_000_000), spendCap: 2500 * LADDER_PRICE }, castles: [[0, 10, { 614: 0 }]] })
+        await vi.advanceTimersByTimeAsync(15 * MINUTE)
+        expect(buys().map(p => p.AMT)).toEqual([1000, 1000, 500])
+    })
+
+    test("sends at most 20 purchases a run, the overflow burn's included", async () => {
+        const { buys } = run({ options: { targets: ladders(1_000_000), burnOverflow: true, overflowThreshold: 2_000_000 }, coins: 300_000_000, castles: [[0, 10, { 614: 0 }]] })
+        await vi.advanceTimersByTimeAsync(15 * MINUTE)
+        expect(buys().map(p => p.AMT)).toEqual(Array(20).fill(1000))
     })
 
     test("a margin of zero buys just the deficit", async () => {
@@ -137,7 +155,7 @@ describe("buying the deficit", () => {
         const march = { M: [{ M: { MID: 5, T: 0, KID: 0, OID: 7, SID: 7, TID: 3, TT: 36_000, PT: 0, TA: [1, 0, 0, 99, 0, 0, 0, 0, 0, 0, "Camp"], SA: [1, 0, 0, 10, 0, 0, 0, 0, 0, 0, "Keep"] }, GA: { L: [[614, 300]], M: [], R: [], RW: [] } }], O: [] }
         const { bot, buys } = run({ options: { targets: ladders(1000) }, castles: [[0, 10, { 614: 500 }]], movements: [march] })
         await vi.advanceTimersByTimeAsync(15 * MINUTE)
-        expect(buys()).toEqual([order(LADDER, 200 + 4000)])
+        expect(buys()).toEqual([order(LADDER, 1000), order(LADDER, 1000), order(LADDER, 1000), order(LADDER, 1000), order(LADDER, 200)])
         expect(bot.sent.map(([cmd]) => cmd)).toContain("dcl")
     })
 
@@ -262,9 +280,15 @@ describe("the coin overflow burn", () => {
     test("spends the coins above the threshold on the targeted tool when switched on", async () => {
         const { buys, state } = run({ options: rich, coins: 3_000_000, castles: [[0, 10, { 614: 5000 }]] })
         await vi.advanceTimersByTimeAsync(15 * MINUTE)
-        expect(buys()).toEqual([order(LADDER, Math.floor(1_000_000 / LADDER_PRICE))])
+        expect(buys().map(p => p.AMT)).toEqual([1000, 1000, 1000, 1000, Math.floor(1_000_000 / LADDER_PRICE) - 4000])
         expect(state.coins).toBeGreaterThanOrEqual(2_000_000)
         expect(state.coins).toBeLessThan(2_000_000 + LADDER_PRICE)
+    })
+
+    test("burns in purchases of at most 1,000 packages", async () => {
+        const { buys } = run({ options: rich, coins: 2_000_000 + 2500 * LADDER_PRICE, castles: [[0, 10, { 614: 5000 }]] })
+        await vi.advanceTimersByTimeAsync(15 * MINUTE)
+        expect(buys().map(p => p.AMT)).toEqual([1000, 1000, 500])
     })
 
     test("does nothing while it is off, however many coins there are", async () => {

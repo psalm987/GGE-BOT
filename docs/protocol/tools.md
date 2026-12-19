@@ -124,7 +124,7 @@ Each package holds 1 tool. `data/armorer-packages.tsv` has every package.
 | 2478 | Sharpened stakes | 634 | 1,156 | 6 to 99 |
 | 256 | Ballast stone | 56 | 8,140 | 4 and up |
 
-Banners from the armourer (275, 393 and others) cost rubies only. A purchase is capped by the package's `maxBuyPerClick` or its `stock`.
+Banners from the armourer (275, 393 and others) cost rubies only. A purchase is capped by the package's `maxBuyPerClick`, or 1,000 packages when the package names none (the client's `PackageConst.MAX_BUY_PER_CLICK`), and by its `stock`. No armourer package names its own. The server refuses a larger `AMT` with `INVALID_AMOUNT` (223): a player's orders of 6,172 and 178,593 mantlets came back so on 2026-12-19. `shopView.js` `perClickOf` gives the cap, and Buy tools sends a larger shortfall as several purchases, at most 20 a run.
 
 ## Coin cap
 
@@ -141,4 +141,5 @@ The client checks no coin cap. `parseGCU` stores `gcu.C1` as it arrives (G@15494
 | Sceat skills set tool levels | high on the data, medium on the level rule | Log the `skl` reply and compare `SIDS` with the recruit list. |
 | Armourer is event 27 and sells `sei` `PIDS` | high on the client, medium on which offers are live | Log the login `sei` frame. |
 | `sbp` fields, reply and errors | high | Buy package 28 once, 220 coins. |
+| 1,000 packages a purchase unless the package names its own `maxBuyPerClick` | high | |
 | Coin cap | low | Log `gcu.C1` on an account with many coins. |

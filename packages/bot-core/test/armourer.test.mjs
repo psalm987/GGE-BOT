@@ -77,3 +77,15 @@ test("a dry run logs the same order", async () => {
     await mod.buy(mod.liveOffers().get(611), 2, castle(), true)
     expect(log).toHaveBeenCalledWith("dryRunSbp", '{"PID":32,"BT":0,"TID":27,"AMT":2,"KID":0,"AID":-1,"PC2":-1,"BA":0,"PWR":0,"_PO":-1}')
 })
+
+test("an offer whose package names no per-click limit takes the game's 1,000, and a top-up never asks for more", async () => {
+    const { bot, mod } = armourer()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(mod.liveOffers().get(614).maxPerClick).toBe(1000)
+    const protocols = require("../protocols.js")
+    protocols.resources.coins = 10_000_000
+    const topping = mod.topUp([{ tool: 614, keep: 5000, have: 0 }], { kingdom: 0, batch: 5000, coinFloor: 0, spendCap: 10_000_000 })
+    await vi.advanceTimersByTimeAsync(10_000)
+    await topping
+    expect(bot.sent.filter(([cmd]) => cmd == "sbp").map(([, p]) => p.AMT)).toEqual([1000])
+})

@@ -28,6 +28,11 @@ const type = AreaType.fortress
 const NOT_READY_HOLD_MS = 5 * 60_000
 /** With every fortress under attack the plugin looks again after the first; it never sleeps longer than the second. */
 const IDLE_RECHECK_MS = [60_000, 10 * 60_000]
+/**
+ * A fortress counts as open this long after the bot's clock says its cooldown ended. The game gives the cooldown in
+ * whole seconds, and a hit sent before it ends is refused and holds the fortress NOT_READY_HOLD_MS.
+ */
+const OPEN_MARGIN_MS = 1000
 /** How often the runner is asked for the timetable again. It reads gge-tracker.com only once a day per kingdom. */
 const TIMETABLE_ASK_GAP_MS = 30 * 60_000
 
@@ -70,7 +75,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
     /** The first fortress that is ready by the bot's data and still ready at a fresh look, or undefined. */
     async function nextTarget() {
         for (const areaInfo of areas) {
-            if (underAttack(areaInfo) || readyAt(areaInfo) - Date.now() > -5000)
+            if (underAttack(areaInfo) || readyAt(areaInfo) - Date.now() > -OPEN_MARGIN_MS)
                 continue
             const look = await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
             if (look?.areaInfo?.extraData)
@@ -241,7 +246,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
         for (const areaInfo of areas)
             if (!underAttack(areaInfo))
                 minimumTimeTillHit = Math.min(minimumTimeTillHit, readyAt(areaInfo))
-        const time = minimumTimeTillHit == Infinity ? IDLE_RECHECK_MS[0] : Math.min(Math.max(0, minimumTimeTillHit - Date.now()) + 5000, IDLE_RECHECK_MS[1])
+        const time = minimumTimeTillHit == Infinity ? IDLE_RECHECK_MS[0] : Math.min(Math.max(0, minimumTimeTillHit - Date.now()) + OPEN_MARGIN_MS, IDLE_RECHECK_MS[1])
         reportWait(minimumTimeTillHit)
         console.info("waitingForNextPossibleHit", Math.round(time / 1000), "waitingForNextPossibleHit2")
         await new Promise(r => setTimeout(r, time).unref())

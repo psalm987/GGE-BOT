@@ -6,6 +6,7 @@ const { chore } = require("./chores.js")
 const { boxMullerRandom, pause } = require("./pacing.js")
 const eventGate = require("./eventGate.js")
 const shops = require("./shops.js")
+const { perClickOf } = require("./shopView.js")
 const { statusReporter, reportAction } = require("./pluginStatus.js")
 const { pluginMemory } = require("./pluginMemory.js")
 const plan = require("./eventShopPlan.js")
@@ -79,7 +80,7 @@ function start(filename, shopKey) {
             const price = shop.priceField ? Number(row[shop.priceField]) : undefined
             pack.set(pid, {
                 price: price > 0 ? price : undefined, listed: live ? live.includes(pid) : true,
-                perClick: Number(row.maxBuyPerClick) > 0 ? Number(row.maxBuyPerClick) : Infinity, soldOut: soldOut.has(pid),
+                perClick: perClickOf(row), soldOut: soldOut.has(pid),
             })
         }
         const balance = shop.currency ? Number(resources[shop.currency]) : NaN
