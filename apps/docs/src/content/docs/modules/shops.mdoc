@@ -59,7 +59,7 @@ Add one row for each package: the shop's **Package number** and the **Most to bu
 
 There is no package picker yet, so you type the number. The number is the `packageID` of the package in the game's own `packages` data, and the game does not show it in the shop. Where a player can read it from the shop itself is still pending the live trace of each shop. Until then, a number that is not in the game's data is skipped, and the log names it.
 
-The bot reads prices from the game's data and never uses fixed prices. Each plugin buys with one currency of its shop: the Master Blacksmith with Sceat, the Nomad and Khan shop with Khan tablets, and the Samurai shop with Samurai tokens. A package with no price in that currency is skipped, and the log says the price is not known.
+The bot reads prices from the game's data and never uses fixed prices. Each plugin buys with one currency of its shop: the Master Blacksmith with Sceat, the Nomad and Khan shop with Khan {% term id="tablet" %}tablets{% /term %}, and the Samurai shop with Samurai tokens. A package with no price in that currency is skipped, and the log says the price is not known.
 
 ### Floor and cap {% #event-shops-limits %}
 
