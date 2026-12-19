@@ -18,7 +18,7 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant, type ItemBlocks, type StoreOutcome, type StoreRequest } from "@gge/contracts"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest } from "@gge/contracts"
 import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
@@ -279,6 +279,18 @@ export const storeRequests = pgTable("store_requests", {
     uniqueIndex("store_requests_one_trade").on(t.accountId).where(sql`${t.kind} <> 'read' and ${t.outcome} is null`),
     index("store_requests_created").on(t.createdAt),
 ])
+
+/**
+ * The newest list of each Store shop event a bot saw on each server. A shop's lists are the same for every account on
+ * a server, so a stopped bot's Store reads them here. Nothing in a row is a player's.
+ */
+export const serverShopEvents = pgTable("server_shop_events", {
+    serverId: integer("server_id").notNull().references(() => servers.id, { onDelete: "cascade" }),
+    eventId: integer("event_id").notNull(),
+    entry: jsonb("entry").$type<ShopEntry>().notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.serverId, t.eventId] })])
 
 export const botStatus = pgTable("bot_status", {
     accountId: uuid("account_id").primaryKey().references(() => gameAccounts.id, { onDelete: "cascade" }),
