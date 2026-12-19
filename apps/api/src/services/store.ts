@@ -44,13 +44,14 @@ async function outcomeOf({ db, storeWait: { takenMs, answerMs, pollMs } }: Ctx, 
 
 const neverSent = (outcome: StoreOutcome | undefined) => outcome?.end === "stopped" || outcome?.end === "unheard"
 
-/** What shop `shop` sells now, read by the account's running bot. */
+/**
+ * What shop `shop` sells now, read by the account's running bot. While the bot is not running, the runner answers
+ * from the lists another bot on the same server saw (`shared`), and the API says the bot is stopped when it has none.
+ */
 export async function readStore(ctx: Ctx, userId: string, { accountId, shop }: { accountId: string; shop: StoreShopId }): Promise<StoreShop> {
-    const { running } = await ownedBot(ctx, userId, accountId)
+    await getOwnedAccount(ctx.db, userId, accountId)
     if (!ctx.limits.storeRead.hit(accountId))
         throw tooMany()
-    if (!running)
-        throw botStopped()
     const id = randomUUID()
     await openStoreRequest(ctx.db, { id, userId, accountId, request: { kind: "read", shop } })
     const outcome = await outcomeOf(ctx, id)
