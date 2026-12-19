@@ -252,8 +252,15 @@ export type SupervisorDeps = {
     }
     status?: { post(ownerId: string, channelId: string | null, event: StatusEvent): void }
     eventAlerts?: Pick<EventAlerts, "start">
-    /** The Store's channel: takes each worker's Action.Store answers, and learns when a worker is gone. */
-    storeDesk?: { answer(port: Pick<WorkerLike, "postMessage">, payload: unknown): void; release(port: Pick<WorkerLike, "postMessage">): void }
+    /**
+     * The Store's channel: takes each worker's Action.Store answers and Action.ShopListed lists, and learns when a worker
+     * is gone.
+     */
+    storeDesk?: {
+        answer(port: Pick<WorkerLike, "postMessage">, payload: unknown): void
+        listed(serverId: number, payload: unknown): void
+        release(port: Pick<WorkerLike, "postMessage">): void
+    }
     /** The shared gge-tracker.com timetables: answers each worker's Action.GgeTracker requests for its account. */
     ggeTracker?: Pick<GgeTracker, "answer">
     /** Each account's latest actions for the live map's feed, linked to their log lines. */
@@ -686,6 +693,9 @@ export class Supervisor {
                 break
             case Action.Store:
                 this.deps.storeDesk?.answer(worker, payload)
+                break
+            case Action.ShopListed:
+                this.deps.storeDesk?.listed(bot.spec.serverId, payload)
                 break
             case Action.StatusUser:
                 bot.session &&= countReport(bot.session, payload)

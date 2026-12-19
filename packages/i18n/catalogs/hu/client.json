@@ -1401,6 +1401,7 @@
   "nav.store": "Bolt",
   "store.shop.kingsMarket": "Királyi piac",
   "store.stopped": "A bot le van állítva · indítsa el, hogy lássa és vásároljon",
+  "store.shared": "Listák, amelyeket egy bot olvasott ezen a szerveren {{when}}. Indítsa el a botot a vásárláshoz.",
   "store.affordable": "Csak ami megfizethető",
   "store.search": "Keresés ebben a boltban",
   "store.automate": "A bolt automatizálása",

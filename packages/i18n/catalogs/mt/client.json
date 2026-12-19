@@ -1491,6 +1491,7 @@
   "nav.store": "Ħanut",
   "store.shop.kingsMarket": "Is-Suq tar-Re",
   "store.stopped": "Il-bot waqaf · ibdih biex tara u tixtri",
+  "store.shared": "Listi li qara bot fuq dan is-server {{when}}. Ibda l-bot biex tixtri.",
   "store.affordable": "Biss dak li tista’ tħallas",
   "store.search": "Fittex f’dan il-ħanut",
   "store.automate": "Awtomatizza dan il-ħanut",

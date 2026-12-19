@@ -1,7 +1,7 @@
 import { ReloadOutlined, SearchOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
 import { Alert, Button, Empty, Input, Skeleton, Switch, Tabs } from "antd"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import type { LocaleCode, StoreService, StoreShop, StoreShopId, StoreTab } from "@gge/contracts"
@@ -10,13 +10,13 @@ import { orpc, queryClient } from "../api.ts"
 import { StartStop } from "../components/StartStop.tsx"
 import { useCurrentAccount } from "../current-account.tsx"
 import { BuyDialog, type BuyTarget } from "./BuyDialog.tsx"
-import { spanText } from "./format.ts"
+import { agoText, spanText } from "./format.ts"
 import { itemArt } from "./item-art.ts"
 import { ItemCard } from "./ItemCard.tsx"
 import { HireDialog, ServiceCard } from "./ServiceCard.tsx"
 import { CurrencyPicture } from "./CurrencyPicture.tsx"
 import { lookOfCurrency, useStoreArt, type ArtIndex } from "./store-art.ts"
-import { activeTab, automationHref, balanceOf, cardState, currencyName, matchesSearch, packageName, unbuyable } from "./store-model.ts"
+import { activeTab, automationHref, balanceOf, cardState, currencyName, matchesSearch, packageName, readsWithoutBot, sharedSince, unbuyable } from "./store-model.ts"
 import { useNow } from "./use-now.ts"
 import "./store.css"
 
@@ -27,6 +27,7 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
     const { t, i18n } = useTranslation("client")
     const account = useCurrentAccount()
     const running = account.status?.actualState === "running"
+    const readable = running || readsWithoutBot(shop)
     const [params, setParams] = useSearchParams()
     const [search, setSearch] = useState("")
     const [affordable, setAffordable] = useState(false)
@@ -38,11 +39,18 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
     const art = useStoreArt()
     const read = useQuery({
         ...orpc.store.read.queryOptions({ input: { accountId: account.id, shop } }),
-        enabled: running, retry: false, refetchOnWindowFocus: false, staleTime: READ_FRESH_MS, gcTime: READ_KEPT_MS,
+        enabled: readable, retry: false, refetchOnWindowFocus: false, staleTime: READ_FRESH_MS, gcTime: READ_KEPT_MS,
     })
     const settled = () => void queryClient.invalidateQueries({ queryKey: orpc.store.read.key() })
 
     const shopRead = read.data
+    // A read from shared lists can't buy, so once the bot runs the page asks it for its own.
+    const sharedWhileRunning = running && shopRead?.shared !== undefined
+    const { refetch } = read
+    useEffect(() => {
+        if (sharedWhileRunning)
+            void refetch()
+    }, [sharedWhileRunning, refetch])
     const tabIds = shopRead?.tabs.map(entry => entry.id) ?? []
     const tab = activeTab(shopRead, params.get("tab"))
     const balances = account.status?.storeBalances
@@ -54,11 +62,13 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
 
     const endsAt = shopRead?.endsAt
     const timeLeft = endsAt === undefined ? undefined : endsAt > now ? t("store.endsIn", { time: spanText(endsAt - now, i18n.language) }) : t("store.block.closed")
+    const seenAt = sharedSince(shopRead)
 
     return (
         <div className="gge-store">
             {!running && (
-                <Alert type="warning" showIcon className="gge-store-banner" title={t("store.stopped")} action={<StartStop account={account} />} />
+                <Alert type="warning" showIcon className="gge-store-banner" action={<StartStop account={account} />}
+                    title={seenAt === undefined ? t("store.stopped") : t("store.shared", { when: agoText(now - seenAt, i18n.language) })} />
             )}
             {running && read.isError && (
                 <Alert type="error" showIcon className="gge-store-banner" title={messageOf(read.error)} action={<Button onClick={() => void read.refetch()}>{t("store.retry")}</Button>} />
@@ -79,18 +89,18 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
                         <label className="gge-store-switch"><Switch checked={affordable} onChange={setAffordable} /> {t("store.affordable")}</label>
                     </div>
                 )}
-                <Button size="large" icon={<ReloadOutlined />} loading={read.isFetching} disabled={!running} onClick={() => void read.refetch()}>{t("store.refresh")}</Button>
+                <Button size="large" icon={<ReloadOutlined />} loading={read.isFetching} disabled={!readable} onClick={() => void read.refetch()}>{t("store.refresh")}</Button>
             </div>
 
             {shop === "kingsMarket" ? (
-                <Services read={shopRead} loading={running && read.isPending} balance={balance} running={running} onHire={setHiring} />
+                <Services read={shopRead} loading={read.isLoading} balance={balance} running={running} onHire={setHiring} />
             ) : (
                 <>
                     {tabIds.length > 1 && (
                         <Tabs className="gge-store-tabs" activeKey={tab?.id} onChange={id => setParams(id === tabIds[0] ? {} : { tab: id }, { replace: true })}
                             items={tabIds.map(id => ({ key: id, label: tabLabel(id) }))} />
                     )}
-                    <Cards shop={shop} read={shopRead} tab={tab} loading={running && read.isPending} running={running} blocked={blocked} balance={balance}
+                    <Cards shop={shop} read={shopRead} tab={tab} loading={read.isLoading} running={running} blocked={blocked} balance={balance}
                         names={names.data} art={art} search={search} affordable={affordable} onBuy={setBuying} />
                 </>
             )}

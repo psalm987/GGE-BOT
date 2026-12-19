@@ -1401,6 +1401,7 @@
   "nav.store": "Kauppa",
   "store.shop.kingsMarket": "Kuninkaan tori",
   "store.stopped": "Botti on pysäytetty · käynnistä se nähdäksesi ja ostaaksesi",
+  "store.shared": "Listat, jotka tämän palvelimen botti luki {{when}}. Käynnistä botti ostaaksesi.",
   "store.affordable": "Vain maksettavissa olevat",
   "store.search": "Hae tästä kaupasta",
   "store.automate": "Automatisoi tämä kauppa",

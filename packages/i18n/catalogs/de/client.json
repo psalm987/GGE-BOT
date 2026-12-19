@@ -1401,6 +1401,7 @@
   "nav.store": "Shop",
   "store.shop.kingsMarket": "Königsmarkt",
   "store.stopped": "Bot gestoppt · zum Ansehen und Kaufen starten",
+  "store.shared": "Listen, die ein Bot auf diesem Server {{when}} gelesen hat. Zum Kaufen den Bot starten.",
   "store.affordable": "Nur bezahlbare Artikel",
   "store.search": "In diesem Shop suchen",
   "store.automate": "Diesen Shop automatisieren",

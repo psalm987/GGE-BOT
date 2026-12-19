@@ -1431,6 +1431,7 @@
   "nav.store": "Trgovina",
   "store.shop.kingsMarket": "Kraljeva tržnica",
   "store.stopped": "Bot je zaustavljen · pokreni ga da vidiš i kupuješ",
+  "store.shared": "Popisi koje je bot na ovom poslužitelju pročitao {{when}}. Pokreni bota da kupuješ.",
   "store.affordable": "Samo ono što možeš platiti",
   "store.search": "Traži u ovoj trgovini",
   "store.automate": "Automatiziraj ovu trgovinu",

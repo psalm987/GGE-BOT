@@ -100,6 +100,18 @@ describe("the day's wheel spins", () => {
     }, 15000)
 })
 
+describe("the player's levels", () => {
+    test("the level and legend level from the game ride along in the next status report, for the Store of a stopped bot", async () => {
+        bot = startBot()
+        await bot.login()
+        bot.xt("gxp", 0, { LVL: 70, LL: 259 })
+        bot.xt("gli", 0, { C: [{ ID: 1, VIS: 0 }] })
+        await bot.until(() => bot.toParent.some(m => m[0] === ActionType.StatusUser))
+
+        expect(bot.toParent.filter(m => m[0] === ActionType.StatusUser).at(-1)[1]).toMatchObject({ playerLevel: 70, legendLevel: 259 })
+    }, 15000)
+})
+
 describe("event points", () => {
     test("each event's points total from the game goes into the status report, whichever plugin asked", async () => {
         bot = startBot()

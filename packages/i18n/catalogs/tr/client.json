@@ -1401,6 +1401,7 @@
   "nav.store": "Mağaza",
   "store.shop.kingsMarket": "Kral Pazarı",
   "store.stopped": "Bot durduruldu · görmek ve satın almak için başlatın",
+  "store.shared": "Bu sunucudaki bir botun {{when}} okuduğu listeler. Satın almak için botu başlatın.",
   "store.affordable": "Yalnızca karşılanabilenler",
   "store.search": "Bu mağazada ara",
   "store.automate": "Bu mağazayı otomatikleştir",

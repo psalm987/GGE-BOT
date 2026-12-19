@@ -1491,6 +1491,7 @@
   "nav.store": "Siopa",
   "store.shop.kingsMarket": "Margadh an Rí",
   "store.stopped": "Tá an bot stoptha · tosaigh é chun féachaint agus ceannach",
+  "store.shared": "Liostaí a léigh bot ar an bhfreastalaí seo {{when}}. Tosaigh an bot chun ceannach.",
   "store.affordable": "Na rudaí is féidir a íoc amháin",
   "store.search": "Cuardaigh sa siopa seo",
   "store.automate": "Uathoibrigh an siopa seo",

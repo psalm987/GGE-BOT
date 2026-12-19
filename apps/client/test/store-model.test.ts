@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from "vitest"
-import type { StoreItem, StoreNames, StoreTab } from "@gge/contracts"
+import type { StoreItem, StoreNames, StoreShop, StoreTab } from "@gge/contracts"
+import { agoText } from "../src/store/format.ts"
 import {
-    activeTab, automationHref, balanceOf, cardState, clampQuantity, currencyName, matchesSearch, maxQuantity, packageName, phaseOf, unbuyable,
+    activeTab, automationHref, balanceOf, cardState, clampQuantity, currencyName, matchesSearch, maxQuantity, packageName, phaseOf, readsWithoutBot, sharedSince, unbuyable,
 } from "../src/store/store-model.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
@@ -97,5 +98,30 @@ describe("the shops", () => {
         expect(automationHref("a1", "nomadKhan")).toBe("/a/a1/shops?tab=eventShopNomadKhan")
         expect(automationHref("a1", "samurai")).toBe("/a/a1/shops?tab=eventShopSamurai")
         expect(automationHref("a1", "kingsMarket")).toBe("/a/a1/account/overseers")
+    })
+})
+
+describe("a stopped bot's Store", () => {
+    const shop = (patch: Partial<StoreShop> = {}): StoreShop => ({ id: "blacksmith", tabs: [tab({ canBuy: false })], services: [], ...patch })
+
+    test("reads every event shop from the server's shared lists, but not the King's Market, which no event lists", () => {
+        expect((["blacksmith", "armourer", "nomadKhan", "samurai"] as const).every(readsWithoutBot)).toBe(true)
+        expect(readsWithoutBot("kingsMarket")).toBe(false)
+    })
+
+    test("says when the shared lists were seen while it shows them, and not for its own bot's read or a closed shop", () => {
+        expect(sharedSince(shop({ shared: { seenAt: 1_000 } }))).toBe(1_000)
+        expect(sharedSince(shop())).toBeUndefined()
+        expect(sharedSince(shop({ tabs: [], reason: "closed", shared: { seenAt: 1_000 } }))).toBeUndefined()
+        expect(sharedSince(undefined)).toBeUndefined()
+    })
+})
+
+describe("how long ago something was", () => {
+    test("is in the largest whole unit, in the player's language", () => {
+        expect(agoText(30_000, "en")).toBe("1 minute ago")
+        expect(agoText(2 * 3600_000 + 20 * 60_000, "en")).toBe("2 hours ago")
+        expect(agoText(3 * 86_400_000, "en")).toBe("3 days ago")
+        expect(agoText(5 * 60_000, "de")).toBe("vor 5 Minuten")
     })
 })

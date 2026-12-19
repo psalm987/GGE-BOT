@@ -12,6 +12,7 @@ export * from "./plans.ts"
 export * from "./grafana-role.ts"
 export * from "./game-items.ts"
 export * from "./store-requests.ts"
+export * from "./server-shop-events.ts"
 export { schema }
 
 export function createDb(connectionString: string) {

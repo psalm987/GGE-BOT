@@ -1401,6 +1401,7 @@
   "nav.store": "Pood",
   "store.shop.kingsMarket": "Kuninga turg",
   "store.stopped": "Bot on peatatud · käivita see, et näha ja osta",
+  "store.shared": "Nimekirjad, mille selle serveri bot luges {{when}}. Ostmiseks käivita bot.",
   "store.affordable": "Ainult kättesaadavad",
   "store.search": "Otsi sellest poest",
   "store.automate": "Automatiseeri see pood",

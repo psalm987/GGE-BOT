@@ -4,7 +4,7 @@ const path = require("node:path")
 const pw = process.env.HOME + "/.cache/gge-bot-verify/pw/node_modules/"
 const { chromium } = require(pw + "playwright")
 const { adminSessionCookie } = require("./dev-totp.cjs")
-const { insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, withDatabase } = require("./dev-db.cjs")
+const { databaseUrl, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, storeShopList, withDatabase } = require("./dev-db.cjs")
 const axeSource = require("fs").readFileSync(pw + "axe-core/axe.min.js", "utf8")
 const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5173"
 const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:5174"
@@ -4781,6 +4781,26 @@ async function driveBuildSupply(page) {
     assert(require("node:util").isDeepStrictEqual((await account()).plugins, before), "Ironhold's settings are back as they were")
 }
 
+/**
+ * The runner's StoreDesk alone, listening on the dev database with no workers, so a stopped bot's Store read is
+ * answered from the server's shared lists the way the runner answers it. With no worker it can't reach the game.
+ * Resolves to the function that stops it.
+ */
+async function startStoreDesk(shopData) {
+    const { CHANNELS, createDb } = await import("../../../../packages/db/src/index.ts")
+    const { StoreDesk } = await import("../../../../apps/runner/src/store-desk.ts")
+    const db = createDb(databaseUrl())
+    const desk = new StoreDesk({ db, workerOf: () => undefined, shopData: () => shopData, logger: console })
+    const listener = await db.$pool.connect()
+    listener.on("notification", ({ channel, payload }) => { if (channel === CHANNELS.store) void desk.take(payload ?? "") })
+    await listener.query(`listen ${CHANNELS.store}`)
+    return async () => {
+        listener.release(true)
+        await desk.flush()
+        await db.$pool.end()
+    }
+}
+
 async function driveStore(page) {
     const { shopView } = require("../../../../packages/bot-core/shopView.js")
     const { SHOPS, tabOf, trusts } = require("../../../../packages/bot-core/shopTable.js")
@@ -4860,6 +4880,7 @@ async function driveStore(page) {
                 await page.reload()
                 await page.locator(".gge-store").waitFor()
                 await page.locator(".gge-store-card, .gge-store-service, .ant-empty, .gge-store-banner").first().waitFor()
+                await page.locator(".gge-store .ant-skeleton").first().waitFor({ state: "detached", timeout: 15_000 })
                 await page.waitForTimeout(500)
                 assert(await overflowOf(page) <= 0, `no horizontal overflow on the Store's ${name} at ${width}, ${theme}`)
                 await page.screenshot({ path: `${out}/store-${name}-${theme}-${width}.png`, fullPage: false })
@@ -5103,7 +5124,7 @@ async function driveStore(page) {
     await page.getByText("Bot is stopped · start it to see and buy").waitFor({ timeout: 20_000 })
     assert(await page.getByRole("button", { name: /Start the bot$/ }).count() >= 1, "the stopped banner has Start")
     assert(await cards().count() === gold.length && (await page.locator(".gge-store-head").innerText()).includes("100,000"), "a stopped bot still shows the balances and the last read's cards")
-    assert(await page.getByRole("button", { name: "Refresh" }).isDisabled(), "Refresh is off while the bot is stopped")
+    assert(await page.getByRole("button", { name: "Refresh" }).isEnabled(), "Refresh stays on for an event shop while the bot is stopped, since the server's shared lists can be read")
     await openCard(at(BOUGHT))
     assert(await act("Buy").isDisabled() && await dialog().getByText("Bot is stopped").count() >= 1, "Buy is off with the reason while the bot is stopped")
     await axe(page, "store stopped 1440")
@@ -5114,10 +5135,56 @@ async function driveStore(page) {
     await page.unroute("**/rpc/store/read")
     await page.unroute("**/rpc/store/buy")
     await page.unroute("**/rpc/store/hire")
-    await page.reload()
+
+    const sharedEndsAt = Date.now() + (2 * 24 + 4) * 3600_000 + 120_000
+    const blacksmithPids = String(capture.sei.find(entry => entry.EID == SHOPS.blacksmith.event).PIDS).split(",").map(Number)
+    await storeShopList({ accountName: "Ironhold", eventId: SHOPS.blacksmith.event, entry: { PIDS: blacksmithPids }, endsAt: sharedEndsAt, seenAt: Date.now() - 2 * 3600_000 - 60_000 })
+    await storeShopList({ accountName: "Ironhold", eventId: SHOPS.armourer.event, entry: null })
+    await insertResources({ accountName: "Ironhold", resources: { ...resourcesBefore, playerLevel: 70, legendLevel: 50, resources: balances } })
+    const stopDesk = await startStoreDesk({ packages, eventRows: new Map(capture.events.map(row => [Number(row.eventID), row])), caps: new Map(Object.entries(caps)) })
+    try {
+        const sharedLine = "Lists from 2 hours ago, read by a bot on this server. Start the bot to buy."
+        const [sharedReply] = await Promise.all([page.waitForResponse(res => res.url().endsWith("/rpc/store/read"), { timeout: 30_000 }), page.goto(`${base}/store?tab=goldToken`)])
+        assert(sharedReply.status() === 200, `the real store/read answers a stopped bot through the runner's StoreDesk (${sharedReply.status()})`)
+        await page.getByText(sharedLine).waitFor()
+        assert(await page.getByRole("button", { name: /Start the bot$/ }).count() >= 1, "the shared lists' banner says when a bot on the server read them, and has Start")
+        await cards().first().waitFor()
+        const sharedInner = (await page.locator(".gge-store-tabs [role=tab]").allInnerTexts()).map(label => label.trim())
+        assert(JSON.stringify(sharedInner) === JSON.stringify(expectedInner), `the shared lists give the Master Blacksmith its eight tabs (${sharedInner.join(", ")})`)
+        assert(await cards().count() === gold.length, `the gold tab shows the ${gold.length} packages for Ironhold's level 70 and legend level 50 (${await cards().count()})`)
+        assert(await page.getByText(/^Ends in 2d 4h$/).count() === 1, "the shared list says when the event ends")
+        assert((await page.locator(".gge-store-head").innerText()).includes("100,000"), "the balance is Ironhold's own, from its last report")
+        assert(await page.getByRole("button", { name: "Refresh" }).isEnabled(), "Refresh reads the shared lists again")
+        await openCard(at(BOUGHT))
+        assert(await act("Buy").isDisabled() && await dialog().getByText("Bot is stopped").count() >= 1, "Buy is off with the stopped reason on a card from the shared lists")
+        await axe(page, "store shared 1440")
+        await page.screenshot({ path: `${out}/store-shared-read-only-1440.png` })
+        await act("Cancel").click()
+        await shot("shared")
+        await page.goto(`${base}/store?tab=goldToken`)
+        await page.getByText(sharedLine).waitFor()
+
+        const [armourerReply] = await Promise.all([page.waitForResponse(res => res.url().endsWith("/rpc/store/read"), { timeout: 30_000 }), page.getByRole("tab", { name: "Armourer", exact: true }).click()])
+        await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/armourer`)
+        await page.getByText("Start the bot to see what this shop sells.").waitFor()
+        assert(armourerReply.status() === 409 && await page.getByText("Not running now").count() === 0 && await page.getByText(sharedLine).count() === 0,
+            `a shop no bot on the server has listed reads as the bot stopped, not as closed (${armourerReply.status()})`)
+        const kingsReads = []
+        const onRequest = request => { if (request.url().endsWith("/rpc/store/read")) kingsReads.push(request.url()) }
+        page.on("request", onRequest)
+        await page.goto(`${base}/store/kingsMarket`)
+        await page.getByText("Start the bot to see what this shop sells.").waitFor()
+        page.off("request", onRequest)
+        assert(kingsReads.length === 0, "the King's Market, which no event lists, asks nothing of the API while the bot is stopped")
+    } finally {
+        await stopDesk()
+        await storeShopList({ accountName: "Ironhold", eventId: SHOPS.blacksmith.event, entry: null })
+    }
+
+    await page.goto(`${base}/store?tab=goldToken`)
     await page.getByText("Bot is stopped · start it to see and buy").waitFor()
     await page.locator(".gge-store .ant-empty").first().waitFor()
-    assert(await cards().count() === 0 && await page.getByText("Start the bot to see what this shop sells.").count() === 1, "with no read cached, a stopped bot shows the prompt to start it")
+    assert(await cards().count() === 0 && await page.getByText("Start the bot to see what this shop sells.").count() === 1, "with no runner to answer and no read cached, a stopped bot shows the prompt to start it")
     await shot("stopped")
     await rpc(page, "accounts/setDesiredState", { ids: [ironhold.id], state: "running" })
     await storeActualState({ accountName: "Ironhold", state: "running" })

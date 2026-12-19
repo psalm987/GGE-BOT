@@ -11,18 +11,14 @@ const loadItem = require("./paths.js").loadItem
 const overseersProtocol = require("./overseersProtocol.js")
 const { SHOPS, SERVICES, trusts, tabOf } = require("./shopTable.js")
 const { shopView, idList, costsOf } = require("./shopView.js")
+const { capsOf, storeTab } = require("./storeShop.js")
 
 const HOME_KINGDOM = 0
 const DAY_SECONDS = 86_400
 
 const packages = new Map(loadItem("packages").map(pack => [Number(pack.packageID), pack]))
 const eventRows = new Map(loadItem("events").map(row => [Number(row.eventID), row]))
-const currencyNames = new Map(loadItem("currencies").map(row => [String(row.currencyID), String(row.Name)]))
-/** The most of each currency the game's window shows a player may hold: its soft cap, unless the game hides it. */
-const caps = new Map(loadItem("currencyCaps").flatMap(row => {
-    const name = currencyNames.get(String(row.currencyID))
-    return name && Number(row.hideClientCapDisplay) != 1 && Number(row.softCap) > 0 ? [[name[0].toLowerCase() + name.slice(1), Number(row.softCap)]] : []
-}))
+const caps = capsOf(loadItem("currencies"), loadItem("currencyCaps"))
 
 const MAIN_TYPES = [AreaType.mainCastle, AreaType.externalKingdom, AreaType.beriCastle]
 /** The kingdom's main castle: the home castle, or the castle of an outer kingdom. */
@@ -72,16 +68,7 @@ const viewOf = shop => shopView(shop, {
     entry: openEntry(shop.event), eventRow: eventRows.get(shop.event), packages, level: playerInfo.playerLevel, legendLevel: playerInfo.legendLevel,
 })
 
-function readTab(shopId, { currency, items }) {
-    const reason = trusts(tabOf(shopId, currency), "store") ? undefined : "unconfirmed"
-    const balance = balanceOf(currency)
-    return {
-        id: currency, items, canBuy: !reason,
-        ...(balance !== undefined && { balance }),
-        ...(caps.has(currency) && { cap: caps.get(currency) }),
-        ...(reason && { reason }),
-    }
-}
+const readTab = (shopId, tab) => storeTab(shopId, tab, { balance: balanceOf(tab.currency), cap: caps.get(tab.currency) })
 
 let running = { list: [], at: 0 }
 const noteRunning = boi => {

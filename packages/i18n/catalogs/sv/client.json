@@ -1401,6 +1401,7 @@
   "nav.store": "Butik",
   "store.shop.kingsMarket": "Kungens marknad",
   "store.stopped": "Boten är stoppad · starta den för att se och köpa",
+  "store.shared": "Listor som en bot på den här servern läste {{when}}. Starta boten för att köpa.",
   "store.affordable": "Bara det som går att betala",
   "store.search": "Sök i den här butiken",
   "store.automate": "Automatisera den här butiken",

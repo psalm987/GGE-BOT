@@ -19,7 +19,8 @@ const refusal = (promise: Promise<unknown>) => promise.then(() => "ok", (e: { co
 let api: Api
 let listener: pg.PoolClient
 let runnerUp = true
-let bot: (request: StoreRequest) => StoreWorkerAnswer | undefined
+/** What the runner ends a request with: the worker's answer, `stopped` as when it finds no worker, or nothing. */
+let bot: (request: StoreRequest) => StoreWorkerAnswer | "stopped" | undefined
 let asked: { id: string; request: StoreRequest }[] = []
 
 beforeAll(async () => {
@@ -35,7 +36,7 @@ beforeAll(async () => {
             asked.push({ id: claimed.id, request: claimed.request })
             const answer = bot(claimed.request)
             if (answer)
-                await closeStoreRequest(api.db, claimed.id, { end: "answered", answer })
+                await closeStoreRequest(api.db, claimed.id, answer === "stopped" ? { end: "stopped" } : { end: "answered", answer })
         })()
     })
     await listener.query(`listen ${CHANNELS.store}`)
@@ -83,13 +84,27 @@ test("someone else's account answers exactly as an account that doesn't exist, a
     expect(asked).toEqual([])
 })
 
-test("a stopped bot refuses a read and a buy as stopped, and the buy attempt is still audited", async () => {
+test("a stopped bot refuses a buy as stopped without asking the runner, and the attempt is still audited", async () => {
     const p = await playerWithBot("stopped")
-    expect(await refusal(p.api.store.read({ accountId: p.accountId, shop: "blacksmith" }))).toBe("CONFLICT BOT_STOPPED")
     expect(await refusal(buy(p))).toBe("CONFLICT BOT_STOPPED")
     expect(asked).toEqual([])
     expect(await requests(p)).toEqual([])
     expect((await storeAudits(p)).map(row => [row.action, row.actorId, row.meta])).toMatchObject([["store.buy", p.userId, { ...GOLD, outcome: "botStopped" }]])
+})
+
+test("a stopped bot's read still goes to the runner, which answers with the lists another bot on the server saw", async () => {
+    const p = await playerWithBot("stopped")
+    const shared: StoreShop = { ...SHOP, tabs: SHOP.tabs.map(tab => ({ ...tab, canBuy: false })), shared: { seenAt: 1_765_990_000_000 } }
+    bot = () => ({ kind: "read", shop: shared })
+    expect(await p.api.store.read({ accountId: p.accountId, shop: "blacksmith" })).toEqual(shared)
+    expect(asked.map(a => a.request)).toEqual([{ kind: "read", shop: "blacksmith" }])
+    expect(await storeAudits(p)).toEqual([])
+})
+
+test("a stopped bot's read the runner has no lists for says the bot is stopped", async () => {
+    const p = await playerWithBot("stopped")
+    bot = () => "stopped"
+    expect(await refusal(p.api.store.read({ accountId: p.accountId, shop: "kingsMarket" }))).toBe("CONFLICT BOT_STOPPED")
 })
 
 test("a read returns the shop as the bot read it", async () => {

@@ -88,6 +88,8 @@ export type StoreService = z.infer<typeof StoreService>
 /**
  * A shop as the worker reads it now. Its `tabs` are in the window's order, and there are none while the shop's event
  * is not running (`reason` `closed`). `endsAt` (ms) is when the event closes. Only the King's Market has `services`.
+ * `shared` is set when the account's bot is not running and the lists are the ones another bot on the same server
+ * last saw, at `seenAt` (ms). Then no tab can be bought from.
  */
 export const StoreShop = z.object({
     id: StoreShopId,
@@ -95,6 +97,7 @@ export const StoreShop = z.object({
     services: z.array(StoreService),
     endsAt: z.number().int().optional(),
     reason: StoreBlock.extract(["closed"]).optional(),
+    shared: z.object({ seenAt: z.number().int() }).optional(),
 })
 export type StoreShop = z.infer<typeof StoreShop>
 
@@ -142,6 +145,13 @@ export const StoreRequest = z.discriminatedUnion("kind", [
 export type StoreRequest = z.infer<typeof StoreRequest>
 /** A request that spends. */
 export type StoreTrade = Exclude<StoreRequest, { kind: "read" }>
+
+/**
+ * The part of a shop event's `sei` entry that `shopView.js` reads: the package ids the event lists. It is the same for
+ * every account on a server.
+ */
+export const ShopEntry = z.object({ PIDS: z.array(z.number().int().positive()).max(5000) })
+export type ShopEntry = z.infer<typeof ShopEntry>
 
 /** What the worker answers a StoreRequest with. `shop` is null for a shop the bot's table lacks. */
 export const StoreWorkerAnswer = z.discriminatedUnion("kind", [

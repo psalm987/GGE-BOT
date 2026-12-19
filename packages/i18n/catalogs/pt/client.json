@@ -1431,6 +1431,7 @@
   "nav.store": "Loja",
   "store.shop.kingsMarket": "Mercado do Rei",
   "store.stopped": "Bot parado · inicie para ver e comprar",
+  "store.shared": "Listas lidas por um bot deste servidor {{when}}. Inicie o bot para comprar.",
   "store.affordable": "Só o que dá para pagar",
   "store.search": "Buscar nesta loja",
   "store.automate": "Automatizar esta loja",

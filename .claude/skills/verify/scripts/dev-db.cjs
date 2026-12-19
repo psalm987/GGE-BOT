@@ -6,8 +6,8 @@
 // Usage: node dev-db.cjs log <account name> <level 0|1|2> <plugin> <part>...   e.g. log Ironhold 1 feast notEnoughFoodToFeast
 //        node dev-db.cjs notify <account name> [crash_loop|incoming_attack]
 // Or require it for insertLogLine({ accountName, level, plugin, parts }), insertNotification({ accountName, kind }),
-// insertResources({ accountName, resources }), storeActualState, storePluginSettings(...), storeProblems({ accountName, problems }) and
-// storeSession({ accountName, session }).
+// insertResources({ accountName, resources }), storeActualState, storePluginSettings(...), storeProblems({ accountName, problems }),
+// storeSession({ accountName, session }) and storeShopList({ accountName, eventId, entry, endsAt, seenAt }).
 // The Postgres URL comes from DATABASE_URL, else from the `pnpm dev` banner in DEV_LOG (default /tmp/gge-dev.log).
 const fs = require("node:fs")
 const path = require("node:path")
@@ -171,7 +171,20 @@ function storeProblems({ accountName, problems }) {
     })
 }
 
-module.exports = { withDatabase, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession }
+/**
+ * Stores the list of shop event `eventId` that a bot on the account's server saw at `seenAt` (ms), the way the
+ * runner's StoreDesk keeps a worker's ShopListed message, or drops it for a null `entry`.
+ */
+function storeShopList({ accountName, eventId, entry, endsAt, seenAt }) {
+    return withAccount(accountName, (db, account) => entry === null
+        ? db.query("delete from server_shop_events where event_id = $2 and server_id = (select server_id from game_accounts where id = $1)", [account.id, eventId])
+        : db.query(
+            `insert into server_shop_events (server_id, event_id, entry, ends_at, seen_at) values ((select server_id from game_accounts where id = $1), $2, $3, $4, $5)
+             on conflict (server_id, event_id) do update set entry = $3, ends_at = $4, seen_at = $5`,
+            [account.id, eventId, JSON.stringify(entry), new Date(endsAt), new Date(seenAt)]))
+}
+
+module.exports = { databaseUrl, withDatabase, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, storeShopList }
 
 if (require.main === module) {
     const [command, accountName, level, plugin, ...parts] = process.argv.slice(2)

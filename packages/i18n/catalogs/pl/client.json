@@ -1461,6 +1461,7 @@
   "nav.store": "Sklep",
   "store.shop.kingsMarket": "Targ Królewski",
   "store.stopped": "Bot jest zatrzymany · uruchom go, aby zobaczyć i kupować",
+  "store.shared": "Listy odczytane przez bota na tym serwerze {{when}}. Uruchom bota, aby kupować.",
   "store.affordable": "Tylko na co Cię stać",
   "store.search": "Szukaj w tym sklepie",
   "store.automate": "Zautomatyzuj ten sklep",

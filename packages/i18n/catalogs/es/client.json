@@ -1431,6 +1431,7 @@
   "nav.store": "Tienda",
   "store.shop.kingsMarket": "Mercado del Rey",
   "store.stopped": "Bot detenido · inícialo para ver y comprar",
+  "store.shared": "Listas que leyó un bot de este servidor {{when}}. Inicia el bot para comprar.",
   "store.affordable": "Solo lo que se puede pagar",
   "store.search": "Buscar en esta tienda",
   "store.automate": "Automatizar esta tienda",

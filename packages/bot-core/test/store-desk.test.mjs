@@ -1,19 +1,21 @@
 import { createRequire } from "node:module"
-import { expect, test, vi } from "vitest"
-import { StoreReply } from "@gge/contracts"
+import { afterEach, expect, test, vi } from "vitest"
+import { ShopListed, StoreReply } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
-const { loadModule } = require("./harness/load.cjs")
-const { Store: ACTION, StatusUser } = require("../actions.json")
+const { loadModule, fakeBot } = require("./harness/load.cjs")
+const { Store: ACTION, StatusUser, ShopListed: LISTED } = require("../actions.json")
 
 const SHOP = { id: "armourer", tabs: [], services: [] }
 const ID = "0b0e4a3e-6f0e-4f43-9d55-0d3c1f6b7a10"
 
-function desk(shops) {
+afterEach(() => vi.useRealTimers())
+
+function desk(shops, bot = fakeBot()) {
     const posted = []
     const listeners = []
     const parentPort = { postMessage: message => posted.push(message), on: (event, listener) => event == "message" && listeners.push(listener) }
-    loadModule("storeDesk.js", { parentPort, extra: { "shops.js": shops } })
+    loadModule("storeDesk.js", { bot, parentPort, extra: { "shops.js": shops } })
     const send = message => listeners.forEach(listener => listener(message))
     return {
         send, posted,
@@ -72,5 +74,30 @@ test("the runner's other messages are not the desk's", async () => {
     send([StatusUser])
     await new Promise(resolve => setTimeout(resolve, 10))
     expect(readShop).not.toHaveBeenCalled()
+    expect(posted).toEqual([])
+})
+
+test("a Store shop event the game lists goes to the runner with its package list and end time, and nothing of the player's", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.parse("2031-02-03T04:00:00Z"))
+    const bot = fakeBot()
+    const { posted } = desk({}, bot)
+    bot.events.emit("eventStart", { EID: 116, RS: 3600, PIDS: "3021,3572", OP: [1, 2], TSID: 9 }, { atLogin: true })
+    bot.events.emit("eventStart", { EID: 27, RS: 60, PIDS: [28, 29] })
+
+    expect(posted.map(([action]) => action)).toEqual([LISTED, LISTED])
+    expect(posted.map(([, listed]) => ShopListed.parse(listed))).toEqual([
+        { eventId: 116, endsAt: Date.parse("2031-02-03T05:00:00Z"), entry: { PIDS: [3021, 3572] } },
+        { eventId: 27, endsAt: Date.parse("2031-02-03T04:01:00Z"), entry: { PIDS: [28, 29] } },
+    ])
+    expect(posted[0][1], "only the list, not the rest of the entry").toEqual(ShopListed.parse(posted[0][1]))
+})
+
+test("an event that is no Store shop, or a shop event with no time left, is not sent", () => {
+    const bot = fakeBot()
+    const { posted } = desk({}, bot)
+    bot.events.emit("eventStart", { EID: 72, RS: 3600, PIDS: "5" })
+    bot.events.emit("eventStart", { EID: 80, RS: 0, PIDS: "5" })
+    bot.events.emit("eventStart", { EID: 94 })
     expect(posted).toEqual([])
 })
