@@ -12,7 +12,7 @@ const NOW = Date.parse("2026-12-09T08:00:00Z")
 const DAY = 86_400
 const CASTLE = capture.blacksmith_open.send.payload.CID
 const GOLD_TO_SILVER = 3021, LADDER = 28, RAM = 32, BREW = 2031, SAMURAI_TOKEN = 3307, SAMURAI_HORN = 3308, GOLD_DECO = 2471
-const SCEAT_BOX = 4001, CHARMS = 4002, DUCAT_BOX = 4003, RUBY_BOX = 4004, SILVER_CAT = 4005, GOLD_STOCKED = 4006, KHAN_TABLET = 3195
+const SCEAT_BOX = 4001, CHARMS = 4002, DUCAT_BOX = 4003, RUBY_BOX = 4004, SILVER_CAT = 4005, GOLD_STOCKED = 4006, KHAN_TABLET = 3195, RUBY_OR_GOLD = 4007
 
 const packages = [
     { packageID: "3021", packageType: "currency", costGoldToken: "1", addSilverToken: "2", minLevel: 20, maxLevel: "99", sortOrder: "5" },
@@ -29,6 +29,7 @@ const packages = [
     { packageID: String(SAMURAI_TOKEN), costSamuraiToken: "100", addResourceVillageToken: "1", stock: "15" },
     { packageID: String(SAMURAI_HORN), costSamuraiToken: "250" },
     { packageID: String(KHAN_TABLET), costKhanTablet: "40" },
+    { packageID: String(RUBY_OR_GOLD), packagePriceC2: "500", costGoldToken: "10", sortOrder: "9" },
 ]
 const events = [{ eventID: "80", packageIDs: `${SAMURAI_TOKEN}+${SAMURAI_HORN}+` }, { eventID: "116" }, { eventID: "94" }]
 const currencies = [["35", "GTO", "GoldToken"], ["36", "STO", "SilverToken"], ["15", "STP", "SceatToken"], ["51", "XST", "XmasLTPEToken"], ["7", "ST", "SamuraiToken"], ["64", "IDCT", "ImperialDucat"], ["1", "KT", "KhanTablet"]]
@@ -220,6 +221,7 @@ describe("buying a package", () => {
         ["notSold", "a gold package the event doesn't list", { sei: [{ ...BLACKSMITH, PIDS: String(GOLD_TO_SILVER) }] }, mod => gold(mod, 1, 75_000, GOLD_DECO)],
         ["notSold", "a gold package the game hides from the player's level", { level: { playerLevel: 15, legendLevel: 0 } }, mod => gold(mod)],
         ["notSold", "a ruby package on the gold tab", {}, mod => gold(mod, 1, 15_000, RUBY_BOX)],
+        ["unconfirmed", "a package the game lists under rubies, bought on the gold tab", { sei: [{ ...BLACKSMITH, PIDS: `${BLACKSMITH.PIDS},${RUBY_OR_GOLD}` }] }, mod => gold(mod, 1, 10, RUBY_OR_GOLD)],
         ["notSold", "a ruby package on the Armourer's coin tab", { sei: [ARMOURER] }, mod => mod.buy("armourer", "coins", BREW, 1, 8000)],
         ["notSold", "a package the Armourer does not list", { sei: [{ ...ARMOURER, PIDS: [RAM] }] }, mod => mod.buy("armourer", "coins", LADDER, 1, 220)],
         ["badQuantity", "no packs", {}, mod => gold(mod, 0)],
