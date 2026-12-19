@@ -46,7 +46,7 @@ describe("the Master Blacksmith of 2026-12-19, for a level 70 player of legend l
     })
 
     test("sells the gold-to-silver package a live purchase bought on the gold tab", () => {
-        expect(tabs.find(tab => tab.currency == "goldToken").items).toContainEqual({ pid: 3021, amount: 2, price: 1, maxPerClick: null })
+        expect(tabs.find(tab => tab.currency == "goldToken").items).toContainEqual({ pid: 3021, amount: 2, price: 1, maxPerClick: 1000 })
     })
 })
 

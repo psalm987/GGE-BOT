@@ -112,9 +112,9 @@ describe("reading a shop", () => {
         expect(tabs.find(t => t.id == "goldToken")).toEqual({
             id: "goldToken", balance: 132_188, canBuy: true,
             items: [
-                { pid: GOLD_TO_SILVER, amount: 2, price: 1, maxPerClick: null },
-                { pid: GOLD_DECO, amount: 1, price: 75_000, maxPerClick: null },
-                { pid: GOLD_STOCKED, amount: 1, price: 10, maxPerClick: null, stock: 3 },
+                { pid: GOLD_TO_SILVER, amount: 2, price: 1, maxPerClick: 1000 },
+                { pid: GOLD_DECO, amount: 1, price: 75_000, maxPerClick: 1000 },
+                { pid: GOLD_STOCKED, amount: 1, price: 10, maxPerClick: 1000, stock: 3 },
             ],
         })
         expect(tabs.filter(t => t.id != "goldToken").every(t => !t.canBuy && t.reason == "unconfirmed")).toBe(true)
@@ -137,8 +137,8 @@ describe("reading a shop", () => {
         expect(await mod.readShop("armourer")).toEqual({
             id: "armourer", services: [], endsAt: NOW + 3 * DAY * 1000,
             tabs: [
-                { id: "coins", balance: 50_000, canBuy: true, items: [{ pid: LADDER, amount: 5, price: 220, maxPerClick: 10 }, { pid: RAM, amount: 1, price: 430, maxPerClick: null }] },
-                { id: "rubies", balance: 203_255, canBuy: false, reason: "unconfirmed", items: [{ pid: BREW, amount: 1, price: 8000, maxPerClick: null }] },
+                { id: "coins", balance: 50_000, canBuy: true, items: [{ pid: LADDER, amount: 5, price: 220, maxPerClick: 10 }, { pid: RAM, amount: 1, price: 430, maxPerClick: 1000 }] },
+                { id: "rubies", balance: 203_255, canBuy: false, reason: "unconfirmed", items: [{ pid: BREW, amount: 1, price: 8000, maxPerClick: 1000 }] },
             ],
         })
     })
@@ -147,14 +147,14 @@ describe("reading a shop", () => {
         const { mod } = await game({ sei: [{ EID: 80, RS: DAY }], balances: [["ST", 900]] })
         expect((await mod.readShop("samurai")).tabs).toEqual([{
             id: "samuraiToken", balance: 900, canBuy: false, reason: "unconfirmed",
-            items: [{ pid: SAMURAI_TOKEN, amount: 1, price: 100, maxPerClick: null, stock: 15 }, { pid: SAMURAI_HORN, amount: 1, price: 250, maxPerClick: null }],
+            items: [{ pid: SAMURAI_TOKEN, amount: 1, price: 100, maxPerClick: 1000, stock: 15 }, { pid: SAMURAI_HORN, amount: 1, price: 250, maxPerClick: 1000 }],
         }])
     })
 
     test("the Nomad and Khan shop lists its event's packages by currency, and shows no cap the game hides", async () => {
         const { mod } = await game({ sei: [{ EID: 94, RS: DAY, PIDS: [KHAN_TABLET] }], balances: [["KT", 70]] })
         expect((await mod.readShop("nomadKhan")).tabs).toEqual([
-            { id: "khanTablet", balance: 70, canBuy: false, reason: "unconfirmed", items: [{ pid: KHAN_TABLET, amount: 1, price: 40, maxPerClick: null }] },
+            { id: "khanTablet", balance: 70, canBuy: false, reason: "unconfirmed", items: [{ pid: KHAN_TABLET, amount: 1, price: 40, maxPerClick: 1000 }] },
         ])
     })
 

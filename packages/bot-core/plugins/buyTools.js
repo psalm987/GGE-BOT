@@ -83,8 +83,8 @@ const STORAGE_FULL = [154, 240]
  * had when the bot last bought for it, so a row whose purchases never show up stops buying.
  */
 const sentAt = new Map()
-/** The most packages the overflow burn buys in one run, so a refusal it can't read ends it. */
-const MAX_BURN_ORDERS = 20
+/** The most purchases one run sends, the overflow burn's included, so a refusal the bot can't read ends it. */
+const MAX_ORDERS_PER_RUN = 20
 
 const option = (options, key, fallback) => Number.isFinite(Number(options[key])) && options[key] !== "" && options[key] !== null ? Number(options[key]) : fallback
 
@@ -105,11 +105,11 @@ const BLOCKERS = ["noCastle", "notArrived", "noOffer", "coinFloor", "capReached"
 const STATUS_KEY = { noCastle: "statusBuyToolsNoCastle", notArrived: "statusBuyToolsNotArrived", noOffer: "statusBuyToolsNoOffer", coinFloor: "statusBuyToolsCoinFloor", capReached: "statusBuyToolsCapReached", storageFull: "statusBuyToolsStorageFull", refused: "statusBuyToolsRefused" }
 
 /** Spends the coins above the threshold on the targeted tools, in row order, until the next package doesn't fit. */
-async function burnOverflow(rows, offers, coins, dryRun, active, threshold) {
-    let spent = 0, orders = 0
+async function burnOverflow(rows, offers, coins, dryRun, active, threshold, orders) {
+    let spent = 0
     for (const row of rows) {
         const offer = offers.get(row.tool)
-        while (offer && orders < MAX_BURN_ORDERS && active()) {
+        while (offer && orders < MAX_ORDERS_PER_RUN && active()) {
             const excess = coins - spent - threshold
             const count = Math.min(Math.floor(excess / offer.price), offer.maxPerClick)
             if (!(count > 0))
@@ -147,6 +147,7 @@ async function cycle(active) {
     let coins = resources.coins
     let spent = 0
     let bought = 0
+    let orders = 0
     const outcomes = rows.map(() => new Set())
     const dryBought = new Map()
 
@@ -172,35 +173,43 @@ async function cycle(active) {
             outcomes[i].add("met")
             continue
         }
-        const wanted = Math.ceil((deficit + margin) / offer.perPackage)
-        const byFloor = Math.floor((coins - coinFloor) / offer.price)
-        const byCap = Math.floor((spendCap - spent) / offer.price)
-        const count = Math.min(wanted, offer.maxPerClick, byFloor, byCap)
-        if (!(count > 0)) {
-            outcomes[i].add(byFloor <= byCap ? "coinFloor" : "capReached")
-            continue
+        let wanted = Math.ceil((deficit + margin) / offer.perPackage)
+        while (wanted > 0) {
+            if (orders >= MAX_ORDERS_PER_RUN) {
+                outcomes[i].add("capReached")
+                break
+            }
+            const byFloor = Math.floor((coins - coinFloor) / offer.price)
+            const byCap = Math.floor((spendCap - spent) / offer.price)
+            const count = Math.min(wanted, offer.maxPerClick, byFloor, byCap)
+            if (!(count > 0)) {
+                outcomes[i].add(byFloor <= byCap ? "coinFloor" : "capReached")
+                break
+            }
+            if (!active())
+                return
+            const result = await buy(offer, count, row.castle.area, dryRun)
+            orders++
+            if (result !== 0) {
+                outcomes[i].add(STORAGE_FULL.includes(result) ? "storageFull" : result == NOT_ENOUGH_COINS ? "coinFloor" : "refused")
+                break
+            }
+            const cost = count * offer.price
+            spent += cost
+            coins = dryRun ? coins - cost : Number.isFinite(resources.coins) ? resources.coins : coins - cost
+            bought += count * offer.perPackage
+            wanted -= count
+            if (!dryRun)
+                sentAt.set(key, have)
+            dryBought.set(key, (dryBought.get(key) ?? 0) + count * offer.perPackage)
+            outcomes[i].add("bought")
+            await pause(1500, 4000)
         }
-        if (!active())
-            return
-        const result = await buy(offer, count, row.castle.area, dryRun)
-        if (result !== 0) {
-            outcomes[i].add(STORAGE_FULL.includes(result) ? "storageFull" : result == NOT_ENOUGH_COINS ? "coinFloor" : "refused")
-            continue
-        }
-        const cost = count * offer.price
-        spent += cost
-        coins = dryRun ? coins - cost : Number.isFinite(resources.coins) ? resources.coins : coins - cost
-        bought += count * offer.perPackage
-        if (!dryRun)
-            sentAt.set(key, have)
-        dryBought.set(key, (dryBought.get(key) ?? 0) + count * offer.perPackage)
-        outcomes[i].add("bought")
-        await pause(1500, 4000)
     }
 
     let burned = 0
     if (options.burnOverflow && coins > threshold)
-        burned = await burnOverflow(rows, offers, coins, dryRun, active, threshold)
+        burned = await burnOverflow(rows, offers, coins, dryRun, active, threshold, orders)
 
     const finals = outcomes.map(set => OUTCOMES.find(outcome => set.has(outcome)) ?? "noOffer")
     if (bought > 0 || burned > 0)

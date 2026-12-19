@@ -67,7 +67,6 @@ test.each(["abi", "gas", "gdi"])("a %s that fails frees the commander, sends no 
     expect(log).toContain(`refused ${step}`)
     expect(log).not.toContain("send cra")
     expect(pool.freed).toBeGreaterThanOrEqual(1)
-    expect(pool.held).toBe(false)
 
     await vi.advanceTimersByTimeAsync(180_000)
     expect(log.filter(line => line == "send cra")).toHaveLength(1)

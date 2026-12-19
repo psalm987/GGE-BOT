@@ -12,6 +12,7 @@ const { pause, boxMullerRandom } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
 const { reportAction } = require("./pluginStatus.js")
 const shops = require("./shops.js")
+const { perClickOf } = require("./shopView.js")
 const { mainCastle } = shops
 const COINS_TAB = require("./shopTable.js").tabOf("armourer", "coins")
 
@@ -28,9 +29,8 @@ function liveOffers() {
         const tool = Number(pack?.unitID), price = Number(pack?.packagePriceC1)
         if (!pack || !units.has(tool) || !(price > 0))
             continue
-        const cap = Number(pack.maxBuyPerClick) > 0 ? Number(pack.maxBuyPerClick) : Infinity
         if (!offers.has(tool) || price < offers.get(tool).price)
-            offers.set(tool, { pid, price, perPackage: Number(pack.unitAmount) || 1, maxPerClick: cap })
+            offers.set(tool, { pid, price, perPackage: Number(pack.unitAmount) || 1, maxPerClick: perClickOf(pack) })
     }
     return offers
 }

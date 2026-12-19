@@ -58,8 +58,14 @@ function packSize(pack) {
     return Number(pack.unitAmount) || (adds.length == 1 && Number(pack[adds[0]])) || 1
 }
 
+/** The game client's PackageConst.MAX_BUY_PER_CLICK: a purchase of more packs than this comes back INVALID_AMOUNT. */
+const MAX_BUY_PER_CLICK = 1000
+
+/** The most packs of `pack` one purchase may hold: its own `maxBuyPerClick`, or else the game's default. */
+const perClickOf = pack => Number(pack.maxBuyPerClick) > 0 ? Number(pack.maxBuyPerClick) : MAX_BUY_PER_CLICK
+
 const itemOf = (pack, price) => ({
-    pid: Number(pack.packageID), amount: packSize(pack), price, maxPerClick: Number(pack.maxBuyPerClick) > 0 ? Number(pack.maxBuyPerClick) : null,
+    pid: Number(pack.packageID), amount: packSize(pack), price, maxPerClick: perClickOf(pack),
     ...(Number(pack.stock) > 0 && { stock: Number(pack.stock) }),
 })
 
@@ -86,4 +92,4 @@ function shopView(shop, { entry, eventRow, packages, level, legendLevel }) {
     }))
 }
 
-module.exports = { shopView, currencyOfField, priceFieldOf, costsOf, idList }
+module.exports = { shopView, currencyOfField, priceFieldOf, costsOf, idList, perClickOf }
