@@ -3,7 +3,7 @@ import { createRequire } from "node:module"
 import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, expect, inject, test } from "vitest"
 import type { StoreRequest, StoreShop } from "@gge/contracts"
-import { auditLog, botStatus, CHANNELS, createDb, gameAccounts, openStoreRequest, readStoreRequest, servers, storeRequests, users, type Db } from "@gge/db"
+import { auditLog, botStatus, CHANNELS, createDb, gameAccounts, openStoreRequest, readStoreRequest, servers, serverShopEvents, storeRequests, users, type Db } from "@gge/db"
 import { prunes } from "../src/maintenance.ts"
 import type { ShopData } from "../src/shop-data.ts"
 import { StoreDesk } from "../src/store-desk.ts"
@@ -242,15 +242,31 @@ test("a worker's shop list is kept for its server, and a stopped bot on that ser
     expect(shop?.shared?.seenAt).toBeGreaterThanOrEqual(before - 1000)
 })
 
-test("a stopped bot's read of a shop no bot on its server listed, or whose event has ended, answers closed", async () => {
+test("a stopped bot's read of a shop no bot on its server listed ends as stopped, since nothing says whether it is open", async () => {
     await onServer(42)
     const desk = deskFor(() => undefined)
-    expect(sharedShop(await readOn(desk, "armourer"))).toEqual({ id: "armourer", tabs: [], services: [], reason: "closed" })
+    expect(await readOn(desk, "armourer")).toEqual({ end: "stopped" })
 
     desk.listed(43, { eventId: 27, endsAt: Date.now() + 86_400_000, entry: { PIDS: pidsOf(27) } })
+    await desk.flush()
+    expect(await readOn(desk, "armourer"), "another server's list").toEqual({ end: "stopped" })
+})
+
+test("a stopped bot's read of a shop whose listed event has ended answers closed", async () => {
+    await onServer(42)
+    const desk = deskFor(() => undefined)
     desk.listed(42, { eventId: 27, endsAt: Date.now() - 1000, entry: { PIDS: pidsOf(27) } })
     await desk.flush()
     expect(sharedShop(await readOn(desk, "armourer"))).toMatchObject({ id: "armourer", tabs: [], reason: "closed", shared: {} })
+})
+
+test("a list is kept only for a Store shop's event that ends within 60 days", async () => {
+    await onServer(45)
+    const desk = deskFor(() => undefined)
+    desk.listed(45, { eventId: 4242, endsAt: Date.now() + 86_400_000, entry: { PIDS: [3021] } })
+    desk.listed(45, { eventId: 27, endsAt: Date.now() + 61 * 86_400_000, entry: { PIDS: pidsOf(27) } })
+    await desk.flush()
+    expect(await db.select().from(serverShopEvents).where(eq(serverShopEvents.serverId, 45))).toEqual([])
 })
 
 test("with no worker a King's Market read, or any read before the game data is loaded, ends as stopped", async () => {
