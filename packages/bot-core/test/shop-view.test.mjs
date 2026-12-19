@@ -93,6 +93,10 @@ describe("which packages a shop shows", () => {
         expect(of({ PIDS: [2] })[0].items).toEqual([{ pid: 2, amount: 10, price: 7, maxPerClick: 2, stock: 4 }])
     })
 
+    test("an item without its own per-click limit has the game's, 1,000", () => {
+        expect(of({ PIDS: [1] })[0].items).toEqual([{ pid: 1, amount: 1, price: 5, maxPerClick: 1000 }])
+    })
+
     test("a level the bot hasn't read yet hides nothing by level", () => {
         expect(pids(of({ PIDS: "6,7,8" }, { level: NaN, legendLevel: NaN }))).toEqual([["goldToken", [6, 7, 8]]])
     })

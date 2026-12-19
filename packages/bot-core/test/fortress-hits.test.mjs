@@ -75,3 +75,16 @@ test("out of troops with no army out, the plugin looks again after 5 minutes ins
     await vi.advanceTimersByTimeAsync(5 * 60_000)
     expect(cras(bot)).toHaveLength(1)
 })
+
+test("a fortress is hit within about a second of its cooldown ending, not five seconds later", async () => {
+    const COOLDOWN_S = 600
+    const { bot, map, log } = fortressBot({ fortresses: [{ x: 620, y: 590, wait: COOLDOWN_S }] })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(log).toContain("look 620:590")
+    const opensAt = map[0].timeSinceRequest + COOLDOWN_S * 1000
+    setTimeout(() => { map[0].extraData[2] = 0 }, opensAt - Date.now())
+    await vi.advanceTimersByTimeAsync(COOLDOWN_S * 1000 + 30_000)
+    const [hit] = bot.sent.filter(([cmd]) => cmd == "cra")
+    expect(hit[2] - opensAt).toBeGreaterThanOrEqual(0)
+    expect(hit[2] - opensAt).toBeLessThan(1500)
+})
