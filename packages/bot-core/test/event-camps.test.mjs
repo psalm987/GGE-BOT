@@ -83,6 +83,15 @@ describe("a camp plugin's target", () => {
             expect(queue.pick([march, march], LANDING_GAP_MS + 1)).toBeUndefined()
             expect(queue.pick([march, march], 2 * LANDING_GAP_MS)).toBe(area)
         })
+        test("with skips one camp is ready for its next march within the default attack delay, so the delay paces it", () => {
+            const { pluginOptions } = require("../plugins/attack/attack.js")
+            const defaultDelayMs = 1000 * Number(pluginOptions.find(option => option.key == "attackDelaySeconds").default)
+            const area = { x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 }
+            const queue = campQueue(parseTarget({}), [area])
+            const march = { targetAttack: { x: 1, y: 1 } }
+            expect(queue.pick([], 0)).toBe(area)
+            expect(queue.pick([march], defaultDelayMs)).toBe(area)
+        })
         test("a full camp gets no march past its room without skips, out of skips, or with the skip budget spent", () => {
             const march = { targetAttack: { x: 1, y: 1 } }
             const fresh = () => ({ x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 })
