@@ -11,6 +11,7 @@ const byId = (rows: unknown[], key: string) => new Map(rows.map(row => [Number((
 
 /** The game's shop data from its files in `dataDir`. */
 export async function readShopData(dataDir: string): Promise<ShopData> {
-    const [packages, events, currencies, currencyCaps] = await Promise.all(["packages", "events", "currencies", "currencyCaps"].map(name => rowsOf(dataDir, name)))
-    return { packages: byId(packages!, "packageID"), eventRows: byId(events!, "eventID"), caps: capsOf(currencies!, currencyCaps!) }
+    const rows = (name: string) => rowsOf(dataDir, name)
+    const [packages, events, currencies, currencyCaps] = await Promise.all([rows("packages"), rows("events"), rows("currencies"), rows("currencyCaps")])
+    return { packages: byId(packages, "packageID"), eventRows: byId(events, "eventID"), caps: capsOf(currencies, currencyCaps) }
 }
