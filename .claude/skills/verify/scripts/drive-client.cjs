@@ -5164,11 +5164,11 @@ async function driveStore(page) {
         await page.goto(`${base}/store?tab=goldToken`)
         await page.getByText(sharedLine).waitFor()
 
-        await page.getByRole("tab", { name: "Armourer", exact: true }).click()
+        const [armourerReply] = await Promise.all([page.waitForResponse(res => res.url().endsWith("/rpc/store/read"), { timeout: 30_000 }), page.getByRole("tab", { name: "Armourer", exact: true }).click()])
         await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/armourer`)
-        await page.getByText("Not running now").first().waitFor()
-        assert(await page.getByText("Bot is stopped · start it to see and buy").count() === 1 && await page.getByText(sharedLine).count() === 0,
-            "a shop no bot on the server has listed reads as closed, under the plain stopped banner")
+        await page.getByText("Start the bot to see what this shop sells.").waitFor()
+        assert(armourerReply.status() === 409 && await page.getByText("Not running now").count() === 0 && await page.getByText(sharedLine).count() === 0,
+            `a shop no bot on the server has listed reads as the bot stopped, not as closed (${armourerReply.status()})`)
         const kingsReads = []
         const onRequest = request => { if (request.url().endsWith("/rpc/store/read")) kingsReads.push(request.url()) }
         page.on("request", onRequest)

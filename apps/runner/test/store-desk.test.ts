@@ -279,5 +279,5 @@ test("a shop list that isn't one is dropped", async () => {
     const desk = deskFor(() => undefined)
     desk.listed(44, { eventId: 116, endsAt: Date.now() + 86_400_000, entry: { PIDS: "3021" } })
     await desk.flush()
-    expect(sharedShop(await readOn(desk, "blacksmith"))).toEqual({ id: "blacksmith", tabs: [], services: [], reason: "closed" })
+    expect(await readOn(desk, "blacksmith")).toEqual({ end: "stopped" })
 })

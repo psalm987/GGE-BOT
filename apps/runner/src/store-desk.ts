@@ -17,6 +17,11 @@ type WorkerPort = { postMessage(message: unknown): void }
 /** How long a worker may hold a request before it counts as lost. */
 export const RELAY_MS = { read: 20_000, trade: 5 * 60_000 }
 
+/** The events a worker's shop list is kept for: the Store's shops. */
+const SHOP_EVENTS = new Set(Object.values(SHOPS).flatMap(shop => shop.event === undefined ? [] : [shop.event]))
+/** The furthest end a kept list may have. A shop event runs days, so a later end is a bad message, not a list. */
+const LONGEST_LIST_MS = 60 * 86_400_000
+
 const levelOf = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : undefined
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -77,7 +82,7 @@ export class StoreDesk {
     /** A worker's ShopListed message: its server's list of a shop event, kept for every account on `serverId`. */
     listed(serverId: number, payload: unknown) {
         const listed = ShopListed.safeParse(payload)
-        if (!listed.success)
+        if (!listed.success || !SHOP_EVENTS.has(listed.data.eventId) || listed.data.endsAt > Date.now() + LONGEST_LIST_MS)
             return this.options.logger?.warn("dropped an invalid shop list")
         void this.track(saveShopListed(this.options.db, serverId, listed.data))
     }
@@ -111,7 +116,7 @@ export class StoreDesk {
         const data = this.options.shopData()
         const event = SHOPS[shop]?.event
         const stored = data && event !== undefined ? await readSharedShopList(this.options.db, accountId, event) : undefined
-        if (!data || !stored)
+        if (!data || !stored?.listed)
             return { end: "stopped" }
         const report = (stored.report ?? {}) as { playerLevel?: unknown; legendLevel?: unknown }
         const { listed } = stored
