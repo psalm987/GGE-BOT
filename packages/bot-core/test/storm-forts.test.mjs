@@ -16,10 +16,13 @@ const inventory = () => [melee(601, 5000, { meleeAttack: "90" }), ranged(603, 50
 const storm = (stored, game = {}) => runEvent("attackStormForts", { commanderWhiteList: "1-99", allowLvl70Easy: true, allowLvl80Easy: true, ...stored }, {
     inventory: inventory(), areas: [fort(160, 160, 9), fort(105, 100, 8)], castle: { aqua: 0, getProductionData: { maxAmountAqua: 1_000_000 } }, ...game,
 })
-/** The packages the shop was asked for with `aqua` in a store that holds `max`. No commander is free, so no fort is attacked. */
+/**
+ * The packages the shop was asked for with `aqua` in a store that holds `max`. No commander is free, so no fort is attacked;
+ * the plugin asks for one only once its first round of buying is over.
+ */
 async function shop(stored, aqua, max = aqua) {
-    const { frames } = await storm({ buyCoins: false, ...stored }, { castle: { aqua, getProductionData: { maxAmountAqua: max } }, sends: 0, answer: command => command == "sbp" ? [{}, 0] : undefined })
-    await new Promise(resolve => setTimeout(resolve, 20))
+    const { frames, askedForCommander } = await storm({ buyCoins: false, ...stored }, { castle: { aqua, getProductionData: { maxAmountAqua: max } }, sends: 0, answer: command => command == "sbp" ? [{}, 0] : undefined })
+    await askedForCommander
     return frames.filter(([command]) => command == "sbp").map(([, order]) => order.PID)
 }
 
