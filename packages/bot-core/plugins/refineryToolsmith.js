@@ -40,6 +40,8 @@ const optionDefs = [
     },
     { type: "Number", key: "rentCoinCap", min: 0, max: 100_000_000, step: 500_000, unit: "coins", default: 10_000_000, advanced: true },
     { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 100_000, unit: "coins", default: 1_000_000, advanced: true },
+    { type: "Checkbox", key: "feedCrafting", default: false },
+    { type: "Number", key: "feedKeep", min: 0, max: 10_000_000, step: 1_000, default: 20_000, advanced: true },
     { type: "Checkbox", key: "dryRunOrders", default: false, advanced: true },
 ]
 
@@ -47,8 +49,8 @@ if (require("node:worker_threads").isMainThread)
     return module.exports = { pluginOptions: optionDefs }
 
 const err = require("../err.json")
-const { events, botConfig, xtHandler } = require("../ggeBot.js")
-const { castles, resources } = require("../protocols.js")
+const { events, botConfig, xtHandler, playerInfo } = require("../ggeBot.js")
+const { castles, resources, ClientCommands } = require("../protocols.js")
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const { refusalMemory } = require("../refusals.js")
@@ -75,6 +77,8 @@ const buildingRows = loadItem("buildings").filter(b => b.name == "Refinery" || b
 const researchEffects = new Map(loadItem("researches").map(r => [Number(r.researchID), String(r.effects ?? "")]))
 const BUILDING_NAMES = { 1: "Refinery", 2: "Toolsmith" }
 const groupOfRecipe = new Map(recipes.map(r => [Number(r.craftingRecipeId), Number(r.recipeGroupID)]))
+/** The share of a kingdom transfer lost on the way into each kingdom, in %: 25 into the Great Empire, 20 elsewhere. */
+const travelTax = new Map(loadItem("kingdoms").map(k => [Number(k.kID), Number(k.resourceTravelTaxRate)]))
 
 /** What one craft costs, by the holder that pays: the castle for its resources, the account for refined wood and stone. */
 const CASTLE_PAYS = { costWood: "wood", costStone: "stone", costCoal: "coal", costOil: "oil", costGlass: "glass", costIron: "iron" }
@@ -326,6 +330,7 @@ async function fill(entry, castle, b, round) {
         if (!pick) {
             outcomes.add("short")
             round.short ??= candidates[start].product.name
+            noteLack(candidates[start].recipe, castle, free.length, round)
             return outcomes
         }
         const request = { KID: b.KID, AID: b.AID, OID: b.OID, PWR: 0, CRID: Number(pick.recipe.craftingRecipeId) }
@@ -347,6 +352,98 @@ async function fill(entry, castle, b, round) {
         await pause(2000, 4000)
     }
     return outcomes
+}
+
+// ---- Coal, oil, glass and iron from other kingdoms ----
+
+/** The resources a kingdom transfer brings for crafting, by cost field: the castle's count and the transfer's goods code. */
+const SENDABLE = { costCoal: ["coal", "C"], costOil: ["oil", "O"], costGlass: ["glass", "G"], costIron: ["iron", "I"] }
+const STORAGE = { coal: "maxAmountCoal", oil: "maxAmountOil", glass: "maxAmountGlass", iron: "maxAmountIron" }
+/** The game's transfer window offers these four only to Legend players, from level 70. */
+const LEGEND_LEVEL = 70
+/** The Storm Islands and Berimond never send: their stock is for their own troops and events. */
+const NEVER_SENDS = new Set([4, 10])
+/** A goods under this is not worth one of the kingdom's transfers, which take 2 hours each. */
+const MIN_SEND = 1000
+
+/**
+ * Notes what `castle` lacks to make `recipe` in each of its `free` slots, of the goods a kingdom transfer can bring.
+ * Buildings of one castle add up.
+ */
+function noteLack(recipe, castle, free, round) {
+    for (const [field, need] of costsOf(recipe)) {
+        if (!(field in SENDABLE))
+            continue
+        const lack = need * free - held(field, castle, round).left
+        if (lack <= 0)
+            continue
+        const entry = round.lacking.get(castle) ?? {}
+        entry[SENDABLE[field][0]] = (entry[SENDABLE[field][0]] ?? 0) + lack
+        round.lacking.set(castle, entry)
+    }
+}
+
+/** Whether a goods transfer into the castle's kingdom is still on its way: the game takes one at a time. */
+function transferOnItsWay(castle) {
+    const t = castle.resourceTransfer
+    return t?.remainingTime > 0 && t.remainingTime * SECOND - (Date.now() - (t.seenAt ?? 0)) > 0
+}
+
+/**
+ * The goods to send `target` for what it lacks: each lack plus the share lost on the way, no more than the castle
+ * stores, from the castle in another kingdom that can spare the most of them above `keep`.
+ */
+function order(target, lack, keep) {
+    const arrives = 1 - (travelTax.get(target.kingdomID) ?? 25) / 100
+    const wanted = Object.entries(lack).map(([name, n]) => {
+        const room = Number(target.getProductionData?.[STORAGE[name]]) - Number(target[name])
+        return [name, Math.min(Math.ceil(n / arrives), Number.isFinite(room) ? Math.floor(Math.max(0, room) / arrives) : Infinity)]
+    })
+    const offers = castles
+        .filter(c => c.kingdomID != target.kingdomID && !NEVER_SENDS.has(c.kingdomID) && Number.isInteger(c.id))
+        .map(from => ({ from, goods: wanted.map(([name, n]) => [name, Math.min(n, Math.floor(Number(from[name]) - keep) || 0)]).filter(([, n]) => n >= MIN_SEND) }))
+        .filter(o => o.goods.length > 0)
+    const total = o => o.goods.reduce((sum, [, n]) => sum + n, 0)
+    return offers.sort((a, b) => total(b) - total(a))[0]
+}
+
+const CODE = Object.fromEntries(Object.values(SENDABLE))
+let legendLogged = false
+
+/** Sends each crafting castle that came up short what it lacks, by kingdom transfer, one transfer into each kingdom. */
+async function feed(round) {
+    if (!pluginOptions.feedCrafting || round.lacking.size == 0)
+        return
+    if (!(Number(playerInfo.playerLevel) >= LEGEND_LEVEL)) {
+        if (!legendLogged)
+            console.warn("craftingFeedNeedsLegend")
+        legendLogged = true
+        return
+    }
+    const keep = asNumber(pluginOptions.feedKeep, 20_000)
+    for (const [target, lack] of round.lacking) {
+        if (NEVER_SENDS.has(target.kingdomID) || transferOnItsWay(target))
+            continue
+        const pick = order(target, lack, keep)
+        if (!pick) {
+            console.log("craftingFeedNoSender", target.kingdomID, " ", JSON.stringify(lack))
+            continue
+        }
+        const goods = pick.goods.map(([name, n]) => [CODE[name], n])
+        const request = { SCID: pick.from.id, SKID: pick.from.kingdomID, TKID: target.kingdomID, G: goods }
+        if (round.dryRun) {
+            console.log("dryRunKgt", JSON.stringify(request))
+            continue
+        }
+        const result = await ClientCommands.kingdomUnitTransfer(request.SCID, request.SKID, request.TKID, goods)
+        if (result === 0) {
+            for (const [name, n] of pick.goods)
+                pick.from[name] -= n
+            console.log("craftingResourcesSent", JSON.stringify(request))
+        } else
+            console.warn("craftingTransferRefused", err[result] ?? result, " ", JSON.stringify(request))
+        await pause(2000, 4000)
+    }
 }
 
 /** The blockers in the order the status names them when nothing was started or rented. */
@@ -374,7 +471,7 @@ async function cycle(active) {
 
     const round = {
         dryRun: Boolean(pluginOptions.dryRunOrders), cap: asNumber(pluginOptions.rentCoinCap, 10_000_000), floor: asNumber(pluginOptions.coinFloor, 1_000_000),
-        spent: 0, used: new Map(), slots: 0, crafts: 0, short: undefined,
+        spent: 0, used: new Map(), slots: 0, crafts: 0, short: undefined, lacking: new Map(),
     }
     const outcomes = new Set()
     for (const entry of entries) {
@@ -411,6 +508,8 @@ async function cycle(active) {
             learned.accepted(entry.key)
         done.forEach(o => outcomes.add(o))
     }
+    if (active())
+        await feed(round)
 
     if (round.crafts + round.slots > 0)
         reportStatus(round.dryRun ? "waiting" : "running", round.dryRun ? "statusCraftingDryRun" : "statusCraftingStarted", { crafts: round.crafts, slots: round.slots, coins: round.spent })

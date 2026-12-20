@@ -447,7 +447,9 @@ class UnlockInfo {
         this.eventRewardsEndID = Number(e.CRS) //Probs relating to storm rewards
     }
 }
+/** `remainingTime` is the seconds left at `seenAt`, when the game sent it; it never counts down. */
 const ResourceTransfer = e => ({
+    seenAt: Date.now(),
     remainingTime: Number(e?.RS),
     resources : e?.G ? new Resources(Object.fromEntries(e.G)) : new Resources()
 })
