@@ -45,5 +45,16 @@
   "station_result.gates_unsure.body": "O bot deu a ordem de abri-los por {{rubies}} rubis, mas o jogo não confirmou. Verifique o castelo no jogo. O bot não vai pagá-los de novo até passarem as 6 ou 12 horas que você escolheu.",
   "plugin_finished.title": "{{plugin}} desligado em {{accountName}}",
   "plugin_finished.body.done": "Ele fez tudo o que podia neste evento. Ligue-o de novo quando o evento voltar.",
-  "plugin_finished.body.eventOver": "O evento dele não está acontecendo. Ligue-o de novo quando o evento voltar."
+  "plugin_finished.body.eventOver": "O evento dele não está acontecendo. Ligue-o de novo quando o evento voltar.",
+  "commander_conflict.title": "Outra coisa envia comandantes em {{accountName}}",
+  "commander_conflict.source.baron": "O Conselheiro dos barões do jogo parece atacar barões com comandantes que o bot também usa.",
+  "commander_conflict.source.nomad": "O Conselheiro nômade do jogo parece atacar acampamentos nômades ou do Khan com comandantes que o bot também usa.",
+  "commander_conflict.source.samurai": "O Conselheiro samurai do jogo parece atacar acampamentos samurais com comandantes que o bot também usa.",
+  "commander_conflict.source.berimond": "O Conselheiro de Berimond do jogo parece atacar acampamentos de Berimond com comandantes que o bot também usa.",
+  "commander_conflict.source.other": "Alguém ou algo além do bot, como você no jogo ou outra ferramenta, envia comandantes que o bot também usa.",
+  "commander_conflict.source.refused": "O jogo continua recusando ataques com comandantes que o bot julgava em casa, então outra coisa, como um dos conselheiros do jogo, os envia.",
+  "commander_conflict.commanders": "Comandantes: {{list}}.",
+  "commander_conflict.plugins": "Plugins do bot que usam comandantes: {{list}}.",
+  "commander_conflict.skipping": "O bot deixa cada um deles em paz por uma hora depois da última vez que o vê em uso. Para acabar com o choque, desligue o conselheiro ou mantenha os comandantes dele fora das listas de comandantes do bot.",
+  "commander_conflict.notSkipping": "O jogo continuará recusando os ataques do bot com eles, e 3 recusas em 10 minutos pausam todos os ataques por 10 minutos. Ligue “Deixar em paz os comandantes usados fora do bot” em Configurações da conta ou desligue o conselheiro."
 }

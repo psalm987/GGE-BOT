@@ -11,9 +11,14 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 const MINUTE = 60_000
 class Lord { constructor(e) { this.lordID = e.ID; this.lordPosition = e.VIS } }
 
-/** The real commander pool with two commanders (lord ids 1 and 2), the player's movements and a stand-in `gam` resync. */
-function pool() {
+/**
+ * The real commander pool with two commanders (lord ids 1 and 2), the player's movements and a stand-in `gam` resync.
+ * `skipOutside` is the pool's setting for commanders something else sends; unset it is on.
+ */
+function pool({ skipOutside } = {}) {
     const bot = fakeBot()
+    if (skipOutside !== undefined)
+        bot.botConfig.plugins.commander = { skipOutsideCommanders: skipOutside }
     const movementEvents = new EventEmitter()
     const movements = []
     const syncs = []
@@ -76,8 +81,8 @@ test("a commander a plugin holds is never freed by the safety net, however long 
     expect(isFree(commanders, lord.lordID)).toBe(false)
 })
 
-test("a commander the game refused as busy stays busy 3 minutes, is handed to no waiting plugin meanwhile, and asks for the movement list", async () => {
-    const commanders = pool()
+test("with the pool's outside-use setting off, a commander the game refused as busy stays busy 3 minutes, is handed to no waiting plugin meanwhile, and asks for the movement list", async () => {
+    const commanders = pool({ skipOutside: false })
     const first = commanders.take()
     const second = commanders.take()
     let handed

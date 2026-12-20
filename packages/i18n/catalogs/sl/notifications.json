@@ -49,5 +49,16 @@
   "station_result.gates_unsure.body": "Bot je ukazal, da se odprejo za {{rubies}} rubinov, a igra tega ni potrdila. Preveri grad v igri. Bot jih ne bo znova plačal, dokler ne mine 6 ali 12 ur, ki si jih izbral.",
   "plugin_finished.title": "{{plugin}} se je izklopil na računu {{accountName}}",
   "plugin_finished.body.done": "Naredil je vse, kar lahko v tem dogodku. Ko se dogodek vrne, ga spet vklopi.",
-  "plugin_finished.body.eventOver": "Njegov dogodek trenutno ne poteka. Ko se dogodek vrne, ga spet vklopi."
+  "plugin_finished.body.eventOver": "Njegov dogodek trenutno ne poteka. Ko se dogodek vrne, ga spet vklopi.",
+  "commander_conflict.title": "Nekaj drugega pošilja poveljnike na računu {{accountName}}",
+  "commander_conflict.source.baron": "Svetovalec baronov v igri očitno napada barone s poveljniki, ki jih uporablja tudi bot.",
+  "commander_conflict.source.nomad": "Svetovalec Nomadov v igri očitno napada tabore Nomadov ali Kana s poveljniki, ki jih uporablja tudi bot.",
+  "commander_conflict.source.samurai": "Svetovalec Samurajev v igri očitno napada tabore Samurajev s poveljniki, ki jih uporablja tudi bot.",
+  "commander_conflict.source.berimond": "Svetovalec Berimonda v igri očitno napada tabore Berimonda s poveljniki, ki jih uporablja tudi bot.",
+  "commander_conflict.source.other": "Nekdo ali nekaj drugega kot bot, na primer ti v igri ali drugo orodje, pošilja poveljnike, ki jih uporablja tudi bot.",
+  "commander_conflict.source.refused": "Igra še naprej zavrača napade s poveljniki, za katere je bot mislil, da so doma, zato jih pošilja nekaj drugega, na primer eden od svetovalcev v igri.",
+  "commander_conflict.commanders": "Poveljniki: {{list}}.",
+  "commander_conflict.plugins": "Botovi vtičniki, ki uporabljajo poveljnike: {{list}}.",
+  "commander_conflict.skipping": "Bot pusti vsakega od njih pri miru eno uro po zadnjem trenutku, ko ga vidi v uporabi. Da ustaviš spopad, izklopi svetovalca ali njegove poveljnike drži zunaj botovih seznamov poveljnikov.",
+  "commander_conflict.notSkipping": "Igra bo še naprej zavračala botove napade z njimi, 3 zavrnitve v 10 minutah pa začasno ustavijo vsak napad za 10 minut. Vklopi „Pusti poveljnike, uporabljene zunaj bota, pri miru“ v Nastavitvah računa ali izklopi svetovalca."
 }

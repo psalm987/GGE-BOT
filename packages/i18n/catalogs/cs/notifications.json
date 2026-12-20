@@ -49,5 +49,16 @@
   "station_result.gates_unsure.body": "Bot nařídil jejich otevření za {{rubies}} rubínů, ale hra to nepotvrdila. Zkontroluj hrad ve hře. Bot za ně znovu nezaplatí, dokud neuplyne 6 nebo 12 hodin, které sis zvolil.",
   "plugin_finished.title": "{{plugin}} se na účtu {{accountName}} vypnul",
   "plugin_finished.body.done": "V této události udělal vše, co mohl. Až se událost vrátí, znovu ho zapněte.",
-  "plugin_finished.body.eventOver": "Jeho událost neprobíhá. Až se událost vrátí, znovu ho zapněte."
+  "plugin_finished.body.eventOver": "Jeho událost neprobíhá. Až se událost vrátí, znovu ho zapněte.",
+  "commander_conflict.title": "Něco jiného posílá velitele na účtu {{accountName}}",
+  "commander_conflict.source.baron": "Poradce pro barony ve hře zřejmě útočí na barony s veliteli, které používá i bot.",
+  "commander_conflict.source.nomad": "Nomádský poradce ve hře zřejmě útočí na tábory Nomádů nebo Chána s veliteli, které používá i bot.",
+  "commander_conflict.source.samurai": "Samurajský poradce ve hře zřejmě útočí na tábory Samurajů s veliteli, které používá i bot.",
+  "commander_conflict.source.berimond": "Poradce Berimondu ve hře zřejmě útočí na tábory Berimondu s veliteli, které používá i bot.",
+  "commander_conflict.source.other": "Někdo nebo něco jiného než bot, třeba vy ve hře nebo jiný nástroj, posílá velitele, které používá i bot.",
+  "commander_conflict.source.refused": "Hra stále odmítá útoky s veliteli, o kterých bot myslel, že jsou doma, takže je posílá něco jiného, například některý z poradců ve hře.",
+  "commander_conflict.commanders": "Velitelé: {{list}}.",
+  "commander_conflict.plugins": "Pluginy bota, které používají velitele: {{list}}.",
+  "commander_conflict.skipping": "Bot nechá každého z nich na pokoji hodinu po posledním zjištění, že byl použit. Abyste střetu zabránili, vypněte poradce nebo jeho velitele vyřaďte ze seznamů velitelů bota.",
+  "commander_conflict.notSkipping": "Hra bude útoky bota s nimi dál odmítat a 3 odmítnutí za 10 minut zastaví všechny útoky na 10 minut. Zapněte „Nechat velitele použité mimo bota na pokoji“ v Nastavení účtu, nebo poradce vypněte."
 }

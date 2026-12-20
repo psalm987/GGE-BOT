@@ -96,6 +96,7 @@
   "emailWhen.incoming_attack": "plejer jattakka wieħed mill-kasteli tiegħi (Auto Station)",
   "emailWhen.station_result": "Auto Station iċaqlaq it-truppi jew jiftaħ il-bibien",
   "emailWhen.plugin_finished": "plugin ta' avveniment jitfi lilu nnifsu meta l-avveniment tiegħu jintemm",
+  "emailWhen.commander_conflict": "xi ħaġa oħra, bħal wieħed mill-konsulenti tal-logħba, tibgħat kmandanti li l-bot juża",
   "emailWhen.sentTo": "L-imejls jintbagħtu lil {{email}}. Kull wieħed minn dawn jidher ukoll taħt il-qampiena, kulma tagħżel hawn.",
   "emailWhen.unverified": "Ikkonferma l-indirizz tal-imejl tiegħek biex tirċevihom. Sa dak iż-żmien jidhru biss taħt il-qampiena.",
   "discordStatus.title": "Kanal tal-istatus ta' Discord",

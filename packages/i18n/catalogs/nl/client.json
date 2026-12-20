@@ -87,6 +87,7 @@
   "emailWhen.incoming_attack": "een speler een van mijn kastelen aanvalt (Auto-stationering)",
   "emailWhen.station_result": "Auto-stationering troepen wegtrekt of de poorten opent",
   "emailWhen.plugin_finished": "een evenementplugin zichzelf uitschakelt zodra het evenement voorbij is",
+  "emailWhen.commander_conflict": "iets anders, zoals een van de adviseurs van het spel, commandanten stuurt die de bot gebruikt",
   "emailWhen.sentTo": "E-mails gaan naar {{email}}. Elk van deze meldingen staat ook onder de bel, wat je hier ook kiest.",
   "emailWhen.unverified": "Bevestig je e-mailadres om deze te ontvangen. Tot dan staan ze alleen onder de bel.",
   "discordStatus.title": "Statuskanaal op Discord",

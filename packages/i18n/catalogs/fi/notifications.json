@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "Botti käski avata ne {{rubies}} rubiinilla, mutta peli ei vahvistanut sitä. Tarkista linna pelissä. Botti ei maksa niistä uudelleen ennen kuin valitsemasi 6 tai 12 tuntia ovat kuluneet.",
   "plugin_finished.title": "{{plugin}} kytkeytyi pois tililtä {{accountName}}",
   "plugin_finished.body.done": "Se teki tässä tapahtumassa kaiken, minkä pystyy. Kytke se uudelleen päälle, kun tapahtuma palaa.",
-  "plugin_finished.body.eventOver": "Sen tapahtuma ei ole käynnissä. Kytke se uudelleen päälle, kun tapahtuma palaa."
+  "plugin_finished.body.eventOver": "Sen tapahtuma ei ole käynnissä. Kytke se uudelleen päälle, kun tapahtuma palaa.",
+  "commander_conflict.title": "Jokin muu lähettää komentajia tilillä {{accountName}}",
+  "commander_conflict.source.baron": "Pelin paronineuvoja näyttää hyökkäävän paronien kimppuun komentajilla, joita botti käyttää myös.",
+  "commander_conflict.source.nomad": "Pelin Nomadi-neuvoja näyttää hyökkäävän paimentolais- tai kaanileireihin komentajilla, joita botti käyttää myös.",
+  "commander_conflict.source.samurai": "Pelin samuraineuvoja näyttää hyökkäävän samuraileireihin komentajilla, joita botti käyttää myös.",
+  "commander_conflict.source.berimond": "Pelin Berimond-neuvoja näyttää hyökkäävän Berimondin leireihin komentajilla, joita botti käyttää myös.",
+  "commander_conflict.source.other": "Joku tai jokin muu kuin botti, kuten sinä pelissä tai jokin toinen työkalu, lähettää komentajia, joita botti käyttää myös.",
+  "commander_conflict.source.refused": "Peli hylkää yhä hyökkäyksiä komentajilla, joiden botti luuli olevan kotona, joten jokin muu, kuten yksi pelin neuvojista, lähettää heitä.",
+  "commander_conflict.commanders": "Komentajat: {{list}}.",
+  "commander_conflict.plugins": "Komentajia käyttävät botin laajennukset: {{list}}.",
+  "commander_conflict.skipping": "Botti jättää jokaisen heistä rauhaan tunniksi sen jälkeen, kun se on viimeksi nähnyt hänet käytössä. Voit lopettaa törmäyksen sammuttamalla neuvojan tai pitämällä sen komentajat poissa botin komentajalistoista.",
+  "commander_conflict.notSkipping": "Peli hylkää botin hyökkäykset heillä edelleen, ja 3 hylkäystä 10 minuutissa keskeyttää kaikki hyökkäykset 10 minuutiksi. Kytke Tilin asetuksissa päälle ”Jätä botin ulkopuolella käytetyt komentajat rauhaan” tai sammuta neuvoja."
 }

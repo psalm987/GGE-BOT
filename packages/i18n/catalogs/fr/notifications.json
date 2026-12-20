@@ -45,5 +45,16 @@
   "station_result.gates_unsure.body": "Le bot a donné l'ordre de les ouvrir pour {{rubies}} rubis, mais le jeu ne l'a pas confirmé. Vérifie le château dans le jeu. Le bot ne les repaiera pas avant la fin des 6 ou 12 heures que tu as choisies.",
   "plugin_finished.title": "{{plugin}} désactivé sur {{accountName}}",
   "plugin_finished.body.done": "Il a fait tout ce qu'il pouvait pendant cet événement. Réactivez-le quand l'événement reviendra.",
-  "plugin_finished.body.eventOver": "Son événement n'est pas en cours. Réactivez-le quand l'événement reviendra."
+  "plugin_finished.body.eventOver": "Son événement n'est pas en cours. Réactivez-le quand l'événement reviendra.",
+  "commander_conflict.title": "Autre chose envoie des commandants sur {{accountName}}",
+  "commander_conflict.source.baron": "Le Conseiller des fieffés coquins du jeu semble attaquer des fieffés coquins avec des commandants que le bot utilise aussi.",
+  "commander_conflict.source.nomad": "Le Conseiller nomade du jeu semble attaquer des camps nomades ou du Khan avec des commandants que le bot utilise aussi.",
+  "commander_conflict.source.samurai": "Le Conseiller samouraï du jeu semble attaquer des camps de samouraïs avec des commandants que le bot utilise aussi.",
+  "commander_conflict.source.berimond": "Le Conseiller de Berimond du jeu semble attaquer des camps de Berimond avec des commandants que le bot utilise aussi.",
+  "commander_conflict.source.other": "Quelqu'un ou quelque chose d'autre que le bot, comme vous dans le jeu ou un autre outil, envoie des commandants que le bot utilise aussi.",
+  "commander_conflict.source.refused": "Le jeu continue de refuser des attaques avec des commandants que le bot croyait rentrés, donc autre chose, comme l'un des conseillers du jeu, les envoie.",
+  "commander_conflict.commanders": "Commandants : {{list}}.",
+  "commander_conflict.plugins": "Plugins du bot qui utilisent des commandants : {{list}}.",
+  "commander_conflict.skipping": "Le bot laisse chacun d'eux tranquille pendant une heure après la dernière fois qu'il le voit utilisé. Pour mettre fin au conflit, désactivez le conseiller ou retirez ses commandants des listes de commandants du bot.",
+  "commander_conflict.notSkipping": "Le jeu continuera de refuser les attaques du bot avec eux, et 3 refus en 10 minutes mettent toutes les attaques en pause pendant 10 minutes. Activez «Laisser tranquilles les commandants utilisés hors du bot» dans Réglages du compte ou désactivez le conseiller."
 }

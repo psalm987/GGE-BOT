@@ -87,6 +87,7 @@
   "emailWhen.incoming_attack": "en spiller angriper et av slottene mine (Auto Station)",
   "emailWhen.station_result": "Auto Station flytter ut tropper eller åpner portene",
   "emailWhen.plugin_finished": "en event-plugin slår seg selv av når eventet er over",
+  "emailWhen.commander_conflict": "noe annet, for eksempel en av spillets rådgivere, sender kommandanter som boten bruker",
   "emailWhen.sentTo": "E-postene sendes til {{email}}. Alle disse vises også under bjella, uansett hva du velger her.",
   "emailWhen.unverified": "Bekreft e-postadressen din for å få dem. Til da vises de bare under bjella.",
   "discordStatus.title": "Statuskanal på Discord",

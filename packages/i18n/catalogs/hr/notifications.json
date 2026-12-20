@@ -45,5 +45,16 @@
   "station_result.gates_unsure.body": "Bot je naredio da se otvore za {{rubies}} rubina, ali igra to nije potvrdila. Provjeri dvorac u igri. Bot ih neće ponovno platiti dok ne prođe 6 ili 12 sati koje si odabrao.",
   "plugin_finished.title": "{{plugin}} se isključio na računu {{accountName}}",
   "plugin_finished.body.done": "Napravio je sve što može u ovom događaju. Ponovno ga uključi kad se događaj vrati.",
-  "plugin_finished.body.eventOver": "Njegov događaj nije u tijeku. Ponovno ga uključi kad se događaj vrati."
+  "plugin_finished.body.eventOver": "Njegov događaj nije u tijeku. Ponovno ga uključi kad se događaj vrati.",
+  "commander_conflict.title": "Nešto drugo šalje zapovjednike na računu {{accountName}}",
+  "commander_conflict.source.baron": "Savjetnik za barune u igri izgleda napada barune zapovjednicima koje koristi i bot.",
+  "commander_conflict.source.nomad": "Nomadski savjetnik u igri izgleda napada logore Nomada ili Kana zapovjednicima koje koristi i bot.",
+  "commander_conflict.source.samurai": "Savjetnik za Samuraje u igri izgleda napada logore Samuraja zapovjednicima koje koristi i bot.",
+  "commander_conflict.source.berimond": "Berimondski savjetnik u igri izgleda napada logore Berimonda zapovjednicima koje koristi i bot.",
+  "commander_conflict.source.other": "Netko ili nešto osim bota, na primjer ti u igri ili drugi alat, šalje zapovjednike koje koristi i bot.",
+  "commander_conflict.source.refused": "Igra i dalje odbija napade zapovjednicima za koje je bot mislio da su kod kuće, pa ih šalje nešto drugo, na primjer neki od savjetnika u igri.",
+  "commander_conflict.commanders": "Zapovjednici: {{list}}.",
+  "commander_conflict.plugins": "Botovi dodaci koji koriste zapovjednike: {{list}}.",
+  "commander_conflict.skipping": "Bot ostavlja svakog od njih na miru sat vremena nakon što ga zadnji put vidi u upotrebi. Da zaustaviš sukob, isključi savjetnika ili drži njegove zapovjednike izvan botovih popisa zapovjednika.",
+  "commander_conflict.notSkipping": "Igra će i dalje odbijati botove napade s njima, a 3 odbijanja u 10 minuta pauziraju svaki napad na 10 minuta. Uključi „Ostavi na miru zapovjednike korištene izvan bota“ u Postavkama računa ili isključi savjetnika."
 }

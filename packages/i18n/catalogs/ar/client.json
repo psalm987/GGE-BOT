@@ -99,6 +99,7 @@
   "emailWhen.incoming_attack": "يهاجم لاعب إحدى قلاعي (التمركز التلقائي)",
   "emailWhen.station_result": "يُخرج التمركز التلقائي الجنود أو يفتح البوابات",
   "emailWhen.plugin_finished": "تُوقف إضافة حدث نفسها بعد انتهاء حدثها",
+  "emailWhen.commander_conflict": "يرسل شيء آخر، مثل أحد مستشاري اللعبة، قادة يستخدمهم البوت",
   "emailWhen.sentTo": "تُرسل الرسائل إلى {{email}}. كل واحدة من هذه تظهر أيضًا تحت الجرس، مهما اخترت هنا.",
   "emailWhen.unverified": "أكّد عنوان بريدك الإلكتروني لتصلك هذه الرسائل. إلى أن تفعل، تظهر تحت الجرس فقط.",
   "discordStatus.title": "قناة حالة Discord",

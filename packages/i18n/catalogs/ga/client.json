@@ -96,6 +96,7 @@
   "emailWhen.incoming_attack": "a ionsaíonn imreoir ceann de mo chaisleáin (Auto Station)",
   "emailWhen.station_result": "a bhogann Auto Station trúpaí amach nó a osclaíonn sé na geataí",
   "emailWhen.plugin_finished": "a mhúchann breiseán ócáide é féin nuair a bhíonn a ócáid thart",
+  "emailWhen.commander_conflict": "a sheolann rud éigin eile, mar shampla ceann de chomhairleoirí an chluiche, ceannasaithe a úsáideann an bot",
   "emailWhen.sentTo": "Téann ríomhphoist chuig {{email}}. Taispeántar gach ceann acu seo freisin faoin gclog, cibé rud a roghnaíonn tú anseo.",
   "emailWhen.unverified": "Deimhnigh do sheoladh ríomhphoist chun iad seo a fháil. Go dtí sin ní thaispeántar iad ach faoin gclog.",
   "discordStatus.title": "Cainéal stádais Discord",

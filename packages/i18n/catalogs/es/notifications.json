@@ -45,5 +45,16 @@
   "station_result.gates_unsure.body": "El bot ordenó abrirlas por {{rubies}} rubíes, pero el juego no lo confirmó. Revisa el castillo en el juego. El bot no volverá a pagarlas hasta que pasen las 6 o 12 horas que elegiste.",
   "plugin_finished.title": "{{plugin}} se desactivó en {{accountName}}",
   "plugin_finished.body.done": "Hizo todo lo que podía en este evento. Vuelve a activarlo cuando regrese el evento.",
-  "plugin_finished.body.eventOver": "Su evento no está activo. Vuelve a activarlo cuando regrese el evento."
+  "plugin_finished.body.eventOver": "Su evento no está activo. Vuelve a activarlo cuando regrese el evento.",
+  "commander_conflict.title": "Algo más envía comandantes en {{accountName}}",
+  "commander_conflict.source.baron": "El Asesor de barones del juego parece atacar a los barones ladrones con comandantes que el bot también usa.",
+  "commander_conflict.source.nomad": "El Asesor nómada del juego parece atacar campamentos nómadas o del Khan con comandantes que el bot también usa.",
+  "commander_conflict.source.samurai": "El Asesor samurái del juego parece atacar campamentos samuráis con comandantes que el bot también usa.",
+  "commander_conflict.source.berimond": "El Asesor de Berimond del juego parece atacar campamentos de Berimond con comandantes que el bot también usa.",
+  "commander_conflict.source.other": "Alguien o algo distinto del bot, como tú en el juego u otra herramienta, envía comandantes que el bot también usa.",
+  "commander_conflict.source.refused": "El juego sigue rechazando ataques con comandantes que el bot creía en casa, así que algo más, como uno de los asesores del juego, los envía.",
+  "commander_conflict.commanders": "Comandantes: {{list}}.",
+  "commander_conflict.plugins": "Plugins del bot que usan comandantes: {{list}}.",
+  "commander_conflict.skipping": "El bot deja en paz a cada uno durante una hora desde la última vez que lo ve usado. Para evitar el choque, desactiva el asesor o saca a sus comandantes de las listas de comandantes del bot.",
+  "commander_conflict.notSkipping": "El juego seguirá rechazando los ataques del bot con ellos, y 3 rechazos en 10 minutos pausan todos los ataques durante 10 minutos. Activa “Dejar en paz a los comandantes usados fuera del bot” en Ajustes de la cuenta o desactiva el asesor."
 }

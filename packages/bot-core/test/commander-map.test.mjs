@@ -60,7 +60,7 @@ describe("the catalog entry", () => {
     test("is always on, is listed with the account's settings, and the API accepts its commander map", () => {
         const entry = PluginCatalogEntry.parse({ key: "commander", force: Boolean(mod.force), hidden: Boolean(mod.hidden), options: mod.pluginOptions })
         expect(entry).toMatchObject({ force: true, hidden: false })
-        expect(entry.options).toMatchObject([{ type: "CommanderMap", key: "commanderMap", default: [] }])
+        expect(entry.options).toMatchObject([{ type: "CommanderMap", key: "commanderMap", default: [] }, { type: "Checkbox", key: "skipOutsideCommanders", default: true }])
     })
 
     test("offers the four shared buckets, each with its English name", () => {

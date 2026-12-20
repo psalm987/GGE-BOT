@@ -87,6 +87,7 @@
   "emailWhen.incoming_attack": "en spiller angriber en af mine borge (Auto-udstationering)",
   "emailWhen.station_result": "Auto-udstationering flytter tropper ud eller åbner portene",
   "emailWhen.plugin_finished": "et event-plugin slår sig selv fra, når dets event er slut",
+  "emailWhen.commander_conflict": "noget andet, fx en af spillets rådgivere, sender kommandører, som botten bruger",
   "emailWhen.sentTo": "E-mails sendes til {{email}}. Hver af dem vises også under klokken, uanset hvad du vælger her.",
   "emailWhen.unverified": "Bekræft din e-mailadresse for at få dem. Indtil da vises de kun under klokken.",
   "discordStatus.title": "Statuskanal på Discord",

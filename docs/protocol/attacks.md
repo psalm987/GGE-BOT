@@ -103,6 +103,18 @@ Lazy Lord also frees a commander a plugin has held for 10 minutes. We do not: ou
 
 On `LORD_IS_USED` the plugin reports its commander with `commanderRefused` instead of freeing it. Freed, it went to the next waiting plugin, which was refused too. The refusal also asks for the movement list (`gam`) 10 seconds later, at most every 30 seconds. `syncMovements` in `protocols.js` ends the player's own marches the reply does not list.
 
+### Commanders something else sends
+
+The game's advisors (Baron, Nomad, Samurai, Berimond) attack by themselves with the player's commanders, and the player or another tool can send them too. The pool frees a commander when its march home ends, so it handed such a commander to a waiting plugin at once, and the game refused the attack with `LORD_IS_USED` because the advisor had already sent it again. This is the likeliest cause of the 100 refusals in an hour before the 2026-12-19 ban. Our logs can't confirm it, as they keep neither the march list nor the time skips.
+
+The pool treats two things as a sign of outside use:
+- a march by a commander the pool did not hand out, send or hold for a defence. It must be leaving now (within 30 seconds of its start), first seen, not a march home, and seen at least 2 minutes after login, so the marches the login lists don't count;
+- a second `LORD_IS_USED` refusal of the same commander within an hour. A single refusal can be a march home racing the game's own count, so it holds the commander only the usual 3 minutes.
+
+With the commander pool's setting `skipOutsideCommanders` on, the default, the pool keeps such a commander for an hour from the last sign of it, even once its march home ends. The log line `commanderUsedOutside` names the commander and the likely sender, which is the advisor that attacks the march's target type: barons (2), Nomad and Khan camps (27, 35), Samurai camps (29), Berimond camps (30), or `other`.
+
+The owner gets a `commander_conflict` notice only while a plugin that has asked the pool for a commander is on. It names the likely sender, the commanders and those plugins, at most once a day for each sender. Refusals alone trigger it at 3 within 10 minutes, so a one-off race with a march home does not. The advisors' own commands are still uncaptured (capture backlog), so the bot can't see whether an advisor is on, only its marches.
+
 ## Event difficulty
 
 A tier counts as unlocked when it is not locked (`isLocked`), or when the achievement that unlocks it (`achievements.unlocksDifficulty`) is in the player's finished achievements (`vli` `FA`). A tier above 10 with a ruby price can only be rented and never counts. "Highest unlocked difficulty" is the default for event camps.

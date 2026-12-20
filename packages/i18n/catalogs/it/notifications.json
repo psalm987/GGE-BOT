@@ -45,5 +45,16 @@
   "station_result.gates_unsure.body": "Il bot ha dato l'ordine di aprirle per {{rubies}} rubini, ma il gioco non l'ha confermato. Controlla il castello nel gioco. Il bot non le pagherà di nuovo finché non passano le 6 o 12 ore che hai scelto.",
   "plugin_finished.title": "{{plugin}} disattivato su {{accountName}}",
   "plugin_finished.body.done": "Ha fatto tutto ciò che poteva in questo evento. Riattivalo quando l'evento torna.",
-  "plugin_finished.body.eventOver": "Il suo evento non è in corso. Riattivalo quando l'evento torna."
+  "plugin_finished.body.eventOver": "Il suo evento non è in corso. Riattivalo quando l'evento torna.",
+  "commander_conflict.title": "Qualcos'altro invia comandanti su {{accountName}}",
+  "commander_conflict.source.baron": "Il Consigliere dei masnadieri del gioco sembra attaccare i masnadieri con comandanti che usa anche il bot.",
+  "commander_conflict.source.nomad": "Il Consigliere nomade del gioco sembra attaccare accampamenti nomadi o del Khan con comandanti che usa anche il bot.",
+  "commander_conflict.source.samurai": "Il Consigliere samurai del gioco sembra attaccare accampamenti samurai con comandanti che usa anche il bot.",
+  "commander_conflict.source.berimond": "Il Consigliere di Berimond del gioco sembra attaccare accampamenti di Berimond con comandanti che usa anche il bot.",
+  "commander_conflict.source.other": "Qualcuno o qualcos'altro oltre al bot, come tu nel gioco o un altro strumento, invia comandanti che usa anche il bot.",
+  "commander_conflict.source.refused": "Il gioco continua a rifiutare attacchi con comandanti che il bot credeva a casa, quindi qualcos'altro, come uno dei consiglieri del gioco, li invia.",
+  "commander_conflict.commanders": "Comandanti: {{list}}.",
+  "commander_conflict.plugins": "Plugin del bot che usano comandanti: {{list}}.",
+  "commander_conflict.skipping": "Il bot lascia in pace ciascuno di loro per un'ora dall'ultima volta che lo vede usato. Per evitare lo scontro, disattiva il consigliere o tieni i suoi comandanti fuori dalle liste di comandanti del bot.",
+  "commander_conflict.notSkipping": "Il gioco continuerà a rifiutare gli attacchi del bot con loro, e 3 rifiuti in 10 minuti mettono in pausa ogni attacco per 10 minuti. Attiva “Lascia in pace i comandanti usati fuori dal bot” in Impostazioni account o disattiva il consigliere."
 }

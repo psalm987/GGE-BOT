@@ -53,5 +53,16 @@
   "station_result.gates_unsure.body": "Il-bot ordna biex jinfetħu għal {{rubies}} rubini, iżda l-logħba ma kkonfermatx dan. Iċċekkja l-kastell fil-logħba. Il-bot ma jħallashomx għal darb'oħra sakemm jgħaddu s-6 jew 12-il siegħa li għażilt.",
   "plugin_finished.title": "{{plugin}} intefa fuq {{accountName}}",
   "plugin_finished.body.done": "Għamel kull ma jista' jagħmel f'dan l-avveniment. Erġa' ixgħlu meta l-avveniment jerġa' jiġi.",
-  "plugin_finished.body.eventOver": "L-avveniment tiegħu mhux għaddej. Erġa' ixgħlu meta l-avveniment jerġa' jiġi."
+  "plugin_finished.body.eventOver": "L-avveniment tiegħu mhux għaddej. Erġa' ixgħlu meta l-avveniment jerġa' jiġi.",
+  "commander_conflict.title": "Xi ħaġa oħra qed tibgħat kmandanti fuq {{accountName}}",
+  "commander_conflict.source.baron": "Il-Konsulent tal-Baruni tal-logħba jidher li qed jattakka baruni bi kmandanti li l-bot juża wkoll.",
+  "commander_conflict.source.nomad": "Il-Konsulent tan-Nomadi tal-logħba jidher li qed jattakka l-kampijiet tan-Nomadi jew tal-Khan bi kmandanti li l-bot juża wkoll.",
+  "commander_conflict.source.samurai": "Il-Konsulent tas-Samurai tal-logħba jidher li qed jattakka l-kampijiet tas-Samurai bi kmandanti li l-bot juża wkoll.",
+  "commander_conflict.source.berimond": "Il-Konsulent ta' Berimond tal-logħba jidher li qed jattakka l-kampijiet ta' Berimond bi kmandanti li l-bot juża wkoll.",
+  "commander_conflict.source.other": "Xi ħadd jew xi ħaġa għajr il-bot, bħalek fil-logħba jew għodda oħra, qed jibgħat kmandanti li l-bot juża wkoll.",
+  "commander_conflict.source.refused": "Il-logħba tibqa' tirrifjuta attakki bi kmandanti li l-bot ħaseb li kienu d-dar, għalhekk xi ħaġa oħra, bħal wieħed mill-konsulenti tal-logħba, qed tibgħathom.",
+  "commander_conflict.commanders": "Kmandanti: {{list}}.",
+  "commander_conflict.plugins": "Plugins tal-bot li jużaw kmandanti: {{list}}.",
+  "commander_conflict.skipping": "Il-bot iħalli lil kull wieħed minnhom weħidu għal siegħa wara l-aħħar darba li jarah użat. Biex twaqqaf il-kunflitt, itfi l-konsulent jew żomm il-kmandanti tiegħu 'l barra mil-listi tal-kmandanti tal-bot.",
+  "commander_conflict.notSkipping": "Il-logħba se tibqa' tirrifjuta l-attakki tal-bot bihom, u 3 rifjuti f'10 minuti jwaqqfu kull attakk għal 10 minuti. Ixgħel “Ħalli l-kmandanti użati barra mill-bot weħidhom” fl-Issettjar tal-kont, jew itfi l-konsulent."
 }
