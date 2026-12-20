@@ -130,6 +130,27 @@ The reply's `BR` lists the bought research ids. The client sends it when the pla
 
 Lazy Lord's code counts its backoff in rounds (1, 2, 4… up to an hour) and backs off on `NOT_ENOUGH_*` too.
 
+## Coal, oil, glass and iron from other kingdoms: `kgt`
+
+Each kingdom makes one of the four: coal in Everwinter Glacier, oil in Burning Sands, glass in Fire Peaks and iron in the Great Empire's main castle (`buildings.json` `Coalmine`, `Olivepress`, `Glaziery`, `Ironmine`). A recipe pays them from the castle its building stands in, and the Refinery and Toolsmith stand only in each kingdom's main castle. With `feedCrafting` on, the plugin moves them between kingdoms by kingdom transfer, which lands in the target kingdom's main castle.
+
+```json
+{"SCID": 1803532, "SKID": 0, "TKID": 3, "G": [["C", 100]]}
+```
+
+Sent live on 2026-12-20 on the test account (India 1), from the Great Empire main castle to Fire Peaks. The reply was result 0 with `{"kpi": {"UL": [...], "RT": [{"KID": 3, "G": [["C", 80]], "RS": 7200}]}}`. The sending castle's coal dropped by 100. `RT` lists what arrives, after the 20% loss, and the seconds left. A second `kgt` into Fire Peaks 20 seconds later was refused with 180 (`MAX_KINGDOM_GOODS_MOVEMENTS_EXCEEDED`), and nothing was taken.
+
+What the plugin does, at the end of each round:
+
+1. **What a castle lacks.** When no product of a building is affordable, the plugin notes what the castle lacks of the four to make the product whose turn it is in each free slot. The Refinery and Toolsmith of one castle add up.
+2. **One transfer into each kingdom at a time.** A castle whose kingdom has a transfer on its way gets nothing this round. `RS` is stamped when the game sends it (`seenAt`), so the plugin counts it down itself.
+3. **How much.** Each lack ÷ the share that arrives: `kingdoms.json` `resourceTravelTaxRate` is 25 into the Great Empire and 20 elsewhere. Research, titles and the subscription can lower it, so the plugin may send a little more than needed. It never sends more than the castle can store (`gpa` `MRC`, `MRO`, `MRG`, `MRI`) ÷ that share.
+4. **From where.** From the castle in another kingdom that can spare the most of what is lacking, keeping `feedKeep` (20,000) of each. A goods under 1,000 is left out. The Storm Islands and Berimond never send. Every goods goes in one transfer, as the game's window sends the four from one tab.
+5. **Level.** The game's window offers the four only to Legend players (level 70, `setTabVisibility`), so the plugin sends nothing below level 70. Whether the server itself refuses a lower level was not tested: the test account is a Legend.
+6. **Log only.** With `dryRunOrders` on, the transfer goes to the log instead.
+
+The plugin never skips a transfer: each takes 2 hours (`resourceTravelTime` 7200).
+
 ## Facts and confidence
 
 | Fact | Confidence | Source |
@@ -143,3 +164,6 @@ Lazy Lord's code counts its backoff in rounds (1, 2, 4… up to an hour) and bac
 | States 0, 1, 2, 5 and 6 mean the building can't craft | low | Lazy Lord's source. It conflicts with the layout's state list. Confirm on the test account |
 | `CQID` 1 is the Refinery and 2 the Toolsmith | high | `craftingRecipes.json` `queueTypeId` with the buildings' `377` and `616` effects |
 | Recipes, slots, prices and effect 616 lists | high | `craftingRecipes.json`, `craftingQueues.json`, `buildings.json`, `researches.json`, 2026-11 |
+| `kgt {SCID, SKID, TKID, G}` with `C` lands in the target kingdom's main castle; `RT` lists what arrives after the loss, 2 hours | high | Sent live, 2026-12-20 |
+| One goods transfer into a kingdom at a time; a second is refused with 180 | high | Sent live, 2026-12-20, and `MAX_KINGDOM_GOODS_MOVEMENTS` 1 in the client |
+| The four are sent only from level 70 | medium | The client's transfer window. The server was not tested below level 70 |

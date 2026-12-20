@@ -59,9 +59,10 @@ const CASTLE = { W: 1_000_000, S: 1_000_000, C: 1_000_000, O: 1_000_000, G: 0, I
  * slots first) or answers 63, unless `onCrst(params)` gives another code; crun rents the slot unless `onCrun` refuses.
  * Both answer with the building's entry, as the game does. `research` is rei's BR.
  */
-function run({ options = {}, workshops = [building()], castle = CASTLE, coins = 100_000_000, refined = { RL: 10_000, RS: 10_000 }, research = [], layout, onCrst = () => 0, onCrun = () => 0, crinCode = 0 } = {}) {
+function run({ options = {}, workshops = [building()], castle = CASTLE, coins = 100_000_000, refined = { RL: 10_000, RS: 10_000 }, research = [], layout, onCrst = () => 0, onCrun = () => 0, crinCode = 0, others = [], onKgt = () => 0, level = 70 } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
+    bot.playerInfo.playerLevel = level
     bot.botConfig.plugins.refineryToolsmith = { state: true, ...options }
     const reports = [], logs = []
     const game = { workshops: structuredClone(workshops), coins }
@@ -72,7 +73,11 @@ function run({ options = {}, workshops = [building()], castle = CASTLE, coins = 
         const p = JSON.parse(params)
         bot.sent.push([cmd, p, Date.now()])
         if (cmd == "dcl")
-            reply("dcl", { C: [{ KID: 0, AI: [{ AID: 10, ...castle, gpa: {} }] }] })
+            reply("dcl", { C: [{ KID: 0, AI: [{ AID: 10, gpa: {}, ...castle }] }, ...others.map(o => ({ KID: o.KID, AI: [{ gpa: {}, ...o.stock, AID: o.AID }] }))] })
+        if (cmd == "kgt") {
+            const code = onKgt(p)
+            reply("kgt", code == 0 ? { kpi: { RT: [{ KID: p.TKID, RS: 7200, G: p.G.map(([k, n]) => [k, Math.floor(n * (p.TKID == 0 ? 0.75 : 0.8))]) }] } } : "", code)
+        }
         if (cmd == "rei")
             reply("rei", { BR: research })
         if (cmd == "crin")
@@ -106,12 +111,14 @@ function run({ options = {}, workshops = [building()], castle = CASTLE, coins = 
     vi.spyOn(console, "debug").mockImplementation(() => {})
     loadModule("plugins/refineryToolsmith.js", { bot, parentPort, items: { craftingRecipes, craftingQueues, buildings, researches, currencies }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     bot.events.emit("load")
-    bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 110, 100, 10, 7, 0, 0, 0, 0, 0, "Castle"] }] }] }, 0)
-    bot.xtHandler.emit("dcl", { C: [{ KID: 0, AI: [{ AID: 10, ...castle, gpa: {}, ...(layout && { gca: { BD: layout } }) }] }] }, 0)
+    bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 110, 100, 10, 7, 0, 0, 0, 0, 0, "Castle"] }] },
+        ...others.map(o => ({ KID: o.KID, AI: [{ AI: [o.type ?? 12, 200 + o.AID, 200, o.AID, 7, 0, 0, 0, 0, 0, "Castle"] }] }))] }, 0)
+    bot.xtHandler.emit("dcl", { C: [{ KID: 0, AI: [{ AID: 10, gpa: {}, ...castle, ...(layout && { gca: { BD: layout } }) }] },
+        ...others.map(o => ({ KID: o.KID, AI: [{ gpa: {}, ...o.stock, AID: o.AID }] }))] }, 0)
     bot.xtHandler.emit("gcu", { C1: coins, C2: 0 }, 0)
     bot.xtHandler.emit("sce", Object.entries(refined), 0)
     const sentOf = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
-    return { bot, game, crafts: () => sentOf("crst").map(p => p.CRID), crsts: () => sentOf("crst"), rents: () => sentOf("crun"), rounds: () => sentOf("crin").length, status: () => reports.at(-1), logs }
+    return { bot, game, crafts: () => sentOf("crst").map(p => p.CRID), crsts: () => sentOf("crst"), rents: () => sentOf("crun"), kgts: () => sentOf("kgt"), rounds: () => sentOf("crin").length, status: () => reports.at(-1), logs }
 }
 
 /** The first round runs a few minutes after login and the next about 10 minutes later. */
@@ -122,7 +129,7 @@ describe("the catalog entry", () => {
         const { mod } = loadModule("plugins/refineryToolsmith.js", { mainThread: true })
         const entry = { key: "refineryToolsmith", force: false, hidden: false, options: mod.pluginOptions }
         expect(PluginCatalogEntry.safeParse(entry).error).toBeUndefined()
-        expect(mod.pluginOptions.map(o => o.key)).toEqual(["craftRows", "rentCoinCap", "coinFloor", "dryRunOrders"])
+        expect(mod.pluginOptions.map(o => o.key)).toEqual(["craftRows", "rentCoinCap", "coinFloor", "feedCrafting", "feedKeep", "dryRunOrders"])
         expect(mod.pluginOptions[0].columns.map(c => [c.key, c.min, c.max])).toEqual([
             ["castle", undefined, undefined], ["craftProduct", 1, 12], ["craftLength", 0, 1], ["rentProductionSlots", 0, 1], ["rentQueueSlots", 0, 3],
         ])
@@ -131,7 +138,9 @@ describe("the catalog entry", () => {
     test("every key it uses is in en.json", () => {
         for (const key of ["refineryToolsmith", "refineryToolsmith.description", "craftRows", "craftProduct", "craftLength", "rentProductionSlots", "rentQueueSlots", "rentCoinCap",
             "refineryToolsmith.craftRows.help", "refineryToolsmith.rentCoinCap.help", "refineryToolsmith.coinFloor.help",
-            "craftingStarted", "craftingRented", "craftingRefused", "dryRunCrst", "dryRunCrun"])
+            "feedCrafting", "feedKeep", "refineryToolsmith.feedCrafting.help", "refineryToolsmith.feedKeep.help",
+            "craftingStarted", "craftingRented", "craftingRefused", "dryRunCrst", "dryRunCrun",
+            "craftingResourcesSent", "craftingTransferRefused", "dryRunKgt", "craftingFeedNoSender", "craftingFeedNeedsLegend"])
             expect(en[key], key).toEqual(expect.any(String))
         for (const key of ["Starting", "NoRows", "NoAnswer", "Started", "DryRun", "Full", "Short", "NoBuilding", "NotWorking", "NothingUnlocked", "RentCapped", "Refused"])
             expect(en[`statusCrafting${key}`], key).toEqual(expect.any(String))
@@ -380,5 +389,82 @@ describe("the round", () => {
         await vi.advanceTimersByTimeAsync(FIRST_ROUND)
         expect(crafts()).toEqual([])
         expect(status()).toMatchObject({ reasonKey: "statusCraftingNoAnswer" })
+    })
+})
+
+describe("sending coal, oil, glass and iron from other kingdoms", () => {
+    /** Screws (recipe 133) cost 19,800 coal and 20,400 oil. Two slots are free, so the castle lacks 39,600 coal. */
+    const noCoal = { ...CASTLE, C: 0, gpa: { MRC: 81_000, MRO: 81_000, MRG: 81_000, MRI: 81_000 } }
+    const kingdom = (KID, AID, stock, type = 12) => ({ KID, AID, type, stock })
+    const feeding = ({ options, ...extra } = {}) => ({ castle: noCoal, ...extra, options: { craftRows: [row(SCREWS)], feedCrafting: true, feedKeep: 20_000, ...options } })
+
+    test("sends what the next crafts lack plus the quarter lost on the way into the Great Empire, from the castle with the most to spare", async () => {
+        const { kgts, logs } = run(feeding({ others: [kingdom(1, 30, { C: 30_000 }), kingdom(2, 20, { C: 81_000 })] }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kgts()).toEqual([{ SCID: 20, SKID: 2, TKID: 0, G: [["C", 52_800]] }])
+        expect(logs.some(([key]) => key == "craftingResourcesSent")).toBe(true)
+    })
+
+    test("sends every resource the castle lacks that one castle can spare in one transfer", async () => {
+        const { kgts } = run(feeding({ castle: { ...noCoal, O: 0 }, others: [kingdom(2, 20, { C: 81_000, O: 81_000 })] }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kgts()).toEqual([{ SCID: 20, SKID: 2, TKID: 0, G: [["C", 52_800], ["O", 54_400]] }])
+    })
+
+    test("a sending castle keeps the amount set, and sends nothing when what it could spare is under 1,000", async () => {
+        const kept = run(feeding({ others: [kingdom(2, 20, { C: 50_000 })] }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kept.kgts()).toEqual([{ SCID: 20, SKID: 2, TKID: 0, G: [["C", 30_000]] }])
+        const none = run(feeding({ others: [kingdom(2, 20, { C: 20_500 })] }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(none.kgts()).toEqual([])
+        expect(none.logs.some(([key]) => key == "craftingFeedNoSender")).toBe(true)
+    })
+
+    test("never sends more than the crafting castle can store, counting the loss", async () => {
+        const { kgts } = run(feeding({ castle: { ...noCoal, C: 1_000, gpa: { ...noCoal.gpa, MRC: 21_000 } }, others: [kingdom(2, 20, { C: 81_000 })] }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kgts()).toEqual([{ SCID: 20, SKID: 2, TKID: 0, G: [["C", 26_666]] }])
+    })
+
+    test("sends nothing into a kingdom while a transfer to it is on its way, and again once it has landed", async () => {
+        const { bot, kgts } = run(feeding({ others: [kingdom(2, 20, { C: 81_000 })] }))
+        bot.xtHandler.emit("kpi", { RT: [{ KID: 0, RS: 7200, G: [["C", 100]] }] }, 0)
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kgts()).toEqual([])
+        await vi.advanceTimersByTimeAsync(2 * 60 * MINUTE)
+        expect(kgts()).toHaveLength(1)
+    })
+
+    test("never sends from the Storm Islands or Berimond", async () => {
+        const { kgts } = run(feeding({ others: [kingdom(4, 40, { C: 81_000 }), kingdom(10, 50, { C: 81_000 }, 15)] }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kgts()).toEqual([])
+    })
+
+    test("sends nothing when the option is off, or below level 70 as in the game", async () => {
+        const off = run({ ...feeding({ others: [kingdom(2, 20, { C: 81_000 })] }), options: { craftRows: [row(SCREWS)] } })
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(off.kgts()).toEqual([])
+        const low = run(feeding({ others: [kingdom(2, 20, { C: 81_000 })], level: 69 }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(low.kgts()).toEqual([])
+        expect(low.logs.some(([key]) => key == "craftingFeedNeedsLegend")).toBe(true)
+    })
+
+    test("a dry run writes the transfer to the log and sends nothing", async () => {
+        const { kgts, logs } = run(feeding({ others: [kingdom(2, 20, { C: 81_000 })], options: { dryRunOrders: true } }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kgts()).toEqual([])
+        expect(logs.some(([key]) => key == "dryRunKgt")).toBe(true)
+    })
+
+    test("a refused transfer is logged with its code and tried again the next round", async () => {
+        const { kgts, logs } = run(feeding({ others: [kingdom(2, 20, { C: 81_000 })], onKgt: () => 180 }))
+        await vi.advanceTimersByTimeAsync(FIRST_ROUND)
+        expect(kgts()).toHaveLength(1)
+        expect(logs.find(([key]) => key == "craftingTransferRefused")?.join(" ")).toContain("MAX_KINGDOM_GOODS_MOVEMENTS_EXCEEDED")
+        await vi.advanceTimersByTimeAsync(NEXT_ROUND)
+        expect(kgts()).toHaveLength(2)
     })
 })
