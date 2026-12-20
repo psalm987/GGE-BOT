@@ -227,6 +227,22 @@ describe("whole-kingdom scans", () => {
             expect(at(areas).toSorted()).toEqual(corners.map(([, x, y]) => [x, y]).toSorted())
     }, 20_000)
 
+    test("a whole-map walk tells onFound of each block's targets as it reads it, nearest block first", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
+        const { getAreaInfo, requests, areasAround } = game([...corners, ...filler])
+        const heard = []
+        let done = false
+        const scan = areasAround(getAreaInfo, 1, middle, isCamp, { radius: 1300, onFound: found => heard.push({ requests: requests.length, at: at(found) }) })
+            .finally(() => { done = true })
+        while (!done) {
+            await new Promise(resolve => setImmediate(resolve))
+            await vi.advanceTimersToNextTimerAsync()
+        }
+        const found = await scan
+        expect(heard[0]).toEqual({ requests: 1, at: [[644, 645]] })
+        expect(heard.flatMap(block => block.at).toSorted()).toEqual(at(found).toSorted())
+    }, 20_000)
+
     test("the Storm forts walk and a fortress scan at once read no faster than one block per 1.5 s between them", async () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
         const STORM_ISLANDS = 4
