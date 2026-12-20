@@ -5,14 +5,14 @@ if (require('node:worker_threads').isMainThread) {
             {
                 type: "Text",
                 key: "attackDelaySeconds",
-                default: "4",
+                default: "10",
                 min: 3,
                 max: 600
             },
             {
                 type: "Text",
                 key: "attackDelayRandomizationSeconds",
-                default: "2",
+                default: "5",
                 min: 1,
                 max: 600
             },
@@ -321,9 +321,14 @@ xtHandler.on("cra", (_, result) => {
 })
 let announced = false
 
-/** Every attack plugin of an account shares this hourly limit. It sits above the pace the default delay gives (one attack about
- * every 5 seconds, 720 an hour), so the delay sets the pace and the game's own limits (50 attacks out, 4,500 a day) bound the rest. */
-const SHARED_HOURLY_ATTACKS = 900
+/**
+ * Every attack plugin of an account shares these limits: at most BURST_ATTACKS cra in any BURST_WINDOW_MS, and so at most
+ * SHARED_HOURLY_ATTACKS in an hour. The one account the game banned (2026-12-19) had sent 80 in its busiest 10 minutes and
+ * 296 in its busiest hour, on the old 4-second delay and 900 an hour; no account that stayed under 44 and 193 was banned.
+ */
+const BURST_ATTACKS = 30
+const BURST_WINDOW_MS = 10 * 60_000
+const SHARED_HOURLY_ATTACKS = 180
 const limiter = new RateLimiter({ tokensPerInterval: SHARED_HOURLY_ATTACKS, interval: "hour" })
 
 /**
@@ -377,6 +382,27 @@ function noteError(plugin, error) {
  */
 const NEW_ARMIES_PAUSE_MS = 30 * 60_000
 let pausedUntil = 0
+/**
+ * LORD_IS_USED is the game refusing a commander the bot had as home. The game's attack screen offers only free
+ * commanders, so a player never gets it; the banned account had 100 in an hour, every other account none. This many
+ * within BUSY_REFUSAL_WINDOW_MS pause every plugin for BUSY_REFUSAL_PAUSE_MS while the marches are read again.
+ */
+const BUSY_REFUSALS_TO_PAUSE = 3
+const BUSY_REFUSAL_WINDOW_MS = 10 * 60_000
+const BUSY_REFUSAL_PAUSE_MS = 10 * 60_000
+const busyRefusals = []
+function noteBusyRefusal() {
+    const now = Date.now()
+    busyRefusals.push(now)
+    while (busyRefusals[0] <= now - BUSY_REFUSAL_WINDOW_MS)
+        busyRefusals.shift()
+    if (busyRefusals.length < BUSY_REFUSALS_TO_PAUSE)
+        return
+    busyRefusals.length = 0
+    pausedUntil = Math.max(pausedUntil, now + BUSY_REFUSAL_PAUSE_MS)
+    metrics.count("bot_attack_pauses_total", { reason: "LORD_IS_USED" })
+    console.warn("attacksPaused", BUSY_REFUSAL_PAUSE_MS / 60_000, "attacksPausedMinutes", "LORD_IS_USED")
+}
 
 /**
  * The attack delay runs from one cra to the next, whatever the attacks did in between: sendAttack waits for `nextCraAt`
@@ -385,6 +411,15 @@ let pausedUntil = 0
  */
 let nextCraAt = 0
 let lastCraAt = 0
+/** When each cra of the last BURST_WINDOW_MS was sent, oldest first. */
+const recentCras = []
+/** How long the next cra must wait so no BURST_WINDOW_MS holds more than BURST_ATTACKS. */
+function burstWaitMs() {
+    const now = Date.now()
+    while (recentCras.length > 0 && recentCras[0] <= now - BURST_WINDOW_MS)
+        recentCras.shift()
+    return recentCras.length < BURST_ATTACKS ? 0 : recentCras[0] + BURST_WINDOW_MS - now
+}
 /** One gap between two cra, drawn from the player's delay and its randomization. */
 function sampleGapMs() {
     const baseDelay = parseFloat(pluginOptions.attackDelaySeconds)
@@ -392,8 +427,7 @@ function sampleGapMs() {
     return (humanize.lognormal_delays ? lognormalDelay : boxMullerRandom)(baseDelay * 1000, (baseDelay + variance) * 1000)
 }
 async function waitForCraSlot() {
-    const waitMs = nextCraAt - Date.now()
-    if (waitMs > 0)
+    for (let waitMs = Math.max(nextCraAt - Date.now(), burstWaitMs()); waitMs > 0; waitMs = Math.max(nextCraAt - Date.now(), burstWaitMs()))
         await sleep(waitMs)
 }
 function noteCra() {
@@ -498,6 +532,8 @@ async function runQueue() {
             continue
         if (error !== undefined)
             noteError(job.plugin, error)
+        if (error == "LORD_IS_USED")
+            noteBusyRefusal()
         if (error == "CANT_START_NEW_ARMIES") {
             pausedUntil = Date.now() + NEW_ARMIES_PAUSE_MS
             metrics.count("bot_attack_pauses_total", { reason: error })
@@ -807,6 +843,7 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         throw "LORD_TAKEN"
     }
     await sendXT("cra", JSON.stringify(attackInfo))
+    recentCras.push(Date.now())
     noteCra()
     let obj, result
     try {
@@ -820,6 +857,8 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
     if (result != 0) {
         metrics.count("bot_attacks_total", { result: "refused", kingdom })
         metrics.count("bot_attack_refusals_total", { reason: err[result] ?? "UNKNOWN" })
+        if (err[result] == "LORD_IS_USED")
+            console.warn("attackCommanderBusy", attackInfo.LID, " ", kingdom, " ", `${x}:${y}`, " ", require("node:path").basename(caller, ".js"))
         if (err[result] == "ATTACK_TOO_MANY_UNITS")
             console.error("attackRejectedDetails", JSON.stringify({
                 kingdomID, x, y, lordID: attackInfo.LID, ...context, ...attackShape(attackInfo),

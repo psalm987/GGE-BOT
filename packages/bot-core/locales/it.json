@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Il gioco ha rifiutato l'attacco: ",
     "attacksPaused": "Il gioco ha rifiutato degli attacchi, quindi ogni attacco si ferma per ",
     "attacksPausedMinutes": " min, poi il bot rilegge i suoi castelli e riprende: ",
+    "attackCommanderBusy": "Il gioco ha rifiutato un comandante che il bot credeva a casa: è ancora fuori. Comandante, regno, obiettivo e plugin: ",
     "shuttingDownEvent": "Interruzione di questo evento perché ",
     "eventEnded": "l'evento è finito",
     "hittingTargetAttack": "Attacco a ",

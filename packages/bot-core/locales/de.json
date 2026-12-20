@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Das Spiel hat den Angriff abgelehnt: ",
     "attacksPaused": "Das Spiel hat Angriffe abgelehnt, daher pausiert jeder Angriff für ",
     "attacksPausedMinutes": " Min., dann liest der Bot seine Burgen neu ein und macht weiter: ",
+    "attackCommanderBusy": "Das Spiel hat einen Kommandanten abgelehnt, den der Bot für zu Hause hielt: Er ist noch unterwegs. Kommandant, Königreich, Ziel und Plugin: ",
     "shuttingDownEvent": "Dieses Event wird gestoppt, weil ",
     "eventEnded": "das Event beendet ist",
     "hittingTargetAttack": "Angriff auf ",

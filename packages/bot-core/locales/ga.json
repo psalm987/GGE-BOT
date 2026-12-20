@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Dhiúltaigh an cluiche don ionsaí: ",
     "attacksPaused": "Dhiúltaigh an cluiche d’ionsaithe, mar sin cuirtear gach ionsaí ar sos ar feadh ",
     "attacksPausedMinutes": " nóim, ansin léann an bot a chaisleáin arís agus leanann sé ar aghaidh: ",
+    "attackCommanderBusy": "Dhiúltaigh an cluiche do cheannasaí a cheap an bot a bhí sa bhaile: tá sé amuigh fós. Ceannasaí, ríocht, sprioc agus breiseán: ",
     "shuttingDownEvent": "Ag stopadh na hócáide seo toisc ",
     "eventEnded": "gur tháinig deireadh leis an ócáid",
     "hittingTargetAttack": "Ag ionsaí ",

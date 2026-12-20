@@ -11,11 +11,12 @@ afterEach(() => {
 
 const err = require("../err.json")
 const TOO_MANY_UNITS = Number(Object.keys(err).find(code => err[code] == "ATTACK_TOO_MANY_UNITS"))
+const LORD_IS_USED = Number(Object.keys(err).find(code => err[code] == "LORD_IS_USED"))
 const army = { LID: 4, SX: 50, SY: 60, x: 610, y: 600, A: [], RW: [] }
 
 /**
  * attack.js against a game that answers each `cra` 100 ms later. `craAt` collects when each cra was sent, and `refuse(n)`
- * says whether the game refuses the nth one.
+ * says whether the game refuses the nth one: true refuses it with ATTACK_TOO_MANY_UNITS, a number with that code.
  */
 function craGame(options, humanize, { refuse = () => false } = {}) {
     const bot = fakeBot()
@@ -27,7 +28,8 @@ function craGame(options, humanize, { refuse = () => false } = {}) {
             return
         const p = JSON.parse(params)
         const refused = refuse(craAt.push(Date.now()))
-        setTimeout(() => bot.xtHandler.emit("cra", refused ? {} : { AAM: { M: { KID: 0, TA: [0, p.x, p.y], TT: 60 } } }, refused ? TOO_MANY_UNITS : 0), 100)
+        const code = refused === true ? TOO_MANY_UNITS : refused || 0
+        setTimeout(() => bot.xtHandler.emit("cra", code ? {} : { AAM: { M: { KID: 0, TA: [0, p.x, p.y], TT: 60 } } }, code), 100)
     }
     bot.botConfig.plugins.attack = { attackLimit: "", ...options }
     bot.botConfig.ggeConfig = { humanize }
@@ -212,18 +214,19 @@ const declaredDefaults = () => Object.fromEntries(loadModule("plugins/attack/att
 test.each([
     ["on their own", undefined, 0],
     ["with the attack dialog on and a slow attack screen", { attack_dialog: true }, 800],
-])("with the default settings every cra goes out 4 to 6 seconds after the last, %s", async (_, humanize, screenMs) => {
-    expect(declaredDefaults()).toMatchObject({ attackDelaySeconds: "4", attackDelayRandomizationSeconds: "2", attackLimit: "4500" })
+])("with the default settings every cra goes out 10 to 15 seconds after the last, %s", async (_, humanize, screenMs) => {
+    expect(declaredDefaults()).toMatchObject({ attackDelaySeconds: "10", attackDelayRandomizationSeconds: "5", attackLimit: "4500" })
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ ...declaredDefaults(), attackLimit: "" }, humanize)
-    for (let i = 0; i < 200; i++)
+    // 25 fit in 10 minutes under the 30-attack cap, so only the delay spaces them.
+    for (let i = 0; i < 25; i++)
         game.queue({ screenMs })
-    await untilCra(game, 200)
-    expect(game.craAt).toHaveLength(200)
+    await untilCra(game, 25)
+    expect(game.craAt).toHaveLength(25)
     const gaps = game.gaps()
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(6005)
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(10_000)
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(15_005)
 }, 120_000)
 
 test("beforeSend runs once the attack gap is over, and a false from it sends nothing", async () => {
@@ -254,3 +257,60 @@ test("while beforeSend waits outside the queue another attack goes out, and the 
     expect(game.craAt).toHaveLength(3)
     expect(game.gaps().every(gap => gap >= 20_000)).toBe(true)
 })
+
+/** The most cra in any `windowMs` of the sends at `craAt`. */
+const busiest = (craAt, windowMs) => Math.max(...craAt.map((t, i) => craAt.filter(u => u >= t && u < t + windowMs).length))
+
+test("every attack plugin together sends at most 30 attacks in any 10 minutes, so no more than 180 in an hour", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
+    for (let i = 0; i < 250; i++)
+        game.queue()
+    await vi.advanceTimersByTimeAsync(70 * 60_000)
+    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(30)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(30)
+    expect(busiest(game.craAt, 60 * 60_000)).toBeLessThanOrEqual(180)
+}, 30_000)
+
+test("by default attacks are 10 seconds apart plus up to 5 at random", () => {
+    const { mod } = loadModule("plugins/attack/attack.js", { mainThread: true })
+    const defaults = Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))
+    expect([defaults.attackDelaySeconds, defaults.attackDelayRandomizationSeconds]).toEqual(["10", "5"])
+})
+
+test("three LORD_IS_USED refusals within 10 minutes pause every attack for 10 minutes, and each names its commander", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }, {}, { refuse: n => n <= 3 && LORD_IS_USED })
+    for (let i = 0; i < 4; i++)
+        game.queue()
+    await untilCra(game, 4, 30 * 60_000)
+    expect(game.craAt[3] - game.craAt[2]).toBeGreaterThanOrEqual(10 * 60_000)
+    expect(warn.mock.calls.filter(([key]) => key == "attackCommanderBusy").map(call => call[1])).toEqual([4, 4, 4])
+    expect(warn.mock.calls.find(([key]) => key == "attacksPaused")).toEqual(["attacksPaused", 10, "attacksPausedMinutes", "LORD_IS_USED"])
+}, 30_000)
+
+test("two LORD_IS_USED refusals, or three over more than 10 minutes, pause nothing", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const two = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }, {}, { refuse: n => n <= 2 && LORD_IS_USED })
+    for (let i = 0; i < 3; i++)
+        two.queue()
+    await untilCra(two, 3, 30 * 60_000)
+    expect(two.craAt[2] - two.craAt[1]).toBeLessThan(2 * 60_000)
+
+    const spread = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }, {}, { refuse: n => n <= 3 && LORD_IS_USED })
+    for (let i = 0; i < 3; i++) {
+        spread.queue()
+        await untilCra(spread, i + 1, 10 * 60_000)
+        await vi.advanceTimersByTimeAsync(6 * 60_000)
+    }
+    spread.queue()
+    await untilCra(spread, 4, 30 * 60_000)
+    expect(spread.craAt[3] - spread.craAt[2]).toBeLessThan(8 * 60_000)
+}, 30_000)

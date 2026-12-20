@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Peli hylkäsi hyökkäyksen: ",
     "attacksPaused": "Peli hylkäsi hyökkäykset, joten jokainen hyökkäys on tauolla ",
     "attacksPausedMinutes": " min, minkä jälkeen botti lukee linnansa uudelleen ja jatkaa: ",
+    "attackCommanderBusy": "Peli hylkäsi komentajan, jonka botti luuli olevan kotona: se on yhä matkalla. Komentaja, kuningaskunta, kohde ja laajennus: ",
     "shuttingDownEvent": "Tämä tapahtuma pysäytetään, koska ",
     "eventEnded": "tapahtuma päättyi",
     "hittingTargetAttack": "Hyökätään kohteeseen ",

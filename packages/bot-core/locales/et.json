@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Mäng lükkas rünnaku tagasi: ",
     "attacksPaused": "Mäng lükkas rünnakud tagasi, seega peatub iga rünnak ",
     "attacksPausedMinutes": " min, siis loeb bot oma lossid uuesti ja jätkab: ",
+    "attackCommanderBusy": "Mäng lükkas tagasi väejuhi, keda bot pidas koju jõudnuks: ta on ikka eemal. Väejuht, kuningriik, sihtmärk ja plugin: ",
     "shuttingDownEvent": "Selle sündmuse peatamine, sest ",
     "eventEnded": "sündmus lõppes",
     "hittingTargetAttack": "Ründan sihtmärki ",

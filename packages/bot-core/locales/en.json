@@ -78,6 +78,7 @@
     "attackRejectedDetails": "The game rejected the attack: ",
     "attacksPaused": "The game rejected attacks, so every attack pauses for ",
     "attacksPausedMinutes": " min, then the bot reads its castles again and carries on: ",
+    "attackCommanderBusy": "The game refused a commander the bot had as home: it is still away. Commander, kingdom, target and plugin: ",
     "shuttingDownEvent": "Stopping this event because ",
     "eventEnded": "the event ended",
     "hittingTargetAttack": "Attacking ",

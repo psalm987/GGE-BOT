@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Spillet afviste angrebet: ",
     "attacksPaused": "Spillet afviste angreb, så hvert angreb holder pause i ",
     "attacksPausedMinutes": " min, hvorefter botten læser sine borge igen og fortsætter: ",
+    "attackCommanderBusy": "Spillet afviste en kommandør, som botten troede var hjemme: den er stadig ude. Kommandør, kongerige, mål og plugin: ",
     "shuttingDownEvent": "Stopper dette event, fordi ",
     "eventEnded": "eventet sluttede",
     "hittingTargetAttack": "Angriber ",

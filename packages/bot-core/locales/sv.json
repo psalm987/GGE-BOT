@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Spelet avvisade anfallet: ",
     "attacksPaused": "Spelet avvisade anfall, så varje anfall pausas i ",
     "attacksPausedMinutes": " min, sedan läser botten in sina slott igen och fortsätter: ",
+    "attackCommanderBusy": "Spelet nekade en befälhavare som botten trodde var hemma: den är fortfarande ute. Befälhavare, kungadöme, mål och tillägg: ",
     "shuttingDownEvent": "Stoppar det här eventet eftersom ",
     "eventEnded": "eventet tog slut",
     "hittingTargetAttack": "Anfaller ",

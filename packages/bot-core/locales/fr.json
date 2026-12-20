@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Le jeu a refusé l'attaque : ",
     "attacksPaused": "Le jeu a refusé des attaques, donc chaque attaque est suspendue pendant ",
     "attacksPausedMinutes": " min, puis le bot relit ses châteaux et continue : ",
+    "attackCommanderBusy": "Le jeu a refusé un commandant que le bot croyait rentré : il est encore dehors. Commandant, royaume, cible et module : ",
     "shuttingDownEvent": "Arrêt de cet événement car ",
     "eventEnded": "l'événement est terminé",
     "hittingTargetAttack": "Attaque sur ",

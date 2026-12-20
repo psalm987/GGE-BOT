@@ -78,6 +78,7 @@
     "attackRejectedDetails": "El juego rechazó el ataque: ",
     "attacksPaused": "El juego rechazó ataques, así que cada ataque se pausa durante ",
     "attacksPausedMinutes": " min; luego el bot vuelve a leer sus castillos y sigue: ",
+    "attackCommanderBusy": "El juego rechazó a un comandante que el bot creía en casa: sigue fuera. Comandante, reino, objetivo y complemento: ",
     "shuttingDownEvent": "Se detiene este evento porque ",
     "eventEnded": "el evento terminó",
     "hittingTargetAttack": "Atacando a ",
