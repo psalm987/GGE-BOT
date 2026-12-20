@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Sender også dit spillernavn, så fæstningstiderne medtager din egen ventetid på hver fæstning. Uden det giver webstedet tiderne for alle spillere.",
     "fortressTimetableUsed": "Fæstningerne kommer fra tidsplanen på gge-tracker.com, og hver af dem tjekkes i spillet, før den angribes. Kongerige og viste fæstninger: ",
     "fortressTimetableUnavailable": "Tidsplanen på gge-tracker.com kan ikke bruges, så botten scanner kortet omkring borgen. Kongerige og årsag: ",
+    "fortressListSaved": "Fæstningerne kommer fra den seneste scanning af kortet, og hver af dem tjekkes i spillet, før den angribes. Kongerige og viste fæstninger: ",
+    "fortressGone": "En fæstning er ikke længere, hvor den seneste scanning af kortet fandt den, så botten fjerner den og scanner kortet igen. Kongerige og sted: ",
     "stormTimetableUsed": "Stormforterne kommer fra tidsplanen på gge-tracker.com, og hvert af dem tjekkes i spillet, før det angribes. Viste forter: ",
     "stormTimetableUnavailable": "Tidsplanen på gge-tracker.com kan ikke bruges, så botten scanner kortet over Stormøerne. Årsag: ",
     "overseers": "Forvaltere",

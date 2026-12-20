@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Sendet auch Euren Spielernamen, damit die Festungszeiten Eure eigene Abklingzeit an jeder Festung enthalten. Ohne ihn gibt die Seite die Zeiten für alle Spieler.",
     "fortressTimetableUsed": "Die Festungen kommen aus dem Zeitplan von gge-tracker.com, und jede wird vor ihrem Angriff im Spiel geprüft. Königreich und aufgelistete Festungen: ",
     "fortressTimetableUnavailable": "Der Zeitplan von gge-tracker.com kann nicht genutzt werden, daher scannt der Bot die Karte um die Burg. Königreich und Grund: ",
+    "fortressListSaved": "Die Festungen kommen aus dem letzten Kartenscan, und jede wird vor ihrem Angriff im Spiel geprüft. Königreich und aufgelistete Festungen: ",
+    "fortressGone": "Eine Festung steht nicht mehr dort, wo der letzte Kartenscan sie gefunden hat, daher streicht der Bot sie und scannt die Karte erneut. Königreich und Ort: ",
     "stormTimetableUsed": "Die Sturmfestungen kommen aus dem Zeitplan von gge-tracker.com, und jede wird vor ihrem Angriff im Spiel geprüft. Aufgelistete Festungen: ",
     "stormTimetableUnavailable": "Der Zeitplan von gge-tracker.com kann nicht genutzt werden, daher scannt der Bot die Sturmkarte. Grund: ",
     "overseers": "Aufseher",

@@ -1548,6 +1548,8 @@
     "ggeTracker.includePlayerName.help": "Taip pat siunčia jūsų žaidėjo vardą, kad tvirtovių laikai apimtų jūsų paties laukimo laiką kiekvienoje tvirtovėje. Be jo svetainė pateikia laikus visiems žaidėjams.",
     "fortressTimetableUsed": "Tvirtovės imamos iš gge-tracker.com tvarkaraščio, ir kiekviena prieš puolimą patikrinama žaidime. Karalystė ir nurodytos tvirtovės: ",
     "fortressTimetableUnavailable": "gge-tracker.com tvarkaraščio negalima naudoti, todėl botas skenuoja žemėlapį aplink pilį. Karalystė ir priežastis: ",
+    "fortressListSaved": "Tvirtovės imamos iš paskutinio žemėlapio skenavimo, ir kiekviena prieš puolimą patikrinama žaidime. Karalystė ir nurodytos tvirtovės: ",
+    "fortressGone": "Tvirtovės nebėra ten, kur ją rado paskutinis žemėlapio skenavimas, todėl botas ją pašalina ir vėl skenuoja žemėlapį. Karalystė ir vieta: ",
     "stormTimetableUsed": "Audrų tvirtovės imamos iš gge-tracker.com tvarkaraščio, ir kiekviena prieš puolimą patikrinama žaidime. Nurodytos tvirtovės: ",
     "stormTimetableUnavailable": "gge-tracker.com tvarkaraščio negalima naudoti, todėl botas skenuoja Audrų žemėlapį. Priežastis: ",
     "overseers": "Prižiūrėtojai",

@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Saadab ka sinu mängijanime, et kindluste ajad sisaldaksid sinu enda ooteaega igal kindlusel. Ilma selleta annab sait ajad kõigi mängijate kohta.",
     "fortressTimetableUsed": "Kindlused tulevad gge-tracker.com ajakavast ja igaüht kontrollitakse enne rünnakut mängus. Kuningriik ja loetletud kindlused: ",
     "fortressTimetableUnavailable": "gge-tracker.com ajakava ei saa kasutada, seega skannib bot kaarti lossi ümber. Kuningriik ja põhjus: ",
+    "fortressListSaved": "Kindlused tulevad viimasest kaardiskannist ja igaüht kontrollitakse enne rünnakut mängus. Kuningriik ja loetletud kindlused: ",
+    "fortressGone": "Kindlus pole enam seal, kust viimane kaardiskann selle leidis, seega jätab bot selle välja ja skannib kaardi uuesti. Kuningriik ja asukoht: ",
     "stormTimetableUsed": "Tormikindlused tulevad gge-tracker.com ajakavast ja igaüht kontrollitakse enne rünnakut mängus. Loetletud kindlused: ",
     "stormTimetableUnavailable": "gge-tracker.com ajakava ei saa kasutada, seega skannib bot Tormisaarte kaarti. Põhjus: ",
     "overseers": "Ülevaatajad",

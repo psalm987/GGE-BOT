@@ -1546,6 +1546,8 @@
     "ggeTracker.includePlayerName.help": "Šalje i tvoje ime igrača, pa vremena tvrđava uključuju i tvoje vlastito čekanje na svakoj tvrđavi. Bez njega stranica daje vremena za sve igrače.",
     "fortressTimetableUsed": "Tvrđave dolaze iz rasporeda s gge-tracker.com, a svaka se provjerava u igri prije napada. Kraljevstvo i navedene tvrđave: ",
     "fortressTimetableUnavailable": "Raspored s gge-tracker.com ne može se koristiti, pa bot pretražuje kartu oko dvorca. Kraljevstvo i razlog: ",
+    "fortressListSaved": "Tvrđave dolaze iz posljednjeg pretraživanja karte, a svaka se provjerava u igri prije napada. Kraljevstvo i navedene tvrđave: ",
+    "fortressGone": "Tvrđava više nije ondje gdje ju je pronašlo posljednje pretraživanje karte, pa je bot uklanja i ponovno pretražuje kartu. Kraljevstvo i mjesto: ",
     "stormTimetableUsed": "Olujne tvrđave dolaze iz rasporeda s gge-tracker.com, a svaka se provjerava u igri prije napada. Navedene tvrđave: ",
     "stormTimetableUnavailable": "Raspored s gge-tracker.com ne može se koristiti, pa bot pretražuje kartu Olujnih otoka. Razlog: ",
     "overseers": "Nadglednici",

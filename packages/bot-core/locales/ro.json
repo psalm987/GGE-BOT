@@ -1546,6 +1546,8 @@
     "ggeTracker.includePlayerName.help": "Trimite și numele tău de jucător, ca orele fortărețelor să includă propriul tău timp de refacere la fiecare fortăreață. Fără el, site-ul dă orele pentru toți jucătorii.",
     "fortressTimetableUsed": "Fortărețele vin din orarul gge-tracker.com, și fiecare este verificată în joc înainte de atac. Regatul și fortărețele listate: ",
     "fortressTimetableUnavailable": "Orarul gge-tracker.com nu poate fi folosit, așa că botul scanează harta din jurul castelului. Regatul și motivul: ",
+    "fortressListSaved": "Fortărețele vin din ultima scanare a hărții, și fiecare este verificată în joc înainte de atac. Regatul și fortărețele listate: ",
+    "fortressGone": "O fortăreață nu mai este acolo unde a găsit-o ultima scanare a hărții, așa că botul o elimină și scanează din nou harta. Regatul și locul: ",
     "stormTimetableUsed": "Fortărețele Furtunii vin din orarul gge-tracker.com, și fiecare este verificată în joc înainte de atac. Fortărețe listate: ",
     "stormTimetableUnavailable": "Orarul gge-tracker.com nu poate fi folosit, așa că botul scanează harta Insulelor Furtunii. Motivul: ",
     "overseers": "Supraveghetori",

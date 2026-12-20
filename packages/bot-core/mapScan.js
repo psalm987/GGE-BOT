@@ -134,13 +134,14 @@ function rectsAround(cx, cy, radius) {
  * a grid scan instead, unless it finds none. A caller that gives a `radius` gets only the areas within that many tiles
  * on either axis: up to MAX_RADIUS the grid looks that far, and a radius above 50 takes four requests. A wider radius
  * reads the whole-map walk's blocks that reach within it, map_grid on or not, as a grid that wide would take thousands
- * of requests. Such a caller asked for everything within its radius, so its grid scan never stops early.
+ * of requests. Such a caller asked for everything within its radius, so its grid scan never stops early. With such a
+ * radius `onFound(areas)` hears the wanted areas of each block as it is read, so a caller may act before the walk ends.
  */
-async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius } = {}) {
+async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius, onFound } = {}) {
     const reach = Math.min(radius ?? 50, MAX_RADIUS)
     const within = r => area => wanted(area) && Math.max(Math.abs(area.x - centre.x), Math.abs(area.y - centre.y)) <= r
     if (radius > MAX_RADIUS)
-        return blocksWithin(getAreaInfo, kingdomID, centre, radius, within(radius))
+        return blocksWithin(getAreaInfo, kingdomID, centre, radius, within(radius), onFound)
     const inRange = radius === undefined ? wanted : within(reach)
     const boxes = radius === undefined ? SCAN_RADIUS : Math.max(1, Math.floor(reach / BOX))
     const found = mapGrid ? await scanGrid(getAreaInfo, kingdomID, centre, inRange, { radius: boxes, ...radius !== undefined && { stopAfter: Infinity } }) : []
@@ -164,15 +165,21 @@ function pacedBlockRead(getAreaInfo, kingdomID, rect) {
     })
 }
 
-/** The wanted areas from the whole-map walk's blocks that hold a tile within `radius` of `centre`, nearest blocks first. */
-async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted) {
+/**
+ * The wanted areas from the whole-map walk's blocks that hold a tile within `radius` of `centre`, nearest blocks first.
+ * `onFound(areas)` hears each block's wanted areas when it has any.
+ */
+async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted, onFound) {
     const reaches = rect => rect.w >= centre.x - radius && rect.x <= centre.x + radius && rect.h >= centre.y - radius && rect.y <= centre.y + radius
     const areas = []
     for (const rect of wholeMapRects(centre.x, centre.y)) {
         if (!reaches(rect))
             continue
         const { areaInfo } = await pacedBlockRead(getAreaInfo, kingdomID, rect)
-        areas.push(...(areaInfo ?? []).filter(wanted))
+        const found = (areaInfo ?? []).filter(wanted)
+        areas.push(...found)
+        if (found.length > 0)
+            onFound?.(found)
     }
     return areas
 }

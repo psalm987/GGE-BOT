@@ -1548,6 +1548,8 @@
     "ggeTracker.includePlayerName.help": "Wysyła też Twoją nazwę gracza, żeby czasy fortec uwzględniały Twój własny czas odnowienia przy każdej fortecy. Bez niej strona podaje czasy dla wszystkich graczy.",
     "fortressTimetableUsed": "Fortece pochodzą z harmonogramu gge-tracker.com, a każda jest sprawdzana w grze przed atakiem. Królestwo i wymienione fortece: ",
     "fortressTimetableUnavailable": "Harmonogramu gge-tracker.com nie da się użyć, więc bot skanuje mapę wokół zamku. Królestwo i powód: ",
+    "fortressListSaved": "Fortece pochodzą z ostatniego skanu mapy, a każda jest sprawdzana w grze przed atakiem. Królestwo i wymienione fortece: ",
+    "fortressGone": "Fortecy nie ma już tam, gdzie znalazł ją ostatni skan mapy, więc bot ją usuwa i ponownie skanuje mapę. Królestwo i miejsce: ",
     "stormTimetableUsed": "Forty Archipelagu Sztormu pochodzą z harmonogramu gge-tracker.com, a każdy jest sprawdzany w grze przed atakiem. Wymienione forty: ",
     "stormTimetableUnavailable": "Harmonogramu gge-tracker.com nie da się użyć, więc bot skanuje mapę Archipelagu Sztormu. Powód: ",
     "overseers": "Nadzorcy",

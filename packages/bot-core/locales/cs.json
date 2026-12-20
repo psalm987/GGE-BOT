@@ -1548,6 +1548,8 @@
     "ggeTracker.includePlayerName.help": "Posílá také vaše jméno hráče, aby časy pevností zahrnovaly vaši vlastní čekací dobu u každé pevnosti. Bez něj web uvádí časy pro všechny hráče.",
     "fortressTimetableUsed": "Pevnosti pocházejí z časového rozpisu gge-tracker.com a každá se před útokem zkontroluje ve hře. Království a uvedené pevnosti: ",
     "fortressTimetableUnavailable": "Časový rozpis gge-tracker.com nelze použít, takže bot skenuje mapu kolem hradu. Království a důvod: ",
+    "fortressListSaved": "Pevnosti pocházejí z posledního skenu mapy a každá se před útokem zkontroluje ve hře. Království a uvedené pevnosti: ",
+    "fortressGone": "Pevnost už není tam, kde ji našel poslední sken mapy, takže ji bot vyřadí a mapu naskenuje znovu. Království a místo: ",
     "stormTimetableUsed": "Pevnosti Bouřlivých ostrovů pocházejí z časového rozpisu gge-tracker.com a každá se před útokem zkontroluje ve hře. Uvedené pevnosti: ",
     "stormTimetableUnavailable": "Časový rozpis gge-tracker.com nelze použít, takže bot skenuje mapu Bouřlivých ostrovů. Důvod: ",
     "overseers": "Dozorci",

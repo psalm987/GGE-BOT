@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Also sends your player name, so the fortress times include your own cooldown on each fortress. Without it the site gives the times for every player.",
     "fortressTimetableUsed": "Fortresses come from the gge-tracker.com timetable, and each is checked in the game before its attack. Kingdom and fortresses listed: ",
     "fortressTimetableUnavailable": "The gge-tracker.com timetable can't be used, so the bot scans the map around the castle. Kingdom and reason: ",
+    "fortressListSaved": "Fortresses come from the last map scan, and each is checked in the game before its attack. Kingdom and fortresses listed: ",
+    "fortressGone": "A fortress is no longer where the last map scan found it, so the bot drops it and scans the map again. Kingdom and place: ",
     "stormTimetableUsed": "Storm forts come from the gge-tracker.com timetable, and each is checked in the game before its attack. Forts listed: ",
     "stormTimetableUnavailable": "The gge-tracker.com timetable can't be used, so the bot scans the Storm map. Reason: ",
     "overseers": "Overseers",

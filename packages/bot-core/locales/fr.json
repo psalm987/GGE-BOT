@@ -1546,6 +1546,8 @@
     "ggeTracker.includePlayerName.help": "Envoie aussi votre nom de joueur, pour que les horaires des forteresses incluent votre propre temps de récupération sur chaque forteresse. Sans lui, le site donne les horaires pour tous les joueurs.",
     "fortressTimetableUsed": "Les forteresses viennent des horaires de gge-tracker.com, et chacune est vérifiée dans le jeu avant son attaque. Royaume et forteresses listées : ",
     "fortressTimetableUnavailable": "Les horaires de gge-tracker.com sont inutilisables, le bot balaie donc la carte autour du château. Royaume et raison : ",
+    "fortressListSaved": "Les forteresses viennent du dernier balayage de la carte, et chacune est vérifiée dans le jeu avant son attaque. Royaume et forteresses listées : ",
+    "fortressGone": "Une forteresse n'est plus là où le dernier balayage de la carte l'a trouvée, le bot la retire donc et balaie de nouveau la carte. Royaume et position : ",
     "stormTimetableUsed": "Les forts orageux viennent des horaires de gge-tracker.com, et chacun est vérifié dans le jeu avant son attaque. Forts listés : ",
     "stormTimetableUnavailable": "Les horaires de gge-tracker.com sont inutilisables, le bot balaie donc la carte des Îles orageuses. Raison : ",
     "overseers": "Contremaîtres",

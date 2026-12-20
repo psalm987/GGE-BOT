@@ -1546,6 +1546,8 @@
     "ggeTracker.includePlayerName.help": "También envía tu nombre de jugador, para que los horarios de las fortalezas incluyan tu propio tiempo de espera en cada fortaleza. Sin él, el sitio da los horarios para todos los jugadores.",
     "fortressTimetableUsed": "Las fortalezas vienen del horario de gge-tracker.com, y cada una se comprueba en el juego antes de su ataque. Reino y fortalezas listadas: ",
     "fortressTimetableUnavailable": "No se puede usar el horario de gge-tracker.com, así que el bot escanea el mapa alrededor del castillo. Reino y motivo: ",
+    "fortressListSaved": "Las fortalezas vienen del último escaneo del mapa, y cada una se comprueba en el juego antes de su ataque. Reino y fortalezas listadas: ",
+    "fortressGone": "Una fortaleza ya no está donde la encontró el último escaneo del mapa, así que el bot la descarta y vuelve a escanear el mapa. Reino y posición: ",
     "stormTimetableUsed": "Los fuertes de tormenta vienen del horario de gge-tracker.com, y cada uno se comprueba en el juego antes de su ataque. Fuertes listados: ",
     "stormTimetableUnavailable": "No se puede usar el horario de gge-tracker.com, así que el bot escanea el mapa de las Islas Tempestuosas. Motivo: ",
     "overseers": "Capataces",

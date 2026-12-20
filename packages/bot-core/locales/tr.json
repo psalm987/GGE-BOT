@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Oyuncu adını da gönderir, böylece hisar zamanları her hisardaki kendi bekleme süreni de içerir. Bu olmadan site, tüm oyuncular için geçerli zamanları verir.",
     "fortressTimetableUsed": "Hisarlar gge-tracker.com zaman çizelgesinden gelir ve her biri saldırıdan önce oyunda kontrol edilir. Krallık ve listelenen hisarlar: ",
     "fortressTimetableUnavailable": "gge-tracker.com zaman çizelgesi kullanılamıyor, bu yüzden bot kalenin çevresindeki haritayı tarar. Krallık ve neden: ",
+    "fortressListSaved": "Hisarlar son harita taramasından gelir ve her biri saldırıdan önce oyunda kontrol edilir. Krallık ve listelenen hisarlar: ",
+    "fortressGone": "Bir hisar artık son harita taramasının onu bulduğu yerde değil, bu yüzden bot onu listeden çıkarır ve haritayı yeniden tarar. Krallık ve konum: ",
     "stormTimetableUsed": "Fırtına hisarları gge-tracker.com zaman çizelgesinden gelir ve her biri saldırıdan önce oyunda kontrol edilir. Listelenen hisarlar: ",
     "stormTimetableUnavailable": "gge-tracker.com zaman çizelgesi kullanılamıyor, bu yüzden bot Fırtına haritasını tarar. Neden: ",
     "overseers": "Kahyalar",
