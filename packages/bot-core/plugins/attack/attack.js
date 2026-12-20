@@ -5,14 +5,14 @@ if (require('node:worker_threads').isMainThread) {
             {
                 type: "Text",
                 key: "attackDelaySeconds",
-                default: "10",
+                default: "6",
                 min: 3,
                 max: 600
             },
             {
                 type: "Text",
                 key: "attackDelayRandomizationSeconds",
-                default: "5",
+                default: "4",
                 min: 1,
                 max: 600
             },
