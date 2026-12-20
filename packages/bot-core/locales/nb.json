@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Spillet avviste en kommandant boten trodde var hjemme: den er fortsatt ute. Kommandant, rike, mål og tillegg: ",
     "commanderUsedOutside": "Noe annet enn boten, for eksempel en av spillets rådgivere, sendte en kommandant som boten bruker. Kommandanten og den sannsynlige avsenderen: ",
     "skipOutsideCommanders": "La kommandanter som brukes utenfor boten være i fred",
-    "commander.skipOutsideCommanders.help": "Når spillets rådgiver, du eller et annet verktøy sender en kommandant, lar boten ham være i fred i en time etter forrige gang den ser ham brukt, slik at spillet ikke avviser botens angrep med ham. En avvisning med en kommandant som boten trodde var hjemme, teller også.",
+    "commander.skipOutsideCommanders.help": "Når spillets rådgiver, du eller et annet verktøy sender en kommandant, lar boten ham være i fred i en time etter forrige gang den ser ham brukt, slik at spillet ikke avviser botens angrep med ham. Det teller også som sendt når spillet avviser den samme kommandanten som opptatt to ganger i løpet av en time. En enkelt avvisning holder ham bare i 3 minutter.",
     "shuttingDownEvent": "Stopper dette eventet fordi ",
     "eventEnded": "eventet er over",
     "hittingTargetAttack": "Angriper ",

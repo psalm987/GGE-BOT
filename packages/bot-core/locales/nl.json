@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Het spel weigerde een commandant die de bot thuis dacht: hij is nog onderweg. Commandant, koninkrijk, doel en plug-in: ",
     "commanderUsedOutside": "Iets anders dan de bot, zoals een van de adviseurs van het spel, stuurde een commandant die de bot gebruikt. De commandant en de waarschijnlijke afzender: ",
     "skipOutsideCommanders": "Commandanten die buiten de bot worden gebruikt met rust laten",
-    "commander.skipOutsideCommanders.help": "Als de adviseur van het spel, jij of een andere tool een commandant stuurt, laat de bot hem een uur met rust na de laatste keer dat hij hem gebruikt ziet, zodat het spel de aanvallen van de bot met hem niet weigert. Een weigering met een commandant die de bot thuis dacht telt ook mee.",
+    "commander.skipOutsideCommanders.help": "Als de adviseur van het spel, jij of een andere tool een commandant stuurt, laat de bot hem een uur met rust na de laatste keer dat hij hem gebruikt ziet, zodat het spel de aanvallen van de bot met hem niet weigert. Het telt ook als gestuurd wanneer het spel dezelfde commandant binnen een uur twee keer als bezet weigert. Eén enkele weigering houdt hem maar 3 minuten vast.",
     "shuttingDownEvent": "Dit event wordt gestopt omdat ",
     "eventEnded": "het event is afgelopen",
     "hittingTargetAttack": "Aanval op ",

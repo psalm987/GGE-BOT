@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Das Spiel hat einen Kommandanten abgelehnt, den der Bot für zu Hause hielt: Er ist noch unterwegs. Kommandant, Königreich, Ziel und Plugin: ",
     "commanderUsedOutside": "Etwas anderes als der Bot, etwa einer der Berater des Spiels, hat einen Feldherrn losgeschickt, den der Bot nutzt. Der Feldherr und der wahrscheinliche Absender: ",
     "skipOutsideCommanders": "Außerhalb des Bots genutzte Feldherren in Ruhe lassen",
-    "commander.skipOutsideCommanders.help": "Wenn der Berater des Spiels, Ihr oder ein anderes Tool einen Feldherrn losschickt, lässt der Bot ihn eine Stunde lang in Ruhe, nachdem er ihn zuletzt im Einsatz gesehen hat, damit das Spiel die Angriffe des Bots mit ihm nicht ablehnt. Eine Ablehnung bei einem Feldherrn, den der Bot für zu Hause hielt, zählt ebenfalls.",
+    "commander.skipOutsideCommanders.help": "Wenn der Berater des Spiels, Ihr oder ein anderes Tool einen Feldherrn losschickt, lässt der Bot ihn eine Stunde lang in Ruhe, nachdem er ihn zuletzt im Einsatz gesehen hat, damit das Spiel die Angriffe des Bots mit ihm nicht ablehnt. Wenn das Spiel denselben Feldherrn innerhalb einer Stunde zweimal als beschäftigt ablehnt, zählt er ebenfalls als losgeschickt. Eine einzelne Ablehnung hält ihn nur 3 Minuten fest.",
     "shuttingDownEvent": "Dieses Event wird gestoppt, weil ",
     "eventEnded": "das Event beendet ist",
     "hittingTargetAttack": "Angriff auf ",

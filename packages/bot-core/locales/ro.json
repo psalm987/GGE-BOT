@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Jocul a refuzat un comandant pe care botul îl credea acasă: este încă plecat. Comandant, regat, țintă și modul: ",
     "commanderUsedOutside": "Altceva decât botul, de exemplu unul dintre consilierii jocului, a trimis un comandant pe care îl folosește botul. Comandantul și probabilul expeditor: ",
     "skipOutsideCommanders": "Lasă în pace comandanții folosiți în afara botului",
-    "commander.skipOutsideCommanders.help": "Când consilierul jocului, tu sau alt instrument trimite un comandant, botul îl lasă în pace o oră după ultima dată când îl vede folosit, ca jocul să nu refuze atacurile botului cu el. Contează și un refuz cu un comandant pe care botul îl credea acasă.",
+    "commander.skipOutsideCommanders.help": "Când consilierul jocului, tu sau alt instrument trimite un comandant, botul îl lasă în pace o oră după ultima dată când îl vede folosit, ca jocul să nu refuze atacurile botului cu el. Se numără ca trimis și când jocul refuză același comandant ca ocupat de două ori într-o oră. Un singur refuz îl reține doar 3 minute.",
     "shuttingDownEvent": "Se oprește acest eveniment pentru că ",
     "eventEnded": "evenimentul s-a încheiat",
     "hittingTargetAttack": "Se atacă ",

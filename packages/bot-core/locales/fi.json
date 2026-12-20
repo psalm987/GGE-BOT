@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Peli hylkäsi komentajan, jonka botti luuli olevan kotona: se on yhä matkalla. Komentaja, kuningaskunta, kohde ja laajennus: ",
     "commanderUsedOutside": "Jokin muu kuin botti, kuten yksi pelin neuvojista, lähetti komentajan, jota botti käyttää. Komentaja ja todennäköinen lähettäjä: ",
     "skipOutsideCommanders": "Jätä botin ulkopuolella käytetyt komentajat rauhaan",
-    "commander.skipOutsideCommanders.help": "Kun pelin neuvoja, sinä tai jokin toinen työkalu lähettää komentajan, botti jättää hänet rauhaan tunniksi sen jälkeen, kun se on viimeksi nähnyt hänet käytössä, jotta peli ei hylkäisi botin hyökkäyksiä hänellä. Myös hylkäys komentajalla, jonka botti luuli olevan kotona, lasketaan.",
+    "commander.skipOutsideCommanders.help": "Kun pelin neuvoja, sinä tai jokin toinen työkalu lähettää komentajan, botti jättää hänet rauhaan tunniksi sen jälkeen, kun se on viimeksi nähnyt hänet käytössä, jotta peli ei hylkäisi botin hyökkäyksiä hänellä. Myös se lasketaan lähetetyksi, että peli hylkää saman komentajan varattuna kahdesti tunnin sisällä. Yksittäinen hylkäys pidättää hänet vain 3 minuutiksi.",
     "shuttingDownEvent": "Tämä tapahtuma pysäytetään, koska ",
     "eventEnded": "tapahtuma päättyi",
     "hittingTargetAttack": "Hyökätään kohteeseen ",

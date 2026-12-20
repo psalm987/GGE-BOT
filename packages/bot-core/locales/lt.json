@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Žaidimas atmetė vadą, kurį botas laikė namuose: jis dar išvykęs. Vadas, karalystė, taikinys ir priedas: ",
     "commanderUsedOutside": "Kažkas kita, ne botas, pavyzdžiui, vienas iš žaidimo patarėjų, išsiuntė vadą, kurį naudoja botas. Vadas ir tikėtinas siuntėjas: ",
     "skipOutsideCommanders": "Palikti ramybėje vadus, naudojamus ne boto",
-    "commander.skipOutsideCommanders.help": "Kai žaidimo patarėjas, jūs ar kitas įrankis išsiunčia vadą, botas palieka jį ramybėje valandai nuo paskutinio karto, kai pamato jį naudojamą, kad žaidimas neatmestų boto puolimų juo. Skaičiuojamas ir atmetimas su vadu, kurį botas laikė namuose.",
+    "commander.skipOutsideCommanders.help": "Kai žaidimo patarėjas, jūs ar kitas įrankis išsiunčia vadą, botas palieka jį ramybėje valandai nuo paskutinio karto, kai pamato jį naudojamą, kad žaidimas neatmestų boto puolimų juo. Kaip išsiųstas skaičiuojamas ir tas pats vadas, kurį žaidimas per valandą du kartus atmeta kaip užimtą. Vienas atmetimas jį sulaiko tik 3 minutėms.",
     "shuttingDownEvent": "Šis renginys stabdomas, nes ",
     "eventEnded": "renginys baigėsi",
     "hittingTargetAttack": "Puolama ",

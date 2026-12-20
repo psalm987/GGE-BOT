@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Hra odmítla velitele, kterého měl bot za doma: je stále pryč. Velitel, království, cíl a doplněk: ",
     "commanderUsedOutside": "Něco jiného než bot, například některý z poradců ve hře, poslalo velitele, kterého bot používá. Velitel a pravděpodobný odesílatel: ",
     "skipOutsideCommanders": "Nechat velitele použité mimo bota na pokoji",
-    "commander.skipOutsideCommanders.help": "Když velitele pošle poradce ve hře, vy nebo jiný nástroj, bot ho nechá hodinu po posledním zjištění použití na pokoji, aby hra útoky bota s ním neodmítala. Počítá se i odmítnutí s velitelem, o kterém bot myslel, že je doma.",
+    "commander.skipOutsideCommanders.help": "Když velitele pošle poradce ve hře, vy nebo jiný nástroj, bot ho nechá hodinu po posledním zjištění použití na pokoji, aby hra útoky bota s ním neodmítala. Počítá se i to, když hra odmítne téhož velitele jako zaneprázdněného dvakrát během hodiny. Jedno odmítnutí ho drží jen 3 minuty.",
     "shuttingDownEvent": "Tato událost se zastavuje, protože ",
     "eventEnded": "událost skončila",
     "hittingTargetAttack": "Útočíme na ",

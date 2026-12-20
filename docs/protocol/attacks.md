@@ -109,7 +109,7 @@ The game's advisors (Baron, Nomad, Samurai, Berimond) attack by themselves with 
 
 The pool treats two things as a sign of outside use:
 - a march by a commander the pool did not hand out, send or hold for a defence. It must be leaving now (within 30 seconds of its start), first seen, not a march home, and seen at least 2 minutes after login, so the marches the login lists don't count;
-- a `LORD_IS_USED` refusal.
+- a second `LORD_IS_USED` refusal of the same commander within an hour. A single refusal can be a march home racing the game's own count, so it holds the commander only the usual 3 minutes.
 
 With the commander pool's setting `skipOutsideCommanders` on, the default, the pool keeps such a commander for an hour from the last sign of it, even once its march home ends. The log line `commanderUsedOutside` names the commander and the likely sender, which is the advisor that attacks the march's target type: barons (2), Nomad and Khan camps (27, 35), Samurai camps (29), Berimond camps (30), or `other`.
 

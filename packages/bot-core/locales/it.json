@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Il gioco ha rifiutato un comandante che il bot credeva a casa: è ancora fuori. Comandante, regno, obiettivo e plugin: ",
     "commanderUsedOutside": "Qualcosa di diverso dal bot, come uno dei consiglieri del gioco, ha inviato un comandante che il bot usa. Il comandante e il probabile mittente: ",
     "skipOutsideCommanders": "Lascia in pace i comandanti usati fuori dal bot",
-    "commander.skipOutsideCommanders.help": "Quando il consigliere del gioco, tu o un altro strumento invia un comandante, il bot lo lascia in pace per un'ora dall'ultima volta che lo vede usato, così il gioco non rifiuta gli attacchi del bot con lui. Conta anche un rifiuto con un comandante che il bot credeva a casa.",
+    "commander.skipOutsideCommanders.help": "Quando il consigliere del gioco, tu o un altro strumento invia un comandante, il bot lo lascia in pace per un'ora dall'ultima volta che lo vede usato, così il gioco non rifiuta gli attacchi del bot con lui. Conta come inviato anche quando il gioco rifiuta due volte lo stesso comandante come occupato entro un'ora. Un singolo rifiuto lo trattiene solo 3 minuti.",
     "shuttingDownEvent": "Interruzione di questo evento perché ",
     "eventEnded": "l'evento è finito",
     "hittingTargetAttack": "Attacco a ",

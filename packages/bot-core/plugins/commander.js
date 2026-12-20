@@ -112,7 +112,8 @@ function commanderStationed(lordID, homeBy) {
  * Commanders something other than the bot sends: the game's advisors, which repeat attacks by themselves, the player in
  * the game, or another tool. The pool freed such a commander when its march home ended and handed it out, and the
  * game refused the attack (LORD_IS_USED) as the advisor had sent it again. With `skipOutsideCommanders` on, the
- * default, the pool keeps one OUTSIDE_HOLD_MS from the last sign of it: a march the bot did not send, or a refusal.
+ * default, the pool keeps one OUTSIDE_HOLD_MS from the last sign of it: a march the bot did not send, or a second
+ * refusal within OUTSIDE_HOLD_MS. One refusal alone can be a march home racing the game's own count.
  */
 const OUTSIDE_HOLD_MS = 60 * 60_000
 /** The marches the login lists, and one the bot sent just before a restart, are not news. */
@@ -132,6 +133,8 @@ const askers = new Set()
 const noteAsker = plugin => plugin && askers.add(path.basename(plugin, ".js"))
 /** When each recent LORD_IS_USED came, and for which commander. */
 const refusals = []
+/** lordID -> when the game last refused it as busy. */
+const lastRefusedAt = new Map()
 /** The notices sent, by key: one for each likely sender a day. */
 const told = new Set()
 const skipOutside = () => botConfig.plugins.commander?.skipOutsideCommanders !== false
@@ -230,8 +233,10 @@ function commanderRefused(lordID) {
     claimed.delete(lordID)
     refusedUntil.set(lordID, Date.now() + REFUSED_BUSY_MS)
     resyncMovements()
-    keepOutside(lordID)
     const now = Date.now()
+    if (now - (lastRefusedAt.get(lordID) ?? -Infinity) <= OUTSIDE_HOLD_MS)
+        keepOutside(lordID)
+    lastRefusedAt.set(lordID, now)
     refusals.push({ at: now, lordID })
     while (refusals[0].at <= now - REFUSAL_WINDOW_MS)
         refusals.shift()

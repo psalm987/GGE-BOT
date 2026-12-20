@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Mäng lükkas tagasi väejuhi, keda bot pidas koju jõudnuks: ta on ikka eemal. Väejuht, kuningriik, sihtmärk ja plugin: ",
     "commanderUsedOutside": "Miski peale boti, näiteks mõni mängu nõuandja, saatis komandöri, keda bot kasutab. Komandör ja tõenäoline saatja: ",
     "skipOutsideCommanders": "Jäta väljaspool botti kasutatud komandörid rahule",
-    "commander.skipOutsideCommanders.help": "Kui mängu nõuandja, sina või mõni muu tööriist saadab komandöri, jätab bot ta tunniks rahule pärast seda, kui ta teda viimati kasutuses nägi, et mäng ei lükkaks boti rünnakuid temaga tagasi. Arvesse läheb ka tagasilükkamine komandöriga, keda bot pidas koduks.",
+    "commander.skipOutsideCommanders.help": "Kui mängu nõuandja, sina või mõni muu tööriist saadab komandöri, jätab bot ta tunniks rahule pärast seda, kui ta teda viimati kasutuses nägi, et mäng ei lükkaks boti rünnakuid temaga tagasi. Saadetuks loetakse ka see, kui mäng lükkab sama komandöri tunni jooksul kaks korda tagasi kui hõivatud. Üksik tagasilükkamine hoiab teda ainult 3 minutit.",
     "shuttingDownEvent": "Selle sündmuse peatamine, sest ",
     "eventEnded": "sündmus lõppes",
     "hittingTargetAttack": "Ründan sihtmärki ",

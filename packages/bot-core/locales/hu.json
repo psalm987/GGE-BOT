@@ -81,7 +81,7 @@
     "attackCommanderBusy": "A játék elutasított egy parancsnokot, akit a bot otthon lévőnek hitt: még úton van. Parancsnok, királyság, cél és bővítmény: ",
     "commanderUsedOutside": "Valami a boton kívül, például a játék egyik tanácsadója, olyan parancsnokot küldött, akit a bot használ. A parancsnok és a valószínű küldő: ",
     "skipOutsideCommanders": "A boton kívül használt parancsnokok békén hagyása",
-    "commander.skipOutsideCommanders.help": "Amikor a játék tanácsadója, te vagy egy másik eszköz parancsnokot küld, a bot egy órán át békén hagyja azután, hogy utoljára használatban látta, hogy a játék ne utasítsa el vele a bot támadásait. Az is számít, ha a játék elutasít egy olyan parancsnokot, akit a bot otthon lévőnek hitt.",
+    "commander.skipOutsideCommanders.help": "Amikor a játék tanácsadója, te vagy egy másik eszköz parancsnokot küld, a bot egy órán át békén hagyja azután, hogy utoljára használatban látta, hogy a játék ne utasítsa el vele a bot támadásait. Elküldöttnek számít az is, ha a játék ugyanazt a parancsnokot egy órán belül kétszer elutasítja foglaltként. Egyetlen elutasítás csak 3 percig tartja vissza.",
     "shuttingDownEvent": "Az esemény leáll, mert ",
     "eventEnded": "az esemény véget ért",
     "hittingTargetAttack": "Támadás: ",

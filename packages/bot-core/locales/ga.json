@@ -81,7 +81,7 @@
     "attackCommanderBusy": "Dhiúltaigh an cluiche do cheannasaí a cheap an bot a bhí sa bhaile: tá sé amuigh fós. Ceannasaí, ríocht, sprioc agus breiseán: ",
     "commanderUsedOutside": "Sheol rud éigin seachas an bot, mar shampla ceann de chomhairleoirí an chluiche, ceannasaí a úsáideann an bot. An ceannasaí agus an seoltóir is dóichí: ",
     "skipOutsideCommanders": "Fág ceannasaithe a úsáidtear lasmuigh den bhot ina n-aonar",
-    "commander.skipOutsideCommanders.help": "Nuair a sheolann comhairleoir an chluiche, tusa nó uirlis eile ceannasaí, fágann an bot ina aonar é ar feadh uair an chloig tar éis an uair dheireanach a fheiceann sé in úsáid é, ionas nach ndiúltóidh an cluiche d'ionsaithe an bhot leis. Áirítear freisin diúltú le ceannasaí a cheap an bot a bhí sa bhaile.",
+    "commander.skipOutsideCommanders.help": "Nuair a sheolann comhairleoir an chluiche, tusa nó uirlis eile ceannasaí, fágann an bot ina aonar é ar feadh uair an chloig tar éis an uair dheireanach a fheiceann sé in úsáid é, ionas nach ndiúltóidh an cluiche d'ionsaithe an bhot leis. Áirítear mar a seoladh é freisin nuair a dhiúltaíonn an cluiche don cheannasaí céanna mar dhuine gnóthach faoi dhó laistigh d'uair an chloig. Ní choinníonn aon diúltú amháin é ach ar feadh 3 nóiméad.",
     "shuttingDownEvent": "Ag stopadh na hócáide seo toisc ",
     "eventEnded": "gur tháinig deireadh leis an ócáid",
     "hittingTargetAttack": "Ag ionsaí ",
