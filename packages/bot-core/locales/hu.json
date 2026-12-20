@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "A játékosnevedet is elküldi, így az erődök időpontjai tartalmazzák a saját várakozási idődet minden erődnél. Nélküle az oldal az összes játékosra érvényes időpontokat adja.",
     "fortressTimetableUsed": "Az erődök a gge-tracker.com időtáblázatából származnak, és a bot mindegyiket ellenőrzi a játékban a támadás előtt. A királyság és a felsorolt erődök: ",
     "fortressTimetableUnavailable": "A gge-tracker.com időtáblázata nem használható, ezért a bot átvizsgálja a térképet a kastély körül. A királyság és az ok: ",
+    "fortressListSaved": "Az erődök a térkép legutóbbi átvizsgálásából származnak, és a bot mindegyiket ellenőrzi a játékban a támadás előtt. A királyság és a felsorolt erődök: ",
+    "fortressGone": "Egy erőd már nincs ott, ahol a térkép legutóbbi átvizsgálása találta, ezért a bot törli, és újra átvizsgálja a térképet. A királyság és a hely: ",
     "stormTimetableUsed": "A viharerődök a gge-tracker.com időtáblázatából származnak, és a bot mindegyiket ellenőrzi a játékban a támadás előtt. A felsorolt erődök: ",
     "stormTimetableUnavailable": "A gge-tracker.com időtáblázata nem használható, ezért a bot átvizsgálja a Vihar Szigetek térképét. Az ok: ",
     "overseers": "Felügyelők",

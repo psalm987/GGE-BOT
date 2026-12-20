@@ -1550,6 +1550,8 @@
     "ggeTracker.includePlayerName.help": "Seolann sé d’ainm imreora freisin, ionas go gcuireann amanna na ndún d’fhanacht féin ar gach dún san áireamh. Gan é tugann an suíomh na hamanna do gach imreoir.",
     "fortressTimetableUsed": "Tagann na dúin ó amchlár gge-tracker.com, agus seiceáiltear gach ceann sa chluiche roimh a ionsaí. An ríocht agus na dúin atá liostaithe: ",
     "fortressTimetableUnavailable": "Ní féidir amchlár gge-tracker.com a úsáid, mar sin scanann an bot an léarscáil timpeall an chaisleáin. An ríocht agus an chúis: ",
+    "fortressListSaved": "Tagann na dúin ón scanadh is déanaí ar an léarscáil, agus seiceáiltear gach ceann sa chluiche roimh a ionsaí. An ríocht agus na dúin atá liostaithe: ",
+    "fortressGone": "Níl dún san áit a bhfuair an scanadh is déanaí ar an léarscáil é a thuilleadh, mar sin baineann an bot é agus scanann sé an léarscáil arís. An ríocht agus an áit: ",
     "stormTimetableUsed": "Tagann dúin Oileáin na Stoirme ó amchlár gge-tracker.com, agus seiceáiltear gach ceann sa chluiche roimh a ionsaí. Na dúin atá liostaithe: ",
     "stormTimetableUnavailable": "Ní féidir amchlár gge-tracker.com a úsáid, mar sin scanann an bot léarscáil Oileáin na Stoirme. An chúis: ",
     "overseers": "Maoirseoirí",

@@ -52,6 +52,12 @@ function spiralCoordinates(n) {
  * map edge. That is 169 from the map centre and up to 196 from anywhere else.
  */
 function* wholeMapRects(cx, cy) {
+    for (const { rect } of wholeMapWalk(cx, cy))
+        yield rect
+}
+
+/** The whole-map walk's rectangles, each with its `ring`: how many rectangles out from the first it is. */
+function* wholeMapWalk(cx, cy) {
     const onMap = v => Math.min(MAP_MAX, Math.max(0, v))
     const rings = Math.ceil((Math.max(cx, MAP_MAX - cx, cy, MAP_MAX - cy) - 50) / 100)
     for (let n = 0; n < (2 * rings + 1) ** 2; n++) {
@@ -60,7 +66,7 @@ function* wholeMapRects(cx, cy) {
         const y = cy + step.y * 100
         if (x <= -50 || y <= -50 || x >= MAP_MAX + 50 || y >= MAP_MAX + 50)
             continue
-        yield { x: onMap(x - 50), y: onMap(y - 50), w: onMap(x + 50), h: onMap(y + 50) }
+        yield { ring: Math.max(Math.abs(step.x), Math.abs(step.y)), rect: { x: onMap(x - 50), y: onMap(y - 50), w: onMap(x + 50), h: onMap(y + 50) } }
     }
 }
 
@@ -134,13 +140,14 @@ function rectsAround(cx, cy, radius) {
  * a grid scan instead, unless it finds none. A caller that gives a `radius` gets only the areas within that many tiles
  * on either axis: up to MAX_RADIUS the grid looks that far, and a radius above 50 takes four requests. A wider radius
  * reads the whole-map walk's blocks that reach within it, map_grid on or not, as a grid that wide would take thousands
- * of requests. Such a caller asked for everything within its radius, so its grid scan never stops early.
+ * of requests. Such a caller asked for everything within its radius, so its grid scan never stops early. With such a
+ * radius `onFound(areas)` hears the wanted areas of each block as it is read, so a caller may act before the walk ends.
  */
-async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius } = {}) {
+async function areasAround(getAreaInfo, kingdomID, centre, wanted, { radius, onFound, stopAtEmptyRing } = {}) {
     const reach = Math.min(radius ?? 50, MAX_RADIUS)
     const within = r => area => wanted(area) && Math.max(Math.abs(area.x - centre.x), Math.abs(area.y - centre.y)) <= r
     if (radius > MAX_RADIUS)
-        return blocksWithin(getAreaInfo, kingdomID, centre, radius, within(radius))
+        return blocksWithin(getAreaInfo, kingdomID, centre, radius, within(radius), { onFound, stopAtEmptyRing })
     const inRange = radius === undefined ? wanted : within(reach)
     const boxes = radius === undefined ? SCAN_RADIUS : Math.max(1, Math.floor(reach / BOX))
     const found = mapGrid ? await scanGrid(getAreaInfo, kingdomID, centre, inRange, { radius: boxes, ...radius !== undefined && { stopAfter: Infinity } }) : []
@@ -164,15 +171,33 @@ function pacedBlockRead(getAreaInfo, kingdomID, rect) {
     })
 }
 
-/** The wanted areas from the whole-map walk's blocks that hold a tile within `radius` of `centre`, nearest blocks first. */
-async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted) {
+/**
+ * The wanted areas from the whole-map walk's blocks that hold a tile within `radius` of `centre`, nearest blocks first,
+ * each once though neighbouring blocks share an edge. `onFound(areas)` hears each block's new wanted areas when it has
+ * any. With `stopAtEmptyRing` the walk ends after a whole ring of blocks adds none once it has found any, for targets
+ * that stand together, such as fortresses, rather than across the map.
+ */
+async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted, { onFound, stopAtEmptyRing } = {}) {
     const reaches = rect => rect.w >= centre.x - radius && rect.x <= centre.x + radius && rect.h >= centre.y - radius && rect.y <= centre.y + radius
     const areas = []
-    for (const rect of wholeMapRects(centre.x, centre.y)) {
+    const seen = new Set()
+    const isNew = area => !seen.has(`${area.x}:${area.y}`) && Boolean(seen.add(`${area.x}:${area.y}`))
+    let ring = 0, foundInRing = 0
+    for (const { ring: rectRing, rect } of wholeMapWalk(centre.x, centre.y)) {
         if (!reaches(rect))
             continue
+        if (rectRing != ring) {
+            if (stopAtEmptyRing && areas.length > 0 && foundInRing == 0)
+                break
+            ring = rectRing
+            foundInRing = 0
+        }
         const { areaInfo } = await pacedBlockRead(getAreaInfo, kingdomID, rect)
-        areas.push(...(areaInfo ?? []).filter(wanted))
+        const found = (areaInfo ?? []).filter(area => wanted(area) && isNew(area))
+        areas.push(...found)
+        foundInRing += found.length
+        if (found.length > 0)
+            onFound?.(found)
     }
     return areas
 }

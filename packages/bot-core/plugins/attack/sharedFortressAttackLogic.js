@@ -18,6 +18,8 @@ const { presetsListed } = require("../../gamePresets.js")
 const { statusReporter } = require("../../pluginStatus.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
 const { askTracker } = require("../ggeTracker.js")
+const { pluginMemory } = require("../../pluginMemory.js")
+const err = require("../../err.json")
 
 const bossDungeons = require("../../paths.js").loadItem("bossdungeons")
 
@@ -33,6 +35,19 @@ const IDLE_RECHECK_MS = [60_000, 10 * 60_000]
  * whole seconds, and a hit sent before it ends is refused and holds the fortress NOT_READY_HOLD_MS.
  */
 const OPEN_MARGIN_MS = 1000
+/**
+ * The plugin memory key of the fortresses the last map scan found, as `{ from, radius, spots, fullAt }`: the source
+ * castle's "x:y", the scan's radius, each fortress's [x, y], and when a scan that walked every block within the radius
+ * last found them. A start from the same castle with the same radius hits from it at once instead of scanning the map
+ * again, which takes minutes.
+ */
+const SAVED_KEY = "fortresses"
+/**
+ * How long a list stands before a scan walks every block within the radius again. A plain scan stops at the first ring
+ * of blocks with no fortress past those it found, so it would miss fortresses beyond an empty band, and the kept list
+ * would keep missing them.
+ */
+const FULL_SCAN_GAP_MS = 7 * 24 * 60 * 60_000
 /** How often the runner is asked for the timetable again. It reads gge-tracker.com only once a day per kingdom. */
 const TIMETABLE_ASK_GAP_MS = 30 * 60_000
 
@@ -57,6 +72,8 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
 
     let areas = []
     const keyOf = areaInfo => `${areaInfo.x}:${areaInfo.y}`
+    const memory = pluginMemory(filename)
+    const stubAt = (x, y) => ({ type, x, y, extraData: [0, 0, 0], timeSinceRequest: 0 })
     /** Fortress -> when this player may hit it again: after their own cooldown, or a refusal's hold. */
     const heldUntil = new Map()
     /** The latest of the game's cooldown as last seen, a hold, and the timetable's time (`availableAt`), which is only a hint. */
@@ -74,10 +91,14 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
 
     /** The first fortress that is ready by the bot's data and still ready at a fresh look, or undefined. */
     async function nextTarget() {
-        for (const areaInfo of areas) {
+        for (const areaInfo of [...areas]) {
             if (underAttack(areaInfo) || readyAt(areaInfo) - Date.now() > -OPEN_MARGIN_MS)
                 continue
             const look = await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
+            if (err[look?.result] == "INVALID_POSITION" || (look?.areaInfo && look.areaInfo.type != type)) {
+                forget(areaInfo)
+                continue
+            }
             if (look?.areaInfo?.extraData)
                 Object.assign(areaInfo, { extraData: look.areaInfo.extraData, timeSinceRequest: look.areaInfo.timeSinceRequest })
             if (areaInfo.extraData[2] > 0)
@@ -193,6 +214,9 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
      * the map around the castle. A fortress already known keeps the game's data on it and takes the timetable's time.
      */
     let listFrom
+    /** When a full scan last found the list in use, or undefined; and whether any scan is reading the map now. */
+    let fullAt
+    let scanning = false
     let askedAt = 0
     /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
     const searchRadius = () => Math.min(Number(options.searchRadius) || searchRadiusOption.default, searchRadiusOption.max)
@@ -203,21 +227,80 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
         if (timetable.ok) {
             const known = new Map(areas.map(areaInfo => [keyOf(areaInfo), areaInfo]))
             const listed = timetable.fortresses.map(fortress => Object.assign(
-                known.get(keyOf(fortress)) ?? { type, x: fortress.x, y: fortress.y, extraData: [0, 0, 0], timeSinceRequest: 0 },
+                known.get(keyOf(fortress)) ?? stubAt(fortress.x, fortress.y),
                 { availableAt: fortress.availableAt }))
             const listedKeys = new Set(listed.map(keyOf))
             areas = listed.concat(areas.filter(areaInfo => !listedKeys.has(keyOf(areaInfo)) && underAttack(areaInfo)))
             if (listFrom != "timetable")
                 console.info("fortressTimetableUsed", KingdomID[kingdomID], ' ', listed.length)
             listFrom = "timetable"
-        } else if (listFrom != "map" || scannedRadius != searchRadius()) {
+        } else if (!scanning && (listFrom != "map" || scannedRadius != searchRadius())) {
             if (timetable.error != "off" && listFrom != "map")
                 console.info("fortressTimetableUnavailable", KingdomID[kingdomID], ' ', timetable.error)
             scannedRadius = searchRadius()
-            areas = await areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, e => e.type == type, { radius: scannedRadius })
             listFrom = "map"
+            const saved = memory.get(SAVED_KEY)
+            if (saved?.from == keyOf(castle.areaInfo) && saved.radius == scannedRadius && Array.isArray(saved.spots) && saved.spots.length > 0) {
+                const known = new Map(areas.map(areaInfo => [keyOf(areaInfo), areaInfo]))
+                areas = saved.spots.map(([x, y]) => known.get(`${x}:${y}`) ?? stubAt(x, y))
+                fullAt = saved.fullAt
+                console.info("fortressListSaved", KingdomID[kingdomID], ' ', areas.length)
+            } else
+                await scanMap({ full: false })
         }
+        if (listFrom == "map" && !scanning && !(Date.now() - (fullAt ?? 0) < FULL_SCAN_GAP_MS))
+            scanMap({ full: true })
         areas.sort(byDistance)
+    }
+
+    /**
+     * Scans the map within the search radius and resolves once it finds the first fortress, or when it ends: the rest
+     * join the list as the scan reads them, so hits start long before a whole-map scan is done. A plain scan starts a
+     * new list and stops at the first empty ring of blocks past what it found; a `full` one walks every block within the
+     * radius and adds to the list in use, which keeps being hit meanwhile. A scan that found any is kept for the next
+     * start, and one that failed is tried again at the next refresh.
+     */
+    function scanMap({ full }) {
+        const radius = scannedRadius, from = keyOf(castle.areaInfo)
+        if (!full)
+            areas = []
+        scanning = true
+        let firstFound
+        const found = new Promise(resolve => { firstFound = resolve })
+        const join = more => {
+            const have = new Set(areas.map(keyOf))
+            areas.push(...more.filter(areaInfo => !have.has(keyOf(areaInfo))))
+            areas.sort(byDistance)
+            firstFound()
+        }
+        areasAround(ClientCommands.getAreaInfo, kingdomID, castle.areaInfo, e => e.type == type, { radius, onFound: join, stopAtEmptyRing: !full })
+            .then(all => {
+                join(all)
+                if (full)
+                    fullAt = Date.now()
+                if (all.length > 0)
+                    memory.set(SAVED_KEY, { from, radius, spots: all.map(areaInfo => [areaInfo.x, areaInfo.y]), ...full && { fullAt } })
+            })
+            .catch(error => {
+                console.warn(error)
+                if (!full)
+                    scannedRadius = undefined
+            })
+            .finally(() => {
+                scanning = false
+                firstFound()
+            })
+        return found
+    }
+
+    /** Drops a fortress a fresh look no longer finds, and the kept list with it, so the next look at the map scans it again. */
+    function forget(areaInfo) {
+        areas = areas.filter(other => other !== areaInfo)
+        memory.set(SAVED_KEY, null)
+        fullAt = undefined
+        if (listFrom == "map")
+            scannedRadius = undefined
+        console.warn("fortressGone", KingdomID[kingdomID], ' ', keyOf(areaInfo))
     }
 
     /**

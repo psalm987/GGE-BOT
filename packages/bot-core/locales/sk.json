@@ -1548,6 +1548,8 @@
     "ggeTracker.includePlayerName.help": "Posiela aj tvoje meno hráča, aby časy pevností zahŕňali tvoje vlastné čakanie pri každej pevnosti. Bez neho stránka dáva časy pre všetkých hráčov.",
     "fortressTimetableUsed": "Pevnosti pochádzajú z časového plánu gge-tracker.com a každá sa pred útokom skontroluje v hre. Kráľovstvo a uvedené pevnosti: ",
     "fortressTimetableUnavailable": "Časový plán gge-tracker.com nemožno použiť, preto bot prehľadáva mapu okolo hradu. Kráľovstvo a dôvod: ",
+    "fortressListSaved": "Pevnosti pochádzajú z posledného prehľadania mapy a každá sa pred útokom skontroluje v hre. Kráľovstvo a uvedené pevnosti: ",
+    "fortressGone": "Pevnosť už nie je tam, kde ju našlo posledné prehľadanie mapy, preto ju bot vyradí a mapu prehľadá znova. Kráľovstvo a miesto: ",
     "stormTimetableUsed": "Pevnosti na Storm Islands pochádzajú z časového plánu gge-tracker.com a každá sa pred útokom skontroluje v hre. Uvedené pevnosti: ",
     "stormTimetableUnavailable": "Časový plán gge-tracker.com nemožno použiť, preto bot prehľadáva mapu Storm Islands. Dôvod: ",
     "overseers": "Dozorcovia",

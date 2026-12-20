@@ -1548,6 +1548,8 @@
     "ggeTracker.includePlayerName.help": "Pošlje tudi tvoje ime igralca, da časi trdnjav vključujejo tvoje lastno čakanje pri vsaki trdnjavi. Brez tega stran da čase za vse igralce.",
     "fortressTimetableUsed": "Trdnjave so iz časovnega razporeda gge-tracker.com, vsaka pa se pred napadom preveri v igri. Kraljestvo in navedene trdnjave: ",
     "fortressTimetableUnavailable": "Časovnega razporeda gge-tracker.com ni mogoče uporabiti, zato bot pregleda zemljevid okoli gradu. Kraljestvo in razlog: ",
+    "fortressListSaved": "Trdnjave so iz zadnjega pregleda zemljevida, vsaka pa se pred napadom preveri v igri. Kraljestvo in navedene trdnjave: ",
+    "fortressGone": "Trdnjave ni več tam, kjer jo je našel zadnji pregled zemljevida, zato jo bot odstrani in znova pregleda zemljevid. Kraljestvo in mesto: ",
     "stormTimetableUsed": "Trdnjave Viharnih otokov so iz časovnega razporeda gge-tracker.com, vsaka pa se pred napadom preveri v igri. Navedene trdnjave: ",
     "stormTimetableUnavailable": "Časovnega razporeda gge-tracker.com ni mogoče uporabiti, zato bot pregleda zemljevid Viharnih otokov. Razlog: ",
     "overseers": "Nadzorniki",

@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Lähettää myös pelaajanimesi, jotta linnakkeiden ajoissa on mukana oma odotusaikasi kussakin linnakkeessa. Ilman sitä sivusto antaa ajat kaikille pelaajille.",
     "fortressTimetableUsed": "Linnakkeet tulevat gge-tracker.com-aikataulusta, ja jokainen tarkistetaan pelissä ennen hyökkäystä. Kuningaskunta ja listatut linnakkeet: ",
     "fortressTimetableUnavailable": "gge-tracker.com-aikataulua ei voi käyttää, joten botti käy läpi kartan linnan ympäriltä. Kuningaskunta ja syy: ",
+    "fortressListSaved": "Linnakkeet tulevat viimeisimmästä kartan läpikäynnistä, ja jokainen tarkistetaan pelissä ennen hyökkäystä. Kuningaskunta ja listatut linnakkeet: ",
+    "fortressGone": "Linnake ei ole enää siellä, mistä viimeisin kartan läpikäynti sen löysi, joten botti poistaa sen ja käy kartan läpi uudelleen. Kuningaskunta ja paikka: ",
     "stormTimetableUsed": "Myrskylinnakkeet tulevat gge-tracker.com-aikataulusta, ja jokainen tarkistetaan pelissä ennen hyökkäystä. Listatut linnakkeet: ",
     "stormTimetableUnavailable": "gge-tracker.com-aikataulua ei voi käyttää, joten botti käy läpi Myrskysaarten kartan. Syy: ",
     "overseers": "Voudit",

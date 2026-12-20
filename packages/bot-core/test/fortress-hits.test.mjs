@@ -88,3 +88,75 @@ test("a fortress is hit within about a second of its cooldown ending, not five s
     expect(hit[2] - opensAt).toBeGreaterThanOrEqual(0)
     expect(hit[2] - opensAt).toBeLessThan(1500)
 })
+
+const kept = (spots, more = {}) => ({ fortresses: { from: "600:600", radius: 1300, spots, ...more } })
+const hitAt = bot => cras(bot).map(cra => `${cra.TX}:${cra.TY}`)
+
+test("a start with the list the last scan kept hits at once and scans no map", async () => {
+    const { bot, log } = fortressBot({ memory: kept([[620, 590]]), scanTailMs: 10 * 60_000 })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(hitAt(bot)).toEqual(["620:590"])
+    expect(log.some(line => line.startsWith("scan"))).toBe(false)
+})
+
+test("a first start hits the first fortress the scan finds long before the scan ends, and keeps the list once it does", async () => {
+    const { bot, log, memoryWrites } = fortressBot({ fortresses: [{ x: 620, y: 590 }, { x: 700, y: 700 }], scanBlockMs: 2000, scanTailMs: 10 * 60_000 })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(hitAt(bot)).toEqual(["620:590"])
+    expect(log).not.toContain("scan done")
+    await vi.advanceTimersByTimeAsync(11 * 60_000)
+    expect(log).toContain("scan done")
+    expect(memoryWrites).toContainEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590], [700, 700]] }])
+})
+
+test("a kept spot that no longer holds a fortress is dropped, the list forgotten, and the map scanned again", async () => {
+    const { bot, log, memoryWrites, marchHome } = fortressBot({ memory: kept([[605, 605], [620, 590]], { fullAt: Date.now() }), items: { bossdungeons: [{ kID: "1", playerCooldownDelay: String(FIVE_DAYS) }] } })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(hitAt(bot)).toEqual(["620:590"])
+    expect(log).toContain("look 605:605")
+    expect(memoryWrites).toContainEqual(["fortresses", null])
+    expect(log.some(line => line.startsWith("scan"))).toBe(false)
+    marchHome(0)
+    await vi.advanceTimersByTimeAsync(31 * 60_000)
+    expect(log).toContain("scan 1300")
+})
+
+test.each([["another castle", { from: "1:1" }], ["another radius", { radius: 500 }]])("a list kept from %s is not used", async (_, other) => {
+    const { log } = fortressBot({ memory: kept([[650, 650]], other) })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(log).toContain("scan 1300")
+    expect(log).not.toContain("look 650:650")
+})
+
+const DAY = 24 * 60 * 60_000
+
+test("after a first scan stops at an empty ring, the next refresh walks every block and keeps when it did", async () => {
+    const { log, memoryWrites, marchHome } = fortressBot({ items: { bossdungeons: [{ kID: "1", playerCooldownDelay: String(FIVE_DAYS) }] } })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(log.filter(line => line.includes("scan 1300"))).toEqual(["scan 1300"])
+    marchHome(0)
+    await vi.advanceTimersByTimeAsync(31 * 60_000)
+    expect(log).toContain("full scan 1300")
+    expect(memoryWrites.at(-1)).toEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590]], fullAt: expect.any(Number) }])
+})
+
+test("a kept list a full scan found within the week is hit from with no scan at all", async () => {
+    const { log } = fortressBot({ memory: kept([[620, 590]], { fullAt: Date.now() - DAY }) })
+    await vi.advanceTimersByTimeAsync(2 * 60 * 60_000)
+    expect(log.some(line => line.includes("scan"))).toBe(false)
+})
+
+test("a kept list older than a week is hit from at once while a full scan adds the fortresses it lacked", async () => {
+    const { bot, log, marchHome } = fortressBot({
+        fortresses: [{ x: 620, y: 590 }, { x: 640, y: 640 }], memory: kept([[620, 590]], { fullAt: Date.now() - 8 * DAY }),
+        items: { bossdungeons: [{ kID: "1", playerCooldownDelay: String(FIVE_DAYS) }] }, scanBlockMs: 2000, scanTailMs: 30 * 60_000,
+    })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(hitAt(bot)).toEqual(["620:590"])
+    expect(log).toContain("full scan 1300")
+    expect(log).not.toContain("scan done")
+    marchHome(0)
+    await vi.advanceTimersByTimeAsync(11 * 60_000)
+    expect(hitAt(bot), "by the next idle recheck").toEqual(["620:590", "640:640"])
+    expect(log).not.toContain("scan done")
+})

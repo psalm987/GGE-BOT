@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Stuurt ook je spelersnaam mee, zodat de forttijden je eigen afkoeltijd bij elk fort bevatten. Zonder geeft de site de tijden voor alle spelers.",
     "fortressTimetableUsed": "De forten komen uit het tijdschema van gge-tracker.com, en elk wordt voor zijn aanval in het spel gecontroleerd. Koninkrijk en vermelde forten: ",
     "fortressTimetableUnavailable": "Het tijdschema van gge-tracker.com is niet bruikbaar, dus de bot scant de kaart rond het kasteel. Koninkrijk en reden: ",
+    "fortressListSaved": "De forten komen uit de laatste scan van de kaart, en elk wordt voor zijn aanval in het spel gecontroleerd. Koninkrijk en vermelde forten: ",
+    "fortressGone": "Een fort staat niet meer waar de laatste scan van de kaart het vond, dus de bot schrapt het en scant de kaart opnieuw. Koninkrijk en plaats: ",
     "stormTimetableUsed": "De stormforten komen uit het tijdschema van gge-tracker.com, en elk wordt voor zijn aanval in het spel gecontroleerd. Vermelde forten: ",
     "stormTimetableUnavailable": "Het tijdschema van gge-tracker.com is niet bruikbaar, dus de bot scant de kaart van de Stormeilanden. Reden: ",
     "overseers": "Opzichters",

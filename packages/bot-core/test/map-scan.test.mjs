@@ -227,6 +227,53 @@ describe("whole-kingdom scans", () => {
             expect(at(areas).toSorted()).toEqual(corners.map(([, x, y]) => [x, y]).toSorted())
     }, 20_000)
 
+    test("a whole-map walk tells onFound of each block's targets as it reads it, nearest block first", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
+        const { getAreaInfo, requests, areasAround } = game([...corners, ...filler])
+        const heard = []
+        let done = false
+        const scan = areasAround(getAreaInfo, 1, middle, isCamp, { radius: 1300, onFound: found => heard.push({ requests: requests.length, at: at(found) }) })
+            .finally(() => { done = true })
+        while (!done) {
+            await new Promise(resolve => setImmediate(resolve))
+            await vi.advanceTimersToNextTimerAsync()
+        }
+        const found = await scan
+        expect(heard[0]).toEqual({ requests: 1, at: [[644, 645]] })
+        expect(heard.flatMap(block => block.at).toSorted()).toEqual(at(found).toSorted())
+    }, 20_000)
+
+    /**
+     * Fortresses in rings 0 and 1 of a walk from the middle, as on India 1, where all 83 lay within 148 tiles of it.
+     * (600, 700) is on the edge two blocks share.
+     */
+    const cluster = [[CAMP, 643, 643], [CAMP, 565, 565], [CAMP, 730, 720], [CAMP, 700, 560], [CAMP, 600, 700]]
+    async function walk(scan) {
+        let done = false
+        const found = scan.finally(() => { done = true })
+        while (!done) {
+            await new Promise(resolve => setImmediate(resolve))
+            await vi.advanceTimersToNextTimerAsync()
+        }
+        return found
+    }
+
+    test("with stopAtEmptyRing a walk from the middle stops after the first ring with nothing past the fortresses", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
+        const { getAreaInfo, requests, areasAround } = game([...cluster, ...filler])
+        const found = await walk(areasAround(getAreaInfo, 1, middle, isCamp, { radius: 1300, stopAtEmptyRing: true }))
+        expect(at(found).toSorted()).toEqual(at(cluster.map(([type, x, y]) => ({ type, x, y }))).toSorted())
+        expect(requests, "rings 0 to 2: 1 + 8 + 16 blocks").toHaveLength(25)
+    }, 20_000)
+
+    test("with stopAtEmptyRing a walk from a corner crosses the empty rings before the first fortress and finds them all", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
+        const { getAreaInfo, requests, areasAround } = game([...cluster, ...filler])
+        const found = await walk(areasAround(getAreaInfo, 1, { x: 50, y: 50 }, isCamp, { radius: 1300, stopAtEmptyRing: true }))
+        expect(at(found).toSorted()).toEqual(at(cluster.map(([type, x, y]) => ({ type, x, y }))).toSorted())
+        expect(requests, "rings 0 to 8 of the corner's 169").toHaveLength(81)
+    }, 20_000)
+
     test("the Storm forts walk and a fortress scan at once read no faster than one block per 1.5 s between them", async () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "Date"] })
         const STORM_ISLANDS = 4
@@ -311,10 +358,12 @@ describe("the attack plugins", () => {
     const settle = () => new Promise(resolve => setImmediate(resolve)).then(() => new Promise(resolve => setImmediate(resolve)))
     const wide = ([x1, , x2]) => x2 - x1 == 100
     const fortresses = [[FORTRESS, 620, 590], [FORTRESS, 900, 100]]
+    /** With none near the castle the walk crosses its empty rings: it stops at an empty ring only after it found one. */
+    const farOnly = [[FORTRESS, 900, 100]]
 
-    test("by default the fortress scan walks the whole kingdom in 101-tile blocks, map_grid on or off, and reaches a fortress 500 tiles away", async () => {
+    test("by default the fortress scan walks the kingdom in 101-tile blocks, map_grid on or off, across empty rings to a fortress 500 tiles away", async () => {
         for (const mapGrid of [false, true]) {
-            const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, mapGrid)
+            const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", farOnly, mapGrid)
             run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
             await settle()
 
@@ -326,8 +375,17 @@ describe("the attack plugins", () => {
         }
     })
 
+    test("the fortress scan stops after the first ring of blocks with no fortress past the ones it found", async () => {
+        const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, false)
+        run(1, 60, {}, "/plugins/attackFortressesBurningSands.js")
+        await settle()
+
+        expect(requests, "the castle's block and the empty ring around it").toHaveLength(9)
+    })
+
     test("a Search radius above 100 reads only the blocks that reach within it", async () => {
-        const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", fortresses, true)
+        // Nothing within 400 tiles, so no empty ring ends the walk before the radius does.
+        const { run, requests } = loadPlugin("plugins/attack/sharedFortressAttackLogic.js", farOnly, true)
         run(1, 60, { searchRadius: 400 }, "/plugins/attackFortressesBurningSands.js")
         await settle()
 

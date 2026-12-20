@@ -1546,6 +1546,8 @@
     "ggeTracker.includePlayerName.help": "Nosūta arī tava spēlētāja vārdu, lai cietokšņu laikos būtu iekļauta tava paša gaidīšana pie katra cietokšņa. Bez tā vietne dod laikus visiem spēlētājiem.",
     "fortressTimetableUsed": "Cietokšņi ņemti no gge-tracker.com grafika, un katrs pirms uzbrukuma tiek pārbaudīts spēlē. Karaļvalsts un norādītie cietokšņi: ",
     "fortressTimetableUnavailable": "gge-tracker.com grafiku nevar izmantot, tāpēc bots skenē karti ap pili. Karaļvalsts un iemesls: ",
+    "fortressListSaved": "Cietokšņi ņemti no pēdējās kartes skenēšanas, un katrs pirms uzbrukuma tiek pārbaudīts spēlē. Karaļvalsts un norādītie cietokšņi: ",
+    "fortressGone": "Cietoksnis vairs nav tur, kur to atrada pēdējā kartes skenēšana, tāpēc bots to izņem un skenē karti vēlreiz. Karaļvalsts un vieta: ",
     "stormTimetableUsed": "Vētru salu cietokšņi ņemti no gge-tracker.com grafika, un katrs pirms uzbrukuma tiek pārbaudīts spēlē. Norādītie cietokšņi: ",
     "stormTimetableUnavailable": "gge-tracker.com grafiku nevar izmantot, tāpēc bots skenē Vētru salu karti. Iemesls: ",
     "overseers": "Pārraugi",

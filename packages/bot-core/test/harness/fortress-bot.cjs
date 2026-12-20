@@ -1,6 +1,6 @@
 const { EventEmitter } = require("node:events")
 const { loadModule, fakeBot } = require("./load.cjs")
-const { PluginStatus } = require("../../actions.json")
+const { PluginStatus, PluginMemory } = require("../../actions.json")
 
 const FORTRESS = 11, KINGDOM = 1, LORD = 5
 
@@ -13,11 +13,18 @@ const FORTRESS = 11, KINGDOM = 1, LORD = 5
  *
  * `timetable(request)` stands in for the runner's gge-tracker answer; without it the player has not opted in.
  *
+ * `memory` is the plugin's memory at the start, and `memoryWrites` collects each change as [key, value]. The map scan
+ * hands over each fortress it finds as one block `scanBlockMs` apart and ends `scanTailMs` after the last, logging
+ * "scan done". A scan that walks every block, without stopping at an empty ring, logs "full scan" at its start. A look at a spot with no fortress is refused INVALID_POSITION, as the game does.
+ *
  * Returns the bot, a `log` of sends and replies, the plugin's `statuses`, the commander `pool`, the `movements` and
  * `marchHome(i)`, which brings the i-th march home.
  */
-function fortressBot({ attackDialog = false, failing, options = {}, items = {}, fortresses = [{ x: 620, y: 590 }], screenRefusal = () => undefined, onCra, effects = {}, troops = 5000, timetable } = {}) {
+function fortressBot({ attackDialog = false, failing, options = {}, items = {}, fortresses = [{ x: 620, y: 590 }], screenRefusal = () => undefined, onCra, effects = {}, troops = 5000, timetable, memory, scanBlockMs = 0, scanTailMs = 0 } = {}) {
     const bot = fakeBot()
+    if (memory)
+        bot.botConfig.pluginMemory = { attackFortressesBurningSands: memory }
+    const memoryWrites = []
     bot.playerInfo.level = 70
     bot.botConfig.ggeConfig = { humanize: { attack_dialog: attackDialog } }
     bot.botConfig.plugins.attack = { attackLimit: "", attackDelaySeconds: "20", attackDelayRandomizationSeconds: "15" }
@@ -26,7 +33,10 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
     const pool = { held: false, freed: 0 }
     const log = []
     const statuses = []
-    const parentPort = { postMessage: ([type, report]) => type == PluginStatus && statuses.push(report), on() {} }
+    const parentPort = {
+        postMessage: ([type, report]) => type == PluginStatus ? statuses.push(report) : type == PluginMemory && memoryWrites.push([report.key, report.value]),
+        on() {},
+    }
     const map = fortresses.map(({ x, y, wait = 0, level = 0 }) => ({ type: FORTRESS, x, y, extraData: [0, level, wait], timeSinceRequest: 0 }))
     let failed = false
     bot.sendXT = async (cmd, params) => {
@@ -69,8 +79,9 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
             preSpyInfo: async (x, y) => {
                 log.push(`look ${x}:${y}`)
                 const area = map.find(a => a.x == x && a.y == y)
-                if (area)
-                    area.timeSinceRequest = Date.now()
+                if (!area)
+                    return { result: 6 }
+                area.timeSinceRequest = Date.now()
                 return { areaInfo: area, result: 0 }
             },
             getAreaInfo: async (kingdomID, x1, y1, x2, y2) =>
@@ -82,9 +93,18 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
         extra: {
             "protocols": protocols,
             limiter: { RateLimiter: class { removeTokens = async () => 1; getTokensRemaining = () => 1 } },
-            "mapScan.js": { mapGrid: false, MAX_RADIUS: 100, areasAround: async (get, kid, origin, wanted, { radius } = {}) => {
-                log.push(`scan ${radius}`)
-                return (await get(kid, origin.x - radius, origin.y - radius, origin.x + radius, origin.y + radius)).areaInfo.filter(wanted)
+            "mapScan.js": { mapGrid: false, MAX_RADIUS: 100, areasAround: async (get, kid, origin, wanted, { radius, onFound, stopAtEmptyRing } = {}) => {
+                log.push(stopAtEmptyRing ? `scan ${radius}` : `full scan ${radius}`)
+                const found = (await get(kid, origin.x - radius, origin.y - radius, origin.x + radius, origin.y + radius)).areaInfo.filter(wanted)
+                for (const area of found) {
+                    if (scanBlockMs)
+                        await new Promise(resolve => setTimeout(resolve, scanBlockMs))
+                    onFound?.([area])
+                }
+                if (scanTailMs)
+                    await new Promise(resolve => setTimeout(resolve, scanTailMs))
+                log.push("scan done")
+                return found
             } },
             ...timetable && { "../ggeTracker.js": { askTracker: async request => (log.push(`ask ${JSON.stringify(request)}`), timetable(request)) } },
             "../commander": {
@@ -106,7 +126,7 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
         pool.held = false
         pool.wake?.()
     }
-    return { bot, log, statuses, pool, movements, movementEvents, marchHome, map, castle: protocols.castles[0] }
+    return { bot, log, statuses, pool, movements, movementEvents, marchHome, map, castle: protocols.castles[0], memoryWrites }
 }
 
 module.exports = { fortressBot, FORTRESS, KINGDOM, LORD }

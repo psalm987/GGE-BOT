@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Sender også spillernavnet ditt, slik at forttidene tar med din egen ventetid på hvert fort. Uten det gir nettstedet tidene for alle spillere.",
     "fortressTimetableUsed": "Fortene kommer fra tidstabellen på gge-tracker.com, og hvert sjekkes i spillet før angrepet. Rike og forter som er oppført: ",
     "fortressTimetableUnavailable": "Tidstabellen på gge-tracker.com kan ikke brukes, så boten skanner kartet rundt slottet. Rike og årsak: ",
+    "fortressListSaved": "Fortene kommer fra den siste skanningen av kartet, og hvert sjekkes i spillet før angrepet. Rike og forter som er oppført: ",
+    "fortressGone": "Et fort er ikke lenger der den siste skanningen av kartet fant det, så boten fjerner det og skanner kartet på nytt. Rike og sted: ",
     "stormTimetableUsed": "Stormfortene kommer fra tidstabellen på gge-tracker.com, og hvert sjekkes i spillet før angrepet. Forter som er oppført: ",
     "stormTimetableUnavailable": "Tidstabellen på gge-tracker.com kan ikke brukes, så boten skanner kartet på Stormøyene. Årsak: ",
     "overseers": "Forvaltere",

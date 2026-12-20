@@ -1550,6 +1550,8 @@
     "ggeTracker.includePlayerName.help": "Jibgħat ukoll l-isem tiegħek bħala plejer, biex il-ħinijiet tal-fortizzi jinkludu l-istennija tiegħek stess fuq kull fortizza. Mingħajru s-sit jagħti l-ħinijiet għal kull plejer.",
     "fortressTimetableUsed": "Il-fortizzi ġejjin mill-iskeda ta' gge-tracker.com, u kull waħda tiġi ċċekkjata fil-logħba qabel l-attakk tagħha. Ir-renju u l-fortizzi elenkati: ",
     "fortressTimetableUnavailable": "L-iskeda ta' gge-tracker.com ma tistax tintuża, mela l-bot jiskennja l-mappa madwar il-kastell. Ir-renju u r-raġuni: ",
+    "fortressListSaved": "Il-fortizzi ġejjin mill-aħħar skennjar tal-mappa, u kull waħda tiġi ċċekkjata fil-logħba qabel l-attakk tagħha. Ir-renju u l-fortizzi elenkati: ",
+    "fortressGone": "Fortizza m'għadhiex fejn sabha l-aħħar skennjar tal-mappa, mela l-bot ineħħiha u jerġa' jiskennja l-mappa. Ir-renju u l-post: ",
     "stormTimetableUsed": "Il-fortizzi tal-Gżejjer tat-Tempesti ġejjin mill-iskeda ta' gge-tracker.com, u kull waħda tiġi ċċekkjata fil-logħba qabel l-attakk tagħha. Il-fortizzi elenkati: ",
     "stormTimetableUnavailable": "L-iskeda ta' gge-tracker.com ma tistax tintuża, mela l-bot jiskennja l-mappa tal-Gżejjer tat-Tempesti. Ir-raġuni: ",
     "overseers": "Sorveljanti",

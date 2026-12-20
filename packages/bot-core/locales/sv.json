@@ -1544,6 +1544,8 @@
     "ggeTracker.includePlayerName.help": "Skickar även ditt spelarnamn, så att fästningstiderna tar med din egen återhämtningstid för varje fästning. Utan det ger sajten tiderna för alla spelare.",
     "fortressTimetableUsed": "Fästningarna kommer från tidtabellen på gge-tracker.com, och var och en kontrolleras i spelet före sitt anfall. Kungadöme och listade fästningar: ",
     "fortressTimetableUnavailable": "Tidtabellen på gge-tracker.com kan inte användas, så botten skannar kartan runt slottet. Kungadöme och orsak: ",
+    "fortressListSaved": "Fästningarna kommer från den senaste skanningen av kartan, och var och en kontrolleras i spelet före sitt anfall. Kungadöme och listade fästningar: ",
+    "fortressGone": "En fästning finns inte längre där den senaste skanningen av kartan hittade den, så botten tar bort den och skannar kartan igen. Kungadöme och plats: ",
     "stormTimetableUsed": "Stormfästningarna kommer från tidtabellen på gge-tracker.com, och var och en kontrolleras i spelet före sitt anfall. Listade fästningar: ",
     "stormTimetableUnavailable": "Tidtabellen på gge-tracker.com kan inte användas, så botten skannar kartan över Stormöarna. Orsak: ",
     "overseers": "Förmän",

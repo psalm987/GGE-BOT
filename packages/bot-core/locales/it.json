@@ -1546,6 +1546,8 @@
     "ggeTracker.includePlayerName.help": "Invia anche il tuo nome giocatore, così gli orari delle fortezze includono il tuo tempo di recupero su ogni fortezza. Senza, il sito dà gli orari per tutti i giocatori.",
     "fortressTimetableUsed": "Le fortezze vengono dagli orari di gge-tracker.com, e ognuna viene controllata nel gioco prima del suo attacco. Regno e fortezze elencate: ",
     "fortressTimetableUnavailable": "Gli orari di gge-tracker.com non si possono usare, quindi il bot scansiona la mappa intorno al castello. Regno e motivo: ",
+    "fortressListSaved": "Le fortezze vengono dall'ultima scansione della mappa, e ognuna viene controllata nel gioco prima del suo attacco. Regno e fortezze elencate: ",
+    "fortressGone": "Una fortezza non è più dove l'ultima scansione della mappa l'aveva trovata, quindi il bot la scarta e scansiona di nuovo la mappa. Regno e posizione: ",
     "stormTimetableUsed": "I Forti della Tempesta vengono dagli orari di gge-tracker.com, e ognuno viene controllato nel gioco prima del suo attacco. Forti elencati: ",
     "stormTimetableUnavailable": "Gli orari di gge-tracker.com non si possono usare, quindi il bot scansiona la mappa delle Isole della Tempesta. Motivo: ",
     "overseers": "Supervisori",
