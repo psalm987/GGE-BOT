@@ -214,19 +214,19 @@ const declaredDefaults = () => Object.fromEntries(loadModule("plugins/attack/att
 test.each([
     ["on their own", undefined, 0],
     ["with the attack dialog on and a slow attack screen", { attack_dialog: true }, 800],
-])("with the default settings every cra goes out 10 to 15 seconds after the last, %s", async (_, humanize, screenMs) => {
-    expect(declaredDefaults()).toMatchObject({ attackDelaySeconds: "10", attackDelayRandomizationSeconds: "5", attackLimit: "4500" })
+])("with the default settings every cra goes out 6 to 10 seconds after the last, %s", async (_, humanize, screenMs) => {
+    expect(declaredDefaults()).toMatchObject({ attackDelaySeconds: "6", attackDelayRandomizationSeconds: "4", attackLimit: "4500" })
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ ...declaredDefaults(), attackLimit: "" }, humanize)
-    // 25 fit in 10 minutes under the 30-attack cap, so only the delay spaces them.
+    // 25 fit in 10 minutes under the 50-attack cap, so only the delay spaces them.
     for (let i = 0; i < 25; i++)
         game.queue({ screenMs })
     await untilCra(game, 25)
     expect(game.craAt).toHaveLength(25)
     const gaps = game.gaps()
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(10_000)
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(15_005)
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(6_000)
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(10_005)
 }, 120_000)
 
 test("beforeSend runs once the attack gap is over, and a false from it sends nothing", async () => {
@@ -261,22 +261,22 @@ test("while beforeSend waits outside the queue another attack goes out, and the 
 /** The most cra in any `windowMs` of the sends at `craAt`. */
 const busiest = (craAt, windowMs) => Math.max(...craAt.map((t, i) => craAt.filter(u => u >= t && u < t + windowMs).length))
 
-test("every attack plugin together sends at most 30 attacks in any 10 minutes, so no more than 180 in an hour", async () => {
+test("every attack plugin together sends at most 50 attacks in any 10 minutes and 180 in any hour", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
-    for (let i = 0; i < 250; i++)
+    for (let i = 0; i < 600; i++)
         game.queue()
-    await vi.advanceTimersByTimeAsync(70 * 60_000)
-    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(30)
-    expect(busiest(game.craAt, 10 * 60_000)).toBe(30)
-    expect(busiest(game.craAt, 60 * 60_000)).toBeLessThanOrEqual(180)
-}, 30_000)
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60_000)
+    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(50)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(50)
+    expect(busiest(game.craAt, 60 * 60_000)).toBe(180)
+}, 60_000)
 
-test("by default attacks are 10 seconds apart plus up to 5 at random", () => {
+test("by default attacks are 6 seconds apart plus up to 4 at random", () => {
     const { mod } = loadModule("plugins/attack/attack.js", { mainThread: true })
     const defaults = Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))
-    expect([defaults.attackDelaySeconds, defaults.attackDelayRandomizationSeconds]).toEqual(["10", "5"])
+    expect([defaults.attackDelaySeconds, defaults.attackDelayRandomizationSeconds]).toEqual(["6", "4"])
 })
 
 test("three LORD_IS_USED refusals within 10 minutes pause every attack for 10 minutes, and each names its commander", async () => {

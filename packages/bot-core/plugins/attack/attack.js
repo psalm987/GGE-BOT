@@ -5,14 +5,14 @@ if (require('node:worker_threads').isMainThread) {
             {
                 type: "Text",
                 key: "attackDelaySeconds",
-                default: "10",
+                default: "6",
                 min: 3,
                 max: 600
             },
             {
                 type: "Text",
                 key: "attackDelayRandomizationSeconds",
-                default: "5",
+                default: "4",
                 min: 1,
                 max: 600
             },
@@ -27,7 +27,6 @@ if (require('node:worker_threads').isMainThread) {
     }
 }
 
-const { RateLimiter } = require('limiter')
 const { getCallSites } = require("node:util")
 const { resources, ClassTypes, movementEvents, lookTurn } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
@@ -282,8 +281,8 @@ const dailyLimit = () => Math.min(Number(pluginOptions.attackLimit || attackThre
  */
 const utcDay = time => new Date(time).toISOString().slice(0, 10)
 let countDay = utcDay(Date.now())
-function startNewDayIfDue() {
-    const today = utcDay(Date.now())
+function startNewDayIfDue(now = Date.now()) {
+    const today = utcDay(now)
     if (today == countDay)
         return
     countDay = today
@@ -322,26 +321,37 @@ xtHandler.on("cra", (_, result) => {
 let announced = false
 
 /**
- * Every attack plugin of an account shares these limits: at most BURST_ATTACKS cra in any BURST_WINDOW_MS, and so at most
- * SHARED_HOURLY_ATTACKS in an hour. The one account the game banned (2026-12-19) had sent 80 in its busiest 10 minutes and
- * 296 in its busiest hour, on the old 4-second delay and 900 an hour; no account that stayed under 44 and 193 was banned.
+ * Every attack plugin of an account shares these limits on cra sent, refused ones included: at most `most` in any
+ * `windowMs`. The one account the game banned (2026-12-19) had sent 80 in its busiest 10 minutes and 296 in its busiest
+ * hour, on the old 4-second delay and 900 an hour; no account that stayed under 44 and 193 was banned.
  */
-const BURST_ATTACKS = 30
-const BURST_WINDOW_MS = 10 * 60_000
 const SHARED_HOURLY_ATTACKS = 180
-const limiter = new RateLimiter({ tokensPerInterval: SHARED_HOURLY_ATTACKS, interval: "hour" })
+const CRA_LIMITS = [{ most: 50, windowMs: 10 * 60_000 }, { most: SHARED_HOURLY_ATTACKS, windowMs: 60 * 60_000 }]
+const LONGEST_WINDOW_MS = Math.max(...CRA_LIMITS.map(l => l.windowMs))
+/** When each cra of the last LONGEST_WINDOW_MS was sent, oldest first. */
+const recentCras = []
+/** How long the next cra must wait so no window of CRA_LIMITS holds more than its `most`. */
+function craLimitWaitMs(now = Date.now()) {
+    while (recentCras.length > 0 && recentCras[0] <= now - LONGEST_WINDOW_MS)
+        recentCras.shift()
+    return Math.max(0, ...CRA_LIMITS.map(({ most, windowMs }) => {
+        const inWindow = recentCras.filter(t => t > now - windowMs)
+        return inWindow.length < most ? 0 : inWindow[inWindow.length - most] + windowMs - now
+    }))
+}
 
 /**
  * What the account's own limits leave: the attacks counted today against the daily limit (`used` is undefined until
  * the game has said), and whether the hourly limit every attack plugin shares has an attack left.
  */
 function accountLimits() {
-    startNewDayIfDue()
+    const now = Date.now()
+    startNewDayIfDue(now)
     return {
         used: botConfig.externalEvent ? undefined : attackCount,
         limit: dailyLimit(),
         hourly: SHARED_HOURLY_ATTACKS,
-        hourlyLeft: limiter.getTokensRemaining() >= 1,
+        hourlyLeft: craLimitWaitMs(now) == 0,
     }
 }
 
@@ -411,15 +421,6 @@ function noteBusyRefusal() {
  */
 let nextCraAt = 0
 let lastCraAt = 0
-/** When each cra of the last BURST_WINDOW_MS was sent, oldest first. */
-const recentCras = []
-/** How long the next cra must wait so no BURST_WINDOW_MS holds more than BURST_ATTACKS. */
-function burstWaitMs() {
-    const now = Date.now()
-    while (recentCras.length > 0 && recentCras[0] <= now - BURST_WINDOW_MS)
-        recentCras.shift()
-    return recentCras.length < BURST_ATTACKS ? 0 : recentCras[0] + BURST_WINDOW_MS - now
-}
 /** One gap between two cra, drawn from the player's delay and its randomization. */
 function sampleGapMs() {
     const baseDelay = parseFloat(pluginOptions.attackDelaySeconds)
@@ -427,7 +428,7 @@ function sampleGapMs() {
     return (humanize.lognormal_delays ? lognormalDelay : boxMullerRandom)(baseDelay * 1000, (baseDelay + variance) * 1000)
 }
 async function waitForCraSlot() {
-    for (let waitMs = Math.max(nextCraAt - Date.now(), burstWaitMs()); waitMs > 0; waitMs = Math.max(nextCraAt - Date.now(), burstWaitMs()))
+    for (let waitMs = Math.max(nextCraAt - Date.now(), craLimitWaitMs()); waitMs > 0; waitMs = Math.max(nextCraAt - Date.now(), craLimitWaitMs()))
         await sleep(waitMs)
 }
 function noteCra() {
@@ -540,8 +541,6 @@ async function runQueue() {
             console.warn("attacksPaused", NEW_ARMIES_PAUSE_MS / 60_000, "attacksPausedMinutes", error)
         }
 
-        if (ret || turnRejected)
-            await limiter.removeTokens(1)
         if (turnRejected || error !== undefined)
             nextCraAt = Math.max(nextCraAt, lastCraAt + 2 * sampleGapMs())
     }
