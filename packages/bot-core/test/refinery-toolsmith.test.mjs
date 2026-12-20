@@ -448,7 +448,10 @@ describe("sending coal, oil, glass and iron from other kingdoms", () => {
         bot.xtHandler.emit("kpi", { RT: [{ KID: 0, RS: 7200, G: [["C", 100]] }] }, 0)
         await vi.advanceTimersByTimeAsync(FIRST_ROUND)
         expect(kgts()).toEqual([])
-        await vi.advanceTimersByTimeAsync(2 * 60 * MINUTE)
+        // It lands 2 hours after the kpi; the first round after that, up to NEXT_ROUND later, sends.
+        await vi.advanceTimersByTimeAsync(2 * 60 * MINUTE - FIRST_ROUND - MINUTE)
+        expect(kgts(), "still on its way").toEqual([])
+        await vi.advanceTimersByTimeAsync(MINUTE + NEXT_ROUND)
         expect(kgts()).toHaveLength(1)
     })
 
