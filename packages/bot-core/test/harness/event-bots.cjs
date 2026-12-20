@@ -36,6 +36,7 @@ const horses = [
  * `beforeSend`. `found` holds each area `fnm` handed out, and `classTypes` stands in for
  * protocols.js' ClassTypes. `lookAt(x, y, kingdomID)` answers a look at a map spot (`ssi`); by default nothing does.
  * `nextMapObject()` answers `fnm` in place of the first area, as `{ areaInfo }` or a refusal `{ result }`.
+ * `askedForCommander` settles the first time the plugin waits for a commander, which comes after its start-up work.
  */
 async function runEvent(plugin, options, {
     areas, inventory, start = {}, items = {}, effects = {}, playerLevel = 70, sends = 1, movements = [], resources = {},
@@ -93,6 +94,8 @@ async function runEvent(plugin, options, {
     const refused = []
     const statuses = []
     let handedOut = 0
+    let commanderWanted
+    const askedForCommander = new Promise(resolve => commanderWanted = resolve)
     const attack = {
         ...engine,
         waitToAttack,
@@ -115,7 +118,7 @@ async function runEvent(plugin, options, {
         },
     }
     const commander = {
-        waitForCommanderAvailable: () => handedOut++ < sends ? Promise.resolve({ lordID: 9, getEffects: () => effects }) : new Promise(() => {}),
+        waitForCommanderAvailable: () => (commanderWanted(), handedOut++ < sends) ? Promise.resolve({ lordID: 9, getEffects: () => effects }) : new Promise(() => {}),
         freeCommander() {}, commanderRefused() {},
     }
     const mapScan = { ...loadModule("mapScan.js", { bot }).mod, mapGrid: true, MAX_RADIUS: 100, scanGrid: async () => [...areas], wholeMapRects: () => [], areasAround: async (get, kid, origin, wanted, { radius = 50 } = {}) =>
@@ -136,7 +139,7 @@ async function runEvent(plugin, options, {
     bot.events.emit(eventID ? "eventStart" : "load", { EID: eventID, ...start })
     for (let i = 0; i < wait && sent.length < sends; i++)
         await new Promise(resolve => setTimeout(resolve, 1))
-    return { cra: sent[0], sent, refused, statuses, skipped, requests, found, frames: bot.sent, bot, castle, protocols, movementEvents }
+    return { cra: sent[0], sent, refused, statuses, skipped, requests, found, frames: bot.sent, bot, castle, protocols, movementEvents, askedForCommander }
 }
 
 module.exports = { runEvent, AreaType, KingdomID }
