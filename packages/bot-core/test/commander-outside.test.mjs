@@ -129,17 +129,45 @@ describe("a commander something else sends", () => {
         expect(commanders.notices).toEqual([])
     })
 
-    test("a commander the game refused as busy stays out an hour with the setting on, 3 minutes with it off", async () => {
+    test("a commander the game refuses once stays out 3 minutes, as a march home can race the game's own count", async () => {
+        for (const skip of [undefined, false]) {
+            const commanders = pool({ skip })
+            await settle()
+            const lord = commanders.takeFreeCommander("")
+            commanders.commanderRefused(lord.lordID)
+            await vi.advanceTimersByTimeAsync(2 * MINUTE)
+            expect(commanders.free(), `setting ${skip}`).not.toContain(lord.lordID)
+            await vi.advanceTimersByTimeAsync(2 * MINUTE)
+            expect(commanders.free(), `setting ${skip}`).toContain(lord.lordID)
+        }
+    })
+
+    test("a commander the game refuses again within an hour stays out an hour with the setting on, 3 minutes with it off", async () => {
         for (const [skip, back] of [[undefined, 61 * MINUTE], [false, 4 * MINUTE]]) {
             const commanders = pool({ skip })
             await settle()
             const lord = commanders.takeFreeCommander("")
+            commanders.commanderRefused(lord.lordID)
+            await vi.advanceTimersByTimeAsync(50 * MINUTE)
+            commanders.takeFreeCommander("")
             commanders.commanderRefused(lord.lordID)
             await vi.advanceTimersByTimeAsync(back - 2 * MINUTE)
             expect(commanders.free(), `setting ${skip}`).not.toContain(lord.lordID)
             await vi.advanceTimersByTimeAsync(2 * MINUTE)
             expect(commanders.free(), `setting ${skip}`).toContain(lord.lordID)
         }
+    })
+
+    test("two refusals more than an hour apart are two one-offs", async () => {
+        const commanders = pool()
+        await settle()
+        const lord = commanders.takeFreeCommander("")
+        commanders.commanderRefused(lord.lordID)
+        await vi.advanceTimersByTimeAsync(61 * MINUTE)
+        commanders.takeFreeCommander("")
+        commanders.commanderRefused(lord.lordID)
+        await vi.advanceTimersByTimeAsync(4 * MINUTE)
+        expect(commanders.free()).toContain(lord.lordID)
     })
 })
 
