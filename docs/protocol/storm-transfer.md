@@ -109,6 +109,6 @@ What Lazy Lord did differently:
 | The same shape with `F` | medium | Lazy Lord's source. Confirm with one small transfer on the test account. |
 | The same shape with `W` and `S` in one `G` | medium | Lazy Lord's source. Confirm with one small transfer on the test account. |
 | `msk {MST, KID: "4", TT: "2"}` skips a goods transfer | high | The mead sender, live |
-| One goods transfer into Storm at a time | medium | Lazy Lord's source. The refusal code of a second `kgt` was never captured. |
-| About 10% lost on the way | medium | Lazy Lord saw it live for wood and stone. Not measured for food or mead. |
+| One goods transfer into Storm at a time | high | Into Fire Peaks, a second `kgt` was refused with 180 (`MAX_KINGDOM_GOODS_MOVEMENTS_EXCEEDED`), live on 2026-12-20. The client's `MAX_KINGDOM_GOODS_MOVEMENTS` is 1 for every kingdom. |
+| About 10% lost on the way | medium | Lazy Lord saw it live for wood and stone. `kingdoms.json` gives Storm a `resourceTravelTaxRate` of 20, and 100 coal into Fire Peaks (also 20) arrived as 80 on 2026-12-20, so it may be a fifth before research. |
 | Food eaten per hour is `DFC × FCR/100 − DF` | medium | The formula feast.js uses. A Storm castle captured on 2026-11-21 had `DFC` 0: its troops ate only mead. |
