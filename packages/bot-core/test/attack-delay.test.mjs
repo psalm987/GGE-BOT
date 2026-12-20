@@ -238,3 +238,19 @@ test("beforeSend runs once the attack gap is over, and a false from it sends not
     expect(game.craAt).toHaveLength(1)
     expect(askedAt - game.craAt[0]).toBeGreaterThanOrEqual(20_000)
 })
+
+test("while beforeSend waits outside the queue another attack goes out, and the waiting one keeps the gap after it", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "20", attackDelayRandomizationSeconds: "0" }, {})
+    game.queue()
+    game.mod.waitToAttack(turn => game.mod.sendAttack(army, 0, 610, 600, {
+        beforeSend: async () => (await turn.outsideQueue(() => new Promise(done => setTimeout(done, 30_000))), true),
+    })).catch(() => {})
+    await vi.advanceTimersByTimeAsync(21_000)
+    game.queue()
+    await untilCra(game, 3, 5 * 60_000)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(game.craAt).toHaveLength(3)
+    expect(game.gaps().every(gap => gap >= 20_000)).toBe(true)
+})

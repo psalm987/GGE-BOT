@@ -777,8 +777,12 @@ let reportCleanup
  * and asks for another.
  *
  * With `context.deleteReports` the plugin's own report of this attack is deleted when it comes in won (reportCleanup.js).
+ *
+ * `context.beforeSend()` runs once the attack gap is over, just before the commander is committed and the `cra` goes
+ * out. It may wait outside the queue (`turn.outsideQueue`); the `cra` then waits for the gap again. When it resolves to
+ * false nothing is sent and sendAttack resolves to undefined, as for no attack this turn.
  */
-async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, ...context } = {}) {
+async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, beforeSend, ...context } = {}) {
     const caller = callerFile()
     const kingdom = String(kingdomID)
     if (isCastleLocked(kingdomID, attackInfo.SX, attackInfo.SY)) {
@@ -793,6 +797,10 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
     }
     if (humanize.attack_dialog)
         await openAttackDialog()
+    await waitForCraSlot()
+    if (beforeSend && !await beforeSend())
+        return undefined
+    // beforeSend may have waited outside the queue while other attacks took the gap.
     await waitForCraSlot()
     if (!commitSend(attackInfo.LID)) {
         metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })

@@ -76,6 +76,8 @@ The operator confirmed on 2026-12-13 that an attack landing a second or two afte
 
 A refused attack screen within `LANDED_HOLD_MS` (15 s) of one of the bot's own landings holds the camp for 15 s, because that landing's skip is clearing the wait. Any other refusal holds it for 5 minutes.
 
+An attack ready while one of the bot's own marches is due on its camp within `LANDING_WINDOW_MS` (2 s), or has landed with no march home seen yet, waits for that march home, at most `HOME_WAIT_MS` (5 s), and for the skip of the wait it brings, and leaves only if the camp is ready then. Before 2026-12-20 such an attack could reach the game between the landing and the skip and come back `COOLING_DOWN`, as a player saw on a rank 4 Daimyo castle in single-camp skip mode. The wait runs outside the attack queue (`turn.outsideQueue`), so other plugins' attacks go on meanwhile, and the `cra` waits for the attack gap again afterwards.
+
 ## Luna's trade boat sells these for aquamarine
 
 The bot buys from the Storm Islands shop with `sbp` and `BT` 3, one package for each request. These rows of `packages` have a `packagePriceAquamarine`.
