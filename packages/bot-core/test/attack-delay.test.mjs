@@ -214,8 +214,8 @@ const declaredDefaults = () => Object.fromEntries(loadModule("plugins/attack/att
 test.each([
     ["on their own", undefined, 0],
     ["with the attack dialog on and a slow attack screen", { attack_dialog: true }, 800],
-])("with the default settings every cra goes out 10 to 15 seconds after the last, %s", async (_, humanize, screenMs) => {
-    expect(declaredDefaults()).toMatchObject({ attackDelaySeconds: "10", attackDelayRandomizationSeconds: "5", attackLimit: "4500" })
+])("with the default settings every cra goes out 6 to 10 seconds after the last, %s", async (_, humanize, screenMs) => {
+    expect(declaredDefaults()).toMatchObject({ attackDelaySeconds: "6", attackDelayRandomizationSeconds: "4", attackLimit: "4500" })
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ ...declaredDefaults(), attackLimit: "" }, humanize)
@@ -225,8 +225,8 @@ test.each([
     await untilCra(game, 25)
     expect(game.craAt).toHaveLength(25)
     const gaps = game.gaps()
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(10_000)
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(15_005)
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(6_000)
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(10_005)
 }, 120_000)
 
 test("beforeSend runs once the attack gap is over, and a false from it sends nothing", async () => {
@@ -273,10 +273,10 @@ test("every attack plugin together sends at most 30 attacks in any 10 minutes, s
     expect(busiest(game.craAt, 60 * 60_000)).toBeLessThanOrEqual(180)
 }, 30_000)
 
-test("by default attacks are 10 seconds apart plus up to 5 at random", () => {
+test("by default attacks are 6 seconds apart plus up to 4 at random", () => {
     const { mod } = loadModule("plugins/attack/attack.js", { mainThread: true })
     const defaults = Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))
-    expect([defaults.attackDelaySeconds, defaults.attackDelayRandomizationSeconds]).toEqual(["10", "5"])
+    expect([defaults.attackDelaySeconds, defaults.attackDelayRandomizationSeconds]).toEqual(["6", "4"])
 })
 
 test("three LORD_IS_USED refusals within 10 minutes pause every attack for 10 minutes, and each names its commander", async () => {
