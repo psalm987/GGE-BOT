@@ -324,6 +324,53 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(sent).toHaveLength(1)
     })
 
+    /**
+     * The game for one camp that a march of the plugin's lands on `landsIn` ms after the attack screen opens: the camp
+     * cools until a skip clears it, the march's end comes at the landing and its march home `homeAfter` ms later, and
+     * a cra sent while the camp cools is refused. The attack gap holds the send `slotMs`.
+     */
+    async function landingDuringSend({ landsIn, homeAfter, slotMs }) {
+        const movementEvents = new EventEmitter()
+        const target = camp(120, 100, 0, type)
+        const movements = []
+        const times = {}
+        const openAttackScreen = async (castle, areaInfo, kingdomID, commander) => {
+            const march = { kingdomID: 0, owner: { ownerID: 7 }, targetOwner: { ownerID: -1 }, targetAttack: target, arrivesAt: Date.now() + landsIn }
+            movements.push(march)
+            setTimeout(() => {
+                target.extraData[2] = 300
+                movements.splice(movements.indexOf(march), 1)
+                movementEvents.emit("ended", march)
+                setTimeout(() => {
+                    times.home = Date.now()
+                    movementEvents.emit("returning", { targetOwner: { ownerID: 7 }, sourceAttack: target })
+                }, homeAfter)
+            }, landsIn)
+            return commander
+        }
+        const sendRefusal = () => {
+            times.sent = Date.now()
+            return target.extraData[2] > 0 ? "COOLING_DOWN" : undefined
+        }
+        const result = await run({ targetMode: 2, targetX: 120, targetY: 100 }, { areas: [target], movements, movementEvents, openAttackScreen, sendRefusal, craSlot: () => new Promise(resolve => setTimeout(resolve, slotMs)), wait: 200 })
+        return { ...result, times }
+    }
+
+    test("an attack ready as one of the plugin's marches lands on its camp leaves after that landing's skip, not into the wait", async () => {
+        const { sent, refused, skipped, times } = await landingDuringSend({ landsIn: 20, homeAfter: 10, slotMs: 0 })
+        expect(refused).toEqual([])
+        expect(skipped).toEqual(["MS3"])
+        expect(sent).toHaveLength(1)
+        expect(times.sent).toBeGreaterThanOrEqual(times.home)
+    })
+
+    test("an attack ready after a march landed but before its march home came waits for it instead of being refused COOLING_DOWN", async () => {
+        const { sent, refused, skipped } = await landingDuringSend({ landsIn: 5, homeAfter: 20, slotMs: 10 })
+        expect(refused).toEqual([])
+        expect(skipped).toEqual(["MS3"])
+        expect(sent).toHaveLength(1)
+    })
+
     test("running out of skips after a march home goes to the plugin's log", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
         const movementEvents = new EventEmitter()
