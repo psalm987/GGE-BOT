@@ -225,3 +225,16 @@ test.each([
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
     expect(Math.max(...gaps)).toBeLessThanOrEqual(6005)
 }, 120_000)
+
+test("beforeSend runs once the attack gap is over, and a false from it sends nothing", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "20", attackDelayRandomizationSeconds: "0" }, {})
+    game.queue()
+    let askedAt
+    const second = game.mod.waitToAttack(() => game.mod.sendAttack(army, 0, 610, 600, { beforeSend: async () => (askedAt = Date.now(), false) }))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(await second).toBeUndefined()
+    expect(game.craAt).toHaveLength(1)
+    expect(askedAt - game.craAt[0]).toBeGreaterThanOrEqual(20_000)
+})

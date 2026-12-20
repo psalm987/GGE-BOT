@@ -32,7 +32,8 @@ const horses = [
  * sent, as [command, params]), `requests` (the map rectangles it asked for) and the stand-ins a test may drive.
  * `openAttackScreen` stands in for the attack screen, which by default hands back the commander unchanged. A skip is refused
  * with `skipRefusal(area)` when that returns an error code, and an attack with `sendRefusal(cra)` when that returns an
- * error name; the names land in `refused`. `found` holds each area `fnm` handed out, and `classTypes` stands in for
+ * error name; the names land in `refused`. `craSlot()` stands in for the engine's wait for the attack gap, before
+ * `beforeSend`. `found` holds each area `fnm` handed out, and `classTypes` stands in for
  * protocols.js' ClassTypes. `lookAt(x, y, kingdomID)` answers a look at a map spot (`ssi`); by default nothing does.
  * `nextMapObject()` answers `fnm` in place of the first area, as `{ areaInfo }` or a refusal `{ result }`.
  */
@@ -41,7 +42,7 @@ async function runEvent(plugin, options, {
     castle: castleFields = {}, castles: otherCastles = [], spendSkip = () => "MS3", extra = {}, wait = 50, waitToAttack = async job => job(),
     movementEvents = new EventEmitter(), skipLands = async () => {}, answer = () => undefined,
     openAttackScreen = async (castle, areaInfo, kingdomID, commander) => commander, skipRefusal = () => 0, sendRefusal = () => undefined,
-    classTypes = {}, lookAt = () => undefined, nextMapObject,
+    classTypes = {}, lookAt = () => undefined, nextMapObject, craSlot = async () => {},
 }) {
     const { path, eventID, kingdomID } = PLUGINS[plugin]
     const bot = fakeBot()
@@ -99,6 +100,9 @@ async function runEvent(plugin, options, {
         sendAttack: async (attackInfo, kid, x, y, context = {}) => {
             if (context.dryRun)
                 return { dryRun: true }
+            await craSlot()
+            if (context.beforeSend && !await context.beforeSend())
+                return undefined
             const refusal = sendRefusal(attackInfo)
             if (refusal) {
                 refused.push(refusal)
