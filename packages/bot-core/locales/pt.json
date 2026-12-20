@@ -78,6 +78,7 @@
     "attackRejectedDetails": "O jogo recusou o ataque: ",
     "attacksPaused": "O jogo recusou ataques, então cada ataque fica pausado por ",
     "attacksPausedMinutes": " min, depois o bot lê seus castelos de novo e continua: ",
+    "attackCommanderBusy": "O jogo recusou um comandante que o bot julgava em casa: ainda está fora. Comandante, reino, alvo e plugin: ",
     "shuttingDownEvent": "Parando este evento porque ",
     "eventEnded": "o evento terminou",
     "hittingTargetAttack": "Atacando ",

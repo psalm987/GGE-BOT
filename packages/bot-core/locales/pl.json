@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Gra odrzuciła atak: ",
     "attacksPaused": "Gra odrzuciła ataki, więc każdy atak jest wstrzymany na ",
     "attacksPausedMinutes": " min, potem bot ponownie odczytuje swoje zamki i działa dalej: ",
+    "attackCommanderBusy": "Gra odrzuciła dowódcę, którego bot uważał za obecnego w domu: wciąż jest poza nim. Dowódca, królestwo, cel i wtyczka: ",
     "shuttingDownEvent": "Zatrzymuję to wydarzenie, ponieważ ",
     "eventEnded": "wydarzenie się skończyło",
     "hittingTargetAttack": "Atakowanie ",

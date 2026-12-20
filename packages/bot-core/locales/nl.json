@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Het spel heeft de aanval geweigerd: ",
     "attacksPaused": "Het spel heeft aanvallen geweigerd, dus elke aanval pauzeert ",
     "attacksPausedMinutes": " min, daarna leest de bot zijn kastelen opnieuw in en gaat verder: ",
+    "attackCommanderBusy": "Het spel weigerde een commandant die de bot thuis dacht: hij is nog onderweg. Commandant, koninkrijk, doel en plug-in: ",
     "shuttingDownEvent": "Dit event wordt gestopt omdat ",
     "eventEnded": "het event is afgelopen",
     "hittingTargetAttack": "Aanval op ",

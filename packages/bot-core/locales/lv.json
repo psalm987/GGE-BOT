@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Spēle noraidīja uzbrukumu: ",
     "attacksPaused": "Spēle noraidīja uzbrukumus, tāpēc visi uzbrukumi tiek apturēti uz ",
     "attacksPausedMinutes": " min, pēc tam bots no jauna nolasa savas pilis un turpina: ",
+    "attackCommanderBusy": "Spēle noraidīja komandieri, kuru bots uzskatīja par mājās esošu: viņš vēl ir prom. Komandieris, karaļvalsts, mērķis un spraudnis: ",
     "shuttingDownEvent": "Aptur šo pasākumu, jo ",
     "eventEnded": "pasākums beidzās",
     "hittingTargetAttack": "Uzbrūku ",

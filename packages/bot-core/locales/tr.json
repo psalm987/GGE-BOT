@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Oyun saldırıyı reddetti: ",
     "attacksPaused": "Oyun saldırıları reddetti, bu yüzden her saldırı ",
     "attacksPausedMinutes": " dk duraklatılır, ardından bot kalelerini yeniden okur ve devam eder: ",
+    "attackCommanderBusy": "Oyun, botun evde sandığı bir komutanı reddetti: hâlâ dışarıda. Komutan, krallık, hedef ve eklenti: ",
     "shuttingDownEvent": "Bu etkinlik durduruluyor çünkü ",
     "eventEnded": "etkinlik sona erdi",
     "hittingTargetAttack": "Saldırı: ",

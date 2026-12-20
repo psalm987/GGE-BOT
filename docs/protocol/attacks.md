@@ -31,9 +31,11 @@ With `humanize.attack_dialog` the client's other steps follow the screen: `gas`,
 
 ## The pace of the `cra`
 
-The attack delay is the gap from one `cra` to the next. `sendAttack` waits for the time the last `cra` set and sets the next one right after it sends, so what an attack does before it sends (the attack screen, the dialog above, a target search) counts toward the gap and adds nothing to it. The gap is the plugin's delay plus a random part: 4 seconds plus up to 2 by default, so a `cra` goes out every 4 to 6 seconds. The delay is never below 3 seconds and its random part never below 1. A refused `cra` or an error after it doubles the next gap, counted from that `cra`. A dry run is paced the same way, at the point where it would send. An attack that sends nothing, such as one that finds no troops, leaves no gap.
+The attack delay is the gap from one `cra` to the next. `sendAttack` waits for the time the last `cra` set and sets the next one right after it sends, so what an attack does before it sends (the attack screen, the dialog above, a target search) counts toward the gap and adds nothing to it. The gap is the plugin's delay plus a random part: 10 seconds plus up to 5 by default, so a `cra` goes out every 10 to 15 seconds. Until 2026-12-20 the default was 4 seconds plus up to 2. The delay is never below 3 seconds and its random part never below 1. A refused `cra` or an error after it doubles the next gap, counted from that `cra`. A dry run is paced the same way, at the point where it would send. An attack that sends nothing, such as one that finds no troops, leaves no gap.
 
-Every attack plugin of an account shares one hourly limit of 900 attacks, above the 720 an hour the default pace gives. The game's own limits are 50 attacks out at once and 4,500 a day.
+Every attack plugin of an account shares two limits, whatever the delay: at most 30 `cra` in any 10 minutes, and so at most 180 in an hour. `sendAttack` waits before a `cra` that would be the 31st in 10 minutes. The game's own limits are 50 attacks out at once and 4,500 a day.
+
+The limits come from the one account the game is known to have banned. Venom (server 22) was kicked mid-run on 2026-12-19 and refused `IS_BANNED` for 24 hours. In its last 70 minutes it attacked robber baron towers in two kingdoms at once on the old pace (4 seconds plus up to 2, 900 an hour). Its towers were 1 to 6 minutes away, and its commanders could attack again about a minute after landing, so the delay was the only brake. It sent 80 `cra` in its busiest 10 minutes and 296 in its busiest hour, and 100 of its `cra` were refused `LORD_IS_USED`. In the same three days no other account passed 44 in 10 minutes or 193 in an hour, and none had a `LORD_IS_USED`. Which of the two the game reacted to is unknown.
 
 ## The daily count
 
@@ -45,6 +47,7 @@ The game sends `gai {AC, ACTH}` at login. `AC` is the attacks counted today. The
 |---|---|
 | The same error again from one plugin | That plugin waits 30, 60, 120 and then 300 seconds before its next attack. A success clears it. The other plugins go on. |
 | `CANT_START_NEW_ARMIES` | Every plugin waits 30 minutes, then the castle list is read again. Lazy Lord saw it after attacks 1.5 seconds apart. |
+| `LORD_IS_USED` | The game refused a commander the bot had as home. The log names the commander, kingdom, target and plugin (`attackCommanderBusy`). The commander stays busy 3 minutes and the marches are read again. A third within 10 minutes, from any plugins, makes every plugin wait 10 minutes. |
 | `NO_MORE_TROOPS`, `NOT_ENOUGH_TOOLS`, `CASTLE_LOCKED` | No wait: nothing was sent. |
 | `NOT_ENOUGH_CURRENCY1` | The plugin waits 10 minutes, then tries again. |
 | `WONT_REACH_IN_TIME` | The target is held 5 minutes. |

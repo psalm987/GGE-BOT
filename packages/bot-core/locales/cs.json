@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Hra útok odmítla: ",
     "attacksPaused": "Hra útoky odmítla, takže se každý útok pozastaví na ",
     "attacksPausedMinutes": " min, pak bot znovu načte své hrady a pokračuje: ",
+    "attackCommanderBusy": "Hra odmítla velitele, kterého měl bot za doma: je stále pryč. Velitel, království, cíl a doplněk: ",
     "shuttingDownEvent": "Tato událost se zastavuje, protože ",
     "eventEnded": "událost skončila",
     "hittingTargetAttack": "Útočíme na ",

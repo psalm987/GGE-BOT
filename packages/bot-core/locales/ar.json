@@ -78,6 +78,7 @@
     "attackRejectedDetails": "رفضت اللعبة الهجوم: ",
     "attacksPaused": "رفضت اللعبة الهجمات، لذلك يتوقف كل هجوم مؤقتًا لمدة ",
     "attacksPausedMinutes": " دقيقة، ثم يعيد البوت قراءة قلاعه ويتابع: ",
+    "attackCommanderBusy": "رفضت اللعبة قائدًا كان البوت يعدّه في القلعة: ما زال خارجها. القائد والمملكة والهدف والإضافة: ",
     "shuttingDownEvent": "يتم إيقاف هذا الحدث لأن ",
     "eventEnded": "انتهى الحدث",
     "hittingTargetAttack": "مهاجمة الهدف ",

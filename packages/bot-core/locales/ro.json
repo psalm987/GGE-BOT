@@ -78,6 +78,7 @@
     "attackRejectedDetails": "Jocul a respins atacul: ",
     "attacksPaused": "Jocul a respins atacuri, așa că fiecare atac se oprește pentru ",
     "attacksPausedMinutes": " min, apoi botul își citește din nou castelele și continuă: ",
+    "attackCommanderBusy": "Jocul a refuzat un comandant pe care botul îl credea acasă: este încă plecat. Comandant, regat, țintă și modul: ",
     "shuttingDownEvent": "Se oprește acest eveniment pentru că ",
     "eventEnded": "evenimentul s-a încheiat",
     "hittingTargetAttack": "Se atacă ",
