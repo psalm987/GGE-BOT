@@ -67,6 +67,7 @@ const everyKind: Record<NotificationContent["kind"], NotificationContent> = {
     incoming_attack: { kind: "incoming_attack", data: { ...snapshot, attacker: "Raider", castle: "Alpha Keep", arrival: at } },
     station_result: { kind: "station_result", data: { ...snapshot, castle: "Alpha Keep", outcome: "stationed", destination: "Ally Keep (310:402)", rubies: null } },
     plugin_finished: { kind: "plugin_finished", data: { ...snapshot, plugin: "bladeCoast", reason: "done" } },
+    commander_conflict: { kind: "commander_conflict", data: { ...snapshot, source: "baron", commanders: [2, 12], plugins: ["attackBarronsBurningSands"], skipping: true } },
 }
 
 describe("notificationText", () => {
@@ -161,6 +162,21 @@ describe("notificationText", () => {
         })
     })
 
+    test("a commander clash says what likely sends them, which commanders, which plugins use commanders, and what the bot does", () => {
+        expect(notificationText(en, everyKind.commander_conflict)).toEqual({
+            title: "Something else sends commanders on Alpha",
+            body: "The game's Baron Advisor seems to be attacking robber barons with commanders the bot uses too. Commanders: 2, 12. " +
+                "Bot plugins that use commanders: attackBarronsBurningSands. The bot leaves each of them alone for an hour after it last sees it used. " +
+                "To stop the clash, turn the advisor off or keep its commanders out of the bot's commander lists.",
+        })
+        const refused = notificationText(en, { kind: "commander_conflict", data: { ...snapshot, source: "refused", commanders: [1, 2, 3], plugins: ["attackNomads"], skipping: false } })
+        expect(refused.body).toBe("The game keeps refusing attacks with commanders the bot thought were home, so something else, such as one of the game's advisors, sends them. " +
+            "Commanders: 1, 2, 3. Bot plugins that use commanders: attackNomads. The game will keep refusing the bot's attacks with them, and 3 refusals in 10 minutes " +
+            "pause every attack for 10 minutes. Turn on \"Leave commanders used outside the bot alone\" in Account settings, or turn the advisor off.")
+        for (const source of ["nomad", "samurai", "berimond", "other"] as const)
+            expect(notificationText(en, { kind: "commander_conflict", data: { ...snapshot, source, commanders: [4], plugins: ["attackNomads"], skipping: true } }).body).not.toMatch(/\{\{|commander_conflict/)
+    })
+
     test("reads in the player's language, with dates in its own format and English where a text is missing", () => {
         const i18n = createServerI18n({
             en: { notifications: { "shutoff.title": "{{accountName}} was stopped", "shutoff.body": "Start it again.", "plan_expired.title": "Your plan has ended", "plan_expired.body": "It ended at {{endedAt, when}}." } },
@@ -177,6 +193,9 @@ describe("notices a running bot raises", () => {
         const notice = { kind: "incoming_attack", key: "0:1001:42", data: { attacker: "Raider", castle: "Keep", arrival: at } }
         expect(BotNotice.parse(notice)).toEqual(notice)
         expect(BotNotice.parse({ kind: "station_result", key: "0:1001:42", data: { castle: "Keep", outcome: "unprotected", destination: null, rubies: null } }).kind).toBe("station_result")
+        const clash = { kind: "commander_conflict", key: "commander_conflict:baron:2026-12-20", data: { source: "baron", commanders: [2], plugins: ["attackBarronsBurningSands"], skipping: true } }
+        expect(BotNotice.parse(clash)).toEqual(clash)
+        expect(BotNotice.safeParse({ ...clash, data: { ...clash.data, source: "goblins" } }).success).toBe(false)
     })
 
     test.each([
