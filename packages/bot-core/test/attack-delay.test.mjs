@@ -219,7 +219,7 @@ test.each([
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ ...declaredDefaults(), attackLimit: "" }, humanize)
-    // 25 fit in 10 minutes under the 30-attack cap, so only the delay spaces them.
+    // 25 fit in 10 minutes under the 50-attack cap, so only the delay spaces them.
     for (let i = 0; i < 25; i++)
         game.queue({ screenMs })
     await untilCra(game, 25)
@@ -261,17 +261,17 @@ test("while beforeSend waits outside the queue another attack goes out, and the 
 /** The most cra in any `windowMs` of the sends at `craAt`. */
 const busiest = (craAt, windowMs) => Math.max(...craAt.map((t, i) => craAt.filter(u => u >= t && u < t + windowMs).length))
 
-test("every attack plugin together sends at most 30 attacks in any 10 minutes, so no more than 180 in an hour", async () => {
+test("every attack plugin together sends at most 50 attacks in any 10 minutes and 180 in any hour", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
-    for (let i = 0; i < 250; i++)
+    for (let i = 0; i < 600; i++)
         game.queue()
-    await vi.advanceTimersByTimeAsync(70 * 60_000)
-    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(30)
-    expect(busiest(game.craAt, 10 * 60_000)).toBe(30)
-    expect(busiest(game.craAt, 60 * 60_000)).toBeLessThanOrEqual(180)
-}, 30_000)
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60_000)
+    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(50)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(50)
+    expect(busiest(game.craAt, 60 * 60_000)).toBe(180)
+}, 60_000)
 
 test("by default attacks are 6 seconds apart plus up to 4 at random", () => {
     const { mod } = loadModule("plugins/attack/attack.js", { mainThread: true })
