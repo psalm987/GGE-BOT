@@ -15,7 +15,7 @@ const FORTRESS = 11, KINGDOM = 1, LORD = 5
  *
  * `memory` is the plugin's memory at the start, and `memoryWrites` collects each change as [key, value]. The map scan
  * hands over each fortress it finds as one block `scanBlockMs` apart and ends `scanTailMs` after the last, logging
- * "scan done". A look at a spot with no fortress is refused INVALID_POSITION, as the game does.
+ * "scan done". A scan that walks every block, without stopping at an empty ring, logs "full scan" at its start. A look at a spot with no fortress is refused INVALID_POSITION, as the game does.
  *
  * Returns the bot, a `log` of sends and replies, the plugin's `statuses`, the commander `pool`, the `movements` and
  * `marchHome(i)`, which brings the i-th march home.
@@ -93,8 +93,8 @@ function fortressBot({ attackDialog = false, failing, options = {}, items = {}, 
         extra: {
             "protocols": protocols,
             limiter: { RateLimiter: class { removeTokens = async () => 1; getTokensRemaining = () => 1 } },
-            "mapScan.js": { mapGrid: false, MAX_RADIUS: 100, areasAround: async (get, kid, origin, wanted, { radius, onFound } = {}) => {
-                log.push(`scan ${radius}`)
+            "mapScan.js": { mapGrid: false, MAX_RADIUS: 100, areasAround: async (get, kid, origin, wanted, { radius, onFound, stopAtEmptyRing } = {}) => {
+                log.push(stopAtEmptyRing ? `scan ${radius}` : `full scan ${radius}`)
                 const found = (await get(kid, origin.x - radius, origin.y - radius, origin.x + radius, origin.y + radius)).areaInfo.filter(wanted)
                 for (const area of found) {
                     if (scanBlockMs)
