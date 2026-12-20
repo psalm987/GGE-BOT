@@ -59,7 +59,7 @@ const CASTLE = { W: 1_000_000, S: 1_000_000, C: 1_000_000, O: 1_000_000, G: 0, I
  * slots first) or answers 63, unless `onCrst(params)` gives another code; crun rents the slot unless `onCrun` refuses.
  * Both answer with the building's entry, as the game does. `research` is rei's BR.
  */
-function run({ options = {}, workshops = [building()], castle = CASTLE, coins = 100_000_000, refined = { RL: 10_000, RS: 10_000 }, research = [], layout, onCrst = () => 0, onCrun = () => 0, crinCode = 0, others = [], onKgt = () => 0, level = 70 } = {}) {
+function run({ options = {}, workshops = [building()], castle = CASTLE, coins = 100_000_000, refined = { RL: 10_000, RS: 10_000 }, research = [], layout, onCrst = () => 0, onCrun = () => 0, crinCode = 0, others = [], onKgt = () => 0, level = 70, pacing } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.playerLevel = level
@@ -109,7 +109,7 @@ function run({ options = {}, workshops = [building()], castle = CASTLE, coins = 
     vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "warn").mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "debug").mockImplementation(() => {})
-    loadModule("plugins/refineryToolsmith.js", { bot, parentPort, items: { craftingRecipes, craftingQueues, buildings, researches, currencies }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
+    loadModule("plugins/refineryToolsmith.js", { bot, parentPort, items: { craftingRecipes, craftingQueues, buildings, researches, currencies }, extra: { "./castleListRead.js": { watchCastleList() {} }, ...pacing && { "../pacing.js": pacing } } })
     bot.events.emit("load")
     bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 110, 100, 10, 7, 0, 0, 0, 0, 0, "Castle"] }] },
         ...others.map(o => ({ KID: o.KID, AI: [{ AI: [o.type ?? 12, 200 + o.AID, 200, o.AID, 7, 0, 0, 0, 0, 0, "Castle"] }] }))] }, 0)
@@ -275,14 +275,30 @@ describe("renting slots", () => {
         expect(status()).toMatchObject({ reasonKey: "statusCraftingRentCapped" })
     })
 
+    /** When the first round read the slots (its crin) and when the next round began (its dcl, the stock read before its crin). */
+    const rentReads = sent => {
+        const first = sent.find(([cmd]) => cmd == "crin")[2]
+        return { first, second: sent.find(([cmd, , at]) => cmd == "dcl" && at > first)[2] }
+    }
+
     test("leaves a slot that is still rented alone, and rents it again shortly after it runs out", async () => {
         const { bot, rents } = run({ options: { craftRows: [row(SCREWS, { rentQueue: 1 })], coinFloor: 0 }, workshops: [building({ production: [P(67, 9000), R()], queue: [P(67, 9000), R(120), R(), R()] })] })
         await vi.advanceTimersByTimeAsync(FIRST_ROUND - 1 * MINUTE)
         expect(rents()).toEqual([])
         await vi.advanceTimersByTimeAsync(10 * MINUTE)
-        const [first, second] = bot.sent.filter(([cmd]) => cmd == "crin").map(([, , at]) => at)
+        const { first, second } = rentReads(bot.sent)
         expect(second - first).toBeGreaterThanOrEqual(120 * SECOND + 30 * SECOND)
         expect(second - first).toBeLessThanOrEqual(120 * SECOND + 3 * MINUTE)
+    })
+
+    test("counts a rented slot's time left from when the game sent it, so the round's own pauses add nothing to the wait", async () => {
+        const { sleep } = require("../pacing.js")
+        const longest = { boxMullerRandom: (min, max) => max, pause: (min, max) => sleep(max), sleep }
+        const { bot } = run({ pacing: longest, options: { craftRows: [row(SCREWS, { rentQueue: 1 })], coinFloor: 0 }, workshops: [building({ production: [P(67, 9000), R()], queue: [P(67, 9000), R(120), R(), R()] })] })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        const { first, second } = rentReads(bot.sent)
+        expect(bot.sent.filter(([cmd, , at]) => cmd == "crst" && at > first && at < second), "the round paused after a craft").not.toEqual([])
+        expect(second - first).toBe(120 * SECOND + 3 * MINUTE)
     })
 })
 
