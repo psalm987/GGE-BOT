@@ -49,5 +49,16 @@
   "station_result.gates_unsure.body": "Botas davė įsakymą atidaryti juos už {{rubies}} rubinų, bet žaidimas to nepatvirtino. Patikrink pilį žaidime. Botas už juos vėl nemokės, kol nepraeis tavo pasirinktos 6 ar 12 valandų.",
   "plugin_finished.title": "{{plugin}} išsijungė paskyroje {{accountName}}",
   "plugin_finished.body.done": "Jis padarė viską, ką gali per šį įvykį. Įjunkite jį vėl, kai įvykis sugrįš.",
-  "plugin_finished.body.eventOver": "Jo įvykis nevyksta. Įjunkite jį vėl, kai įvykis sugrįš."
+  "plugin_finished.body.eventOver": "Jo įvykis nevyksta. Įjunkite jį vėl, kai įvykis sugrįš.",
+  "commander_conflict.title": "Kažkas kitas siunčia vadus paskyroje {{accountName}}",
+  "commander_conflict.source.baron": "Žaidimo baronų patarėjas, atrodo, puola baronus vadais, kuriuos naudoja ir botas.",
+  "commander_conflict.source.nomad": "Žaidimo Nomadų patarėjas, atrodo, puola klajoklių arba Chano stovyklas vadais, kuriuos naudoja ir botas.",
+  "commander_conflict.source.samurai": "Žaidimo samurajų patarėjas, atrodo, puola samurajų stovyklas vadais, kuriuos naudoja ir botas.",
+  "commander_conflict.source.berimond": "Žaidimo Berimondo patarėjas, atrodo, puola Berimondo stovyklas vadais, kuriuos naudoja ir botas.",
+  "commander_conflict.source.other": "Kažkas ar kažkas kita, ne botas, pavyzdžiui, jūs žaidime ar kitas įrankis, siunčia vadus, kuriuos naudoja ir botas.",
+  "commander_conflict.source.refused": "Žaidimas vis atmeta puolimus vadais, kuriuos botas laikė namuose, todėl juos siunčia kažkas kita, pavyzdžiui, vienas iš žaidimo patarėjų.",
+  "commander_conflict.commanders": "Vadai: {{list}}.",
+  "commander_conflict.plugins": "Boto papildiniai, naudojantys vadus: {{list}}.",
+  "commander_conflict.skipping": "Botas palieka kiekvieną iš jų ramybėje valandai nuo paskutinio karto, kai pamato jį naudojamą. Norėdami sustabdyti susidūrimą, išjunkite patarėją arba laikykite jo vadus nuo boto vadų sąrašų atokiau.",
+  "commander_conflict.notSkipping": "Žaidimas ir toliau atmes boto puolimus jais, o 3 atmetimai per 10 minučių sustabdo visus puolimus 10 minučių. Įjunkite „Palikti ramybėje vadus, naudojamus ne boto“ skiltyje Paskyros nustatymai arba išjunkite patarėją."
 }

@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "De bot gaf de opdracht om ze voor {{rubies}} robijnen te openen, maar het spel bevestigde dat niet. Controleer het kasteel in het spel. De bot betaalt er pas weer voor als de 6 of 12 uur die je koos voorbij zijn.",
   "plugin_finished.title": "{{plugin}} uitgeschakeld op {{accountName}}",
   "plugin_finished.body.done": "Het heeft alles gedaan wat het in dit evenement kan. Zet het weer aan als het evenement terugkomt.",
-  "plugin_finished.body.eventOver": "Het evenement ervan loopt niet. Zet het weer aan als het evenement terugkomt."
+  "plugin_finished.body.eventOver": "Het evenement ervan loopt niet. Zet het weer aan als het evenement terugkomt.",
+  "commander_conflict.title": "Iets anders stuurt commandanten op {{accountName}}",
+  "commander_conflict.source.baron": "De Roofridderadviseur van het spel lijkt roofridders aan te vallen met commandanten die de bot ook gebruikt.",
+  "commander_conflict.source.nomad": "De Nomadenadviseur van het spel lijkt Nomaden- of Khankampen aan te vallen met commandanten die de bot ook gebruikt.",
+  "commander_conflict.source.samurai": "De Samoeraiadviseur van het spel lijkt Samoeraikampen aan te vallen met commandanten die de bot ook gebruikt.",
+  "commander_conflict.source.berimond": "De Berimondadviseur van het spel lijkt Berimondkampen aan te vallen met commandanten die de bot ook gebruikt.",
+  "commander_conflict.source.other": "Iemand of iets anders dan de bot, zoals jij in het spel of een andere tool, stuurt commandanten die de bot ook gebruikt.",
+  "commander_conflict.source.refused": "Het spel blijft aanvallen weigeren met commandanten die de bot thuis dacht, dus iets anders, zoals een van de adviseurs van het spel, stuurt ze.",
+  "commander_conflict.commanders": "Commandanten: {{list}}.",
+  "commander_conflict.plugins": "Botplugins die commandanten gebruiken: {{list}}.",
+  "commander_conflict.skipping": "De bot laat elk van hen een uur met rust na de laatste keer dat hij hem gebruikt ziet. Om de botsing te stoppen zet je de adviseur uit of houd je zijn commandanten uit de commandantenlijsten van de bot.",
+  "commander_conflict.notSkipping": "Het spel blijft de aanvallen van de bot met hen weigeren, en 3 weigeringen in 10 minuten zetten elke aanval 10 minuten op pauze. Zet “Commandanten die buiten de bot worden gebruikt met rust laten” aan in Accountinstellingen, of zet de adviseur uit."
 }

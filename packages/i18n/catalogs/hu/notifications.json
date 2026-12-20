@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "A bot elrendelte, hogy {{rubies}} rubinért kinyissa őket, de a játék nem erősítette meg. Nézd meg a kastélyt a játékban. A bot nem fizet értük újra, amíg le nem telik a választott 6 vagy 12 óra.",
   "plugin_finished.title": "{{plugin}} kikapcsolt ({{accountName}})",
   "plugin_finished.body.done": "Mindent megtett, amit ebben az eseményben tud. Kapcsold be újra, amikor az esemény visszatér.",
-  "plugin_finished.body.eventOver": "Az eseménye nem fut. Kapcsold be újra, amikor az esemény visszatér."
+  "plugin_finished.body.eventOver": "Az eseménye nem fut. Kapcsold be újra, amikor az esemény visszatér.",
+  "commander_conflict.title": "Valami más parancsnokokat küld a(z) {{accountName}} fiókon",
+  "commander_conflict.source.baron": "A játék Báró tanácsadója úgy tűnik, rablóbárókat támad olyan parancsnokokkal, akiket a bot is használ.",
+  "commander_conflict.source.nomad": "A játék Nomád tanácsadója úgy tűnik, nomád- vagy Kán-táborokat támad olyan parancsnokokkal, akiket a bot is használ.",
+  "commander_conflict.source.samurai": "A játék Szamuráj tanácsadója úgy tűnik, szamurájtáborokat támad olyan parancsnokokkal, akiket a bot is használ.",
+  "commander_conflict.source.berimond": "A játék Berimond tanácsadója úgy tűnik, berimondi táborokat támad olyan parancsnokokkal, akiket a bot is használ.",
+  "commander_conflict.source.other": "Valaki vagy valami a boton kívül, például te a játékban vagy egy másik eszköz, olyan parancsnokokat küld, akiket a bot is használ.",
+  "commander_conflict.source.refused": "A játék továbbra is elutasítja a támadásokat olyan parancsnokokkal, akiket a bot otthon lévőnek hitt, tehát valami más, például a játék egyik tanácsadója küldi őket.",
+  "commander_conflict.commanders": "Parancsnokok: {{list}}.",
+  "commander_conflict.plugins": "Parancsnokokat használó botbővítmények: {{list}}.",
+  "commander_conflict.skipping": "A bot minden parancsnokot békén hagy egy órán át azután, hogy utoljára használatban látta. Az ütközés megszüntetéséhez kapcsold ki a tanácsadót, vagy tartsd a parancsnokait a bot parancsnoklistáin kívül.",
+  "commander_conflict.notSkipping": "A játék továbbra is elutasítja a bot támadásait velük, és 10 percen belül 3 elutasítás minden támadást 10 percre szüneteltet. Kapcsold be a(z) „A boton kívül használt parancsnokok békén hagyása” beállítást a Fiókbeállításokban, vagy kapcsold ki a tanácsadót."
 }

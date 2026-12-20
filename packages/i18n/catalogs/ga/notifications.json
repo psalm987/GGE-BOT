@@ -53,5 +53,16 @@
   "station_result.gates_unsure.body": "D’ordaigh an bota iad a oscailt ar {{rubies}} rúibín, ach níor dheimhnigh an cluiche é. Seiceáil an caisleán sa chluiche. Ní íocfaidh an bota astu arís go dtí go mbeidh an 6 nó 12 uair a roghnaigh tú caite.",
   "plugin_finished.title": "Mhúch {{plugin}} é féin ar {{accountName}}",
   "plugin_finished.body.done": "Rinne sé gach a bhféadfadh sé a dhéanamh san ócáid seo. Cas air arís é nuair a thagann an ócáid ar ais.",
-  "plugin_finished.body.eventOver": "Níl a ócáid ar siúl. Cas air arís é nuair a thagann an ócáid ar ais."
+  "plugin_finished.body.eventOver": "Níl a ócáid ar siúl. Cas air arís é nuair a thagann an ócáid ar ais.",
+  "commander_conflict.title": "Tá rud éigin eile ag seoladh ceannasaithe ar {{accountName}}",
+  "commander_conflict.source.baron": "Is cosúil go bhfuil Comhairleoir na mBarún sa chluiche ag ionsaí barún le ceannasaithe a úsáideann an bot freisin.",
+  "commander_conflict.source.nomad": "Is cosúil go bhfuil Comhairleoir na Nomáideach sa chluiche ag ionsaí campaí Nomáideacha nó campaí an Khan le ceannasaithe a úsáideann an bot freisin.",
+  "commander_conflict.source.samurai": "Is cosúil go bhfuil Comhairleoir na Samúraithe sa chluiche ag ionsaí campaí Samúraí le ceannasaithe a úsáideann an bot freisin.",
+  "commander_conflict.source.berimond": "Is cosúil go bhfuil Comhairleoir Berimond sa chluiche ag ionsaí campaí Berimond le ceannasaithe a úsáideann an bot freisin.",
+  "commander_conflict.source.other": "Tá duine éigin nó rud éigin seachas an bot, mar shampla tusa sa chluiche nó uirlis eile, ag seoladh ceannasaithe a úsáideann an bot freisin.",
+  "commander_conflict.source.refused": "Leanann an cluiche de dhiúltú d'ionsaithe le ceannasaithe a cheap an bot a bhí sa bhaile, mar sin tá rud éigin eile, mar shampla ceann de chomhairleoirí an chluiche, á seoladh.",
+  "commander_conflict.commanders": "Ceannasaithe: {{list}}.",
+  "commander_conflict.plugins": "Breiseáin an bhot a úsáideann ceannasaithe: {{list}}.",
+  "commander_conflict.skipping": "Fágann an bot gach ceann acu ina n-aonar ar feadh uair an chloig tar éis an uair dheireanach a fheiceann sé in úsáid é. Chun an choimhlint a stopadh, cas as an gcomhairleoir nó coinnigh a cheannasaithe amach as liostaí ceannasaithe an bhot.",
+  "commander_conflict.notSkipping": "Leanfaidh an cluiche de dhiúltú d'ionsaithe an bhot leo, agus cuireann 3 dhiúltú laistigh de 10 nóiméad gach ionsaí ar sos ar feadh 10 nóiméad. Cas air “Fág ceannasaithe a úsáidtear lasmuigh den bhot ina n-aonar” i Socruithe an chuntais, nó cas as an gcomhairleoir."
 }

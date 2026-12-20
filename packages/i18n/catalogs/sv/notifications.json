@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "Boten gav order om att öppna dem för {{rubies}} rubiner, men spelet bekräftade det inte. Kontrollera slottet i spelet. Boten betalar inte för dem igen förrän de 6 eller 12 timmar du valde har gått.",
   "plugin_finished.title": "{{plugin}} stängdes av på {{accountName}}",
   "plugin_finished.body.done": "Det har gjort allt det kan under det här eventet. Slå på det igen när eventet kommer tillbaka.",
-  "plugin_finished.body.eventOver": "Dess event pågår inte. Slå på det igen när eventet kommer tillbaka."
+  "plugin_finished.body.eventOver": "Dess event pågår inte. Slå på det igen när eventet kommer tillbaka.",
+  "commander_conflict.title": "Något annat skickar ut anförare på {{accountName}}",
+  "commander_conflict.source.baron": "Spelets baronrådgivare verkar anfalla rovriddare med anförare som botten också använder.",
+  "commander_conflict.source.nomad": "Spelets nomadrådgivare verkar anfalla nomad- eller khanläger med anförare som botten också använder.",
+  "commander_conflict.source.samurai": "Spelets samurajrådgivare verkar anfalla samurajläger med anförare som botten också använder.",
+  "commander_conflict.source.berimond": "Spelets Berimond-rådgivare verkar anfalla Berimond-läger med anförare som botten också använder.",
+  "commander_conflict.source.other": "Någon eller något annat än botten, till exempel du i spelet eller ett annat verktyg, skickar anförare som botten också använder.",
+  "commander_conflict.source.refused": "Spelet nekar fortfarande anfall med anförare som botten trodde var hemma, så något annat, till exempel en av spelets rådgivare, skickar ut dem.",
+  "commander_conflict.commanders": "Anförare: {{list}}.",
+  "commander_conflict.plugins": "Bottens plugins som använder anförare: {{list}}.",
+  "commander_conflict.skipping": "Botten lämnar var och en av dem ifred i en timme efter senaste gången den ser dem användas. För att stoppa kollisionen kan du stänga av rådgivaren eller hålla hans anförare utanför bottens anförarlistor.",
+  "commander_conflict.notSkipping": "Spelet fortsätter att neka bottens anfall med dem, och 3 nekanden på 10 minuter pausar alla anfall i 10 minuter. Slå på ”Lämna anförare som används utanför botten ifred” i Kontoinställningar, eller stäng av rådgivaren."
 }

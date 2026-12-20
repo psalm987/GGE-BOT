@@ -49,5 +49,16 @@
   "station_result.gates_unsure.body": "Bot prikázal otvoriť ich za {{rubies}} rubínov, ale hra to nepotvrdila. Skontroluj hrad v hre. Bot za ne znova nezaplatí, kým neuplynie 6 alebo 12 hodín, ktoré si zvolil.",
   "plugin_finished.title": "{{plugin}} sa vypol na účte {{accountName}}",
   "plugin_finished.body.done": "Urobil všetko, čo sa v tomto evente dá. Keď sa event vráti, znova ho zapni.",
-  "plugin_finished.body.eventOver": "Jeho event práve nebeží. Keď sa event vráti, znova ho zapni."
+  "plugin_finished.body.eventOver": "Jeho event práve nebeží. Keď sa event vráti, znova ho zapni.",
+  "commander_conflict.title": "Niečo iné posiela veliteľov na účte {{accountName}}",
+  "commander_conflict.source.baron": "Poradca baróncov v hre zrejme útočí na baróny veliteľmi, ktorých používa aj bot.",
+  "commander_conflict.source.nomad": "Nomádsky poradca v hre zrejme útočí na tábory Nomádov alebo Chána veliteľmi, ktorých používa aj bot.",
+  "commander_conflict.source.samurai": "Samurajský poradca v hre zrejme útočí na tábory Samurajov veliteľmi, ktorých používa aj bot.",
+  "commander_conflict.source.berimond": "Berimondský poradca v hre zrejme útočí na tábory Berimondu veliteľmi, ktorých používa aj bot.",
+  "commander_conflict.source.other": "Niekto alebo niečo iné ako bot, napríklad ty v hre alebo iný nástroj, posiela veliteľov, ktorých používa aj bot.",
+  "commander_conflict.source.refused": "Hra stále odmieta útoky s veliteľmi, o ktorých bot myslel, že sú doma, takže ich posiela niečo iné, napríklad jeden z poradcov v hre.",
+  "commander_conflict.commanders": "Velitelia: {{list}}.",
+  "commander_conflict.plugins": "Pluginy bota, ktoré používajú veliteľov: {{list}}.",
+  "commander_conflict.skipping": "Bot nechá každého z nich na pokoji hodinu po poslednom zistení, že bol použitý. Ak chceš zastaviť stret, vypni poradcu alebo drž jeho veliteľov mimo zoznamov veliteľov bota.",
+  "commander_conflict.notSkipping": "Hra bude útoky bota s nimi stále odmietať a 3 odmietnutia za 10 minút pozastavia všetky útoky na 10 minút. Zapni „Nechať veliteľov použitých mimo bota na pokoji“ v Nastaveniach účtu alebo vypni poradcu."
 }

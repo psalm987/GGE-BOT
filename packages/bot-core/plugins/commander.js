@@ -1,14 +1,16 @@
 const { commanderMapOption, isSet, assignedTo, writeRanges } = require('../commanderMap.js')
 
-// Always on: the account's commander map is its one setting, which the Account settings tab edits.
+// Always on, with its settings on the Account settings tab: the account's commander map, and whether the pool leaves
+// alone the commanders something else sends.
 if (require('node:worker_threads').isMainThread)
-    return module.exports = { force: true, pluginOptions: [commanderMapOption()] }
+    return module.exports = { force: true, pluginOptions: [commanderMapOption(), { type: "Checkbox", key: "skipOutsideCommanders", default: true }] }
 
 const path = require('node:path')
 const { xtHandler, playerInfo, waitForResult, botConfig, events } = require('../ggeBot.js')
 const metrics = require('../metrics.js')
 const { ClassTypes : { Lord }, movementEvents, movements, syncMovements } = require('../protocols.js')
-const { statusReporter } = require('../pluginStatus.js')
+const { statusReporter, notifyOwner } = require('../pluginStatus.js')
+const { AreaType } = require('../areaTypes.js')
 const { suspended, sending, commitSend } = require('../commanderSends.js')
 
 const event = new EventTarget()
@@ -73,6 +75,9 @@ function release(lordID) {
     homeBy.delete(lordID)
     refusedUntil.delete(lordID)
     stationedUntil.delete(lordID)
+    if (Date.now() < outsideUntil.get(lordID))
+        return
+    outsideUntil.delete(lordID)
     busySince.delete(lordID)
     const index = usedCommanders.findIndex(e => e == lordID)
     if (index == -1)
@@ -103,6 +108,59 @@ function commanderStationed(lordID, homeBy) {
     useCommander(lordID)
     stationedUntil.set(lordID, homeBy + HOME_GRACE_MS)
 }
+/**
+ * Commanders something other than the bot sends: the game's advisors, which repeat attacks by themselves, the player in
+ * the game, or another tool. The pool freed such a commander when its march home ended and handed it out, and the
+ * game refused the attack (LORD_IS_USED) as the advisor had sent it again. With `skipOutsideCommanders` on, the
+ * default, the pool keeps one OUTSIDE_HOLD_MS from the last sign of it: a march the bot did not send, or a refusal.
+ */
+const OUTSIDE_HOLD_MS = 60 * 60_000
+/** The marches the login lists, and one the bot sent just before a restart, are not news. */
+const LOGIN_QUIET_MS = 2 * 60_000
+/** A march seen this soon after it left is one leaving now, not one listed again. */
+const JUST_LEFT_MS = 30_000
+/** Three refusals in this long are no one-off race with a march home. */
+const REFUSALS_TO_TELL = 3
+const REFUSAL_WINDOW_MS = 10 * 60_000
+const onlineSince = Date.now()
+/** lordID -> until when the pool keeps a commander something else sends. */
+const outsideUntil = new Map()
+/** Marches the pool has seen, as protocols.js lists a known march again when its army becomes visible. */
+const seenMarches = new WeakSet()
+/** The plugins that asked the pool for a commander, by key. */
+const askers = new Set()
+const noteAsker = plugin => plugin && askers.add(path.basename(plugin, ".js"))
+/** When each recent LORD_IS_USED came, and for which commander. */
+const refusals = []
+/** The notices sent, by key: one for each likely sender a day. */
+const told = new Set()
+const skipOutside = () => botConfig.plugins.commander?.skipOutsideCommanders !== false
+/** Which of the game's advisors attacks such a target, from the march's target. */
+const ADVISOR_BY_TARGET = new Map([[AreaType.barron, "baron"], [AreaType.nomadCamp, "nomad"], [AreaType.khanCamp, "nomad"],
+    [AreaType.samCamp, "samurai"], [AreaType.beriCamp, "berimond"]])
+const numberOf = lordID => (commanders.find(lord => lord.lordID == lordID)?.lordPosition ?? NaN) + 1
+
+/** The pool keeps a commander something else sends, while the setting is on. */
+function keepOutside(lordID) {
+    if (!skipOutside())
+        return
+    useCommander(lordID)
+    outsideUntil.set(lordID, Date.now() + OUTSIDE_HOLD_MS)
+}
+
+/**
+ * Tells the owner something else sends commanders, naming `source`, the likely sender, and the `numbers` seen. Only
+ * while a plugin that uses commanders is on, as nothing of the bot's clashes otherwise.
+ */
+function tellOwner(source, numbers) {
+    const plugins = [...askers].filter(key => botConfig.plugins[key]?.state)
+    const key = `commander_conflict:${source}:${new Date().toISOString().slice(0, 10)}`
+    if (plugins.length == 0 || told.has(key))
+        return
+    told.add(key)
+    notifyOwner("commander_conflict", { source, commanders: numbers.filter(Number.isFinite), plugins, skipping: skipOutside() }, key)
+}
+
 /** Marks a commander handed to a plugin, which frees it or sends it. */
 function handOut(lordID) {
     useCommander(lordID)
@@ -135,7 +193,7 @@ setInterval(() => {
             busySince.set(lordID, now)
             continue
         }
-        if (now < stationedUntil.get(lordID))
+        if (now < stationedUntil.get(lordID) || now < outsideUntil.get(lordID))
             continue
         const due = refusedUntil.get(lordID) ?? (homeBy.has(lordID) ? homeBy.get(lordID) + HOME_GRACE_MS : (busySince.get(lordID) ?? now) + RECLAIM_AFTER_MS)
         if (now < due)
@@ -172,6 +230,13 @@ function commanderRefused(lordID) {
     claimed.delete(lordID)
     refusedUntil.set(lordID, Date.now() + REFUSED_BUSY_MS)
     resyncMovements()
+    keepOutside(lordID)
+    const now = Date.now()
+    refusals.push({ at: now, lordID })
+    while (refusals[0].at <= now - REFUSAL_WINDOW_MS)
+        refusals.shift()
+    if (refusals.length >= REFUSALS_TO_TELL)
+        tellOwner("refused", [...new Set(refusals.map(refusal => numberOf(refusal.lordID)))])
 }
 
 movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.Movement} */ movement) => {
@@ -179,6 +244,18 @@ movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.M
     // Market carts and other movements without a commander have no lord id. Marked used, it was never freed.
     if (movement.owner.ownerID != playerInfo.playerID || !Number.isFinite(lordID))
         return
+
+    const news = !seenMarches.has(movement)
+    seenMarches.add(movement)
+    const ours = held.has(lordID) || sending.has(lordID) || claimed.has(lordID) || suspended.has(lordID)
+    const leaving = movement.targetOwner.ownerID != movement.owner.ownerID && Date.now() - onlineSince >= LOGIN_QUIET_MS &&
+        Date.now() - (movement.arrivesAt - movement.totalTime) <= JUST_LEFT_MS
+    if (news && !ours && leaving) {
+        const source = ADVISOR_BY_TARGET.get(movement.targetAttack?.type) ?? "other"
+        console.warn("commanderUsedOutside", numberOf(lordID), " ", source)
+        keepOutside(lordID)
+        tellOwner(source, [numberOf(lordID)])
+    }
 
     useCommander(lordID)
     held.delete(lordID)
@@ -299,6 +376,7 @@ function claimNextFreed(draw, filterCallback, take) {
  * With no commander map it is the first free one of the whitelist, in the list's order.
  */
 function takeFreeCommander(commanderWhitelist, plugin) {
+    noteAsker(plugin)
     const draw = drawFor(commanderWhitelist, plugin)
     const free = commanders.filter(e => draw.allows(e) && !usedCommanders.includes(e.lordID))
     if (draw.rank)
@@ -359,6 +437,7 @@ const wouldClaim = (commanderWhitelist, plugin, except) => claimable(drawFor(com
  * `releaseClaim` or by sending the commander. Returns what calls the claim off while none is held yet.
  */
 function claimFirst(commanderWhitelist, plugin, onHeld, { held: takeHeld = false } = {}) {
+    noteAsker(plugin)
     const draw = drawFor(commanderWhitelist, plugin)
     const claim = lord => {
         claimed.add(handOut(lord.lordID))
@@ -395,6 +474,7 @@ function releaseClaim(lordID) {
  * @param {string} [plugin] the plugin's file, which the commander map and the status go by
  */
 const waitForCommanderAvailable = async (commanderWhitelist, filterCallback, sortCallback, plugin) => {
+    noteAsker(plugin)
     if (commanders.length == 0)
         commanders = Array.from((await waitForResult("gli", 1000 * 10))[0].C)
             .map(e => new Lord(e))

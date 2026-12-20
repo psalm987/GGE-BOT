@@ -45,5 +45,16 @@
   "station_result.gates_unsure.body": "Bots deva pavēli tos atvērt par {{rubies}} rubīniem, bet spēle to neapstiprināja. Pārbaudi pili spēlē. Bots par tiem vairs nemaksās, kamēr nav pagājušas tevis izvēlētās 6 vai 12 stundas.",
   "plugin_finished.title": "{{plugin}} izslēdzās kontā {{accountName}}",
   "plugin_finished.body.done": "Tas izdarīja visu, ko šajā notikumā var. Ieslēdz to atkal, kad notikums atgriezīsies.",
-  "plugin_finished.body.eventOver": "Tā notikums pašlaik nenotiek. Ieslēdz to atkal, kad notikums atgriezīsies."
+  "plugin_finished.body.eventOver": "Tā notikums pašlaik nenotiek. Ieslēdz to atkal, kad notikums atgriezīsies.",
+  "commander_conflict.title": "Kaut kas cits sūta komandierus kontā {{accountName}}",
+  "commander_conflict.source.baron": "Spēles baronu padomnieks šķiet uzbrūk baroniem ar komandieriem, kurus izmanto arī bots.",
+  "commander_conflict.source.nomad": "Spēles Nomadu padomnieks šķiet uzbrūk Nomadu vai Hanu nometnēm ar komandieriem, kurus izmanto arī bots.",
+  "commander_conflict.source.samurai": "Spēles Samuraju padomnieks šķiet uzbrūk Samuraju nometnēm ar komandieriem, kurus izmanto arī bots.",
+  "commander_conflict.source.berimond": "Spēles Berimond padomnieks šķiet uzbrūk Berimond nometnēm ar komandieriem, kurus izmanto arī bots.",
+  "commander_conflict.source.other": "Kāds vai kaut kas cits, nevis bots, piemēram, tu spēlē vai cits rīks, sūta komandierus, kurus izmanto arī bots.",
+  "commander_conflict.source.refused": "Spēle joprojām noraida uzbrukumus ar komandieriem, kurus bots uzskatīja par mājās esošiem, tāpēc tos sūta kaut kas cits, piemēram, viens no spēles padomniekiem.",
+  "commander_conflict.commanders": "Komandieri: {{list}}.",
+  "commander_conflict.plugins": "Bota spraudņi, kas izmanto komandierus: {{list}}.",
+  "commander_conflict.skipping": "Bots atstāj katru no viņiem mierā uz stundu pēc tam, kad pēdējoreiz redzējis viņu izmantojam. Lai apturētu sadursmi, izslēdz padomnieku vai notur viņa komandierus ārpus bota komandieru sarakstiem.",
+  "commander_conflict.notSkipping": "Spēle turpinās noraidīt bota uzbrukumus ar viņiem, un 3 noraidījumi 10 minūtēs aptur katru uzbrukumu uz 10 minūtēm. Ieslēdz „Atstāt mierā komandierus, ko izmanto ārpus bota“ sadaļā Konta iestatījumi vai izslēdz padomnieku."
 }

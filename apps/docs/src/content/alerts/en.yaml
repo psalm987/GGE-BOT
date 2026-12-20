@@ -32,3 +32,5 @@ station_result.unprotected:
   fix: "Open the Logs page to see why. Free space in an alliance castle, or move your troops by hand next time."
 plugin_finished:
   fix: "Nothing is wrong. The plugin finished its job for this event, or the event ended, so it switched itself off. Turn it on again when the next event starts."
+commander_conflict:
+  fix: "Turn the game's advisor off, or keep its commanders out of the bot's commander lists in Account settings. Until then keep \"Leave commanders used outside the bot alone\" on, so the game doesn't keep refusing the bot's attacks."

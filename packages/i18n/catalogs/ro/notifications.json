@@ -45,5 +45,16 @@
   "station_result.gates_unsure.body": "Botul a dat ordinul de a le deschide pentru {{rubies}} rubine, dar jocul nu l-a confirmat. Verifică castelul în joc. Botul nu le va plăti din nou până nu trec cele 6 sau 12 ore pe care le-ai ales.",
   "plugin_finished.title": "{{plugin}} s-a oprit pe {{accountName}}",
   "plugin_finished.body.done": "A făcut tot ce putea în acest eveniment. Pornește-l din nou când evenimentul revine.",
-  "plugin_finished.body.eventOver": "Evenimentul lui nu rulează. Pornește-l din nou când evenimentul revine."
+  "plugin_finished.body.eventOver": "Evenimentul lui nu rulează. Pornește-l din nou când evenimentul revine.",
+  "commander_conflict.title": "Altceva trimite comandanți pe {{accountName}}",
+  "commander_conflict.source.baron": "Consilierul baronilor din joc pare să atace baroni tâlhari cu comandanți pe care îi folosește și botul.",
+  "commander_conflict.source.nomad": "Consilierul Nomazilor din joc pare să atace tabere ale Nomazilor sau ale Hanului cu comandanți pe care îi folosește și botul.",
+  "commander_conflict.source.samurai": "Consilierul Samurailor din joc pare să atace tabere ale Samurailor cu comandanți pe care îi folosește și botul.",
+  "commander_conflict.source.berimond": "Consilierul din Berimond al jocului pare să atace tabere din Berimond cu comandanți pe care îi folosește și botul.",
+  "commander_conflict.source.other": "Cineva sau altceva decât botul, de exemplu tu în joc sau alt instrument, trimite comandanți pe care îi folosește și botul.",
+  "commander_conflict.source.refused": "Jocul continuă să refuze atacuri cu comandanți pe care botul îi credea acasă, deci altceva, de exemplu unul dintre consilierii jocului, îi trimite.",
+  "commander_conflict.commanders": "Comandanți: {{list}}.",
+  "commander_conflict.plugins": "Pluginuri ale botului care folosesc comandanți: {{list}}.",
+  "commander_conflict.skipping": "Botul îl lasă în pace pe fiecare o oră după ultima dată când îl vede folosit. Ca să oprești conflictul, oprește consilierul sau ține comandanții lui în afara listelor de comandanți ale botului.",
+  "commander_conflict.notSkipping": "Jocul va continua să refuze atacurile botului cu ei, iar 3 refuzuri în 10 minute pun pe pauză orice atac pentru 10 minute. Activează „Lasă în pace comandanții folosiți în afara botului” în Setările contului sau oprește consilierul."
 }

@@ -90,6 +90,7 @@
   "emailWhen.incoming_attack": "un giocatore attacca uno dei miei castelli (Posizionamento auto)",
   "emailWhen.station_result": "il Posizionamento auto sposta delle truppe o apre le porte",
   "emailWhen.plugin_finished": "un plugin evento si disattiva alla fine del suo evento",
+  "emailWhen.commander_conflict": "qualcos'altro, come uno dei consiglieri del gioco, invia comandanti che usa il bot",
   "emailWhen.sentTo": "Le e-mail arrivano a {{email}}. Ognuno di questi eventi compare anche sotto la campanella, qualunque cosa scegli qui.",
   "emailWhen.unverified": "Conferma il tuo indirizzo e-mail per riceverle. Fino ad allora compaiono solo sotto la campanella.",
   "discordStatus.title": "Canale di stato su Discord",

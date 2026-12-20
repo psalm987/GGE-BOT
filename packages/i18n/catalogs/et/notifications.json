@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "Bot andis käsu need {{rubies}} rubiini eest avada, kuid mäng ei kinnitanud seda. Kontrolli lossi mängus. Bot ei maksa nende eest uuesti enne, kui sinu valitud 6 või 12 tundi on möödas.",
   "plugin_finished.title": "{{plugin}} lülitus kontol {{accountName}} välja",
   "plugin_finished.body.done": "See tegi selles sündmuses kõik, mis suutis. Lülita see uuesti sisse, kui sündmus naaseb.",
-  "plugin_finished.body.eventOver": "Selle sündmus ei käi. Lülita see uuesti sisse, kui sündmus naaseb."
+  "plugin_finished.body.eventOver": "Selle sündmus ei käi. Lülita see uuesti sisse, kui sündmus naaseb.",
+  "commander_conflict.title": "Miski muu saadab komandöre kontol {{accountName}}",
+  "commander_conflict.source.baron": "Mängu parunite nõuandja paistab ründavat parune komandöridega, keda ka bot kasutab.",
+  "commander_conflict.source.nomad": "Mängu nomaadide nõuandja paistab ründavat nomaadide või Khaani laagreid komandöridega, keda ka bot kasutab.",
+  "commander_conflict.source.samurai": "Mängu samuraide nõuandja paistab ründavat samuraide laagreid komandöridega, keda ka bot kasutab.",
+  "commander_conflict.source.berimond": "Mängu Berimondi nõuandja paistab ründavat Berimondi laagreid komandöridega, keda ka bot kasutab.",
+  "commander_conflict.source.other": "Keegi või miski peale boti, näiteks sina mängus või mõni muu tööriist, saadab komandöre, keda ka bot kasutab.",
+  "commander_conflict.source.refused": "Mäng lükkab ikka tagasi rünnakud komandöridega, keda bot pidas koduks, nii et neid saadab miski muu, näiteks mõni mängu nõuandja.",
+  "commander_conflict.commanders": "Komandörid: {{list}}.",
+  "commander_conflict.plugins": "Boti pluginad, mis kasutavad komandöre: {{list}}.",
+  "commander_conflict.skipping": "Bot jätab igaühe rahule tunniks pärast seda, kui ta seda viimati kasutuses nägi. Kokkupõrke lõpetamiseks lülita nõuandja välja või hoia tema komandörid boti komandöride nimekirjadest eemal.",
+  "commander_conflict.notSkipping": "Mäng lükkab boti rünnakud nendega edasi tagasi ning 3 tagasilükkamist 10 minuti jooksul peatab kõik rünnakud 10 minutiks. Lülita Konto seadetes sisse „Jäta väljaspool botti kasutatud komandörid rahule“ või lülita nõuandja välja."
 }

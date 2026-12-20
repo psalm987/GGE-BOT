@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "Botten gav ordre til at åbne dem for {{rubies}} rubiner, men spillet bekræftede det ikke. Tjek borgen i spillet. Botten betaler ikke for dem igen, før de 6 eller 12 timer, du valgte, er gået.",
   "plugin_finished.title": "{{plugin}} slog sig fra på {{accountName}}",
   "plugin_finished.body.done": "Det har gjort alt, det kan i dette event. Slå det til igen, når eventet kommer tilbage.",
-  "plugin_finished.body.eventOver": "Dets event kører ikke. Slå det til igen, når eventet kommer tilbage."
+  "plugin_finished.body.eventOver": "Dets event kører ikke. Slå det til igen, når eventet kommer tilbage.",
+  "commander_conflict.title": "Noget andet sender kommandører ud på {{accountName}}",
+  "commander_conflict.source.baron": "Spillets baronrådgiver ser ud til at angribe røverbaroner med kommandører, som botten også bruger.",
+  "commander_conflict.source.nomad": "Spillets Nomadrådgiver ser ud til at angribe nomade- eller Khan-lejre med kommandører, som botten også bruger.",
+  "commander_conflict.source.samurai": "Spillets Samurairådgiver ser ud til at angribe samurailejre med kommandører, som botten også bruger.",
+  "commander_conflict.source.berimond": "Spillets Berimondrådgiver ser ud til at angribe Berimond-lejre med kommandører, som botten også bruger.",
+  "commander_conflict.source.other": "Nogen eller noget andet end botten, fx dig selv i spillet eller et andet værktøj, sender kommandører, som botten også bruger.",
+  "commander_conflict.source.refused": "Spillet afviser stadig angreb med kommandører, som botten troede var hjemme, så noget andet, fx en af spillets rådgivere, sender dem.",
+  "commander_conflict.commanders": "Kommandører: {{list}}.",
+  "commander_conflict.plugins": "Bot-plugins, der bruger kommandører: {{list}}.",
+  "commander_conflict.skipping": "Botten lader hver af dem være i en time efter sidste gang, den ser dem brugt. For at stoppe sammenstødet skal du slå rådgiveren fra eller holde dens kommandører ude af bottens kommandørlister.",
+  "commander_conflict.notSkipping": "Spillet vil blive ved med at afvise bottens angreb med dem, og 3 afvisninger på 10 minutter sætter alle angreb på pause i 10 minutter. Slå »Lad kommandører, der bruges uden for botten, være« til under Kontoindstillinger, eller slå rådgiveren fra."
 }

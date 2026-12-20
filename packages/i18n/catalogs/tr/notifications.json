@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "Bot kapıları {{rubies}} yakuta açma emri verdi ama oyun bunu onaylamadı. Kaleyi oyunda kontrol et. Bot, seçtiğin 6 ya da 12 saat geçene kadar kapılar için yeniden ödeme yapmayacak.",
   "plugin_finished.title": "{{plugin}}, {{accountName}} hesabında kapandı",
   "plugin_finished.body.done": "Bu etkinlikte yapabileceği her şeyi bitirdi. Etkinlik geri geldiğinde onu yeniden aç.",
-  "plugin_finished.body.eventOver": "Etkinliği şu an devam etmiyor. Etkinlik geri geldiğinde onu yeniden aç."
+  "plugin_finished.body.eventOver": "Etkinliği şu an devam etmiyor. Etkinlik geri geldiğinde onu yeniden aç.",
+  "commander_conflict.title": "Başka bir şey {{accountName}} hesabında komutan gönderiyor",
+  "commander_conflict.source.baron": "Oyunun Baron Danışmanı, botun da kullandığı komutanlarla baronlara saldırıyor gibi görünüyor.",
+  "commander_conflict.source.nomad": "Oyunun Göçebe Danışmanı, botun da kullandığı komutanlarla Göçebe veya Han kamplarına saldırıyor gibi görünüyor.",
+  "commander_conflict.source.samurai": "Oyunun Samuray Danışmanı, botun da kullandığı komutanlarla Samuray kamplarına saldırıyor gibi görünüyor.",
+  "commander_conflict.source.berimond": "Oyunun Berimond Danışmanı, botun da kullandığı komutanlarla Berimond kamplarına saldırıyor gibi görünüyor.",
+  "commander_conflict.source.other": "Bot dışında biri ya da bir şey, örneğin oyundaki sen veya başka bir araç, botun da kullandığı komutanları gönderiyor.",
+  "commander_conflict.source.refused": "Oyun, botun evde sandığı komutanlarla yapılan saldırıları reddetmeye devam ediyor, yani onları başka bir şey, örneğin oyunun danışmanlarından biri, gönderiyor.",
+  "commander_conflict.commanders": "Komutanlar: {{list}}.",
+  "commander_conflict.plugins": "Komutan kullanan bot eklentileri: {{list}}.",
+  "commander_conflict.skipping": "Bot, her birini en son kullanılırken gördüğünden sonra bir saat boyunca rahat bırakır. Çatışmayı durdurmak için danışmanı kapat ya da komutanlarını botun komutan listelerinden uzak tut.",
+  "commander_conflict.notSkipping": "Oyun, botun onlarla yaptığı saldırıları reddetmeye devam edecek ve 10 dakikada 3 ret her saldırıyı 10 dakika duraklatacak. Hesap ayarlarında “Bot dışında kullanılan komutanları rahat bırak” seçeneğini aç ya da danışmanı kapat."
 }

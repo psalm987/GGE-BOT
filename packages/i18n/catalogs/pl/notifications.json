@@ -49,5 +49,16 @@
   "station_result.gates_unsure.body": "Bot wydał rozkaz otwarcia ich za {{rubies}} rubinów, ale gra tego nie potwierdziła. Sprawdź zamek w grze. Bot nie zapłaci za nie ponownie, dopóki nie minie wybrane przez ciebie 6 lub 12 godzin.",
   "plugin_finished.title": "{{plugin}}: wyłączono na koncie {{accountName}}",
   "plugin_finished.body.done": "Wtyczka zrobiła wszystko, co mogła w tym wydarzeniu. Włącz ją ponownie, gdy wydarzenie wróci.",
-  "plugin_finished.body.eventOver": "Wydarzenie tej wtyczki nie trwa. Włącz ją ponownie, gdy wydarzenie wróci."
+  "plugin_finished.body.eventOver": "Wydarzenie tej wtyczki nie trwa. Włącz ją ponownie, gdy wydarzenie wróci.",
+  "commander_conflict.title": "Coś innego wysyła dowódców na koncie {{accountName}}",
+  "commander_conflict.source.baron": "Doradca baronów z gry wygląda na to, że atakuje baronów rozbójników dowódcami, których używa też bot.",
+  "commander_conflict.source.nomad": "Doradca nomadów z gry wygląda na to, że atakuje obozy nomadów lub chana dowódcami, których używa też bot.",
+  "commander_conflict.source.samurai": "Doradca samurajów z gry wygląda na to, że atakuje obozy samurajów dowódcami, których używa też bot.",
+  "commander_conflict.source.berimond": "Doradca Berimondu z gry wygląda na to, że atakuje obozy Berimondu dowódcami, których używa też bot.",
+  "commander_conflict.source.other": "Ktoś lub coś innego niż bot, na przykład Ty w grze albo inne narzędzie, wysyła dowódców, których używa też bot.",
+  "commander_conflict.source.refused": "Gra wciąż odrzuca ataki dowódcami, których bot uważał za będących w domu, więc wysyła ich coś innego, na przykład jeden z doradców z gry.",
+  "commander_conflict.commanders": "Dowódcy: {{list}}.",
+  "commander_conflict.plugins": "Wtyczki bota używające dowódców: {{list}}.",
+  "commander_conflict.skipping": "Bot zostawia każdego z nich w spokoju na godzinę od ostatniego razu, gdy zobaczy go w użyciu. Aby zakończyć konflikt, wyłącz doradcę albo trzymaj jego dowódców poza listami dowódców bota.",
+  "commander_conflict.notSkipping": "Gra będzie dalej odrzucać ataki bota z ich udziałem, a 3 odmowy w 10 minut wstrzymują każdy atak na 10 minut. Włącz „Zostaw w spokoju dowódców używanych poza botem” w Ustawieniach konta albo wyłącz doradcę."
 }

@@ -93,6 +93,7 @@
   "emailWhen.incoming_attack": "gracz zaatakuje jeden z moich zamków (Auto Station)",
   "emailWhen.station_result": "Auto Station wyprowadzi wojska lub otworzy bramy",
   "emailWhen.plugin_finished": "wtyczka wydarzenia wyłączy się po zakończeniu swojego wydarzenia",
+  "emailWhen.commander_conflict": "coś innego, na przykład jeden z doradców z gry, wyśle dowódców używanych przez bota",
   "emailWhen.sentTo": "E-maile trafiają na adres {{email}}. Każde z tych zdarzeń pokaże się też pod dzwonkiem, niezależnie od Twojego wyboru.",
   "emailWhen.unverified": "Potwierdź adres e-mail, aby je dostawać. Do tego czasu pokazują się tylko pod dzwonkiem.",
   "discordStatus.title": "Kanał statusu na Discordzie",

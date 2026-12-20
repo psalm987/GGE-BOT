@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "Der Bot hat befohlen, sie für {{rubies}} Rubine zu öffnen, aber das Spiel hat es nicht bestätigt. Prüft die Burg im Spiel. Der Bot bezahlt sie erst wieder, wenn die 6 oder 12 Stunden vorbei sind, die Ihr gewählt habt.",
   "plugin_finished.title": "{{plugin}} auf {{accountName}} ausgeschaltet",
   "plugin_finished.body.done": "Es hat in diesem Event alles erledigt, was es kann. Schaltet es wieder ein, wenn das Event zurückkommt.",
-  "plugin_finished.body.eventOver": "Sein Event läuft nicht. Schaltet es wieder ein, wenn das Event zurückkommt."
+  "plugin_finished.body.eventOver": "Sein Event läuft nicht. Schaltet es wieder ein, wenn das Event zurückkommt.",
+  "commander_conflict.title": "Etwas anderes schickt Feldherren auf {{accountName}} los",
+  "commander_conflict.source.baron": "Der Raubritter-Berater des Spiels greift offenbar Raubritter mit Feldherren an, die auch der Bot nutzt.",
+  "commander_conflict.source.nomad": "Der Nomadenberater des Spiels greift offenbar Nomaden- oder Khanlager mit Feldherren an, die auch der Bot nutzt.",
+  "commander_conflict.source.samurai": "Der Samuraiberater des Spiels greift offenbar Samurailager mit Feldherren an, die auch der Bot nutzt.",
+  "commander_conflict.source.berimond": "Der Berimond-Berater des Spiels greift offenbar Berimond-Lager mit Feldherren an, die auch der Bot nutzt.",
+  "commander_conflict.source.other": "Jemand oder etwas außer dem Bot, etwa Ihr im Spiel oder ein anderes Tool, schickt Feldherren los, die auch der Bot nutzt.",
+  "commander_conflict.source.refused": "Das Spiel lehnt weiter Angriffe mit Feldherren ab, die der Bot für zu Hause hielt, also schickt sie etwas anderes los, etwa einer der Berater des Spiels.",
+  "commander_conflict.commanders": "Feldherren: {{list}}.",
+  "commander_conflict.plugins": "Bot-Plugins, die Feldherren nutzen: {{list}}.",
+  "commander_conflict.skipping": "Der Bot lässt jeden von ihnen eine Stunde lang in Ruhe, nachdem er ihn zuletzt im Einsatz gesehen hat. Um den Konflikt zu beenden, schaltet den Berater aus oder nehmt seine Feldherren aus den Feldherren-Listen des Bots.",
+  "commander_conflict.notSkipping": "Das Spiel wird die Angriffe des Bots mit ihnen weiter ablehnen, und 3 Ablehnungen in 10 Minuten pausieren jeden Angriff für 10 Minuten. Schaltet „Außerhalb des Bots genutzte Feldherren in Ruhe lassen“ in den Kontoeinstellungen ein oder schaltet den Berater aus."
 }

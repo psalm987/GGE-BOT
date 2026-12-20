@@ -10,7 +10,7 @@ export const WireDate = z.union([z.date(), z.iso.datetime().pipe(z.coerce.date()
 /** Why a bot stopped in a way only its owner can undo, news about the owner's plan, or what Auto Station saw and did. */
 export const NotificationKind = z.enum([
     "banned", "auth_failed", "crash_loop", "shutoff", "trial_started", "plan_expiring", "plan_expired", "purchase_completed", "incoming_attack", "station_result",
-    "plugin_finished",
+    "plugin_finished", "commander_conflict",
 ])
 export type NotificationKind = z.infer<typeof NotificationKind>
 export const NOTIFICATION_KINDS = NotificationKind.options
@@ -34,6 +34,12 @@ const gameName = z.string().max(100)
  */
 export const StationOutcome = z.enum(["stationed", "partial", "gates_opened", "gates_unsure", "gates_over_cap", "gates_no_rubies", "unprotected"])
 
+/**
+ * What likely sends the commanders a bot uses: one of the game's advisors, going by the march's target, something
+ * else (the player in the game, another tool), or unknown, when the game only kept refusing them as busy.
+ */
+export const CommanderConflictSource = z.enum(["baron", "nomad", "samurai", "berimond", "other", "refused"])
+
 /** The details of each kind a running bot raises itself. The runner adds the account snapshot. */
 const botNoticeData = {
     /** A player is attacking one of the account's castles; `arrival` is when it lands. */
@@ -43,6 +49,14 @@ const botNoticeData = {
      * stayed home. Rows from before any of them existed read without them.
      */
     station_result: { castle: gameName, outcome: StationOutcome, destination: gameName.nullish(), rubies: z.number().int().nullish(), left: z.number().int().nullish() },
+    /**
+     * Something other than the bot sends commanders the bot uses. `commanders` are their numbers as the game shows them,
+     * `plugins` the keys of the plugins on that use commanders, and `skipping` whether the bot leaves such commanders alone.
+     */
+    commander_conflict: {
+        source: CommanderConflictSource, commanders: z.array(z.number().int().min(1).max(500)).max(500),
+        plugins: z.array(z.string().max(64)).max(100), skipping: z.boolean(),
+    },
 }
 
 /** Each time is an ISO string. */
@@ -62,6 +76,7 @@ const contents = [
     aboutAccount("station_result", botNoticeData.station_result),
     /** An event plugin switched itself off in the account's settings; `plugin` is its key. */
     aboutAccount("plugin_finished", { plugin: z.string().max(64), reason: PluginFinishReason }),
+    aboutAccount("commander_conflict", botNoticeData.commander_conflict),
 ] as const
 
 /** What happened, as stored in notifications.kind and notifications.data. */
@@ -75,11 +90,11 @@ const delivery = {
     createdAt: WireDate,
     readAt: WireDate.nullable(),
 }
-const [banned, authFailed, crashLoop, shutoff, trialStarted, planExpiring, planExpired, purchaseCompleted, incomingAttack, stationResult, pluginFinished] = contents
+const [banned, authFailed, crashLoop, shutoff, trialStarted, planExpiring, planExpired, purchaseCompleted, incomingAttack, stationResult, pluginFinished, commanderConflict] = contents
 export const Notification = z.discriminatedUnion("kind", [
     banned.extend(delivery), authFailed.extend(delivery), crashLoop.extend(delivery), shutoff.extend(delivery),
     trialStarted.extend(delivery), planExpiring.extend(delivery), planExpired.extend(delivery), purchaseCompleted.extend(delivery),
-    incomingAttack.extend(delivery), stationResult.extend(delivery), pluginFinished.extend(delivery),
+    incomingAttack.extend(delivery), stationResult.extend(delivery), pluginFinished.extend(delivery), commanderConflict.extend(delivery),
 ])
 export type Notification = z.infer<typeof Notification>
 
@@ -90,6 +105,7 @@ export type Notification = z.infer<typeof Notification>
 export const BotNotice = z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("incoming_attack"), key: z.string().min(1).max(100), data: z.object(botNoticeData.incoming_attack) }),
     z.object({ kind: z.literal("station_result"), key: z.string().min(1).max(100), data: z.object(botNoticeData.station_result) }),
+    z.object({ kind: z.literal("commander_conflict"), key: z.string().min(1).max(100), data: z.object(botNoticeData.commander_conflict) }),
 ])
 export type BotNotice = z.infer<typeof BotNotice>
 
@@ -100,7 +116,7 @@ export type EmailState = z.infer<typeof EmailState>
 export const NotificationPrefs = z.object({
     banned: z.boolean(), auth_failed: z.boolean(), crash_loop: z.boolean(), shutoff: z.boolean(),
     trial_started: z.boolean(), plan_expiring: z.boolean(), plan_expired: z.boolean(), purchase_completed: z.boolean(),
-    incoming_attack: z.boolean(), station_result: z.boolean(), plugin_finished: z.boolean(),
+    incoming_attack: z.boolean(), station_result: z.boolean(), plugin_finished: z.boolean(), commander_conflict: z.boolean(),
 })
 export type NotificationPrefs = z.infer<typeof NotificationPrefs>
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
@@ -108,7 +124,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
     trial_started: true, plan_expiring: true, plan_expired: true, purchase_completed: true,
     // Attacks can come many times a day, so these stay under the bell unless the player asks.
     incoming_attack: false, station_result: false,
-    plugin_finished: false,
+    plugin_finished: false, commander_conflict: false,
 }
 
 /** The stored preferences with the default for every kind the player never chose. */
@@ -149,6 +165,15 @@ export function notificationText(translate: Translate, { kind, data }: Notificat
         case "plugin_finished": return {
             title: t("plugin_finished.title", { plugin: translate(data.plugin, { ns: "bot", defaultValue: data.plugin }), accountName: data.accountName }),
             body: t(`plugin_finished.body.${data.reason}`),
+        }
+        case "commander_conflict": return {
+            title: t("commander_conflict.title", { accountName: data.accountName }),
+            body: [
+                t(`commander_conflict.source.${data.source}`),
+                t("commander_conflict.commanders", { list: data.commanders.join(", ") }),
+                t("commander_conflict.plugins", { list: data.plugins.map(plugin => translate(plugin, { ns: "bot", defaultValue: plugin })).join(", ") }),
+                t(data.skipping ? "commander_conflict.skipping" : "commander_conflict.notSkipping"),
+            ].join(" "),
         }
         case "station_result": {
             const where = { castle: data.castle, accountName: data.accountName }

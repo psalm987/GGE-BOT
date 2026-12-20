@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "Boten ga ordre om å åpne dem for {{rubies}} rubiner, men spillet bekreftet det ikke. Sjekk slottet i spillet. Boten betaler ikke for dem igjen før de 6 eller 12 timene du valgte, har gått.",
   "plugin_finished.title": "{{plugin}} slo seg av på {{accountName}}",
   "plugin_finished.body.done": "Den har gjort alt den kan i dette eventet. Slå den på igjen når eventet kommer tilbake.",
-  "plugin_finished.body.eventOver": "Eventet dens pågår ikke. Slå den på igjen når eventet kommer tilbake."
+  "plugin_finished.body.eventOver": "Eventet dens pågår ikke. Slå den på igjen når eventet kommer tilbake.",
+  "commander_conflict.title": "Noe annet sender kommandanter på {{accountName}}",
+  "commander_conflict.source.baron": "Spillets baronrådgiver ser ut til å angripe røverbaroner med kommandanter som boten også bruker.",
+  "commander_conflict.source.nomad": "Spillets Nomadrådgiver ser ut til å angripe nomade- eller Khan-leirer med kommandanter som boten også bruker.",
+  "commander_conflict.source.samurai": "Spillets Samurai-rådgiver ser ut til å angripe samurai-leirer med kommandanter som boten også bruker.",
+  "commander_conflict.source.berimond": "Spillets Berimond-rådgiver ser ut til å angripe Berimond-leirer med kommandanter som boten også bruker.",
+  "commander_conflict.source.other": "Noen eller noe annet enn boten, for eksempel du i spillet eller et annet verktøy, sender kommandanter som boten også bruker.",
+  "commander_conflict.source.refused": "Spillet avviser stadig angrep med kommandanter som boten trodde var hjemme, så noe annet, for eksempel en av spillets rådgivere, sender dem.",
+  "commander_conflict.commanders": "Kommandanter: {{list}}.",
+  "commander_conflict.plugins": "Bot-plugins som bruker kommandanter: {{list}}.",
+  "commander_conflict.skipping": "Boten lar hver av dem være i fred i en time etter forrige gang den ser dem brukt. For å stoppe sammenstøtet kan du slå av rådgiveren eller holde kommandantene hans ute av botens kommandantlister.",
+  "commander_conflict.notSkipping": "Spillet vil fortsette å avvise botens angrep med dem, og 3 avvisninger på 10 minutter setter alle angrep på pause i 10 minutter. Slå på «La kommandanter som brukes utenfor boten være i fred» i Kontoinnstillinger, eller slå av rådgiveren."
 }

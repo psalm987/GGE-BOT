@@ -90,6 +90,7 @@
   "emailWhen.incoming_attack": "spēlētājs uzbrūk vienai no manām pilīm (Automātiskā izvietošana)",
   "emailWhen.station_result": "Automātiskā izvietošana izved karavīrus vai atver vārtus",
   "emailWhen.plugin_finished": "notikuma spraudnis pats izslēdzas, kad tā notikums ir beidzies",
+  "emailWhen.commander_conflict": "kaut kas cits, piemēram, viens no spēles padomniekiem, sūta komandierus, kurus izmanto bots",
   "emailWhen.sentTo": "E-pasti tiek sūtīti uz {{email}}. Katrs no šiem tiek rādīts arī zem zvaniņa, lai ko tu šeit izvēlētos.",
   "emailWhen.unverified": "Apstiprini e-pasta adresi, lai tos saņemtu. Līdz tam tie tiek rādīti tikai zem zvaniņa.",
   "discordStatus.title": "Discord statusa kanāls",

@@ -87,6 +87,7 @@
   "emailWhen.incoming_attack": "pelaaja hyökkää yhteen linnoistani (Auto Station)",
   "emailWhen.station_result": "Auto Station siirtää joukkoja pois tai avaa portit",
   "emailWhen.plugin_finished": "tapahtumalisäosa kytkeytyy itse pois, kun sen tapahtuma on ohi",
+  "emailWhen.commander_conflict": "jokin muu, kuten yksi pelin neuvojista, lähettää komentajia, joita botti käyttää",
   "emailWhen.sentTo": "Sähköpostit lähetetään osoitteeseen {{email}}. Jokainen näistä näkyy myös kellon alla riippumatta siitä, mitä valitset tässä.",
   "emailWhen.unverified": "Vahvista sähköpostiosoitteesi saadaksesi nämä. Siihen asti ne näkyvät vain kellon alla.",
   "discordStatus.title": "Discordin tilakanava",

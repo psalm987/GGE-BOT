@@ -41,5 +41,16 @@
   "station_result.gates_unsure.body": "The bot ordered them opened for {{rubies}} rubies, but the game didn't confirm it. Check the castle in the game. The bot won't pay for them again until the 6 or 12 hours you chose have passed.",
   "plugin_finished.title": "{{plugin}} switched off on {{accountName}}",
   "plugin_finished.body.done": "It finished everything it can do this event. Switch it on again when the event comes back.",
-  "plugin_finished.body.eventOver": "Its event isn't running. Switch it on again when the event comes back."
+  "plugin_finished.body.eventOver": "Its event isn't running. Switch it on again when the event comes back.",
+  "commander_conflict.title": "Something else sends commanders on {{accountName}}",
+  "commander_conflict.source.baron": "The game's Baron Advisor seems to be attacking robber barons with commanders the bot uses too.",
+  "commander_conflict.source.nomad": "The game's Nomad advisor seems to be attacking Nomad or Khan camps with commanders the bot uses too.",
+  "commander_conflict.source.samurai": "The game's Samurai advisor seems to be attacking Samurai camps with commanders the bot uses too.",
+  "commander_conflict.source.berimond": "The game's Berimond advisor seems to be attacking Berimond camps with commanders the bot uses too.",
+  "commander_conflict.source.other": "Someone or something other than the bot, such as you in the game or another tool, sends commanders the bot uses too.",
+  "commander_conflict.source.refused": "The game keeps refusing attacks with commanders the bot thought were home, so something else, such as one of the game's advisors, sends them.",
+  "commander_conflict.commanders": "Commanders: {{list}}.",
+  "commander_conflict.plugins": "Bot plugins that use commanders: {{list}}.",
+  "commander_conflict.skipping": "The bot leaves each of them alone for an hour after it last sees it used. To stop the clash, turn the advisor off or keep its commanders out of the bot's commander lists.",
+  "commander_conflict.notSkipping": "The game will keep refusing the bot's attacks with them, and 3 refusals in 10 minutes pause every attack for 10 minutes. Turn on \"Leave commanders used outside the bot alone\" in Account settings, or turn the advisor off."
 }
