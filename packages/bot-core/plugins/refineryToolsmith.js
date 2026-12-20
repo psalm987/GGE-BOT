@@ -463,6 +463,8 @@ async function cycle(active) {
     }
     await readResearch()
     await stock.refreshHome()
+    // RUT, the seconds left on each rented slot, counts from the crin reply and never down after it.
+    const readAt = Date.now()
     const { result } = await ask("crin", {})
     if (result !== 0) {
         reportStatus("waiting", "statusCraftingNoAnswer")
@@ -524,7 +526,10 @@ async function cycle(active) {
             slotsOf(b, kind).filter(s => s.rentable).slice(0, wanted).filter(s => !s.locked).map(s => s.rentLeft)) : []
     })
     const next = interval()
-    return expiry.length ? Math.min(next, Math.min(...expiry) * SECOND + boxMullerRandom(30 * SECOND, 3 * MINUTE)) : next
+    if (!expiry.length)
+        return next
+    const untilExpiry = Math.max(0, Math.min(...expiry) * SECOND - (Date.now() - readAt))
+    return Math.min(next, untilExpiry + boxMullerRandom(30 * SECOND, 3 * MINUTE))
 }
 
 events.once("load", () => chore("refineryToolsmith", cycle, boxMullerRandom(2 * MINUTE, 5 * MINUTE)))
