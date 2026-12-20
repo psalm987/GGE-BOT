@@ -21,12 +21,14 @@ const packages = [
     { packageID: "3303", costSamuraiToken: "40" },
     { packageID: "3304", costSamuraiToken: "60" },
     { packageID: "3305", costSamuraiToken: "500" },
+    { packageID: "3306", costSamuraiToken: "200", unitID: "215", unitAmount: "100" },
 ]
+const units = [{ wodID: 215, type: "Samurai" }]
 const LIST = [3301, 3302, 3303, 3304, 3305].map(p => ({ shopPackage: p, shopMost: 2 }))
 
 const confirmed = () => ({ ...realPlan, SHOPS: { ...realPlan.SHOPS, samurai: { ...realPlan.SHOPS.samurai, command: COMMAND } } })
 
-function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = () => 0, eventDays = 30, plan = realPlan, live, kept } = {}) {
+function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = () => 0, eventDays = 30, plan = realPlan, live, kept, held = {} } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(now)
     const bot = fakeBot()
@@ -47,6 +49,8 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
             reply("gbc", {})
         if (cmd == "sbp")
             reply("sbp", {}, onBuy(p))
+        if (cmd == "dcl")
+            reply("dcl", { C: [{ KID: 0, AI: [{ AID: 10, AC: Object.entries(held).map(([wod, n]) => [Number(wod), n]) }] }] })
     }
     const parentPort = {
         postMessage: ([type, body]) => {
@@ -62,7 +66,7 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     for (const level of ["log", "warn"])
         vi.spyOn(console, level).mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "debug").mockImplementation(() => {})
-    loadModule("plugins/eventShopSamurai.js", { bot, parentPort, items: { packages }, extra: { "./eventShopPlan.js": plan } })
+    loadModule("plugins/eventShopSamurai.js", { bot, parentPort, items: { packages, units }, extra: { "./eventShopPlan.js": plan } })
     const protocols = require("../protocols.js")
     bot.events.emit("load")
     bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 110, 100, 10, 7, 0, 0, 0, 0, 0, "Keep"] }] }] }, 0)
@@ -97,7 +101,7 @@ describe("the catalog entries", () => {
             keys.push(`statusEventShops${word}`)
         for (const word of ["Unknown", "SoldOut", "NotListed", "Unpriced", "NoBalance", "Floor", "Cap"])
             keys.push(`eventShopsSkip${word}`)
-        for (const word of ["LogOnly", "Bought", "Refused", "Unconfirmed", "NoCastle", "PassDone"])
+        for (const word of ["LogOnly", "Bought", "Refused", "Unconfirmed", "NoCastle", "PassDone", "RefillNoTroops"])
             keys.push(`eventShops${word}`)
         for (const key of keys)
             expect(en[key], key).toEqual(expect.any(String))
@@ -352,5 +356,66 @@ describe("Log only and the unconfirmed commands", () => {
         await vi.advanceTimersByTimeAsync(2 * HOUR)
         expect(bot.sent.filter(([cmd]) => ["sbp", "gbc"].includes(cmd))).toEqual([])
         expect(status()).toMatchObject({ reasonKey: "statusEventShopsNoList" })
+    })
+})
+
+describe("refill when low", () => {
+    const refill = (more = {}, rows = [{ shopPackage: 3306, shopBelow: 500, shopPacks: 2 }]) => ({ shopRefills: rows, shopLogOnly: false, ...more })
+
+    test("buys the row's packages when the main castle holds fewer of the troop inside than the amount, without waiting for the rule", async () => {
+        const { buys } = run({ options: refill(), plan: confirmed(), held: { 215: 300 } })
+        await vi.advanceTimersByTimeAsync(5 * MINUTE)
+        expect(buys()).toEqual([sbp(3306, 2)])
+    })
+
+    test("buys nothing while the castle holds the amount or more", async () => {
+        const { buys, status } = run({ options: refill(), plan: confirmed(), held: { 215: 500 } })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(buys()).toEqual([])
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusEventShopsWaiting" })
+    })
+
+    test("refills a package at most every 30 minutes, so troops that don't show up can't spend the currency in a loop", async () => {
+        const { buys } = run({ options: refill(), plan: confirmed(), held: { 215: 0 } })
+        await vi.advanceTimersByTimeAsync(5 * MINUTE)
+        expect(buys()).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(buys()).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(buys()).toHaveLength(2)
+    })
+
+    test("a refill doesn't count as the list's weekly pass, which still buys at Monday 10:00", async () => {
+        const { buys } = run({ options: weekly(refill()), plan: confirmed(), held: { 215: 0 } })
+        await vi.advanceTimersByTimeAsync(20 * MINUTE)
+        expect(buys()).toEqual([sbp(3306, 2)])
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(buys().filter(order => order.PID != 3306)).toEqual([sbp(3301, 2), sbp(3302, 2), sbp(3303, 2), sbp(3304, 2), sbp(3305, 2)])
+    })
+
+    test("shares the spend cap with the list", async () => {
+        const { buys } = run({ options: refill({ shopCap: 300 }), plan: confirmed(), held: { 215: 0 } })
+        await vi.advanceTimersByTimeAsync(5 * MINUTE)
+        expect(buys()).toEqual([sbp(3306, 1)])
+    })
+
+    test("with Log only on, logs the refill and sends nothing", async () => {
+        const { buys, logs, opens } = run({ options: refill({ shopLogOnly: true }), plan: confirmed(), held: { 215: 0 } })
+        await vi.advanceTimersByTimeAsync(5 * MINUTE)
+        expect(buys()).toEqual([])
+        expect(opens()).toEqual([])
+        expect(logs.filter(([key]) => key == "eventShopsLogOnly")).toHaveLength(1)
+    })
+
+    test("a package that holds no troop or tool is never refilled, and the log says so once", async () => {
+        const { buys, logs } = run({ options: refill({}, [{ shopPackage: 3301, shopBelow: 500, shopPacks: 1 }]), plan: confirmed() })
+        await vi.advanceTimersByTimeAsync(30 * MINUTE)
+        expect(buys()).toEqual([])
+        expect(logs.filter(([key]) => key == "eventShopsRefillNoTroops")).toEqual([["eventShopsRefillNoTroops", 3301]])
+    })
+
+    test("saved settings from before refills read the same: no refill rows, the same list and rule", () => {
+        const saved = { shopRule: 3, shopDay: 0, shopHour: 10, shopPackages: LIST, shopCap: 5000, shopLogOnly: false }
+        expect(realPlan.readSettings(saved)).toMatchObject({ rule: "weekly", cap: 5000, refills: [], list: LIST.map(r => ({ pid: r.shopPackage, most: 2 })) })
     })
 })
