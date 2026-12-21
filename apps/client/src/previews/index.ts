@@ -7,7 +7,7 @@ import { foodManager } from "./foodManager.ts"
 import { influenceFarming } from "./influenceFarming.ts"
 import { leveller } from "./leveller.ts"
 import { mpBuilder } from "./mpBuilder.ts"
-import { orStorms } from "./orStorms.ts"
+import { outerRealms } from "./outerRealms.ts"
 import { recruiter } from "./recruiter.ts"
 
 /**
@@ -23,6 +23,6 @@ export const PREVIEWS: Readonly<Record<string, Preview>> = {
     "influence-farming": influenceFarming,
     "recruiter": recruiter,
     "equipment-manager": equipmentManager,
-    "or-storms": orStorms,
+    "outer-realms": outerRealms,
     "mp-builder": mpBuilder,
 }

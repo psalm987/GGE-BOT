@@ -59,7 +59,11 @@ export const COMMAND_PAGES: readonly PageDef[] = [
     },
     {
         key: "event-worlds", label: client("nav.eventWorlds"), icon: game("imperial-crown"), soon: true,
-        tabs: [{ key: "beyond-the-horizon", label: client("nav.tab.beyondTheHorizon"), group: "bth" }],
+        tabs: [
+            { key: "beyond-the-horizon", label: client("nav.tab.beyondTheHorizon"), group: "bth" },
+            { key: "jade-desert", label: client("nav.tab.jadeDesert") },
+            { key: "outer-realms", label: client("nav.tab.outerRealms"), group: "outer-realms" },
+        ],
     },
     {
         key: "store", label: client("nav.store"), icon: game("shopping-cart"), module: "shops",
