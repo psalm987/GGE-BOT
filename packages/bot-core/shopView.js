@@ -67,6 +67,7 @@ const perClickOf = pack => Number(pack.maxBuyPerClick) > 0 ? Number(pack.maxBuyP
 const itemOf = (pack, price) => ({
     pid: Number(pack.packageID), amount: packSize(pack), price, maxPerClick: perClickOf(pack),
     ...(Number(pack.stock) > 0 && { stock: Number(pack.stock) }),
+    ...(Number(pack.unitID) > 0 && { unit: Number(pack.unitID) }),
 })
 
 /**

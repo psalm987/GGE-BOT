@@ -1,0 +1,121 @@
+---
+title: Feasts and equipment
+description: Start feasts with spare food and sell stored equipment, each on its own tab.
+appRoute: /a/:accountId/production/feast-equipment
+plugin: feast
+sources:
+  - packages/bot-core/plugins/feast.js
+  - packages/bot-core/plugins/sellStoredEquipment.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="steak" size=32 /%}The Feasts and equipment {% term id="module" %}module{% /term %} has a tab for each of its two {% term id="plugin" %}plugins{% /term %}: Feast and Sell stored equipment. Each has its own switch. They were on the Shops page, and the old addresses of the Auto-feast and Equip sell pages open the matching tab here.
+
+{% terms_on_page /%}
+
+To open it, [open the account](/war-room/dashboard/#open-account), choose {% ui key="client:automation.group.utility" /%} in its sidebar, then the {% ui key="client:modules.feast-equipment.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
+
+## Feast {% #feast %}
+
+Too much food in the stores? The Feast tab starts feasts in your castles when they hold more food than you need.
+
+Use it when your castles make more food than your troops eat, and you want the spare food used.
+
+### How it works {% #feast-how-it-works %}
+
+The bot checks your castles when it signs in, then every 3 hours. If your feast ends before then, it checks again as soon as the feast ends.
+
+1. It skips castles in the {% term id="storm-islands" %}Storm Islands{% /term %} and in {% term id="berimond" %}Berimond{% /term %}.
+2. It skips a castle whose food income, after what its people eat, is below **Lowest food income to feast**.
+3. It starts a feast if the castle holds at least **Food one feast uses**, and still holds more than **Food to keep in the castle** after the feast.
+4. It repeats step 3 in the same castle until the food is too low for another feast, with a short pause between feasts.
+5. If the game refuses a feast, the bot stops in that castle and moves on to the next one.
+
+When no castle could feast, your {% term id="log" %}log{% /term %} shows **Not enough food for a feast**.
+
+### Choose the numbers {% #feast-numbers %}
+
+**Food one feast uses** tells the bot how much food to count for each feast. The bot does not read the price from the game. Set it to what one feast costs in your castles. The default is 150,000.
+
+**Food to keep in the castle** is your reserve. A feast starts only if the castle keeps more than this much food after it. The default is 150,000.
+
+**Lowest food income to feast** protects castles that barely feed their people. A castle feasts only if its food income, after what its people eat, is at least this much. The default is 0, so any castle that does not lose food can feast.
+
+Type each value as a whole number, without dots or commas.
+
+{% aside type="tip" id="feast-cost" %}
+Check the price of the feast in the game and copy it into **Food one feast uses**. If the number is lower than the real price, the bot thinks the castle has more food left than it does. The castle can then end up below **Food to keep in the castle**.
+{% /aside %}
+
+### Settings {% #feast-settings %}
+
+{% settings plugin="feast" /%}
+
+### Tips and limits {% #feast-tips %}
+
+- The plugin uses the same three values for every castle. You cannot set a different reserve for one castle.
+- Castles in the Storm Islands and in Berimond never feast.
+
+### Related errors {% #feast-errors %}
+
+If a value is not plain text when you save, the app shows [PLUGIN_OPTION_TEXT](/errors/#plugin-option-text).
+
+## Sell stored equipment {% #equip-sell %}
+
+Storage full of loot you never wear? The Sell stored equipment tab sells loose equipment and gems from your storage, a few at a time.
+
+Use it when your storage fills up with equipment and gems you don't need.
+
+### How it works {% #equip-sell-how-it-works %}
+
+1. After your bot signs in, it waits the number of minutes in **Minutes to wait after login before selling**, plus up to 3 minutes more.
+2. It reads the equipment and the gems in your storage.
+3. It sells up to **Items sold per run** items, one at a time, with a short pause between sales. Equipment comes first, then gems. It reads only the storage you ticked something for.
+4. It waits about 5 minutes, then starts again at step 2.
+
+Your {% term id="log" %}log{% /term %} shows how many pieces of equipment and how many gems each round sold. If you tick no colour and turn gems off, the plugin has nothing to sell. It says so in the log and in its status, and it does not run.
+
+### What the bot sells and keeps {% #equip-sell-what-it-sells %}
+
+The bot sells the equipment colours you tick, and loose gems if you leave **Sell loose gems** on. Each colour covers the normal pieces and the hero pieces of that rarity.
+
+| Setting | Game rarity | Sold by default |
+| --- | --- | --- |
+| Grey (Ordinary) | Common | Yes |
+| Green (Rare) | Rare | Yes |
+| Purple (Epic) | Epic | No |
+| Orange (Legendary) | Legendary | No |
+| Red (Unique) | Unique | No |
+| Relic | Relic | No |
+
+The bot never sells:
+
+- Any piece of equipment or any gem that belongs to a set, whatever colours you tick.
+- Equipment of a colour you did not tick.
+
+The bot sells only from storage.
+
+{% aside type="caution" id="sales-are-final" %}
+A sale cannot be undone. Before you turn the plugin on, check your storage and your colour ticks. Every loose piece of a ticked colour gets sold, new pieces included. Leave purple, orange, red and relic unticked unless you are sure. Red (Unique) is our best guess for the game's Unique rarity, so check a piece's colour in the game first.
+{% /aside %}
+
+### Settings {% #equip-sell-settings %}
+
+{% settings plugin="sellStoredEquipment" /%}
+
+**Minutes to wait after login before selling** sets how long the bot waits after it signs in before the first sale. It takes whole minutes, from 1 to 60.
+
+**Items sold per run** is how many items one round sells. It takes a whole number from 1 to 50.
+
+**Equipment colours to sell** has one box for each colour. Grey and green are ticked at first, and purple, orange, red and relic are not. **Sell loose gems** is ticked at first.
+
+**Whose equipment to sell** picks {% term id="commander-game" %}commanders{% /term %}' equipment, castellans' equipment or both. It starts on **Both**, so nothing changes until you pick one kind. With one kind picked, the bot keeps a piece when the game does not say which kind it is for, and the log says how many it kept. The choice does not change gems.
+
+### Tips and limits {% #equip-sell-tips %}
+
+- The plugin has no list of single items to keep. Every loose piece of a ticked colour is for sale.
+- Turn the plugin off when you want to keep new loot for a while.
+
+### Related errors {% #equip-sell-errors %}
+
+If a number is outside its range when you save, the app shows [PLUGIN_OPTION_RANGE](/errors/#plugin-option-range). If it is not a whole number, the app shows [PLUGIN_OPTION_STEP](/errors/#plugin-option-step).

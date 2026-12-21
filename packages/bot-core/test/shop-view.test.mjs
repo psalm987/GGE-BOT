@@ -89,8 +89,8 @@ describe("which packages a shop shows", () => {
         expect(pids(withRow)).toEqual([["silverToken", [2]], ["goldToken", [5, 1]]])
     })
 
-    test("an item carries its pack size, its stock and its per-click limit", () => {
-        expect(of({ PIDS: [2] })[0].items).toEqual([{ pid: 2, amount: 10, price: 7, maxPerClick: 2, stock: 4 }])
+    test("an item carries its pack size, its stock, its per-click limit and the troop or tool it holds", () => {
+        expect(of({ PIDS: [2] })[0].items).toEqual([{ pid: 2, amount: 10, price: 7, maxPerClick: 2, stock: 4, unit: 9 }])
     })
 
     test("an item without its own per-click limit has the game's, 1,000", () => {

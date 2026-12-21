@@ -44,6 +44,8 @@ export const StoreItem = z.object({
     stock: z.number().int().positive().optional(),
     left: count.optional(),
     maxPerClick: z.number().int().positive().nullable(),
+    /** The troop or tool (its wodID) the package holds, when it holds one: what a refill counts. */
+    unit: z.number().int().positive().optional(),
 })
 export type StoreItem = z.infer<typeof StoreItem>
 

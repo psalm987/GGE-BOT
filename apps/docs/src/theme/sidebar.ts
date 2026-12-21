@@ -30,7 +30,7 @@ export const sidebar: Group[] = [
         translations: { de: "Produktion & Unterhalt", ar: "الإنتاج والصيانة" },
         items: [{ slug: "modules/recruit-tools-heal" }, { slug: "modules/refinery-toolsmith" }, { slug: "modules/daily-chores" },
             { slug: "modules/troop-transfer" }, { slug: "modules/alliance-donations" }, { slug: "modules/native-village" },
-            { slug: "modules/send-resources" }, { slug: "modules/castle-builder" }],
+            { slug: "modules/send-resources" }, { slug: "modules/castle-builder" }, { slug: "modules/feast-equipment" }],
     },
     { label: "Account", translations: { de: "Konto", ar: "الحساب" }, items: [{ slug: "modules/wheel-spin" }, { slug: "modules/overseers" }, { slug: "modules/messages" }] },
     { label: "Discord", translations: { de: "Discord", ar: "Discord" }, items: [{ slug: "modules/discord-attacks" }, { slug: "modules/discord-events" }] },

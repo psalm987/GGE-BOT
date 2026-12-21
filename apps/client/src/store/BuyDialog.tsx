@@ -10,6 +10,8 @@ import type { CurrencyLook } from "./store-art.ts"
 import { StoreItemArt } from "./StoreItemArt.tsx"
 import { TradeActions, TradeResult } from "./TradeActions.tsx"
 import { clampQuantity, maxQuantity, type TradePhase, type Unbuyable } from "./store-model.ts"
+import { RefillEditor } from "./RefillEditor.tsx"
+import { storePluginOf } from "./store-refill.ts"
 import { useTrade } from "./use-trade.ts"
 
 export type BuyTarget = { shop: StoreShopId; tab: string; item: StoreItem; name: string; art: ItemArt; currencyName: string | undefined; currencyLook: CurrencyLook; balance: number | undefined; blocked: Unbuyable | undefined }
@@ -83,6 +85,7 @@ export function BuyDialog({ accountId, target, onSettled, onClose }: { accountId
         <Modal open title={t("store.dialog.buyTitle")} footer={null} onCancel={onClose} closable={!waiting} maskClosable={false} keyboard={!waiting} destroyOnHidden centered width={520}>
             <BuyForm target={target} quantity={quantity} phase={trade.phase} onQuantity={setQuantity} onConfirm={trade.press}
                 onChange={trade.startNewOrder} onClose={onClose} />
+            {storePluginOf(shop) && <RefillEditor shop={shop} item={item} />}
         </Modal>
     )
 }
