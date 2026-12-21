@@ -137,7 +137,7 @@ describe("reading a shop", () => {
         expect(await mod.readShop("armourer")).toEqual({
             id: "armourer", services: [], endsAt: NOW + 3 * DAY * 1000,
             tabs: [
-                { id: "coins", balance: 50_000, canBuy: true, items: [{ pid: LADDER, amount: 5, price: 220, maxPerClick: 10 }, { pid: RAM, amount: 1, price: 430, maxPerClick: 1000 }] },
+                { id: "coins", balance: 50_000, canBuy: true, items: [{ pid: LADDER, amount: 5, price: 220, maxPerClick: 10, unit: 614 }, { pid: RAM, amount: 1, price: 430, maxPerClick: 1000, unit: 611 }] },
                 { id: "rubies", balance: 203_255, canBuy: false, reason: "unconfirmed", items: [{ pid: BREW, amount: 1, price: 8000, maxPerClick: 1000 }] },
             ],
         })

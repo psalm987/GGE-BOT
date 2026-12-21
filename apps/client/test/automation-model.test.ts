@@ -20,15 +20,15 @@ describe("a module's card", () => {
 
     test("is off when no plugin is on, and counts the plugins that are on", () => {
         expect(card("shops")).toMatchObject({ on: 0, state: "off" })
-        expect(card("shops", { values: on("feast", "buyTools") })).toMatchObject({ on: 2 })
+        expect(card("shops", { values: on("eventShopSamurai", "buyTools") })).toMatchObject({ on: 2 })
     })
 
     test("shows the most urgent state of the plugins that are on", () => {
-        const values = on("feast", "buyTools", "sellStoredEquipment")
-        const states = { feast: report("running"), buyTools: report("waiting"), sellStoredEquipment: report("stopped") }
+        const values = on("eventShopSamurai", "buyTools", "eventShopBlacksmith")
+        const states = { eventShopSamurai: report("running"), buyTools: report("waiting"), eventShopBlacksmith: report("stopped") }
         expect(card("shops", { values, botRunning: true, states }).state).toBe("waiting")
         expect(card("shops", { values, botRunning: true, states: { ...states, buyTools: report("error") } }).state).toBe("error")
-        expect(card("shops", { values: on("feast"), botRunning: true, states: { feast: report("running"), buyTools: report("error") } }).state).toBe("running")
+        expect(card("shops", { values: on("eventShopSamurai"), botRunning: true, states: { eventShopSamurai: report("running"), buyTools: report("error") } }).state).toBe("running")
     })
 
     test("says the bot is stopped for a plugin that is on while the bot is not running", () => {

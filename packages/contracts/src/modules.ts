@@ -155,11 +155,7 @@ export const MODULES: readonly ModuleDef[] = [
     live("invasion-events", "attacks", "raven", ["attackForeign", "attackBloodcrows"], "per-plugin"),
     live("blade-coast", "attacks", "kraken-tentacle", ["bladeCoast"]),
     page("virtual-presets", "attacks", "battle-gear", "virtualPresets"),
-    {
-        ...live("shops", "shops", "shopping-cart",
-            ["eventShopBlacksmith", "eventShopNomadKhan", "eventShopSamurai", "buyTools", "feast", "sellStoredEquipment"], "per-plugin"),
-        soon: ["offerBuyer"],
-    },
+    live("shops", "shops", "shopping-cart", ["eventShopBlacksmith", "buyTools", "eventShopNomadKhan", "eventShopSamurai"], "per-plugin"),
     soon("coin-farmer", "bth", "coins-pile"),
     soon("bth-blacksmith", "bth", "gear-hammer"),
     soon("influence-farming", "bth", "imperial-crown"),
@@ -175,6 +171,7 @@ export const MODULES: readonly ModuleDef[] = [
     live("native-village", "utility", "huts-village", ["nativeVillage"]),
     live("send-resources", "utility", "wheelbarrow", ["sendResources"]),
     live("castle-builder", "utility", "stone-wall", ["build", "buildSupply"], "per-plugin"),
+    live("feast-equipment", "utility", "steak", ["feast", "sellStoredEquipment"], "per-plugin"),
     live("alert-autostation", "defense", "siren", ["autoStation"]),
     live("asset-monitor", "defense", "open-treasure-chest", ["assetMonitor"]),
     live("attack-castle-lords", "pvp", "sword-clash", ["attackCastleLords"]),
@@ -190,10 +187,21 @@ export const MODULES: readonly ModuleDef[] = [
 export const MODULE_REDIRECTS: Readonly<Record<string, { module: string; tab?: PluginKey }>> = {
     "armourer": { module: "shops", tab: "buyTools" },
     "blacksmith-event-shops": { module: "shops", tab: "eventShopBlacksmith" },
-    "auto-feast": { module: "shops", tab: "feast" },
-    "equip-sell": { module: "shops", tab: "sellStoredEquipment" },
+    "auto-feast": { module: "feast-equipment", tab: "feast" },
+    "equip-sell": { module: "feast-equipment", tab: "sellStoredEquipment" },
     "offer-buyer": { module: "shops" },
 }
+
+/**
+ * The plugin that buys automatically in each Store shop. They make up the "shops" module, which the Store edits: each
+ * shop's settings and each item's refill are set on its Store page, not on an Automation page.
+ */
+export const STORE_PLUGINS = {
+    blacksmith: "eventShopBlacksmith",
+    armourer: "buyTools",
+    nomadKhan: "eventShopNomadKhan",
+    samurai: "eventShopSamurai",
+} as const satisfies Readonly<Record<string, PluginKey>>
 
 /**
  * The plugins that hold an account's own settings: the pause between attacks, the daily cap, the time skips, the shutoff timer,

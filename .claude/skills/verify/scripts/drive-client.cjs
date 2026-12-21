@@ -3,6 +3,7 @@
 const path = require("node:path")
 const pw = process.env.HOME + "/.cache/gge-bot-verify/pw/node_modules/"
 const { chromium } = require(pw + "playwright")
+const { isDeepStrictEqual } = require("node:util")
 const { adminSessionCookie } = require("./dev-totp.cjs")
 const { databaseUrl, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, storeShopList, withDatabase } = require("./dev-db.cjs")
 const axeSource = require("fs").readFileSync(pw + "axe-core/axe.min.js", "utf8")
@@ -81,7 +82,7 @@ async function selectOption(page, box, name, text, { type = false } = {}) {
         await page.keyboard.type(text)
     // The list only draws the rows around the current choice, so start from its top.
     await dropdown.locator(".rc-virtual-list-holder").evaluate(el => { el.scrollTop = 0 }).catch(() => {})
-    const options = dropdown.locator(".ant-select-item-option")
+    const options = dropdown.locator(".ant-select-item-option:not(.ant-select-item-option-disabled)")
     const option = text ? options.filter({ hasText: text }).first() : options.first()
     let label
     for (let attempt = 0; ; attempt++) {
@@ -192,7 +193,7 @@ async function openSidebar(page) {
         await page.getByRole("dialog").waitFor()
     }
 }
-const SIDEBAR_PAGES = ["Live view", "Offense", "Defense", "PvP", "Shops", "Production & upkeep", "Account", "Virtual presets", "Discord", "Event worlds", "Store", "Trackers", "Logs", "Settings"]
+const SIDEBAR_PAGES = ["Live view", "Offense", "Defense", "PvP", "Production & upkeep", "Account", "Virtual presets", "Discord", "Event worlds", "Store", "Trackers", "Logs", "Settings"]
 const SIDEBAR_LINKS = ["Accounts", ...SIDEBAR_PAGES]
 const tabNamed = (scope, name, selected) => scope.getByRole("tab", { name: new RegExp(`^(Tab \\d+ of \\d+\\s*)?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( On| Needs attention)?( Soon)?$`), ...selected !== undefined && { selected } })
 /** The account card's Open link, which enters that account's Command Center. */
@@ -256,6 +257,17 @@ async function discardPanel(page) {
 async function openModule(page, module, account = "Ironhold") {
     await openAccount(page, account)
     await sidebar(page, module)
+    await openOptionCards(page)
+}
+
+/** Opens a Store shop's Buying settings, which hold its buying plugin's panel, as a player does. */
+async function openStoreSettings(page, shop, account = "Ironhold") {
+    await openAccount(page, account)
+    await sidebar(page, "Store")
+    await page.getByRole("tab", { name: shop, exact: true }).click()
+    await page.getByRole("tab", { name: shop, exact: true, selected: true }).waitFor()
+    await page.getByRole("button", { name: "Buying settings" }).click()
+    await page.getByRole("dialog", { name: "Buying settings" }).waitFor()
     await openOptionCards(page)
 }
 
@@ -1156,7 +1168,7 @@ async function drivePluginSettings(page) {
     assert(await nomadsRow.getByText("The event isn't running. This resumes when it opens.").count() === 1, "the row says why in words")
     assert(await form.getByText("Attacks Nomad camps during the Nomad event until it ends or the score you set is reached.").count() === 1, "the page describes Attack Nomads")
     await noToggleOrChecks("the Nomads page")
-    assert(await form.getByText("The bot stops for this event once it reaches this many points. Leave it at 0 for no limit.").isVisible(), "a field's help shows under it")
+    assert(await form.getByText("The bot stops for this event once it reaches this many points. Leave it at 0 for no limit.").first().isVisible(), "a field's help shows under it")
     assert(await form.getByText("Log only: write the attacks to the log instead of sending them").isVisible(), "the Log only option shows with every other option")
     assert(await form.getByLabel("Troop supply", { exact: true }).isVisible() && await form.getByText("Which troops autofill may take, by what they eat.").isVisible(), "the Troop supply option has a label and its help, where it used to show a raw key")
     assert(await form.getByText("Food troops only").count() === 0 && await form.getByText("Use food troops").count() === 0, "Troop supply is the one place the troops' food is chosen")
@@ -1256,19 +1268,18 @@ async function drivePluginSettings(page) {
     await discardPanel(page)
     await saveBar.waitFor({ state: "detached" })
 
-    await openModule(page, "Shops")
-    await page.getByRole("tab", { name: "Buy tools" }).click()
-    form = page.locator(".gge-panel")
-    await noToggleOrChecks("the Armourer tab")
+    await openStoreSettings(page, "Armourer")
+    form = page.getByRole("dialog", { name: "Buying settings" }).locator(".gge-panel")
+    await noToggleOrChecks("the Armourer's Buying settings")
     assert(/^4,?000$/.test(await form.getByLabel("Extra tools to buy on top of the shortfall").inputValue()), "Buy tools starts with a margin of 4,000")
     assert(await form.getByRole("checkbox", { name: "Spend coins above a limit on tools so none are lost" }).isChecked() === false, "the overflow burn shows, and is off by default")
     await page.screenshot({ path: `${out}/44-buy-tools-1440.png` })
     await axe(page, "armourer module 1440")
 
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const [module, shot] of [["Refinery and Toolsmith", "45-toolsmith-390"], ["Shops", "46-buy-tools-390"]]) {
-        await openModule(page, module)
-        if (module === "Shops") await page.getByRole("tab", { name: "Buy tools" }).click()
+    for (const [module, shot] of [["Refinery and Toolsmith", "45-toolsmith-390"], ["Armourer", "46-buy-tools-390"]]) {
+        if (module === "Armourer") await openStoreSettings(page, module)
+        else await openModule(page, module)
         await page.waitForTimeout(400)
         assert(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) === 0, `no horizontal overflow at 390 on the ${module} page`)
         await page.screenshot({ path: `${out}/${shot}.png` })
@@ -2290,7 +2301,7 @@ async function driveCommandCenter(page) {
         [`/automation?account=${ironhold.id}`, `/a/${ironhold.id}/offense`],
         [`/m/khan?account=${ironhold.id}`, `/a/${ironhold.id}/offense/khan`],
         [`/a/${ironhold.id}/automation/khan`, `/a/${ironhold.id}/offense/khan`],
-        [`/m/armourer?account=${ironhold.id}`, `/a/${ironhold.id}/shops`],
+        [`/m/armourer?account=${ironhold.id}`, `/a/${ironhold.id}/store/armourer`],
         [`/m/alert-autostation?account=${ironhold.id}`, `/a/${ironhold.id}/defense`],
         [`/m/live-map?account=${ironhold.id}`, `/a/${ironhold.id}/live/map`],
         [`/m/discord-attacks?account=${ironhold.id}`, `/a/${ironhold.id}/discord`],
@@ -2381,9 +2392,9 @@ async function driveGroupPages(page) {
         await page.getByRole("heading", { name: "PvP", level: 1 }).waitFor()
         await page.locator(".gge-panel-name", { hasText: "Player attacks" }).waitFor()
         assert(await tabs().count() === 0 && await page.locator(".gge-panel-name").count() === 1, "PvP has one module, so it shows its settings with no tab bar")
-        await page.goto(`${CLIENT_URL}${base}/shops`)
+        await page.goto(`${CLIENT_URL}${base}/production/feast-equipment`)
         await page.locator(".gge-panel-foot").waitFor()
-        assert(await tabs().count() === 0 && await page.getByRole("tab", { name: "Feast" }).count() === 1, "Shops shows its one module with no page tab bar, and its plugins as tabs")
+        assert(await page.getByRole("tab", { name: "Feast", exact: true }).count() === 1 && await page.getByRole("tab", { name: /^Feasts and equipment/ }).count() === 1, "Feasts and equipment is a tab of Production & upkeep, with its plugins as tabs")
 
         await page.goto(`${CLIENT_URL}${base}/production`)
         await page.getByRole("heading", { name: "Production & upkeep", level: 1 }).waitFor()
@@ -2399,18 +2410,21 @@ async function driveGroupPages(page) {
         for (const [from, to, tab] of [
             [`${base}/automation`, `${base}/offense`],
             [`${base}/automation/khan`, `${base}/offense/khan`],
-            [`${base}/automation/shops?tab=feast`, `${base}/shops`, "feast"],
+            [`${base}/automation/shops?tab=feast`, `${base}/production/feast-equipment`, "feast"],
+            [`${base}/automation/shops?tab=buyTools`, `${base}/store/armourer`],
             [`${base}/automation/nonsense`, `${base}/offense`],
-            [`/m/armourer?account=${ironhold.id}`, `${base}/shops`, "buyTools"],
+            [`/m/armourer?account=${ironhold.id}`, `${base}/store/armourer`],
+            [`/m/auto-feast?account=${ironhold.id}`, `${base}/production/feast-equipment`, "feast"],
             [`/m/alert-autostation?account=${ironhold.id}`, `${base}/defense`],
         ]) {
             await page.goto(`${CLIENT_URL}${from}`)
             await page.waitForURL(url => url.pathname === to && (!tab || url.searchParams.get("tab") === tab))
             assert(true, `${from.split("?")[0]} leads to ${to}${tab ? `?tab=${tab}` : ""}`)
         }
-        await page.goto(`${CLIENT_URL}${base}/shops?tab=feast`)
+        await page.goto(`${CLIENT_URL}${base}/production/feast-equipment?tab=feast`)
         await page.getByRole("tab", { name: "Feast", selected: true }).waitFor()
-        assert(await page.getByRole("navigation", { name: "Modules" }).locator("[aria-current=page]").innerText() === "Shops", "on the Shops page the sidebar marks Shops")
+        assert(await page.getByRole("navigation", { name: "Modules" }).locator("[aria-current=page]").innerText() === "Production & upkeep", "Feasts and equipment sits on Production & upkeep, which the sidebar marks")
+        assert(await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Shops" }).count() === 0, "the sidebar has no Shops page")
 
         await page.goto(`${CLIENT_URL}${base}/offense`)
         await grab("offense", "Offense")
@@ -2547,10 +2561,10 @@ async function drivePanel(page) {
     assert(await dialog("Towers").locator(".gge-collapse-toggle").count() > 0, "Towers' options are cards that open and close")
     await page.screenshot({ path: `${out}/panel-towers-simple-1440.png` })
 
-    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/shops`)
-    await dialog("Shops").waitFor()
-    assert(await page.locator(".gge-page-tabs").count() === 0 && await dialog("Shops").getByRole("tab").count() === 6, "Shops has no page tab bar and a tab for each of its six plugins")
-    await page.screenshot({ path: `${out}/panel-shops-simple-1440.png` })
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/production/feast-equipment`)
+    await dialog("Feasts and equipment").waitFor()
+    assert(await dialog("Feasts and equipment").getByRole("tab").count() === 2, "Feasts and equipment has a tab for each of its two plugins")
+    await page.screenshot({ path: `${out}/panel-feast-equipment-simple-1440.png` })
 
     for (const [name, width, label] of [["light", WIDE_VIEW, "1440"], ["dark", WIDE_VIEW, "1440"], ["light", PHONE_VIEW, "390"], ["dark", PHONE_VIEW, "390"]]) {
         await theme(name, width)
@@ -2559,7 +2573,7 @@ async function drivePanel(page) {
         assert(await overflowOf(page) <= 0, `no horizontal overflow on Offense at ${label} (${name})`)
         await shoot(`panel-tabs-${label}`, name)
         await axe(page, `tabs ${label} ${name}`)
-        for (const [module, address, id] of [["Fortress", `${offense}/fortress`, "fortress"], ["Towers", `${offense}/towers`, "towers"], ["Shops", `/a/${ironhold.id}/shops`, "shops"]]) {
+        for (const [module, address, id] of [["Fortress", `${offense}/fortress`, "fortress"], ["Towers", `${offense}/towers`, "towers"], ["Feasts and equipment", `/a/${ironhold.id}/production/feast-equipment`, "feast-equipment"]]) {
             for (const level of ["simple", "advanced"]) {
                 await page.evaluate(l => localStorage.setItem("gge.panelMode", l), level)
                 await page.goto(`${CLIENT_URL}${address}`)
@@ -3224,20 +3238,20 @@ async function driveUxArmourer(page) {
     const before = ironhold.plugins
     await rpc(page, "account/setLocale", { locale: null })
     await storePluginSettings({ accountName: "Ironhold", plugin: "buyTools", enabled: true, options: { targets: [{ kingdom: 0, tool: 614, stock: 5000 }] } })
-    const form = page.locator(".gge-panel")
+    const form = page.getByRole("dialog").locator(".gge-panel")
     const openArmourer = async () => {
         await page.goto(`${CLIENT_URL}/m/armourer?account=${ironhold.id}`)
+        await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/store/armourer`)
+        assert(true, `the old /m/armourer address lands on the Store's Armourer (${page.url()})`)
+        await page.locator(".gge-store-head .anticon-setting").click()
         await page.locator(".gge-panel-foot").waitFor()
         await page.waitForTimeout(300)
-        assert(new URL(page.url()).pathname === "/m/shops" && await page.getByRole("tab", { name: "Buy tools" }).getAttribute("aria-selected") === "true",
-            `the old /m/armourer address lands on Shops with the Buy tools tab (${page.url()})`)
     }
     const shown = async label => (await form.getByLabel(label).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).replace(/\s+/g, " ").trim()
     const pick = (label, text, type = false) => selectOption(page, form.getByLabel(label), label, text, { type })
 
     await page.setViewportSize(WIDE_VIEW)
-    await openModule(page, "Shops")
-    await page.getByRole("tab", { name: "Buy tools" }).click()
+    await openStoreSettings(page, "Armourer")
     await form.getByText("Keep at least", { exact: true }).first().waitFor()
     assert(await form.getByText("Keep at least", { exact: true }).first().isVisible() && await form.getByText("Castle", { exact: true }).first().isVisible(), "the rows have Castle and Keep at least columns")
     assert(await form.getByText("Kingdom", { exact: true }).count() === 0, "no Kingdom column is left")
@@ -5079,13 +5093,82 @@ async function driveStore(page) {
             `${tab} shows no balance, search or affordable switch while its event is off`)
         await page.screenshot({ path: `${out}/store-${shop}-closed-1440.png` })
     }
-    for (const [shop, tab, plugin] of [["blacksmith", "Master Blacksmith", "eventShopBlacksmith"], ["armourer", "Armourer", "buyTools"], ["nomadKhan", "Nomad & Khan", "eventShopNomadKhan"], ["samurai", "Samurai", "eventShopSamurai"]]) {
+    const pluginsOf = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold").plugins
+    const { buyTools: _tools, eventShopBlacksmith: _smith, ...otherPlugins } = await pluginsOf()
+    await rpc(page, "accounts/update", { id: ironhold.id, plugins: otherPlugins })
+    for (const [shop, tab] of [["blacksmith", "Master Blacksmith"], ["armourer", "Armourer"], ["nomadKhan", "Nomad & Khan"], ["samurai", "Samurai"]]) {
         await page.goto(`${base}/store${shop === "blacksmith" ? "" : `/${shop}`}`)
-        await page.getByRole("link", { name: "Automate this shop" }).click()
-        await page.waitForURL(url => url.pathname === `/a/${ironhold.id}/shops` && url.searchParams.get("tab") === plugin)
-        await page.locator(".gge-panel-foot").waitFor()
-        assert(true, `${tab}'s "Automate this shop" opens the Shops panel on ${plugin}`)
+        await page.locator(".gge-store-head").waitFor()
+        assert(await page.getByRole("link", { name: "Automate this shop" }).count() === 0, `${tab} has no link to an Automation page any more`)
+        await page.getByRole("button", { name: "Buying settings" }).click()
+        const drawer = page.getByRole("dialog", { name: "Buying settings" })
+        await drawer.locator(".gge-panel-foot").waitFor()
+        assert(await drawer.getByRole("switch").count() >= 1, `${tab}'s Buying settings opens its plugin's panel with its switch and save bar`)
+        if (shop === "armourer") await page.screenshot({ path: `${out}/store-armourer-settings-1440.png` })
+        await page.keyboard.press("Escape")
+        await drawer.waitFor({ state: "detached" })
     }
+
+    await page.goto(`${base}/store/armourer`)
+    await cards().first().waitFor()
+    const tool = armourerCoins.items[0]
+    await openCard(0)
+    const auto = () => dialog().getByRole("region", { name: "Buy automatically" })
+    await auto().getByRole("button", { name: "Add a castle" }).click()
+    assert(await auto().locator(".gge-store-auto-row").count() === 1 && await auto().getByText("Saving turns on automatic buying for this shop.").count() === 1,
+        "an Armourer card adds a castle row to keep its tool in stock, and says saving turns the Armourer on")
+    assert(await auto().getByRole("alert").count() === 0, "no Log only note on the Armourer, whose dry run is off, so nothing stops its buying")
+    await auto().getByLabel("Keep").fill("1500")
+    await axe(page, "store keep editor 1440")
+    await dialog().screenshot({ path: `${out}/store-armourer-keep-1440.png` })
+    await auto().getByRole("button", { name: "Save", exact: true }).click()
+    await page.getByText("Saved.").waitFor()
+    const keepSaved = (await pluginsOf()).buyTools
+    assert(keepSaved?.enabled === true && isDeepStrictEqual(keepSaved.options.targets, [{ castle: { kingdom: 0, id: -1 }, tool: tool.unit, stock: 1500 }]),
+        `the keep row is saved as the Armourer's own setting, which it turned on (${JSON.stringify(keepSaved)})`)
+    await page.keyboard.press("Escape")
+    await dialog().waitFor({ state: "detached" })
+    await page.waitForFunction(() => document.querySelector(".gge-store-card .gge-store-card-auto")?.textContent === "Keeps 1,500", null, { timeout: 15_000 }).catch(() => {})
+    assert((await cards().nth(0).innerText()).includes("Keeps 1,500"), "the Armourer card says the stock it keeps")
+
+    const unitTab = blacksmith.tabs.find(tab => tab.items.some(item => item.unit !== undefined))
+    const unitItem = unitTab?.items.find(item => item.unit !== undefined)
+    const plainItem = gold.find(item => item.unit === undefined)
+    assert(unitItem !== undefined, `the Master Blacksmith has a package with troops or tools inside (${unitTab?.id} ${unitItem?.pid})`)
+    const unitAt = unitTab.items.indexOf(unitItem)
+    await page.goto(`${base}/store?tab=${unitTab.id}`)
+    await cards().first().waitFor()
+    await openCard(unitAt)
+    await auto().getByRole("checkbox", { name: "Refill when low" }).check()
+    assert((await auto().getByRole("alert").innerText()).includes("Log only is on for this shop"), "a refill on a shop in Log only says Log only stops it")
+    await dialog().screenshot({ path: `${out}/store-blacksmith-refill-logonly-1440.png` })
+    await auto().getByRole("switch").click()
+    assert((await auto().getByRole("alert").innerText()).includes("Log only turns off when you save"), "the switch beside it turns Log only off with the save, and says so")
+    await auto().getByLabel("Buy when below").fill("2500")
+    await auto().getByRole("button", { name: "Save", exact: true }).click()
+    await page.getByText("Saved.").waitFor()
+    const refillSaved = (await pluginsOf()).eventShopBlacksmith
+    assert(refillSaved?.enabled === true && refillSaved.options.shopLogOnly === false
+        && isDeepStrictEqual(refillSaved.options.shopRefills, [{ shopPackage: unitItem.pid, shopBelow: 2500, shopPacks: 1 }]),
+        `the refill row and Log only off are saved in the Master Blacksmith's settings (${JSON.stringify(refillSaved)})`)
+    await page.keyboard.press("Escape")
+    await dialog().waitFor({ state: "detached" })
+    await page.waitForFunction(pid => [...document.querySelectorAll(".gge-store-card-auto")].some(el => el.textContent === "Refills below 2,500"), unitItem.pid, { timeout: 15_000 }).catch(() => {})
+    assert((await cards().nth(unitAt).innerText()).includes("Refills below 2,500"), "the card says when it refills")
+    await openCard(unitAt)
+    assert(await auto().getByRole("alert").count() === 0 && await auto().getByRole("switch").count() === 0, "with Log only off, the note and its switch are left out")
+    await page.keyboard.press("Escape")
+    await dialog().waitFor({ state: "detached" })
+    if (plainItem) {
+        await page.goto(`${base}/store?tab=goldToken`)
+        await cards().first().waitFor()
+        await openCard(at(plainItem.pid))
+        assert(await auto().getByRole("checkbox", { name: "Refill when low" }).isDisabled() && await auto().getByText("This package holds no troops or tools to count").count() === 1,
+            "a package with nothing to count can't be set to refill, and says why")
+        await page.keyboard.press("Escape")
+        await dialog().waitFor({ state: "detached" })
+    }
+    await rpc(page, "accounts/update", { id: ironhold.id, plugins: otherPlugins })
 
     await page.goto(`${base}/store/kingsMarket`)
     await page.locator(".gge-store-service").first().waitFor()

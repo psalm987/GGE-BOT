@@ -77,15 +77,5 @@ export function phaseOf(answer: StoreTradeAnswer): TradePhase {
 export const activeTab = (read: StoreShop | undefined, wanted: string | null): StoreTab | undefined =>
     read?.tabs.find(tab => tab.id === wanted) ?? read?.tabs[0]
 
-const AUTOMATION: Readonly<Record<StoreShopId, { module: string; plugin?: string }>> = {
-    blacksmith: { module: "shops", plugin: "eventShopBlacksmith" },
-    armourer: { module: "shops", plugin: "buyTools" },
-    nomadKhan: { module: "shops", plugin: "eventShopNomadKhan" },
-    samurai: { module: "shops", plugin: "eventShopSamurai" },
-    kingsMarket: { module: "overseers" },
-}
-
-export function automationHref(accountId: string, shop: StoreShopId) {
-    const { module, plugin } = AUTOMATION[shop]
-    return moduleHref(accountId, MODULES.find(candidate => candidate.id === module)!, plugin)
-}
+/** The King's Market's settings: its services are the overseers, set on their own Automation page. */
+export const overseersHref = (accountId: string) => moduleHref(accountId, MODULES.find(candidate => candidate.id === "overseers")!)

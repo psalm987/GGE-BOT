@@ -1,7 +1,7 @@
 ---
 title: Shops
-description: Buy from the Master Blacksmith and the event shops, buy siege tools from the armourer, start feasts and sell stored equipment, with a tab for each.
-appRoute: /a/:accountId/shops
+description: Let the bot buy in the Store on its own, set on each item. It keeps siege tools in stock and buys or refills event shop packages.
+appRoute: /a/:accountId/store
 plugin: buyTools
 sources:
   - packages/bot-core/plugins/eventShopBlacksmith.js
@@ -11,28 +11,37 @@ sources:
   - packages/bot-core/eventShopPlan.js
   - packages/bot-core/plugins/buyTools.js
   - packages/bot-core/armourer.js
-  - packages/bot-core/plugins/feast.js
-  - packages/bot-core/plugins/sellStoredEquipment.js
   - packages/contracts/src/modules.ts
+  - apps/client/src/store/store-refill.ts
+  - apps/client/src/store/RefillEditor.tsx
 ---
 
-{% icon id="shopping-cart" size=32 /%}Everything the bot buys or sells for you is in one place. The Shops {% term id="module" %}module{% /term %} has a tab for each {% term id="plugin" %}plugin{% /term %}: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop, the {% term id="samurai" %}Samurai{% /term %} shop, the Armourer, Feast and Sell stored equipment. Each plugin has its own switch on the {% ui key="client:module.status" /%} card. The old addresses of the Armourer, Blacksmith and event shops, Auto-feast and Equip sell pages open the matching tab.
+{% icon id="shopping-cart" size=32 /%}The bot can buy in four shops of the [Store](/war-room/store/) on its own: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop, the {% term id="samurai" %}Samurai{% /term %} shop and the Armourer. Each shop is its own {% term id="plugin" %}plugin{% /term %} with its own switch, and you set it in the Store, on the shop's tab. There is no Shops page on the Automation side any more: its old addresses open the Store. Feast and Sell stored equipment moved to [Feasts and equipment](/modules/feast-equipment/).
 
 {% terms_on_page /%}
 
-To open the tabs, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.shops" /%} in its sidebar. {% ui key="client:modules.shops.name" /%} is the only module on that page, so its settings fill the page. See [how a module's settings work](/modules/#open-settings).
+## Set it on a Store item {% #store-items %}
 
-This module buys on its own, by the rules you set. To buy something yourself, right now, use the [Store page](/war-room/store/) instead.
+Open the account's {% ui key="client:nav.store" /%}, pick a shop's tab and choose an item. Below the purchase, {% ui key="client:store.auto.title" /%} sets what the bot buys of that item on its own:
 
-Offer buyer, which watches the shop for offers you describe and buys them within {% term id="ruby" %}ruby{% /term %} limits you set, is on the page as a Soon item and does nothing yet.
+- In the Master Blacksmith and the event shops, tick {% ui key="client:store.auto.each" /%} to put the package on the shop's list, with the most to buy in one pass. Tick {% ui key="client:store.auto.refill" /%} to buy it again whenever your stock runs low. See [Refill when low](#event-shops-refill).
+- In the Armourer, choose {% ui key="client:store.auto.addCastle" /%} and the stock of the item's {% term id="tool" %}tool{% /term %} to keep in that castle. See [Armourer](#armourer).
+
+Choose {% ui key="client:store.auto.save" /%}. Saving an item turns on the shop's plugin if it was off. The card then says what the bot buys of it, such as "Refills below 2,500" or "Keeps 1,500".
+
+If the shop has {% term id="log-only" %}**Log only**{% /term %} on, a refill or a stock to keep is only written to the {% term id="log" %}log{% /term %}. The item's settings then say so, with a {% ui key="client:store.auto.logOnlySwitch" /%} switch beside them that turns it off with the save. While **Log only** is off, the note and the switch are left out.
+
+{% ui key="client:store.auto.settings" /%}, at the top of each shop's tab, opens the shop's whole settings: its switch, its rule, its limits, **Log only** and every row the items set. Settings saved on the old Shops page are kept, and the Store reads them as they are.
+
+To buy something yourself, right now, buy it in the Store instead.
 
 ## Master Blacksmith and event shops {% #event-shops %}
 
-Spend your event currency without sitting at the shop. This part of the module has one tab for each shop: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop. Each tab is its own plugin with its own switch, and each switch starts off. None of them counts toward your {% term id="attack-cap" %}attack cap{% /term %}.
+Spend your event currency without sitting at the shop. There is one plugin for each shop: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop. Each has its own switch, and each switch starts off. None of them counts toward your {% term id="attack-cap" %}attack cap{% /term %}.
 
 {% term id="log-only" %}**Log only**{% /term %} is on by default and the bot buys nothing yet. The game's purchase request for these shops has not been confirmed on a live account. Until it is, a shop never sends a purchase, even with **Log only** switched off. It writes what it would buy to the {% term id="log" %}log{% /term %} and says in the log that the command is not confirmed. See [What is not confirmed yet](#event-shops-unconfirmed).
 
-{% term id="kingdom" %}Kingdom{% /term %} villages are not here. The [Native village](/modules/native-village/) module covers them.
+{% term id="kingdom" %}Kingdom{% /term %} villages are not here. The [Native village](/modules/native-village/) {% term id="module" %}module{% /term %} covers them.
 
 ### How it works {% #event-shops-how-it-works %}
 
@@ -57,9 +66,19 @@ The weekly rule reads the day and hour in the time zone you give, as hours from 
 
 Add one row for each package: the shop's **Package number** and the **Most to buy** of it in one pass. The bot buys in the order of the rows. A package the shop does not list at that moment, one that is sold out and one you cannot pay for are skipped.
 
-There is no package picker yet, so you type the number. The number is the `packageID` of the package in the game's own `packages` data, and the game does not show it in the shop. Where a player can read it from the shop itself is still pending the live trace of each shop. Until then, a number that is not in the game's data is skipped, and the log names it.
+The easiest way to add a package is from its item in the Store: see [Set it on a Store item](#store-items). In {% ui key="client:store.auto.settings" /%} you can also type the number. It is the `packageID` of the package in the game's own `packages` data. A number that is not in the game's data is skipped, and the log names it.
 
 The bot reads prices from the game's data and never uses fixed prices. Each plugin buys with one currency of its shop: the Master Blacksmith with Sceat, the Nomad and Khan shop with Khan {% term id="tablet" %}tablets{% /term %}, and the Samurai shop with Samurai tokens. A package with no price in that currency is skipped, and the log says the price is not known.
+
+### Refill when low {% #event-shops-refill %}
+
+A refill buys a package again whenever you run low on what it holds. Each row of **Refill when low** names a package, **Buy when below** and **Packages to buy**.
+
+1. On each check while the shop's event runs, the bot counts the troop or tool inside the package. It counts what the {% term id="kingdom" %}kingdom{% /term %}'s {% term id="main-castle" %}main castle{% /term %} holds, what its workshops are making and what is out with its armies.
+2. When the count is below **Buy when below**, it buys **Packages to buy** of that package.
+3. It refills a package at most once every 30 minutes, so troops that do not show up in the count can't spend your currency over and over.
+
+Refills don't wait for your rule. They share **Currency to keep**, **Most to spend per event** and **Log only** with the list. A package that holds no troop or tool can't be refilled: the Store greys out the choice, and the log names such a row.
 
 ### Floor and cap {% #event-shops-limits %}
 
@@ -84,7 +103,7 @@ The game's purchase request is the same `sbp` the Armourer and the Native villag
 
 ### Read the status {% #event-shops-status %}
 
-Each tab's status tells you what the plugin did last:
+Each shop's status, at the top of its {% ui key="client:store.auto.settings" /%}, tells you what the plugin did last:
 
 - **The shop's event isn't running.** The plugin waits for it.
 - **Waiting for the time your rule sets.**
@@ -110,7 +129,7 @@ Each tab's status tells you what the plugin did last:
 
 ## Armourer {% #armourer %}
 
-Running low on ladders? The Armourer tab buys {% term id="tool" %}siege tools{% /term %} from the armourer with coins. It tops up each castle you list whenever it holds fewer tools than the minimum you set.
+Running low on ladders? The Armourer buys {% term id="tool" %}siege tools{% /term %} from the armourer with coins. It tops up each castle you list whenever it holds fewer tools than the minimum you set.
 
 Use it so your attack modules never stop for lack of tools. It is not an attack plugin, so it does not count toward your {% term id="attack-cap" %}attack cap{% /term %}.
 
@@ -168,108 +187,3 @@ Set **Keep at least this many coins** before you turn the module on. Then a big 
 - [PLUGIN_OPTION_ROW](/errors/#plugin-option-row): a row of **Stock targets** is not complete.
 - [PLUGIN_OPTION_CASTLE](/errors/#plugin-option-castle): a row names a castle the account no longer has.
 - [PLUGIN_OPTION_BLOCKED_ITEM](/errors/#plugin-option-blocked-item): a row names a tool the armourer doesn't sell for coins.
-
-## Feast {% #feast %}
-
-Too much food in the stores? The Feast tab starts feasts in your castles when they hold more food than you need.
-
-Use it when your castles make more food than your troops eat, and you want the spare food used.
-
-### How it works {% #feast-how-it-works %}
-
-The bot checks your castles when it signs in, then every 3 hours. If your feast ends before then, it checks again as soon as the feast ends.
-
-1. It skips castles in the {% term id="storm-islands" %}Storm Islands{% /term %} and in {% term id="berimond" %}Berimond{% /term %}.
-2. It skips a castle whose food income, after what its people eat, is below **Lowest food income to feast**.
-3. It starts a feast if the castle holds at least **Food one feast uses**, and still holds more than **Food to keep in the castle** after the feast.
-4. It repeats step 3 in the same castle until the food is too low for another feast, with a short pause between feasts.
-5. If the game refuses a feast, the bot stops in that castle and moves on to the next one.
-
-When no castle could feast, your {% term id="log" %}log{% /term %} shows **Not enough food for a feast**.
-
-### Choose the numbers {% #feast-numbers %}
-
-**Food one feast uses** tells the bot how much food to count for each feast. The bot does not read the price from the game. Set it to what one feast costs in your castles. The default is 150,000.
-
-**Food to keep in the castle** is your reserve. A feast starts only if the castle keeps more than this much food after it. The default is 150,000.
-
-**Lowest food income to feast** protects castles that barely feed their people. A castle feasts only if its food income, after what its people eat, is at least this much. The default is 0, so any castle that does not lose food can feast.
-
-Type each value as a whole number, without dots or commas.
-
-{% aside type="tip" id="feast-cost" %}
-Check the price of the feast in the game and copy it into **Food one feast uses**. If the number is lower than the real price, the bot thinks the castle has more food left than it does. The castle can then end up below **Food to keep in the castle**.
-{% /aside %}
-
-### Settings {% #feast-settings %}
-
-{% settings plugin="feast" /%}
-
-### Tips and limits {% #feast-tips %}
-
-- The plugin uses the same three values for every castle. You cannot set a different reserve for one castle.
-- Castles in the Storm Islands and in Berimond never feast.
-
-### Related errors {% #feast-errors %}
-
-If a value is not plain text when you save, the app shows [PLUGIN_OPTION_TEXT](/errors/#plugin-option-text).
-
-## Sell stored equipment {% #equip-sell %}
-
-Storage full of loot you never wear? The Sell stored equipment tab sells loose equipment and gems from your storage, a few at a time.
-
-Use it when your storage fills up with equipment and gems you don't need.
-
-### How it works {% #equip-sell-how-it-works %}
-
-1. After your bot signs in, it waits the number of minutes in **Minutes to wait after login before selling**, plus up to 3 minutes more.
-2. It reads the equipment and the gems in your storage.
-3. It sells up to **Items sold per run** items, one at a time, with a short pause between sales. Equipment comes first, then gems. It reads only the storage you ticked something for.
-4. It waits about 5 minutes, then starts again at step 2.
-
-Your {% term id="log" %}log{% /term %} shows how many pieces of equipment and how many gems each round sold. If you tick no colour and turn gems off, the plugin has nothing to sell. It says so in the log and in its status, and it does not run.
-
-### What the bot sells and keeps {% #equip-sell-what-it-sells %}
-
-The bot sells the equipment colours you tick, and loose gems if you leave **Sell loose gems** on. Each colour covers the normal pieces and the hero pieces of that rarity.
-
-| Setting | Game rarity | Sold by default |
-| --- | --- | --- |
-| Grey (Ordinary) | Common | Yes |
-| Green (Rare) | Rare | Yes |
-| Purple (Epic) | Epic | No |
-| Orange (Legendary) | Legendary | No |
-| Red (Unique) | Unique | No |
-| Relic | Relic | No |
-
-The bot never sells:
-
-- Any piece of equipment or any gem that belongs to a set, whatever colours you tick.
-- Equipment of a colour you did not tick.
-
-The bot sells only from storage.
-
-{% aside type="caution" id="sales-are-final" %}
-A sale cannot be undone. Before you turn the plugin on, check your storage and your colour ticks. Every loose piece of a ticked colour gets sold, new pieces included. Leave purple, orange, red and relic unticked unless you are sure. Red (Unique) is our best guess for the game's Unique rarity, so check a piece's colour in the game first.
-{% /aside %}
-
-### Settings {% #equip-sell-settings %}
-
-{% settings plugin="sellStoredEquipment" /%}
-
-**Minutes to wait after login before selling** sets how long the bot waits after it signs in before the first sale. It takes whole minutes, from 1 to 60.
-
-**Items sold per run** is how many items one round sells. It takes a whole number from 1 to 50.
-
-**Equipment colours to sell** has one box for each colour. Grey and green are ticked at first, and purple, orange, red and relic are not. **Sell loose gems** is ticked at first.
-
-**Whose equipment to sell** picks {% term id="commander-game" %}commanders{% /term %}' equipment, castellans' equipment or both. It starts on **Both**, so nothing changes until you pick one kind. With one kind picked, the bot keeps a piece when the game does not say which kind it is for, and the log says how many it kept. The choice does not change gems.
-
-### Tips and limits {% #equip-sell-tips %}
-
-- The plugin has no list of single items to keep. Every loose piece of a ticked colour is for sale.
-- Turn the plugin off when you want to keep new loot for a while.
-
-### Related errors {% #equip-sell-errors %}
-
-If a number is outside its range when you save, the app shows [PLUGIN_OPTION_RANGE](/errors/#plugin-option-range). If it is not a whole number, the app shows [PLUGIN_OPTION_STEP](/errors/#plugin-option-step).

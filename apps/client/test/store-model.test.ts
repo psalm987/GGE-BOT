@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest"
 import type { StoreItem, StoreNames, StoreShop, StoreTab } from "@gge/contracts"
 import { agoText } from "../src/store/format.ts"
 import {
-    activeTab, automationHref, balanceOf, cardState, clampQuantity, currencyName, matchesSearch, maxQuantity, packageName, phaseOf, readsWithoutBot, sharedSince, unbuyable,
+    activeTab, balanceOf, cardState, clampQuantity, currencyName, matchesSearch, maxQuantity, packageName, overseersHref, phaseOf, readsWithoutBot, sharedSince, unbuyable,
 } from "../src/store/store-model.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
@@ -92,12 +92,8 @@ describe("the shops", () => {
         expect(activeTab({ ...read, tabs: [] }, "sceatToken")).toBeUndefined()
         expect(activeTab(undefined, "sceatToken")).toBeUndefined()
     })
-    test("each shop links to the tab that holds its settings", () => {
-        expect(automationHref("a1", "blacksmith")).toBe("/a/a1/shops?tab=eventShopBlacksmith")
-        expect(automationHref("a1", "armourer")).toBe("/a/a1/shops?tab=buyTools")
-        expect(automationHref("a1", "nomadKhan")).toBe("/a/a1/shops?tab=eventShopNomadKhan")
-        expect(automationHref("a1", "samurai")).toBe("/a/a1/shops?tab=eventShopSamurai")
-        expect(automationHref("a1", "kingsMarket")).toBe("/a/a1/account/overseers")
+    test("the King's Market links to the overseers' page, which holds its settings", () => {
+        expect(overseersHref("a1")).toBe("/a/a1/account/overseers")
     })
 })
 

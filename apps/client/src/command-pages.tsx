@@ -3,7 +3,7 @@ import { Tabs, Tag } from "antd"
 import { useMemo, type ComponentType } from "react"
 import { useTranslation } from "react-i18next"
 import { Navigate, Outlet, Route, useLocation, useParams } from "react-router"
-import { MODULES, StoreShopId, type ModuleDef } from "@gge/contracts"
+import { MODULES, StoreShopId, moduleOfPlugin, type ModuleDef } from "@gge/contracts"
 import { orpc } from "./api.ts"
 import { cardOf, dotOf } from "./automation-model.ts"
 import { useGuardedNavigate } from "./components/Shell.tsx"
@@ -92,8 +92,10 @@ function AutomationRedirect() {
     const { module: id } = useParams()
     const { search } = useLocation()
     const account = useCurrentAccount()
-    const module = MODULES.find(candidate => candidate.id === id)
     const plugin = new URLSearchParams(search).get("tab") ?? undefined
+    const named = MODULES.find(candidate => candidate.id === id)
+    // A tab naming a plugin that moved to another module since leads to that module.
+    const module = (named && plugin && moduleOfPlugin(plugin)) || named
     return <Navigate to={module ? moduleHref(account.id, module, plugin) : commandHref(account.id, COMMAND_PAGES.find(page => page.moduleGroup))} replace />
 }
 

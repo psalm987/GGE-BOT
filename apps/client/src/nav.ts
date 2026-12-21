@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react"
 import { ArrowLeftOutlined, BarChartOutlined, ProfileOutlined, SettingOutlined, TeamOutlined, CrownOutlined } from "@ant-design/icons"
 import { matchPath, type Params } from "react-router"
-import { ACCOUNT_SETTINGS_PLUGINS, MODULES, MODULE_REDIRECTS, moduleOfPlugin, type IconId, type ModuleDef, type ModuleGroup } from "@gge/contracts"
+import { ACCOUNT_SETTINGS_PLUGINS, MODULES, MODULE_REDIRECTS, STORE_PLUGINS, moduleOfPlugin, type IconId, type ModuleDef, type ModuleGroup } from "@gge/contracts"
 import { Icon, type CommandItem, type NavItem } from "@gge/ui"
 
 type Translate = (key: string) => string
@@ -47,7 +47,6 @@ export const COMMAND_PAGES: readonly PageDef[] = [
     modulePage("offense", "attacks", "attacks", "crossed-axes"),
     modulePage("defense", "defense", "defense", "siren"),
     modulePage("pvp", "pvp", "pvp", "sword-clash"),
-    modulePage("shops", "shops", "shops", "coins-pile"),
     modulePage("production", "utility", "utility", "stone-crafting"),
     modulePage("account", "account", "account", "overlord-helm"),
     { key: "presets", label: client("modules.virtual-presets.name"), description: client("modules.virtual-presets.description"), icon: game("battle-gear"), module: "virtual-presets" },
@@ -63,7 +62,7 @@ export const COMMAND_PAGES: readonly PageDef[] = [
         tabs: [{ key: "beyond-the-horizon", label: client("nav.tab.beyondTheHorizon"), group: "bth" }],
     },
     {
-        key: "store", label: client("nav.store"), icon: game("shopping-cart"),
+        key: "store", label: client("nav.store"), icon: game("shopping-cart"), module: "shops",
         tabs: [
             { key: "blacksmith", label: client("store.shop.blacksmith") },
             { key: "armourer", label: client("store.shop.armourer") },
@@ -104,7 +103,13 @@ export function placeOfModule(module: ModuleDef): { page: PageDef; tab?: TabDef 
     return undefined
 }
 
+const STORE_TAB_OF_PLUGIN: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(STORE_PLUGINS).map(([shop, plugin]) => [plugin, shop]))
+
 export function modulePath(module: ModuleDef, plugin?: string) {
+    if (module.id === "shops") {
+        const store = pageOf("store")!
+        return pagePath(store, tabsOf(store).find(tab => tab.key === STORE_TAB_OF_PLUGIN[plugin ?? ""]))
+    }
     const place = placeOfModule(module)
     const base = place ? pagePath(place.page, place.tab) : ""
     return plugin ? `${base}?tab=${plugin}` : base
@@ -157,8 +162,11 @@ function legacyModule({ params, rest }: LegacyContext) {
     if (moved?.tab) query.set("tab", moved.tab)
     const id = moved?.module ?? params.id
     if (id === "account-settings") return "/settings"
-    const module = MODULES.find(candidate => candidate.id === id)
+    const named = MODULES.find(candidate => candidate.id === id)
+    // A tab naming a plugin that moved to another module since leads to that module.
+    const module = (named && moduleOfPlugin(query.get("tab") ?? "")) ?? named
     if (!module) return ""
+    if (module.id === "shops") return modulePath(module, query.get("tab") ?? undefined)
     const place = placeOfModule(module)
     return place ? withQuery(pagePath(place.page, place.tab), query) : ""
 }
