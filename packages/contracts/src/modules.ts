@@ -77,7 +77,7 @@ export type IconId = (typeof ICON_IDS)[number]
 export type PluginKey = string
 
 /** The sidebar's sections, in the order they appear. */
-export const MODULE_GROUPS = ["overview", "account", "attacks", "shops", "bth", "utility", "defense", "pvp", "discord", "settings"] as const
+export const MODULE_GROUPS = ["overview", "account", "attacks", "shops", "bth", "outer-realms", "utility", "defense", "pvp", "discord", "settings"] as const
 export type ModuleGroup = (typeof MODULE_GROUPS)[number]
 
 export type ModuleDef = {
@@ -161,8 +161,8 @@ export const MODULES: readonly ModuleDef[] = [
     soon("influence-farming", "bth", "imperial-crown"),
     soon("recruiter", "bth", "swordman"),
     soon("equipment-manager", "bth", "mail-shirt"),
-    soon("or-storms", "bth", "tornado"),
     soon("mp-builder", "bth", "tower-bridge"),
+    soon("outer-realms", "outer-realms", "flying-flag"),
     live("recruit-tools-heal", "utility", "healing-shield", ["recruitTools", "healTroops"], "per-plugin"),
     live("refinery-toolsmith", "utility", "stone-crafting", ["toolsmith", "refineryToolsmith"], "per-plugin"),
     live("daily-chores", "utility", "calendar", ["loginBonus", "taxCollector", "helpRequests"], "sections"),

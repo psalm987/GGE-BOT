@@ -10,7 +10,7 @@ import { useGuardedNavigate } from "./components/Shell.tsx"
 import { useCurrentAccount } from "./current-account.tsx"
 import { COMMAND_PAGES, commandHref, labelText, moduleHref, type PageDef, type TabDef } from "./nav.ts"
 import { pluginFormValues } from "./plugin-values.ts"
-import { BeyondTheHorizon } from "./pages/EventWorlds.tsx"
+import { BeyondTheHorizon, JadeDesert, OuterRealms } from "./pages/EventWorlds.tsx"
 import { LiveCastles, LiveDefence, LiveMarches } from "./pages/LiveView.tsx"
 import { LiveMap } from "./pages/LiveMap.tsx"
 import { Logs } from "./pages/Logs.tsx"
@@ -32,7 +32,7 @@ export const PAGE_BODIES: Record<string, ComponentType | Record<string, Componen
     store: Object.fromEntries(StoreShopId.options.map(shop => [shop, storeBody(shop)])),
     presets: VirtualPresets,
     discord: { attacks: moduleBody("discord-attacks"), events: moduleBody("discord-events") },
-    "event-worlds": { "beyond-the-horizon": BeyondTheHorizon },
+    "event-worlds": { "beyond-the-horizon": BeyondTheHorizon, "jade-desert": JadeDesert, "outer-realms": OuterRealms },
     trackers: Trackers,
     logs: { lines: Logs, runs: RunHistoryTab },
     settings: { account: AccountSettingsTab, schedule: ScheduleTab, "dev-preview": moduleBody("dev-preview") },
