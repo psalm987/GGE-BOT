@@ -96,7 +96,7 @@ export function useKingdomName() {
 }
 
 /** One castle of the account, by kingdom and id. A picked castle the account no longer lists shows as nothing picked. */
-function CastleSelect({ castles, value, onChange, placeholder, ...aria }: {
+export function CastleSelect({ castles, value, onChange, placeholder, ...aria }: {
     castles: AccountCastle[]; value?: CastleRef | null; onChange?: (v: CastleRef | null) => void; placeholder?: string; "aria-label"?: string; id?: string; style?: CSSProperties
 }) {
     const { t } = useTranslation("client")

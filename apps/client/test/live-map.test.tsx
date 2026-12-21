@@ -84,7 +84,7 @@ describe("the Live map page", () => {
     test("has a card for each module at work, in the plugin's own words", () => {
         const html = page(account())
         expect(html).toContain(client["modules.alert-autostation.name"])
-        expect(html).toContain(client["modules.shops.name"])
+        expect(html).toContain(client["modules.feast-equipment.name"])
         expect(html).toContain("Watching 2 castles for attacks by players.")
     })
 

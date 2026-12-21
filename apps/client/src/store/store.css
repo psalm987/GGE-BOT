@@ -104,3 +104,11 @@ html[dir="rtl"] .gge-store-art-amount { border-radius: 0 8px 0 10px; }
 .gge-store-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .gge-store-actions .ant-btn { min-height: 44px; }
 .gge-store-reason { flex: 1 1 100%; margin: 0; color: var(--gge-amber); font-weight: 600; }
+
+.gge-store-card-auto { color: var(--gge-azure); font-size: 13px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.gge-store-auto { display: grid; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--gge-rule); }
+.gge-store-auto-title { margin: 0; font-size: 16px; color: var(--gge-heading); }
+.gge-store-auto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; }
+.gge-store-auto-field { display: inline-flex; align-items: center; gap: 8px; }
+.gge-store-auto-switch { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; cursor: pointer; }
+.gge-store-auto > .ant-btn { justify-self: start; min-height: 44px; }

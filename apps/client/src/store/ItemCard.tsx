@@ -6,7 +6,12 @@ import type { CurrencyLook } from "./store-art.ts"
 import { StoreItemArt } from "./StoreItemArt.tsx"
 import type { CardState } from "./store-model.ts"
 
-type Props = { item: StoreItem; name: string; art: ItemArt; currencyName: string | undefined; currencyLook: CurrencyLook; state: CardState; onOpen: () => void }
+type Props = {
+    item: StoreItem; name: string; art: ItemArt; currencyName: string | undefined; currencyLook: CurrencyLook; state: CardState
+    /** What the bot buys of this item on its own, as the card says it. */
+    auto?: string
+    onOpen: () => void
+}
 
 function useStateText(item: StoreItem, state: CardState) {
     const { t } = useTranslation("client")
@@ -16,7 +21,7 @@ function useStateText(item: StoreItem, state: CardState) {
     return item.left !== undefined ? t("store.card.left", { left: item.left }) : undefined
 }
 
-export function ItemCard({ item, name, art, currencyName, currencyLook, state, onOpen }: Props) {
+export function ItemCard({ item, name, art, currencyName, currencyLook, state, auto, onOpen }: Props) {
     const { i18n } = useTranslation("client")
     const note = useStateText(item, state)
     const number = new Intl.NumberFormat(i18n.language)
@@ -30,6 +35,7 @@ export function ItemCard({ item, name, art, currencyName, currencyLook, state, o
                 <span>{number.format(item.price)}</span>
                 {currencyName && <span className="gge-sr-only">{currencyName}</span>}
             </span>
+            {auto && <span className="gge-store-card-auto">{auto}</span>}
             {note && <span className={`gge-store-card-note${state.kind === "ready" ? "" : " gge-store-card-note-warn"}`}>{note}</span>}
         </button>
     )

@@ -1,14 +1,16 @@
-import { ReloadOutlined, SearchOutlined } from "@ant-design/icons"
+import { ReloadOutlined, SearchOutlined, SettingOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
-import { Alert, Button, Empty, Input, Skeleton, Switch, Tabs } from "antd"
+import { Alert, Button, Drawer, Empty, Grid, Input, Skeleton, Switch, Tabs } from "antd"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
-import type { LocaleCode, StoreService, StoreShop, StoreShopId, StoreTab } from "@gge/contracts"
+import { MODULES, type LocaleCode, type PluginCatalogEntry, type StoreItem, type StoreService, type StoreShop, type StoreShopId, type StoreTab } from "@gge/contracts"
 import { messageOf } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { StartStop } from "../components/StartStop.tsx"
 import { useCurrentAccount } from "../current-account.tsx"
+import { ModuleView } from "../pages/Module.tsx"
+import { optionValues } from "../plugin-values.ts"
 import { BuyDialog, type BuyTarget } from "./BuyDialog.tsx"
 import { agoText, spanText } from "./format.ts"
 import { itemArt } from "./item-art.ts"
@@ -16,7 +18,8 @@ import { ItemCard } from "./ItemCard.tsx"
 import { HireDialog, ServiceCard } from "./ServiceCard.tsx"
 import { CurrencyPicture } from "./CurrencyPicture.tsx"
 import { lookOfCurrency, useStoreArt, type ArtIndex } from "./store-art.ts"
-import { activeTab, automationHref, balanceOf, cardState, currencyName, matchesSearch, packageName, readsWithoutBot, sharedSince, unbuyable } from "./store-model.ts"
+import { activeTab, balanceOf, cardState, currencyName, matchesSearch, packageName, overseersHref, readsWithoutBot, sharedSince, unbuyable } from "./store-model.ts"
+import { badgesOf, ruleOf, storePluginOf } from "./store-refill.ts"
 import { useNow } from "./use-now.ts"
 import "./store.css"
 
@@ -33,7 +36,12 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
     const [affordable, setAffordable] = useState(false)
     const [buying, setBuying] = useState<BuyTarget>()
     const [hiring, setHiring] = useState<StoreService>()
+    const [settingsOpen, setSettingsOpen] = useState(false)
     const now = useNow()
+    const phone = !Grid.useBreakpoint().md
+    const catalog = useQuery(orpc.plugins.catalog.queryOptions())
+    const plugin = storePluginOf(shop)
+    const entry = catalog.data?.find(candidate => candidate.key === plugin)
 
     const names = useQuery({ ...orpc.store.names.queryOptions({ input: { locale: i18n.language as LocaleCode } }), staleTime: 60 * 60_000 })
     const art = useStoreArt()
@@ -89,6 +97,7 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
                         <label className="gge-store-switch"><Switch checked={affordable} onChange={setAffordable} /> {t("store.affordable")}</label>
                     </div>
                 )}
+                {entry && <Button size="large" icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)}>{t("store.auto.settings")}</Button>}
                 <Button size="large" icon={<ReloadOutlined />} loading={read.isFetching} disabled={!readable} onClick={() => void read.refetch()}>{t("store.refresh")}</Button>
             </div>
 
@@ -101,10 +110,15 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
                             items={tabIds.map(id => ({ key: id, label: tabLabel(id) }))} />
                     )}
                     <Cards shop={shop} read={shopRead} tab={tab} loading={read.isLoading} running={running} blocked={blocked} balance={balance}
-                        names={names.data} art={art} search={search} affordable={affordable} onBuy={setBuying} />
+                        names={names.data} art={art} search={search} affordable={affordable} entry={entry} onBuy={setBuying} />
                 </>
             )}
-            <p className="gge-store-automate"><Link to={automationHref(account.id, shop)}>{t("store.automate")}</Link></p>
+            {shop === "kingsMarket" && <p className="gge-store-automate"><Link to={overseersHref(account.id)}>{t("store.automate")}</Link></p>}
+            {entry && (
+                <Drawer open={settingsOpen} onClose={() => setSettingsOpen(false)} size={phone ? "100%" : 720} destroyOnHidden title={t("store.auto.settings")}>
+                    <ModuleView module={{ ...MODULES.find(module => module.id === "shops")!, plugins: [entry.key] }} />
+                </Drawer>
+            )}
 
             {buying && <BuyDialog accountId={account.id} target={buying} onSettled={settled} onClose={() => setBuying(undefined)} />}
             {hiring && <HireDialog accountId={account.id} service={hiring} balance={balance} blocked={unbuyable(hiring, running)} onSettled={settled} onClose={() => setHiring(undefined)} />}
@@ -114,11 +128,19 @@ export function StoreShopPage({ shop }: { shop: StoreShopId }) {
 
 type CardsProps = {
     shop: StoreShopId; read: StoreShop | undefined; tab: StoreTab | undefined; loading: boolean; running: boolean; blocked: ReturnType<typeof unbuyable>; balance: number | undefined
-    names: Parameters<typeof packageName>[0]; art: ArtIndex; search: string; affordable: boolean; onBuy: (target: BuyTarget) => void
+    names: Parameters<typeof packageName>[0]; art: ArtIndex; search: string; affordable: boolean
+    /** The shop's buying plugin, whose settings say what the bot buys of each item on its own. */
+    entry: PluginCatalogEntry | undefined
+    onBuy: (target: BuyTarget) => void
 }
 
-function Cards({ shop, read, tab, loading, blocked, balance, names, art, search, affordable, onBuy }: CardsProps) {
-    const { t } = useTranslation("client")
+function Cards({ shop, read, tab, loading, blocked, balance, names, art, search, affordable, entry, onBuy }: CardsProps) {
+    const { t, i18n } = useTranslation("client")
+    const account = useCurrentAccount()
+    const options = useMemo(() => entry && optionValues(entry, account.plugins[entry.key]?.options), [entry, account.plugins])
+    const number = new Intl.NumberFormat(i18n.language)
+    const autoText = (item: StoreItem) => options && badgesOf(ruleOf(shop, options, item.pid, item.unit))
+        .map(({ key, values }) => t(key, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, number.format(value)])))).join(" · ")
     const currencyLook = lookOfCurrency(tab?.id, art)
     const name = currencyName(names, tab?.id)
     const shown = useMemo(() => (tab?.items ?? []).flatMap(item => {
@@ -142,7 +164,7 @@ function Cards({ shop, read, tab, loading, blocked, balance, names, art, search,
                     return (
                         <li key={item.pid}>
                             <ItemCard item={item} name={label} art={look} currencyName={name} currencyLook={currencyLook} state={cardState(item, balance, blocked)}
-                                onOpen={() => onBuy({ shop, tab: tab.id, item, name: label, art: look, currencyName: name, currencyLook, balance, blocked })} />
+                                auto={autoText(item) || undefined} onOpen={() => onBuy({ shop, tab: tab.id, item, name: label, art: look, currencyName: name, currencyLook, balance, blocked })} />
                         </li>
                     )
                 })}

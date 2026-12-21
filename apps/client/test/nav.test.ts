@@ -18,7 +18,7 @@ test("the sidebar is one flat list with the way back to the accounts first and n
     const nav = buildNav(A, labels)
     expect(nav.every(item => !item.children)).toBe(true)
     expect(nav.map(item => item.key)).toEqual([
-        "accounts", "live", "offense", "defense", "pvp", "shops", "production", "account", "presets", "discord", "event-worlds", "store", "trackers", "logs", "settings",
+        "accounts", "live", "offense", "defense", "pvp", "production", "account", "presets", "discord", "event-worlds", "store", "trackers", "logs", "settings",
     ])
     expect(nav[0]).toMatchObject({ label: "nav.accounts", href: "/" })
     expect(nav.find(item => item.key === "settings")!.label).toBe("common:nav.settings")
@@ -52,7 +52,7 @@ test("the pages have the tabs the Command Center names, the first at the page's 
 test("each module group is a page whose tabs are its modules in list order, the ones still to come last and tagged", () => {
     const groupPages = COMMAND_PAGES.filter(page => page.moduleGroup)
     expect(groupPages.map(page => [page.key, page.moduleGroup])).toEqual([
-        ["offense", "attacks"], ["defense", "defense"], ["pvp", "pvp"], ["shops", "shops"], ["production", "utility"], ["account", "account"],
+        ["offense", "attacks"], ["defense", "defense"], ["pvp", "pvp"], ["production", "utility"], ["account", "account"],
     ])
     for (const page of groupPages) {
         const modules = MODULES.filter(module => module.group === page.moduleGroup && !module.page)
@@ -64,11 +64,10 @@ test("each module group is a page whose tabs are its modules in list order, the 
     expect(tabs("offense").slice(-2)).toEqual(["blade-coast", "leveller"])
     expect(tabs("defense")).toEqual(["alert-autostation", "asset-monitor"])
     expect(tabs("pvp")).toEqual(["attack-castle-lords"])
-    expect(tabs("shops")).toEqual(["shops"])
     expect(tabs("account")).toEqual(["wheel-spin", "overseers", "messages", "castle-manager", "food-manager"])
     expect(tabs("production")).not.toContain("dev-preview")
-    expect(labelsOf(["offense", "defense", "pvp", "shops", "production", "account"])).toEqual([
-        "automation.group.attacks", "automation.group.defense", "automation.group.pvp", "automation.group.shops", "automation.group.utility", "automation.group.account",
+    expect(labelsOf(["offense", "defense", "pvp", "production", "account"])).toEqual([
+        "automation.group.attacks", "automation.group.defense", "automation.group.pvp", "automation.group.utility", "automation.group.account",
     ])
 })
 
@@ -115,7 +114,8 @@ test("a module is found on the page or tab that shows its body", () => {
     expect(where("alert-autostation")).toEqual(["defense", "alert-autostation"])
     expect(where("asset-monitor")).toEqual(["defense", "asset-monitor"])
     expect(where("attack-castle-lords")).toEqual(["pvp", "attack-castle-lords"])
-    expect(where("shops")).toEqual(["shops", "shops"])
+    expect(where("shops")).toEqual(["store", "blacksmith"])
+    expect(where("feast-equipment")).toEqual(["production", "feast-equipment"])
     expect(where("towers")).toEqual(["offense", "towers"])
     expect(where("castle-manager")).toEqual(["account", "castle-manager"])
     for (const id of ["coin-farmer", "bth-blacksmith", "influence-farming", "recruiter", "equipment-manager", "or-storms", "mp-builder"])
@@ -128,7 +128,10 @@ test("a module's address is its page, or its tab on its group's page, and a plug
     expect(moduleHref(A, module("khan"))).toBe(`/a/${A}/offense/khan`)
     expect(moduleHref(A, module("berimond"))).toBe(`/a/${A}/offense`)
     expect(moduleHref(A, module("rift-raid"))).toBe(`/a/${A}/offense/rift-raid`)
-    expect(moduleHref(A, module("shops"), "feast")).toBe(`/a/${A}/shops?tab=feast`)
+    expect(moduleHref(A, module("feast-equipment"), "feast")).toBe(`/a/${A}/production/feast-equipment?tab=feast`)
+    expect(moduleHref(A, module("shops"), "buyTools")).toBe(`/a/${A}/store/armourer`)
+    expect(moduleHref(A, module("shops"), "eventShopSamurai")).toBe(`/a/${A}/store/samurai`)
+    expect(moduleHref(A, module("shops"))).toBe(`/a/${A}/store`)
     expect(moduleHref(A, module("discord-events"), "aquaTower")).toBe(`/a/${A}/discord/events?tab=aquaTower`)
     expect(moduleHref(A, module("live-map"))).toBe(`/a/${A}/live/map`)
 })
@@ -136,7 +139,7 @@ test("a module's address is its page, or its tab on its group's page, and a plug
 test("the palette reaches every module in one step, by its name, in the account; those a sidebar page is named for are its pages", () => {
     const opened: string[] = []
     const items = moduleCommands(key => key, allKeys, A, path => opened.push(path))
-    const named = new Set(["live-view", "virtual-presets"])
+    const named = new Set(["live-view", "virtual-presets", "shops"])
     for (const module of MODULES.filter(module => !named.has(module.id))) {
         const found = searchCommands(items, `modules.${module.id}.name`).find(item => item.id === `module:${module.id}`)
         expect(found, module.id).toBeDefined()
@@ -170,14 +173,18 @@ test("every legacy address has a case below that leads into the Command Center",
 test.each([
     ["/?account=x1", "/a/x1"],
     ["/?account=x1&tab=account-settings", "/a/x1/settings"],
-    ["/?account=x1&plugin=feast", "/a/x1/shops?tab=feast"],
+    ["/?account=x1&plugin=feast", "/a/x1/production/feast-equipment?tab=feast"],
+    ["/?account=x1&plugin=buyTools", "/a/x1/store/armourer"],
     ["/?account=x1&plugin=attack", "/a/x1/settings"],
     ["/?account=x1&plugin=incomingAttacks", "/a/x1/discord?tab=incomingAttacks"],
     ["/automation?account=x1", "/a/x1/offense"],
     ["/m/khan?account=x1", "/a/x1/offense/khan"],
-    ["/m/armourer?account=x1", "/a/x1/shops?tab=buyTools"],
+    ["/m/armourer?account=x1", "/a/x1/store/armourer"],
+    ["/m/auto-feast?account=x1", "/a/x1/production/feast-equipment?tab=feast"],
+    ["/m/blacksmith-event-shops?account=x1", "/a/x1/store"],
     ["/m/alert-autostation?account=x1", "/a/x1/defense"],
-    ["/m/shops?account=x1&tab=feast", "/a/x1/shops?tab=feast"],
+    ["/m/shops?account=x1&tab=feast", "/a/x1/production/feast-equipment?tab=feast"],
+    ["/m/shops?account=x1&tab=eventShopNomadKhan", "/a/x1/store/nomadKhan"],
     ["/m/live-view?account=x1", "/a/x1/live"],
     ["/m/live-map?account=x1", "/a/x1/live/map"],
     ["/m/virtual-presets?account=x1", "/a/x1/presets"],
@@ -213,7 +220,7 @@ test("the account center itself is not an old address", () => {
     expect(to("/a/x1/live")).toBeNull()
 })
 
-test.each(Object.entries(MODULE_REDIRECTS))("the merged page /m/%s is followed to Shops before the table, on the tab of its plugin", (id, moved) => {
+test.each(Object.entries(MODULE_REDIRECTS))("the merged page /m/%s is followed to the module that holds its plugin now, before the table, on that plugin's tab", (id, moved) => {
     const url = to(`/m/${id}?account=x1`)
-    expect(url).toBe(`/a/x1/${moved.module}${moved.tab ? `?tab=${moved.tab}` : ""}`)
+    expect(url).toBe(moduleHref("x1", MODULES.find(module => module.id === moved.module)!, moved.tab))
 })
