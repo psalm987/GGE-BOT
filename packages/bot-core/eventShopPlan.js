@@ -9,6 +9,8 @@ const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
 const CATCH_UP_MS = DAY
 const CURRENCY_GAP_MS = 30 * MINUTE
 const SAME_EVENT_MS = 15 * MINUTE
+/** A package is refilled at most this often, so troops that never show up in the castle can't drain the currency. */
+const REFILL_GAP_MS = 30 * MINUTE
 
 /**
  * The shops the event-shop plugins buy from, by shop id: each is the tab of the shop table its plugin automates.
@@ -36,6 +38,14 @@ function optionDefs() {
             type: "Rows", key: "shopPackages", default: [],
             columns: [row("shopPackage", "number", { min: 1, max: 99_999_999 }), row("shopMost", "number", { min: 1, max: 1000, default: 1 })],
         },
+        {
+            type: "Rows", key: "shopRefills", default: [],
+            columns: [
+                row("shopPackage", "number", { min: 1, max: 99_999_999 }),
+                row("shopBelow", "number", { min: 1, max: 2_000_000_000, default: 100 }),
+                row("shopPacks", "number", { min: 1, max: 99, default: 1 }),
+            ],
+        },
         { type: "Number", key: "shopFloor", min: 0, max: 2_000_000_000, step: 1000, default: 0, advanced: true },
         { type: "Number", key: "shopCap", min: 0, max: 2_000_000_000, step: 1000, default: 0, advanced: true },
         { type: "Checkbox", key: "shopLogOnly", default: true },
@@ -56,6 +66,7 @@ function readSettings(options = {}) {
         floor: Math.max(0, whole(options.shopFloor, 0)),
         cap: Math.max(0, whole(options.shopCap, 0)),
         list: readList(options.shopPackages),
+        refills: readRefills(options.shopRefills),
         logOnly: logOnly(options),
     }
 }
@@ -65,6 +76,22 @@ const logOnly = options => options?.shopLogOnly !== false
 const readList = rows => (Array.isArray(rows) ? rows : [])
     .map(r => ({ pid: Number(r?.shopPackage), most: Math.max(1, Math.floor(Number(r?.shopMost)) || 1) }))
     .filter(r => Number.isInteger(r.pid) && r.pid > 0)
+
+const readRefills = rows => (Array.isArray(rows) ? rows : [])
+    .map(r => ({ pid: Number(r?.shopPackage), below: Math.floor(Number(r?.shopBelow)) || 0, packs: Math.min(99, Math.max(1, Math.floor(Number(r?.shopPacks)) || 1)) }))
+    .filter(r => Number.isInteger(r.pid) && r.pid > 0 && r.below > 0)
+
+/**
+ * The refill rows to buy now, as rows of a pass: each whose stock (`have(pid)`, undefined when the package holds no troop
+ * or tool) is below its amount and that wasn't refilled in the last `REFILL_GAP_MS`.
+ */
+function refillsDue(refills, ledger, now, have) {
+    return refills
+        .filter(({ pid, below }) => have(pid) < below && now - (Number(ledger.refilledAt?.[pid]) || 0) >= REFILL_GAP_MS)
+        .map(({ pid, packs }) => ({ pid, most: packs, refill: true }))
+}
+
+const markRefill = (ledger, pid, now, spent) => ({ ...ledger, spent: ledger.spent + spent, refilledAt: { ...ledger.refilledAt, [pid]: now } })
 
 function lastSlot(now, day, hour, utcOffset) {
     const shifted = now + utcOffset * HOUR
@@ -115,7 +142,7 @@ function planPass(list, reading, { floor, cap, spent }) {
     const orders = [], skipped = []
     let balance = reading.balance
     let capLeft = cap > 0 ? cap - spent : Infinity
-    for (const { pid, most } of list) {
+    for (const { pid, most, refill } of list) {
         const pack = reading.packages.get(pid)
         const skip = reason => skipped.push({ pid, reason })
         if (!pack)
@@ -133,7 +160,7 @@ function planPass(list, reading, { floor, cap, spent }) {
             const allowed = Math.floor(capLeft / pack.price)
             const amount = Math.min(most, pack.perClick, room, allowed)
             if (amount > 0) {
-                orders.push({ pid, amount, cost: amount * pack.price })
+                orders.push({ pid, amount, cost: amount * pack.price, ...refill && { refill } })
                 balance -= amount * pack.price
                 capLeft -= amount * pack.price
             } else
@@ -143,4 +170,4 @@ function planPass(list, reading, { floor, cap, spent }) {
     return { orders, skipped }
 }
 
-module.exports = { RULES, DAYS, SHOPS, optionDefs, readSettings, readList, logOnly, lastSlot, ledgerFor, markPass, due, planPass }
+module.exports = { RULES, DAYS, SHOPS, REFILL_GAP_MS, optionDefs, readSettings, readList, readRefills, refillsDue, markRefill, logOnly, lastSlot, ledgerFor, markPass, due, planPass }

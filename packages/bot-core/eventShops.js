@@ -9,6 +9,7 @@ const shops = require("./shops.js")
 const { perClickOf } = require("./shopView.js")
 const { statusReporter, reportAction } = require("./pluginStatus.js")
 const { pluginMemory } = require("./pluginMemory.js")
+const stock = require("./plugins/stock.js")
 const plan = require("./eventShopPlan.js")
 const loadItem = require("./paths.js").loadItem
 
@@ -73,7 +74,7 @@ function start(filename, shopKey) {
     function read(entry, settings) {
         const live = entry.PIDS === undefined ? undefined : (Array.isArray(entry.PIDS) ? entry.PIDS : String(entry.PIDS).split(",")).map(Number)
         const pack = new Map()
-        for (const { pid } of settings.list) {
+        for (const { pid } of [...settings.list, ...settings.refills]) {
             const row = packages.get(pid)
             if (!row)
                 continue
@@ -85,6 +86,27 @@ function start(filename, shopKey) {
         }
         const balance = shop.currency ? Number(resources[shop.currency]) : NaN
         return { balance: Number.isFinite(balance) ? balance : undefined, packages: pack }
+    }
+
+    /**
+     * How much the refill rows' packages hold in the kingdom's main castle, where the shop's purchases land, read fresh
+     * from the game: a function from a package to the count of the troop or tool it contains, undefined for a package
+     * that holds neither.
+     */
+    async function stockOf(refills) {
+        const castle = shops.mainCastle(shop.command?.KID ?? 0)
+        if (!castle)
+            return () => undefined
+        await stock.refreshHome()
+        const count = new Map(refills.map(({ pid }) => {
+            const unitID = Number(packages.get(pid)?.unitID)
+            if (!(unitID > 0)) {
+                once(`noTroops:${pid}`, "warn", "eventShopsRefillNoTroops", pid)
+                return [pid, undefined]
+            }
+            return [pid, stock.toolStock(unitID, { castle: { kingdom: castle.kingdomID, id: castle.id } }).total]
+        }))
+        return pid => count.get(pid)
     }
 
     const orderOf = ({ pid, amount }) => shops.orderOf(shop.command, pid, amount, shop.command.KID)
@@ -146,7 +168,7 @@ function start(filename, shopKey) {
     async function cycle(active) {
         const wait = () => boxMullerRandom(...LOOK_EVERY)
         const settings = readNow()
-        if (settings.list.length == 0) {
+        if (settings.list.length == 0 && settings.refills.length == 0) {
             reportStatus("waiting", "statusEventShopsNoList")
             return wait()
         }
@@ -163,21 +185,32 @@ function start(filename, shopKey) {
         }
         remember(ledger)
         const reading = read(open.entry, settings)
-        if (!plan.due(settings, ledger, now, { balance: reading.balance, handRan })) {
+        const passDue = settings.list.length > 0 && plan.due(settings, ledger, now, { balance: reading.balance, handRan })
+        const refills = settings.refills.length > 0 ? plan.refillsDue(settings.refills, ledger, now, await stockOf(settings.refills)) : []
+        if (!active())
+            return
+        if (!passDue && refills.length == 0) {
             reportStatus(...lastPass ?? ["waiting", "statusEventShopsWaiting"])
             return wait()
         }
 
-        const { orders, skipped } = plan.planPass(settings.list, reading, { floor: settings.floor, cap: settings.cap, spent: ledger.spent })
+        const rows = [...passDue ? settings.list : [], ...refills]
+        const { orders, skipped } = plan.planPass(rows, reading, { floor: settings.floor, cap: settings.cap, spent: ledger.spent })
         for (const { pid, reason } of skipped)
             console.log(SKIP_KEY[reason], pid)
         const slot = plan.lastSlot(now, settings.day, settings.hour, settings.utcOffset)
+        const mark = (planned, spent) => {
+            ledger = planned.refill ? plan.markRefill(ledger, planned.pid, now, spent) : plan.markPass(ledger, { rule: settings.rule, now, spent, slot })
+            remember(ledger)
+        }
         let bought = 0, spent = 0
 
         if (settings.logOnly) {
             for (const planned of orders) {
                 reportAction(__filename, "bought", { shop: "eventShop", plugin: name, item: null, amount: planned.amount, cost: planned.cost, dryRun: true })
                 console.log("eventShopsLogOnly", JSON.stringify(shop.command ? orderOf(planned) : { PID: planned.pid, AMT: planned.amount, cost: planned.cost }))
+                if (planned.refill)
+                    mark(planned, 0)
             }
             lastPass = ["waiting", "statusEventShopsLogOnly", { count: orders.length }]
             reportStatus(...lastPass)
@@ -190,8 +223,7 @@ function start(filename, shopKey) {
             const done = planned => {
                 bought += planned.amount
                 spent += planned.cost
-                ledger = plan.markPass(ledger, { rule: settings.rule, now, spent: planned.cost, slot })
-                remember(ledger)
+                mark(planned, planned.cost)
             }
             await buyAll(orders, keepGoing, done)
             if (!active())
@@ -201,10 +233,12 @@ function start(filename, shopKey) {
             console.log("eventShopsPassDone", bought, " ", spent)
         }
 
-        if (settings.rule == "byHand")
-            handRan = true
-        ledger = plan.markPass(ledger, { rule: settings.rule, now, spent: 0, slot })
-        remember(ledger, { at: now, rule: settings.rule, logOnly: settings.logOnly, bought, spent, planned: orders.length, skipped: skipped.length })
+        if (passDue) {
+            if (settings.rule == "byHand")
+                handRan = true
+            ledger = plan.markPass(ledger, { rule: settings.rule, now, spent: 0, slot })
+        }
+        remember(ledger, { at: now, rule: passDue ? settings.rule : "refill", logOnly: settings.logOnly, bought, spent, planned: orders.length, skipped: skipped.length })
         return wait()
     }
 
