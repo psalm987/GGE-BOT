@@ -3452,7 +3452,7 @@ async function recruitToolsLane(page, ironhold, account) {
     await troopsNamed()
     const troops = table("troopTargets"), tools = table("toolStockTargets")
     assert(await page.getByText("Ask for it", { exact: true }).count() === 0 && await page.getByRole("switch", { name: "Recruit and tools" }).isVisible() && await page.getByRole("switch", { name: "Heal troops" }).isVisible(), "the page is live: a switch each for Recruit and tools and Heal troops, and no ask link")
-    const tabs = await page.getByRole("tab").allInnerTexts()
+    const tabs = await page.locator(".gge-panel").getByRole("tab").allInnerTexts()
     assert(tabs.length === 2 && tabs[0].startsWith("Recruit and tools") && tabs[1].startsWith("Heal troops"), `a tab each for Recruit and tools and Heal troops: ${tabs.join(", ")}`)
     assert(await page.locator("li[data-soon]").count() === 0, "nothing on the page is listed as still to come")
     assert((await shown(troops, "Castle, row 1")).startsWith("Outpost · Ironhold Watch") && /halberdier/i.test(await shown(troops, "Troop, row 1")), `the stored troop row shows its castle and troop: ${await shown(troops, "Castle, row 1")} / ${await shown(troops, "Troop, row 1")}`)
@@ -3515,6 +3515,11 @@ async function recruitToolsLane(page, ironhold, account) {
     await page.screenshot({ path: `${out}/83-recruit-tools-elite-guard-greyed.png` })
     await page.keyboard.press("Escape")
     await page.getByText("Troops the barracks can't make without rubies are shown greyed out", { exact: false }).waitFor()
+    const supply = form.getByRole("checkbox", { name: "Bring in what my tools need from my other castles" })
+    const reserve = form.getByLabel("Keep at least this much of each in a sending castle")
+    assert(!await supply.isChecked() && (await reserve.inputValue()).replace(/\D/g, "") === "20000", "supplying the tools from other castles starts off, with a reserve of 20,000")
+    await supply.click()
+    await reserve.fill("35000")
     await page.waitForTimeout(500)
     await axe(page, "recruit and tools rows 1440")
     await page.screenshot({ path: `${out}/83-recruit-tools-1440.png`, fullPage: true })
@@ -3525,9 +3530,11 @@ async function recruitToolsLane(page, ironhold, account) {
     const saved = (await account()).plugins.recruitTools.options
     assert(require("node:util").isDeepStrictEqual(saved.troopTargets, [{ castle: { kingdom: 0, id: 1002 }, troop: 308, stock: 500, batch: 50 }]), `the troop row is read back: ${JSON.stringify(saved.troopTargets)}`)
     assert(require("node:util").isDeepStrictEqual(saved.toolStockTargets, [{ castle: { kingdom: 0, id: 1002 }, tool: 611, stock: 300, batch: 80 }]), `the tool row is read back: ${JSON.stringify(saved.toolStockTargets)}`)
+    assert(saved.supplyTools === true && saved.feedKeep === 35000, `the supply switch and its reserve are read back: ${saved.supplyTools}, ${saved.feedKeep}`)
 
     await open()
     assert((await shown(tools, "Castle, row 1")).includes("Ironhold Watch") && /ram/i.test(await shown(tools, "Tool, row 1")) && await tools.getByLabel("Stock, row 1").inputValue() === "300", "after a reload the tool row shows what was saved")
+    assert(await supply.isChecked() && (await reserve.inputValue()).replace(/\D/g, "") === "35000", "and so do the supply switch and its reserve")
 
     await page.setViewportSize(PHONE_VIEW)
     await page.waitForTimeout(400)

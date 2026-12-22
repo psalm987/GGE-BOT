@@ -6,6 +6,7 @@ plugin: toolsmith
 sources:
   - packages/bot-core/plugins/toolsmith.js
   - packages/bot-core/plugins/refineryToolsmith.js
+  - packages/bot-core/castleSupply.js
   - packages/bot-core/plugins/stock.js
   - packages/contracts/src/modules.ts
 ---
@@ -80,6 +81,8 @@ The **Refinery and Toolsmith components** plugin fills the crafting and queue sl
 3. Then it fills each free slot with the next product in turn. After a restart, the turn carries on after the last product the building shows. It starts at most 6 crafts in one round.
 4. For each product it picks the highest recipe level you have unlocked, of the length you chose. It skips a product the castle can't pay for and makes the next one.
 5. When a rented slot runs out, the bot checks again 30 seconds to 3 minutes later and rents it again.
+
+[Recruit and tools](/modules/recruit-tools-heal/#supply) can ask for components too, when it supplies its own tools. The bot then crafts what those tools are short of after the products in your rows, even while this plugin is off.
 
 ### Pick what to craft {% #components-rows %}
 

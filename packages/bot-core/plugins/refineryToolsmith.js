@@ -1,8 +1,9 @@
 /**
  * Refinery and Toolsmith components: keeps each picked building's crafting and queue slots busy with the products the
  * player picks, taking them in turn, and keeps the extra slots the player picks rented for coins. It never makes a recipe
- * priced in rubies and never rents for rubies. Ported from Lazy Lord's be/plugins/refineryToolsmith.js (MIT). The
- * requests and replies are in docs/protocol/crafting.md.
+ * priced in rubies and never rents for rubies. With Recruit and tools supplying its own tools, it also makes the
+ * components those tools are short of (`craftFor`), even while its own switch is off. Ported from Lazy Lord's
+ * be/plugins/refineryToolsmith.js (MIT). The requests and replies are in docs/protocol/crafting.md.
  */
 
 /**
@@ -49,17 +50,21 @@ if (require("node:worker_threads").isMainThread)
     return module.exports = { pluginOptions: optionDefs }
 
 const err = require("../err.json")
-const { events, botConfig, xtHandler, playerInfo } = require("../ggeBot.js")
-const { castles, resources, ClientCommands } = require("../protocols.js")
+const { events, botConfig, xtHandler } = require("../ggeBot.js")
+const { castles, resources } = require("../protocols.js")
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const { refusalMemory } = require("../refusals.js")
 const { MAIN_CASTLE } = require("../legacyOptions.js")
+const { supply, GOODS } = require("../castleSupply.js")
 const stock = require("./stock.js")
 const { loadItem } = require("../paths.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
-const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
+/** Whether the player switched this plugin on. Recruit and tools loads it for `craftFor` alone. */
+const switchedOn = () => Boolean(botConfig.plugins.refineryToolsmith?.state)
+const statusReporter = require("../pluginStatus.js").statusReporter(__filename)
+const reportStatus = (...report) => switchedOn() && statusReporter(...report)
 reportStatus("waiting", "statusCraftingStarting")
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE
@@ -76,9 +81,9 @@ const queues = new Map(loadItem("craftingQueues").map(q => [Number(q.queueTypeId
 const buildingRows = loadItem("buildings").filter(b => b.name == "Refinery" || b.name == "Toolsmith")
 const researchEffects = new Map(loadItem("researches").map(r => [Number(r.researchID), String(r.effects ?? "")]))
 const BUILDING_NAMES = { 1: "Refinery", 2: "Toolsmith" }
+const recipeOf = new Map(recipes.map(r => [Number(r.craftingRecipeId), r]))
 const groupOfRecipe = new Map(recipes.map(r => [Number(r.craftingRecipeId), Number(r.recipeGroupID)]))
-/** The share of a kingdom transfer lost on the way into each kingdom, in %: 25 into the Great Empire, 20 elsewhere. */
-const travelTax = new Map(loadItem("kingdoms").map(k => [Number(k.kID), Number(k.resourceTravelTaxRate)]))
+const rewards = new Map(loadItem("rewards").map(r => [Number(r.rewardID), r]))
 
 /** What one craft costs, by the holder that pays: the castle for its resources, the account for refined wood and stone. */
 const CASTLE_PAYS = { costWood: "wood", costStone: "stone", costCoal: "coal", costOil: "oil", costGlass: "glass", costIron: "iron" }
@@ -169,6 +174,46 @@ function rentSlot(b, slot) {
 // ---- The plan ----
 
 const asRows = value => Array.isArray(value) ? value : []
+/**
+ * What `craftFor` was last asked to make, `{ amounts: Map<product, number>, keep }`: the components the player's tools are
+ * short of. Refined wood and stone follow from them.
+ */
+let asked = { amounts: new Map(), keep: 0 }
+/** The account balance each component product fills. */
+const BALANCE_OF_GROUP = { 3: "screws", 4: "blackPowder", 5: "saws", 6: "drills", 7: "crowbars", 8: "leatherStrips", 9: "chains", 10: "metalPlates" }
+const REFINED = { costRefinedLumber: PRODUCTS[0], costRefinedStone: PRODUCTS[1] }
+/** Refined wood or stone is made for the components until it pays for this many more of their crafts. */
+const REFINED_CRAFTS_AHEAD = 2
+
+/** How many of its product one craft of `recipe` makes. */
+function yieldOf(recipe) {
+    const made = Object.entries(rewards.get(Number(recipe?.rewardIDs)) ?? {}).find(([key]) => key.startsWith("add"))
+    return Number(made?.[1]) || 100
+}
+
+/** How many of a product the buildings are making or have queued. */
+function underway(group) {
+    return [...workshops.values()].flatMap(b => [...asRows(b.PS?.CRID), ...asRows(b.QS?.CRID)]).map(id => recipeOf.get(Number(id)))
+        .filter(r => Number(r?.recipeGroupID) == group).reduce((sum, r) => sum + yieldOf(r), 0)
+}
+
+/** The products `craftFor` asked for that are still to be started, with the refined wood and stone they need. */
+function demanded() {
+    const products = [...asked.amounts].filter(([product, n]) => n > underway(product.group)).map(([product]) => product)
+    const refined = new Set()
+    for (const product of products)
+        for (const [field, need] of costsOf(recipes.find(r => Number(r.recipeGroupID) == product.group && r.type == "Short") ?? {}))
+            if (field in REFINED && (Number(resources[ACCOUNT_PAYS[field]]) || 0) + underway(REFINED[field].group) < need * REFINED_CRAFTS_AHEAD)
+                refined.add(REFINED[field])
+    return [...refined, ...products]
+}
+
+/** The building that makes `queueType`'s products for `craftFor`: one the player's rows use, else the first that works. */
+function workshopFor(queueType, plans) {
+    const working = [...workshops].filter(([, b]) => b.queueType == queueType && !NOT_WORKING.has(b.state) && castles.some(c => c.kingdomID == b.KID && c.id == b.AID))
+    return (working.find(([key]) => plans.has(key)) ?? working[0])?.[1]
+}
+
 const asNumber = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Number(value) : fallback
 
 const castleOf = ref => castles.find(c => c.kingdomID == ref.kingdom && c.areaInfo && (ref.id == MAIN_CASTLE ? MAIN_CASTLE_TYPES.includes(c.areaInfo.type) : c.id == ref.id))
@@ -177,11 +222,11 @@ const castleOf = ref => castles.find(c => c.kingdomID == ref.kingdom && c.areaIn
  * The rows grouped by building: `{ key, ref, castle, queueType, products: [{ product, length }], rentProduction, rentQueue }`.
  * A product names its building, so rows of one castle's Refinery or Toolsmith join, in row order; the slots to rent are
  * the most any of them asks for. `key` is the building's key in `workshops`; `castle` is undefined while the bot doesn't
- * know the castle.
+ * know the castle. What `craftFor` asked for joins as products marked `asked`, after the player's own.
  */
 function plan() {
     const plans = new Map()
-    for (const row of asRows(pluginOptions.craftRows)) {
+    for (const row of switchedOn() ? asRows(pluginOptions.craftRows) : []) {
         const product = PRODUCTS[Number(row.craftProduct) - 1]
         const ref = row.castle
         if (!product || !Number.isInteger(ref?.kingdom) || !Number.isInteger(ref?.id))
@@ -194,6 +239,17 @@ function plan() {
             entry.products.push({ product, length: LENGTHS[Number(row.craftLength)] ?? "Short" })
         entry.rentProduction = Math.max(entry.rentProduction, Math.min(1, asNumber(row.rentProductionSlots, 0)))
         entry.rentQueue = Math.max(entry.rentQueue, Math.min(3, asNumber(row.rentQueueSlots, 0)))
+    }
+    for (const product of demanded()) {
+        const b = workshopFor(product.building, plans)
+        if (!b)
+            continue
+        const key = keyOf(b.KID, b.AID, b.queueType)
+        const ref = { kingdom: b.KID, id: b.AID }
+        const entry = plans.get(key) ?? { key, ref, castle: castleOf(ref), queueType: b.queueType, products: [], rentProduction: 0, rentQueue: 0 }
+        plans.set(key, entry)
+        if (!entry.products.some(p => p.product == product))
+            entry.products.push({ product, length: "Short", asked: true })
     }
     return [...plans.values()]
 }
@@ -316,7 +372,13 @@ async function fill(entry, castle, b, round) {
             outcomes.add("full")
             return outcomes
         }
-        const candidates = entry.products.map(p => ({ ...p, recipe: bestRecipe(p, row, b) })).filter(c => c.recipe)
+        const enough = p => p.asked && !demanded().includes(p.product)
+        const picked = entry.products.filter(p => !enough(p))
+        if (picked.length == 0) {
+            outcomes.add("full")
+            return outcomes
+        }
+        const candidates = picked.map(p => ({ ...p, recipe: bestRecipe(p, row, b) })).filter(c => c.recipe)
         if (candidates.length == 0) {
             outcomes.add("nothingUnlocked")
             return outcomes
@@ -330,7 +392,7 @@ async function fill(entry, castle, b, round) {
         if (!pick) {
             outcomes.add("short")
             round.short ??= candidates[start].product.name
-            noteLack(candidates[start].recipe, castle, free.length, round)
+            noteLack(candidates[start], castle, free.length, round)
             return outcomes
         }
         const request = { KID: b.KID, AID: b.AID, OID: b.OID, PWR: 0, CRID: Number(pick.recipe.craftingRecipeId) }
@@ -354,95 +416,26 @@ async function fill(entry, castle, b, round) {
     return outcomes
 }
 
-// ---- Coal, oil, glass and iron from other kingdoms ----
+// ---- What the castles lack, from the player's other castles ----
 
-/** The resources a kingdom transfer brings for crafting, by cost field: the castle's count and the transfer's goods code. */
-const SENDABLE = { costCoal: ["coal", "C"], costOil: ["oil", "O"], costGlass: ["glass", "G"], costIron: ["iron", "I"] }
-const STORAGE = { coal: "maxAmountCoal", oil: "maxAmountOil", glass: "maxAmountGlass", iron: "maxAmountIron" }
-/** The game's transfer window offers these four only to Legend players, from level 70. */
-const LEGEND_LEVEL = 70
-/** The Storm Islands and Berimond never send: their stock is for their own troops and events. */
-const NEVER_SENDS = new Set([4, 10])
-/** A goods under this is not worth one of the kingdom's transfers, which take 2 hours each. */
-const MIN_SEND = 1000
+/** The resources the player's own rows may bring in. What `craftFor` asks for also brings wood and stone. */
+const FED = new Set(["coal", "oil", "glass", "iron"])
 
 /**
- * Notes what `castle` lacks to make `recipe` in each of its `free` slots, of the goods a kingdom transfer can bring.
- * Buildings of one castle add up.
+ * Notes what `castle` lacks to make `candidate` in each of its `free` slots, of the resources another castle may send
+ * for it. Buildings of one castle add up.
  */
-function noteLack(recipe, castle, free, round) {
+function noteLack({ recipe, asked: forTools }, castle, free, round) {
     for (const [field, need] of costsOf(recipe)) {
-        if (!(field in SENDABLE))
+        const name = CASTLE_PAYS[field]
+        if (!(name in GOODS) || !forTools && !(pluginOptions.feedCrafting && FED.has(name)))
             continue
         const lack = need * free - held(field, castle, round).left
         if (lack <= 0)
             continue
         const entry = round.lacking.get(castle) ?? {}
-        entry[SENDABLE[field][0]] = (entry[SENDABLE[field][0]] ?? 0) + lack
+        entry[name] = (entry[name] ?? 0) + lack
         round.lacking.set(castle, entry)
-    }
-}
-
-/** Whether a goods transfer into the castle's kingdom is still on its way: the game takes one at a time. */
-function transferOnItsWay(castle) {
-    const t = castle.resourceTransfer
-    return t?.remainingTime > 0 && t.remainingTime * SECOND - (Date.now() - (t.seenAt ?? 0)) > 0
-}
-
-/**
- * The goods to send `target` for what it lacks: each lack plus the share lost on the way, no more than the castle
- * stores, from the castle in another kingdom that can spare the most of them above `keep`.
- */
-function order(target, lack, keep) {
-    const arrives = 1 - (travelTax.get(target.kingdomID) ?? 25) / 100
-    const wanted = Object.entries(lack).map(([name, n]) => {
-        const room = Number(target.getProductionData?.[STORAGE[name]]) - Number(target[name])
-        return [name, Math.min(Math.ceil(n / arrives), Number.isFinite(room) ? Math.floor(Math.max(0, room) / arrives) : Infinity)]
-    })
-    const offers = castles
-        .filter(c => c.kingdomID != target.kingdomID && !NEVER_SENDS.has(c.kingdomID) && Number.isInteger(c.id))
-        .map(from => ({ from, goods: wanted.map(([name, n]) => [name, Math.min(n, Math.floor(Number(from[name]) - keep) || 0)]).filter(([, n]) => n >= MIN_SEND) }))
-        .filter(o => o.goods.length > 0)
-    const total = o => o.goods.reduce((sum, [, n]) => sum + n, 0)
-    return offers.sort((a, b) => total(b) - total(a))[0]
-}
-
-const CODE = Object.fromEntries(Object.values(SENDABLE))
-let legendLogged = false
-
-/** Sends each crafting castle that came up short what it lacks, by kingdom transfer, one transfer into each kingdom. */
-async function feed(round) {
-    if (!pluginOptions.feedCrafting || round.lacking.size == 0)
-        return
-    if (!(Number(playerInfo.playerLevel) >= LEGEND_LEVEL)) {
-        if (!legendLogged)
-            console.warn("craftingFeedNeedsLegend")
-        legendLogged = true
-        return
-    }
-    const keep = asNumber(pluginOptions.feedKeep, 20_000)
-    for (const [target, lack] of round.lacking) {
-        if (NEVER_SENDS.has(target.kingdomID) || transferOnItsWay(target))
-            continue
-        const pick = order(target, lack, keep)
-        if (!pick) {
-            console.log("craftingFeedNoSender", target.kingdomID, " ", JSON.stringify(lack))
-            continue
-        }
-        const goods = pick.goods.map(([name, n]) => [CODE[name], n])
-        const request = { SCID: pick.from.id, SKID: pick.from.kingdomID, TKID: target.kingdomID, G: goods }
-        if (round.dryRun) {
-            console.log("dryRunKgt", JSON.stringify(request))
-            continue
-        }
-        const result = await ClientCommands.kingdomUnitTransfer(request.SCID, request.SKID, request.TKID, goods)
-        if (result === 0) {
-            for (const [name, n] of pick.goods)
-                pick.from[name] -= n
-            console.log("craftingResourcesSent", JSON.stringify(request))
-        } else
-            console.warn("craftingTransferRefused", err[result] ?? result, " ", JSON.stringify(request))
-        await pause(2000, 4000)
     }
 }
 
@@ -456,8 +449,7 @@ const STATUS_KEY = {
 const interval = () => boxMullerRandom(9 * MINUTE, 11 * MINUTE)
 
 async function cycle(active) {
-    const entries = plan()
-    if (entries.length == 0) {
+    if (plan().length == 0 && asked.amounts.size == 0) {
         reportStatus("waiting", "statusCraftingNoRows")
         return HOUR
     }
@@ -471,8 +463,9 @@ async function cycle(active) {
         return interval()
     }
 
+    const entries = plan()
     const round = {
-        dryRun: Boolean(pluginOptions.dryRunOrders), cap: asNumber(pluginOptions.rentCoinCap, 10_000_000), floor: asNumber(pluginOptions.coinFloor, 1_000_000),
+        dryRun: switchedOn() && Boolean(pluginOptions.dryRunOrders), cap: asNumber(pluginOptions.rentCoinCap, 10_000_000), floor: asNumber(pluginOptions.coinFloor, 1_000_000),
         spent: 0, used: new Map(), slots: 0, crafts: 0, short: undefined, lacking: new Map(),
     }
     const outcomes = new Set()
@@ -511,7 +504,7 @@ async function cycle(active) {
         done.forEach(o => outcomes.add(o))
     }
     if (active())
-        await feed(round)
+        await supply("refineryToolsmith", round.lacking, { keep: Math.max(asked.amounts.size ? asked.keep : 0, pluginOptions.feedCrafting ? asNumber(pluginOptions.feedKeep, 20_000) : 0), dryRun: round.dryRun })
 
     if (round.crafts + round.slots > 0)
         reportStatus(round.dryRun ? "waiting" : "running", round.dryRun ? "statusCraftingDryRun" : "statusCraftingStarted", { crafts: round.crafts, slots: round.slots, coins: round.spent })
@@ -532,4 +525,19 @@ async function cycle(active) {
     return Math.min(next, untilExpiry + boxMullerRandom(30 * SECOND, 3 * MINUTE))
 }
 
-events.once("load", () => chore("refineryToolsmith", cycle, boxMullerRandom(2 * MINUTE, 5 * MINUTE)))
+let wake
+events.once("load", () => wake = chore("refineryToolsmith", cycle, boxMullerRandom(2 * MINUTE, 5 * MINUTE)))
+
+/**
+ * Asks for components beside the player's own rows, as `{ screws: n, … }` by account balance, in place of what was asked
+ * before. Sending castles keep `keep` of each resource. An empty list ends it.
+ */
+function craftFor(components, keep) {
+    const amounts = new Map(PRODUCTS.filter(p => components[BALANCE_OF_GROUP[p.group]] > 0).map(p => [p, components[BALANCE_OF_GROUP[p.group]]]))
+    const isNew = [...amounts.keys()].some(p => !asked.amounts.has(p))
+    asked = { amounts, keep }
+    if (isNew)
+        wake?.(boxMullerRandom(5 * SECOND, 20 * SECOND))
+}
+
+module.exports = { craftFor }

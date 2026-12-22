@@ -7,6 +7,7 @@ sources:
   - packages/bot-core/plugins/recruitTools.js
   - packages/bot-core/plugins/healTroops.js
   - packages/bot-core/allianceHelp.js
+  - packages/bot-core/castleSupply.js
   - packages/bot-core/plugins/stock.js
   - packages/contracts/src/modules.ts
 ---
@@ -48,9 +49,31 @@ The [Toolsmith](/modules/refinery-toolsmith/) {% term id="module" %}module{% /te
 
 **Keep at least this much of each resource** is your resource floor. It applies to each resource in the castle that pays, such as wood and stone. The default is 0.
 
+## Supply the tools from your other castles {% #supply %}
+
+Tools cost wood, stone and components, and each kingdom gives you different resources. Turn on **Bring in what my tools need from my other castles** to let the bot move them for you. You still pick only the castle, the tool and the stock. The switch is off until you turn it on.
+
+With [Towers](/modules/towers/) on too, the loot pays for the tools:
+
+1. Towers wins loot. The game puts it in the castle that attacked, in that kingdom.
+2. The bot works out what the castles in **Tool targets** still need, for up to 5 full orders of each tool.
+3. A castle in the same kingdom sends wood and stone by market cart. Another kingdom sends by transfer, which takes 2 hours. A quarter is lost on the way into the Great Empire, and a fifth on the way into other kingdoms. The bot sends that much more.
+4. If a tool needs components, your Refinery and Toolsmith make them, with the refined wood and stone they need. This works while the [Refinery and Toolsmith components](/modules/refinery-toolsmith/#components) plugin is off.
+5. When the castle can pay, the bot orders the tools.
+
+**Keep at least this much of each in a sending castle** is the reserve. No castle sends below it. The default is 20,000.
+
+Know these limits:
+
+- The game takes one transfer into each kingdom at a time. The next one waits until the last one lands.
+- A transfer always lands in the kingdom's main castle. Wood and stone for an outpost go on from there by cart.
+- Coal, oil, glass and iron move between kingdoms only from level 70.
+- The Storm Islands and Berimond never send.
+- The bot never spends rubies or time skips on this.
+
 ## Test with a dry run {% #dry-run %}
 
-Turn on **Log only: write the orders to the log instead of sending them** to see what the bot would do. The bot writes each order to your {% term id="log" %}log{% /term %} and sends nothing to the game. Read the [Logs](/war-room/logs/) page, check the orders, then turn the switch off.
+Turn on **Log only: write the orders to the log instead of sending them** to see what the bot would do. The bot writes each order to your {% term id="log" %}log{% /term %} and sends nothing to the game. Transfers and carts that supply your tools go to the log too. Read the [Logs](/war-room/logs/) page, check the orders, then turn the switch off.
 
 ## Settings {% #settings %}
 

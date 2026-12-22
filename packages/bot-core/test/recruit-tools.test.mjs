@@ -115,7 +115,7 @@ describe("the catalog entry", () => {
         const { mod } = loadModule("plugins/recruitTools.js", { mainThread: true })
         const entry = { key: "recruitTools", force: Boolean(mod.force), hidden: Boolean(mod.hidden), options: mod.pluginOptions, checks: mod.checks }
         expect(PluginCatalogEntry.safeParse(entry).error).toBeUndefined()
-        expect(mod.pluginOptions.map(o => o.key)).toEqual(["troopTargets", "toolStockTargets", "coinFloor", "resourceFloor", "dryRunOrders", "askAllianceHelp"])
+        expect(mod.pluginOptions.map(o => o.key)).toEqual(["troopTargets", "toolStockTargets", "coinFloor", "resourceFloor", "supplyTools", "feedKeep", "dryRunOrders", "askAllianceHelp"])
     })
 
     test("has the picker grey out what the barracks and workshops can't make, and starts with no rows and a coin floor", () => {

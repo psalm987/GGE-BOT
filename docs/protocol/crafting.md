@@ -140,7 +140,9 @@ Each kingdom makes one of the four: coal in Everwinter Glacier, oil in Burning S
 
 Sent live on 2026-12-20 on the test account (India 1), from the Great Empire main castle to Fire Peaks. The reply was result 0 with `{"kpi": {"UL": [...], "RT": [{"KID": 3, "G": [["C", 80]], "RS": 7200}]}}`. The sending castle's coal dropped by 100. `RT` lists what arrives, after the 20% loss, and the seconds left. A second `kgt` into Fire Peaks 20 seconds later was refused with 180 (`MAX_KINGDOM_GOODS_MOVEMENTS_EXCEEDED`), and nothing was taken.
 
-What the plugin does, at the end of each round:
+`packages/bot-core/castleSupply.js` sends for two plugins, Refinery and Toolsmith (`feedCrafting`) and Recruit and tools (`supplyTools`), so that they share the one transfer each kingdom takes. What both lack adds up, and the higher of the two reserves counts. For Recruit and tools it also sends wood (`W`) and stone (`S`): by market cart ([carts.md](carts.md)) from a castle of the same kingdom, with no horse, else by `kgt`. An outpost can't receive a `kgt`, so its wood and stone land in the main castle and go on by cart. What an outpost lacks of the other four is left out, since carts are only known to take wood, stone and food. Nothing in this supply chain has run against the live game yet; `kgt` and `crm` themselves have.
+
+What happens at the end of each round:
 
 1. **What a castle lacks.** When no product of a building is affordable, the plugin notes what the castle lacks of the four to make the product whose turn it is in each free slot. The Refinery and Toolsmith of one castle add up.
 2. **One transfer into each kingdom at a time.** A castle whose kingdom has a transfer on its way gets nothing this round. `RS` is stamped when the game sends it (`seenAt`), so the plugin counts it down itself.
