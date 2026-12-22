@@ -24,19 +24,19 @@ if (require('node:worker_threads').isMainThread)
             },
             { type: "CastlePicker", key: "sourceCastle", kingdom: 0, default: null },
             ...require("../../commanderOptions.js").commanderOptions(),
-            { type: "SkipTypes", key: "skipTypes", default: null, advanced: true },
+            { type: "SkipTypes", key: "skipTypes", default: null },
             ...require("../../army.js").armyOptions({ sides: { left: true, front: true, right: true, courtyard: true }, waves: "all", tools: ["noChests", "lowValueChests", "eventWallToolsFirst"], whenNoTools: "eventTools", unitOrder: "unitOrder", supply: "supply" }),
             {
                 type: "Checkbox",
                 key: "eventWallToolsFirst",
                 default: false,
-                army: "autofill", advanced: true
+                army: "autofill"
             },
             {
                 type: "Checkbox",
                 key: "lowValueChests",
                 default: false,
-                army: "autofill", advanced: true
+                army: "autofill"
             },
             ...require("../../khan.js").khanWaveOptions(),
             {
@@ -49,26 +49,26 @@ if (require('node:worker_threads').isMainThread)
                 key: "useCoin",
                 default: true
             },
-            { type: "Checkbox", key: "spyWaveOne", default: false, advanced: true },
-            { type: "Checkbox", key: "spyWaveRanged", default: true, advanced: true },
+            { type: "Checkbox", key: "spyWaveOne", default: false },
+            { type: "Checkbox", key: "spyWaveRanged", default: true },
             {
                 type: "Checkbox",
                 key: "noChests",
                 army: "autofill",
-                default: false, advanced: true
+                default: false
             },
             require("../../army.js").unitOrderOption(),
             require("../../army.js").supplyOption(require("../../army.js").SUPPLY_SWITCHES),
             {
                 type: "Text",
                 key: "scoreShutoff",
-                default: "", advanced: true
+                default: ""
             },
             ...require("../../khan.js").khanChainOptions(),
             {
                 type: "Checkbox",
                 key: "dryRun",
-                default: false, advanced: true
+                default: false
             }
         ]
 

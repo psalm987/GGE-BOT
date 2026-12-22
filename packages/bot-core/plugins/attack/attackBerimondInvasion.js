@@ -8,7 +8,7 @@ const FIRST_TOOL_WAVES = [1, 2, 3, 4]
  */
 const waveOptions = () => [{
     type: "Select", key: "eventToolsFrom", selection: ["Wave 2", "Wave 3", "Wave 4", "Wave 5"], default: 0, army: "autofill",
-    legacy: { from: { wavesTillChests: "4" }, cases: [], otherwise: 0 }, advanced: true,
+    legacy: { from: { wavesTillChests: "4" }, cases: [], otherwise: 0 },
 }]
 
 if (require('node:worker_threads').isMainThread)
@@ -34,27 +34,27 @@ if (require('node:worker_threads').isMainThread)
                 type: "Checkbox",
                 key: "lowValueChests",
                 default: false,
-                army: "autofill", advanced: true
+                army: "autofill"
             },
             ...waveOptions(),
             {
                 type: "Checkbox",
                 key: "noEventTools",
                 army: "autofill",
-                default: false, advanced: true
+                default: false
             },
             {
                 type: "Checkbox",
                 key: "reputation",
                 army: "autofill",
-                default: false, advanced: true
+                default: false
             },
             require("../../army.js").unitOrderOption(),
             require("../../army.js").supplyOption(),
             {
                 type: "Checkbox",
                 key: "dryRun",
-                default: false, advanced: true
+                default: false
             }
         ]
 

@@ -9,7 +9,7 @@ const optionDefs = [
         ],
         default: []
     },
-    { type: "Checkbox", key: "dryRunDonations", default: false, advanced: true },
+    { type: "Checkbox", key: "dryRunDonations", default: false },
 ]
 
 if (require('node:worker_threads').isMainThread)

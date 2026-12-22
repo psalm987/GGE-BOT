@@ -208,7 +208,6 @@ async function openFigures(page) {
 /** Opens the Command Center on an account from the account center, as a player does, and waits for its header. */
 async function openAccount(page, account = "Ironhold") {
     await page.goto(CLIENT_URL)
-    await page.evaluate(() => localStorage.setItem("gge.panelMode", "advanced"))
     await openLink(page, account).click()
     await page.waitForURL(/\/a\/[^/]+\/live$/)
     await page.getByRole("combobox", { name: "Switch account" }).waitFor()
@@ -618,7 +617,7 @@ async function driveEventCamps(page) {
     await storePluginSettings({ accountName: "Ironhold", plugin: "attackNomads", enabled: true, options: { useFeather: true, scoreShutoff: "5000", lowValueChests: true } })
     await storePluginSettings({ accountName: "Ironhold", plugin: "attackSamurai", enabled: false, options: { noChests: true, useCoin: true, scoreShutoff: "" } })
 
-    const tab = () => page.getByRole("tabpanel")
+    const tab = () => page.locator(".gge-panel").getByRole("tabpanel")
     const chosen = async name => (await tab().getByRole("combobox", { name, exact: true }).locator("xpath=ancestor::div[contains(@class,'ant-select')][1]").innerText()).trim()
     const dropdownOf = name => openSelect(page, tab().getByRole("combobox", { name, exact: true }), name)
     const pickOption = (name, text) => selectOption(page, tab().getByRole("combobox", { name, exact: true }), name, text)
@@ -638,11 +637,11 @@ async function driveEventCamps(page) {
     await page.setViewportSize(WIDE_VIEW)
     await openModule(page, "Nomads, Samurai and Daimyo")
     await open()
-    const tabs = await page.getByRole("tab").allInnerTexts()
-    assert(JSON.stringify(tabs) === JSON.stringify(["Attack Nomads", "Attack Samurai"]), `each event has a tab of its own: ${tabs.join(" | ")}`)
+    const tabs = await page.locator(".gge-panel").getByRole("tab").allInnerTexts()
+    assert(JSON.stringify(tabs) === JSON.stringify(["Attack Nomads", "Attack Samurai", "Attack Daimyo"]), `each event has a tab of its own: ${tabs.join(" | ")}`)
 
     assert(await chosen("Camps to attack") === "Cycle mode with time skips (classic)", "a Nomads config stored before the modes stays on every camp with time skips")
-    assert(await chosen("Event difficulty") === "Intermediate+", "the difficulty stays on Intermediate+")
+    assert(await chosen("Event difficulty") === "Highest unlocked difficulty", "a config stored without a difficulty shows the highest unlocked one")
     assert(await chosen("Horse") === "Feather", "a config stored with Use fast horse feathers shows Horse as Feather")
     assert(await chosen("Tools") === "Wave 1 tools and event boosters", "a config stored with event tools allowed shows Tools as wave 1 tools and event boosters")
     assert(await number("Stop at this score").inputValue() === "5000", "the score stored as the text 5000 shows as the number 5000")
@@ -662,12 +661,12 @@ async function driveEventCamps(page) {
     await number("Camp X").fill("640")
     await number("Camp Y").fill("12")
 
-    // The list draws only the choices in view. From Intermediate+, eight steps down reach the thirteenth and last choice.
+    // The list draws only the choices in view. Keeping the game's own difficulty is one step above the last choice.
     const difficulties = await dropdownOf("Event difficulty")
-    for (let step = 0; step < 8; step++) await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("ArrowUp")
     await page.keyboard.press("Enter")
     await difficulties.waitFor({ state: "hidden" })
-    assert(await chosen("Event difficulty") === "Keep the game's current difficulty", "the difficulty list ends with keeping the game's own difficulty")
+    assert(await chosen("Event difficulty") === "Keep the game's current difficulty", "the difficulty list offers keeping the game's own difficulty")
     const castles = await optionsOf("Castle to attack from")
     assert(castles.length === 2 && castles[0].startsWith("Main castle · Ironhold") && castles[1].startsWith("Outpost · Ironhold Watch"), `the source castle lists only the Great Empire's castles: ${castles.join(" | ")}`)
     await pickOption("Castle to attack from", "Ironhold Watch")
@@ -677,7 +676,7 @@ async function driveEventCamps(page) {
     await pickOption("Horse", "By distance")
     await tab().getByText("Feather beyond", { exact: true }).first().waitFor()
     assert(await number("Feather beyond").inputValue() === "15", "choosing By distance shows Feather beyond, at 15")
-    assert(await tab().getByText("clicks", { exact: true }).first().isVisible() && await tab().getByText("tiles", { exact: true }).count() === 0, "Feather beyond counts in clicks, not tiles")
+    assert(await field("Feather beyond").getByText("clicks", { exact: true }).isVisible() && await tab().getByText("tiles", { exact: true }).count() === 0, "Feather beyond counts in clicks, not tiles")
 
     assert(JSON.stringify(await optionsOf("Tools")) === JSON.stringify(["No tools", "Wave 1 tools only", "Wave 1 tools and event boosters"]), "Tools offers no tools, wave 1 tools, and wave 1 tools with event boosters")
     await pickOption("Tools", "No tools")
@@ -690,6 +689,7 @@ async function driveEventCamps(page) {
     await tab().getByRole("button", { name: "Apply to all events" }).click()
     await page.getByText("Horse copied to every event").first().waitFor()
     await page.getByRole("tab", { name: /Attack Samurai/ }).click()
+    await page.locator("[id$=panel-attackNomads]").waitFor({ state: "hidden" })
     await tab().getByRole("combobox", { name: "Horse", exact: true }).waitFor()
     assert(await chosen("Horse") === "By distance", "Apply to all events copies the Nomads horse to Samurai")
     assert(await chosen("Tools") === "Wave 1 tools only", "a Samurai config stored with Don't use event tools shows Tools as wave 1 tools only")
@@ -697,9 +697,10 @@ async function driveEventCamps(page) {
     assert(await number("Stop at this score").inputValue() === "0", "a score stored as empty text shows as 0, which is no limit")
     assert((await optionsOf("Castle to attack from")).length === 2, "Samurai picks from the same castles")
     await page.getByRole("tab", { name: /Attack Nomads/ }).click()
+    await page.locator("[id$=panel-attackSamurai]").waitFor({ state: "hidden" })
 
     const card = page.locator(".ant-card", { has: page.getByText("All events", { exact: true }) })
-    assert((await card.getByText(/attacks in 24 hours/).innerText()).startsWith("3500"), "the All events card shows the account's daily cap")
+    assert((await card.getByText(/attacks in 24 hours/).innerText()).startsWith("4500"), "the All events card shows the account's daily cap")
     assert(await card.getByRole("link", { name: "Change it in Account settings" }).getAttribute("href") === `/a/${ironhold.id}/settings`, "and links to Account settings")
     const picker = page.locator("[data-commander-picker]")
     assert(await picker.getByText("One list for every attack on this page.", { exact: false }).isVisible() && await picker.getByText("You have 18 commanders (positions 1–18).", { exact: false }).isVisible(),
@@ -715,9 +716,9 @@ async function driveEventCamps(page) {
     await page.getByText("Ironhold saved").first().waitFor()
     const sorted = options => JSON.stringify(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)))
     const nomads = await stored("attackNomads"), samurai = await stored("attackSamurai")
-    const wanted = { targetMode: 2, targetX: 640, targetY: 12, eventDifficulty: 12, sourceCastle: { kingdom: 0, id: 1002 }, attacksPerRun: 5, scoreShutoff: 5000, horse: 3, tools: 0, attackWaves: 2, minTroops: 300, attackCourtyard: false, lowValueChests: true }
+    const wanted = { targetMode: 2, targetX: 640, targetY: 12, eventDifficulty: 12, sourceCastle: { kingdom: 0, id: 1002 }, attacksPerRun: 5, scoreShutoff: 5000, tools: 0, attackWaves: 2, minTroops: 300, attackCourtyard: false, lowValueChests: true }
     assert(nomads.enabled && sorted(nomads.options) === sorted(wanted), `Nomads saves the new options and none of the old ones: ${JSON.stringify(nomads.options)}`)
-    assert(!samurai.enabled && sorted(samurai.options) === sorted({ horse: 3, tools: 1 }), `Samurai saves by itself, with its old options as choices: ${JSON.stringify(samurai.options)}`)
+    assert(!samurai.enabled && sorted(samurai.options) === sorted({ tools: 1 }), `Samurai saves by itself, with its old options as choices: ${JSON.stringify(samurai.options)}`)
 
     await open()
     assert(await chosen("Camps to attack") === "Skip mode: one camp, uses time skips" && await number("Camp X").inputValue() === "640" && await number("Camp Y").inputValue() === "12", "the mode and the camp come back after a reload")
@@ -1156,8 +1157,7 @@ async function drivePluginSettings(page) {
     const saveBar = page.locator(DIRTY_FOOTER)
     const noToggleOrChecks = async what => {
         assert(await page.getByText("Setup checks").count() === 0 && await page.getByRole("complementary", { name: "Setup checks" }).count() === 0, `${what} has no Setup checks panel`)
-        const items = await page.locator(".gge-panel-mode .ant-segmented-item").count()
-        assert(items === 0 || items === 2, `${what} shows the Simple and Advanced toggle only when it has advanced options (${items} items)`)
+        assert(await page.locator(".gge-panel-head .ant-segmented").count() === 0, `${what} has no Simple and Advanced toggle`)
     }
 
     // Nomads, Samurai and Daimyo has a tab for each plugin, so the form is the open tab's panel.
@@ -1300,7 +1300,7 @@ async function driveStationSettings(page) {
     await openModule(page, "Alert and autostation")
     const dialog = page.locator(".gge-panel")
 
-    assert(await page.locator(".gge-panel-mode .ant-segmented-item").count() === 2, "the Auto Station panel has the Simple and Advanced toggle")
+    assert(await page.locator(".gge-panel-head .ant-segmented").count() === 0, "the Auto Station panel has no Simple and Advanced toggle")
     assert(await dialog.getByText("Running this plugin ends the account’s beginner or peace protection.").count() === 1, "the page's alert says stationing ends protection")
     assert(await dialog.getByText("Sending troops to an alliance castle ends your beginner or peace protection.").count() === 0, "the peace warning is not repeated as a heading in the form")
     assert(await dialog.getByText("When a player attacks one of your castles, moves its troops to a protected alliance castle just before the attack lands, then calls them home.").count() === 1, "the header describes Auto Station")
@@ -1348,7 +1348,7 @@ async function driveStationSettings(page) {
         await page.getByText("Auto Station moves the troops out just before.", { exact: false }).first().waitFor()
         assert(true, `the bell words an incoming attack at ${width}`)
         const href = await page.getByRole("link", { name: "View logs for Ironhold" }).first().getAttribute("href")
-        assert(href === `/logs?account=${notice.accountId}&tag=autoStation`, `its View logs link opens Ironhold's Auto Station lines (${href})`)
+        assert(href === `/a/${notice.accountId}/logs?tag=autoStation`, `its View logs link opens Ironhold's Auto Station lines (${href})`)
         await axe(page, `bell incoming attack ${width}`)
         assert(await overflowOf(page) <= 0, `no horizontal overflow at ${width} with the bell open`)
         await page.screenshot({ path: `${shots}/bell-incoming-attack-${width}.png` })
@@ -1562,7 +1562,7 @@ async function driveGlorySettings(page) {
         await page.waitForTimeout(400)
         const dialog = page.getByRole("tabpanel")
 
-        assert(await page.locator(".gge-panel-mode .ant-segmented-item").count() === 2, `${plugin}: the panel has the Simple and Advanced toggle`)
+        assert(await page.locator(".gge-panel-head .ant-segmented").count() === 0, `${plugin}: the panel has no Simple and Advanced toggle`)
         assert(await dialog.getByText(described, { exact: false }).isVisible(), `${plugin}: the header describes the plugin`)
         assert(await dialog.getByText("Hard and above are rented with rubies when you pick one by hand", { exact: false }).isVisible(), `${plugin}: the difficulty help says tiers 5 and up are rented with rubies`)
         assert(await page.locator("[data-commander-picker]").isVisible(), `${plugin}: the page's commander picker shows above the tabs`)
@@ -2360,8 +2360,6 @@ async function driveGroupPages(page) {
     try {
         await page.setViewportSize(WIDE_VIEW)
         await page.goto(`${CLIENT_URL}${base}/offense`)
-        await page.evaluate(() => localStorage.removeItem("gge.panelMode"))
-        await page.reload()
         await page.getByRole("heading", { name: "Offense", level: 1 }).waitFor()
         assert(await tabNamed(page, "Berimond", true).count() === 1 && pathOf() === `${base}/offense`, "Offense opens on its first tab, Berimond")
         const names = await tabs().getByRole("tab").allInnerTexts()
@@ -2371,12 +2369,7 @@ async function driveGroupPages(page) {
         await page.waitForURL(url => url.pathname === `${base}/offense/khan`)
         await page.locator(".gge-panel-name", { hasText: "Khan" }).waitFor()
         assert(await page.locator(".gge-panel-name").count() === 1, "Khan's tab shows Khan's settings in the page")
-        assert(await page.locator(".gge-panel-mode").count() === 1, "a module with advanced options offers Simple and Advanced")
-        await page.locator(".gge-panel-mode").getByText("Advanced", { exact: true }).click()
-        await page.reload()
-        await page.locator(".gge-panel-foot").waitFor()
-        assert(await page.evaluate(() => localStorage.getItem("gge.panelMode")) === "advanced" && await page.locator(".gge-panel-mode .ant-segmented-item-selected").innerText() === "Advanced", "the Simple or Advanced pick survives a reload")
-        await page.evaluate(() => localStorage.removeItem("gge.panelMode"))
+        assert(await page.locator(".gge-panel-head .ant-segmented").count() === 0, "Khan has no Simple and Advanced toggle")
 
         await tabNamed(page, "Leveller").click()
         await page.waitForURL(url => url.pathname === `${base}/offense/leveller`)
@@ -2470,10 +2463,8 @@ async function drivePanel(page) {
     const dialog = name => page.locator(".gge-panel", { has: page.locator(".gge-panel-name", { hasText: name }) })
     const footer = () => page.locator(".gge-panel-foot")
     const footerText = () => footer().locator(".gge-panel-foot-text").innerText()
-    const mode = () => page.evaluate(() => localStorage.getItem("gge.panelMode"))
     const tab = (name, selected) => tabNamed(page, name, selected)
     const radiusBox = () => dialog("Fortress").getByRole("spinbutton", { name: "Search radius" }).first()
-    const modeButton = name => dialog("Fortress").locator(".gge-panel-mode").getByText(name, { exact: true })
     const theme = async (name, width) => {
         await page.evaluate(t => t === "dark" ? localStorage.setItem("gge.theme", "dark") : localStorage.removeItem("gge.theme"), name)
         await page.setViewportSize(width)
@@ -2484,8 +2475,6 @@ async function drivePanel(page) {
 
     await page.setViewportSize(WIDE_VIEW)
     await page.goto(`${CLIENT_URL}${offense}`)
-    await page.evaluate(() => localStorage.removeItem("gge.panelMode"))
-    await page.reload()
     await page.getByRole("heading", { name: "Offense", level: 1 }).waitFor()
     assert(await tab("Fortress").count() === 1 && await tab("Towers").count() === 1, "Fortress and Towers are tabs of Offense")
 
@@ -2496,18 +2485,12 @@ async function drivePanel(page) {
     const head = dialog("Fortress").locator(".gge-panel-head")
     assert(await head.getByRole("heading", { name: "Fortress" }).isVisible() && /Attacks .* fortress/i.test(await head.locator(".gge-panel-text").innerText()), "the header names the module and says what it does")
     assert((await head.getByRole("link", { name: "Guide" }).getAttribute("href")).endsWith("/modules/fortress/"), "the Guide link goes to the module's docs page")
-    assert(await mode() === null && await modeButton("Simple").locator("xpath=ancestor::label").getAttribute("class").then(c => c.includes("selected")), "the panel starts on Simple")
+    assert(await head.locator(".ant-segmented").count() === 0, "the header has no Simple and Advanced toggle")
     assert(await footerText() === "No changes" && await footer().getByRole("button", { name: "Save changes" }).isDisabled(), "the footer says No changes and Save changes waits")
     assert(await dialog("Fortress").getByRole("tab").count() === 3, "a plugin tab each for the three fortress kingdoms")
-    assert(await radiusBox().isHidden(), "Simple hides Search radius, an advanced option")
-    assert(await dialog("Fortress").getByLabel("Castle to attack from").first().isVisible(), "Simple shows the castle to attack from")
-    await page.screenshot({ path: `${out}/panel-fortress-simple-1440.png` })
-    await axe(page, "panel simple 1440")
-
-    await modeButton("Advanced").click()
-    assert(await mode() === "advanced" && await radiusBox().isVisible(), "Advanced shows Search radius and the browser remembers the choice")
-    await page.screenshot({ path: `${out}/panel-fortress-advanced-1440.png` })
-    await axe(page, "panel advanced 1440")
+    assert(await radiusBox().isVisible() && await dialog("Fortress").getByLabel("Castle to attack from").first().isVisible(), "the main and the finer settings show at once")
+    await page.screenshot({ path: `${out}/panel-fortress-1440.png` })
+    await axe(page, "panel 1440")
     await radiusBox().fill("1200")
     assert(await footerText() === "Unsaved changes: 1" && await footer().getByRole("button", { name: "Save changes" }).isEnabled(), "an edit counts in the footer and Save changes wakes")
     await footer().getByRole("button", { name: "Save changes" }).click()
@@ -2517,19 +2500,13 @@ async function drivePanel(page) {
 
     await page.reload()
     await dialog("Fortress").waitFor()
-    assert(new URL(page.url()).pathname === `${offense}/fortress` && await mode() === "advanced", "a reload keeps the tab open on Advanced")
+    assert(new URL(page.url()).pathname === `${offense}/fortress`, "a reload keeps the tab open")
     assert((await radiusBox().inputValue()).replace(/\D/g, "") === "1200", "the saved value is back after the reload")
-    await modeButton("Simple").click()
-    assert(await radiusBox().isHidden(), "Simple hides it again")
-    await modeButton("Advanced").click()
-    assert((await radiusBox().inputValue()).replace(/\D/g, "") === "1200", "a value hidden by Simple is kept")
-    await modeButton("Simple").click()
     await dialog("Fortress").getByLabel("Castle to attack from").first().focus()
 
     await dialog("Fortress").getByRole("tab").nth(1).click()
     assert(new URL(page.url()).searchParams.get("tab") === "attackFortressesEverWinterGlacier", "a plugin tab writes itself to the address")
 
-    await modeButton("Advanced").click()
     await radiusBox().fill("900")
     await footer().getByRole("button", { name: "Cancel" }).click()
     assert(new URL(page.url()).pathname.startsWith(`${offense}/fortress`) && await radiusBox().inputValue() !== "900" && await footerText() === "No changes", "Cancel drops the edit and stays on the tab")
@@ -2558,13 +2535,14 @@ async function drivePanel(page) {
     await tab("Towers").click()
     await dialog("Towers").waitFor()
     assert(await dialog("Towers").locator(".gge-panel-body > :last-child[data-commander-picker], .gge-panel-body > [data-commander-picker]:last-child").count() === 1, "the commander picker is the last card of Towers")
-    assert(await dialog("Towers").locator(".gge-collapse-toggle").count() > 0, "Towers' options are cards that open and close")
-    await page.screenshot({ path: `${out}/panel-towers-simple-1440.png` })
+    const cards = dialog("Towers").locator(".gge-group .gge-collapse-toggle")
+    assert(await cards.count() > 0 && await dialog("Towers").locator(".gge-group .gge-collapse-toggle[aria-expanded=false]").count() === 0, "Towers' options are cards that all start open")
+    await page.screenshot({ path: `${out}/panel-towers-1440.png` })
 
     await page.goto(`${CLIENT_URL}/a/${ironhold.id}/production/feast-equipment`)
     await dialog("Feasts and equipment").waitFor()
     assert(await dialog("Feasts and equipment").getByRole("tab").count() === 2, "Feasts and equipment has a tab for each of its two plugins")
-    await page.screenshot({ path: `${out}/panel-feast-equipment-simple-1440.png` })
+    await page.screenshot({ path: `${out}/panel-feast-equipment-1440.png` })
 
     for (const [name, width, label] of [["light", WIDE_VIEW, "1440"], ["dark", WIDE_VIEW, "1440"], ["light", PHONE_VIEW, "390"], ["dark", PHONE_VIEW, "390"]]) {
         await theme(name, width)
@@ -2574,18 +2552,15 @@ async function drivePanel(page) {
         await shoot(`panel-tabs-${label}`, name)
         await axe(page, `tabs ${label} ${name}`)
         for (const [module, address, id] of [["Fortress", `${offense}/fortress`, "fortress"], ["Towers", `${offense}/towers`, "towers"], ["Feasts and equipment", `/a/${ironhold.id}/production/feast-equipment`, "feast-equipment"]]) {
-            for (const level of ["simple", "advanced"]) {
-                await page.evaluate(l => localStorage.setItem("gge.panelMode", l), level)
-                await page.goto(`${CLIENT_URL}${address}`)
-                await dialog(module).waitFor()
-                await page.waitForTimeout(500)
-                assert(await overflowOf(page) <= 0, `no horizontal overflow on ${module} ${level} at ${label} (${name})`)
-                await shoot(`panel-${id}-${level}-${label}`, name)
-                if (name === "light") await axe(page, `${module} ${level} ${label}`)
-            }
+            await page.goto(`${CLIENT_URL}${address}`)
+            await dialog(module).waitFor()
+            await page.waitForTimeout(500)
+            assert(await overflowOf(page) <= 0, `no horizontal overflow on ${module} at ${label} (${name})`)
+            await shoot(`panel-${id}-${label}`, name)
+            if (name === "light") await axe(page, `${module} ${label}`)
         }
     }
-    await page.evaluate(() => { localStorage.removeItem("gge.theme"); localStorage.removeItem("gge.panelMode") })
+    await page.evaluate(() => localStorage.removeItem("gge.theme"))
 
     await page.setViewportSize(WIDE_VIEW)
     await rpc(page, "account/setLocale", { locale: "ar" })
@@ -2594,7 +2569,7 @@ async function drivePanel(page) {
     assert(await page.evaluate(() => document.documentElement.dir) === "rtl", "in Arabic the panel is right to left")
     assert(await overflowOf(page) <= 0, "no horizontal overflow in the Arabic panel at 1440")
     await axe(page, "panel Arabic 1440")
-    await page.screenshot({ path: `${out}/panel-fortress-simple-ar-1440.png` })
+    await page.screenshot({ path: `${out}/panel-fortress-ar-1440.png` })
     await page.setViewportSize(PHONE_VIEW)
     await page.waitForTimeout(400)
     await axe(page, "panel Arabic 390")
@@ -3658,7 +3633,7 @@ async function driveUxWheel(page) {
 }
 
 /**
- * The narrowing and the words: no Setup checks and a Simple/Advanced toggle on a module panel, wolves instead of dogs, clicks
+ * The narrowing and the words: no Setup checks and no Simple/Advanced toggle on a module panel, wolves instead of dogs, clicks
  * instead of tiles (Feather beyond and the search radius), the preset count and the disabled New button at the limit, and a
  * sidebar that keeps its scroll position across a group toggle, a module, and a move to another page.
  */
@@ -3677,7 +3652,7 @@ async function driveUxNarrow(page) {
     await openOptionCards(page)
     await page.waitForTimeout(300)
     assert(await page.getByText("Setup checks").count() === 0 && await page.getByRole("complementary", { name: "Setup checks" }).count() === 0, "a module page has no Setup checks panel")
-    assert(await page.locator(".gge-panel-mode .ant-segmented-item").count() === 2, "a module panel has the Simple and Advanced toggle")
+    assert(await page.locator(".gge-panel-head .ant-segmented").count() === 0, "a module panel has no Simple and Advanced toggle")
     assert(await green.getByRole("checkbox", { name: "Send wolves only" }).isVisible(), "the Towers option says Send wolves only")
     assert(await green.getByText("Sends only wolves. Other troops stay home.").isVisible(), "its help says wolves too")
     assert(await page.getByText(/\bdogs?\b/i).count() === 0, "no dogs anywhere on the page")
@@ -5281,15 +5256,6 @@ async function driveStore(page) {
 
 ;(async () => {
     const browser = await chromium.launch()
-    // Module panels open on Simple, which hides the advanced options most phases read. The panel phase picks its own mode.
-    if (process.env.DRIVE_ONLY !== "panel") {
-        const newPage = browser.newPage.bind(browser)
-        browser.newPage = async options => {
-            const page = await newPage(options)
-            await page.addInitScript(() => { if (!localStorage.getItem("gge.panelMode")) localStorage.setItem("gge.panelMode", "advanced") })
-            return page
-        }
-    }
     if (process.env.DRIVE_ONLY === "build") {
         const demo = await browser.newPage({ viewport: WIDE_VIEW })
         await demo.goto(`${CLIENT_URL}/login`)

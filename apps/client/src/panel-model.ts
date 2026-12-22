@@ -1,26 +1,11 @@
 import { holdsValue, type ArmyMode, type OptionValue, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue } from "@gge/contracts"
 import type { OptionValues } from "./plugin-values.ts"
 
-/** Simple shows what a new player sets for a plugin to do anything. Advanced adds pacing, floors, ratios, retries, dry runs and the rest. */
-export type PanelMode = "simple" | "advanced"
-
-const MODE_KEY = "gge.panelMode"
-
-export function readPanelMode(): PanelMode {
-    try { return localStorage.getItem(MODE_KEY) === "advanced" ? "advanced" : "simple" } catch { return "simple" }
-}
-export function rememberPanelMode(mode: PanelMode) {
-    try { localStorage.setItem(MODE_KEY, mode) } catch { /* the pick just isn't remembered */ }
-}
-
-export const isAdvanced = (def: PluginOptionDef) => def.type !== "" && def.advanced === true
-
-/** What an option's visibility depends on: the panel's mode, the plugin's army mode, and the form's values. */
-export type ShowContext = { mode: PanelMode; armyMode: ArmyMode; values: Record<string, unknown> }
+/** What an option's visibility depends on: the plugin's army mode and the form's values. */
+export type ShowContext = { armyMode: ArmyMode; values: Record<string, unknown> }
 
 /** Why an option is out of sight, or undefined when it shows. A hidden option stays in its form and keeps its saved value. */
-export function hiddenBy(def: PluginOptionDef, { mode, armyMode, values }: ShowContext): "advanced" | "army" | "choice" | undefined {
-    if (mode === "simple" && isAdvanced(def)) return "advanced"
+export function hiddenBy(def: PluginOptionDef, { armyMode, values }: ShowContext): "army" | "choice" | undefined {
     if ("army" in def && def.army !== undefined && def.army !== armyMode) return "army"
     if (def.type !== "" && def.showWhen !== undefined && !def.showWhen.in.includes(Number(values[def.showWhen.key]))) return "choice"
     return undefined
@@ -54,14 +39,14 @@ export function groupShows(group: OptionGroup, context: ShowContext): boolean {
 }
 
 /** An option the settings can't be saved with, as the panel names it. */
-export type Invalid = { plugin: string; key: string; def: PluginOptionDef; advanced: boolean }
+export type Invalid = { plugin: string; key: string; def: PluginOptionDef }
 
 export const rowsComplete = (columns: readonly RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(column => row[column.key] !== undefined && row[column.key] !== null))
 
 /** The options of a plugin that block a save: a table with a half-filled row. */
 export function invalidOptions(entry: PluginCatalogEntry, options: OptionValues = {}): Invalid[] {
     return entry.options.flatMap((def): Invalid[] =>
-        def.type === "Rows" && !rowsComplete(def.columns, options[def.key] as RowValue[] | undefined) ? [{ plugin: entry.key, key: def.key, def, advanced: isAdvanced(def) }] : [])
+        def.type === "Rows" && !rowsComplete(def.columns, options[def.key] as RowValue[] | undefined) ? [{ plugin: entry.key, key: def.key, def }] : [])
 }
 
 export type FooterState = { kind: "clean" } | { kind: "changes"; count: number } | { kind: "invalid"; field: Invalid }

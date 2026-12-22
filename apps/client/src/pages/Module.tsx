@@ -3,7 +3,7 @@ import { App, Card, Progress, Skeleton, Tabs, Tag, Typography, type FormInstance
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Navigate, useSearchParams } from "react-router"
-import { CommanderMap, MODULES, type ModuleDef, type PluginCatalogEntry, type PublicAccount } from "@gge/contracts"
+import { CommanderMap, type ModuleDef, type PluginCatalogEntry, type PublicAccount } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { commandHref } from "../nav.ts"
@@ -20,7 +20,7 @@ import { PanelFooter, PanelHeader } from "../components/PanelChrome.tsx"
 import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } from "../components/PluginPanels.tsx"
 import { attackPluginsOn, changeCount, changedPlugins, commanderPlugins, commandersDiffer, dailyAsked, moduleReducer, pluginsToSave, sharedCommanders, startModule, type ModuleState } from "../module-values.ts"
 import { mapDecides } from "../commander-map.ts"
-import { footerState, invalidOptions, isAdvanced, readPanelMode, rememberPanelMode, type PanelMode } from "../panel-model.ts"
+import { footerState, invalidOptions } from "../panel-model.ts"
 import { cardsOf, optionsToSave, optionValues, pluginFormValues, type OptionValues } from "../plugin-values.ts"
 import { setUnsaved } from "../unsaved.ts"
 import "../components/module-panel.css"
@@ -64,13 +64,7 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
     const [mixed, setMixed] = useState(() => commandersDiffer(entries, pluginFormValues(entries, account.plugins)))
     const forms = useRef(new Map<string, FormInstance>())
     const dirty = changedPlugins(entries, state).length > 0
-    const [mode, setMode] = useState<PanelMode>(readPanelMode)
-    const hasAdvanced = entries.some(entry => entry.options.some(isAdvanced))
     const invalid = entries.flatMap(entry => invalidOptions(entry, state.values[entry.key]?.options))
-    // A setting that can't be saved and sits in Advanced switches the panel there, so it can be seen, without changing the pick the browser remembers.
-    const advancedInvalid = invalid.some(field => field.advanced)
-    useEffect(() => { if (advancedInvalid) setMode("advanced") }, [advancedInvalid])
-    const pickMode = (next: PanelMode) => { setMode(next); rememberPanelMode(next) }
 
     useEffect(() => {
         setUnsaved(dirty)
@@ -114,13 +108,13 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
     const autoStation = entries.find(entry => entry.key === "autoStation")
 
     const sections = entries.map(entry => (
-        <PluginSection key={`${entry.key}-${resetKey}`} entry={entry} state={state} disabled={save.isPending} mode={mode}
+        <PluginSection key={`${entry.key}-${resetKey}`} entry={entry} state={state} disabled={save.isPending} grouped
             castles={castles} accountId={account?.id}
             register={form => form ? forms.current.set(entry.key, form) : forms.current.delete(entry.key)}
             onOptions={options => dispatch({ type: "options", plugin: entry.key, options })} />
     ))
     const cards = entries.flatMap(entry => cardsOf(entry).map(card => (
-        <PluginSection key={`${entry.key}-${card}-${resetKey}`} entry={entry} card={card} state={state} disabled={save.isPending} mode={mode}
+        <PluginSection key={`${entry.key}-${card}-${resetKey}`} entry={entry} card={card} state={state} disabled={save.isPending} grouped
             castles={castles} accountId={account?.id}
             register={form => form ? forms.current.set(`${entry.key}:${card}`, form) : forms.current.delete(`${entry.key}:${card}`)}
             onOptions={options => dispatch({ type: "options", plugin: entry.key, options })} />
@@ -156,7 +150,7 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
 
     return (
         <div className="gge-panel" data-inline="">
-            <PanelHeader module={module} mode={hasAdvanced ? mode : undefined} onMode={pickMode} enable={enable || undefined} />
+            <PanelHeader module={module} enable={enable || undefined} />
             <div className="gge-panel-body">
                 {showStatus && (
                     <ParchmentCard title={t("module.status")}>

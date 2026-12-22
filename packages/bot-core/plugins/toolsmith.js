@@ -26,12 +26,12 @@ if (require('node:worker_threads').isMainThread)
                 min: 0,
                 max: 100_000_000,
                 step: 1000,
-                default: 0, advanced: true
+                default: 0
             },
             {
                 type: "Checkbox",
                 key: "dryRunOrders",
-                default: false, advanced: true
+                default: false
             }
         ]
     }
