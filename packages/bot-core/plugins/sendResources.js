@@ -22,7 +22,8 @@ if (require('node:worker_threads').isMainThread)
 const err = require("../err.json")
 const { events, botConfig, playerInfo } = require("../ggeBot.js")
 const { ClientCommands, AreaType, castles, movementEvents } = require("../protocols.js")
-const { ask, chore } = require("../chores.js")
+const { chore } = require("../chores.js")
+const { cartCapacity, learnCapacity, marketInfo } = require("../carts.js")
 const { armyGap } = require("../armyGap.js")
 const { boxMullerRandom } = require("../pacing.js")
 const { pluginMemory } = require("../pluginMemory.js")
@@ -42,9 +43,6 @@ const RETURN_FALLBACK_EXTRA_MS = 60_000
 /** A castle with no marketplace, a target that can't take resources, or a castle the account lacks: looked at again this often. */
 const BLOCKED_MS = 60 * 60_000
 
-/** One cart carries 100 plus the capacity boost, effect 90, in %. Bonuses cmi doesn't list can add more, so each send teaches the real load. */
-const BASE_CART_CAPACITY = 100
-const CART_CAPACITY_EFFECT = 90
 /** The game's movement type of market carts (the client's MOVEMENTTYPE_MARKET). */
 const MARKET_MOVEMENT = 4
 /** Castles that take resources: a main castle, a capital, an outpost or a kingdom castle. */
@@ -95,16 +93,11 @@ const targetText = row => `${row.x}:${row.y}`
 const nextAt = new Map()
 
 /**
- * Cart capacity by castle id, learned from sends. A load that fills every cart only shows a cart takes at least that
- * much, so after one the next send tries one more per cart (`probe`). The first refusal of a try settles it (`settled`).
+ * A load that fills every cart only shows a cart takes at least that much, so after one the next send tries one more
+ * per cart (`probe`). The first refusal of a try settles it (`settled`).
  */
-const learned = new Map()
 const settled = new Set()
 const probe = new Set()
-function cartCapacity(castle, info) {
-    const boost = Number(info?.AE?.find(effect => Number(effect?.[0]) == CART_CAPACITY_EFFECT)?.[1]?.[0]) || 0
-    return Math.max(learned.get(castle.id) ?? 0, Math.floor(BASE_CART_CAPACITY * (1 + boost / 100)))
-}
 
 /** The coin horse that speeds market carts the most, never one paid with rubies, or -1. */
 function cartHorse(castle) {
@@ -119,14 +112,6 @@ function cartHorse(castle) {
         }
     }
     return best
-}
-
-/** Every castle's carts and goods (cmi), by castle id, or undefined when the game didn't answer. */
-async function marketInfo() {
-    const { reply, result } = await ask("cmi", { S: 1, KID: -1 })
-    if (result !== 0 || !Array.isArray(reply?.C))
-        return undefined
-    return new Map(reply.C.map(c => [Number(c.CID), c]))
 }
 
 /**
@@ -211,7 +196,7 @@ async function sendRow(row, market, dryRun) {
     }
     console.log("sendResourcesSent", JSON.stringify({ SID: castle.id, TX: row.x, TY: row.y, G: goods }))
     if (carts > 0)
-        learned.set(castle.id, Math.max(learned.get(castle.id) ?? 0, Math.ceil(amount / carts)))
+        learnCapacity(castle, amount, carts)
     if (carts >= freeCarts && !settled.has(castle.id))
         probe.add(castle.id)
     info.AC = freeCarts - (carts || freeCarts)

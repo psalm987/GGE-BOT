@@ -13,6 +13,8 @@ const optionDefs = [
     { type: "Rows", key: "toolStockTargets", columns: rowColumns("tool", MAX_TOOLS_PER_ORDER), default: [] },
     { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000 },
     { type: "Number", key: "resourceFloor", min: 0, max: 100_000_000, step: 1000, default: 0 },
+    { type: "Checkbox", key: "supplyTools", default: false },
+    { type: "Number", key: "feedKeep", min: 0, max: 10_000_000, step: 1_000, default: 20_000 },
     { type: "Checkbox", key: "dryRunOrders", default: false },
     { type: "Checkbox", key: "askAllianceHelp", default: false },
 ]
@@ -33,6 +35,8 @@ const { gatesPaidFor } = require("../openGate.js")
 const { versionGroups } = require("../gameItems.js")
 const { PRODUCERS, recruitRules } = require("../recruitable.js")
 const { heldBerimondTitles } = require("../berimondTitles.js")
+const { supply, GOODS } = require("../castleSupply.js")
+const { craftFor } = require("./refineryToolsmith.js")
 const paths = require("../paths.js")
 const loadItem = paths.loadItem
 
@@ -163,6 +167,30 @@ const STATUS_KEY = {
     tooMany: "statusRecruitToolsTooMany", levelLocked: "statusRecruitToolsLevelLocked", gatesOpen: "statusRecruitToolsGatesOpen",
 }
 
+/** Resources are brought in for at most this many full orders of a tool ahead, so a large stock isn't shipped at once. */
+const SUPPLY_ORDERS_AHEAD = 5
+
+/**
+ * What the tool rows still to be ordered are short of: `lacking`, each castle's resources as castleSupply.js takes them,
+ * and `components`, the account balances the Toolsmith makes. `missing` is `[{ castle, unit, count }]`.
+ */
+function shortfall(missing, resourceFloor) {
+    const needed = new Map(), components = {}
+    for (const { castle, unit, count } of missing)
+        for (const [holder, resource, price] of priceOf(unit)) {
+            const n = price * Math.min(count, SUPPLY_ORDERS_AHEAD * MAX_TOOLS_PER_ORDER)
+            if (holder != "castle")
+                components[resource] = (components[resource] ?? 0) + n
+            else if (resource in GOODS) {
+                const entry = needed.get(castle) ?? {}
+                entry[resource] = (entry[resource] ?? resourceFloor) + n
+                needed.set(castle, entry)
+            }
+        }
+    const short = (goods, holder) => Object.fromEntries(Object.entries(goods).map(([name, n]) => [name, n - (Number(holder[name]) || 0)]).filter(([, n]) => n > 0))
+    return { lacking: new Map([...needed].map(([castle, goods]) => [castle, short(goods, castle)])), components: short(components, resources) }
+}
+
 const fewMinutes = () => boxMullerRandom(60_000, 3 * 60_000)
 
 /** The game's help button takes a batch of at least this many soldiers, and the bot asks only while it has more than a minute to go. */
@@ -214,6 +242,7 @@ async function cycle(active) {
     const details = []
     const dryOrdered = new Map(), drySpent = new Map()
     let orders = 0, items = 0, soonest
+    const canMake = new Set()
 
     const places = new Map()
     rows.forEach((row, i) => {
@@ -289,6 +318,7 @@ async function cycle(active) {
                     }
                     return false
                 })
+                mine.forEach(i => canMake.add(i))
                 if (mine.length == 0)
                     continue
                 const queue = await stock.readQueue(castle, list)
@@ -385,6 +415,19 @@ async function cycle(active) {
         if (barracks && barracksNeedHelp(barracks) && active())
             await askAllianceHelp(castle, { type: HELP_RECRUIT, id: 0, ticket: barracks.at, dryRun })
         await pause(2000, 6000)
+    }
+
+    if (pluginOptions.supplyTools) {
+        const missing = [...canMake].filter(i => rows[i].list == TOOLS_LIST).map(i => {
+            const { ref, unit, wodID, stock: target } = rows[i]
+            return { castle: castleOf(ref), unit, count: target - stock.toolStock(wodID, { castle: ref }).total }
+        }).filter(({ castle, count }) => castle && count > 0)
+        const { lacking, components } = shortfall(missing, resourceFloor)
+        const keep = asNumber(pluginOptions.feedKeep, 20_000)
+        if (dryRun && Object.keys(components).length)
+            console.log("supplyWouldCraft", JSON.stringify(components))
+        craftFor(dryRun ? {} : components, keep)
+        await supply("recruitTools", lacking, { keep, dryRun })
     }
 
     const finals = outcomes.map(set => OUTCOMES.find(outcome => set.has(outcome)) ?? "noAnswer")
