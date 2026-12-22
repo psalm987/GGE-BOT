@@ -1323,7 +1323,7 @@
     "senderKeep": "Sender keeps",
     "dryRunTransfers": "Log only: write the transfers to the log instead of sending them",
     "troopTransfer.troopRules.help": "When the kingdom's castle holds fewer of the troop than the floor, the sending kingdom's castle sends enough to fill it up to the amount you set. Troops out on attacks or on their way home count as held. Only the kingdom castles send and take troops: the main castle in the Great Empire, the kingdom castle elsewhere. Berimond is never used. The game takes one transfer into a kingdom at a time, so give each kingdom one sender.",
-    "troopTransfer.toolRules.help": "The same as the troop rules, for tools.",
+    "troopTransfer.toolRules.help": "The same as the troop rules, for tools. Tools can also go to your camp in Berimond while its event runs.",
     "troopTransfer.useTimeSkips.help": "When a transfer is still on its way into a kingdom that needs more, spends time skips to land it so the next one can leave. The Skips settings decide which skips it may spend.",
     "dryRunKut": "Log only, not sent: ",
     "troopTransferSent": "Troops sent to another kingdom: ",

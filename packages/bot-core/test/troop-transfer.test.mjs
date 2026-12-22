@@ -29,6 +29,7 @@ const WORLD = [
 ]
 
 const troopRule = (toKingdom, fromKingdom, below, upTo, extra = {}) => ({ toKingdom, fromKingdom, troop: SPEAR, below, upTo, ...extra })
+const toolRule = (toKingdom, fromKingdom, below, upTo) => ({ toKingdom, fromKingdom, tool: LADDER, below, upTo })
 
 /**
  * The plugin against a game holding `world`. `kut` is answered with `onKut(params)`'s code (0 by default) and, on 0, a
@@ -171,8 +172,30 @@ describe("which castles take part", () => {
         expect(kuts()).toEqual([])
     })
 
-    test("a rule into or out of Berimond is turned down", async () => {
-        const { kuts, status } = run({ options: { troopRules: [troopRule(10, 0, 500, 1000), troopRule(1, 10, 500, 1000)] } })
+    test("tools go into the Berimond camp", async () => {
+        const { kuts } = run({ options: { toolRules: [toolRule(10, 0, 50, 300)] } })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(kuts()).toEqual([kut(10, 0, 10, [[LADDER, 300]])])
+    })
+
+    test("without a Berimond camp, a tool rule into it says there is no castle", async () => {
+        const { kuts, status } = run({ options: { toolRules: [toolRule(10, 0, 50, 300)] }, world: WORLD.filter(c => c[0] != 10) })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(kuts()).toEqual([])
+        expect(status()).toMatchObject({ reasonKey: "statusTroopTransferNoCastle" })
+    })
+
+    test("the editor offers Berimond only as a kingdom to fill with tools", () => {
+        const { mod } = loadModule("plugins/troopTransfer.js", { mainThread: true })
+        const offersBerimond = (rules, column) => !mod.pluginOptions.find(o => o.key == rules).columns.find(c => c.key == column).exclude?.includes(10)
+        expect(offersBerimond("toolRules", "toKingdom")).toBe(true)
+        expect(offersBerimond("toolRules", "fromKingdom")).toBe(false)
+        expect(offersBerimond("troopRules", "toKingdom")).toBe(false)
+        expect(offersBerimond("troopRules", "fromKingdom")).toBe(false)
+    })
+
+    test("troops into Berimond and tools out of it are turned down", async () => {
+        const { kuts, status } = run({ options: { troopRules: [troopRule(10, 0, 500, 1000), troopRule(1, 10, 500, 1000)], toolRules: [toolRule(1, 10, 50, 300)] } })
         await vi.advanceTimersByTimeAsync(10 * MINUTE)
         expect(kuts()).toEqual([])
         expect(status()).toMatchObject({ reasonKey: "statusTroopTransferBadRule" })

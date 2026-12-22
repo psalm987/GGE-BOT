@@ -1329,7 +1329,7 @@
     "senderKeep": "Coinníonn an seoltóir",
     "dryRunTransfers": "Logleabhar amháin: scríobh na haistrithe sa logleabhar in ionad iad a sheoladh",
     "troopTransfer.troopRules.help": "Nuair a bhíonn níos lú den trúpa i gcaisleán na ríochta ná an t-íosmhéid, seolann caisleán na ríochta seolta go leor chun é a líonadh suas go dtí an méid a shocraigh tú. Áirítear trúpaí amuigh ar ionsaithe nó ar a mbealach abhaile mar thrúpaí atá ann. Ní sheolann ná ní ghlacann ach caisleáin na ríochtaí trúpaí: an príomhchaisleán san Impireacht Mhór, caisleán na ríochta in áiteanna eile. Ní úsáidtear Berimond riamh. Ní ghlacann an cluiche ach aistriú amháin isteach i ríocht ag an am, mar sin tabhair seoltóir amháin do gach ríocht.",
-    "troopTransfer.toolRules.help": "Mar an gcéanna leis na rialacha trúpaí, d’uirlisí.",
+    "troopTransfer.toolRules.help": "Mar an gcéanna leis na rialacha trúpaí, d’uirlisí. Is féidir uirlisí a chur chuig do champa in Berimond freisin fad atá an imeacht ar siúl.",
     "troopTransfer.useTimeSkips.help": "Nuair atá aistriú fós ar an mbealach isteach i ríocht a dteastaíonn tuilleadh uaithi, caitheann sé scipeanna ama chun é a thabhairt i dtír ionas gur féidir leis an gcéad cheann eile imeacht. Socraíonn na socruithe Scipeanna ama cé na scipeanna is féidir leis a chaitheamh.",
     "dryRunKut": "Logleabhar amháin, gan seoladh: ",
     "troopTransferSent": "Seoladh trúpaí chuig ríocht eile: ",

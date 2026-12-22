@@ -1325,7 +1325,7 @@
     "senderKeep": "L'expéditeur garde",
     "dryRunTransfers": "Journal seulement : écrire les transferts dans le journal au lieu de les envoyer",
     "troopTransfer.troopRules.help": "Quand le château du royaume a moins de cette troupe que le seuil, le château du royaume expéditeur en envoie assez pour remonter jusqu'à la quantité que vous fixez. Les troupes parties en attaque ou sur le chemin du retour comptent comme présentes. Seuls les châteaux du royaume envoient et reçoivent des troupes : le château principal dans le Grand Empire, le château du royaume ailleurs. Berimond n'est jamais utilisé. Le jeu n'accepte qu'un transfert à la fois vers un royaume, donnez donc un seul expéditeur à chaque royaume.",
-    "troopTransfer.toolRules.help": "Comme les règles des troupes, pour les engins.",
+    "troopTransfer.toolRules.help": "Comme les règles des troupes, pour les engins. Les engins peuvent aussi aller dans votre camp de Berimond pendant l’événement.",
     "troopTransfer.useTimeSkips.help": "Quand un transfert est encore en route vers un royaume qui en a besoin de plus, dépense des accélérateurs de temps pour le faire arriver afin que le suivant puisse partir. Les réglages Accélérateurs de temps décident lesquels il peut dépenser.",
     "dryRunKut": "Journal seulement, non envoyé : ",
     "troopTransferSent": "Troupes envoyées vers un autre royaume : ",

@@ -1325,7 +1325,7 @@
     "senderKeep": "Sūtītājs patur",
     "dryRunTransfers": "Tikai žurnāls: ierakstīt pārvedumus žurnālā, tos nesūtot",
     "troopTransfer.troopRules.help": "Kad karaļvalsts pilī ir mazāk šo karavīru nekā apakšējā robeža, sūtītājas karaļvalsts pils nosūta pietiekami, lai piepildītu līdz tevis iestatītajam daudzumam. Karavīri, kas ir uzbrukumos vai ceļā mājup, skaitās kā esošie. Karavīrus sūta un saņem tikai karaļvalstu pilis: Lielajā impērijā galvenā pils, citur karaļvalsts pils. Berimond nekad netiek izmantots. Spēle vienlaikus pieņem tikai vienu pārvedumu uz karaļvalsti, tāpēc katrai karaļvalstij norādi vienu sūtītāju.",
-    "troopTransfer.toolRules.help": "Tas pats, kas karavīru noteikumi, tikai rīkiem.",
+    "troopTransfer.toolRules.help": "Tas pats, kas karavīru noteikumi, tikai rīkiem. Rīkus var sūtīt arī uz tavu nometni Berimond karaļvalstī, kamēr notiek pasākums.",
     "troopTransfer.useTimeSkips.help": "Kad pārvedums vēl ir ceļā uz karaļvalsti, kurai vajag vairāk, tērē laika izlaidumus, lai tas pienāktu un nākamais varētu doties ceļā. Laika izlaidumu iestatījumi nosaka, kurus izlaidumus tas drīkst tērēt.",
     "dryRunKut": "Tikai žurnāls, nav nosūtīts: ",
     "troopTransferSent": "Karavīri nosūtīti uz citu karaļvalsti: ",

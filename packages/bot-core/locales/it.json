@@ -1325,7 +1325,7 @@
     "senderKeep": "Il mittente tiene",
     "dryRunTransfers": "Solo log: scrive i trasferimenti nel log invece di inviarli",
     "troopTransfer.troopRules.help": "Quando il castello del regno ha meno di quella truppa rispetto alla soglia, il castello del regno mittente ne invia abbastanza per riempirlo fino alla quantità che imposti. Le truppe in attacco o sulla via del ritorno contano come presenti. Solo i castelli del regno inviano e ricevono truppe: il castello principale nel Grande Impero, il castello del regno altrove. Berimond non viene mai usato. Il gioco accetta un solo trasferimento alla volta verso un regno, quindi dai a ogni regno un solo mittente.",
-    "troopTransfer.toolRules.help": "Come le regole delle truppe, per gli strumenti.",
+    "troopTransfer.toolRules.help": "Come le regole delle truppe, per gli strumenti. Gli strumenti possono andare anche nel tuo accampamento a Berimond durante l’evento.",
     "troopTransfer.useTimeSkips.help": "Quando un trasferimento è ancora in viaggio verso un regno che ne ha bisogno di più, spende salti temporali per farlo arrivare così che il prossimo possa partire. Le impostazioni Salti temporali decidono quali può spendere.",
     "dryRunKut": "Solo log, non inviato: ",
     "troopTransferSent": "Truppe inviate a un altro regno: ",

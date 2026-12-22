@@ -1323,7 +1323,7 @@
     "senderKeep": "Avsändaren behåller",
     "dryRunTransfers": "Endast logg: skriv överföringarna i loggen i stället för att skicka dem",
     "troopTransfer.troopRules.help": "När kungadömets slott har färre av truppen än golvet skickar det sändande kungadömets slott tillräckligt för att fylla på upp till det antal du angett. Trupper ute på anfall eller på väg hem räknas som närvarande. Bara kungadömenas slott skickar och tar emot trupper: huvudslottet i Det stora imperiet, kungadömets slott på andra håll. Berimond används aldrig. Spelet tar bara emot en överföring i taget till ett kungadöme, så ge varje kungadöme en avsändare.",
-    "troopTransfer.toolRules.help": "Samma som truppreglerna, för verktyg.",
+    "troopTransfer.toolRules.help": "Samma som truppreglerna, för verktyg. Verktyg kan också skickas till ditt läger i Berimond medan eventet pågår.",
     "troopTransfer.useTimeSkips.help": "När en överföring fortfarande är på väg till ett kungadöme som behöver mer lägger det tidskipp så att den kommer fram och nästa kan ge sig av. Inställningarna för Tidskipp avgör vilka skipp det får använda.",
     "dryRunKut": "Endast logg, inte skickat: ",
     "troopTransferSent": "Trupper skickade till ett annat kungadöme: ",

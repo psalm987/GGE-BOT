@@ -1323,7 +1323,7 @@
     "senderKeep": "Lähettäjä pitää",
     "dryRunTransfers": "Vain loki: kirjoita siirrot lokiin niitä lähettämättä",
     "troopTransfer.troopRules.help": "Kun kuningaskunnan linnassa on yksikköä vähemmän kuin raja, lähettävän kuningaskunnan linna lähettää tarpeeksi täyttämään sen asettamaasi määrään. Hyökkäyksillä tai kotimatkalla olevat joukot lasketaan mukaan. Vain kuningaskuntien linnat lähettävät ja vastaanottavat joukkoja: päälinna Suuressa keisarikunnassa, muualla kuningaskunnan linna. Berimondia ei koskaan käytetä. Peli ottaa kuningaskuntaan vain yhden siirron kerrallaan, joten anna kullekin kuningaskunnalle yksi lähettäjä.",
-    "troopTransfer.toolRules.help": "Sama kuin joukkojen säännöt, työkaluille.",
+    "troopTransfer.toolRules.help": "Sama kuin joukkojen säännöt, työkaluille. Työkaluja voi lähettää myös leiriisi Berimondissa tapahtuman ajan.",
     "troopTransfer.useTimeSkips.help": "Kun siirto on vielä matkalla kuningaskuntaan, joka tarvitsee lisää, käyttää ajanohituksia sen perille saamiseen, jotta seuraava voi lähteä. Ajanohitusasetukset päättävät, mitä ohituksia se saa käyttää.",
     "dryRunKut": "Vain loki, ei lähetetty: ",
     "troopTransferSent": "Joukkoja lähetetty toiseen kuningaskuntaan: ",

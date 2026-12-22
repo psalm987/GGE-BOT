@@ -1323,7 +1323,7 @@
     "senderKeep": "A küldő megtart",
     "dryRunTransfers": "Csak napló: a szállításokat a naplóba írja, nem küldi el",
     "troopTransfer.troopRules.help": "Ha a királyság kastélyában kevesebb van az egységből a küszöbnél, a küldő királyság kastélya annyit küld, hogy a megadott mennyiségig feltöltse. A támadáson vagy hazaúton lévő csapatok jelenlévőnek számítanak. Csak a királyságok kastélyai küldenek és fogadnak csapatokat: a Nagy Birodalomban a főkastély, máshol a királyság kastélya. Berimondot soha nem használja. A játék egyszerre csak egy szállítást fogad egy királyságba, ezért minden királyságnak egy küldőt adj.",
-    "troopTransfer.toolRules.help": "Ugyanaz, mint a csapatszabályok, eszközökre.",
+    "troopTransfer.toolRules.help": "Ugyanaz, mint a csapatszabályok, eszközökre. Eszközök a berimondi táborodba is mehetnek, amíg az esemény tart.",
     "troopTransfer.useTimeSkips.help": "Ha egy szállítás még úton van egy több utánpótlást igénylő királyságba, időátugrásokat költ, hogy megérkezzen, és a következő elindulhasson. Az Időátugrások beállításai döntik el, mely átugrásokat költheti.",
     "dryRunKut": "Csak napló, nincs elküldve: ",
     "troopTransferSent": "Másik királyságba küldött csapatok: ",

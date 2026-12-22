@@ -1327,7 +1327,7 @@
     "senderKeep": "Odesílatel si nechá",
     "dryRunTransfers": "Jen záznam: přesuny se zapíší do záznamu místo odeslání",
     "troopTransfer.troopRules.help": "Když hrad království drží méně jednotky, než je minimum, hrad odesílajícího království pošle dost, aby ho doplnil na nastavené množství. Jednotky na útoku nebo na cestě domů se počítají jako držené. Jednotky posílají a přijímají jen hrady království: hlavní hrad ve Velké říši, jinde hrad království. Berimond se nikdy nepoužívá. Hra přijímá do království vždy jen jeden přesun najednou, proto každému království dejte jednoho odesílatele.",
-    "troopTransfer.toolRules.help": "Totéž co pravidla pro jednotky, pro nástroje.",
+    "troopTransfer.toolRules.help": "Totéž co pravidla pro jednotky, pro nástroje. Nástroje mohou jít i do vašeho tábora v království Berimond, dokud událost trvá.",
     "troopTransfer.useTimeSkips.help": "Když je přesun ještě na cestě do království, které potřebuje víc, utratí časové skoky, aby dorazil a mohl vyrazit další. Které skoky smí utratit, určuje nastavení časových skoků.",
     "dryRunKut": "Jen záznam, neodesláno: ",
     "troopTransferSent": "Jednotky poslané do jiného království: ",

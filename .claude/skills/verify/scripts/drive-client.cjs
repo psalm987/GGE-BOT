@@ -4280,6 +4280,50 @@ const bladeCoastFixture = now => ({
     ],
 })
 
+/**
+ * Troop transfer as `demo` on Ironhold: Berimond is a kingdom to fill with tools, and never a sender or a kingdom to fill
+ * with troops. A tool rule into it saves and comes back after a reload. Ironhold's settings are put back.
+ */
+async function driveTroopTransfer(page) {
+    const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const ironhold = await account()
+    const open = async () => {
+        await page.goto(`${CLIENT_URL}/a/${ironhold.id}/production/troop-transfer`)
+        await page.locator(".gge-panel-name", { hasText: "Troop transfer" }).waitFor()
+    }
+    const table = title => page.locator(".gge-panel .ant-form-item").filter({ has: page.locator("label", { hasText: title }) })
+    const troops = table("Troops to keep stocked"), tools = table("Tools to keep stocked")
+    const cell = (rules, label) => rules.getByLabel(`${label}, row 1`, { exact: true })
+    const pick = (rules, label, text, type = false) => selectOption(page, cell(rules, label), label, text, { type })
+    try {
+        await page.setViewportSize(WIDE_VIEW)
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: { ...ironhold.plugins, troopTransfer: { enabled: false, options: {} } } })
+        await open()
+        await troops.getByRole("button", { name: "Add row" }).click()
+        await tools.getByRole("button", { name: "Add row" }).click()
+        const offers = async (rules, label) => (await selectOptions(page, cell(rules, label), label)).includes("Berimond")
+        assert(await offers(tools, "Kingdom to fill"), "a tool rule offers Berimond as the kingdom to fill")
+        assert(!await offers(tools, "Sent from"), "a tool rule doesn't offer Berimond as the sender")
+        assert(!await offers(troops, "Kingdom to fill") && !await offers(troops, "Sent from"), "a troop rule doesn't offer Berimond on either side")
+
+        await open()
+        await tools.getByRole("button", { name: "Add row" }).click()
+        await pick(tools, "Kingdom to fill", "Berimond")
+        await pick(tools, "Sent from", "Great Empire")
+        await pick(tools, "Tool", "ladder", true)
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
+        await page.getByText("Ironhold saved").first().waitFor()
+        const rule = (await account()).plugins.troopTransfer?.options?.toolRules?.[0]
+        assert(rule?.toKingdom === 10 && rule.fromKingdom === 0 && rule.tool > 0, `the rule is read back through the API: ${JSON.stringify(rule)}`)
+        await open()
+        await tools.getByText("Berimond", { exact: true }).first().waitFor()
+        assert(true, "after a reload the rule still fills Berimond")
+        await atBothWidths(page, "96-troop-transfer-berimond", "troop transfer")
+    } finally {
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: ironhold.plugins })
+    }
+}
+
 async function driveRiftRaid(page) {
     const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const resourcesBefore = await withDatabase(async db => (await db.query("select resources from bot_status where account_id = $1", [ironhold.id])).rows[0]?.resources ?? null)
@@ -5294,6 +5338,17 @@ async function driveStore(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveNewModules(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "troop-transfer") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveTroopTransfer(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
