@@ -154,7 +154,7 @@ Other commands the player sent in the camp, with replies not studied here. `eup 
 | 2 | Veterans | 9,000 wood, 9,000 stone |
 | 3 | Warlords | 49,000 rubies, never sent |
 
-The game answers `fsc` with the result alone and then pushes `fjf`, whose castle list holds the new camp. Error 353, `FACTION_LAST_MAN_STANDING_ACTIVE`, means nobody can join this event any more. All of this is read from the client's code and the game data. It has not been tried live.
+The game pushes `fjf`, whose castle list holds the new camp, and answers `fsc` with result 0 and no payload just after it. Error 353, `FACTION_LAST_MAN_STANDING_ACTIVE`, means nobody can join this event any more. `ID` 1 was sent live once, on 2026-12-22, by an account at level 70. The main castle paid 900 wood and 900 stone, no rubies were spent, and the camp (area type 15) had room for 115 troops (`fuc`). In the same second the balance rose by 5,000 coins and 60 rubies, probably a joining gift. `ID` 2 and error 353 are read from the client's code and the game data and have not been tried live.
 
 ## Moving troops in: `kut` and `msk`
 
