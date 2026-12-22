@@ -1325,7 +1325,7 @@
     "senderKeep": "Expeditorul păstrează",
     "dryRunTransfers": "Doar jurnal: scrie transferurile în jurnal în loc să le trimită",
     "troopTransfer.troopRules.help": "Când castelul regatului are mai puțin din acea trupă decât pragul, castelul regatului expeditor trimite destul ca să-l umple până la cantitatea setată de tine. Trupele plecate în atacuri sau pe drumul spre casă contează ca prezente. Doar castelele regatelor trimit și primesc trupe: castelul principal în Marele Imperiu, castelul regatului în rest. Berimond nu e folosit niciodată. Jocul acceptă un singur transfer odată spre un regat, așa că dă fiecărui regat un singur expeditor.",
-    "troopTransfer.toolRules.help": "La fel ca regulile pentru trupe, pentru unelte.",
+    "troopTransfer.toolRules.help": "La fel ca regulile pentru trupe, pentru unelte. Uneltele pot merge și în tabăra ta din Berimond cât timp durează evenimentul.",
     "troopTransfer.useTimeSkips.help": "Când un transfer e încă pe drum spre un regat care are nevoie de mai mult, cheltuiește salturi în timp ca să ajungă și să poată pleca următorul. Setările Salturi în timp decid ce salturi poate cheltui.",
     "dryRunKut": "Doar în jurnal, netrimis: ",
     "troopTransferSent": "Trupe trimise în alt regat: ",

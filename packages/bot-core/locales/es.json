@@ -1325,7 +1325,7 @@
     "senderKeep": "El remitente conserva",
     "dryRunTransfers": "Solo registro: escribe las transferencias en el registro en vez de enviarlas",
     "troopTransfer.troopRules.help": "Cuando el castillo del reino tiene menos de esa tropa que el mínimo, el castillo del reino remitente envía lo suficiente para llenarlo hasta la cantidad que fijes. Las tropas que están atacando o volviendo a casa cuentan como presentes. Solo los castillos de reino envían y reciben tropas: el castillo principal en el Gran Imperio y el castillo del reino en los demás. Berimond nunca se usa. El juego acepta una sola transferencia a la vez hacia un reino, así que da a cada reino un solo remitente.",
-    "troopTransfer.toolRules.help": "Igual que las reglas de tropas, para herramientas.",
+    "troopTransfer.toolRules.help": "Igual que las reglas de tropas, para herramientas. Las herramientas también pueden ir a tu campamento de Berimond mientras dure el evento.",
     "troopTransfer.useTimeSkips.help": "Cuando una transferencia sigue en camino hacia un reino que necesita más, gasta reducciones de tiempo para que llegue y pueda salir la siguiente. Los ajustes de reducciones de tiempo deciden cuáles puede gastar.",
     "dryRunKut": "Solo registro, no enviado: ",
     "troopTransferSent": "Tropas enviadas a otro reino: ",

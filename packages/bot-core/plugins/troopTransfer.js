@@ -1,6 +1,6 @@
-/** Berimond (10) has no kingdom castle to send from or to, so the editor doesn't offer it. */
+/** Berimond (10) never sends, and takes only tools: the Berimond plugin fills the camp's room with troops. */
 const ruleColumns = item => [
-    { key: "toKingdom", type: "kingdom", exclude: [10] },
+    { key: "toKingdom", type: "kingdom", ...(item == "troop" && { exclude: [10] }) },
     { key: "fromKingdom", type: "kingdom", exclude: [10] },
     { key: item, type: item },
     { key: "below", type: "number", min: 1, max: 10_000_000, default: 100 },
@@ -35,12 +35,13 @@ reportStatus("waiting", "statusTroopTransferStarting")
 
 const units = new Map(loadItem("units").map(unit => [Number(unit.wodID), unit]))
 
-/** Kingdoms that send and take transfers. Berimond resupplies through its own event. */
+/** Kingdoms that send and take transfers. The Berimond camp only takes tools. */
 const KINGDOMS = new Set([KingdomID.greatEmpire, KingdomID.burningSands, KingdomID.everWinterGlacier, KingdomID.firePeaks, KingdomID.stormIslands])
 
-/** The castle a kingdom transfer leaves from or lands in: the main castle in the Great Empire, the kingdom's castle elsewhere. */
+const CASTLE_TYPE = { [KingdomID.greatEmpire]: AreaType.mainCastle, [KingdomID.berimond]: AreaType.beriCastle }
+/** The castle a kingdom transfer leaves from or lands in: the main castle in the Great Empire, the camp in Berimond, the kingdom's castle elsewhere. */
 const kingdomCastle = kingdomID => castles.find(castle => castle.kingdomID == kingdomID &&
-    castle.areaInfo?.type == (kingdomID == KingdomID.greatEmpire ? AreaType.mainCastle : AreaType.externalKingdom))
+    castle.areaInfo?.type == (CASTLE_TYPE[kingdomID] ?? AreaType.externalKingdom))
 
 /**
  * When each transfer timer was seen. `troopTransfer.remainingTime` is the seconds left when the game sent it and is
@@ -63,10 +64,10 @@ function transferLeftMs(castle) {
 
 const asRows = value => Array.isArray(value) ? value : []
 
-/** Every rule row as `{ to, from, wodID, below, upTo, keep }`, troops first. */
+/** Every rule row as `{ item, to, from, wodID, below, upTo, keep }`, troops first. */
 function ruleLines() {
     const read = (key, item) => asRows(pluginOptions[key]).map(row => ({
-        to: Number(row.toKingdom), from: Number(row.fromKingdom), wodID: Number(row[item]),
+        item, to: Number(row.toKingdom), from: Number(row.fromKingdom), wodID: Number(row[item]),
         below: Number(row.below), upTo: Number(row.upTo), keep: Math.max(0, Number(row.senderKeep) || 0),
     }))
     return [...read("troopRules", "troop"), ...read("toolRules", "tool")]
@@ -75,13 +76,14 @@ function ruleLines() {
 /**
  * The rules grouped by the kingdom they fill: `{ plans: [{ to, from, lines }], problems }`. The game takes one
  * transfer into a kingdom at a time, so the first rule for a kingdom names its sender and a rule naming another one
- * is left out. A rule into or out of Berimond, between one kingdom and itself, or whose top-up is under its floor, is left out too.
+ * is left out. A rule out of Berimond, a troop rule into it, one between one kingdom and itself, or whose top-up is under its floor, is left out too.
  */
 function planRules(lines) {
     const plans = new Map()
     const problems = new Set()
+    const takes = line => KINGDOMS.has(line.to) || line.to == KingdomID.berimond && line.item == "tool"
     for (const line of lines) {
-        const valid = KINGDOMS.has(line.to) && KINGDOMS.has(line.from) && line.to != line.from && units.has(line.wodID) &&
+        const valid = takes(line) && KINGDOMS.has(line.from) && line.to != line.from && units.has(line.wodID) &&
             line.below >= 1 && line.upTo >= line.below
         if (!valid) {
             problems.add("badRule")

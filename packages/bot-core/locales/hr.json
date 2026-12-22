@@ -1325,7 +1325,7 @@
     "senderKeep": "Pošiljatelj zadržava",
     "dryRunTransfers": "Samo zapisnik: upiši prijenose u zapisnik umjesto da ih šalješ",
     "troopTransfer.troopRules.help": "Kad dvorac kraljevstva ima manje te trupe od donje granice, dvorac kraljevstva pošiljatelja šalje dovoljno da ga popuni do količine koju si postavio. Trupe u napadima ili na putu kući računaju se kao prisutne. Trupe šalju i primaju samo dvorci kraljevstava: glavni dvorac u Velikom Carstvu, drugdje dvorac kraljevstva. Berimond se nikad ne koristi. Igra prima samo jedan prijenos u kraljevstvo odjednom, pa svakom kraljevstvu daj jednog pošiljatelja.",
-    "troopTransfer.toolRules.help": "Isto kao pravila za trupe, za alate.",
+    "troopTransfer.toolRules.help": "Isto kao pravila za trupe, za alate. Alati mogu ići i u tvoj logor u Berimondu dok događaj traje.",
     "troopTransfer.useTimeSkips.help": "Kad je prijenos još na putu u kraljevstvo kojem treba više, troši preskoke vremena da stigne kako bi sljedeći mogao krenuti. Postavke preskoka odlučuju koje preskoke smije trošiti.",
     "dryRunKut": "Samo zapisnik, nije poslano: ",
     "troopTransferSent": "Trupe poslane u drugo kraljevstvo: ",

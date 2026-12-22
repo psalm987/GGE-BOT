@@ -1323,7 +1323,7 @@
     "senderKeep": "Afzender houdt",
     "dryRunTransfers": "Alleen loggen: schrijf de overdrachten naar het logboek in plaats van ze te versturen",
     "troopTransfer.troopRules.help": "Heeft het kasteel van het koninkrijk minder van de troep dan de ondergrens, dan stuurt het kasteel van het verzendende koninkrijk genoeg om aan te vullen tot het aantal dat je instelt. Troepen die op aanval zijn of op weg naar huis tellen als aanwezig. Alleen de koninkrijkskastelen sturen en ontvangen troepen: het hoofdkasteel in Het Grote Rijk, elders het koninkrijkskasteel. Berimond wordt nooit gebruikt. Het spel neemt maar één overdracht tegelijk naar een koninkrijk aan, dus geef elk koninkrijk één afzender.",
-    "troopTransfer.toolRules.help": "Hetzelfde als de troepenregels, voor tuigen.",
+    "troopTransfer.toolRules.help": "Hetzelfde als de troepenregels, voor tuigen. Tuigen kunnen ook naar je kamp in Berimond zolang het event loopt.",
     "troopTransfer.useTimeSkips.help": "Is een overdracht nog onderweg naar een koninkrijk dat meer nodig heeft, dan geeft het tijdsprongen uit om hem te laten aankomen, zodat de volgende kan vertrekken. De instellingen van Tijd overslaan bepalen welke het mag uitgeven.",
     "dryRunKut": "Alleen gelogd, niet verstuurd: ",
     "troopTransferSent": "Troepen naar een ander koninkrijk gestuurd: ",

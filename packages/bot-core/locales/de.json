@@ -1323,7 +1323,7 @@
     "senderKeep": "Absender behält",
     "dryRunTransfers": "Nur protokollieren: Die Transporte ins Protokoll schreiben, statt sie zu senden",
     "troopTransfer.troopRules.help": "Hat die Burg des Königreichs weniger von der Truppe als die Untergrenze, schickt die Burg des sendenden Königreichs genug, um bis zu der von Euch gesetzten Anzahl aufzufüllen. Truppen auf Angriffen oder auf dem Heimweg zählen als vorhanden. Nur die Königreichsburgen senden und empfangen Truppen: im Großen Imperium die Hauptburg, anderswo die Königreichsburg. Berimond wird nie genutzt. Das Spiel nimmt immer nur einen Transport in ein Königreich an, gebt also jedem Königreich einen Absender.",
-    "troopTransfer.toolRules.help": "Wie die Truppenregeln, nur für Werkzeuge.",
+    "troopTransfer.toolRules.help": "Wie die Truppenregeln, nur für Werkzeuge. Werkzeuge können auch in Euer Lager in Berimond gehen, solange das Event läuft.",
     "troopTransfer.useTimeSkips.help": "Ist ein Transport in ein Königreich, das mehr braucht, noch unterwegs, gibt es Zeitbeschleuniger aus, damit er ankommt und der nächste losziehen kann. Die Zeitbeschleuniger-Einstellungen bestimmen, welche es ausgeben darf.",
     "dryRunKut": "Nur protokolliert, nicht gesendet: ",
     "troopTransferSent": "Truppen in ein anderes Königreich gesendet: ",

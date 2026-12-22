@@ -1323,7 +1323,7 @@
     "senderKeep": "Saatja jätab alles",
     "dryRunTransfers": "Ainult logi: kirjuta ülekanded logisse, neid saatmata",
     "troopTransfer.troopRules.help": "Kui kuningriigi lossis on seda üksust vähem kui alampiir, saadab saatva kuningriigi loss piisavalt, et täita see sinu määratud koguseni. Rünnakul või koduteel olevad väed loetakse olemasolevaks. Vägesid saadavad ja võtavad vastu ainult kuningriikide lossid: Suures Impeeriumis peamine loss, mujal kuningriigi loss. Berimondi ei kasutata kunagi. Mäng võtab kuningriiki korraga ainult ühe ülekande, seega anna igale kuningriigile üks saatja.",
-    "troopTransfer.toolRules.help": "Sama mis vägede reeglid, tööriistade jaoks.",
+    "troopTransfer.toolRules.help": "Sama mis vägede reeglid, tööriistade jaoks. Tööriistu saab saata ka sinu Berimondi laagrisse, kuni sündmus kestab.",
     "troopTransfer.useTimeSkips.help": "Kui ülekanne on veel teel kuningriiki, mis vajab rohkem, kulutab ajahüppeid, et see kohale jõuaks ja järgmine saaks lahkuda. Milliseid hüppeid see tohib kulutada, otsustavad ajahüpete seaded.",
     "dryRunKut": "Ainult logi, saatmata: ",
     "troopTransferSent": "Väed saadetud teise kuningriiki: ",

@@ -1327,7 +1327,7 @@
     "senderKeep": "Pošiljatelj obdrži",
     "dryRunTransfers": "Samo dnevnik: prenose zapiši v dnevnik namesto da jih pošlješ",
     "troopTransfer.troopRules.help": "Ko ima grad kraljestva manj te čete od spodnje meje, grad kraljestva pošiljatelja pošlje dovolj, da ga napolni do nastavljenega števila. Čete na napadih ali na poti domov štejejo kot prisotne. Čete pošiljajo in sprejemajo samo gradovi kraljestev: glavni grad v Velikem cesarstvu, drugje grad kraljestva. Berimond se nikoli ne uporabi. Igra sprejme le en prenos naenkrat v posamezno kraljestvo, zato vsakemu kraljestvu določi enega pošiljatelja.",
-    "troopTransfer.toolRules.help": "Enako kot pravila za čete, za orodja.",
+    "troopTransfer.toolRules.help": "Enako kot pravila za čete, za orodja. Orodja lahko gredo tudi v tvoj tabor v Berimondu, dokler dogodek traja.",
     "troopTransfer.useTimeSkips.help": "Ko je prenos še na poti v kraljestvo, ki potrebuje več, porabi preskoke časa, da prispe in lahko odide naslednji. Katere preskoke sme porabiti, določajo nastavitve Preskoki časa.",
     "dryRunKut": "Samo dnevnik, ni poslano: ",
     "troopTransferSent": "Čete poslane v drugo kraljestvo: ",

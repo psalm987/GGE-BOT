@@ -1323,7 +1323,7 @@
     "senderKeep": "Gönderen tutar",
     "dryRunTransfers": "Yalnızca günlük: transferler gönderilmek yerine günlüğe yazılır",
     "troopTransfer.troopRules.help": "Krallığın kalesinde birlikten tabandan az olduğunda, gönderen krallığın kalesi onu belirlediğin miktara kadar dolduracak kadar gönderir. Saldırıda olan ya da eve dönen birlikler eldeki sayılır. Birlikleri yalnızca krallık kaleleri gönderir ve alır: Büyük İmparatorluk'ta ana kale, diğer yerlerde krallık kalesi. Berimond asla kullanılmaz. Oyun bir krallığa aynı anda tek bir transfer alır, bu yüzden her krallığa tek bir gönderen ver.",
-    "troopTransfer.toolRules.help": "Birlik kurallarıyla aynı, aletler için.",
+    "troopTransfer.toolRules.help": "Birlik kurallarıyla aynı, aletler için. Etkinlik sürerken aletler Berimond’daki karargâhına da gönderilebilir.",
     "troopTransfer.useTimeSkips.help": "Daha fazlasına ihtiyacı olan bir krallığa giden bir transfer hâlâ yoldaysa, sonrakinin çıkabilmesi için onu ulaştırmaya süre atlamaları harcar. Hangi atlamaları harcayabileceğine Süre atlamalar ayarları karar verir.",
     "dryRunKut": "Yalnızca günlük, gönderilmedi: ",
     "troopTransferSent": "Başka bir krallığa birlik gönderildi: ",
