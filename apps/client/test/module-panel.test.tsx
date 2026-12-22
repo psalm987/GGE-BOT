@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToStaticMarkup } from "react-dom/server"
 import { I18nextProvider } from "react-i18next"
-import { MemoryRouter } from "react-router"
 import { describe, expect, test, vi } from "vitest"
 import { MODULES, type PluginCatalogEntry, type PluginOptionDef } from "@gge/contracts"
 import bot from "../../../packages/bot-core/locales/en.json"
@@ -11,7 +10,7 @@ import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 import { PanelFooter, PanelHeader } from "../src/components/PanelChrome.tsx"
 import { PluginSection } from "../src/components/PluginSection.tsx"
 import { startModule } from "../src/module-values.ts"
-import { footerState, type Invalid, type PanelMode } from "../src/panel-model.ts"
+import { footerState, type Invalid } from "../src/panel-model.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 const i18n = createServerI18n({ en: { client, common, bot } })
@@ -21,11 +20,11 @@ const fortress: PluginCatalogEntry = {
     key: "attackFortressesBurningSands", force: false, hidden: false, category: "attack",
     options: [
         def({ type: "CastlePicker", key: "sourceCastle", kingdom: 1, default: null }),
-        def({ type: "Number", key: "searchRadius", min: 10, max: 1300, default: 1300, advanced: true }),
+        def({ type: "Number", key: "searchRadius", min: 10, max: 1300, default: 1300 }),
         def({ type: "ArmyMode", key: "armyMode", default: "autofill", autofill: { sides: { left: true }, waves: "waves", tools: [], unitOrder: "unitOrder", supply: "supply" } }),
         def({ type: "Waves", key: "waves", army: "waves" }),
-        def({ type: "Select", key: "unitOrder", selection: ["Castle", "Fastest"], default: 1, army: "autofill", advanced: true }),
-        def({ type: "Checkbox", key: "deleteReports", default: false, advanced: true }),
+        def({ type: "Select", key: "unitOrder", selection: ["Castle", "Fastest"], default: 1, army: "autofill" }),
+        def({ type: "Checkbox", key: "deleteReports", default: false }),
     ],
 }
 const towers: PluginCatalogEntry = {
@@ -35,16 +34,16 @@ const towers: PluginCatalogEntry = {
         def({ type: "Number", key: "searchRadius", min: 10, max: 100, default: 50 }),
         def({ type: "Label", key: "limitSettings" }),
         def({ type: "Number", key: "maxPerDay", min: 0, max: 4500, default: 0 }),
-        def({ type: "Number", key: "attacksPerHour", min: 0, max: 600, default: 0, advanced: true }),
+        def({ type: "Number", key: "attacksPerHour", min: 0, max: 600, default: 0 }),
         def({ type: "Label", key: "armourySettings" }),
-        def({ type: "Checkbox", key: "autoBuy", default: false, advanced: true }),
+        def({ type: "Checkbox", key: "autoBuy", default: false }),
     ],
 }
 
-const section = (entry: PluginCatalogEntry, mode: PanelMode | undefined) => renderToStaticMarkup(
+const section = (entry: PluginCatalogEntry, grouped: boolean) => renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={new QueryClient()}>
-            <PluginSection entry={entry} state={startModule([entry], { [entry.key]: { enabled: true, options: { maxPerDay: 40 } } })} disabled={false} castles={[]} accountId="a1" mode={mode}
+            <PluginSection entry={entry} state={startModule([entry], { [entry.key]: { enabled: true, options: { maxPerDay: 40 } } })} disabled={false} castles={[]} accountId="a1" grouped={grouped}
                 register={() => {}} onOptions={() => {}} />
         </QueryClientProvider>
     </I18nextProvider>,
@@ -59,48 +58,29 @@ const seen = (markup: string, label: string) => {
     return !markup.slice(col, markup.indexOf(">", col)).includes("display:none") && !(card >= 0 && /hidden=""/.test(markup.slice(card, markup.indexOf(">", card))))
 }
 
-describe("a plugin's settings in Simple and in Advanced", () => {
-    test("Simple leaves the advanced options out of sight and Advanced shows them", () => {
-        const simple = section(fortress, "simple"), advanced = section(fortress, "advanced")
-        expect(seen(simple, bot.sourceCastle)).toBe(true)
-        expect(seen(simple, bot.searchRadius)).toBe(false)
-        expect(seen(simple, bot.unitOrder)).toBe(false)
-        expect(seen(simple, bot.deleteReports)).toBe(false)
-        for (const key of ["sourceCastle", "searchRadius", "unitOrder", "deleteReports"] as const) expect(seen(advanced, bot[key])).toBe(true)
+describe("a plugin's settings", () => {
+    test.each([["grouped into cards", true], ["in a plain list, as the account settings do", false]])("show every option at once %s", (_, grouped) => {
+        const markup = section(fortress, grouped)
+        for (const key of ["sourceCastle", "searchRadius", "unitOrder", "deleteReports"] as const) expect(seen(markup, bot[key])).toBe(true)
+        expect(markup.includes("gge-collapse")).toBe(grouped)
     })
 
-    test("with no mode it shows every option in a plain list, as the account settings do", () => {
-        const plain = section(fortress, undefined)
-        expect(plain).not.toContain("gge-collapse")
-        for (const key of ["sourceCastle", "searchRadius", "unitOrder", "deleteReports"] as const) expect(seen(plain, bot[key])).toBe(true)
+    test("sit under their Label as cards that all start open", () => {
+        const cards = section(towers, true).split("<section").slice(1)
+        expect(cards.map(card => /aria-expanded="(true|false)"/.exec(card)![1])).toEqual(["true", "true", "true"])
+        for (const key of ["searchRadius", "attacksPerHour", "autoBuy"] as const) expect(seen(section(towers, true), bot[key])).toBe(true)
     })
 
-    test("groups the options under their Label as cards that open and close, the first open and the rest closed with a summary of their values", () => {
-        const markup = section(towers, "simple")
-        const cards = markup.split("<section").slice(1)
-        expect(cards.map(card => /aria-expanded="(true|false)"/.exec(card)![1])).toEqual(["true", "false", "false"])
-        expect(cards[1]).toContain(`${bot.maxPerDay}: 40`)
-        expect(cards[1]).toContain('class="gge-collapse-summary"')
-        expect(cards[0]).not.toContain('class="gge-collapse-summary"')
-    })
-
-    test("takes a Label group away in Simple when all its options are advanced, and brings it back in Advanced", () => {
-        expect(seen(section(towers, "simple"), bot.autoBuy)).toBe(false)
-        expect(section(towers, "simple").match(/<section hidden=""/g)).toHaveLength(1)
-        expect(section(towers, "advanced")).not.toMatch(/<section hidden=""/)
-        expect(seen(section(towers, "advanced"), bot.autoBuy)).toBe(true)
-    })
-
-    test("keeps a hidden option in its form, so its saved value is still there to save", () => {
-        const markup = section(fortress, "simple")
-        expect(markup).toContain('id="attackFortressesBurningSands_options_searchRadius"')
-        expect(markup).toContain('id="attackFortressesBurningSands_options_deleteReports"')
+    test("keep an option the army mode hides in the form, so its saved value is still there to save", () => {
+        const markup = section({ ...fortress, options: fortress.options.map(d => d.key === "unitOrder" ? { ...d, army: "waves" } as PluginOptionDef : d) }, true)
+        expect(seen(markup, bot.unitOrder)).toBe(false)
+        expect(markup).toContain('id="attackFortressesBurningSands_options_unitOrder"')
     })
 })
 
 describe("the panel footer", () => {
     const rows = def({ type: "Rows", key: "profiles", columns: [], default: [] })
-    const invalid: Invalid = { plugin: "attackCastleLords", key: "profiles", def: rows, advanced: false }
+    const invalid: Invalid = { plugin: "attackCastleLords", key: "profiles", def: rows }
     const footer = (state: ReturnType<typeof footerState>) => renderToStaticMarkup(
         <I18nextProvider i18n={i18n}><PanelFooter state={state} saving={false} onCancel={() => {}} onSave={() => {}} /></I18nextProvider>)
     const saveDisabled = (markup: string) => /<button[^>]*disabled=""[^>]*><span>Save changes/.test(markup)
@@ -135,13 +115,5 @@ describe("the panel header", () => {
         expect(markup).toContain(client["modules.fortress.name"])
         expect(markup).toContain(client["modules.fortress.description"])
         expect(markup).toMatch(/<a [^>]*href="[^"]*\/modules\/fortress\/"[^>]*>.*Guide/)
-    })
-
-    test("offers Simple and Advanced only when the module has advanced options", () => {
-        expect(header()).not.toContain("Advanced")
-        const markup = header({ mode: "advanced", onMode: () => {} })
-        expect(markup).toContain(">Simple<")
-        expect(markup).toContain(">Advanced<")
-        expect(markup).toMatch(/ant-segmented-item-selected[^>]*>(?:(?!<\/label>).)*Advanced/s)
     })
 })

@@ -1,14 +1,14 @@
-import { afterEach, describe, expect, test, vi } from "vitest"
+import { describe, expect, test } from "vitest"
 import type { PluginCatalogEntry, PluginOptionDef } from "@gge/contracts"
-import { footerState, formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, readPanelMode, rememberPanelMode, summaryOf, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
+import { footerState, formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, summaryOf, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
 
 const def = (value: unknown) => value as PluginOptionDef
 const fortress = [
     def({ type: "CastlePicker", key: "sourceCastle", default: null }),
-    def({ type: "Number", key: "searchRadius", min: 10, max: 1300, default: 1300, advanced: true }),
+    def({ type: "Number", key: "searchRadius", min: 10, max: 1300, default: 1300 }),
     def({ type: "ArmyMode", key: "armyMode", default: "autofill", autofill: {} }),
     def({ type: "Waves", key: "waves", army: "waves" }),
-    def({ type: "Select", key: "unitOrder", selection: ["a", "b"], default: 0, army: "autofill", advanced: true }),
+    def({ type: "Select", key: "unitOrder", selection: ["a", "b"], default: 0, army: "autofill" }),
 ]
 const towers = [
     def({ type: "Label", key: "targetSettings" }),
@@ -17,61 +17,47 @@ const towers = [
     def({ type: "Label", key: "limitSettings" }),
     def({ type: "Number", key: "maxPerDay", min: 0, max: 4500, default: 0 }),
     def({ type: "Label", key: "horseSettings" }),
-    def({ type: "Select", key: "horse", selection: ["none", "coin"], default: 1, advanced: true }),
-    def({ type: "Number", key: "horseDistance", min: 1, max: 100, default: 15, advanced: true, showWhen: { key: "horse", in: [3] } }),
+    def({ type: "Select", key: "horse", selection: ["none", "coin"], default: 1 }),
+    def({ type: "Number", key: "horseDistance", min: 1, max: 100, default: 15, showWhen: { key: "horse", in: [3] } }),
     def({ type: "ArmyMode", key: "armyMode", default: "autofill", autofill: {} }),
     def({ type: "Waves", key: "waves", army: "waves" }),
     def({ type: "Label", key: "attackSettings", army: "autofill" }),
     def({ type: "Checkbox", key: "attackLeft", default: false, army: "autofill" }),
     def({ type: "Label", key: "armourySettings", army: "autofill" }),
-    def({ type: "Checkbox", key: "autoBuy", default: false, army: "autofill", advanced: true }),
+    def({ type: "Checkbox", key: "autoBuy", default: false, army: "autofill" }),
 ]
-const ctx = (over: Partial<ShowContext> = {}): ShowContext => ({ mode: "simple", armyMode: "autofill", values: {}, ...over })
+const ctx = (over: Partial<ShowContext> = {}): ShowContext => ({ armyMode: "autofill", values: {}, ...over })
 const shownKeys = (options: PluginOptionDef[], context: ShowContext) =>
     optionGroups(options).filter(group => groupShows(group, context)).flatMap(group => group.defs.filter(d => d.type !== "" && !hiddenBy(d, context)).map(d => d.key))
 
-describe("what Simple and Advanced show", () => {
-    test("Simple hides the options marked advanced and Advanced shows them", () => {
-        expect(shownKeys(fortress, ctx())).toEqual(["sourceCastle", "armyMode"])
-        expect(shownKeys(fortress, ctx({ mode: "advanced" }))).toEqual(["sourceCastle", "searchRadius", "armyMode", "unitOrder"])
+describe("what the panel shows", () => {
+    test("every option of the army mode that is on, and every group, at once", () => {
+        expect(shownKeys(fortress, ctx())).toEqual(["sourceCastle", "searchRadius", "armyMode", "unitOrder"])
+        expect(optionGroups(towers).filter(group => groupShows(group, ctx())).map(group => group.title))
+            .toEqual(["targetSettings", "limitSettings", "horseSettings", "armyMode", "attackSettings", "armourySettings"])
     })
 
-    test("a group whose options are all advanced is gone in Simple, with its title", () => {
-        const titles = (context: ShowContext) => optionGroups(towers).filter(group => groupShows(group, context)).map(group => group.title)
-        expect(titles(ctx())).toEqual(["targetSettings", "limitSettings", "armyMode", "attackSettings"])
-        expect(titles(ctx({ mode: "advanced" }))).toEqual(["targetSettings", "limitSettings", "horseSettings", "armyMode", "attackSettings", "armourySettings"])
-    })
-
-    test("the commander options the module's picker draws don't keep a group of advanced options in sight", () => {
+    test("the form leaves out the commander options the module's picker draws", () => {
         const camps = {
             key: "attackNomads", force: false, hidden: false,
             options: [
-                def({ type: "Label", key: "horseSettings" }),
-                def({ type: "Select", key: "horse", selection: ["none", "coin"], default: 1, advanced: true }),
+                def({ type: "Label", key: "limitSettings" }),
+                def({ type: "Number", key: "maxPerDay", min: 0, max: 9, default: 0 }),
                 def({ type: "Text", key: "commanderWhiteList", default: "" }),
-                def({ type: "Number", key: "vipCommanders", min: 0, max: 300, default: 0 }),
             ],
-            checks: [{ type: "commanders", option: "commanderWhiteList", vip: "vipCommanders" }],
+            checks: [{ type: "commanders", option: "commanderWhiteList" }],
         } as PluginCatalogEntry
-        const titles = (context: ShowContext) => optionGroups(formOptions(camps)).filter(group => groupShows(group, context)).map(group => group.title)
-        expect(titles(ctx())).toEqual([])
-        expect(titles(ctx({ mode: "advanced" }))).toEqual(["horseSettings"])
+        expect(formOptions(camps).map(d => d.key)).toEqual(["limitSettings", "maxPerDay"])
     })
 
-    test("the army mode still picks which army options show, whatever the panel's mode", () => {
-        expect(shownKeys(towers, ctx({ armyMode: "waves" }))).toEqual(["sourceCastle", "searchRadius", "maxPerDay", "armyMode", "waves"])
-        expect(shownKeys(towers, ctx({ mode: "advanced", armyMode: "waves" }))).not.toContain("attackLeft")
+    test("the army mode picks which army options show", () => {
+        expect(shownKeys(towers, ctx({ armyMode: "waves" }))).toEqual(["sourceCastle", "searchRadius", "maxPerDay", "horse", "armyMode", "waves"])
+        expect(shownKeys(towers, ctx({ armyMode: "waves" }))).not.toContain("attackLeft")
     })
 
-    test("an option that waits for a choice stays hidden until the choice is made, in Advanced too", () => {
-        expect(shownKeys(towers, ctx({ mode: "advanced" }))).not.toContain("horseDistance")
-        expect(shownKeys(towers, ctx({ mode: "advanced", values: { horse: 3 } }))).toContain("horseDistance")
-    })
-
-    test("a hidden option is not dropped: the plugin still lists it, so its saved value stays", () => {
-        const hidden = towers.filter(d => hiddenBy(d, ctx()) === "advanced").map(d => d.key)
-        expect(hidden).toEqual(["horse", "horseDistance", "autoBuy"])
-        expect(towers.map(d => d.key)).toEqual(expect.arrayContaining(hidden))
+    test("an option that waits for a choice stays hidden until the choice is made", () => {
+        expect(shownKeys(towers, ctx())).not.toContain("horseDistance")
+        expect(shownKeys(towers, ctx({ values: { horse: 3 } }))).toContain("horseDistance")
     })
 })
 
@@ -104,12 +90,6 @@ describe("the footer", () => {
         expect(invalidOptions(entry, { profiles: [{ x: 1 }, {}] as never })).toHaveLength(1)
         expect(invalidOptions({ ...entry, options: [def({ type: "Number", key: "n", min: 0, max: 1 })] }, { n: 5 })).toEqual([])
     })
-
-    test("says whether the option that can't be saved is hidden in Simple", () => {
-        const advancedRows = { ...entry, options: [{ ...rows, advanced: true } as PluginOptionDef] }
-        expect(invalidOptions(advancedRows, { profiles: [{}] as never })[0]!.advanced).toBe(true)
-        expect(invalidOptions(entry, { profiles: [{}] as never })[0]!.advanced).toBe(false)
-    })
 })
 
 describe("a closed card's summary", () => {
@@ -128,28 +108,6 @@ describe("a closed card's summary", () => {
 
     test("is empty when nothing is set, and skips options out of sight", () => {
         expect(summaryOf(group, { maxPerDay: 0 }, ctx(), words)).toBe("L:maxPerDay: 0")
-        expect(summaryOf(optionGroups(towers).find(g => g.title === "horseSettings")!, { horse: 1 }, ctx(), words)).toBe("")
-        expect(summaryOf(optionGroups(towers).find(g => g.title === "horseSettings")!, { horse: 1 }, ctx({ mode: "advanced" }), words)).toBe("L:horse: C1")
-    })
-})
-
-describe("the remembered mode", () => {
-    afterEach(() => vi.unstubAllGlobals())
-
-    test("is Simple until the player picks Advanced, and then Advanced in this browser", () => {
-        const store = new Map<string, string>()
-        vi.stubGlobal("localStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) })
-        expect(readPanelMode()).toBe("simple")
-        rememberPanelMode("advanced")
-        expect(store.get("gge.panelMode")).toBe("advanced")
-        expect(readPanelMode()).toBe("advanced")
-        rememberPanelMode("simple")
-        expect(readPanelMode()).toBe("simple")
-    })
-
-    test("is Simple when the browser keeps nothing", () => {
-        vi.stubGlobal("localStorage", { getItem: () => { throw new Error("denied") }, setItem: () => { throw new Error("denied") } })
-        expect(readPanelMode()).toBe("simple")
-        expect(() => rememberPanelMode("advanced")).not.toThrow()
+        expect(summaryOf(optionGroups(towers).find(g => g.title === "horseSettings")!, { horse: 1 }, ctx(), words)).toBe("L:horse: C1")
     })
 })

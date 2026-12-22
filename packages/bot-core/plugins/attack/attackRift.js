@@ -21,7 +21,7 @@ if (require('node:worker_threads').isMainThread) {
             ...armyOptions({ sides: { left: true, front: true, right: true, courtyard: true }, waves: "all", tools: [], unitOrder: "unitOrder", supply: "supply" }),
             unitOrderOption(),
             supplyOption(),
-            { type: "Checkbox", key: "dryRun", default: false, advanced: true },
+            { type: "Checkbox", key: "dryRun", default: false },
         ],
     }
 }

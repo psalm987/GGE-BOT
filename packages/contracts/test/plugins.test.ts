@@ -505,15 +505,3 @@ describe("withLatestItems", () => {
         expect(withLatestItems(recruit, ownDuplicates, latest), "rows that were the same before any swap are the player's to keep").toEqual(ownDuplicates)
     })
 })
-
-describe("an option marked advanced", () => {
-    test("is read as it is declared, on any option that has a key", () => {
-        expect(PluginOptionDef.parse({ type: "Number", key: "coinFloor", min: 0, max: 10, advanced: true })).toMatchObject({ advanced: true })
-        expect(PluginOptionDef.parse({ type: "Checkbox", key: "dryRun", advanced: true })).toMatchObject({ advanced: true })
-        expect(PluginOptionDef.parse({ type: "Checkbox", key: "dryRun" })).not.toHaveProperty("advanced")
-    })
-
-    test("can only be true", () => {
-        expect(PluginOptionDef.safeParse({ type: "Checkbox", key: "dryRun", advanced: false }).success).toBe(false)
-    })
-})

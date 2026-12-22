@@ -1,20 +1,17 @@
 import { BookOutlined } from "@ant-design/icons"
-import { Button, Segmented } from "antd"
+import { Button } from "antd"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import type { ModuleDef } from "@gge/contracts"
 import { Icon } from "@gge/ui"
 import { docsModuleUrl } from "../links.ts"
-import type { FooterState, Invalid, PanelMode } from "../panel-model.ts"
+import type { FooterState, Invalid } from "../panel-model.ts"
 import { useOptionWords } from "./PluginOptionField.tsx"
 import "./module-panel.css"
 
 /** The top of a module's settings: its icon, name and one-line description, and the controls that go with them. Every control is optional. */
-export function PanelHeader({ module, mode, onMode, enable }: {
+export function PanelHeader({ module, enable }: {
     module: ModuleDef
-    /** Left out for a module with nothing advanced, so there is nothing to switch. */
-    mode?: PanelMode
-    onMode?: (mode: PanelMode) => void
     /** The switch of a module with one plugin. */
     enable?: ReactNode
 }) {
@@ -28,8 +25,6 @@ export function PanelHeader({ module, mode, onMode, enable }: {
             </div>
             <div className="gge-panel-tools">
                 {enable}
-                {mode && onMode && <Segmented<PanelMode> className="gge-panel-mode" value={mode} onChange={onMode} aria-label={t("panel.mode")}
-                    options={[{ value: "simple", label: t("panel.simple") }, { value: "advanced", label: t("panel.advanced") }]} />}
                 {module.status === "live" && !module.devOnly && (
                     <Button className="gge-panel-guide" icon={<BookOutlined />} href={docsModuleUrl(module.id)} target="_blank" rel="noopener noreferrer">{t("panel.guide")}</Button>
                 )}
