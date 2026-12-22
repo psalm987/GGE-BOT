@@ -7,7 +7,7 @@ import { BLADE_COAST_EXCLUDED_KINGDOMS, COLUMN_KINDS, KINGDOM_IDS, LocaleCode, M
 import { palette } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { EMPTY_SETUP, missingPicks, unitOptions } from "../blade-coast.ts"
-import { addCastle, addRow, buildingOptions, castleOfPart, countOf, offeredTo, requirementOf, unplannedCastles } from "../build-plan.ts"
+import { addCamp, addCastle, addRow, buildingOptions, castleOfPart, countOf, isCampPart, offeredTo, requirementOf, unplannedCastles } from "../build-plan.ts"
 import { castleKey, castleOptions, toCastle } from "../castle-options.ts"
 import { itemBlock, itemCode, itemLabel, itemOptionFilter, itemOptionLabel, itemSearchText } from "../item-names.ts"
 import { rowsComplete, type SummaryWords } from "../panel-model.ts"
@@ -375,6 +375,8 @@ function BuildPlanField({ buildings, castles, value = [], onChange, id }: {
     const setRow = (index: number, at: number, patch: Partial<BuildPlanRow>) =>
         setPart(index, { rows: value[index]!.rows.map((row, j) => j === at ? { ...row, ...patch } : row) })
     const titleOf = (part: BuildPlanCastle) => {
+        if (isCampPart(part.castle))
+            return t("plugins.buildPlan.camp")
         const castle = castleOfPart(castles, part.castle)
         const option = castle && castleOptions([castle], t, kingdomName)[0]
         return option && !("options" in option)
@@ -400,6 +402,7 @@ function BuildPlanField({ buildings, castles, value = [], onChange, id }: {
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
                             <Checkbox checked={part.useSkips} onChange={event => setPart(index, { useSkips: event.target.checked })}>{t("plugins.buildPlan.useSkips")}</Checkbox>
                             <Checkbox checked={part.buyExpansions} onChange={event => setPart(index, { buyExpansions: event.target.checked })}>{t("plugins.buildPlan.buyExpansions")}</Checkbox>
+                            {isCampPart(part.castle) && <Checkbox checked={part.demolishMarket ?? false} onChange={event => setPart(index, { demolishMarket: event.target.checked })}>{t("plugins.buildPlan.demolishMarket")}</Checkbox>}
                         </div>
                         {part.rows.length === 0 && <Typography.Text type="secondary" style={muted}>{t("plugins.buildPlan.noRows")}</Typography.Text>}
                         {part.rows.map((row, at) => {
@@ -439,6 +442,7 @@ function BuildPlanField({ buildings, castles, value = [], onChange, id }: {
             {/* A new picker after each pick: one that keeps no value of its own would go on showing the castle just added. */}
             <CastleSelect key={value.length} castles={unplannedCastles(castles, value)} aria-label={t("plugins.buildPlan.addCastle")} placeholder={t("plugins.buildPlan.addCastle")}
                 onChange={castle => castle && onChange?.(addCastle(value, castle))} />
+            {!value.some(part => isCampPart(part.castle)) && <Button icon={<PlusOutlined />} style={{ justifySelf: "start" }} onClick={() => onChange?.(addCamp(value))}>{t("plugins.buildPlan.addCamp")}</Button>}
             {castles.length === 0 && <Typography.Text type="secondary">{t("plugins.castle.none")}</Typography.Text>}
         </div>
     )

@@ -23,6 +23,7 @@ const requests = Object.freeze({
     upgrade: (building, command = "eup") => [command, { OID: building.objectID, PWR: 0, PO: -1 }],
     /** `CT 1` pays with wood and stone. */
     expansion: spot => ["ebe", { X: spot.x, Y: spot.y, R: spot.r, CT: 1 }],
+    demolish: building => ["edo", { OID: building.objectID }],
     chest: building => ["etc", { OID: building.objectID }],
     skip: (building, skip) => ["msb", { OID: building.objectID, MST: skip }],
 })

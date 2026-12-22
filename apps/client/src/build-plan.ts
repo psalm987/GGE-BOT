@@ -1,7 +1,10 @@
-import { MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, buildingCountLimit, buildingFitsKingdom, type AccountCastle, type BuildPlan, type BuildPlanRow, type BuildingChoice, type CastleRef } from "@gge/contracts"
+import { BERIMOND_KINGDOM, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, buildingCountLimit, buildingFitsKingdom, type AccountCastle, type BuildPlan, type BuildPlanRow, type BuildingChoice, type CastleRef } from "@gge/contracts"
+
+/** Whether a plan part is the Berimond camp's. It holds for whichever camp the account has, since each event brings a new one. */
+export const isCampPart = (ref: CastleRef) => ref.kingdom === BERIMOND_KINGDOM
 
 /** The account's castle a plan part names. A main-castle ref is the kingdom's main castle. Undefined when the account no longer lists it. */
-export const castleOfPart = (castles: AccountCastle[], ref: CastleRef) => ref.id === MAIN_CASTLE
+export const castleOfPart = (castles: AccountCastle[], ref: CastleRef) => ref.id === MAIN_CASTLE || isCampPart(ref)
     ? castles.find(c => c.kingdom === ref.kingdom && MAIN_CASTLE_AREA_TYPES.includes(c.type))
     : castles.find(c => c.kingdom === ref.kingdom && c.id === ref.id)
 
@@ -45,8 +48,11 @@ export const addCastle = (plan: BuildPlan, castle: CastleRef): BuildPlan =>
 export const addRow = (plan: BuildPlan, index: number, choice: BuildingChoice): BuildPlan =>
     plan.map((part, i) => i === index ? { ...part, rows: [...part.rows, newRow(choice)] } : part)
 
-/** The account's castles that have no part in the plan yet. */
+/** Adds the plan for the Berimond camp, which the account need not have yet. */
+export const addCamp = (plan: BuildPlan): BuildPlan => addCastle(plan, { kingdom: BERIMOND_KINGDOM, id: MAIN_CASTLE })
+
+/** The account's castles that have no part in the plan yet, without the Berimond camp, which addCamp adds. */
 export const unplannedCastles = (castles: AccountCastle[], plan: BuildPlan) => {
     const planned = new Set(plan.map(part => castleOfPart(castles, part.castle)))
-    return castles.filter(castle => !planned.has(castle))
+    return castles.filter(castle => castle.kingdom !== BERIMOND_KINGDOM && !planned.has(castle))
 }

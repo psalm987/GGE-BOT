@@ -16,6 +16,7 @@ The ground plan that the requests act on is in [castle-layout.md](castle-layout.
 | `eud` | `{ OID, PWR: 0, PO: -1 }` | `eud`, result only | The castle wall a level up. The wall has a request of its own. |
 | `ebe` | `{ X, Y, R, CT: 1 }` | `ebe`, result only | An expansion at an expansion spot. `CT 1` pays with wood and stone. |
 | `etc` | `{ OID }` | `etc`, result only | Collects the treasure chest an expansion leaves. |
+| `edo` | `{ OID }` | `edo`, result only | Takes a building down (`C2SIsoDisassembleObjectVO` in the game client). It needs level 2 and a building not under construction, and leaves the building in state 6 until done. The plugin sends it only for the Berimond camp's `FactionMarket` (wodID 249). Never tried live. |
 | `msb` | `{ OID, MST }` | `msb`, result only | A time skip on a building under way. `MST` is `MS1` to `MS7`: 1, 5, 10 and 30 minutes, 1, 5 and 24 hours. |
 
 ## Requests never sent
@@ -26,7 +27,7 @@ Rubies are the game's `C2`.
 - `CT 0` on `ebe` pays the expansion with rubies.
 - A building row with a `costC2` above 0 has a ruby price.
 
-`castleBuilder.ALLOWED` gives each request the rule its payload must pass: `PWR` exactly 0, `CT` exactly 1, `MST` one of the seven skip types. `buildPlan.mayLeave` adds `jca` and nothing else. The plugin sends every request through it, and a request it refuses never leaves. A test plays a long plan and checks every request the plugin sent against `mayLeave`.
+`castleBuilder.ALLOWED` gives each request the rule its payload must pass: `PWR` exactly 0, `CT` exactly 1, `MST` one of the seven skip types. `buildPlan.mayLeave` adds `jca` and `edo`, which cost nothing. The plugin sends every request through it, and a request it refuses never leaves. A test plays a long plan and checks every request the plugin sent against `mayLeave`.
 
 ## The join reply
 

@@ -26,7 +26,8 @@ A minute or two after your bot signs in, the bot looks at each castle in your pl
 2. It finishes a build with {% term id="time-skip" %}time skips{% /term %}, if you ticked **Finish builds with time skips** for the castle.
 3. It buys an expansion, if you ticked **Buy expansions with wood and stone** for the castle.
 4. If the build queue is full, it waits until the first build ends.
-5. It goes through the castle's buildings in the order of your plan. The first one that can act is upgraded a level or built.
+5. It takes down the marketplace of your {% term id="berimond" %}Berimond{% /term %} camp, if you ticked that.
+6. It goes through the castle's buildings in the order of your plan. The first one that can act is upgraded a level or built.
 
 A few seconds later it reads the castle again and takes the next step. It checks each step before it sends it: your level, the castle's {% term id="kingdom" %}kingdom{% /term %} and type, the game's limit for the building, the price, a free spot and a free slot in the queue.
 
@@ -52,6 +53,17 @@ Some buildings have no count:
 Under a row, the plan says which player level its level needs.
 
 A castle whose plan is done stays in your plan. The status counts it as done and the bot leaves it alone. When you save a changed plan, the bot starts on it within a few seconds.
+
+## Your Berimond camp {% #berimond-camp %}
+
+Each Berimond Kingdom event gives you a new camp. You write its plan once.
+
+1. Choose **Add my Berimond camp**. You don't need a camp yet.
+2. Add buildings as for any castle, such as the training grounds, the headquarters and the small tents.
+3. Tick **Take down the marketplace** to free its ground.
+4. Save.
+
+The bot builds the plan in the camp you have now, and again in the next event's camp. Between events the status says it is waiting for a Berimond camp. The rest of your castles go on as usual. To let the bot open Berimond, see [Open Berimond](/modules/berimond/#open).
 
 ## Expansions {% #expansions %}
 
@@ -93,7 +105,7 @@ Turn on **Log only: write the transfer to the log instead of sending it** to see
 
 - It never pays with rubies. A building or level with a ruby price is not offered, and every request is checked before it leaves. Build supply spends skip items only.
 - It never takes your coins or a castle's resources under what you keep.
-- It never tears down or moves a building.
+- It never tears down a building, except the marketplace of your Berimond camp when you tick that. It never moves one.
 - It never changes your saved plan.
 
 ## Read the status {% #status %}
@@ -103,6 +115,7 @@ The {% ui key="client:module.status" /%} card says what the plugin is doing and 
 - **Building.**
 - **Waiting for resources.**
 - **Waiting for a build to finish.**
+- **Waiting for a Berimond camp.** Every other castle is done.
 - **Nothing can be built right now.** The log says why for each building.
 - **The plan is done.**
 - **Log only.** Each castle's next step is in the log.
@@ -121,4 +134,4 @@ To change these settings, [open the account](/war-room/dashboard/#open-account) 
 
 ## Not yet checked in the game {% #live-check %}
 
-The build requests come from another bot's code, based on its captures of the game client. Run the plan with **Log only** first. Then check one cheap upgrade on a spare account before you rely on it. The same holds for a wood and stone transfer to the Storm Islands: send one small transfer with **Build supply** before you rely on it.
+The build requests come from another bot's code, based on its captures of the game client. Run the plan with **Log only** first. Then check one cheap upgrade on a spare account before you rely on it. We read the request that takes down the camp's marketplace in the game's own code and have not sent it yet. The same holds for a wood and stone transfer to the Storm Islands: send one small transfer with **Build supply** before you rely on it.

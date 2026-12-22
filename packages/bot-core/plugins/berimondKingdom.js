@@ -1,8 +1,8 @@
 /**
  * Berimond Kingdom (event 3): attacks the watchtowers of the Berimond kingdom (10) from the player's camp there, one
  * tower of the player's list after another, or the tower the game's own finder picks when the list is empty. It keeps
- * the camp stocked with the troops the player picks from the main castle and skips their two-hour trip. It never pays
- * with rubies: skips come from the player's skip items, and the only horses are the coin horse and feathers.
+ * the camp stocked with the troops and tools the player picks, from the castles they pick, and skips the two-hour trip.
+ * It can open Berimond with a camp that costs wood and stone. It never pays with rubies: skips come from the player's skip items, and the only horses are the coin horse and feathers.
  * The decisions live in berimondKingdomPlan.js; this file reads the game and sends. Ported from Lazy Lord's
  * be/plugins/berimondKingdom.js (MIT). The requests and replies are in docs/protocol/berimond-kingdom.md.
  */
@@ -17,12 +17,19 @@ if (require("node:worker_threads").isMainThread) {
         targets: [TARGET],
         checks: commanderChecks,
         pluginOptions: [
+            { type: "Select", key: "berimondOpen", selection: ["berimondOpenNever", "berimondOpenSimple", "berimondOpenVeterans"], default: 0 },
             ...TOWER_BOXES.map(key => ({ type: "Text", key, default: "" })),
             ...commanderOptions(),
             horseOption(0),
             ...armyOptions({ sides: { left: true, front: true, right: true }, waves: 1, tools: [], whenNoTools: "berimondSiegeTools" }),
+            { type: "Rows", key: "berimondSources", columns: [{ key: "castle", type: "castle" }], default: [] },
             { type: "OrderedList", key: "berimondResupplyTroops", catalog: "troops", default: [] },
             { type: "Number", key: "berimondResupplyAt", min: 1, max: 100_000, unit: "troops", default: 100 },
+            {
+                type: "Rows", key: "toolRules", default: [],
+                columns: [{ key: "tool", type: "tool" }, { key: "below", type: "number", min: 1, max: 10_000_000, default: 100 }, { key: "upTo", type: "number", min: 1, max: 10_000_000, default: 500 }],
+            },
+            { type: "Number", key: "berimondHourlyCap", min: 0, max: 1_000_000, default: 0 },
             { type: "Checkbox", key: "berimondUseSkips", default: true },
             { type: "Checkbox", key: "dryRun", default: false },
         ],
@@ -30,7 +37,7 @@ if (require("node:worker_threads").isMainThread) {
 }
 
 const path = require("node:path")
-const { events, botConfig, xtHandler } = require("../ggeBot.js")
+const { events, botConfig, playerInfo, xtHandler } = require("../ggeBot.js")
 const err = require("../err.json")
 const { castles, movementEvents, ClientCommands, ClassTypes, KingdomSkipType, AreaType } = require("../protocols.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack/attack.js")
@@ -43,6 +50,7 @@ const eventGate = require("../eventGate.js")
 const { spendSkip, skipRefused, MinuteSkipType } = require("./skips.js")
 const { statusReporter, finishPlugin } = require("../pluginStatus.js")
 const { pluginMemory } = require("../pluginMemory.js")
+const { MAIN_CASTLE } = require("../legacyOptions.js")
 const plan = require("../berimondKingdomPlan.js")
 
 const { KINGDOM } = plan
@@ -51,12 +59,18 @@ const dryRun = Boolean(options.dryRun)
 const useSkips = options.berimondUseSkips !== false && !dryRun
 const threshold = Math.max(1, Math.floor(Number(options.berimondResupplyAt) || 100))
 const resupplyTroops = (Array.isArray(options.berimondResupplyTroops) ? options.berimondResupplyTroops : []).map(Number)
+const startingCamp = plan.STARTING_CAMPS[Number(options.berimondOpen)]
+const rowsOf = value => Array.isArray(value) ? value : []
+const toolRules = rowsOf(options.toolRules).map(row => ({ wodID: Number(row.tool), below: Number(row.below), upTo: Number(row.upTo) }))
+    .filter(rule => rule.wodID > 0 && rule.below >= 1 && rule.upTo >= rule.below)
+/** Troops and tools sent in any hour, no limit at 0. */
+const hourlyCap = Math.max(0, Math.floor(Number(options.berimondHourlyCap) || 0)) || Infinity
 const horse = choice(HORSES, options.horse, HORSES[0])
 
 const reportStatus = statusReporter(__filename)
 const memory = pluginMemory(__filename)
 
-const SECOND = 1000, MINUTE = 60 * SECOND
+const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE
 /** The courtyard and the wave slots are worked out for a target of this level, as Lazy Lord's plugin does. */
 const SLOT_LEVEL = 70
 const jitter = ms => boxMullerRandom(0.8 * ms, 1.2 * ms)
@@ -331,6 +345,26 @@ async function skipTransfer(beri) {
     }
 }
 
+/** The castles that send, as the player picked them, or the main castle when none is. Berimond itself never sends. */
+function sendingCastles() {
+    const refs = rowsOf(options.berimondSources).map(row => row?.castle).filter(ref => ref && ref.kingdom != KINGDOM)
+    if (refs.length == 0)
+        return [mainCastle()].filter(Boolean)
+    return [...new Set(refs.map(ref => castles.find(c => c.kingdomID == ref.kingdom &&
+        (ref.id == MAIN_CASTLE ? [AreaType.mainCastle, AreaType.externalKingdom].includes(c.areaInfo?.type) : c.id == ref.id))))].filter(Boolean)
+}
+
+const heldIn = (castle, wodID) => (castle.unitInventory ?? []).filter(u => Number(u.unitInfo?.wodID) == wodID).reduce((sum, u) => sum + u.amount, 0)
+/** What the camp lacks of the player's tools, `[wodID, amount]`. */
+const toolsNeeded = beri => toolRules.map(({ wodID, below, upTo }) => [wodID, heldIn(beri, wodID) < below ? upTo - heldIn(beri, wodID) : 0]).filter(([, n]) => n > 0)
+
+/** The transfers of the last hour, `{ at, units }`. */
+let recent = []
+function allowanceNow() {
+    recent = recent.filter(sent => Date.now() - sent.at < HOUR)
+    return Math.max(0, hourlyCap - recent.reduce((sum, sent) => sum + sent.units, 0))
+}
+
 let resupplyFailures = 0
 function backOff(...parts) {
     resupplyFailures++
@@ -340,8 +374,9 @@ function backOff(...parts) {
 }
 
 /**
- * One check of the camp: skip a transfer still on its way, else ask the camp's free space (`fuc`) and, once it reaches
- * the threshold, send the listed troops from the main castle (`kut`). Returns the wait before the next check.
+ * One check of the camp: skip a transfer still on its way, else ask the camp's free space (`fuc`). Once that reaches
+ * the threshold, or the camp is short of a tool, send the listed troops and tools from the castle that can send the
+ * most (`kut`). Returns the wait before the next check.
  */
 async function resupply() {
     if (over)
@@ -355,6 +390,8 @@ async function resupply() {
         const left = transferLeftMs(beri)
         return left > 0 ? Math.min(left + 15 * SECOND, 30 * MINUTE) : 15 * SECOND
     }
+    if (allowanceNow() < 1)
+        return jitter(MINUTE) + recent[0].at + HOUR - Date.now()
     const { reply, result } = await ask("fuc", { CID: beri.id })
     if (err[result] == "INVALID_AREA") {
         console.error("berimondFreeSpaceRefused")
@@ -363,22 +400,30 @@ async function resupply() {
     if (result !== 0 || !(Number(reply?.FUC) >= 0))
         return 2 * MINUTE
     freeSpace = Number(reply.FUC)
-    if (freeSpace < threshold)
+    const hasRoom = resupplyTroops.length > 0 && freeSpace >= threshold
+    if (!hasRoom && toolsNeeded(beri).length == 0)
         return boxMullerRandom(MINUTE, 2 * MINUTE)
-    const main = mainCastle()
-    if (!main)
+    const sending = sendingCastles()
+    if (sending.length == 0)
         return backOff("berimondNoMainCastle")
-    // The game's own count of the main castle, read right before the transfer: the bot's lags behind attacks that left.
+    // The game's own count of the castles, read right before the transfer: the bot's lags behind attacks that left.
     await ask("dcl", { CD: 1 })
-    const held = resupplyTroops.flatMap(wodID => (main.unitInventory ?? [])
-        .filter(u => Number(u.unitInfo?.wodID) == wodID && u.amount > 0 && plan.isSendable(u.unitInfo))
-        .map(u => [wodID, u.amount]))
-    const step = plan.resupplyPlan({ freeSpace, threshold, held })
-    if (step.short !== undefined)
-        return backOff("berimondResupplyShort", step.short, freeSpace)
-    if (step.noRoom)
+    const step = plan.transferPlan({
+        freeSpace, threshold, needed: toolsNeeded(beri), allowance: allowanceNow(),
+        sources: sending.map(castle => ({
+            castle,
+            troops: resupplyTroops.flatMap(wodID => (castle.unitInventory ?? [])
+                .filter(u => Number(u.unitInfo?.wodID) == wodID && u.amount > 0 && plan.isSendable(u.unitInfo))
+                .map(u => [wodID, u.amount])),
+            tools: new Map(toolRules.map(({ wodID }) => [wodID, heldIn(castle, wodID)])),
+        })),
+    })
+    if (!step.units && step.short === undefined && toolsNeeded(beri).length == 0)
         return boxMullerRandom(MINUTE, 2 * MINUTE)
-    const request = { SCID: main.id, SKID: main.kingdomID, TKID: KINGDOM, CID: -1, A: step.units }
+    if (!step.units)
+        return backOff("berimondResupplyShort", step.short ?? 0, freeSpace)
+    const { source, units } = step
+    const request = { SCID: source.id, SKID: source.kingdomID, TKID: KINGDOM, CID: -1, A: units }
     if (dryRun) {
         console.log("berimondDryRunKut", JSON.stringify(request))
         return 30 * MINUTE
@@ -386,13 +431,50 @@ async function resupply() {
     await armyGap()
     if (over)
         return undefined
-    const sent = await ClientCommands.kingdomTroopTransfer(main.id, main.kingdomID, KINGDOM, step.units).catch(error => error)
+    const sent = await ClientCommands.kingdomTroopTransfer(source.id, source.kingdomID, KINGDOM, units).catch(error => error)
     if (sent !== 0)
         return backOff("berimondResupplyRefused", err[sent] ?? sent)
     resupplyFailures = 0
-    console.log("berimondResupplySent", JSON.stringify(step.units))
+    recent.push({ at: Date.now(), units: units.reduce((sum, [, n]) => sum + n, 0) })
+    console.log("berimondResupplySent", JSON.stringify(units))
     return 15 * SECOND
 }
+
+// ---- Opening Berimond ----
+const OPEN_TRIES = 3
+let openRefusals = 0
+/** One try at opening Berimond with the camp the player chose. Returns the wait before the next one, nothing when done. */
+async function openBerimond() {
+    if (over || camp() || openRefusals >= OPEN_TRIES)
+        return undefined
+    const main = mainCastle()
+    if (!main || !(playerInfo.playerLevel >= plan.MIN_LEVEL))
+        return 10 * MINUTE
+    await ask("dcl", { CD: 1 })
+    if (over || camp())
+        return undefined
+    if (!(main.wood >= startingCamp.wood && main.stone >= startingCamp.stone)) {
+        if (!openShortLogged)
+            console.warn("berimondOpenWaiting", startingCamp.wood)
+        openShortLogged = true
+        return jitter(10 * MINUTE)
+    }
+    const [cmd, payload] = plan.openRequest(startingCamp)
+    if (dryRun) {
+        console.log("dryRunCrm", cmd, " ", JSON.stringify(payload))
+        return undefined
+    }
+    const { result } = await ask(cmd, payload)
+    if (result === 0) {
+        console.log("berimondOpened")
+        return undefined
+    }
+    openRefusals++
+    console.warn("berimondOpenRefused", err[result] ?? result ?? "TIMED_OUT")
+    // One faction has all but won, and nobody joins until the next event.
+    return err[result] == "FACTION_LAST_MAN_STANDING_ACTIVE" ? undefined : jitter(10 * MINUTE)
+}
+let openShortLogged = false
 
 /** Fresh castle data after troops come home to the camp, at most one request a few seconds after the return. */
 let refreshing = false
@@ -418,7 +500,9 @@ function start(info) {
         console.error(error)
         reportStatus("error", "statusBerimondFailed")
     })
-    if (resupplyTroops.length)
+    if (startingCamp && !camp())
+        chore("berimondKingdom", openBerimond, boxMullerRandom(20 * SECOND, 60 * SECOND))
+    if (resupplyTroops.length || toolRules.length)
         chore("berimondKingdom", resupply, boxMullerRandom(20 * SECOND, 40 * SECOND))
 }
 

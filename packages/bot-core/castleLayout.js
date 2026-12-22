@@ -16,9 +16,9 @@ const byWod = new Map(buildings.map(row => [Number(row.wodID), row]))
 const CASTLE_GROUND = 200, EXPANSION_GROUND = 201
 
 /** Building states, from the client's IsoBuildingStateEnum. 2 and 13 are the two the build time applies to. */
-const BUILD_IN_PROGRESS = 2, UPGRADE_IN_PROGRESS = 13
+const BUILD_IN_PROGRESS = 2, DISASSEMBLE_IN_PROGRESS = 6, UPGRADE_IN_PROGRESS = 13
 const IDLE_STATES = new Set([0, 4, 15])
-const IN_PROGRESS_STATES = new Set([BUILD_IN_PROGRESS, 6, 10, UPGRADE_IN_PROGRESS])
+const IN_PROGRESS_STATES = new Set([BUILD_IN_PROGRESS, DISASSEMBLE_IN_PROGRESS, 10, UPGRADE_IN_PROGRESS])
 
 /**
  * @typedef {{ wodID: number, objectID: number, x: number, y: number, rotation: number }} IsoObject
@@ -191,6 +191,7 @@ module.exports = {
     CASTLE_GROUND,
     EXPANSION_GROUND,
     BUILD_IN_PROGRESS,
+    DISASSEMBLE_IN_PROGRESS,
     UPGRADE_IN_PROGRESS,
     IDLE_STATES,
     IN_PROGRESS_STATES,

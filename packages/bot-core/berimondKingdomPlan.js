@@ -248,6 +248,42 @@ function resupplyPlan({ freeSpace, threshold, held }) {
     return { units }
 }
 
+/**
+ * The next transfer to the camp, from the one castle of `sources` that can send the most: `{ source, units }`, or
+ * `{ short }` with the most troops a castle holds when the camp has room but none reaches the threshold, or `{}` when
+ * there is nothing to send. Each source is `{ castle, troops, tools }`: `troops` as `held` in resupplyPlan, `tools` how
+ * many of each it holds by wodID. `needed` is what the camp lacks of each tool, `[wodID, amount]`. No more than
+ * `allowance` troops and tools go, troops first. The game takes one transfer into the camp at a time.
+ */
+function transferPlan({ freeSpace, threshold, sources, needed, allowance = Infinity }) {
+    let best, short
+    for (const { castle, troops, tools } of sources) {
+        const step = resupplyPlan({ freeSpace: Math.min(freeSpace, allowance), threshold: Math.min(threshold, allowance), held: troops })
+        if (step.short !== undefined && troops.length)
+            short = Math.max(short ?? 0, step.short)
+        const units = [...step.units ?? []]
+        let left = allowance - units.reduce((sum, [, n]) => sum + n, 0)
+        for (const [wodID, amount] of needed) {
+            const n = Math.min(amount, tools.get(wodID) ?? 0, left)
+            if (n > 0) {
+                units.push([wodID, n])
+                left -= n
+            }
+        }
+        const total = units.reduce((sum, [, n]) => sum + n, 0)
+        if (total > 0 && total > (best?.total ?? 0))
+            best = { source: castle, units, total }
+    }
+    return best ? { source: best.source, units: best.units } : short === undefined ? {} : { short }
+}
+
+/** The camps wood and stone pay for, by the `berimondOpen` choice, from the game's prebuiltcastles.json. The third costs rubies. */
+const STARTING_CAMPS = [undefined, { id: 1, wood: 900, stone: 900 }, { id: 2, wood: 9000, stone: 9000 }]
+/** The game's level for Berimond. */
+const MIN_LEVEL = 15
+/** Opens Berimond with a camp: `PWR 0` and `OC2 0` never pay with rubies. */
+const openRequest = start => ["fsc", { ID: start.id, PWR: 0, OC2: 0, SID: KINGDOM }]
+
 /** The wait after `failures` refills in a row went wrong: 2 minutes, doubling, at most 30. */
 const resupplyBackoffMs = failures => Math.min(RESUPPLY_MAX_WAIT_MS, RESUPPLY_FIRST_WAIT_MS * 2 ** (failures - 1))
 
@@ -255,5 +291,5 @@ module.exports = {
     EVENT, KINGDOM, TARGET, TOWER_BOXES, WAVE_ONE_MIN, TOOL_ROOM, NO_CUT, ATTACK_OUTCOMES, HOLD_MS, holdTower, firstFree,
     parseTower, readTowers, newQueue, afterLook, afterAttack, attackOutcome,
     towerLevel, troopRoom, cutAfterTooMany, autofillWave, waveOneSoldiers,
-    isSendable, resupplyPlan, resupplyBackoffMs,
+    isSendable, resupplyPlan, transferPlan, resupplyBackoffMs, STARTING_CAMPS, MIN_LEVEL, openRequest,
 }

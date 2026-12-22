@@ -63,7 +63,7 @@ const dryRun = () => Boolean(options.dryRunBuilds)
 /** Castles whose plan is all done, by key. They aren't looked at again until the plan changes. */
 const completed = new Set()
 const nextLook = new Map()
-/** What the last look at each castle came to: "acted", "dry", "resources", "queue", "blocked", "noData" or "missing". */
+/** What the last look at each castle came to: "acted", "dry", "resources", "queue", "blocked", "noData", "missing" or "noCamp". */
 const outcomes = new Map()
 const held = refusalMemory({ round: REFUSED_HOLD, max: REFUSED_HOLD })
 /** Chests the game refused, by castle key: not asked for again. */
@@ -100,12 +100,16 @@ function send(cmd, payload) {
 
 // ---- Reading the castle ----
 const MAIN_TYPES = [AreaType.mainCastle, AreaType.externalKingdom]
-const castleOf = ref => castles.find(c => c.kingdomID == ref.kingdom && (ref.id == MAIN_CASTLE ? MAIN_TYPES.includes(c.areaInfo?.type) : c.id == ref.id))
-const keyOf = ref => `${ref.kingdom}:${ref.id}`
+const isCamp = ref => ref.kingdom == plan.BERIMOND
+/** The castle a plan is for. The Berimond camp's plan is for whichever camp the account has now. */
+const castleOf = ref => castles.find(c => c.kingdomID == ref.kingdom &&
+    (isCamp(ref) || (ref.id == MAIN_CASTLE ? MAIN_TYPES.includes(c.areaInfo?.type) : c.id == ref.id)))
+/** What this run knows of a castle is kept under its key. Each camp has its own, so a new event's camp starts afresh. */
+const keyOf = ref => `${ref.kingdom}:${isCamp(ref) ? castleOf(ref)?.id ?? NO_CAMP : ref.id}`
 /** Battle for Berimond, the event the Berimond camp stands for. */
 const BERIMOND_EVENT = 3
-/** A camp is new every event, so one the account lacks is over once the event is, or once the account has another. */
-const campIsOver = () => !eventGate.isActive(BERIMOND_EVENT) || castles.some(c => c.kingdomID == plan.BERIMOND)
+const NO_CAMP = "none"
+const waitsForCamp = castlePlan => isCamp(castlePlan.ref) && !castleOf(castlePlan.ref)
 const labelOf = castle => castle.areaInfo ? castleName(castle) : String(castle.id)
 
 /** The castle as buildPlan.js reads it. @returns {import("../buildPlan.js").CastleView} */
@@ -241,6 +245,22 @@ async function lookInside(castle, castlePlan, key) {
             console.log("buildExpansionBought", label)
             return { waitMs: nextStepWait(), outcome: "acted" }
         }
+        case "demolish": {
+            await pause(1500, 3000)
+            const name = plan.nameOf(step.building)
+            const sent = await send(...requests.demolish(step.building))
+            if (sent.dry)
+                return dry
+            stale()
+            if (sent.result !== 0) {
+                held.refused(`${key}:${name}`, "refused")
+                console.warn("buildDemolishRefused", label, " ", problemOf(sent.result))
+                return { waitMs: afterRefusalWait(), outcome: "blocked" }
+            }
+            held.accepted(`${key}:${name}`)
+            console.log("buildDemolishStarted", label)
+            return { waitMs: nextStepWait(), outcome: "acted" }
+        }
         case "queueFull":
             return { waitMs: step.seconds === undefined ? NO_DATA_WAIT : afterBuildEnds(step.seconds), outcome: "queue" }
         case "build":
@@ -310,6 +330,8 @@ function report(castlePlans) {
     if (done == total)
         return reportStatus("stopped", "statusBuildAllDone", { done, total })
     const seen = castlePlans.filter(p => !completed.has(keyOf(p.ref))).map(p => outcomes.get(keyOf(p.ref)))
+    if (seen.every(outcome => outcome == "noCamp"))
+        return reportStatus("waiting", "statusBuildWaitingCamp", { done, total })
     const [state, reasonKey] = STATUS[Object.keys(STATUS).find(outcome => seen.includes(outcome))] ?? ["waiting", "statusBuildBlocked"]
     reportStatus(state, reasonKey, { done, total })
 }
@@ -346,14 +368,14 @@ async function cycle(active) {
             continue
         const castle = castleOf(castlePlan.ref)
         if (!castle) {
-            if (castlePlan.ref.kingdom == plan.BERIMOND && campIsOver()) {
-                console.debug("[build] Berimond camp gone", key)
-                completed.add(key)
+            if (isCamp(castlePlan.ref)) {
+                outcomes.set(key, "noCamp")
+                nextLook.set(key, Date.now() + (eventGate.isActive(BERIMOND_EVENT) ? NO_DATA_WAIT : SLOW_WAIT))
                 continue
             }
             once(`${key}:missing`, "warn", "buildCastleNotFound", key)
             outcomes.set(key, "missing")
-            nextLook.set(key, Date.now() + (castlePlan.ref.kingdom == plan.BERIMOND ? NO_DATA_WAIT : SLOW_WAIT))
+            nextLook.set(key, Date.now() + SLOW_WAIT)
             continue
         }
         let look
@@ -382,6 +404,13 @@ async function cycle(active) {
 }
 
 const PAYABLE_STEPS = new Set(["build", "upgrade", "expansion"])
+/** Starts on a Berimond camp as soon as the game's castle list has it, not when the wait for one ends. */
+function lookWhenCampOpens(wake) {
+    const camp = currentPlan().find(p => isCamp(p.ref) && !waitsForCamp(p))
+    if (camp && outcomes.delete(`${plan.BERIMOND}:${NO_CAMP}`))
+        wake(nextStepWait())
+}
+
 /**
  * Brings the look at a castle that waits for resources forward once its stock, as the game's castle list just gave it,
  * pays for a step. The list comes every few minutes and after marches come home, without a request of this plugin.
@@ -403,7 +432,12 @@ events.once("load", () => {
     const onSave = () => { if (JSON.stringify(options.plan ?? []) !== planText) wake(boxMullerRandom(5 * SECOND, 15 * SECOND)) }
     events.on("configModified", onSave)
     // protocols.js listens first, so the castles hold the list's figures here.
-    const onCastleList = (_, result) => { if (Number(result) == 0) lookWhenPayable(wake) }
+    const onCastleList = (_, result) => {
+        if (Number(result) != 0)
+            return
+        lookWhenCampOpens(wake)
+        lookWhenPayable(wake)
+    }
     xtHandler.on("dcl", onCastleList)
     events.once("unload", () => {
         events.off("configModified", onSave)

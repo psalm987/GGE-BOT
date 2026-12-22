@@ -142,8 +142,8 @@ export type BuildingChoice = z.infer<typeof BuildingChoice>
 /** One row of a Build plan: the castle should have `count` of `building` at `level` or higher. */
 export const BuildPlanRow = z.strictObject({ building: z.string().min(1).max(64), level: z.number().int().min(1), count: z.number().int().min(1) })
 export type BuildPlanRow = z.infer<typeof BuildPlanRow>
-/** A castle's part of a Build plan: its rows, whether builds are finished with time skips, and whether expansions are bought with wood and stone. */
-export const BuildPlanCastle = z.strictObject({ castle: CastleRef, useSkips: z.boolean(), buyExpansions: z.boolean(), rows: z.array(BuildPlanRow) })
+/** A castle's part of a Build plan: its rows, whether builds are finished with time skips, whether expansions are bought with wood and stone, and whether the Berimond camp's marketplace is taken down. */
+export const BuildPlanCastle = z.strictObject({ castle: CastleRef, useSkips: z.boolean(), buyExpansions: z.boolean(), demolishMarket: z.boolean().optional(), rows: z.array(BuildPlanRow) })
 export type BuildPlanCastle = z.infer<typeof BuildPlanCastle>
 /** What the Build plugin builds: a part for each castle, each castle once. */
 export const BuildPlan = z.array(BuildPlanCastle)
