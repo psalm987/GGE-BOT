@@ -22,7 +22,7 @@ if (require("node:worker_threads").isMainThread) {
 }
 
 const path = require("node:path")
-const { events, botConfig, playerInfo } = require("../ggeBot.js")
+const { events, botConfig, playerInfo, xtHandler } = require("../ggeBot.js")
 const err = require("../err.json")
 const { castles, resources, setCastle, ClientCommands, AreaType } = require("../protocols.js")
 const { ask, chore } = require("../chores.js")
@@ -32,6 +32,7 @@ const { spendSkip, skipRefused, MinuteSkipType } = require("./skips.js")
 const { requests } = require("../castleBuilder.js")
 const { statusReporter } = require("../pluginStatus.js")
 const { MAIN_CASTLE } = require("../legacyOptions.js")
+const eventGate = require("../eventGate.js")
 const { castleName } = require("../towers.js")
 const plan = require("../buildPlan.js")
 
@@ -41,7 +42,7 @@ const reportStatus = statusReporter(__filename)
 reportStatus("waiting", "statusBuildStarting")
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE
-/** A castle waiting for resources, blocked or done is looked at this often: each look is a request and resources come in slowly. */
+/** A castle waiting for resources, blocked or done is looked at this often: each look is a request. Resources that come in bring the look forward (`lookWhenPayable`). */
 const SLOW_WAIT = HOUR
 const NO_DATA_WAIT = 10 * MINUTE
 /** A step the game refused is left alone this long. */
@@ -101,6 +102,10 @@ function send(cmd, payload) {
 const MAIN_TYPES = [AreaType.mainCastle, AreaType.externalKingdom]
 const castleOf = ref => castles.find(c => c.kingdomID == ref.kingdom && (ref.id == MAIN_CASTLE ? MAIN_TYPES.includes(c.areaInfo?.type) : c.id == ref.id))
 const keyOf = ref => `${ref.kingdom}:${ref.id}`
+/** Battle for Berimond, the event the Berimond camp stands for. */
+const BERIMOND_EVENT = 3
+/** A camp is new every event, so one the account lacks is over once the event is, or once the account has another. */
+const campIsOver = () => !eventGate.isActive(BERIMOND_EVENT) || castles.some(c => c.kingdomID == plan.BERIMOND)
 const labelOf = castle => castle.areaInfo ? castleName(castle) : String(castle.id)
 
 /** The castle as buildPlan.js reads it. @returns {import("../buildPlan.js").CastleView} */
@@ -341,15 +346,14 @@ async function cycle(active) {
             continue
         const castle = castleOf(castlePlan.ref)
         if (!castle) {
-            // A Berimond camp is new every event, so its rows are left alone once the event is over.
-            if (castlePlan.ref.kingdom == plan.BERIMOND) {
+            if (castlePlan.ref.kingdom == plan.BERIMOND && campIsOver()) {
                 console.debug("[build] Berimond camp gone", key)
                 completed.add(key)
                 continue
             }
             once(`${key}:missing`, "warn", "buildCastleNotFound", key)
             outcomes.set(key, "missing")
-            nextLook.set(key, Date.now() + SLOW_WAIT)
+            nextLook.set(key, Date.now() + (castlePlan.ref.kingdom == plan.BERIMOND ? NO_DATA_WAIT : SLOW_WAIT))
             continue
         }
         let look
@@ -377,12 +381,34 @@ async function cycle(active) {
     return Math.max(SECOND, Math.min(...open.map(key => nextLook.get(key) ?? 0)) - Date.now())
 }
 
+const PAYABLE_STEPS = new Set(["build", "upgrade", "expansion"])
+/**
+ * Brings the look at a castle that waits for resources forward once its stock, as the game's castle list just gave it,
+ * pays for a step. The list comes every few minutes and after marches come home, without a request of this plugin.
+ */
+function lookWhenPayable(wake) {
+    for (const castlePlan of currentPlan()) {
+        const key = keyOf(castlePlan.ref)
+        const castle = castleOf(castlePlan.ref)
+        if (!castle || outcomes.get(key) != "resources" || !PAYABLE_STEPS.has(plan.lookAt(viewOf(castle), castlePlan, contextFor(key)).kind))
+            continue
+        nextLook.set(key, Date.now())
+        wake(nextStepWait())
+    }
+}
+
 events.once("load", () => {
     const wake = chore("build", cycle, boxMullerRandom(30 * SECOND, 2 * MINUTE))
     // A saved plan is worked from the next look on, not after the hour a finished or waiting plan sleeps.
     const onSave = () => { if (JSON.stringify(options.plan ?? []) !== planText) wake(boxMullerRandom(5 * SECOND, 15 * SECOND)) }
     events.on("configModified", onSave)
-    events.once("unload", () => events.off("configModified", onSave))
+    // protocols.js listens first, so the castles hold the list's figures here.
+    const onCastleList = (_, result) => { if (Number(result) == 0) lookWhenPayable(wake) }
+    xtHandler.on("dcl", onCastleList)
+    events.once("unload", () => {
+        events.off("configModified", onSave)
+        xtHandler.off("dcl", onCastleList)
+    })
 })
 
 module.exports = { send }

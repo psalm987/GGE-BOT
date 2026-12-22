@@ -131,7 +131,8 @@ The next expansion is the `expansions.json` row whose `expansionLevel` is one mo
 | Between two skips on one building | 1.5 to 3 seconds |
 | After a refusal | 30 to 60 seconds |
 | A full queue, or a row waiting for a building under way | Until that build ends, plus 10 to 12 seconds |
-| Waiting for resources, blocked, or a dry run | 1 hour |
+| Waiting for resources | 1 hour, or 5 to 10 seconds after a castle list (`dcl`) shows the castle can pay for a step |
+| Blocked, or a dry run | 1 hour |
 | A castle the bot couldn't read | 10 minutes |
 
 A castle whose plan is done is not looked at again until the player saves a changed plan. The saved plan is never rewritten.
