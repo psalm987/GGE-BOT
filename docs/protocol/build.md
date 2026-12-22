@@ -16,7 +16,7 @@ The ground plan that the requests act on is in [castle-layout.md](castle-layout.
 | `eud` | `{ OID, PWR: 0, PO: -1 }` | `eud`, result only | The castle wall a level up. The wall has a request of its own. |
 | `ebe` | `{ X, Y, R, CT: 1 }` | `ebe`, result only | An expansion at an expansion spot. `CT 1` pays with wood and stone. |
 | `etc` | `{ OID }` | `etc`, result only | Collects the treasure chest an expansion leaves. |
-| `edo` | `{ OID }` | `edo`, result only | Takes a building down (`C2SIsoDisassembleObjectVO` in the game client). It needs level 2 and a building not under construction, and leaves the building in state 6 until done. The plugin sends it only for the Berimond camp's `FactionMarket` (wodID 249). Never tried live. |
+| `edo` | `{ OID }` | `edo` with `O`, the building's new row, and `scl`, the build queue | Takes a building down (`C2SIsoDisassembleObjectVO` in the game client). It needs level 2 and a building not under construction, and leaves the building in state 6 until done. The plugin sends it only for the Berimond camp's `FactionMarket` (wodID 249). Sent live once, on 2026-12-22: accepted, free of coins, rubies, wood and stone, and it took a build slot. The building went to state 6 with its seconds counting from 0. How long it lasts in all was not seen: `timeLeft` assumes the building's own build time, 9,000 s here. |
 | `msb` | `{ OID, MST }` | `msb`, result only | A time skip on a building under way. `MST` is `MS1` to `MS7`: 1, 5, 10 and 30 minutes, 1, 5 and 24 hours. |
 
 ## Requests never sent
