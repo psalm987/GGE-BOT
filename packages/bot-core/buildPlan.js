@@ -23,8 +23,9 @@
 const { loadItem } = require("./paths.js")
 const layoutKit = require("./castleLayout.js")
 const builder = require("./castleBuilder.js")
+const { MAIN_CASTLE } = require("./legacyOptions.js")
 
-const { byWod, findSpot, expansionSpots, expansionLimit, expansionRow, timeLeft, CASTLE_GROUND, BUILD_IN_PROGRESS, UPGRADE_IN_PROGRESS, IDLE_STATES, IN_PROGRESS_STATES } = layoutKit
+const { byWod, findSpot, expansionSpots, expansionLimit, expansionRow, timeLeft, CASTLE_GROUND, BUILD_IN_PROGRESS, DISASSEMBLE_IN_PROGRESS, UPGRADE_IN_PROGRESS, IDLE_STATES, IN_PROGRESS_STATES } = layoutKit
 const buildings = loadItem("buildings")
 
 const num = value => Number(value) || 0
@@ -172,9 +173,10 @@ const buildPlanOption = (key, lang) => ({ type: "BuildPlan", key, buildings: cat
 // ---- The saved plan ----
 
 /**
- * The saved BuildPlan as the bot works it: `{ castles: [{ ref, useSkips, buyExpansions, entries }], dropped }`. An
+ * The saved BuildPlan as the bot works it: `{ castles: [{ ref, useSkips, buyExpansions, demolishMarket, entries }], dropped }`. An
  * upgrade-only kind counts once and no building passes the game's limit, whatever was saved. A row the bot can't build
- * is in `dropped` as `{ building, why }`. A castle with no rows and no expansions to buy is left out. The saved plan
+ * is in `dropped` as `{ building, why }`. A castle with nothing to do is left out. A Berimond camp's plan holds for
+ * whichever camp the account has, so its `ref` has the main-castle id and the last one saved counts. The saved plan
  * itself is never changed.
  */
 function readPlan(value) {
@@ -195,8 +197,15 @@ function readPlan(value) {
                 entries.push({ building: kind.name, level, count: kind.upgradeOnly ? 1 : kind.maxCount > 0 ? Math.min(count, kind.maxCount) : count })
         }
         const buyExpansions = saved.buyExpansions === true
-        if (entries.length || buyExpansions)
-            castles.push({ ref: { kingdom: ref.kingdom, id: ref.id }, useSkips: saved.useSkips === true, buyExpansions, entries })
+        const isCamp = ref.kingdom == BERIMOND
+        const demolishMarket = isCamp && saved.demolishMarket === true
+        if (!entries.length && !buyExpansions && !demolishMarket)
+            continue
+        // The account has one camp, a new one every event, so any camp's plan is the plan for the camp it has now.
+        const older = castles.findIndex(c => isCamp && c.ref.kingdom == BERIMOND)
+        if (older != -1)
+            castles.splice(older, 1)
+        castles.push({ ref: { kingdom: ref.kingdom, id: isCamp ? MAIN_CASTLE : ref.id }, useSkips: saved.useSkips === true, buyExpansions, demolishMarket, entries })
     }
     return { castles, dropped }
 }
@@ -358,6 +367,8 @@ function nextExpansion(castle, ctx) {
 // ---- One look at a castle ----
 
 const CHEST = "TreasureChest"
+/** The marketplace a Berimond camp comes with. */
+const CAMP_MARKET = "FactionMarket"
 const underWay = building => IN_PROGRESS_STATES.has(building.state) && timeLeft(building) > 0
 /** Seconds until the first building under way ends, or undefined when none is. */
 function firstDoneIn(castle) {
@@ -372,8 +383,9 @@ function firstDoneIn(castle) {
  * 3. `{ kind: "skip", building, seconds }`: a build under way to finish with skips, where the player ticked that.
  * 4. `{ kind: "expansion", row, spot }`: an expansion to buy, where the player ticked that. It takes no queue slot.
  * 5. `{ kind: "queueFull", seconds }`: no free slot. `seconds` until the first build ends, undefined when unknown.
- * 6. `{ kind: "build" | "upgrade", entry, … }`: the first plan row that can act (see nextStep).
- * 7. `{ kind: "rest", done, waiting, busySeconds, notes, expansion? }`: nothing to send. `done` when every row is at its
+ * 6. `{ kind: "demolish", building }`: the Berimond camp's marketplace to take down, where the player ticked that.
+ * 7. `{ kind: "build" | "upgrade", entry, … }`: the first plan row that can act (see nextStep).
+ * 8. `{ kind: "rest", done, waiting, busySeconds, notes, expansion? }`: nothing to send. `done` when every row is at its
  *    level and no expansion is waited for. `waiting` when resources are. `busySeconds` until the building a row waits
  *    for ends. `notes` say why each unfinished row didn't act: `{ building, state, reason?, have?, want? }` with state
  *    "held", "blocked", "waiting" or "busy". `expansion` is `{ state, reason }` when one waits or is blocked.
@@ -387,8 +399,9 @@ function lookAt(castle, castlePlan, ctx) {
     const chest = castle.layout.buildings.find(b => byWod.get(b.wodID)?.name == CHEST && !ctx.leftChests.has(b.objectID))
     if (chest)
         return { kind: "chest", building: chest }
+    const market = castlePlan.demolishMarket ? castle.layout.buildings.find(b => byWod.get(b.wodID)?.name == CAMP_MARKET) : undefined
     if (castlePlan.useSkips && ctx.skips) {
-        const building = castle.layout.buildings.find(b => (b.state == BUILD_IN_PROGRESS || b.state == UPGRADE_IN_PROGRESS) && timeLeft(b) > 0)
+        const building = castle.layout.buildings.find(b => (b.state == BUILD_IN_PROGRESS || b.state == UPGRADE_IN_PROGRESS || b === market && b.state == DISASSEMBLE_IN_PROGRESS) && timeLeft(b) > 0)
         if (building)
             return { kind: "skip", building, seconds: timeLeft(building) }
     }
@@ -404,6 +417,12 @@ function lookAt(castle, castlePlan, ctx) {
         return { kind: "queueFull", seconds: firstDoneIn(castle) }
 
     const notes = []
+    if (market) {
+        const held = ctx.held(CAMP_MARKET)
+        if (!held && IDLE_STATES.has(market.state))
+            return { kind: "demolish", building: market }
+        notes.push({ building: CAMP_MARKET, state: held ? "held" : "busy" })
+    }
     for (const entry of castlePlan.entries) {
         if (ctx.held(entry.building)) {
             notes.push({ building: entry.building, state: "held" })
@@ -507,10 +526,10 @@ function nothingPayable(castle, castlePlan, ctx) {
 // ---- What may leave ----
 
 /**
- * Every request the plugin may send and what its payload must hold. `jca` reads a castle. The rest are castleBuilder's,
- * none of which can pay with rubies. Anything not listed can't leave.
+ * Every request the plugin may send and what its payload must hold. `jca` reads a castle and `edo` takes a building
+ * down, which costs nothing. The rest are castleBuilder's, none of which can pay with rubies. Anything not listed can't leave.
  */
-const ALLOWED = Object.freeze({ jca: () => true, ...builder.ALLOWED })
+const ALLOWED = Object.freeze({ jca: () => true, edo: p => Number.isInteger(p.OID), ...builder.ALLOWED })
 /** Requests that only read: a dry run still sends these. */
 const READS = new Set(["jca"])
 /** Whether the plugin may send `cmd` with `payload`. */

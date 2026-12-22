@@ -4686,7 +4686,7 @@ async function driveBuild(page) {
     try {
         await page.setViewportSize(WIDE_VIEW)
         await openModule(page, "Castle builder")
-        assert(new URL(page.url()).pathname === "/m/castle-builder", "the sidebar link Castle builder opens /m/castle-builder")
+        assert(/^\/a\/[^/]+\/[^/]+\/castle-builder/.test(new URL(page.url()).pathname), `the sidebar opens Castle builder at its own address (${new URL(page.url()).pathname})`)
         assert(await page.locator(".gge-panel-text", { hasText: "Builds and upgrades your castles to the plan you write" }).isVisible(), "the module shows its description")
         const plan = form.locator(".ant-form-item").filter({ has: page.locator("label", { hasText: "Build plan" }) }).first()
         assert(await plan.getByText("No castles in the plan yet.").isVisible(), "the plan starts empty")
@@ -4725,6 +4725,16 @@ async function driveBuild(page) {
         const frost = plan.locator("[data-build-castle='2:2001']")
         assert((await found(addBuilding(frost), "Add a building to Frostgate", "hunting lodge")).join() === "Campaign hunting lodge", "a kingdom castle is offered its own hunting lodge, not the empire's")
         await add(addBuilding(frost), "Add a building to Frostgate", "Campaign hunting lodge")
+        assert(!await home.getByLabel("Take down the marketplace").isVisible(), "only the Berimond camp offers to take down a marketplace")
+        await plan.getByRole("button", { name: "Add my Berimond camp" }).click()
+        const camp = plan.locator("[data-build-castle='10:-1']")
+        assert(await camp.getByText("My Berimond camp, in every event").isVisible(), "the camp is added though Ironhold has none now")
+        assert(await plan.getByRole("button", { name: "Add my Berimond camp" }).count() === 0, "the camp can be added once")
+        const offeredCamp = await found(addBuilding(camp), "Add a building to the camp", "")
+        console.log("note: the first buildings offered to the camp:", offeredCamp.join(", "))
+        assert(offeredCamp.length > 0 && !offeredCamp.includes("Farmhouse"), "the camp is offered its own buildings")
+        await add(addBuilding(camp), "Add a building to the camp", offeredCamp[0])
+        await camp.getByLabel("Take down the marketplace").check()
         await plan.screenshot({ path: `${out}/99-build-plan-1440.png` })
 
         await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
@@ -4733,7 +4743,9 @@ async function driveBuild(page) {
         const expected = [
             { castle: { kingdom: 0, id: 1001 }, useSkips: true, buyExpansions: true, rows: [{ building: "Farm", level: 3, count: 4 }, { building: "Keep", level: 2, count: 1 }, { building: "Towers", level: 2, count: 1 }] },
             { castle: { kingdom: 2, id: 2001 }, useSkips: false, buyExpansions: false, rows: [{ building: "Kingdomhunter", level: 1, count: 1 }] },
+            { castle: { kingdom: 10, id: -1 }, useSkips: false, buyExpansions: false, demolishMarket: true, rows: saved?.[2]?.rows },
         ]
+        assert(saved?.[2]?.rows.length === 1 && saved[2].rows[0].building.startsWith("Faction"), `the camp's row is one of its own buildings: ${JSON.stringify(saved?.[2])}`)
         assert(require("node:util").isDeepStrictEqual(saved, expected), `the plan is read back through the API: ${JSON.stringify(saved)}`)
 
         const refuse = async (why, rows) => {
@@ -4751,12 +4763,59 @@ async function driveBuild(page) {
         assert(await farm.getByLabel("Level of Farmhouse").inputValue() === "3" && await farm.getByLabel("Number of Farmhouse").inputValue() === "4", "after a reload the farm row shows level 3, four of it")
         assert(await home.getByLabel("Finish builds with time skips").isChecked() && await home.getByLabel("Buy expansions with wood and stone").isChecked(), "after a reload both switches of the main castle are on")
         assert(await frost.locator("[data-build-row='Kingdomhunter']").isVisible(), "after a reload Frostgate's row shows")
+        assert(await camp.getByLabel("Take down the marketplace").isChecked(), "after a reload the camp still takes down its marketplace")
         await atBothWidths(page, "99-castle-builder", "castle builder")
 
         await home.getByRole("button", { name: "Remove Farmhouse" }).click()
         assert(await farm.count() === 0, "a row is removed with its button")
         await frost.getByRole("button", { name: /^Remove .*Frostgate.* from the plan$/ }).click()
         assert(await frost.count() === 0, "a castle is removed from the plan with its button")
+    } finally {
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
+    }
+    assert(require("node:util").isDeepStrictEqual((await account()).plugins, before), "Ironhold's settings are back as they were")
+}
+
+/**
+ * The Berimond page: opening Berimond is off until a camp is picked, and the camp that costs rubies is not offered. A
+ * sending castle, a tool row and the hourly cap save, read back through the API and come back after a reload.
+ */
+async function driveBerimond(page) {
+    const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const ironhold = await account()
+    const before = ironhold.plugins
+    const form = page.locator(".gge-panel")
+    const field = label => form.locator(".ant-form-item").filter({ has: page.locator("label", { hasText: label }) }).first()
+    const open = async () => {
+        await page.goto(`${CLIENT_URL}/m/berimond?account=${ironhold.id}`)
+        await page.locator(".gge-panel-foot").waitFor()
+    }
+    const opening = "Open Berimond when the event starts"
+    try {
+        await page.setViewportSize(WIDE_VIEW)
+        await open()
+        assert(await field(opening).getByText("Never, I open it myself").isVisible(), "the bot doesn't open Berimond until the player says so")
+        const camps = await selectOptions(page, form.getByLabel(opening), opening)
+        assert(camps.length === 3 && !camps.join().match(/ruby|rubies|warlord/i), `the ruby camp is not offered: ${camps.join(" | ")}`)
+        await selectOption(page, form.getByLabel(opening), opening, "With the veterans' camp (9,000 wood and stone)")
+        const sources = field("Castles that send to the camp"), tools = field("Tools to keep stocked")
+        await sources.getByRole("button", { name: "Add row" }).click()
+        await selectOption(page, sources.getByLabel("Castle, row 1"), "Castle, row 1", "Frostgate", { type: false })
+        await tools.getByRole("button", { name: "Add row" }).click()
+        const toolList = await openSelect(page, tools.getByLabel("Tool, row 1"), "Tool, row 1")
+        await page.keyboard.type("Mantlet")
+        await toolList.locator(".ant-select-item-option").filter({ hasText: "Mantlet" }).first().click()
+        await form.getByLabel("Most troops and tools to send in any hour").fill("2500")
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
+        await page.getByText("Ironhold saved").first().waitFor()
+        const saved = (await account()).plugins.berimondKingdom?.options ?? {}
+        assert(saved.berimondOpen === 2 && saved.berimondHourlyCap === 2500 && saved.berimondSources?.[0]?.castle?.id === 2001
+            && saved.toolRules?.[0]?.tool > 0 && saved.toolRules[0].below === 100 && saved.toolRules[0].upTo === 500, `the new settings are read back through the API: ${JSON.stringify(saved)}`)
+        await open()
+        await field(opening).getByText("With the veterans' camp").first().waitFor()
+        await tools.getByText("Mantlet").first().waitFor()
+        assert(true, "the camp and the tool row come back after a reload")
+        await atBothWidths(page, "99-berimond", "berimond")
     } finally {
         await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
     }
@@ -5307,15 +5366,18 @@ async function driveStore(page) {
 
 ;(async () => {
     const browser = await chromium.launch()
-    if (process.env.DRIVE_ONLY === "build") {
+    if (["build", "berimond"].includes(process.env.DRIVE_ONLY)) {
         const demo = await browser.newPage({ viewport: WIDE_VIEW })
         await demo.goto(`${CLIENT_URL}/login`)
         await demo.getByLabel("Username or email").fill("demo")
         await demo.getByLabel("Password").fill("demo-password")
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
-        await driveBuild(demo)
-        await driveBuildSupply(demo)
+        if (process.env.DRIVE_ONLY === "build") {
+            await driveBuild(demo)
+            await driveBuildSupply(demo)
+        }
+        await driveBerimond(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

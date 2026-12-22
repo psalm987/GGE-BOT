@@ -144,6 +144,18 @@ The camp's coordinates are in the player's `AP` list as `[[10, 55, 1296, 111]]`,
 
 Other commands the player sent in the camp, with replies not studied here. `eup {OID, PWR, PO}` upgrades a building and `msb {OID, MST}` skips its build time with `MS5`, `MS4` or `MS2`. `fco {OID, FS}` was sent once on a building. `fuc {CID: 55}` returned `{FUC: 185}`, which reads as the camp's unit capacity (client name `S2C_GET_CAMP_UNIT_CAPACITY`). `hgh` and `klh` read rankings and are not needed to attack.
 
+## Opening Berimond: `fsc`
+
+`fsc { ID, PWR: 0, OC2: 0, SID: 10 }` joins the battle with a camp (`C2SSelectFactionCampVO` in the game client). `ID` is the row of `prebuiltcastles`, `PWR` 1 pays with rubies and `OC2` 1 asks for the premium camp. The bot sends 0 for both. The main castle in the Great Empire pays, at level 15 or higher:
+
+| `ID` | Camp | Price |
+|---|---|---|
+| 1 | Simple | 900 wood, 900 stone |
+| 2 | Veterans | 9,000 wood, 9,000 stone |
+| 3 | Warlords | 49,000 rubies, never sent |
+
+The game pushes `fjf`, whose castle list holds the new camp, and answers `fsc` with result 0 and no payload just after it. Error 353, `FACTION_LAST_MAN_STANDING_ACTIVE`, means nobody can join this event any more. `ID` 1 was sent live once, on 2026-12-22, by an account at level 70. The main castle paid 900 wood and 900 stone, no rubies were spent, and the camp (area type 15) had room for 115 troops (`fuc`). In the same second the balance rose by 5,000 coins and 60 rubies, probably a joining gift. `ID` 2 and error 353 are read from the client's code and the game data and have not been tried live.
+
 ## Moving troops in: `kut` and `msk`
 
 The camp has its own garrison. The player moved troops from the Green kingdom (kingdom 0, castle id masked as 1000001):

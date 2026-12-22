@@ -249,6 +249,24 @@ describe("refilling the camp", () => {
         expect(plan.resupplyPlan({ freeSpace: 500, threshold: 100, held: [[546, 60], [507, 20]] })).toEqual({ short: 80 })
     })
 
+    const from = (castle, troops, tools = []) => ({ castle, troops, tools: new Map(tools) })
+    test("the castle that can send the most sends, troops before tools", () => {
+        const sources = [from("a", [[546, 120]]), from("b", [[546, 150]], [[614, 20]]), from("c", [[546, 160]])]
+        expect(plan.transferPlan({ freeSpace: 500, threshold: 100, sources, needed: [[614, 50]] })).toEqual({ source: "b", units: [[546, 150], [614, 20]] })
+    })
+
+    test("troops and tools share the allowance, and a threshold above it still sends", () => {
+        const sources = [from("a", [[546, 1000]], [[614, 100]])]
+        expect(plan.transferPlan({ freeSpace: 60, threshold: 50, sources, needed: [[614, 100]], allowance: 80 }).units).toEqual([[546, 60], [614, 20]])
+        expect(plan.transferPlan({ freeSpace: 500, threshold: 100, sources, needed: [], allowance: 80 }).units).toEqual([[546, 80]])
+    })
+
+    test("says how many troops the best castle has when none reaches the threshold, and nothing when none is needed", () => {
+        const sources = [from("a", [[546, 30]]), from("b", [[546, 70]])]
+        expect(plan.transferPlan({ freeSpace: 500, threshold: 100, sources, needed: [] })).toEqual({ short: 70 })
+        expect(plan.transferPlan({ freeSpace: 10, threshold: 100, sources, needed: [] })).toEqual({})
+    })
+
     test("its waits after a failure double from 2 minutes up to 30", () => {
         expect([1, 2, 3, 4, 5, 6].map(plan.resupplyBackoffMs)).toEqual([2, 4, 8, 16, 30, 30].map(m => m * MINUTE))
     })

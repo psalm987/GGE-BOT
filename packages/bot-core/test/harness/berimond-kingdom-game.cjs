@@ -35,14 +35,16 @@ const towerRecord = (x, y, level = 55) => {
 /**
  * The game, the camp, the main castle and the plugin loaded against them. `towers` maps "x:y" to the tower's level,
  * or to "gone" for an empty spot. `refuse(cmd, payload)` may name the error the game answers a request with.
- * `memory` is the plugin memory the runner hands this run.
+ * `memory` is the plugin memory the runner hands this run. `stock` is the main castle's wood and stone, `others` more
+ * castles as `{ id, units }`. With `opened` false the account has no camp until it opens Berimond.
  */
 function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 }, camp = [[546, 546], [216, 5], [614, 1000], [649, 1000], [651, 1000]],
-    main = [[546, 5000], [507, 5000]], freeSpace = 185, refuse = () => undefined, memory, effects = {} } = {}) {
+    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {} } = {}) {
     const messages = []
     const game = { towers: new Map(Object.entries(towers)), camp: new Map(camp), freeSpace, transfer: undefined, attacks: [] }
     const bot = fakeBot()
     bot.playerInfo.level = 70
+    bot.playerInfo.playerLevel = 70
     bot.botConfig.plugins = {
         attack: { attackDelaySeconds: "4.5", attackDelayRandomizationSeconds: "2.5", attackLimit: "3500" },
         berimondKingdom: {
@@ -102,6 +104,9 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
                     game.transfer = undefined
                 }
                 return reply("msk", kpi())
+            case "fsc":
+                protocols.castles.push(campCastle)
+                return reply("fsc", {})
             case "pep":
                 return reply("pep", { OP: [2446751], OR: [17], EID: 3 })
             case "dcl":
@@ -140,9 +145,11 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
     })
     const protocols = require("../../protocols.js")
     const unitsOf = list => list.map(([wodID, amount]) => ({ unitInfo: items.units.find(u => u.wodID == wodID), amount }))
+    const campCastle = { id: CAMP.id, kingdomID: 10, name: "Camp", areaInfo: { type: protocols.AreaType.beriCastle, x: CAMP.x, y: CAMP.y }, unitInventory: unitsOf(camp) }
     protocols.castles.push(
-        { id: CAMP.id, kingdomID: 10, name: "Camp", areaInfo: { type: protocols.AreaType.beriCastle, x: CAMP.x, y: CAMP.y }, unitInventory: unitsOf(camp) },
-        { id: MAIN, kingdomID: 0, name: "Keep", areaInfo: { type: protocols.AreaType.mainCastle, x: 500, y: 500 }, unitInventory: unitsOf(main) },
+        ...opened ? [campCastle] : [],
+        { id: MAIN, kingdomID: 0, name: "Keep", areaInfo: { type: protocols.AreaType.mainCastle, x: 500, y: 500 }, unitInventory: unitsOf(main), ...stock },
+        ...others.map(({ id, units }) => ({ id, kingdomID: 0, name: `Outpost ${id}`, areaInfo: { type: protocols.AreaType.outpost, x: id, y: id }, unitInventory: unitsOf(units) })),
     )
     const startEvent = (RS = 86_400) => {
         bot.events.emit("load")

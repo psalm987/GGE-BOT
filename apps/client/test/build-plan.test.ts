@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import type { AccountCastle, BuildPlan, BuildingChoice } from "@gge/contracts"
-import { addCastle, addRow, buildingOptions, castleOfPart, countOf, newRow, offeredTo, requirementOf, unplannedCastles } from "../src/build-plan.ts"
+import { addCamp, addCastle, addRow, buildingOptions, castleOfPart, countOf, newRow, offeredTo, requirementOf, unplannedCastles } from "../src/build-plan.ts"
 
 const choice = (name: string, rest: Partial<BuildingChoice> = {}): BuildingChoice => ({
     name, nameKey: `${name.toLowerCase()}_name`, label: name, category: "CIVIL", maxLevel: 3, maxCount: 0, upgradeOnly: false, all: false,
@@ -79,4 +79,13 @@ test("adding a castle and a row leaves the plan saveable, and the plan given is 
 test("the castles still to add are the account's without the ones in the plan", () => {
     const plan: BuildPlan = [{ castle: { kingdom: 0, id: -1 }, useSkips: false, buyExpansions: false, rows: [] }, { castle: { kingdom: 10, id: 7 }, useSkips: false, buyExpansions: false, rows: [] }]
     expect(unplannedCastles(castles, plan)).toEqual([outpost])
+    expect(unplannedCastles(castles, [])).toEqual([main, outpost])
+})
+
+test("the Berimond camp's plan names no one camp, so it stands for the camp of any event", () => {
+    const [part] = addCamp([])
+    expect(part!.castle).toEqual({ kingdom: 10, id: -1 })
+    expect(castleOfPart(castles, part!.castle)).toBe(camp)
+    expect(castleOfPart([{ ...camp, id: 8 }], { kingdom: 10, id: 7 })?.id).toBe(8)
+    expect(castleOfPart([main], part!.castle)).toBeUndefined()
 })

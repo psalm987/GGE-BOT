@@ -24,7 +24,7 @@ const started = async options => {
     return world
 }
 /** What the plugin sends: the bot's own periodic reads (castle list, defence, presets) are left out. */
-const PLUGIN_COMMANDS = new Set(["ssi", "fnt", "aci", "cra", "fuc", "kut", "msk", "pep"])
+const PLUGIN_COMMANDS = new Set(["ssi", "fnt", "aci", "cra", "fuc", "fsc", "kut", "msk", "pep"])
 const ours = bot => bot.sent.filter(([cmd]) => PLUGIN_COMMANDS.has(cmd))
 const sent = (bot, cmd) => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
 const statuses = messages => messages.filter(([type]) => type == PluginStatus).map(([, s]) => s).filter(s => s.plugin == "berimondKingdom")
@@ -112,6 +112,60 @@ describe("the Berimond Kingdom plugin", () => {
         const dcl = bot.sent.findIndex(([cmd]) => cmd == "dcl"), kut = bot.sent.findIndex(([cmd]) => cmd == "kut")
         expect(dcl).toBeGreaterThan(-1)
         expect(dcl).toBeLessThan(kut)
+    })
+
+    test("sends from the picked castle that can send the most, with the tools the camp is short of", async () => {
+        const { bot } = await started({
+            camp: [[546, 10], [614, 40]], main: [[546, 5000]], others: [{ id: 21, units: [[546, 120], [614, 900]] }, { id: 22, units: [[546, 185], [614, 300]] }],
+            options: { berimondSources: [{ castle: { kingdom: 0, id: 21 } }, { castle: { kingdom: 0, id: 22 } }], toolRules: [{ tool: 614, below: 100, upTo: 200 }] },
+        })
+        await runFor(3 * MINUTE)
+        expect(sent(bot, "kut")[0]).toEqual({ SCID: 22, SKID: 0, TKID: 10, CID: -1, A: [[546, 185], [614, 160]] })
+    })
+
+    test("tools go alone when the camp has no room for troops", async () => {
+        const { bot } = await started({ camp: [[614, 40]], main: [[546, 5000], [614, 5000]], freeSpace: 0, options: { toolRules: [{ tool: 614, below: 100, upTo: 200 }] } })
+        await runFor(3 * MINUTE)
+        expect(sent(bot, "kut")[0].A).toEqual([[614, 160]])
+    })
+
+    test("no more troops and tools than the hourly cap go in any hour", async () => {
+        const { bot, game } = await started({ camp: [[546, 10]], options: { berimondHourlyCap: 150 } })
+        await runFor(3 * MINUTE)
+        expect(sent(bot, "kut").map(p => p.A)).toEqual([[[546, 150]]])
+        game.freeSpace = 1000
+        await runFor(50 * MINUTE)
+        expect(sent(bot, "kut")).toHaveLength(1)
+        await runFor(20 * MINUTE)
+        expect(sent(bot, "kut").map(p => p.A)).toEqual([[[546, 150]], [[546, 150]]])
+    })
+
+    test("opens Berimond with the chosen camp, never with rubies, and then attacks from it", async () => {
+        const { bot, game } = await started({ opened: false, freeSpace: 0, stock: { wood: 9000, stone: 9000 }, options: { berimondOpen: 2 } })
+        await runFor(5 * MINUTE)
+        expect(sent(bot, "fsc")).toEqual([{ ID: 2, PWR: 0, OC2: 0, SID: 10 }])
+        expect(game.attacks.length).toBeGreaterThan(0)
+    })
+
+    test.each([
+        ["the player opens it", { stock: { wood: 9000, stone: 9000 } }],
+        ["the main castle is short of stone", { stock: { wood: 9000, stone: 899 }, options: { berimondOpen: 1 } }],
+        ["of a dry run", { stock: { wood: 9000, stone: 9000 }, options: { berimondOpen: 1, dryRun: true } }],
+        ["the camp is there already", { opened: true, stock: { wood: 9000, stone: 9000 }, options: { berimondOpen: 1 } }],
+    ])("does not open Berimond when %s", async (_, options) => {
+        vi.spyOn(console, "log").mockImplementation(() => {})
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const { bot } = await started({ opened: false, ...options })
+        await runFor(30 * MINUTE)
+        expect(sent(bot, "fsc")).toEqual([])
+    })
+
+    test.each([["FACTION_LAST_MAN_STANDING_ACTIVE", 1], ["NOT_ENOUGH_RESOURCES", 3]])("a refusal to open with %s is tried %i times in all", async (error, tries) => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const { bot, codeOf } = await started({ opened: false, stock: { wood: 9000, stone: 9000 }, options: { berimondOpen: 1 }, refuse: cmd => cmd == "fsc" ? error : undefined })
+        expect(codeOf(error)).toBeGreaterThan(0)
+        await runFor(90 * MINUTE)
+        expect(sent(bot, "fsc")).toHaveLength(tries)
     })
 
     test("a dry run looks at the towers and logs the attack and the transfer, sending neither", async () => {

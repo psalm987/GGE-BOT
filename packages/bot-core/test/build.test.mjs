@@ -31,6 +31,7 @@ const buildings = [
     { wodID: 502, name: "Castlewall", level: "2", group: "Defence", downgradeWodID: "501", costWood: "90", costStone: "60" },
     { wodID: 627, name: "FactionBarracks", level: "1", group: "Building", upgradeWodID: "628", eventIDs: "3", kIDs: "10" },
     { wodID: 628, name: "FactionBarracks", level: "2", group: "Building", downgradeWodID: "627", eventIDs: "3", kIDs: "10", costWood: "2800" },
+    { wodID: 249, name: "FactionMarket", level: "1", group: "Building", shopCategory: "CIVIL", eventIDs: "3", kIDs: "10", width: "4", height: "4", costWood: "900" },
     { wodID: 950, name: "TreasureChest", group: "Building", width: "2", height: "2" },
 ]
 const expansions = [
@@ -120,7 +121,7 @@ function run({ plan = [], options = {}, world = [castle(100)], coins = 1_000_000
             current.wood -= 100
             current.stone -= 80
         }
-        if (cmd == "etc")
+        if (cmd == "etc" || cmd == "edo")
             current.BD = current.BD.filter(b => b[1] != p.OID)
         if (cmd == "msb") {
             const b = found(p.OID)
@@ -504,12 +505,68 @@ describe("a finished plan", () => {
         expect(status()).toMatchObject({ params: { total: 2 } })
     })
 
-    test("a Berimond camp that is gone after its event counts as done", async () => {
-        const farm = bd(111)
-        const { status, warned } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: 7 }), part([row("Farm", 2)])], world: [castle(100, { BD: [farm] })] })
+    test("the Berimond camp's plan waits for the next event's camp and is then built there", async () => {
+        const first = castle(7, { kingdom: 10, type: 15, BD: [bd(627)] }), next = castle(8, { kingdom: 10, type: 15, BD: [bd(627)] })
+        const world = [first]
+        const { bot, protocols, sent, status, warned } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: 7 })], world, berimondRuns: true })
         await settle()
+        expect(sent("eup")).toHaveLength(1)
+
+        protocols.castles.length = 0
+        bot.xtHandler.emit("sei", { E: [] }, 0)
+        await vi.advanceTimersByTimeAsync(3 * HOUR)
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusBuildWaitingCamp", params: { done: 0, total: 1 } })
         expect(warned("buildCastleNotFound")).toEqual([])
-        expect(status()).toMatchObject({ state: "stopped", reasonKey: "statusBuildAllDone", params: { done: 2, total: 2 } })
+
+        world[0] = next
+        protocols.castles.push(listing(next))
+        castleList(bot, world)
+        await vi.advanceTimersByTimeAsync(5 * MINUTE)
+        expect(sent("eup").map(p => p.OID)).toEqual([first.BD[0][1], next.BD[0][1]])
+    })
+
+    test("a plan finished in one event's camp starts again in the next event's camp", async () => {
+        const first = castle(7, { kingdom: 10, type: 15, BD: [bd(628)] }), next = castle(8, { kingdom: 10, type: 15, BD: [bd(627)] })
+        const world = [first]
+        const { bot, protocols, sent, status } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: -1 })], world, berimondRuns: true })
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(status().reasonKey).toBe("statusBuildAllDone")
+
+        world[0] = next
+        protocols.castles.splice(0, protocols.castles.length, listing(next))
+        castleList(bot, world)
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(sent("eup")).toHaveLength(1)
+    })
+
+    test("the other castles are built while the camp waits for its event", async () => {
+        const { sent, status } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: -1 }), part([row("Farm")])], world: [castle(100)] })
+        await settle()
+        expect(sent("ebu")).toHaveLength(1)
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusBuildWaitingCamp", params: { done: 1, total: 2 } })
+    })
+
+    test("takes the camp's marketplace down once, before it builds, and never another building", async () => {
+        const market = bd(249), camp = castle(7, { kingdom: 10, type: 15, BD: [bd(627), market] })
+        const { sent, writes } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: -1, demolishMarket: true })], world: [camp], berimondRuns: true })
+        await settle()
+        expect(sent("edo")).toEqual([{ OID: market[1] }])
+        expect(writes()).toEqual(["edo", "eup"])
+    })
+
+    test("leaves the marketplace alone when the player did not ask, and in a castle that isn't the camp", async () => {
+        const camp = castle(7, { kingdom: 10, type: 15, BD: [bd(627), bd(249)] })
+        const { sent } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: -1 }), part([row("Farm")], { demolishMarket: true })], world: [camp, castle(100, { BD: [bd(249)] })], berimondRuns: true })
+        await settle()
+        expect(sent("edo")).toEqual([])
+    })
+
+    test("a refused demolition is said and the plan's buildings go on", async () => {
+        const camp = castle(7, { kingdom: 10, type: 15, BD: [bd(627), bd(249)] })
+        const { sent, warned } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: -1, demolishMarket: true })], world: [camp], berimondRuns: true, refuse: cmd => cmd == "edo" ? 5 : 0 })
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(warned("buildDemolishRefused")).toHaveLength(1)
+        expect(sent("eup")).toHaveLength(1)
     })
 
     test("a Berimond camp missing from the castle list while its event runs is built once it shows up", async () => {
@@ -520,12 +577,6 @@ describe("a finished plan", () => {
         protocols.castles.push(listing(camp))
         await vi.advanceTimersByTimeAsync(15 * MINUTE)
         expect(writes()).toEqual(["eup"])
-    })
-
-    test("a camp of an earlier Berimond event counts as done once the account has a new one", async () => {
-        const { status } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: 7 })], world: [castle(8, { kingdom: 10, type: 15 })], berimondRuns: true })
-        await settle()
-        expect(status()).toMatchObject({ state: "stopped", reasonKey: "statusBuildAllDone" })
     })
 })
 

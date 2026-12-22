@@ -121,8 +121,19 @@ describe("reading the saved plan", () => {
 
     test("keeps each castle's rows and switches", () => {
         const read = plan.readPlan([{ castle: ref, useSkips: true, buyExpansions: false, rows: [{ building: "Farm", level: 3, count: 4 }] }])
-        expect(read.castles).toEqual([{ ref, useSkips: true, buyExpansions: false, entries: [{ building: "Farm", level: 3, count: 4 }] }])
+        expect(read.castles).toEqual([{ ref, useSkips: true, buyExpansions: false, demolishMarket: false, entries: [{ building: "Farm", level: 3, count: 4 }] }])
         expect(read.dropped).toEqual([])
+    })
+
+    test("a Berimond camp's plan is for any camp, and the last one saved counts", () => {
+        const farm = level => [{ building: "FactionBarracks", level, count: 1 }]
+        const read = plan.readPlan([{ castle: { kingdom: 10, id: 7 }, rows: farm(1) }, { castle: { kingdom: 10, id: 8 }, rows: farm(2), demolishMarket: true }])
+        expect(read.castles).toMatchObject([{ ref: { kingdom: 10, id: -1 }, demolishMarket: true, entries: [{ level: 2 }] }])
+    })
+
+    test("only the Berimond camp's marketplace can be taken down", () => {
+        expect(plan.readPlan([{ castle: ref, rows: [], demolishMarket: true }]).castles).toEqual([])
+        expect(plan.readPlan([{ castle: { kingdom: 10, id: -1 }, rows: [], demolishMarket: true }]).castles).toHaveLength(1)
     })
 
     test("an upgrade-only kind counts once and a building never past the game's limit", () => {
@@ -444,7 +455,7 @@ describe("what may leave", () => {
     test("every building request without rubies, and the castle read", () => {
         const allowed = [
             ["jca", { CID: 1, KID: 0 }], ["ebu", { WID: 110, X: 0, Y: 0, R: 0, PWR: 0, PO: -1, DOID: -1 }], ["eup", { OID: 1, PWR: 0, PO: -1 }],
-            ["eud", { OID: 1, PWR: 0, PO: -1 }], ["ebe", { X: 0, Y: 0, R: 1, CT: 1 }], ["etc", { OID: 1 }], ["msb", { OID: 1, MST: "MS3" }],
+            ["eud", { OID: 1, PWR: 0, PO: -1 }], ["ebe", { X: 0, Y: 0, R: 1, CT: 1 }], ["etc", { OID: 1 }], ["edo", { OID: 1 }], ["msb", { OID: 1, MST: "MS3" }],
         ]
         for (const [cmd, payload] of allowed)
             expect([cmd, plan.mayLeave(cmd, payload)]).toEqual([cmd, true])

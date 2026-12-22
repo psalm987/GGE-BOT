@@ -1,6 +1,6 @@
 ---
 title: Berimond
-description: Attack the watchtowers of the Berimond kingdom from your camp during the Berimond Kingdom event, and keep the camp stocked with troops, never with rubies.
+description: Attack the watchtowers of the Berimond kingdom during its event, and keep your camp stocked with troops and tools, never with rubies.
 appRoute: /a/:accountId/offense
 plugin: berimondKingdom
 sources:
@@ -10,7 +10,7 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="crossed-axes" size=32 /%}Take the towers. The {% ui key="client:modules.berimond.name" /%} {% term id="module" %}module{% /term %} attacks the watchtowers of the {% term id="berimond" %}Berimond{% /term %} {% term id="kingdom" %}kingdom{% /term %} from your camp there during the Berimond Kingdom event. It attacks the towers you list, one after another, and keeps the camp stocked with troops from your {% term id="main-castle" %}main castle{% /term %}.
+{% icon id="crossed-axes" size=32 /%}Take the towers. The {% ui key="client:modules.berimond.name" /%} {% term id="module" %}module{% /term %} attacks the watchtowers of the {% term id="berimond" %}Berimond{% /term %} {% term id="kingdom" %}kingdom{% /term %} from your camp there during the Berimond Kingdom event. It attacks the towers you list, one after another, and keeps the camp stocked with troops and {% term id="tool" %}tools{% /term %} from your castles. It can also open Berimond for you. To build up the camp, use the [Castle builder](/modules/castle-builder/#berimond-camp).
 
 {% terms_on_page /%}
 
@@ -22,14 +22,25 @@ It never pays with {% term id="ruby" %}rubies{% /term %}. It is not an attack {%
 
 The settings show {% ui key="client:plugins.eventOnly" /%}. The plugin switches itself off when the event isn't running. Each event has a new camp and new towers, so set the towers again and switch it on for the next event.
 
-While the switch is on and the event hasn't started, the status says the bot is waiting for the Berimond Kingdom event. Join the event in the game first: the bot attacks from the camp you have there, and it does not join for you.
+While the switch is on and the event hasn't started, the status says the bot is waiting for the Berimond Kingdom event. The bot attacks from the camp you have there. Join the event in the game, or let the bot open it.
+
+## Open Berimond {% #open %}
+
+**Open Berimond when the event starts** is set to **Never, I open it myself** by default. Pick a camp and the bot joins with it when the event runs and you have none:
+
+| Camp | Your main castle pays |
+|---|---|
+| Simple camp | 900 wood and 900 stone |
+| Veterans' camp | 9,000 wood and 9,000 stone |
+
+You need level 15. When your {% term id="main-castle" %}main castle{% /term %} is short of wood or stone, the bot looks again about every 10 minutes. When the game refuses, it tries three times at most. The warlords' camp costs rubies, so the bot doesn't offer it.
 
 ## How it works {% #how-it-works %}
 
 1. **Look at the tower.** The bot looks at the first tower in your list. A tower that is gone, or a position with no tower, is taken off the list. That does not count as a refusal.
 2. **Open the attack screen.** It opens the attack screen from the camp, as you would. The screen tells it the camp's troops and your {% term id="commander-game" %}commander's{% /term %} bonuses there.
 3. **Attack.** It sends one attack with a free commander from the {% ui key="client:plugins.commanderPicker.title" /%} card, then goes on with the same tower until it is destroyed.
-4. **Refill the camp.** Beside the attacks, it asks the game how much room the camp has. Once there is room for **Send troops once the camp has room for**, it sends the troops you listed from your main castle and skips their two-hour trip with {% term id="time-skip" %}time skips{% /term %}.
+4. **Refill the camp.** Beside the attacks, it asks the game how much room the camp has. Once there is room for **Send troops once the camp has room for**, it sends the troops you listed and skips their two-hour trip with {% term id="time-skip" %}time skips{% /term %}.
 
 When the game refuses an attack on a tower, the bot takes that tower off the list for this event. When it refuses two attacks in a row, the bot stops for the rest of the event. When the list is empty, the bot stops too. Your tower boxes stay as you set them. The bot remembers which towers it took off until the event ends, also across a restart.
 
@@ -55,9 +66,15 @@ The first wave must hold at least 32 soldiers. If the game says a wave has too m
 
 ## Refill the camp {% #refill %}
 
-**Troops to send to the camp** lists the troops your main castle sends, in the order the bot takes them. Only troops that eat food or {% term id="mead" %}mead{% /term %} can go. Leave it empty to fill the camp yourself.
+**Castles that send to the camp** picks who sends. The castle that can send the most at the moment does. Leave it empty to send from your main castle.
 
-**Send troops once the camp has room for** is the least the bot sends at once. The default is 100. When the main castle can't send that many, or the game refuses the troops, the bot waits 2 minutes, then twice as long each time, up to 30 minutes.
+**Troops to send to the camp** lists the troops they send, in the order the bot takes them. Only troops that eat food or {% term id="mead" %}mead{% /term %} can go. Leave it empty to fill the camp yourself.
+
+**Send troops once the camp has room for** is the least the bot sends at once. The default is 100. When no castle can send that many, or the game refuses the troops, the bot waits 2 minutes, then twice as long each time, up to 30 minutes.
+
+**Tools to keep stocked** has a row for each tool. When the camp holds fewer of it than the number in **When fewer than**, the bot sends enough to reach the number in **Fill up to**. Tools go with the troops, or alone when the camp has no room for troops.
+
+**Most troops and tools to send in any hour** limits how much leaves your castles. 0 sets no limit. The game takes one transfer into the camp at a time. The count starts again when the bot restarts.
 
 **Skip the trip to the camp with time skips** is on by default. It spends the skips your account settings allow. It never buys time with rubies.
 
@@ -69,7 +86,7 @@ Turn on **Log only: write the attacks to the log instead of sending them**. The 
 
 - It never pays with rubies. Skips come from your own time skips, and the only horses are the {% term id="coin-horse" %}coin horse{% /term %} and {% term id="horse-feather" %}feathers{% /term %}.
 - It never changes your saved settings. A tower it takes off the list stays in its box.
-- It never joins the event or picks a faction for you.
+- It never opens Berimond unless you pick a camp for it, and never with the camp that costs rubies.
 
 ## Settings {% #settings %}
 
@@ -83,7 +100,8 @@ The attack and the transfer come from our own capture of one session, and the re
 
 - The tower's level is what the bot reads from the map, so Autofill's soldier count matches what the game allows.
 - A refused attack, and a destroyed tower, look as the bot expects.
-- The camp's room and the troop transfer go through, and the skips clear the trip.
+- The camp's room and the troop and tool transfers go through, and the skips clear the trip.
+- Berimond opens with the veterans' camp. We have opened it once in the game with the simple camp, for 900 wood and 900 stone and no rubies.
 - The game's **Next tower** button picks a tower the bot can attack.
 
 ## Related errors {% #errors %}
