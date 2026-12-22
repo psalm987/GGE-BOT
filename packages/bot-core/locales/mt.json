@@ -1329,7 +1329,7 @@
     "senderKeep": "Min jibgħat iżomm",
     "dryRunTransfers": "Reġistru biss: ikteb it-trasferimenti fir-reġistru minflok ma tibgħathom",
     "troopTransfer.troopRules.help": "Meta l-kastell tar-renju jkollu inqas minn din it-truppa mil-limitu t'isfel, il-kastell tar-renju li jibgħat jibgħat biżżejjed biex jimlieh sal-ammont li ssettjajt. It-truppi barra fuq attakki jew fit-triq lura jingħaddu bħala preżenti. Il-kasteli tar-renji biss jibagħtu u jirċievu t-truppi: il-kastell prinċipali fl-Imperu l-Kbir, il-kastell tar-renju x'imkien ieħor. Berimond qatt ma jintuża. Il-logħba taċċetta trasferiment wieħed biss f'renju kull darba, mela agħti lil kull renju wieħed li jibgħat.",
-    "troopTransfer.toolRules.help": "L-istess bħar-regoli tat-truppi, għall-għodda.",
+    "troopTransfer.toolRules.help": "L-istess bħar-regoli tat-truppi, għall-għodda. L-għodda tista’ tmur ukoll fil-kamp tiegħek f’Berimond sakemm idum l-avveniment.",
     "troopTransfer.useTimeSkips.help": "Meta trasferiment ikun għadu fit-triq lejn renju li jeħtieġ aktar, jonfoq qbiżiet tal-ħin biex iwasslu ħalli dak li jmiss ikun jista' jitlaq. L-issettjar tal-Qbiżiet tal-ħin jiddeċiedi liema qbiżiet jista' jonfoq.",
     "dryRunKut": "Reġistru biss, mhux mibgħut: ",
     "troopTransferSent": "Truppi mibgħuta lejn renju ieħor: ",

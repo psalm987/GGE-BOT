@@ -1323,7 +1323,7 @@
     "senderKeep": "Afsenderen beholder",
     "dryRunTransfers": "Kun log: skriv overførslerne i loggen i stedet for at sende dem",
     "troopTransfer.troopRules.help": "Når kongerigets borg har færre af enheden end grænsen, sender det afsendende kongeriges borg nok til at fylde den op til den mængde, du har sat. Tropper, der er ude på angreb eller på vej hjem, tæller som tilstede. Kun kongerigernes borge sender og modtager tropper: hovedborgen i Det store rige, kongerigets borg andre steder. Berimond bruges aldrig. Spillet tager kun én overførsel ind i et kongerige ad gangen, så giv hvert kongerige én afsender.",
-    "troopTransfer.toolRules.help": "Det samme som troppereglerne, for redskaber.",
+    "troopTransfer.toolRules.help": "Det samme som troppereglerne, for redskaber. Redskaber kan også sendes til din lejr i Berimond, mens eventet varer.",
     "troopTransfer.useTimeSkips.help": "Når en overførsel stadig er på vej ind i et kongerige, der mangler mere, bruger den tidsspring til at lande den, så den næste kan tage af sted. Tidsspringsindstillingerne bestemmer, hvilke tidsspring den må bruge.",
     "dryRunKut": "Kun logget, ikke sendt: ",
     "troopTransferSent": "Tropper sendt til et andet kongerige: ",

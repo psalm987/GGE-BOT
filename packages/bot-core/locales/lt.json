@@ -1327,7 +1327,7 @@
     "senderKeep": "Siuntėjas pasilieka",
     "dryRunTransfers": "Tik žurnalas: pervežimai įrašomi į žurnalą, o ne siunčiami",
     "troopTransfer.troopRules.help": "Kai karalystės pilyje to kario yra mažiau nei riba, siunčiančios karalystės pilis atsiunčia tiek, kad papildytų iki jūsų nustatyto kiekio. Kariai, išvykę puolti ar grįžtantys namo, skaičiuojami kaip esantys. Karius siunčia ir priima tik karalysčių pilys: pagrindinė pilis Didžiojoje Imperijoje, kitur karalystės pilis. Berimondas niekada nenaudojamas. Žaidimas į karalystę priima tik vieną pervežimą vienu metu, todėl kiekvienai karalystei skirkite vieną siuntėją.",
-    "troopTransfer.toolRules.help": "Tas pats kaip karių taisyklės, tik įrankiams.",
+    "troopTransfer.toolRules.help": "Tas pats kaip karių taisyklės, tik įrankiams. Įrankius galima siųsti ir į jūsų stovyklą Berimonde, kol vyksta renginys.",
     "troopTransfer.useTimeSkips.help": "Kai pervežimas dar pakeliui į karalystę, kuriai reikia daugiau, naudoja laiko praleidimus, kad jis atvyktų ir galėtų išvykti kitas. Laiko praleidimų nustatymai sprendžia, kuriuos praleidimus galima naudoti.",
     "dryRunKut": "Tik žurnalas, neišsiųsta: ",
     "troopTransferSent": "Kariai išsiųsti į kitą karalystę: ",

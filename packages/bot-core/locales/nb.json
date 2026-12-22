@@ -1323,7 +1323,7 @@
     "senderKeep": "Avsender beholder",
     "dryRunTransfers": "Bare logg: skriv overføringene i loggen i stedet for å sende dem",
     "troopTransfer.troopRules.help": "Når slottet i kongeriket har færre av troppen enn den nedre grensen, sender slottet i avsenderkongeriket nok til å fylle det opp til antallet du har satt. Tropper ute på angrep eller på vei hjem regnes som til stede. Bare kongerikeslottene sender og tar imot tropper: hovedslottet i Det store riket, kongerikeslottet ellers. Berimond brukes aldri. Spillet tar imot én overføring inn i et kongerike om gangen, så gi hvert kongerike én avsender.",
-    "troopTransfer.toolRules.help": "Det samme som troppereglene, for verktøy.",
+    "troopTransfer.toolRules.help": "Det samme som troppereglene, for verktøy. Verktøy kan også sendes til leiren din i Berimond mens eventet varer.",
     "troopTransfer.useTimeSkips.help": "Når en overføring fortsatt er underveis inn i et kongerike som trenger mer, bruker den tidshopp for å lande den slik at den neste kan dra. Tidshopp-innstillingene avgjør hvilke tidshopp den kan bruke.",
     "dryRunKut": "Bare logg, ikke sendt: ",
     "troopTransferSent": "Tropper sendt til et annet kongerike: ",

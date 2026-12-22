@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events"
 import { createRequire } from "node:module"
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { PluginCatalogEntry } from "@gge/contracts"
@@ -47,12 +48,17 @@ const castle = (id, { kingdom = 0, type = 1, BD = [], D = [], slots = [-1, -1], 
 const part = (rows, { id = 100, kingdom = 0, ...rest } = {}) => ({ castle: { kingdom, id }, useSkips: false, buyExpansions: false, rows, ...rest })
 const row = (building, level = 1, count = 1) => ({ building, level, count })
 
+/** A castle of the world as protocols.js lists it. */
+const listing = c => Object.assign(new EventEmitter(), { id: c.id, kingdomID: c.kingdom, areaInfo: { type: c.type, x: c.id, y: c.id, extraData: [] } })
+/** The game's castle list, with each castle's stock as it is now. */
+const castleList = (bot, world) => bot.xtHandler.emit("dcl", { C: world.map(c => ({ KID: c.kingdom, AI: [{ AID: c.id, W: c.wood, S: c.stone }] })) }, 0)
+
 /**
  * The plugin against a game that answers jca, ebu, eup, eud, ebe, etc and msb from `world`. `refuse(cmd, params, n)`
  * gives the n-th request's refusal code, 0 to accept. An accepted build or upgrade takes a queue slot and the row's
  * wood, stone and coins. A skip takes its minutes off the building.
  */
-function run({ plan = [], options = {}, world = [castle(100)], coins = 1_000_000, level = 70, refuse = () => 0, skips = {}, skipOptions = {}, listen } = {}) {
+function run({ plan = [], options = {}, world = [castle(100)], coins = 1_000_000, level = 70, refuse = () => 0, skips = {}, skipOptions = {}, listen, listed = world, berimondRuns = false } = {}) {
     vi.useFakeTimers()
     const bot = fakeBot()
     bot.playerInfo.playerLevel = level
@@ -137,8 +143,9 @@ function run({ plan = [], options = {}, world = [castle(100)], coins = 1_000_000
     vi.spyOn(console, "debug").mockImplementation(() => {})
     loadModule("plugins/build.js", { bot, parentPort, items })
     const protocols = require("../protocols.js")
-    for (const c of world)
-        protocols.castles.push({ id: c.id, kingdomID: c.kingdom, areaInfo: { type: c.type, x: c.id, y: c.id, extraData: [] } })
+    protocols.castles.push(...listed.map(listing))
+    if (berimondRuns)
+        bot.xtHandler.emit("sei", { E: [{ EID: 3, RS: 5 * 24 * 3600 }] }, 0)
     Object.assign(protocols.resources, { "1MinSkip": 0, "5MinSkip": 0, "10MinSkip": 0, "30MinSkip": 0, "60MinSkip": 0, "5HourSkip": 0, "24HourSkip": 0, ...skips })
     bot.xtHandler.emit("gcu", { C1: coins, C2: 0 }, 0)
     const looked = []
@@ -359,6 +366,30 @@ describe("what the bot holds back", () => {
         expect(bot.sent.map(([cmd]) => cmd)).toEqual(["jca", "jca"])
     })
 
+    test("builds soon after the castle list shows the resources have come in", async () => {
+        const { bot, world, writes } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: 7 })], world: [castle(7, { kingdom: 10, type: 15, BD: [bd(627)], wood: 100 })] })
+        await settle()
+        expect(writes()).toEqual([])
+        world[0].wood = 2799
+        castleList(bot, world)
+        await vi.advanceTimersByTimeAsync(MINUTE)
+        expect(bot.sent).toHaveLength(1)
+        world[0].wood = 2800
+        castleList(bot, world)
+        await vi.advanceTimersByTimeAsync(MINUTE)
+        expect(writes()).toEqual(["eup"])
+    })
+
+    test("a castle list doesn't shorten the wait after a refusal", async () => {
+        const { bot, world, sent } = run({ plan: [part([row("Farm")])], refuse: cmd => cmd == "ebu" ? 1 : 0 })
+        await settle()
+        const looks = sent("jca").length
+        castleList(bot, world)
+        await vi.advanceTimersByTimeAsync(MINUTE)
+        expect(sent("ebu")).toHaveLength(1)
+        expect(sent("jca")).toHaveLength(looks)
+    })
+
     test("a row the game would refuse is never sent and is said once", async () => {
         const farm = bd(112)
         const { writes, warned, status } = run({ plan: [part([row("Farm", 4)])], world: [castle(100, { BD: [farm] })] })
@@ -479,6 +510,22 @@ describe("a finished plan", () => {
         await settle()
         expect(warned("buildCastleNotFound")).toEqual([])
         expect(status()).toMatchObject({ state: "stopped", reasonKey: "statusBuildAllDone", params: { done: 2, total: 2 } })
+    })
+
+    test("a Berimond camp missing from the castle list while its event runs is built once it shows up", async () => {
+        const camp = castle(7, { kingdom: 10, type: 15, BD: [bd(627)] })
+        const { protocols, status, writes } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: 7 })], world: [camp], berimondRuns: true, listed: [] })
+        await settle()
+        expect(status()).toMatchObject({ state: "waiting", params: { done: 0, total: 1 } })
+        protocols.castles.push(listing(camp))
+        await vi.advanceTimersByTimeAsync(15 * MINUTE)
+        expect(writes()).toEqual(["eup"])
+    })
+
+    test("a camp of an earlier Berimond event counts as done once the account has a new one", async () => {
+        const { status } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: 7 })], world: [castle(8, { kingdom: 10, type: 15 })], berimondRuns: true })
+        await settle()
+        expect(status()).toMatchObject({ state: "stopped", reasonKey: "statusBuildAllDone" })
     })
 })
 
