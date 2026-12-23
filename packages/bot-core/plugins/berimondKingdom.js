@@ -443,6 +443,7 @@ function backOff(...parts) {
 }
 
 let transferOnWay = false
+let meadLogged = false
 /**
  * One check of the camp: skip a transfer still on its way, else ask the camp's free space (`fuc`). Once that reaches
  * the threshold, or the camp is short of a tool, send the listed troops and tools from the castle that can send the
@@ -484,18 +485,24 @@ async function resupply() {
         return backOff("berimondNoMainCastle")
     // The game's own count of the castles, read right before the transfer: the bot's lags behind attacks that left.
     await ask("dcl", { CD: 1 })
+    const campMead = (camp() ?? beri).mead
+    const listed = sending.flatMap(castle => (castle.unitInventory ?? []).filter(u => resupplyTroops.includes(Number(u.unitInfo?.wodID)) && u.amount > 0))
+    const meadTroopsStay = listed.some(u => Number(u.unitInfo.meadSupply) > 0 && !plan.isSendable(u.unitInfo, campMead))
+    if (meadTroopsStay && !meadLogged)
+        console.warn("berimondMeadTroopsStay")
+    meadLogged = meadTroopsStay
     const step = plan.transferPlan({
         freeSpace, threshold, needed: toolsNeeded(beri), allowance: allowanceNow(),
         sources: sending.map(castle => ({
             castle,
             troops: resupplyTroops.flatMap(wodID => (castle.unitInventory ?? [])
-                .filter(u => Number(u.unitInfo?.wodID) == wodID && u.amount > 0 && plan.isSendable(u.unitInfo))
+                .filter(u => Number(u.unitInfo?.wodID) == wodID && u.amount > 0 && plan.isSendable(u.unitInfo, campMead))
                 .map(u => [wodID, u.amount])),
             tools: new Map(toolRules.map(({ wodID }) => [wodID, heldIn(castle, wodID)])),
         })),
     })
     if (!step.units && step.short === undefined && toolsNeeded(beri).length == 0)
-        return boxMullerRandom(MINUTE, 2 * MINUTE)
+        return meadTroopsStay ? jitter(10 * MINUTE) : boxMullerRandom(MINUTE, 2 * MINUTE)
     if (!step.units)
         return backOff("berimondResupplyShort", step.short ?? 0, freeSpace)
     const { source, units } = step

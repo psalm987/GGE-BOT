@@ -79,7 +79,7 @@ The first wave must hold at least 32 soldiers. If the game says a wave has too m
 
 **Castles that send to the camp** picks who sends. The castle that can send the most at the moment does. Leave it empty to send from your main castle.
 
-**Troops to send to the camp** lists the troops they send, in the order the bot takes them. Only troops that eat food or {% term id="mead" %}mead{% /term %} can go. Leave it empty to fill the camp yourself.
+**Troops to send to the camp** lists the troops they send, in the order the bot takes them. Troops that eat food can go. Troops that eat {% term id="mead" %}mead{% /term %} go only while the camp has mead, because they desert a camp without it. Leave it empty to fill the camp yourself.
 
 **Send troops once the camp has room for** is the least the bot sends at once. The default is 100. When no castle can send that many, or the game refuses the troops, the bot waits 2 minutes, then twice as long each time, up to 30 minutes.
 

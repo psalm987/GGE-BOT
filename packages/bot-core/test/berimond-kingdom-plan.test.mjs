@@ -271,9 +271,11 @@ describe("refilling the camp", () => {
         expect([1, 2, 3, 4, 5, 6].map(plan.resupplyBackoffMs)).toEqual([2, 4, 8, 16, 30, 30].map(m => m * MINUTE))
     })
 
-    test("sends only troops that eat food or mead, never the camp's own auxiliaries nor beef eaters", () => {
+    test("sends only troops that eat food, or mead while the camp has some, never the camp's own auxiliaries nor beef eaters", () => {
         expect(plan.isSendable(sendable)).toBe(true)
-        expect(plan.isSendable({ role: "melee", meadSupply: "2" })).toBe(true)
+        expect(plan.isSendable({ role: "melee", meadSupply: "2" }, 500)).toBe(true)
+        expect(plan.isSendable({ role: "melee", meadSupply: "2" }, 0)).toBe(false)
+        expect(plan.isSendable({ role: "melee", meadSupply: "2" }, undefined)).toBe(false)
         expect(plan.isSendable({ ...sendable, isAuxiliary: "1" })).toBe(false)
         expect(plan.isSendable({ ...sendable, beefSupply: "1" })).toBe(false)
         expect(plan.isSendable({ toolCategory: "1", foodSupply: "1" })).toBe(false)

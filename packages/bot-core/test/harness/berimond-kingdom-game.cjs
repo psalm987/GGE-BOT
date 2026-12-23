@@ -17,6 +17,7 @@ const items = {
         { wodID: 546, type: "BeriArcher", role: "ranged", fightType: "0", foodSupply: "1" },
         { wodID: 507, type: "BeriSpear", role: "melee", fightType: "0", foodSupply: "1" },
         { wodID: 216, type: "BeriAuxiliary", role: "ranged", fightType: "0", isAuxiliary: "1" },
+        { wodID: 215, type: "MeadArcher", role: "ranged", fightType: "0", meadSupply: "2" },
         { wodID: 614, type: "Ladder", toolCategory: "1", typ: "Attack", wallBonus: "10", slotTypes: "1,2" },
         { wodID: 649, type: "Ram", toolCategory: "1", typ: "Attack", gateBonus: "10", slotTypes: "1" },
         { wodID: 651, type: "Mantlet", toolCategory: "1", typ: "Attack", defRangeBonus: "10", slotTypes: "1,2" },
@@ -39,7 +40,7 @@ const towerRecord = (x, y, level = 55) => {
  * castles as `{ id, units }`. With `opened` false the account has no camp until it opens Berimond.
  */
 function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 }, camp = [[546, 546], [216, 5], [614, 1000], [649, 1000], [651, 1000]],
-    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, lords = Infinity } = {}) {
+    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, campMead = 0, lords = Infinity } = {}) {
     const messages = []
     const game = { towers: new Map(Object.entries(towers)), camp: new Map(camp), freeSpace, transfer: undefined, attacks: [] }
     const bot = fakeBot()
@@ -154,7 +155,7 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
     })
     const protocols = require("../../protocols.js")
     const unitsOf = list => list.map(([wodID, amount]) => ({ unitInfo: items.units.find(u => u.wodID == wodID), amount }))
-    const campCastle = { id: CAMP.id, kingdomID: 10, name: "Camp", areaInfo: { type: protocols.AreaType.beriCastle, x: CAMP.x, y: CAMP.y }, unitInventory: unitsOf(camp) }
+    const campCastle = { id: CAMP.id, kingdomID: 10, name: "Camp", areaInfo: { type: protocols.AreaType.beriCastle, x: CAMP.x, y: CAMP.y }, unitInventory: unitsOf(camp), mead: campMead }
     protocols.castles.push(
         ...opened ? [campCastle] : [],
         { id: MAIN, kingdomID: 0, name: "Keep", areaInfo: { type: protocols.AreaType.mainCastle, x: 500, y: 500 }, unitInventory: unitsOf(main), ...stock },

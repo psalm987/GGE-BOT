@@ -223,9 +223,12 @@ function autofillWave(wave, inventory, room, { campFull = false, toolAllowed = i
 const waveOneSoldiers = attackInfo => SIDE_KEYS.reduce((sum, key) =>
     sum + (attackInfo.A?.[0]?.[key]?.U ?? []).reduce((n, slot) => n + (slot[0] > 0 ? num(slot[1]) : 0), 0), 0)
 
-/** A troop that may go to the camp: one that eats food or mead, not beef, and not Berimond's own auxiliaries. */
-const isSendable = info => ["melee", "ranged"].includes(info?.role) && !num(info.isAuxiliary) &&
-    (num(info.foodSupply) > 0 || num(info.meadSupply) > 0) && info.beefSupply === undefined
+/**
+ * A troop that may go to a camp that holds `campMead`: one that eats food, or mead while the camp has some, not beef,
+ * and not Berimond's own auxiliaries. Troops that eat mead desert a camp without it.
+ */
+const isSendable = (info, campMead) => ["melee", "ranged"].includes(info?.role) && !num(info.isAuxiliary) &&
+    info.beefSupply === undefined && (num(info.meadSupply) > 0 ? num(campMead) > 0 : num(info.foodSupply) > 0)
 
 /**
  * What goes to the camp: once its `freeSpace` reaches the `threshold`, the `held` troops (`[wodID, amount]` in the

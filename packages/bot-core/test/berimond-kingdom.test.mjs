@@ -130,6 +130,19 @@ describe("the Berimond Kingdom plugin", () => {
         expect(sent(bot, "kut")[0]).toEqual({ SCID: 22, SKID: 0, TKID: 10, CID: -1, A: [[546, 185], [614, 160]] })
     })
 
+    test.each([
+        ["only troops that eat food go to a camp without mead", 0, [[215, 5000], [546, 5000]], [[546, 185]]],
+        ["troops that eat mead go to a camp that has some", 900, [[215, 5000], [546, 5000]], [[215, 185]]],
+        ["nothing goes to a camp without mead when only mead troops are listed", 0, [[215, 5000]], undefined],
+    ])("%s", async (_, campMead, main, expected) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+        const { bot } = await started({ camp: [[546, 10]], campMead, main, options: { berimondResupplyTroops: [215, 546] } })
+        await runFor(expected ? 3 * MINUTE : 60 * MINUTE)
+        expect(sent(bot, "kut")[0]?.A).toEqual(expected)
+        expect(warn.mock.calls.filter(([key]) => key == "berimondMeadTroopsStay")).toHaveLength(campMead ? 0 : 1)
+        expect(sent(bot, "fuc").length).toBeLessThan(10)
+    })
+
     test("tools go alone when the camp has no room for troops", async () => {
         const { bot } = await started({ camp: [[614, 40]], main: [[546, 5000], [614, 5000]], freeSpace: 0, options: { toolRules: [{ tool: 614, below: 100, upTo: 200 }] } })
         await runFor(3 * MINUTE)
