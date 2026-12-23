@@ -4607,6 +4607,59 @@ async function driveNewModules(page) {
     assert(require("node:util").isDeepStrictEqual((await account()).plugins, before), "Ironhold's settings are back as they were")
 }
 
+/** The log scrolls inside its own box at any height, and Account settings saves the module settings to a file that loads into another account. */
+async function driveLogScrollAndSettingsFile(page) {
+    const accounts = await rpc(page, "accounts/list")
+    const [ironhold, other] = ["Ironhold", "Ravenmoor"].map(name => accounts.find(a => a.name === name))
+    await rpc(page, "account/setLocale", { locale: null })
+    try {
+        for (const [size, name] of [[WIDE_VIEW, "1440"], [{ width: 1440, height: 700 }, "short"], [{ width: 390, height: 844 }, "390"]]) {
+            await page.setViewportSize(size)
+            await page.goto(`${CLIENT_URL}/a/${ironhold.id}/logs`)
+            await page.locator(".gge-term-scroll [data-level]").first().waitFor()
+            const box = await page.evaluate(() => {
+                const log = document.querySelector(".gge-term-scroll")
+                log.scrollTop = 0
+                return { page: document.documentElement.scrollHeight - innerHeight, inside: log.scrollHeight - log.clientHeight, height: log.clientHeight, top: log.scrollTop }
+            })
+            assert(box.inside > 0 && box.height >= 200, `the log scrolls inside its box at ${name} (${JSON.stringify(box)})`)
+            if (name !== "390") assert(box.page <= 0, `the page itself doesn't scroll at ${name}`)
+            if (name === "1440") assert(box.height > 450, "the log fills the height of the window")
+            await page.screenshot({ path: `${out}/log-scroll-${name}.png` })
+        }
+        await page.setViewportSize(WIDE_VIEW)
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: { ...ironhold.plugins, feast: { enabled: true, options: {} }, berimondKingdom: { enabled: false, options: { berimondLane: 2, berimondFaster: true } } } })
+        await page.goto(`${CLIENT_URL}/a/${ironhold.id}/settings`)
+        const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save to a file" }).click()])
+        const file = `${out}/${download.suggestedFilename()}`
+        await download.saveAs(file)
+        assert(JSON.parse(require("fs").readFileSync(file, "utf8")).plugins.berimondKingdom.options.berimondLane === 2, "the file holds the module settings")
+        await axe(page, "settings file 1440")
+        await page.screenshot({ path: `${out}/settings-file-1440.png`, fullPage: true })
+
+        await page.goto(`${CLIENT_URL}/a/${other.id}/settings`)
+        const input = page.locator("input[type=file]")
+        await input.setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from("{}") })
+        await page.getByText("That file holds no module settings.").waitFor()
+        await input.setInputFiles(file)
+        const dialog = page.getByRole("dialog")
+        await dialog.locator(".ant-modal-confirm-title", { hasText: "Load these settings into Ravenmoor?" }).waitFor()
+        await page.screenshot({ path: `${out}/settings-file-confirm-1440.png` })
+        await dialog.getByRole("button", { name: "Load a file" }).click()
+        await page.getByText("Settings loaded into Ravenmoor.").waitFor()
+        const loaded = (await rpc(page, "accounts/list")).find(a => a.id === other.id).plugins
+        assert(loaded.berimondKingdom.options.berimondLane === 2 && loaded.berimondKingdom.options.berimondFaster === true && loaded.feast.enabled, "the other account holds the file's settings")
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(`${CLIENT_URL}/a/${ironhold.id}/settings`)
+        await page.getByRole("button", { name: "Load a file" }).waitFor()
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow at 390")
+        await axe(page, "settings file 390")
+    } finally {
+        for (const account of [ironhold, other])
+            await rpc(page, "accounts/update", { id: account.id, plugins: account.plugins })
+    }
+}
+
 /**
  * The Refinery and Toolsmith module as `demo` on Ironhold: its tab for each plugin, the components tab's defaults, a
  * crafting row saved and read back through the API and after a reload, and axe and screenshots at 1440 and 390.
@@ -5378,6 +5431,17 @@ async function driveStore(page) {
             await driveBuildSupply(demo)
         }
         await driveBerimond(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "settings-file") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveLogScrollAndSettingsFile(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

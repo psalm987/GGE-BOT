@@ -258,6 +258,10 @@ export type PluginSetting = z.infer<typeof PluginSetting>
 export const PluginSettings = z.record(z.string(), PluginSetting)
 export type PluginSettings = z.infer<typeof PluginSettings>
 
+/** The file a player saves an account's module settings to and loads into another account. */
+export const SettingsFile = z.object({ format: z.literal("gge-command-settings"), version: z.literal(1), plugins: PluginSettings })
+export type SettingsFile = z.infer<typeof SettingsFile>
+
 /** Why a settings record was refused: a code and params the API turns into a translatable error. */
 export type PluginSettingsProblem =
     | { code: "PLUGIN_UNKNOWN"; params: { plugin: string } }
