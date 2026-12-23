@@ -295,13 +295,15 @@ function advisorFields(count) {
     return { AAC, AASM: AAC <= 25 ? 1 : 0, AAT: ADVISOR }
 }
 
+/** A token is good for one event, so none goes with less of it left than this. */
+const ADVISOR_MIN_LEFT_MS = 60 * MINUTE
 /** Whether the advisor is "active" for the event in `info` (its `sei` entry), should be "activate"d, or is "off". */
-function advisorStep({ info, tokens, mayActivate }) {
+function advisorStep({ info, tokens, mayActivate, leftMs }) {
     if (!(info?.ACI > 0))
         return "off"
     if (info.AAA == 1)
         return "active"
-    return info.AAF == 1 || mayActivate && tokens > 0 ? "activate" : "off"
+    return mayActivate && leftMs >= ADVISOR_MIN_LEFT_MS && (info.AAF == 1 || tokens > 0) ? "activate" : "off"
 }
 
 module.exports = {

@@ -264,7 +264,9 @@ movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.M
         advisorRuns.add(lordID)
     else
         advisorRuns.delete(lordID)
-    if (news && !ours && leaving && !inRun) {
+    if (news && !ours && leaving && inRun && outsideUntil.has(lordID))
+        keepOutside(lordID)
+    else if (news && !ours && leaving && !inRun) {
         const source = ADVISOR_BY_TARGET.get(movement.targetAttack?.type) ?? "other"
         console.warn("commanderUsedOutside", numberOf(lordID), " ", source)
         keepOutside(lordID)

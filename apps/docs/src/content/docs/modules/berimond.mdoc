@@ -49,7 +49,7 @@ When the game refuses an attack on a tower, the bot takes that tower off the lis
 
 The game's Berimond advisor repeats one tower attack by itself. Turn on **Attack with the Berimond advisor** and the bot sends each attack as a run of **Attacks in each advisor run**. The game sends the same army and {% term id="commander-game" %}commander{% /term %} again each time the army comes home. The bot keeps that commander busy until the run's last army is home, and goes on with your other commanders.
 
-The advisor has to be active for the event. Activate it in the game, or turn on **Activate the advisor with a token** and the bot spends one advisor token you own. The bot asks once. When the game refuses or does not answer, it does not try again until the plugin restarts. When the game offers the activation for free, the bot takes it even with that setting off. It never buys a token.
+The advisor has to be active for the event. Activate it in the game, or turn on **Activate the advisor with a token** and the bot spends one advisor token you own. The bot asks once. When the game refuses or does not answer, it does not try again until the plugin restarts. It never spends a token in the last hour of the event, and it never buys one.
 
 While the advisor is not active, the bot sends each attack itself and says so in the {% term id="log" %}log{% /term %}.
 

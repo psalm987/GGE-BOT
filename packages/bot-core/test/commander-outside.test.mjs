@@ -173,10 +173,11 @@ describe("a commander something else sends", () => {
 
 describe("an advisor run", () => {
     const run = (number, count = 3) => ({ type: 3, number, count, last: number == count })
-    const attack = (commanders, lordID, number) => {
-        commanders.send(lordID, { type: AreaType.watchTower, advisor: run(number) })
-        commanders.send(lordID, { home: true, advisor: run(number) })
-        commanders.homeAgain(lordID, { advisor: run(number) })
+    const attack = (commanders, lordID, number, count) => {
+        const advisor = run(number, count)
+        commanders.send(lordID, { type: AreaType.watchTower, advisor })
+        commanders.send(lordID, { home: true, advisor })
+        commanders.homeAgain(lordID, { advisor })
     }
 
     test("the bot started is no outside use for any of its repeats", async () => {
@@ -200,6 +201,20 @@ describe("an advisor run", () => {
         expect(console.warn).toHaveBeenCalledTimes(1)
         expect(commanders.notices.map(n => [n.data.source, n.data.commanders])).toEqual([["berimond", [2]]])
         expect(commanders.free()).not.toContain(2)
+    })
+
+    test("something else started keeps its commander for an hour after the last repeat", async () => {
+        const commanders = pool()
+        await settle()
+        for (let number = 1; number <= 12; number++) {
+            attack(commanders, 2, number, 12)
+            await vi.advanceTimersByTimeAsync(6 * MINUTE)
+        }
+        expect(commanders.free()).not.toContain(2)
+        await vi.advanceTimersByTimeAsync(50 * MINUTE)
+        expect(commanders.free()).not.toContain(2)
+        await vi.advanceTimersByTimeAsync(6 * MINUTE)
+        expect(commanders.free()).toContain(2)
     })
 
     test("is over after its last attack, so the next march something else sends is reported", async () => {

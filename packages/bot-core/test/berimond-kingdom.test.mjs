@@ -20,7 +20,7 @@ const started = async options => {
     vi.useFakeTimers({ now: 1_800_000_000_000 })
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const world = berimondGame(options)
-    world.startEvent(undefined, options?.advisor)
+    world.startEvent(options?.eventSeconds, options?.advisor)
     return world
 }
 /** What the plugin sends: the bot's own periodic reads (castle list, defence, presets) are left out. */
@@ -309,6 +309,25 @@ describe("with the Berimond advisor on", () => {
         expect(sent(bot, "aa")).toEqual([])
         expect(logged.length).toBeGreaterThan(0)
         expect("AAC" in logged[0]).toBe(run)
+    })
+
+    test("no token goes in the last hour of the event", async () => {
+        logs()
+        const { bot, game } = await started({ freeSpace: 0, advisor: INACTIVE, tokens: 1, options: mayActivate, eventSeconds: 1800 })
+        await runFor(2 * MINUTE)
+        expect(sent(bot, "aa")).toEqual([])
+        expect(game.attacks.length).toBeGreaterThan(0)
+    })
+
+    test("a repeat does not hide that the army settings can't be read", async () => {
+        logs()
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const { messages, repeat } = await started({ freeSpace: 0, advisor: ACTIVE, options: { ...on, armyMode: "waves", armyPlan: "not a plan" } })
+        await runFor(MINUTE)
+        const before = lastStatus(messages)
+        expect(before.state).toBe("error")
+        repeat(2)
+        expect(lastStatus(messages)).toEqual(before)
     })
 
     test("each attack the game repeats counts once, until the event stops", async () => {

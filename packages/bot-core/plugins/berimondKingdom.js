@@ -220,10 +220,12 @@ xtHandler.on("aa", (obj, result) => {
         advisorActivated = true
 })
 
-/** Whether the next attack starts an advisor run, activating the advisor first when it is free or a token may go. */
+/** Whether the next attack starts an advisor run, activating the advisor first when the player allows it. */
 async function advisorReady() {
     const tokens = (Number(resources.berimondAdvisorToken) || 0) + (Number(resources.advisorFreeToken) || 0)
-    const step = advisorActivated ? "active" : plan.advisorStep({ info: activeEvent(EVENT), tokens, mayActivate: activateAdvisor })
+    const step = advisorActivated ? "active" : plan.advisorStep({
+        info: activeEvent(EVENT), tokens, mayActivate: activateAdvisor, leftMs: Number(memory.get("eventEndsAt")) - Date.now(),
+    })
     if (step == "active")
         return true
     if (step == "activate" && !dryRun && !activationAsked) {
@@ -246,9 +248,11 @@ const reportAdvisor = (tower, number, count) => reportStatus("running", "statusB
 
 /** Counts the attacks the game repeats by itself. "outgoing" can fire again for one movement. */
 const repeats = new WeakSet()
+/** The attack loop runs. Once it stopped on an error, its status stays. */
+let attacking = false
 movementEvents.on("outgoing", movement => {
     const { advisor } = movement
-    if (over || advisor?.type != plan.ADVISOR || !(advisor.number > 1) || movement.owner.ownerID != playerInfo.playerID ||
+    if (over || !attacking || advisor?.type != plan.ADVISOR || !(advisor.number > 1) || movement.owner.ownerID != playerInfo.playerID ||
         movement.targetAttack.type != AreaType.watchTower || repeats.has(movement))
         return
     repeats.add(movement)
@@ -337,6 +341,7 @@ async function attackLoop() {
     const army = readArmy(options, reportStatus)
     if (!army || !await presetsListed(army, reportStatus))
         return
+    attacking = true
     while (!over) {
         const beri = camp()
         if (!beri) {
@@ -558,6 +563,7 @@ function start(info) {
     reportStatus("running", "statusBerimondStarting")
     ask("pep", { EID: EVENT }, 15_000, reply => Number(reply.EID) == EVENT).catch(() => undefined)
     attackLoop().catch(error => {
+        attacking = false
         console.error(error)
         reportStatus("error", "statusBerimondFailed")
     })

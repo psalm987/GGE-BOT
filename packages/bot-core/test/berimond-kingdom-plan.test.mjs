@@ -295,11 +295,16 @@ describe("the attack advisor", () => {
         ["no event entry", undefined, 1, true, "off"],
         ["an event with no advisor", { ACI: 0, AAA: 1, AAF: 1 }, 1, true, "off"],
         ["an active advisor", { ACI: 90, AAA: 1 }, 0, false, "active"],
-        ["a free activation", { ACI: 90, AAA: 0, AAF: 1 }, 0, false, "activate"],
+        ["a free activation", { ACI: 90, AAA: 0, AAF: 1 }, 0, true, "activate"],
+        ["a free activation the player did not allow", { ACI: 90, AAA: 0, AAF: 1 }, 0, false, "off"],
         ["a token the bot may spend", { ACI: 90, AAA: 0, AAF: 0 }, 1, true, "activate"],
         ["a token the bot may not spend", { ACI: 90, AAA: 0, AAF: 0 }, 1, false, "off"],
         ["no token", { ACI: 90, AAA: 0, AAF: 0 }, 0, true, "off"],
     ])("with %s", (_, info, tokens, mayActivate, step) => {
-        expect(plan.advisorStep({ info, tokens, mayActivate })).toBe(step)
+        expect(plan.advisorStep({ info, tokens, mayActivate, leftMs: 86_400_000 })).toBe(step)
+    })
+
+    test.each([[59, 0, "off"], [61, 0, "activate"], [59, 1, "active"]])("with %d minutes of the event left and AAA %d", (minutes, AAA, step) => {
+        expect(plan.advisorStep({ info: { ACI: 90, AAA, AAF: 0 }, tokens: 1, mayActivate: true, leftMs: minutes * 60_000 })).toBe(step)
     })
 })
