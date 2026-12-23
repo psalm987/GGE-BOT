@@ -846,8 +846,10 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
     noteCra()
     let obj, result
     try {
+        // The game pushes a `cra` reply for each attack an advisor repeats, also one on this target, so the commander counts.
         [obj, result] = await waitForResult("cra", 1000 * 10, (obj, result) =>
-            result != 0 || (obj.AAM.M.KID == kingdomID && obj.AAM.M.TA[1] == x && obj.AAM.M.TA[2] == y))
+            result != 0 || (obj.AAM.M.KID == kingdomID && obj.AAM.M.TA[1] == x && obj.AAM.M.TA[2] == y &&
+                (obj.AAM.UM?.L?.ID ?? attackInfo.LID) == attackInfo.LID))
     } catch (e) {
         metrics.count("bot_attacks_total", { result: "timed_out", kingdom })
         await resyncUnits()
