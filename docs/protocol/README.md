@@ -40,6 +40,7 @@ These pages describe the game commands that four planned plugins need: Foreign L
 | [kings-market.md](kings-market.md) | The King's Market services (`ovs`, `bms`, `bis`, `boi`) for Overseers, and the event shops' `sbp` variants for Blacksmith and event shops |
 | [global-effects.md](global-effects.md) | The global effect events (610, 612), the boosts they sell (`GEB`), `bie` and buying a boost with `agb`, for Accelerated movement in Overseers |
 | [rift-raid.md](rift-raid.md) | Rift Raid (event 133): the portal (area type 43, owner -1202), the boss state (`BSE`, `bbs`), the player's points (`BLPP`, `pep`), the reward tables and what is not done yet, all from Lazy Lord's source |
+| [advisors.md](advisors.md) | The Nomad, Samurai and Berimond attack advisors: activating with `aa`, the `aao` overview, the advisor `cra` fields `AAT`, `AAC` and `AASM`, chain movements and cancelling with `mcm` |
 | [capture-backlog.md](capture-backlog.md) | What the 2026-11-21 trace captured, the features that still need a capture, and a checklist for the next trace |
 
 ## How the findings were obtained

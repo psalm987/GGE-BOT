@@ -71,8 +71,17 @@ describe("an attack sent", () => {
         }
         bot.botConfig.plugins.attack = { attackLimit: "", attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }
         const { mod } = loadModule("plugins/attack/attack.js", { bot, parentPort: host.port, extra: { "protocols": { resources: {} } } })
-        return { ...mod, actions: host.actions }
+        return { ...mod, bot, actions: host.actions }
     }
+
+    test("is not answered by the repeat an advisor pushes for another commander on the same target", async () => {
+        const { sendAttack, bot } = attack(() => refusal)
+        const sent = sendAttack(army, 0, 610, 600).catch(e => e)
+        await vi.advanceTimersByTimeAsync(50)
+        bot.xtHandler.emit("cra", { AAM: { UM: { L: { ID: 9 } }, M: { KID: 0, TA: [0, 610, 600], TT: 210 } } }, 0)
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(await sent).toBe("ATTACK_TOO_MANY_UNITS")
+    })
 
     test("is reported once the game takes it, with its target and army, tagged with the script that sent it", async () => {
         const { sendAttack, actions } = attack()

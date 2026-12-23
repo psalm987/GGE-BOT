@@ -78,6 +78,7 @@ function playerAttackGame({ options = {}, confirmed = false, owners = {}, refuse
                 const answered = structuredClone(berimond.cra_1.reply.payload)
                 answered.AAM.M.KID = 0
                 answered.AAM.M.TA = record(p.TX, p.TY)
+                answered.AAM.UM.L.ID = p.LID
                 return reply("cra", answered)
             }
             case "dcl":

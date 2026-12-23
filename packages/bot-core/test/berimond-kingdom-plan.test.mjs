@@ -271,11 +271,42 @@ describe("refilling the camp", () => {
         expect([1, 2, 3, 4, 5, 6].map(plan.resupplyBackoffMs)).toEqual([2, 4, 8, 16, 30, 30].map(m => m * MINUTE))
     })
 
-    test("sends only troops that eat food or mead, never the camp's own auxiliaries nor beef eaters", () => {
+    test("sends only troops that eat food, or mead while the camp has some, never the camp's own auxiliaries nor beef eaters", () => {
         expect(plan.isSendable(sendable)).toBe(true)
-        expect(plan.isSendable({ role: "melee", meadSupply: "2" })).toBe(true)
+        expect(plan.isSendable({ role: "melee", meadSupply: "2" }, 500)).toBe(true)
+        expect(plan.isSendable({ role: "melee", meadSupply: "2" }, 0)).toBe(false)
+        expect(plan.isSendable({ role: "melee", meadSupply: "2" }, undefined)).toBe(false)
         expect(plan.isSendable({ ...sendable, isAuxiliary: "1" })).toBe(false)
         expect(plan.isSendable({ ...sendable, beefSupply: "1" })).toBe(false)
         expect(plan.isSendable({ toolCategory: "1", foodSupply: "1" })).toBe(false)
+    })
+})
+
+describe("the attack advisor", () => {
+    test.each([
+        [25, { AAC: 25, AASM: 1, AAT: 3 }],
+        [26, { AAC: 26, AASM: 0, AAT: 3 }],
+        [1, { AAC: 2, AASM: 1, AAT: 3 }],
+        [7.9, { AAC: 7, AASM: 1, AAT: 3 }],
+        [20_000, { AAC: 9999, AASM: 0, AAT: 3 }],
+    ])("a run of %d attacks asks for %o", (count, fields) => {
+        expect(plan.advisorFields(count)).toEqual(fields)
+    })
+
+    test.each([
+        ["no event entry", undefined, 1, true, "off"],
+        ["an event with no advisor", { ACI: 0, AAA: 1, AAF: 1 }, 1, true, "off"],
+        ["an active advisor", { ACI: 90, AAA: 1 }, 0, false, "active"],
+        ["a free activation", { ACI: 90, AAA: 0, AAF: 1 }, 0, true, "activate"],
+        ["a free activation the player did not allow", { ACI: 90, AAA: 0, AAF: 1 }, 0, false, "off"],
+        ["a token the bot may spend", { ACI: 90, AAA: 0, AAF: 0 }, 1, true, "activate"],
+        ["a token the bot may not spend", { ACI: 90, AAA: 0, AAF: 0 }, 1, false, "off"],
+        ["no token", { ACI: 90, AAA: 0, AAF: 0 }, 0, true, "off"],
+    ])("with %s", (_, info, tokens, mayActivate, step) => {
+        expect(plan.advisorStep({ info, tokens, mayActivate, leftMs: 86_400_000 })).toBe(step)
+    })
+
+    test.each([[59, 0, "off"], [61, 0, "activate"], [59, 1, "active"]])("with %d minutes of the event left and AAA %d", (minutes, AAA, step) => {
+        expect(plan.advisorStep({ info: { ACI: 90, AAA, AAF: 0 }, tokens: 1, mayActivate: true, leftMs: minutes * 60_000 })).toBe(step)
     })
 })

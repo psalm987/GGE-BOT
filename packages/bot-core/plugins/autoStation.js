@@ -1440,7 +1440,7 @@ const recalledMarch = march => [...comingHome].some(army => army.movementId == m
 async function commanderComingHome(/** @type {Threat} */ threat) {
     const deadline = () => firstLanding(threat) - LAST_TRY_MS
     const coming = () => movements.filter(march => march.owner?.ownerID == playerInfo.playerID && march.targetOwner?.ownerID == playerInfo.playerID &&
-        march.endsAt + GAME_FREES_AFTER_MS < deadline() &&
+        march.endsAt + GAME_FREES_AFTER_MS < deadline() && !(march.advisor && !march.advisor.last) &&
         (capped() ? recalledMarch(march) : mayUseCommander(setting("commanderWhiteList"), __filename, march.lord?.lordID)))
     if (dryRun() || coming().length == 0)
         return

@@ -35,8 +35,8 @@ function pool({ plugins = { attackBarronsBurningSands: true }, skip } = {}) {
     const { mod } = loadModule("plugins/commander.js", { bot, parentPort, extra: { "protocols.js": { ClassTypes: { Lord }, movementEvents, movements, syncMovements: async () => true } } })
     bot.xtHandler.emit("gli", { C: [{ ID: 1, VIS: 0 }, { ID: 2, VIS: 1 }, { ID: 3, VIS: 2 }] }, 0)
     /** A march that left `ago` ms before now, to a target of `type`. */
-    const march = (lordID, { type = AreaType.barron, travel = 5 * MINUTE, ago = 0, home = false } = {}) => ({
-        lord: { lordID }, owner: { ownerID: 7 }, targetOwner: { ownerID: home ? 7 : -1 }, targetAttack: { type },
+    const march = (lordID, { type = AreaType.barron, travel = 5 * MINUTE, ago = 0, home = false, advisor } = {}) => ({
+        lord: { lordID }, advisor, owner: { ownerID: 7 }, targetOwner: { ownerID: home ? 7 : -1 }, targetAttack: { type },
         totalTime: travel, arrivesAt: Date.now() - ago + travel, endsAt: Date.now() - ago + travel,
     })
     const send = (lordID, options) => {
@@ -46,11 +46,11 @@ function pool({ plugins = { attackBarronsBurningSands: true }, skip } = {}) {
         return movement
     }
     /** The commander's army is back: its march home ends. */
-    const homeAgain = lordID => {
+    const homeAgain = (lordID, options) => {
         for (let i = movements.length - 1; i >= 0; i--)
             if (movements[i].lord.lordID == lordID)
                 movements.splice(i, 1)
-        movementEvents.emit("return", march(lordID, { home: true }))
+        movementEvents.emit("return", march(lordID, { ...options, home: true }))
     }
     const free = () => {
         const taken = []
@@ -171,6 +171,63 @@ describe("a commander something else sends", () => {
     })
 })
 
+describe("an advisor run", () => {
+    const run = (number, count = 3) => ({ type: 3, number, count, last: number == count })
+    const attack = (commanders, lordID, number, count) => {
+        const advisor = run(number, count)
+        commanders.send(lordID, { type: AreaType.watchTower, advisor })
+        commanders.send(lordID, { home: true, advisor })
+        commanders.homeAgain(lordID, { advisor })
+    }
+
+    test("the bot started is no outside use for any of its repeats", async () => {
+        const commanders = pool()
+        await settle()
+        await commanders.pluginAsks()
+        const lord = commanders.takeFreeCommander("")
+        for (const number of [1, 2, 3])
+            attack(commanders, lord.lordID, number)
+        expect(commanders.notices).toEqual([])
+        expect(console.warn).not.toHaveBeenCalled()
+        expect(commanders.free()).toContain(lord.lordID)
+    })
+
+    test("something else started is reported at its first march, and only there", async () => {
+        const commanders = pool()
+        await settle()
+        await commanders.pluginAsks()
+        for (const number of [1, 2, 3])
+            attack(commanders, 2, number)
+        expect(console.warn).toHaveBeenCalledTimes(1)
+        expect(commanders.notices.map(n => [n.data.source, n.data.commanders])).toEqual([["berimond", [2]]])
+        expect(commanders.free()).not.toContain(2)
+    })
+
+    test("something else started keeps its commander for an hour after the last repeat", async () => {
+        const commanders = pool()
+        await settle()
+        for (let number = 1; number <= 12; number++) {
+            attack(commanders, 2, number, 12)
+            await vi.advanceTimersByTimeAsync(6 * MINUTE)
+        }
+        expect(commanders.free()).not.toContain(2)
+        await vi.advanceTimersByTimeAsync(50 * MINUTE)
+        expect(commanders.free()).not.toContain(2)
+        await vi.advanceTimersByTimeAsync(6 * MINUTE)
+        expect(commanders.free()).toContain(2)
+    })
+
+    test("is over after its last attack, so the next march something else sends is reported", async () => {
+        const commanders = pool()
+        await settle()
+        const lord = commanders.takeFreeCommander("")
+        for (const number of [1, 2, 3])
+            attack(commanders, lord.lordID, number)
+        commanders.send(lord.lordID)
+        expect(console.warn).toHaveBeenCalledTimes(1)
+    })
+})
+
 describe("telling the owner", () => {
     test("names the advisor its target suggests, the commanders and the plugins on that use commanders, once a day", async () => {
         const commanders = pool({ plugins: { attackBarronsBurningSands: true, attackNomads: false } })
@@ -192,7 +249,7 @@ describe("telling the owner", () => {
 
     test.each([
         [AreaType.barron, "baron"], [AreaType.nomadCamp, "nomad"], [AreaType.khanCamp, "nomad"], [AreaType.samCamp, "samurai"],
-        [AreaType.beriCamp, "berimond"], [AreaType.mainCastle, "other"],
+        [AreaType.beriCamp, "berimond"], [AreaType.watchTower, "berimond"], [AreaType.mainCastle, "other"],
     ])("a march to an area of type %i reads as the %s advisor", async (type, source) => {
         const commanders = pool()
         await settle()

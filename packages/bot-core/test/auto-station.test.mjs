@@ -230,16 +230,16 @@ function autoStation({ options = {}, members = [ALLY], inventory = { [ARCHER]: 2
     }
     /**
      * One of our own marches with `soldiers` (wodID to amount), tied to `castle`: an attack out of it on a raider's castle,
-     * or with `home` a march back into it, landing `lands` seconds from now.
+     * or with `home` a march back into it, landing `lands` seconds from now. `UM` names its commander and advisor run.
      */
-    const ownMarch = ({ id = 900, castle = 0, lands, home = false, soldiers = { [ARCHER]: 100 } }) => {
+    const ownMarch = ({ id = 900, castle = 0, lands, home = false, soldiers = { [ARCHER]: 100 }, UM }) => {
         const [KID, cid, areaType, x, y, name] = castles[castle]
         const here = [areaType, x, y, cid, 0, 0, 0, 0, 0, 0, name], there = [1, 500, 500, 77]
         const army = Object.entries(soldiers).map(([wod, n]) => [Number(wod), n])
         bot.xtHandler.emit("gam", {
             O: owners,
             M: [home
-                ? { M: { MID: id, T: 2, KID, OID: ME, SID: RAIDER, TID: ME, TT: lands, PT: 0, HBW: -1, TA: here, SA: there }, A: army }
+                ? { M: { MID: id, T: 2, KID, OID: ME, SID: RAIDER, TID: ME, TT: lands, PT: 0, HBW: -1, TA: here, SA: there }, A: army, UM }
                 : { M: { MID: id, T: 0, KID, OID: ME, SID: ME, TID: RAIDER, TT: lands, PT: 0, HBW: -1, TA: there, SA: here }, GA: { L: army, M: [], R: [], RW: [] } }],
         }, 0)
     }
@@ -3390,6 +3390,20 @@ describe("first claim on commanders", () => {
         expect(waiting.lord).toBeUndefined()
         await vi.advanceTimersByTimeAsync(241 * S)
         expect(run.sent("cds").map(p => p.LID)).toEqual([1])
+    })
+
+    test.each([
+        ["a plain attack", {}, true],
+        ["the last attack of an advisor run", { AAT: 3, AAN: 5, AAC: 5, AAL: 1 }, true],
+        ["an advisor run with attacks left", { AAT: 3, AAN: 2, AAC: 5, AAL: 0 }, false],
+    ])("whether it waits for the commander on the way home from %s", async (_, advisor, waits) => {
+        const run = autoStation()
+        await run.commander.waitForCommanderAvailable("1")
+        run.ownMarch({ home: true, lands: 560, UM: { L: { ID: 1, VIS: 0 }, ...advisor } })
+        run.attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(545 * S)
+        expect(run.keys().includes("stationWaitingForCommander")).toBe(waits)
+        expect(run.keys().includes("stationNoCommander")).toBe(!waits)
     })
 
     test("with no commander free anywhere the troops stay, no error is raised, and the commander that comes home later goes to the pool", async () => {

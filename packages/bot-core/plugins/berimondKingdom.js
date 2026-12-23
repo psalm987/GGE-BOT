@@ -2,6 +2,7 @@
  * Berimond Kingdom (event 3): attacks the watchtowers of the Berimond kingdom (10) from the player's camp there, one
  * tower of the player's list after another, or the tower the game's own finder picks when the list is empty. It keeps
  * the camp stocked with the troops and tools the player picks, from the castles they pick, and skips the two-hour trip.
+ * With the advisor on, one attack starts a run that the game repeats by itself (docs/protocol/advisors.md).
  * It can open Berimond with a camp that costs wood and stone. It never pays with rubies: skips come from the player's skip items, and the only horses are the coin horse and feathers.
  * The decisions live in berimondKingdomPlan.js; this file reads the game and sends. Ported from Lazy Lord's
  * be/plugins/berimondKingdom.js (MIT). The requests and replies are in docs/protocol/berimond-kingdom.md.
@@ -21,6 +22,9 @@ if (require("node:worker_threads").isMainThread) {
             ...TOWER_BOXES.map(key => ({ type: "Text", key, default: "" })),
             ...commanderOptions(),
             horseOption(0),
+            { type: "Checkbox", key: "berimondAdvisor", default: false },
+            { type: "Number", key: "berimondAdvisorAttacks", min: 2, max: 9999, default: 25, showWhen: { key: "berimondAdvisor", in: [1] } },
+            { type: "Checkbox", key: "berimondAdvisorActivate", default: false, showWhen: { key: "berimondAdvisor", in: [1] } },
             ...armyOptions({ sides: { left: true, front: true, right: true }, waves: 1, tools: [], whenNoTools: "berimondSiegeTools" }),
             { type: "Rows", key: "berimondSources", columns: [{ key: "castle", type: "castle" }], default: [] },
             { type: "OrderedList", key: "berimondResupplyTroops", catalog: "troops", default: [] },
@@ -39,7 +43,7 @@ if (require("node:worker_threads").isMainThread) {
 const path = require("node:path")
 const { events, botConfig, playerInfo, xtHandler } = require("../ggeBot.js")
 const err = require("../err.json")
-const { castles, movementEvents, ClientCommands, ClassTypes, KingdomSkipType, AreaType } = require("../protocols.js")
+const { castles, movementEvents, ClientCommands, ClassTypes, KingdomSkipType, AreaType, activeEvent, resources } = require("../protocols.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack/attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("./commander.js")
 const { readArmy, fillFromPlan, choice, HORSES } = require("../army.js")
@@ -66,6 +70,9 @@ const toolRules = rowsOf(options.toolRules).map(row => ({ wodID: Number(row.tool
 /** Troops and tools sent in any hour, no limit at 0. */
 const hourlyCap = Math.max(0, Math.floor(Number(options.berimondHourlyCap) || 0)) || Infinity
 const horse = choice(HORSES, options.horse, HORSES[0])
+const useAdvisor = Boolean(options.berimondAdvisor)
+const advisorAttacks = Math.floor(Number(options.berimondAdvisorAttacks)) || 25
+const activateAdvisor = Boolean(options.berimondAdvisorActivate)
 
 const reportStatus = statusReporter(__filename)
 const memory = pluginMemory(__filename)
@@ -203,6 +210,56 @@ let finishedSaid = false
 
 const reportAttacking = tower => reportStatus("running", "statusBerimondAttacking", { tower: `${tower.x}:${tower.y}`, attacks, points: points ?? 0 })
 
+// ---- The attack advisor ----
+let advisorActivated = false
+/** A token costs real money, so activation is asked for once and never again. */
+let activationAsked = false
+let advisorOffSaid = false
+xtHandler.on("aa", (obj, result) => {
+    if (Number(result) == 0 && Number(obj?.AAT) == plan.ADVISOR)
+        advisorActivated = true
+})
+
+/** Whether the next attack starts an advisor run, activating the advisor first when the player allows it. */
+async function advisorReady() {
+    const tokens = (Number(resources.berimondAdvisorToken) || 0) + (Number(resources.advisorFreeToken) || 0)
+    const step = advisorActivated ? "active" : plan.advisorStep({
+        info: activeEvent(EVENT), tokens, mayActivate: activateAdvisor, leftMs: Number(memory.get("eventEndsAt")) - Date.now(),
+    })
+    if (step == "active")
+        return true
+    if (step == "activate" && !dryRun && !activationAsked) {
+        activationAsked = true
+        const { result } = await ask("aa", { AAT: plan.ADVISOR })
+        if (result === 0) {
+            advisorActivated = true
+            console.log("berimondAdvisorActivated")
+            return true
+        }
+        console.warn("berimondAdvisorRefused", err[result] ?? result ?? "TIMED_OUT")
+    }
+    if (!advisorOffSaid)
+        console.warn("berimondAdvisorInactive")
+    advisorOffSaid = true
+    return false
+}
+
+const reportAdvisor = (tower, number, count) => reportStatus("running", "statusBerimondAdvisor", { tower: `${tower.x}:${tower.y}`, number, count, attacks, points: points ?? 0 })
+
+/** Counts the attacks the game repeats by itself. "outgoing" can fire again for one movement. */
+const repeats = new WeakSet()
+/** The attack loop runs. Once it stopped on an error, its status stays. */
+let attacking = false
+movementEvents.on("outgoing", movement => {
+    const { advisor } = movement
+    if (over || !attacking || advisor?.type != plan.ADVISOR || !(advisor.number > 1) || movement.owner.ownerID != playerInfo.playerID ||
+        movement.targetAttack.type != AreaType.watchTower || repeats.has(movement))
+        return
+    repeats.add(movement)
+    attacks++
+    reportAdvisor(movement.targetAttack, advisor.number, advisor.count)
+})
+
 /**
  * One attack on `towerInfo` from the camp, inside the account's attack queue: the attack screen (`aci`), which
  * reads the camp's troops and the commander's bonuses there, then the army and the `cra`. Undefined once the plugin
@@ -224,12 +281,19 @@ async function attackOnce(beri, towerInfo, commander, army) {
         plan.autofillWave(attackInfo.A[0], beri.unitInventory, room, { campFull: freeSpace < threshold })
     if (plan.waveOneSoldiers(attackInfo) < plan.WAVE_ONE_MIN)
         throw "WAVE_ONE_SMALL"
+    // Asked once the army is known to fill, so no token goes on an attack that can't leave.
+    const advised = useAdvisor && await advisorReady()
     await pause(500, 1200)
     await armyGap()
     if (over)
         return undefined
+    if (advised)
+        Object.assign(attackInfo, plan.advisorFields(advisorAttacks))
     return sendAttack(attackInfo, KINGDOM, towerInfo.x, towerInfo.y, { dryRun, level: plan.towerLevel(towerInfo) })
 }
+
+/** Wakes an attack that waits for troops: a transfer is no march, so no "return" says it landed. */
+let transferLanded = () => {}
 
 /** What the plugin does after `error` from an attack on `towerInfo` with `lordID`. */
 async function afterError(error, towerInfo, lordID) {
@@ -266,7 +330,7 @@ async function afterError(error, towerInfo, lordID) {
             return waitOutDailyLimit(reportStatus)
         case "troops":
             reportStatus("waiting", "statusBerimondWaitingTroops")
-            return waitForTroops(movement => movement.kingdomID == KINGDOM)
+            return Promise.race([waitForTroops(movement => movement.kingdomID == KINGDOM), new Promise(resolve => transferLanded = resolve)])
         case "waveOneSmall":
             over = true
             console.error("berimondWaveOneSmall", plan.WAVE_ONE_MIN)
@@ -280,6 +344,7 @@ async function attackLoop() {
     const army = readArmy(options, reportStatus)
     if (!army || !await presetsListed(army, reportStatus))
         return
+    attacking = true
     while (!over) {
         const beri = camp()
         if (!beri) {
@@ -303,7 +368,11 @@ async function attackLoop() {
             attacks++
             if (!sent.dryRun)
                 console.log("berimondAttacked", `${towerInfo.x}:${towerInfo.y}`)
-            reportAttacking(towerInfo)
+            const runLength = sent.AAM?.UM?.AAC
+            if (runLength > 0)
+                reportAdvisor(towerInfo, 1, runLength)
+            else
+                reportAttacking(towerInfo)
             // A dry run changes nothing in the game, so it looks again only after a while.
             if (sent.dryRun)
                 await sleep(jitter(5 * MINUTE))
@@ -373,6 +442,8 @@ function backOff(...parts) {
     return jitter(ms)
 }
 
+let transferOnWay = false
+let meadLogged = false
 /**
  * One check of the camp: skip a transfer still on its way, else ask the camp's free space (`fuc`). Once that reaches
  * the threshold, or the camp is short of a tool, send the listed troops and tools from the castle that can send the
@@ -385,13 +456,12 @@ async function resupply() {
     if (!beri)
         return 2 * MINUTE
     if (transferLeftMs(beri) > 0) {
+        transferOnWay = true
         if (useSkips)
             await skipTransfer(beri)
         const left = transferLeftMs(beri)
         return left > 0 ? Math.min(left + 15 * SECOND, 30 * MINUTE) : 15 * SECOND
     }
-    if (allowanceNow() < 1)
-        return jitter(MINUTE) + recent[0].at + HOUR - Date.now()
     const { reply, result } = await ask("fuc", { CID: beri.id })
     if (err[result] == "INVALID_AREA") {
         console.error("berimondFreeSpaceRefused")
@@ -400,6 +470,13 @@ async function resupply() {
     if (result !== 0 || !(Number(reply?.FUC) >= 0))
         return 2 * MINUTE
     freeSpace = Number(reply.FUC)
+    // Autofill sends a part wave only once it knows the camp is full, so the attack wakes after that count.
+    if (transferOnWay) {
+        transferOnWay = false
+        transferLanded()
+    }
+    if (allowanceNow() < 1)
+        return jitter(MINUTE) + recent[0].at + HOUR - Date.now()
     const hasRoom = resupplyTroops.length > 0 && freeSpace >= threshold
     if (!hasRoom && toolsNeeded(beri).length == 0)
         return boxMullerRandom(MINUTE, 2 * MINUTE)
@@ -408,18 +485,24 @@ async function resupply() {
         return backOff("berimondNoMainCastle")
     // The game's own count of the castles, read right before the transfer: the bot's lags behind attacks that left.
     await ask("dcl", { CD: 1 })
+    const campMead = (camp() ?? beri).mead
+    const listed = sending.flatMap(castle => (castle.unitInventory ?? []).filter(u => resupplyTroops.includes(Number(u.unitInfo?.wodID)) && u.amount > 0))
+    const meadTroopsStay = listed.some(u => Number(u.unitInfo.meadSupply) > 0 && !plan.isSendable(u.unitInfo, campMead))
+    if (meadTroopsStay && !meadLogged)
+        console.warn("berimondMeadTroopsStay")
+    meadLogged = meadTroopsStay
     const step = plan.transferPlan({
         freeSpace, threshold, needed: toolsNeeded(beri), allowance: allowanceNow(),
         sources: sending.map(castle => ({
             castle,
             troops: resupplyTroops.flatMap(wodID => (castle.unitInventory ?? [])
-                .filter(u => Number(u.unitInfo?.wodID) == wodID && u.amount > 0 && plan.isSendable(u.unitInfo))
+                .filter(u => Number(u.unitInfo?.wodID) == wodID && u.amount > 0 && plan.isSendable(u.unitInfo, campMead))
                 .map(u => [wodID, u.amount])),
             tools: new Map(toolRules.map(({ wodID }) => [wodID, heldIn(castle, wodID)])),
         })),
     })
     if (!step.units && step.short === undefined && toolsNeeded(beri).length == 0)
-        return boxMullerRandom(MINUTE, 2 * MINUTE)
+        return meadTroopsStay ? jitter(10 * MINUTE) : boxMullerRandom(MINUTE, 2 * MINUTE)
     if (!step.units)
         return backOff("berimondResupplyShort", step.short ?? 0, freeSpace)
     const { source, units } = step
@@ -497,6 +580,7 @@ function start(info) {
     reportStatus("running", "statusBerimondStarting")
     ask("pep", { EID: EVENT }, 15_000, reply => Number(reply.EID) == EVENT).catch(() => undefined)
     attackLoop().catch(error => {
+        attacking = false
         console.error(error)
         reportStatus("error", "statusBerimondFailed")
     })

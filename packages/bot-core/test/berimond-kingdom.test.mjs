@@ -20,7 +20,7 @@ const started = async options => {
     vi.useFakeTimers({ now: 1_800_000_000_000 })
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const world = berimondGame(options)
-    world.startEvent()
+    world.startEvent(options?.eventSeconds, options?.advisor)
     return world
 }
 /** What the plugin sends: the bot's own periodic reads (castle list, defence, presets) are left out. */
@@ -114,6 +114,13 @@ describe("the Berimond Kingdom plugin", () => {
         expect(dcl).toBeLessThan(kut)
     })
 
+    test("attacks soon after a transfer lands, not at its next look for troops", async () => {
+        const { bot, game } = await started({ camp: [[546, 10]] })
+        await runFor(2 * MINUTE)
+        expect(sent(bot, "kut")).toHaveLength(1)
+        expect(game.attacks).toHaveLength(1)
+    })
+
     test("sends from the picked castle that can send the most, with the tools the camp is short of", async () => {
         const { bot } = await started({
             camp: [[546, 10], [614, 40]], main: [[546, 5000]], others: [{ id: 21, units: [[546, 120], [614, 900]] }, { id: 22, units: [[546, 185], [614, 300]] }],
@@ -121,6 +128,19 @@ describe("the Berimond Kingdom plugin", () => {
         })
         await runFor(3 * MINUTE)
         expect(sent(bot, "kut")[0]).toEqual({ SCID: 22, SKID: 0, TKID: 10, CID: -1, A: [[546, 185], [614, 160]] })
+    })
+
+    test.each([
+        ["only troops that eat food go to a camp without mead", 0, [[215, 5000], [546, 5000]], [[546, 185]]],
+        ["troops that eat mead go to a camp that has some", 900, [[215, 5000], [546, 5000]], [[215, 185]]],
+        ["nothing goes to a camp without mead when only mead troops are listed", 0, [[215, 5000]], undefined],
+    ])("%s", async (_, campMead, main, expected) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+        const { bot } = await started({ camp: [[546, 10]], campMead, main, options: { berimondResupplyTroops: [215, 546] } })
+        await runFor(expected ? 3 * MINUTE : 60 * MINUTE)
+        expect(sent(bot, "kut")[0]?.A).toEqual(expected)
+        expect(warn.mock.calls.filter(([key]) => key == "berimondMeadTroopsStay")).toHaveLength(campMead ? 0 : 1)
+        expect(sent(bot, "fuc").length).toBeLessThan(10)
     })
 
     test("tools go alone when the camp has no room for troops", async () => {
@@ -232,5 +252,116 @@ describe("the Berimond Kingdom plugin", () => {
         await runFor(10 * MINUTE)
         expect(ours(bot)).toEqual([])
         expect(lastStatus(messages)).toMatchObject({ state: "waiting", reasonKey: "statusBerimondWaitingForEvent" })
+    })
+})
+
+describe("with the Berimond advisor on", () => {
+    const ACTIVE = { ACI: 90, AAA: 1, AAF: 0 }, INACTIVE = { ACI: 90, AAA: 0, AAF: 0 }
+    const RUN = { AAC: 25, AASM: 1, AAT: 3 }
+    const on = { berimondAdvisor: true }
+    const mayActivate = { ...on, berimondAdvisorActivate: true }
+    const logs = () => {
+        const lines = []
+        for (const level of ["log", "warn"])
+            vi.spyOn(console, level).mockImplementation((...parts) => lines.push(parts[0]))
+        return lines
+    }
+
+    test("an active advisor gets the attack as a run of the chosen length", async () => {
+        const { bot, game, messages } = await started({ freeSpace: 0, advisor: ACTIVE, lords: 1, options: on })
+        await runFor(2 * MINUTE)
+        expect(game.attacks[0]).toMatchObject(RUN)
+        expect(sent(bot, "aa")).toEqual([])
+        expect(lastStatus(messages)).toMatchObject({ reasonKey: "statusBerimondAdvisor", params: { tower: "1409:110", number: 1, count: 25, attacks: 1 } })
+    })
+
+    test("an advisor that isn't active and may not be activated leaves plain attacks, until the player activates it", async () => {
+        const lines = logs()
+        const { bot, game } = await started({ freeSpace: 0, advisor: INACTIVE, tokens: 1, lords: 2, options: on })
+        await runFor(2 * MINUTE)
+        expect(sent(bot, "aa")).toEqual([])
+        expect(game.attacks).toHaveLength(2)
+        for (const cra of game.attacks)
+            expect(Object.keys(cra).sort()).toEqual(Object.keys(fixture.cra_1.payload).sort())
+        expect(lines.filter(line => line == "berimondAdvisorInactive")).toHaveLength(1)
+    })
+
+    test("the next attack is a run once the event list says the advisor is active", async () => {
+        const { bot, game } = await started({ freeSpace: 0, advisor: INACTIVE, options: on, camp: [[546, 20_000], [614, 1000], [649, 1000], [651, 1000]] })
+        await runFor(MINUTE)
+        const plain = game.attacks.length
+        bot.xtHandler.emit("sei", { E: [{ EID: 3, RS: 86_400, ...ACTIVE }] }, 0)
+        await runFor(2 * MINUTE)
+        expect(plain).toBeGreaterThan(0)
+        expect(game.attacks[0]).not.toHaveProperty("AAC")
+        expect(game.attacks.at(-1)).toMatchObject(RUN)
+    })
+
+    test("with permission and a token it activates once and then sends a run", async () => {
+        const { bot, game } = await started({ freeSpace: 0, advisor: INACTIVE, tokens: 1, options: mayActivate })
+        await runFor(3 * MINUTE)
+        expect(sent(bot, "aa")).toEqual([{ AAT: 3 }])
+        expect(game.attacks.length).toBeGreaterThan(1)
+        for (const cra of game.attacks)
+            expect(cra).toMatchObject(RUN)
+        const order = bot.sent.map(([cmd]) => cmd)
+        expect(order.indexOf("aa")).toBeLessThan(order.indexOf("cra"))
+    })
+
+    test("a refused activation is never asked again, and the attacks go plain", async () => {
+        const lines = logs()
+        const { bot, game } = await started({ freeSpace: 0, advisor: INACTIVE, tokens: 2, options: mayActivate, refuse: cmd => cmd == "aa" ? "NOT_ENOUGH_RESOURCES" : undefined })
+        await runFor(10 * MINUTE)
+        expect(sent(bot, "aa")).toHaveLength(1)
+        expect(game.attacks.length).toBeGreaterThan(1)
+        for (const cra of game.attacks)
+            expect(cra).not.toHaveProperty("AAC")
+        expect(lines.filter(line => line == "berimondAdvisorRefused")).toHaveLength(1)
+        expect(lines.filter(line => line == "berimondAdvisorInactive")).toHaveLength(1)
+    })
+
+    test.each([["activates nothing", INACTIVE, false], ["logs the attack as a run when the advisor is active", ACTIVE, true]])("a dry run %s", async (_, advisor, run) => {
+        const logged = []
+        vi.spyOn(console, "log").mockImplementation((key, value) => key == "dryRunAttack" && logged.push(JSON.parse(value)))
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const { bot } = await started({ advisor, tokens: 1, options: { ...mayActivate, dryRun: true } })
+        await runFor(2 * MINUTE)
+        expect(sent(bot, "aa")).toEqual([])
+        expect(logged.length).toBeGreaterThan(0)
+        expect("AAC" in logged[0]).toBe(run)
+    })
+
+    test("no token goes in the last hour of the event", async () => {
+        logs()
+        const { bot, game } = await started({ freeSpace: 0, advisor: INACTIVE, tokens: 1, options: mayActivate, eventSeconds: 1800 })
+        await runFor(2 * MINUTE)
+        expect(sent(bot, "aa")).toEqual([])
+        expect(game.attacks.length).toBeGreaterThan(0)
+    })
+
+    test("a repeat does not hide that the army settings can't be read", async () => {
+        logs()
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const { messages, repeat } = await started({ freeSpace: 0, advisor: ACTIVE, options: { ...on, armyMode: "waves", waves: "not a plan" } })
+        await runFor(MINUTE)
+        const before = lastStatus(messages)
+        expect(before.state).toBe("error")
+        repeat(2)
+        expect(lastStatus(messages)).toEqual(before)
+    })
+
+    test("each attack the game repeats counts once, until the event stops", async () => {
+        const { messages, repeat, stopEvent } = await started({ freeSpace: 0, advisor: ACTIVE, lords: 1, options: on })
+        await runFor(2 * MINUTE)
+
+        repeat(2, { army: false })
+        repeat(2)
+        repeat(3)
+        expect(lastStatus(messages)).toMatchObject({ reasonKey: "statusBerimondAdvisor", params: { tower: "1409:110", number: 3, count: 5, attacks: 3, points: 2446751 } })
+
+        stopEvent()
+        await vi.advanceTimersByTimeAsync(0)
+        repeat(4)
+        expect(lastStatus(messages)).toMatchObject({ reasonKey: "statusBerimondEventOver" })
     })
 })

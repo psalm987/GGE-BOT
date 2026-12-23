@@ -240,3 +240,9 @@ Cases the trace did not show:
 | `fuc {CID}` returns the camp's free places | medium | One `fuc` before and after a `kut` |
 | `ssi` answers `INVALID_POSITION` for a destroyed tower | medium (Lazy Lord) | A look after a tower falls |
 | `aci` answers `INVALID_AREA` for a tower that is gone | medium (Lazy Lord) | An attack screen on a tower that just fell |
+
+## Troops that eat mead desert the camp
+
+A new camp holds no mead and makes none (`dcl`: `MEAD` 0, `DMEAD` 0). On 2026-12-23, 115 Mead Rangers (unit 216, `meadSupply` 2) landed there at 20:51:48Z. An `aci` at 20:55:53Z still showed 115. At 20:57:53Z the game pushed `sne` with a message of type 70 and the text `115+<camp>+10+193+15+MEAD`, and `fuc` said 115 places were free again. The text reads as the units lost, the area's name, kingdom, id and type, and what ran out. 
+
+Asking for the castle list (`dcl`) seems to be what makes the game settle it. Both desertions seen live came in the same reply as the bot's own `dcl`, and rangers stayed at least 19 minutes in a session that sent none. The second one took 98 units, 78 of them on a march: the game pushed `mrm` for that attack 12 seconds after it left. The bot asks for `dcl` after every trip home to the camp and before every transfer.

@@ -100,8 +100,9 @@ Each entry names the cheapest safe action that would capture it. Actions marked 
 ### Event advisors
 
 - The Nomad advisor (Temujin Mergen) lets you attack Nomad camps back to back during the Nomad Invasion and costs one advisor token. The client also has Samurai, Berimond and Baron advisors (`description_advisorInformation_*` strings).
-- **Unknown**: the buy and use commands.
-- **Capture**: during a Nomad Invasion, buy and use one token on an account that holds one.
+- **Known from the client**: `aa {AAT}` activates, `aao {AAT}` is the overview, and an advisor attack is a `cra` with `AAT`, `AAC` and `AASM`. See [advisors.md](advisors.md).
+- **Captured 2026-12-23**: the Berimond advisor, from activation to a cancelled run.
+- **Capture**: the points under [Still unknown](advisors.md#still-unknown). Activate the Nomad or Samurai advisor on an account that holds its token, and send a run of 2.
 
 ### Building upgrades
 

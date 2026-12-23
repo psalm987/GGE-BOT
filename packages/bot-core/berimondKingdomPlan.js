@@ -25,6 +25,8 @@ const NO_CUT = Object.freeze({ cut: 0, allCut: 0 })
 const RESUPPLY_FIRST_WAIT_MS = 2 * MINUTE, RESUPPLY_MAX_WAIT_MS = 30 * MINUTE
 
 const num = value => Number(value) || 0
+/** The Berimond attack advisor's type in `aa` and `cra` (docs/protocol/advisors.md). */
+const ADVISOR = 3
 
 /** A position as the game writes it, where a comma groups thousands: "1,264:67" is 1264:67. */
 function parseTower(text) {
@@ -221,9 +223,12 @@ function autofillWave(wave, inventory, room, { campFull = false, toolAllowed = i
 const waveOneSoldiers = attackInfo => SIDE_KEYS.reduce((sum, key) =>
     sum + (attackInfo.A?.[0]?.[key]?.U ?? []).reduce((n, slot) => n + (slot[0] > 0 ? num(slot[1]) : 0), 0), 0)
 
-/** A troop that may go to the camp: one that eats food or mead, not beef, and not Berimond's own auxiliaries. */
-const isSendable = info => ["melee", "ranged"].includes(info?.role) && !num(info.isAuxiliary) &&
-    (num(info.foodSupply) > 0 || num(info.meadSupply) > 0) && info.beefSupply === undefined
+/**
+ * A troop that may go to a camp that holds `campMead`: one that eats food, or mead while the camp has some, not beef,
+ * and not Berimond's own auxiliaries. Troops that eat mead desert a camp without it.
+ */
+const isSendable = (info, campMead) => ["melee", "ranged"].includes(info?.role) && !num(info.isAuxiliary) &&
+    info.beefSupply === undefined && (num(info.meadSupply) > 0 ? num(campMead) > 0 : num(info.foodSupply) > 0)
 
 /**
  * What goes to the camp: once its `freeSpace` reaches the `threshold`, the `held` troops (`[wodID, amount]` in the
@@ -287,9 +292,27 @@ const openRequest = start => ["fsc", { ID: start.id, PWR: 0, OC2: 0, SID: KINGDO
 /** The wait after `failures` refills in a row went wrong: 2 minutes, doubling, at most 30. */
 const resupplyBackoffMs = failures => Math.min(RESUPPLY_MAX_WAIT_MS, RESUPPLY_FIRST_WAIT_MS * 2 ** (failures - 1))
 
+/** What makes a `cra` an advisor run of `count` attacks. As the client, it asks for every report of a run of up to 25. */
+function advisorFields(count) {
+    const AAC = Math.min(9999, Math.max(2, Math.floor(count)))
+    return { AAC, AASM: AAC <= 25 ? 1 : 0, AAT: ADVISOR }
+}
+
+/** A token is good for one event, so none goes with less of it left than this. */
+const ADVISOR_MIN_LEFT_MS = 60 * MINUTE
+/** Whether the advisor is "active" for the event in `info` (its `sei` entry), should be "activate"d, or is "off". */
+function advisorStep({ info, tokens, mayActivate, leftMs }) {
+    if (!(info?.ACI > 0))
+        return "off"
+    if (info.AAA == 1)
+        return "active"
+    return mayActivate && leftMs >= ADVISOR_MIN_LEFT_MS && (info.AAF == 1 || tokens > 0) ? "activate" : "off"
+}
+
 module.exports = {
     EVENT, KINGDOM, TARGET, TOWER_BOXES, WAVE_ONE_MIN, TOOL_ROOM, NO_CUT, ATTACK_OUTCOMES, HOLD_MS, holdTower, firstFree,
     parseTower, readTowers, newQueue, afterLook, afterAttack, attackOutcome,
     towerLevel, troopRoom, cutAfterTooMany, autofillWave, waveOneSoldiers,
     isSendable, resupplyPlan, transferPlan, resupplyBackoffMs, STARTING_CAMPS, MIN_LEVEL, openRequest,
+    ADVISOR, advisorFields, advisorStep,
 }
