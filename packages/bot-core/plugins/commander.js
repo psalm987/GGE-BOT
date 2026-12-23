@@ -47,6 +47,8 @@ const claimed = new Set()
  * home (`commanderHome`) ends the hold sooner.
  */
 const stationedUntil = new Map()
+/** Commanders in an advisor run that has attacks left: the game sends those by itself. */
+const advisorRuns = new Set()
 
 /** A plugin gives up the commander it was handed. A plugin the defence took it from gives up nothing. */
 function freeCommander(lordID) {
@@ -75,6 +77,7 @@ function release(lordID) {
     homeBy.delete(lordID)
     refusedUntil.delete(lordID)
     stationedUntil.delete(lordID)
+    advisorRuns.delete(lordID)
     if (Date.now() < outsideUntil.get(lordID))
         return
     outsideUntil.delete(lordID)
@@ -140,7 +143,7 @@ const told = new Set()
 const skipOutside = () => botConfig.plugins.commander?.skipOutsideCommanders !== false
 /** Which of the game's advisors attacks such a target, from the march's target. */
 const ADVISOR_BY_TARGET = new Map([[AreaType.barron, "baron"], [AreaType.nomadCamp, "nomad"], [AreaType.khanCamp, "nomad"],
-    [AreaType.samCamp, "samurai"], [AreaType.beriCamp, "berimond"]])
+    [AreaType.samCamp, "samurai"], [AreaType.beriCamp, "berimond"], [AreaType.watchTower, "berimond"]])
 const numberOf = lordID => (commanders.find(lord => lord.lordID == lordID)?.lordPosition ?? NaN) + 1
 
 /** The pool keeps a commander something else sends, while the setting is on. */
@@ -255,7 +258,13 @@ movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.M
     const ours = held.has(lordID) || sending.has(lordID) || claimed.has(lordID) || suspended.has(lordID)
     const leaving = movement.targetOwner.ownerID != movement.owner.ownerID && Date.now() - onlineSince >= LOGIN_QUIET_MS &&
         Date.now() - (movement.arrivesAt - movement.totalTime) <= JUST_LEFT_MS
-    if (news && !ours && leaving) {
+    // A run's later attacks leave unasked, so only its first one can tell who started it.
+    const inRun = advisorRuns.has(lordID)
+    if (movement.advisor && !movement.advisor.last)
+        advisorRuns.add(lordID)
+    else
+        advisorRuns.delete(lordID)
+    if (news && !ours && leaving && !inRun) {
         const source = ADVISOR_BY_TARGET.get(movement.targetAttack?.type) ?? "other"
         console.warn("commanderUsedOutside", numberOf(lordID), " ", source)
         keepOutside(lordID)
@@ -273,7 +282,8 @@ movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.M
 })
 
 movementEvents.on("return", (/** @type {import("../protocols.js").ClassTypes.Movement} */ movement) => {
-    if (movement.targetOwner.ownerID != playerInfo.playerID)
+    // The game sends a run's next attack within a second of the army coming home, before this event.
+    if (movement.targetOwner.ownerID != playerInfo.playerID || movement.advisor && !movement.advisor.last)
         return
 
     commanderHome(movement.lord.lordID)

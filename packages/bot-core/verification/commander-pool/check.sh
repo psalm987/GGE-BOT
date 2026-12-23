@@ -56,7 +56,8 @@ for key in fastPathMarksUsed waitsWhenAllUsed freeWakesFirstWaiterOnly \
            reservedServedBeforeWaiters castlesNeverShare \
            calledOffReservationTakesNothing takenFromLoopIsKnown \
            netFreesAStationWithNoHold stationedOutlivesTheNet \
-           returnEndsStationHold stationHoldOutlivesRefusalAndExpires; do
+           returnEndsStationHold stationHoldOutlivesRefusalAndExpires \
+           advisorRunReturnFreesNobody; do
     report "$key" true "$(conf_value "$key")"
 done
 report sameRunReacquireGetsWokenCommander false "$(conf_value sameRunReacquireGetsWokenCommander)"

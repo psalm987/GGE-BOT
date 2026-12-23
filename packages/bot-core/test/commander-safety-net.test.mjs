@@ -25,8 +25,8 @@ function pool({ skipOutside } = {}) {
     const syncMovements = async () => { syncs.push(Date.now()); return true }
     const { mod } = loadModule("plugins/commander.js", { bot, extra: { "protocols.js": { ClassTypes: { Lord }, movementEvents, movements, syncMovements } } })
     bot.xtHandler.emit("gli", { C: [{ ID: 1, VIS: 0 }, { ID: 2, VIS: 1 }] }, 0)
-    const march = (lordID, { arrivesIn = MINUTE, home = false } = {}) => ({
-        lord: { lordID }, owner: { ownerID: 7 }, targetOwner: { ownerID: home ? 7 : -1 },
+    const march = (lordID, { arrivesIn = MINUTE, home = false, advisor } = {}) => ({
+        lord: { lordID }, advisor, owner: { ownerID: 7 }, targetOwner: { ownerID: home ? 7 : -1 },
         arrivesAt: Date.now() + arrivesIn, endsAt: Date.now() + arrivesIn, totalTime: arrivesIn,
     })
     const send = (lordID, options) => {
@@ -160,4 +160,30 @@ test("a movement with no commander, such as market carts, marks no commander bus
     await vi.advanceTimersByTimeAsync(15 * MINUTE)
     expect(console.debug).not.toHaveBeenCalledWith("commanderReclaimed", NaN)
     expect(isFree(commanders, 1) && isFree(commanders, 2)).toBe(true)
+})
+
+/** Attack `number` of an advisor run of 3, which the game repeats by itself. */
+const run = number => ({ type: 3, number, count: 3, last: number == 3 })
+
+test("in an advisor run only the march home of the last attack frees the commander", async () => {
+    const commanders = pool()
+    const lord = commanders.take()
+    for (const number of [1, 2, 3]) {
+        commanders.arrive(commanders.send(lord.lordID, { advisor: run(number) }))
+        commanders.arrive(commanders.send(lord.lordID, { home: true, advisor: run(number) }))
+        expect(isFree(commanders, lord.lordID), `attack ${number} home`).toBe(number == 3)
+    }
+})
+
+test("an advisor run that dies early frees its commander 60 seconds after the army is home, and not before", async () => {
+    const commanders = pool()
+    const lord = commanders.take()
+    commanders.lose(commanders.send(lord.lordID, { advisor: run(1) }))
+    const home = commanders.send(lord.lordID, { arrivesIn: MINUTE, home: true, advisor: run(1) })
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    commanders.arrive(home)
+    await vi.advanceTimersByTimeAsync(0.5 * MINUTE)
+    expect(isFree(commanders, lord.lordID)).toBe(false)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(isFree(commanders, lord.lordID)).toBe(true)
 })

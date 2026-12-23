@@ -1384,6 +1384,8 @@ class Movement {
         this.endsAt = Math.max(this.arrivesAt, Date.now()) + Math.max(0, Number(movement.UM?.TWD ?? 0) - Number(movement.UM?.PWD ?? 0)) * 1000
 
         this.lord = new Lord(movement.UM?.L ?? {})
+        /** The game's attack advisor run this march belongs to (docs/protocol/advisors.md). A plain attack may carry `AAT` with `AAC` 0. */
+        this.advisor = movement.UM?.AAC > 0 ? { type: Number(movement.UM.AAT), number: Number(movement.UM.AAN), count: Number(movement.UM.AAC), last: movement.UM.AAL == 1 } : undefined
         this.owner = ownerInfo.find(o => o.ownerID == Number(movement.M.OID)) ?? { ownerID : Number(movement.M.OID) }
         this.targetOwner = ownerInfo.find(o => o.ownerID == Number(movement.M.TID)) ?? new OwnerInfo({ OID : Number(movement.M.TID) })
         this.sourceOwner = ownerInfo.find(o => o.ownerID == Number(movement.M.SID)) ?? new OwnerInfo({ OID : Number(movement.M.SID) })

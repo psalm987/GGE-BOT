@@ -139,6 +139,18 @@ async function main() {
         results.returnFrees = await settled(waiter)
     }
 
+    // A5b: an advisor run's march home frees nobody unless it is the last
+    // one, as the game sends the next attack by itself (model: the whole run
+    // is one march, and MarchReturns is the end of its last trip home).
+    {
+        const { pool, movementEvents } = loadPool()
+        const a = await pool.waitForCommanderAvailable()
+        await pool.waitForCommanderAvailable()
+        const waiter = pool.waitForCommanderAvailable()
+        movementEvents.emit("return", { targetOwner: { ownerID: 7 }, lord: { lordID: a.lordID }, advisor: { last: false } })
+        results.advisorRunReturnFreesNobody = !(await settled(waiter))
+    }
+
     // A6: the woken waiter marks the commander used one microtask after the
     // free, not during it. Code that calls waitForCommanderAvailable in the
     // same synchronous run as freeCommander gets the same commander. This is

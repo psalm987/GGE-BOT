@@ -29,7 +29,7 @@ The check needs Java 11+ and Node. The first run downloads `tla2tools.jar` 1.7.4
 
 The script runs two layers and compares each result with the `EXPECTED` table inside it:
 
-1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks 25 facts the model relies on, such as "freeCommander wakes only the first waiter", "the loop a commander was taken from cannot send with it" and "the safety net leaves a stationed commander alone". The last four run the safety net on a mocked clock (`node:test` timers). If you edit `commander.js`, this layer notices on its own.
+1. **`conformance.js`** loads the real `plugins/commander.js` with the game connection stubbed out. It checks 26 facts the model relies on, such as "freeCommander wakes only the first waiter", "the loop a commander was taken from cannot send with it" and "the safety net leaves a stationed commander alone". The last four run the safety net on a mocked clock (`node:test` timers). If you edit `commander.js`, this layer notices on its own.
 2. **TLC** checks each rule on four groups of runs:
    - `code-as-is` models the code as it is: one Khan-shaped loop, two sendHit-shaped loops and one castle under attack.
    - `sendHit-loops-only` has no Khan-shaped loop.
@@ -61,6 +61,7 @@ These files and functions were last confirmed to match the model at sync commit 
 | Code | Model |
 |---|---|
 | `plugins/commander.js`: `release`, `freeCommander`, `commanderHome`, `commanderRefused`, `useCommander`, `handOut`, `claimNextFreed`, `waitForCommanderAvailable`, the `movementEvents` "outgoing"/"return" handlers | `Release`, `PluginFree`, `Home`, `Refused`, `Acquired`, `Resume`, `MarchReturns`, `Outgoing` |
+| `plugins/commander.js`: the "return" handler's advisor guard and the `advisorRuns` set, with `Movement.advisor` in `protocols.js`. The game repeats an advisor run's attack with the same commander by itself, and its march home frees nobody until the one with `last` | To the model, a run is one long march that returns once: `Outgoing` is its first attack and `MarchReturns` the end of its last trip home. A run that dies early is freed by the safety net, which the model leaves out for attacks. `test/commander-safety-net.test.mjs` covers it |
 | `plugins/commander.js`: `commanderStationed`, the `stationedUntil` map, and the safety net (the `setInterval` after `armyOut`), which skips a commander while `stationedUntil` holds it | `Stationed`, `pool.stationed`, `Reclaim` |
 | `plugins/commander.js`: `claimable`, `heldUnsent`, `heldCommanderCount`, `isSuspended`, `claimFirst`, `releaseClaim`, the `claimed` set and the "reserved" tier of `WAKE_TIERS` | `Claimed`, `ClaimAhead`, `ClaimLeaving`, `ReleaseClaim`, `pool.reserved`, the guard of `StationHandsOver` |
 | `commanderSends.js`: `suspended`, `sending`, `commitSend` | `pool.suspended`, `pool.sending`, the send branch of `Run` |
