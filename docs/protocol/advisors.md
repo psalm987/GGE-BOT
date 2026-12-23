@@ -95,7 +95,11 @@ A movement in `gam` and the movement pushes carries:
 
 A commander is therefore busy until its movement with `AAL` 1 has come home. A run can also end after a trip home with `AAL` 0, when the server can't send the next repeat.
 
+The bot's own advisor `cra` was accepted live on 2026-12-23 with four waves, and the server sent the second attack of 2 by itself.
+
 ## When a run stops early
+
+The army of a repeat can also desert on its way, for lack of mead: see [berimond-kingdom.md](berimond-kingdom.md#troops-that-eat-mead-desert-the-camp).
 
 **Live:** a run of 5 had 70 troops left for an army of 75 after its third attack. At the moment the army came home the server sent no `cra`. It pushed `sne` with a message of type 120 and the text `3+0+4`, and `aao.P` grew by 2, the attacks left. The first number is probably `AAT` and the last the failure code below (4, not enough units or tools). Only this one example was seen.
 
