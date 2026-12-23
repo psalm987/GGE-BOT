@@ -279,3 +279,27 @@ describe("refilling the camp", () => {
         expect(plan.isSendable({ toolCategory: "1", foodSupply: "1" })).toBe(false)
     })
 })
+
+describe("the attack advisor", () => {
+    test.each([
+        [25, { AAC: 25, AASM: 1, AAT: 3 }],
+        [26, { AAC: 26, AASM: 0, AAT: 3 }],
+        [1, { AAC: 2, AASM: 1, AAT: 3 }],
+        [7.9, { AAC: 7, AASM: 1, AAT: 3 }],
+        [20_000, { AAC: 9999, AASM: 0, AAT: 3 }],
+    ])("a run of %d attacks asks for %o", (count, fields) => {
+        expect(plan.advisorFields(count)).toEqual(fields)
+    })
+
+    test.each([
+        ["no event entry", undefined, 1, true, "off"],
+        ["an event with no advisor", { ACI: 0, AAA: 1, AAF: 1 }, 1, true, "off"],
+        ["an active advisor", { ACI: 90, AAA: 1 }, 0, false, "active"],
+        ["a free activation", { ACI: 90, AAA: 0, AAF: 1 }, 0, false, "activate"],
+        ["a token the bot may spend", { ACI: 90, AAA: 0, AAF: 0 }, 1, true, "activate"],
+        ["a token the bot may not spend", { ACI: 90, AAA: 0, AAF: 0 }, 1, false, "off"],
+        ["no token", { ACI: 90, AAA: 0, AAF: 0 }, 0, true, "off"],
+    ])("with %s", (_, info, tokens, mayActivate, step) => {
+        expect(plan.advisorStep({ info, tokens, mayActivate })).toBe(step)
+    })
+})

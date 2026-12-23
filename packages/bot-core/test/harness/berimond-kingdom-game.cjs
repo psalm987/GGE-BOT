@@ -39,7 +39,7 @@ const towerRecord = (x, y, level = 55) => {
  * castles as `{ id, units }`. With `opened` false the account has no camp until it opens Berimond.
  */
 function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 }, camp = [[546, 546], [216, 5], [614, 1000], [649, 1000], [651, 1000]],
-    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {} } = {}) {
+    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, lords = Infinity } = {}) {
     const messages = []
     const game = { towers: new Map(Object.entries(towers)), camp: new Map(camp), freeSpace, transfer: undefined, attacks: [] }
     const bot = fakeBot()
@@ -88,8 +88,15 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
                 game.attacks.push(p)
                 const answer = structuredClone(fixture.cra_1.reply.payload)
                 answer.AAM.M.TA = towerRecord(p.TX, p.TY, level)
+                answer.AAM.M.MID += game.attacks.length
+                answer.AAM.M.OID = bot.playerInfo.playerID
+                answer.AAM.UM.L.ID = p.LID
+                if (p.AAC)
+                    Object.assign(answer.AAM.UM, { AAT: p.AAT, AAC: p.AAC, AAN: 1, AAL: 0 })
                 return reply("cra", answer)
             }
+            case "aa":
+                return reply("aa", { AAT: p.AAT })
             case "fuc":
                 return reply("fuc", { FUC: game.freeSpace })
             case "kut":
@@ -124,6 +131,8 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
     const pool = { handedOut: [], freed: [], refused: [] }
     const commander = {
         waitForCommanderAvailable: async () => {
+            if (pool.handedOut.length >= lords)
+                return new Promise(() => {})
             const lord = { lordID: 3, getEffects: () => effects }
             pool.handedOut.push(lord.lordID)
             return lord
@@ -151,12 +160,25 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
         { id: MAIN, kingdomID: 0, name: "Keep", areaInfo: { type: protocols.AreaType.mainCastle, x: 500, y: 500 }, unitInventory: unitsOf(main), ...stock },
         ...others.map(({ id, units }) => ({ id, kingdomID: 0, name: `Outpost ${id}`, areaInfo: { type: protocols.AreaType.outpost, x: id, y: id }, unitInventory: unitsOf(units) })),
     )
-    const startEvent = (RS = 86_400) => {
+    protocols.resources.berimondAdvisorToken = tokens
+    /** `advisor` is the event entry's advisor fields, `ACI`, `AAA` and `AAF`. */
+    const startEvent = (RS = 86_400, advisor) => {
         bot.events.emit("load")
-        bot.xtHandler.emit("sei", { E: [{ EID: 3, RS }] }, 0)
+        bot.xtHandler.emit("sei", { E: [{ EID: 3, RS, ...advisor }] }, 0)
+    }
+    /** The `cra` the game pushes, unasked, for attack `number` of commander 3's advisor run on a tower. */
+    const repeat = (number, { army = true } = {}) => {
+        const answer = structuredClone(fixture.cra_1.reply.payload)
+        answer.AAM.M.TA = towerRecord(1409, 110)
+        answer.AAM.M.MID += 100 + number
+        answer.AAM.M.OID = bot.playerInfo.playerID
+        Object.assign(answer.AAM.UM, { AAT: 3, AAC: 5, AAN: number, AAL: number == 5 ? 1 : 0 })
+        if (!army)
+            delete answer.AAM.FA
+        bot.xtHandler.emit("cra", answer, 0)
     }
     const stopEvent = () => bot.xtHandler.emit("sei", { E: [] }, 0)
-    return { bot, game, mod, messages, pool, skips, startEvent, stopEvent, protocols, codeOf }
+    return { bot, game, mod, messages, pool, skips, startEvent, stopEvent, repeat, protocols, codeOf }
 }
 
 module.exports = { berimondGame, towerRecord, CAMP, MAIN }
