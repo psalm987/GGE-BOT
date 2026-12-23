@@ -322,7 +322,7 @@ describe("with the Berimond advisor on", () => {
     test("a repeat does not hide that the army settings can't be read", async () => {
         logs()
         vi.spyOn(console, "error").mockImplementation(() => {})
-        const { messages, repeat } = await started({ freeSpace: 0, advisor: ACTIVE, options: { ...on, armyMode: "waves", armyPlan: "not a plan" } })
+        const { messages, repeat } = await started({ freeSpace: 0, advisor: ACTIVE, options: { ...on, armyMode: "waves", waves: "not a plan" } })
         await runFor(MINUTE)
         const before = lastStatus(messages)
         expect(before.state).toBe("error")
