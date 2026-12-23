@@ -280,12 +280,13 @@ const payment = (row, castle, ctx) => {
 /**
  * The next thing to do for one plan row: `{ kind: "done" }`, `{ kind: "upgrade", building, row, command }`,
  * `{ kind: "build", row, spot }`, `{ kind: "wait", reason }` with "busy" or "resources", or `{ kind: "blocked", reason }`.
- * The `count` best buildings are raised first, a level at a time, then new ones are built at level 1.
+ * Missing buildings are built first, at level 1. Then the lowest of the `count` best is raised a level, so they rise
+ * together. With no room for a new one, `roomComing` (an expansion that waits for resources) holds the upgrades back.
  * @param {PlanEntry} entry
  * @param {CastleView} castle
  * @param {Context} ctx
  */
-function nextStep(entry, castle, ctx) {
+function nextStep(entry, castle, ctx, { roomComing = false } = {}) {
     const kind = kinds.get(entry.building)
     if (!kind)
         return { kind: "blocked", reason: "notPossible" }
@@ -299,34 +300,44 @@ function nextStep(entry, castle, ctx) {
     if (have.filter(b => levelOf(b) >= entry.level).length >= count)
         return { kind: "done" }
 
-    const queued = new Set(castle.slots.filter(id => id >= 0))
-    for (const building of have.slice(0, count)) {
-        if (levelOf(building) >= entry.level)
-            continue
-        if (queued.has(building.objectID) || !IDLE_STATES.has(building.state) || building.damageType > 0)
-            return { kind: "wait", reason: "busy" }
-        const row = nextLevel(building)
-        const missing = missingRequirement(row, castle, ctx.player)
-        if (missing)
-            return { kind: "blocked", reason: missing }
-        return payment(row, castle, ctx) ?? { kind: "upgrade", building, row, command: kind.command }
+    let noNew
+    if (have.length < count) {
+        const step = nextNew(kind, castle, ctx, { have: have.length, want: count })
+        if (step.kind != "blocked")
+            return step
+        // Raising the ones it has would spend what the room for the rest costs.
+        if (step.reason == "noSpace" && roomComing)
+            return { kind: "wait", reason: "resources" }
+        noNew = step
     }
-    if (have.length >= count)
-        return { kind: "wait", reason: "busy" }
+
+    const queued = new Set(castle.slots.filter(id => id >= 0))
+    const below = have.slice(0, count).filter(b => levelOf(b) < entry.level)
+    const [building] = below.filter(b => !queued.has(b.objectID) && IDLE_STATES.has(b.state) && !(b.damageType > 0)).sort((a, b) => levelOf(a) - levelOf(b))
+    if (!building)
+        return below.length ? { kind: "wait", reason: "busy" } : noNew
+    const row = nextLevel(building)
+    const missing = missingRequirement(row, castle, ctx.player)
+    if (missing)
+        return { kind: "blocked", reason: missing }
+    return payment(row, castle, ctx) ?? { kind: "upgrade", building, row, command: kind.command }
+}
+
+/** A new building of `kind` at level 1, as nextStep answers. `counts` is how many there are and should be. */
+function nextNew(kind, castle, ctx, counts) {
     if (kind.upgradeOnly)
         return { kind: "blocked", reason: "upgradeOnlyMissing" }
-
     const first = firstLevelFor(kind, castle)
     const missing = missingRequirement(first, castle, ctx.player)
     if (missing)
         return { kind: "blocked", reason: missing }
-    if (Number(first.maximumCount) > 0 && have.length >= Number(first.maximumCount))
+    if (Number(first.maximumCount) > 0 && counts.have >= Number(first.maximumCount))
         return { kind: "blocked", reason: "atLimit" }
     const unpaid = payment(first, castle, ctx)
     if (unpaid)
         return unpaid
     const spot = findSpot(castle.layout, first)
-    return spot ? { kind: "build", row: first, spot } : { kind: "blocked", reason: "noSpace", have: have.length, want: count }
+    return spot ? { kind: "build", row: first, spot } : { kind: "blocked", reason: "noSpace", ...counts }
 }
 
 // ---- Expansions ----
@@ -428,7 +439,7 @@ function lookAt(castle, castlePlan, ctx) {
             notes.push({ building: entry.building, state: "held" })
             continue
         }
-        const step = nextStep(entry, castle, ctx)
+        const step = nextStep(entry, castle, ctx, { roomComing: expansion?.state == "waiting" })
         if (step.kind == "build" || step.kind == "upgrade")
             return { ...step, entry }
         if (step.kind == "blocked") {
@@ -506,12 +517,15 @@ function supplyNeed(castle, castlePlan, ctx) {
  */
 function nothingPayable(castle, castlePlan, ctx) {
     const rows = []
+    const roomComing = castlePlan.buyExpansions && nextExpansion(castle, ctx).kind == "wait"
     for (const entry of castlePlan.entries) {
         const kind = kinds.get(entry.building)
         if (!kind)
             continue
         const have = ofKindIn(castle, kind)
         const count = countOf(entry, kind, have)
+        if (roomComing && mayBuildNew(kind, firstLevelFor(kind, castle), have, count) && !findSpot(castle.layout, firstLevelFor(kind, castle)))
+            continue
         rows.push(...have.slice(0, count).filter(b => levelOf(b) < entry.level).map(nextLevel))
         const first = firstLevelFor(kind, castle)
         if (mayBuildNew(kind, first, have, count))

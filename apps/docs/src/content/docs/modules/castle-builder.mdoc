@@ -27,7 +27,7 @@ A minute or two after your bot signs in, the bot looks at each castle in your pl
 3. It buys an expansion, if you ticked **Buy expansions with wood and stone** for the castle.
 4. If the build queue is full, it waits until the first build ends.
 5. It takes down the marketplace of your {% term id="berimond" %}Berimond{% /term %} camp, if you ticked that.
-6. It goes through the castle's buildings in the order of your plan. The first one that can act is upgraded a level or built.
+6. It builds what is missing, at level 1, in the order of your plan. When nothing is missing, it raises the lowest building of the plan by one level.
 
 A few seconds later it reads the castle again and takes the next step. It checks each step before it sends it: your level, the castle's {% term id="kingdom" %}kingdom{% /term %} and type, the game's limit for the building, the price, a free spot and a free slot in the queue.
 
@@ -40,7 +40,9 @@ A few seconds later it reads the castle again and takes the next step. It checks
 3. Set **Level** and **Count**. The castle should end up with that many of the building at that level or higher.
 4. Save.
 
-The bot upgrades the best buildings first. When those are at the level and the castle still has too few, it builds new ones at level 1 on the first free spot.
+The bot first builds every missing building at level 1, each on the first free spot. Then it raises them together: all to level 2, then all to level 3, up to the levels you set. With 55 tents in the plan, you get 55 tents at level 1 before any of them reaches level 2.
+
+When the castle has no free spot left, the bot raises the buildings it has. If an expansion you allowed only waits for wood and stone, the bot saves for it instead.
 
 Some buildings have no count:
 

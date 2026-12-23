@@ -244,6 +244,31 @@ describe("the next step for one plan row", () => {
         expect(step(entry("Farm", 2, 2), castle)).toMatchObject({ kind: "build", row: { wodID: 110 }, spot: { x: 5, y: 0, r: 0 } })
     })
 
+    test("the missing ones are built before any is raised, as a player who asked for 55 tents needs them all first", () => {
+        const castle = castleWith({ buildings: [built(111, 0, 0), built(110, 5, 0)] })
+        expect(step(entry("Farm", 3, 3), castle)).toMatchObject({ kind: "build", row: { wodID: 110 } })
+        expect(step(entry("Farm", 3, 3), castleWith({ buildings: [built(111, 0, 0)], stock: { wood: 5 } }))).toEqual({ kind: "wait", reason: "resources" })
+    })
+
+    test("once all are there, the lowest is raised, so they reach each level together", () => {
+        const low = built(110, 5, 0)
+        const castle = castleWith({ buildings: [built(111, 0, 0), low, built(111, 10, 0)] })
+        expect(step(entry("Farm", 3, 3), castle)).toMatchObject({ kind: "upgrade", building: { objectID: low.objectID }, row: { wodID: 111 } })
+    })
+
+    test("one under way doesn't hold back the others", () => {
+        const idle = built(110, 5, 0)
+        const castle = castleWith({ buildings: [built(110, 0, 0, { state: 13 }), idle] })
+        expect(step(entry("Farm", 2, 2), castle)).toMatchObject({ kind: "upgrade", building: { objectID: idle.objectID } })
+    })
+
+    test("with no room for a new one, those it has are raised, unless an expansion that makes room waits for resources", () => {
+        const tiny = [{ wodID: 202, objectID: 9, x: 0, y: 0, rotation: 0 }]
+        const castle = castleWith({ buildings: [built(110, 0, 0)], grounds: tiny })
+        expect(step(entry("Farm", 2, 2), castle)).toMatchObject({ kind: "upgrade", row: { wodID: 111 } })
+        expect(plan.nextStep(entry("Farm", 2, 2), castle, context(), { roomComing: true })).toEqual({ kind: "wait", reason: "resources" })
+    })
+
     test("a building that only fits turned is turned when the game lets it turn", () => {
         const strip = { wodID: 201, objectID: 901, x: 0, y: 0, rotation: 1 }
         const castle = castleWith({ grounds: [strip] })
