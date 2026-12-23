@@ -11,7 +11,7 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="crossed-axes" size=32 /%}Take the towers. The {% ui key="client:modules.berimond.name" /%} {% term id="module" %}module{% /term %} attacks the watchtowers of the {% term id="berimond" %}Berimond{% /term %} {% term id="kingdom" %}kingdom{% /term %} from your camp there during the Berimond Kingdom event. It attacks the towers you list, one after another, and keeps the camp stocked with troops and {% term id="tool" %}tools{% /term %} from your castles. It can also open Berimond for you. To build up the camp, use the [Castle builder](/modules/castle-builder/#berimond-camp).
+{% icon id="crossed-axes" size=32 /%}Take the towers. The {% ui key="client:modules.berimond.name" /%} {% term id="module" %}module{% /term %} attacks the watchtowers of the {% term id="berimond" %}Berimond{% /term %} {% term id="kingdom" %}kingdom{% /term %} from your camp there during the Berimond Kingdom event. It attacks one lane to the enemy capital, or the towers you list, one after another, and keeps the camp stocked with troops and {% term id="tool" %}tools{% /term %} from your castles. It can also open Berimond for you. To build up the camp, use the [Castle builder](/modules/castle-builder/#berimond-camp).
 
 {% terms_on_page /%}
 
@@ -38,7 +38,7 @@ You need level 15. When your main castle is short of wood or stone, the bot look
 
 ## How it works {% #how-it-works %}
 
-1. **Look at the tower.** The bot looks at the first tower in your list. A tower that is gone, or a position with no tower, is taken off the list. That does not count as a refusal.
+1. **Look at the tower.** The bot looks at the first tower of your lane or list. A tower that has fallen, or a position with no tower, is taken off the list. That does not count as a refusal.
 2. **Open the attack screen.** It opens the attack screen from the camp, as you would. The screen tells it the camp's troops and your {% term id="commander-game" %}commander's{% /term %} bonuses there.
 3. **Attack.** It sends one attack with a free commander from the {% ui key="client:plugins.commanderPicker.title" /%} card, then goes on with the same tower until it is destroyed.
 4. **Refill the camp.** Beside the attacks, it asks the game how much room the camp has. Once there is room for **Send troops once the camp has room for**, it sends the troops you listed and skips their two-hour trip with {% term id="time-skip" %}time skips{% /term %}.
@@ -55,11 +55,22 @@ While the advisor is not active, the bot sends each attack itself and says so in
 
 A run goes on in the game when you stop the bot, and the advisor may spend your time skips whatever your skip settings say. Cancel a run in the game. A run also ends early when the camp runs out of troops or an attack is lost. The bot then frees the commander about a minute after the army is home.
 
-## List the towers {% #towers %}
+## Pick a lane or list the towers {% #towers %}
 
-**Tower 1** to **Tower 5** take one position each, as the game shows it, such as `1,264:67`. The bot attacks them in that order.
+**Towers to attack** picks where the bot attacks:
+
+- **My tower list, or the game's next tower** uses the tower boxes below.
+- **Top lane to the capital**, **Middle lane to the capital** or **Bottom lane to the capital** follows one line of towers to the enemy capital. The bot reads the map, attacks the first tower of the lane that still stands, and goes on with the next one when it falls. You don't type any positions.
+
+The bot stops when every tower of the lane is down. It does not attack the capital itself, so attack that in the game.
+
+With your own list, **Tower 1** to **Tower 5** take one position each, as the game shows it, such as `1,264:67`. The bot attacks them in that order.
 
 With every box empty, the bot attacks the tower the game's own **Next tower** button picks.
+
+## Attack faster {% #faster %}
+
+**Attack about 2 seconds faster** takes 2 seconds off the pause between two attacks. It is off by default, because a faster pace raises the risk of a ban. The bot's [limits on attacks](/how-your-bot-runs/#attack-limits) stay the same, so you reach them sooner and the attacks then rest for longer.
 
 ## Army: Autofill or Waves {% #army %}
 
@@ -111,6 +122,7 @@ The attack and the transfer come from our own capture of one session, and the re
 
 - The tower's level is what the bot reads from the map, so Autofill's soldier count matches what the game allows.
 - A refused attack, and a destroyed tower, look as the bot expects.
+- A lane goes on with the next tower when one falls. We have read the lanes from the live map, but the bot has not attacked along one yet.
 - The camp's room and the troop and tool transfers go through, and the skips clear the trip.
 - Berimond opens with the veterans' camp. We have opened it once in the game with the simple camp, for 900 wood and 900 stone and no rubies.
 - The game's **Next tower** button picks a tower the bot can attack.

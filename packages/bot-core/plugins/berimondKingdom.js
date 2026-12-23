@@ -1,7 +1,7 @@
 /**
- * Berimond Kingdom (event 3): attacks the watchtowers of the Berimond kingdom (10) from the player's camp there, one
- * tower of the player's list after another, or the tower the game's own finder picks when the list is empty. It keeps
- * the camp stocked with the troops and tools the player picks, from the castles they pick, and skips the two-hour trip.
+ * Berimond Kingdom (event 3): attacks the watchtowers of the Berimond kingdom (10) from the player's camp there: the
+ * lane to the enemy capital the player picked, one tower of the player's list after another, or the tower the game's
+ * own finder picks when the list is empty. It keeps the camp stocked with the troops and tools the player picks, from the castles they pick, and skips the two-hour trip.
  * With the advisor on, one attack starts a run that the game repeats by itself (docs/protocol/advisors.md).
  * It can open Berimond with a camp that costs wood and stone. It never pays with rubies: skips come from the player's skip items, and the only horses are the coin horse and feathers.
  * The decisions live in berimondKingdomPlan.js; this file reads the game and sends. Ported from Lazy Lord's
@@ -19,9 +19,11 @@ if (require("node:worker_threads").isMainThread) {
         checks: commanderChecks,
         pluginOptions: [
             { type: "Select", key: "berimondOpen", selection: ["berimondOpenNever", "berimondOpenSimple", "berimondOpenVeterans"], default: 0 },
-            ...TOWER_BOXES.map(key => ({ type: "Text", key, default: "" })),
+            { type: "Select", key: "berimondLane", selection: ["berimondLaneList", "berimondLaneTop", "berimondLaneMiddle", "berimondLaneBottom"], default: 0 },
+            ...TOWER_BOXES.map(key => ({ type: "Text", key, default: "", showWhen: { key: "berimondLane", in: [0] } })),
             ...commanderOptions(),
             horseOption(0),
+            { type: "Checkbox", key: "berimondFaster", default: false },
             { type: "Checkbox", key: "berimondAdvisor", default: false },
             { type: "Number", key: "berimondAdvisorAttacks", min: 2, max: 9999, default: 25, showWhen: { key: "berimondAdvisor", in: [1] } },
             { type: "Checkbox", key: "berimondAdvisorActivate", default: false, showWhen: { key: "berimondAdvisor", in: [1] } },
@@ -65,11 +67,14 @@ const threshold = Math.max(1, Math.floor(Number(options.berimondResupplyAt) || 1
 const resupplyTroops = (Array.isArray(options.berimondResupplyTroops) ? options.berimondResupplyTroops : []).map(Number)
 const startingCamp = plan.STARTING_CAMPS[Number(options.berimondOpen)]
 const rowsOf = value => Array.isArray(value) ? value : []
-const toolRules = rowsOf(options.toolRules).map(row => ({ wodID: Number(row.tool), below: Number(row.below), upTo: Number(row.upTo) }))
-    .filter(rule => rule.wodID > 0 && rule.below >= 1 && rule.upTo >= rule.below)
+const toolRules = rowsOf(options.toolRules).map(row => ({ wodID: Number(row.tool), below: Math.min(Number(row.below), Number(row.upTo)), upTo: Number(row.upTo) }))
+    .filter(rule => rule.wodID > 0 && rule.below >= 1)
 /** Troops and tools sent in any hour, no limit at 0. */
 const hourlyCap = Math.max(0, Math.floor(Number(options.berimondHourlyCap) || 0)) || Infinity
 const horse = choice(HORSES, options.horse, HORSES[0])
+/** What the player's faster attacks take off the gap the account's attack delay sets. armyGap still holds. */
+const soonerMs = options.berimondFaster ? 2000 : 0
+const lane = plan.LANES[Number(options.berimondLane)]
 const useAdvisor = Boolean(options.berimondAdvisor)
 const advisorAttacks = Math.floor(Number(options.berimondAdvisorAttacks)) || 25
 const activateAdvisor = Boolean(options.berimondAdvisorActivate)
@@ -142,8 +147,38 @@ function noteDrop({ drop, reason }) {
     memory.set("dropped", [...memory.get("dropped") ?? [], drop])
 }
 
+/**
+ * The player's lane as a tower list, read from the map: the towers of the side the game's own finder points at. The
+ * side never changes in an event. Undefined after a wait, or once the plugin stops.
+ */
+async function readLane() {
+    const front = await findTower()
+    if (!front || over)
+        return undefined
+    const owner = Number(front.extraData[0])
+    const seen = []
+    for (const box of plan.laneBoxes(owner, lane)) {
+        await pause(3 * SECOND, 6 * SECOND)
+        if (over)
+            return undefined
+        const read = await ClientCommands.getAreaInfo(KINGDOM, ...box, false, true).catch(() => undefined)
+        if (read?.result != 0) {
+            await sleep(jitter(MINUTE))
+            return undefined
+        }
+        seen.push(...read.areaInfo)
+    }
+    return plan.laneTowers(seen, owner, lane, memory.get("dropped") ?? [])
+}
+
 /** The tower to attack next, looked at first, or undefined after a wait or once the plugin stops. */
 async function nextTower() {
+    if (lane && !queue.ordered) {
+        const towers = await readLane()
+        if (!towers)
+            return undefined
+        queue = plan.newQueue(towers, { ordered: true })
+    }
     if (queue.find)
         return findTower()
     while (!over && !queue.stop) {
@@ -155,7 +190,7 @@ async function nextTower() {
         }
         const tower = queue.towers[0]
         const { areaInfo, result } = await ClientCommands.preSpyInfo(tower.x, tower.y, KINGDOM, false).catch(() => ({ result: -1 }))
-        const look = result == 0 ? (Number(areaInfo?.type) == AreaType.watchTower ? "tower" : "notTower")
+        const look = result == 0 ? plan.readLook(areaInfo)
             : err[result] == "INVALID_POSITION" ? "empty" : "failed"
         const step = plan.afterLook(queue, look)
         queue = step.queue
@@ -163,6 +198,10 @@ async function nextTower() {
             return areaInfo
         if (step.effect.drop) {
             noteDrop(step.effect)
+            continue
+        }
+        if (step.effect.hold) {
+            queue = plan.holdTower(queue, tower.key, Date.now())
             continue
         }
         console.debug("[berimond] look failed", tower.key, err[result] ?? result)
@@ -284,12 +323,17 @@ async function attackOnce(beri, towerInfo, commander, army) {
     // Asked once the army is known to fill, so no token goes on an attack that can't leave.
     const advised = useAdvisor && await advisorReady()
     await pause(500, 1200)
-    await armyGap()
+    if (!soonerMs)
+        await armyGap()
     if (over)
         return undefined
     if (advised)
         Object.assign(attackInfo, plan.advisorFields(advisorAttacks))
-    return sendAttack(attackInfo, KINGDOM, towerInfo.x, towerInfo.y, { dryRun, level: plan.towerLevel(towerInfo) })
+    return sendAttack(attackInfo, KINGDOM, towerInfo.x, towerInfo.y, {
+        dryRun, level: plan.towerLevel(towerInfo), soonerMs,
+        // The attack dialog's own seconds count toward the army gap.
+        ...(soonerMs && { beforeSend: async () => (await armyGap(), !over) }),
+    })
 }
 
 /** Wakes an attack that waits for troops: a transfer is no march, so no "return" says it landed. */
@@ -305,6 +349,8 @@ async function afterError(error, towerInfo, lordID) {
             queue = step.queue
             if (step.effect.drop)
                 noteDrop(step.effect)
+            if (step.effect.hold)
+                queue = plan.holdTower(queue, step.effect.hold, Date.now())
             if (queue.stop)
                 stopFor(queue.stop)
             return pause(10 * SECOND, 20 * SECOND)
@@ -571,10 +617,11 @@ movementEvents.on("return", movement => {
 // ---- Start and stop ----
 function start(info) {
     const { towers, bad } = plan.readTowers(options, noteEvent(info))
-    if (bad > 0)
+    if (bad > 0 && !lane)
         console.warn("berimondBadTowers", bad)
     const listed = plan.TOWER_BOXES.some(box => String(options[box] ?? "").trim())
-    queue = plan.newQueue(towers, { find: !listed })
+    // A lane's towers are read once the camp is there to attack from.
+    queue = plan.newQueue(lane ? [] : towers, { find: Boolean(lane) || !listed })
     if (queue.stop)
         return stopFor(queue.stop)
     reportStatus("running", "statusBerimondStarting")

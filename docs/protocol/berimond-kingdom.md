@@ -44,14 +44,26 @@ The tower's area record, `AI` in `fnt`, `ssi` and the `gaa` pushes, and `TA` in 
 | 0 | 17 | Area type, `AreaType.watchTower` (live, and `ssu` names it `AT`) | high |
 | 1, 2 | 1409, 110 | X and Y (live) | high |
 | 3 | -410 | Owner. `ssu` names it `DP`. -410 is the blue faction king in `DungeonConst.BLUE_FACTION_KING` (client, see [event-camps.md](event-camps.md)) | high |
-| 4 | 0 | Always 0 in four samples, meaning unknown | low |
-| 5 | `[]` | A list of `[x, y]` pairs. Empty for the tower `fnt` returned. A second tower at 1420,123 held `[[1409,110]]`. Inferred to mean "attackable only after these towers fall" | low |
+| 4 | 0, 1 | 1 once the tower has fallen. The tower stays on the map as type 17 (live, 2026-12-23) | high |
+| 5 | `[]` | A list of `[x, y]` pairs. Empty for the tower `fnt` returned. A second tower at 1420,123 held `[[1409,110]]`. The towers that must fall first; a fallen tower leaves the lists of the ones behind it (live, 2026-12-23, over 84 towers) | high |
 | 6 | -1, 0, 4, 21, 42 | Seconds since the spies landed. It read 0 at 0.8 s after the `csm`, 4 at the next `aci` (3.3 s later), 21 at the `cra` (20.5 s after the spies landed) and 42 in the second run, matching `aci`'s `AS` each time. It read -1 again by 109 s, and in the `fnt` and `ssi` replies sent before any spy. The window is somewhere between 42 and 109 s | medium (inferred) |
-| 7 | 55 | `ssu` names it `DL`. The second tower also held 55. Meaning unknown. The camp id is also 55, so it is easy to mistake for the player's camp | low |
-| 8 | 4383 down to 4363 | A counter that fell by 1 about every 14 to 18 s (4383, 4382, 4380, 4375, 4371, 4370, 4363 over 313 s), also before the first hit landed. The second tower's value stayed 9316. Not seconds, not hits | low (inferred) |
-| 9 | 85 | `ssu` names it `SPC`. The second tower held 86 | low |
+| 7 | 55 | The tower's level. `ssu` names it `DL`. The middle blue front tower read 114 on 2026-12-23 | medium |
+| 8 | 4383 down to 4363 | A counter that fell by 1 about every 14 to 18 s (4383, 4382, 4380, 4375, 4371, 4370, 4363 over 313 s), also before the first hit landed. The second tower's value stayed 9316. Inferred to be the attacks the tower still takes from all players. A fallen tower holds 1 | medium (inferred) |
+| 9 | 85 | The tower's camp number, which gives its lane. `ssu` names it `SPC` | high |
 
 `ssu` is a spy-report command the client sent 2 s after the second spy. Its reply names the same record: `AI: {N, DP, AT, K, X, Y, DL, KL, WL, GL, TL, ML, RT, MID, NID, EID, SPC}` with `K` 10, `DL` 55, `SPC` 85 and `KL`, `WL`, `GL`, `TL`, `ML` all 0 (live). `KL` to `ML` read as keep, wall, gate, tower and moat levels at 0, an inference from the letters. `ssu` also repeats the defence `B` and `S` that `aci` returns. It is in the fixture as `ssu_1`.
+
+### Lanes to the capital
+
+A read of the kingdom's map on 2026-12-23 at 22:02Z (zone `EmpireEx_26`, account 2, `gaa` only) gave the 84 towers in `packages/bot-core/test/fixtures/protocol/berimond-towers.json`. X 1000 to 1099 was not read, so four red camps are missing.
+
+| Lane | Red camps (owner -411) | Blue camps (owner -410) | Last tower before the blue capital |
+|---|---|---|---|
+| Middle | 4 to 19 | 48 to 63 | 1512:80 |
+| Top | 20 to 33 | 64 to 77 | 1516:32 |
+| Bottom | 34 to 47 | 78 to 91 | 1500:113 |
+
+The camp numbers of a lane go up toward the capital. The blue capital is type 18 at 1539:60, camp 3, and its links name the last tower of each lane (live). An attack on the capital has never been recorded, so the bot does not send one.
 
 Type 16 records appeared in the `gaa` pushes at each landing: `[16, 1407, 108, -410, [[1409,110]], -1, 30, 0, 1]` and two more around the tower (1411,112 and 1405,113), each linking back to the tower (live). They have a different layout from type 17, with the link list at index 4. What they are is unknown. Type 16 is not in `AreaType`.
 
@@ -223,7 +235,7 @@ Cases the trace did not show:
 | `AI[6]` is seconds since the spies landed, and expires between 42 and 109 s | medium | Log `AI[6]` at 30 s steps after a spy |
 | `AI[7]`, `AI[9]` and `ssu`'s `DL`, `SPC` pair up | medium | Compare two towers' `ssu` replies |
 | `AI[8]` falls slowly with time | low | Log it at a minute step with no attack |
-| `AI[5]` lists towers that must fall first | low | Spy and attack the tower at 1420,123 |
+| `AI[5]` lists towers that must fall first | high | |
 | `ssi` and `csm` fields and replies | high | |
 | `aci` keys, `S` and `B` | high for presence, low for what each `S` list is | One `aci` on a tower with a known defence |
 | `HAWL` is an attack wave limit | low | `cra` with more waves than 4 |

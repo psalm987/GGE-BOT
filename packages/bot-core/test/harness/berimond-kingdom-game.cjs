@@ -37,10 +37,10 @@ const towerRecord = (x, y, level = 55) => {
  * The game, the camp, the main castle and the plugin loaded against them. `towers` maps "x:y" to the tower's level,
  * or to "gone" for an empty spot. `refuse(cmd, payload)` may name the error the game answers a request with.
  * `memory` is the plugin memory the runner hands this run. `stock` is the main castle's wood and stone, `others` more
- * castles as `{ id, units }`. With `opened` false the account has no camp until it opens Berimond.
+ * castles as `{ id, units }`. `map` is the kingdom's records as `gaa` gives them, in place of `towers`. With `opened` false the account has no camp until it opens Berimond.
  */
 function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 }, camp = [[546, 546], [216, 5], [614, 1000], [649, 1000], [651, 1000]],
-    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, campMead = 0, lords = Infinity } = {}) {
+    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, campMead = 0, lords = Infinity, map } = {}) {
     const messages = []
     const game = { towers: new Map(Object.entries(towers)), camp: new Map(camp), freeSpace, transfer: undefined, attacks: [] }
     const bot = fakeBot()
@@ -67,9 +67,14 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
         if (refusal)
             return reply(cmd, {}, codeOf(refusal))
         const key = `${p.TX}:${p.TY}`
-        const level = game.towers.get(key)
+        const onMap = map?.find(record => record[1] == p.TX && record[2] == p.TY)
+        const level = onMap ? onMap[7] : game.towers.get(key)
         switch (cmd) {
+            case "gaa":
+                return reply("gaa", { KID: p.KID, OI: [], AI: (map ?? []).filter(([, x, y]) => x >= p.AX1 && x <= p.AX2 && y >= p.AY1 && y <= p.AY2) })
             case "ssi":
+                if (onMap)
+                    return reply("ssi", { ...fixture.ssi_1.reply.payload, TX: p.TX, TY: p.TY, gaa: { ...fixture.ssi_1.reply.payload.gaa, AI: [onMap] } })
                 if (level === undefined || level == "gone")
                     return reply("ssi", {}, codeOf("INVALID_POSITION"))
                 return reply("ssi", { ...fixture.ssi_1.reply.payload, TX: p.TX, TY: p.TY, gaa: { ...fixture.ssi_1.reply.payload.gaa, AI: [towerRecord(p.TX, p.TY, level)] } })
