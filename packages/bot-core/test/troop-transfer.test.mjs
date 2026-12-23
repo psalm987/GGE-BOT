@@ -135,6 +135,12 @@ describe("topping up", () => {
         expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusTroopTransferShort", params: { item: "Spearman" } })
     })
 
+    test("a floor above the top-up keeps the kingdom filled up to the top-up", async () => {
+        const { kuts } = run({ options: { troopRules: [troopRule(1, 0, 670_000, 1000)] } })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(kuts()).toEqual([kut(10, 0, 1, [[SPEAR, 900]])])
+    })
+
     test("the sender keeps what its row says to keep", async () => {
         const { kuts, status } = run({ options: { troopRules: [troopRule(1, 0, 500, 1000, { senderKeep: 4500 })] } })
         await vi.advanceTimersByTimeAsync(10 * MINUTE)
