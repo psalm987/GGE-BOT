@@ -114,6 +114,13 @@ describe("the Berimond Kingdom plugin", () => {
         expect(dcl).toBeLessThan(kut)
     })
 
+    test("attacks soon after a transfer lands, not at its next look for troops", async () => {
+        const { bot, game } = await started({ camp: [[546, 10]] })
+        await runFor(2 * MINUTE)
+        expect(sent(bot, "kut")).toHaveLength(1)
+        expect(game.attacks).toHaveLength(1)
+    })
+
     test("sends from the picked castle that can send the most, with the tools the camp is short of", async () => {
         const { bot } = await started({
             camp: [[546, 10], [614, 40]], main: [[546, 5000]], others: [{ id: 21, units: [[546, 120], [614, 900]] }, { id: 22, units: [[546, 185], [614, 300]] }],

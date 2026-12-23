@@ -292,6 +292,9 @@ async function attackOnce(beri, towerInfo, commander, army) {
     return sendAttack(attackInfo, KINGDOM, towerInfo.x, towerInfo.y, { dryRun, level: plan.towerLevel(towerInfo) })
 }
 
+/** Wakes an attack that waits for troops: a transfer is no march, so no "return" says it landed. */
+let transferLanded = () => {}
+
 /** What the plugin does after `error` from an attack on `towerInfo` with `lordID`. */
 async function afterError(error, towerInfo, lordID) {
     const outcome = error == "WAVE_ONE_SMALL" ? "waveOneSmall" : plan.attackOutcome(error)
@@ -327,7 +330,7 @@ async function afterError(error, towerInfo, lordID) {
             return waitOutDailyLimit(reportStatus)
         case "troops":
             reportStatus("waiting", "statusBerimondWaitingTroops")
-            return waitForTroops(movement => movement.kingdomID == KINGDOM)
+            return Promise.race([waitForTroops(movement => movement.kingdomID == KINGDOM), new Promise(resolve => transferLanded = resolve)])
         case "waveOneSmall":
             over = true
             console.error("berimondWaveOneSmall", plan.WAVE_ONE_MIN)
@@ -439,6 +442,7 @@ function backOff(...parts) {
     return jitter(ms)
 }
 
+let transferOnWay = false
 /**
  * One check of the camp: skip a transfer still on its way, else ask the camp's free space (`fuc`). Once that reaches
  * the threshold, or the camp is short of a tool, send the listed troops and tools from the castle that can send the
@@ -451,13 +455,12 @@ async function resupply() {
     if (!beri)
         return 2 * MINUTE
     if (transferLeftMs(beri) > 0) {
+        transferOnWay = true
         if (useSkips)
             await skipTransfer(beri)
         const left = transferLeftMs(beri)
         return left > 0 ? Math.min(left + 15 * SECOND, 30 * MINUTE) : 15 * SECOND
     }
-    if (allowanceNow() < 1)
-        return jitter(MINUTE) + recent[0].at + HOUR - Date.now()
     const { reply, result } = await ask("fuc", { CID: beri.id })
     if (err[result] == "INVALID_AREA") {
         console.error("berimondFreeSpaceRefused")
@@ -466,6 +469,13 @@ async function resupply() {
     if (result !== 0 || !(Number(reply?.FUC) >= 0))
         return 2 * MINUTE
     freeSpace = Number(reply.FUC)
+    // Autofill sends a part wave only once it knows the camp is full, so the attack wakes after that count.
+    if (transferOnWay) {
+        transferOnWay = false
+        transferLanded()
+    }
+    if (allowanceNow() < 1)
+        return jitter(MINUTE) + recent[0].at + HOUR - Date.now()
     const hasRoom = resupplyTroops.length > 0 && freeSpace >= threshold
     if (!hasRoom && toolsNeeded(beri).length == 0)
         return boxMullerRandom(MINUTE, 2 * MINUTE)
