@@ -6,6 +6,7 @@ plugin: berimondKingdom
 sources:
   - packages/bot-core/plugins/berimondKingdom.js
   - packages/bot-core/berimondKingdomPlan.js
+  - packages/bot-core/plugins/commander.js
   - packages/bot-core/eventPlugins.js
   - packages/contracts/src/modules.ts
 ---
@@ -16,7 +17,7 @@ sources:
 
 This is not the {% term id="berimond-invasion" %}Berimond Invasion{% /term %} event of the {% term id="great-empire" %}Great Empire{% /term %}. That event has its own module, [{% ui key="client:modules.green-berimond.name" /%}](/modules/green-berimond/).
 
-It never pays with {% term id="ruby" %}rubies{% /term %}. It is not an attack {% term id="plugin" %}plugin{% /term %}, so it does not count toward your {% term id="attack-cap" %}attack cap{% /term %}. The account's {% term id="daily-attack-limit" %}daily cap{% /term %} on the {% ui key="client:drawer.accountSettings" /%} tab still applies.
+It never pays with {% term id="ruby" %}rubies{% /term %}. It is not an attack {% term id="plugin" %}plugin{% /term %}, so it does not count toward your {% term id="attack-cap" %}attack cap{% /term %}. The account's {% term id="daily-attack-limit" %}daily cap{% /term %} on the {% ui key="client:drawer.accountSettings" /%} tab still applies. An [advisor run](#advisor) counts toward it, but the cap can't stop a run already started.
 
 ## It runs only during the event {% #event-only %}
 
@@ -28,12 +29,12 @@ While the switch is on and the event hasn't started, the status says the bot is 
 
 **Open Berimond when the event starts** is set to **Never, I open it myself** by default. Pick a camp and the bot joins with it when the event runs and you have none:
 
-| Camp | Your main castle pays |
+| Camp | Your {% term id="main-castle" %}main castle{% /term %} pays |
 |---|---|
 | Simple camp | 900 wood and 900 stone |
 | Veterans' camp | 9,000 wood and 9,000 stone |
 
-You need level 15. When your {% term id="main-castle" %}main castle{% /term %} is short of wood or stone, the bot looks again about every 10 minutes. When the game refuses, it tries three times at most. The warlords' camp costs rubies, so the bot doesn't offer it.
+You need level 15. When your main castle is short of wood or stone, the bot looks again about every 10 minutes. When the game refuses, it tries three times at most. The warlords' camp costs rubies, so the bot doesn't offer it.
 
 ## How it works {% #how-it-works %}
 
@@ -43,6 +44,16 @@ You need level 15. When your {% term id="main-castle" %}main castle{% /term %} i
 4. **Refill the camp.** Beside the attacks, it asks the game how much room the camp has. Once there is room for **Send troops once the camp has room for**, it sends the troops you listed and skips their two-hour trip with {% term id="time-skip" %}time skips{% /term %}.
 
 When the game refuses an attack on a tower, the bot takes that tower off the list for this event. When it refuses two attacks in a row, the bot stops for the rest of the event. When the list is empty, the bot stops too. Your tower boxes stay as you set them. The bot remembers which towers it took off until the event ends, also across a restart.
+
+## Attack with the advisor {% #advisor %}
+
+The game's Berimond advisor repeats one tower attack by itself. Turn on **Attack with the Berimond advisor** and the bot sends each attack as a run of **Attacks in each advisor run**. The game sends the same army and {% term id="commander-game" %}commander{% /term %} again each time the army comes home. The bot keeps that commander busy until the run's last army is home, and goes on with your other commanders.
+
+The advisor has to be active for the event. Activate it in the game, or turn on **Activate the advisor with a token** and the bot spends one advisor token you own. The bot asks once. When the game refuses or does not answer, it does not try again until the plugin restarts. When the game offers the activation for free, the bot takes it even with that setting off. It never buys a token.
+
+While the advisor is not active, the bot sends each attack itself and says so in the {% term id="log" %}log{% /term %}.
+
+A run goes on in the game when you stop the bot, and the advisor may spend your time skips whatever your skip settings say. Cancel a run in the game. A run also ends early when the camp runs out of troops or an attack is lost. The bot then frees the commander about a minute after the army is home.
 
 ## List the towers {% #towers %}
 
@@ -80,7 +91,7 @@ The first wave must hold at least 32 soldiers. If the game says a wave has too m
 
 ## Test with Log only {% #log-only %}
 
-Turn on **Log only: write the attacks to the log instead of sending them**. The bot still looks at the towers, but it writes each attack and each troop transfer to the {% term id="log" %}log{% /term %} instead of sending it, and it spends no skips. After an attack it logged, it waits 5 minutes before the next one.
+Turn on **Log only: write the attacks to the log instead of sending them**. The bot still looks at the towers, but it writes each attack and each troop transfer to the {% term id="log" %}log{% /term %} instead of sending it, and it spends no skips. It does not activate the advisor. After an attack it logged, it waits 5 minutes before the next one.
 
 ## What it never does {% #never %}
 
@@ -96,13 +107,14 @@ To change these settings, [open the account](/war-room/dashboard/#open-account) 
 
 ## Not yet checked in the game {% #live-check %}
 
-The attack and the transfer come from our own capture of one session, and the rest from another bot's code. Before you trust it on your main account, check these on a spare account with **Log only** off:
+The attack and the transfer come from our own capture of one session, and the rest from another bot's code. We have recorded the advisor in the game by hand, but the bot has not yet run it live. Before you trust it on your main account, check these on a spare account with **Log only** off:
 
 - The tower's level is what the bot reads from the map, so Autofill's soldier count matches what the game allows.
 - A refused attack, and a destroyed tower, look as the bot expects.
 - The camp's room and the troop and tool transfers go through, and the skips clear the trip.
 - Berimond opens with the veterans' camp. We have opened it once in the game with the simple camp, for 900 wood and 900 stone and no rubies.
 - The game's **Next tower** button picks a tower the bot can attack.
+- The bot activates the advisor and starts a run, and keeps the run's commander until the last army is home.
 
 ## Related errors {% #errors %}
 
