@@ -46,7 +46,7 @@ describe("a refusal's log line", () => {
 })
 
 describe("an attack sent", () => {
-    const refusal = Number(Object.keys(err).find(code => err[code] == "ATTACK_TOO_MANY_UNITS"))
+    const refusal = Number(Object.keys(err).find(code => err[code] == "COOLING_DOWN"))
     /** Two waves of soldiers and tools on both flanks, and a courtyard. */
     const army = {
         LID: 4, SX: 50, SY: 60, x: 610, y: 600,
@@ -80,7 +80,7 @@ describe("an attack sent", () => {
         await vi.advanceTimersByTimeAsync(50)
         bot.xtHandler.emit("cra", { AAM: { UM: { L: { ID: 9 } }, M: { KID: 0, TA: [0, 610, 600], TT: 210 } } }, 0)
         await vi.advanceTimersByTimeAsync(1_000)
-        expect(await sent).toBe("ATTACK_TOO_MANY_UNITS")
+        expect(await sent).toBe("COOLING_DOWN")
     })
 
     test("is reported once the game takes it, with its target and army, tagged with the script that sent it", async () => {
@@ -103,7 +103,7 @@ describe("an attack sent", () => {
         const refused = attack(() => refusal)
         const sent = refused.sendAttack(army, 0, 610, 600).catch(e => e)
         await vi.advanceTimersByTimeAsync(1_000)
-        expect(await sent).toBe("ATTACK_TOO_MANY_UNITS")
+        expect(await sent).toBe("COOLING_DOWN")
         expect(refused.actions()).toEqual([])
 
         vi.spyOn(console, "log").mockImplementation(() => {})

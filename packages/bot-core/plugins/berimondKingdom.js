@@ -46,7 +46,7 @@ const path = require("node:path")
 const { events, botConfig, playerInfo, xtHandler } = require("../ggeBot.js")
 const err = require("../err.json")
 const { castles, movementEvents, ClientCommands, ClassTypes, KingdomSkipType, AreaType, activeEvent, resources } = require("../protocols.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack/attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, courtyardRoom, getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForTroops } = require("./attack/attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("./commander.js")
 const { readArmy, fillFromPlan, choice, HORSES } = require("../army.js")
 const { presetsListed } = require("../gamePresets.js")
@@ -91,9 +91,6 @@ const jitter = ms => boxMullerRandom(0.8 * ms, 1.2 * ms)
 /** The event ended or the plugin stopped for this event: nothing more is sent. */
 let over = false
 let queue = plan.newQueue([])
-/** Commander -> its cut after too many units; `allCut` is what every commander loses. */
-const cuts = new Map()
-let allCut = 0
 let attacks = 0
 let points
 /** The camp's free space as `fuc` last said, undefined until asked. */
@@ -356,8 +353,10 @@ async function attackOnce(beri, towerInfo, commander, army) {
         return undefined
     const lord = await openAttackScreen(beri, towerInfo, KINGDOM, commander, { dryRun })
     const effects = lord.getEffects(towerInfo.type)
-    const troops = plan.troopRoom(plan.towerLevel(towerInfo), effects, { cut: cuts.get(lord.lordID) ?? 0, allCut })
-    const room = { flankUnits: troops.flank, frontUnits: troops.front, flankTools: plan.TOOL_ROOM.flank, frontTools: plan.TOOL_ROOM.front, courtyard: courtyardRoom(SLOT_LEVEL, effects) }
+    const level = plan.towerLevel(towerInfo)
+    const troops = plan.troopRoom(level, effects)
+    const tools = level ? { flank: getTotalAmountToolsFlank(level, 0), front: getTotalAmountToolsFront(level) } : plan.TOOL_ROOM
+    const room = { flankUnits: troops.flank, frontUnits: troops.front, flankTools: tools.flank, frontTools: tools.front, courtyard: courtyardRoom(SLOT_LEVEL, effects) }
     const attackInfo = getAttackInfo(KINGDOM, beri, towerInfo, lord, SLOT_LEVEL, army.mode == "waves" ? undefined : 1, horse, effects.additionalWaves)
     // The client ticks "share view" against a Berimond target (capture of 26 Nov 2026).
     attackInfo.AV = 1
@@ -377,7 +376,7 @@ async function attackOnce(beri, towerInfo, commander, army) {
     if (advised)
         Object.assign(attackInfo, plan.advisorFields(advisorAttacks))
     return sendAttack(attackInfo, KINGDOM, towerInfo.x, towerInfo.y, {
-        dryRun, level: plan.towerLevel(towerInfo), soonerMs,
+        dryRun, level, soonerMs,
         // The attack dialog's own seconds count toward the army gap.
         ...(soonerMs && { beforeSend: async () => (await armyGap(), !over) }),
     })
@@ -386,8 +385,8 @@ async function attackOnce(beri, towerInfo, commander, army) {
 /** Wakes an attack that waits for troops: a transfer is no march, so no "return" says it landed. */
 let transferLanded = () => {}
 
-/** What the plugin does after `error` from an attack on `towerInfo` with `lordID`. */
-async function afterError(error, towerInfo, lordID) {
+/** What the plugin does after `error` from an attack on `towerInfo`. */
+async function afterError(error, towerInfo) {
     const outcome = error == "WAVE_ONE_SMALL" ? "waveOneSmall" : plan.attackOutcome(error)
     console.debug("[berimond] attack", `${towerInfo.x}:${towerInfo.y}`, error, outcome)
     switch (outcome) {
@@ -407,13 +406,6 @@ async function afterError(error, towerInfo, lordID) {
                 queue = plan.holdTower(queue, `${towerInfo.x}:${towerInfo.y}`, Date.now())
             console.debug("[berimond] not ready, held", `${towerInfo.x}:${towerInfo.y}`)
             return pause(10 * SECOND, 20 * SECOND)
-        case "tooMany": {
-            const next = plan.cutAfterTooMany({ cut: cuts.get(lordID) ?? 0, allCut })
-            cuts.set(lordID, next.cut)
-            allCut = next.allCut
-            console.debug("[berimond] too many units", lordID, next.cut, allCut)
-            return pause(4 * SECOND, 6 * SECOND)
-        }
         case "eventOver":
             return eventOver()
         case "coins":
@@ -471,7 +463,7 @@ async function attackLoop() {
                 await sleep(jitter(5 * MINUTE))
         } catch (error) {
             error == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
-            await afterError(error, towerInfo, commander.lordID)
+            await afterError(error, towerInfo)
         }
     }
 }
@@ -537,6 +529,9 @@ function backOff(...parts) {
 
 let transferOnWay = false
 let meadLogged = false
+/** The most one transfer takes to the camp, learned: half of one the game refused for lack of tents, doubled by each that goes. */
+let campTakes = Infinity
+
 /**
  * One check of the camp: skip a transfer still on its way, else ask the camp's free space (`fuc`). Once that reaches
  * the threshold, or the camp is short of a tool, send the listed troops and tools from the castle that can send the
@@ -585,7 +580,7 @@ async function resupply() {
         console.warn("berimondMeadTroopsStay")
     meadLogged = meadTroopsStay
     const step = plan.transferPlan({
-        freeSpace, threshold, needed: toolsNeeded(beri), allowance: allowanceNow(),
+        freeSpace, threshold, needed: toolsNeeded(beri), allowance: Math.min(allowanceNow(), campTakes),
         sources: sending.map(castle => ({
             castle,
             troops: resupplyTroops.flatMap(wodID => (castle.unitInventory ?? [])
@@ -608,10 +603,14 @@ async function resupply() {
     if (over)
         return undefined
     const sent = await ClientCommands.kingdomTroopTransfer(source.id, source.kingdomID, KINGDOM, units).catch(error => error)
+    const amount = units.reduce((sum, [, n]) => sum + n, 0)
+    if (err[sent] == "TOO_MUCH_UNITS")
+        campTakes = Math.max(1, Math.floor(amount / 2))
     if (sent !== 0)
         return backOff("berimondResupplyRefused", err[sent] ?? sent)
+    campTakes *= 2
     resupplyFailures = 0
-    recent.push({ at: Date.now(), units: units.reduce((sum, [, n]) => sum + n, 0) })
+    recent.push({ at: Date.now(), units: amount })
     console.log("berimondResupplySent", JSON.stringify(units))
     return 15 * SECOND
 }

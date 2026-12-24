@@ -265,6 +265,16 @@ describe("what the game limits in a wave plan, as Lazy Lord's attackTemplates.js
         expect(attack.A[0].L.T[0]).toEqual([VETERAN, 5])
     })
 
+    test("tools a side has no room for are left out, and the log says so once a run", () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const { fillFromPlan } = army()
+        const inventory = [melee(MELEE, 900), tool(NPC_SHIELD, 500)]
+        const plan = withTools([slot(NPC_SHIELD, 60), null])
+        for (let i = 0; i < 2; i++)
+            expect(fillFromPlan(cra(), plan, inventory, room).A[0].L.T[0]).toEqual([NPC_SHIELD, 50])
+        expect(console.warn.mock.calls).toEqual([["armyToolsCut", `${NPC_SHIELD}: 60 > 50`]])
+    })
+
     test("a tool the game marks as not for NPC targets (canBeUsedToAttackNPC 0) is left out against a camp", () => {
         vi.spyOn(console, "warn").mockImplementation(() => {})
         const attack = army().fillFromPlan(cra(), withTools([slot(NPC_SHIELD, 10), null]), units(), room, { kingdom: 0, areaType: 27 })
