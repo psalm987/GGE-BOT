@@ -1338,8 +1338,6 @@
   "module.global.titleEvents": "Gach ócáid",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Stop tar éis ionsaí caillte",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Stop ionsaithe ócáide nuair a chailltear ceann, go dtí go mbreathnaíonn tú air.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Comhairleoir na Nomáideach",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Lig do Chomhairleoir na Nomáideach sa chluiche campaí na Nomáideach a reáchtáil duit.",
   "module.soon.title": "Le teacht",
   "problems.action.cra": "Ionsaí",
   "problems.action.cds": "Lonnú trúpaí",

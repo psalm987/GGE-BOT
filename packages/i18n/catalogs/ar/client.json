@@ -1368,8 +1368,6 @@
   "module.global.titleEvents": "كل الأحداث",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "التوقف بعد الهزيمة",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "يوقف هجمات الحدث عند خسارة إحداها، حتى تراجعها.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "مستشار البدوي",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "دع مستشار البدوي في اللعبة يدير معسكرات البدو نيابةً عنك.",
   "module.soon.title": "قادم لاحقًا",
   "problems.action.cra": "هجوم",
   "problems.action.cds": "تمركز الجنود",

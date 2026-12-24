@@ -147,6 +147,15 @@ describe("sendAttack", () => {
         expect(cras.map(({ p }) => toolsOf(p)[0][0]).slice(4)).toEqual([34])
     })
 
+    test("an advisor run goes again as the same run", async () => {
+        const { send, cras } = setup({ flankTools: 36 })
+        const run = { AAT: 1, AAC: 25, AASM: 1 }
+        expect(await send({ ...attack(), ...run })).toBe("sent")
+        expect(cras).toHaveLength(4)
+        for (const { p } of cras)
+            expect(p).toMatchObject(run)
+    })
+
     test("the plugin gets the refusal once every smaller size was refused, then at the first try", async () => {
         const { send, cras } = setup({ always: "ATTACK_TOO_MANY_UNITS" })
         expect(await send()).toBe("ATTACK_TOO_MANY_UNITS")

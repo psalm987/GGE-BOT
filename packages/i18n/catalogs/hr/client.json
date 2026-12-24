@@ -1278,8 +1278,6 @@
   "module.global.titleEvents": "Svi događaji",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Stani nakon poraza",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Zaustavi napade događaja kad se jedan izgubi, dok ga ne pogledaš.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomadski savjetnik",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Neka Nomadski savjetnik iz igre vodi logore Nomada umjesto tebe.",
   "module.soon.title": "U pripremi",
   "problems.action.cra": "Napad",
   "problems.action.cds": "Stacioniranje trupa",

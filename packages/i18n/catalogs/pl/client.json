@@ -1308,8 +1308,6 @@
   "module.global.titleEvents": "Wszystkie wydarzenia",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Zatrzymaj po porażce",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Wstrzymuje ataki w wydarzeniu po przegranym ataku, dopóki tego nie sprawdzisz.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Doradca nomadów",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Pozwala, by Doradca nomadów z gry prowadził za Ciebie obozy nomadów.",
   "module.soon.title": "W przygotowaniu",
   "problems.action.cra": "atak",
   "problems.action.cds": "stacjonowanie wojsk",

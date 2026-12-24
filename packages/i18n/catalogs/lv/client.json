@@ -1278,8 +1278,6 @@
   "module.global.titleEvents": "Visi pasākumi",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Apstāties pēc zaudējuma",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Aptur pasākuma uzbrukumus, kad kāds tiek zaudēts, līdz tu to apskati.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomadu padomnieks",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Ļauj spēles Nomadu padomniekam tavā vietā uzbrukt Nomadu nometnēm.",
   "module.soon.title": "Vēl gaidāms",
   "problems.action.cra": "Uzbrukums",
   "problems.action.cds": "Karavīru izvietošana",

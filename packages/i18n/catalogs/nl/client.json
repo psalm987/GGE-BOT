@@ -1248,8 +1248,6 @@
   "module.global.titleEvents": "Alle events",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Stoppen na een nederlaag",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "De aanvallen van een event stoppen als er een verloren gaat, tot je ernaar hebt gekeken.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomadenadviseur",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Laat de Nomadenadviseur van het spel de Nomadenkampen voor je spelen.",
   "module.soon.title": "Wat er nog komt",
   "problems.action.cra": "Een aanval",
   "problems.action.cds": "Een stationering van troepen",

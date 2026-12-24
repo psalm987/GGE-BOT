@@ -1308,8 +1308,6 @@
   "module.global.titleEvents": "Vsi dogodki",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Ustavi po porazu",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Ustavi napade dogodka, ko je eden izgubljen, dokler si ga ne ogledaš.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Svetovalec Nomadov",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Prepusti tabore Nomadov Svetovalcu Nomadov iz igre.",
   "module.soon.title": "Kaj še prihaja",
   "problems.action.cra": "Napad",
   "problems.action.cds": "Namestitev čet",

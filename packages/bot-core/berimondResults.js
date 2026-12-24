@@ -4,7 +4,7 @@
  * that the army's march home names its commander (docs/protocol/berimond-kingdom.md). Nothing here talks to the game.
  */
 
-const { ADVISOR } = require("./berimondKingdomPlan.js")
+const { ADVISORS } = require("./advisor.js")
 
 /** The `sne` message that says an advisor run stopped early, `advisor+?+reason` (docs/protocol/advisors.md). */
 const ADVISOR_STOPPED = 120
@@ -68,7 +68,7 @@ function resultCounter(results, clock = Date.now) {
         /** Notes from a `sne` message why the game ended a Berimond advisor run early. */
         message([, type, header, , , age] = []) {
             const [advisor, , reason] = String(header).split("+").map(Number)
-            if (Number(type) == ADVISOR_STOPPED && advisor == ADVISOR && Number(age) <= FRESH_SECONDS && Number.isInteger(reason))
+            if (Number(type) == ADVISOR_STOPPED && advisor == ADVISORS.berimond.type && Number(age) <= FRESH_SECONDS && Number.isInteger(reason))
                 results.stops[reason] = (results.stops[reason] ?? 0) + 1
         },
         /** Counts the marches that landed a while ago, and returns how many. */

@@ -6,7 +6,8 @@ const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
 const { movementEvents, movements, AreaType, castles, ClientCommands, resources } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
+const { waitForCommanderAvailable, freeCommander, commanderRefused, commanderStationed } = require("../commander.js")
+const { ADVISORS, advisorFields, eventAdvisor, advisorRuns } = require("../../advisor.js")
 const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { readLegacy } = require("../../legacyOptions.js")
@@ -121,7 +122,8 @@ function eventCampAttacks(profile, filename) {
             return
 
         queue.update(movement.sourceAttack)
-        if (!settings().options.dryRun)
+        // The advisor spends skips of its own on the camp it repeats.
+        if (!settings().options.dryRun && !runs?.has(movement.sourceAttack))
             skipTarget(movement.sourceAttack).catch(e => console.warn(e))
         const key = keyOf(movement.sourceAttack)
         homeAt.set(key, Date.now())
@@ -181,6 +183,28 @@ function eventCampAttacks(profile, filename) {
         return !(camp.extraData[2] > 0)
     }
 
+    const advisor = profile.advisor && eventAdvisor(ADVISORS[profile.advisor], eventID, { activated: "campAdvisorActivated", refused: "campAdvisorRefused", inactive: "campAdvisorInactive" })
+    const runs = profile.advisor && advisorRuns(ADVISORS[profile.advisor], type, {
+        keepBusy: commanderStationed,
+        onRepeat(area, { number, count }) {
+            if (!running)
+                return
+            sentThisRun++
+            if (!quit && !stopAtRunLimit())
+                reportAdvisor(area, number, count)
+        },
+    })
+    const reportAdvisor = (area, number, count) => reportStatus("running", "statusCampAdvisor", { x: area.x, y: area.y, number, count, attacks: sentThisRun })
+    /** Stops the plugin once it sent the attacks per run the player set. */
+    function stopAtRunLimit() {
+        const { runLimit } = settings()
+        if (!(runLimit > 0) || sentThisRun < runLimit)
+            return false
+        console.log("shuttingDownEvent", "campRunLimitReached")
+        reportStatus("stopped", "statusCampRunLimit", { limit: runLimit })
+        return quit = true
+    }
+
     let quit = false
     /** Whether the event runs, and which start of it the latest is, so a scan that waits stops when the event ends or starts again. */
     let running = false, starts = 0
@@ -207,6 +231,7 @@ function eventCampAttacks(profile, filename) {
             return
 
         running = false
+        runs?.clear()
         if (quit)
             return
 
@@ -218,6 +243,8 @@ function eventCampAttacks(profile, filename) {
         if (eventInfo.EID != eventID)
             return
         running = true
+        advisor?.reset()
+        const endsAt = Number(eventInfo.RS) > 0 ? Date.now() + Number(eventInfo.RS) * 1000 : Infinity
         const start = ++starts
         const live = () => running && start == starts
         const { options } = settings()
@@ -327,10 +354,30 @@ function eventCampAttacks(profile, filename) {
             reportAttacking()
 
         /**
+         * How many attacks the next `cra` starts: 1 for a plain attack, more for an advisor run, cut to what is left of
+         * the attacks per run, and 0 while the runs under way send all of that.
+         */
+        async function runLength(options) {
+            if (!runs)
+                return 1
+            const { runLimit } = settings()
+            const left = runLimit > 0 ? runLimit - sentThisRun - runs.left() : Infinity
+            if (left <= 0)
+                return 0
+            if (!options.campAdvisor || left < 2 || !await advisor.ready({ mayActivate: options.campAdvisorActivate, leftMs: endsAt - Date.now(), dryRun: options.dryRun }))
+                return 1
+            return Math.min(left, Math.max(2, Math.floor(Number(options.campAdvisorAttacks)) || 25))
+        }
+
+        /**
          * The next camp to attack and what its map entry reads, with its wait skipped where the plugin skips, or
          * undefined. When the skips run out on the first camp it tries once more, now among camps ready on their own.
          */
         async function readyCamp(sending, options) {
+            sending.run = await runLength(options)
+            if (sending.run === 0)
+                return
+            queue.busy = area => Boolean(runs?.has(area)) || (sending.run > 1 && movements.some(march => ownMarch(march) && keyOf(march.targetAttack) == keyOf(area)))
             for (let tries = 0; tries < 2; tries++) {
                 const areaInfo = queue.pick(movements.filter(march => march.kingdomID == kingdomID))
                 if (!areaInfo)
@@ -376,6 +423,7 @@ function eventCampAttacks(profile, filename) {
                         level, extraData: areaInfo.extraData, campID: read.campID, dryRun: options.dryRun, deleteReports: options.deleteReports,
                         beforeSend: () => clearOfOwnLandings(areaInfo, turn),
                     }
+                    const advise = attackInfo => sending.run > 1 && Object.assign(attackInfo, advisorFields(ADVISORS[profile.advisor].type, sending.run))
                     let lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
                     if (areaInfo.extraData[2] > 0 && !options.dryRun)
                         return
@@ -396,6 +444,7 @@ function eventCampAttacks(profile, filename) {
                             courtyard: courtyardRoom(level, effects),
                         }, { kingdom: kingdomID, areaType: areaInfo.type })
                         firstWave?.place(planned)
+                        advise(planned)
                         return await sendAttack(planned, kingdomID, areaInfo.x, areaInfo.y, context)
                     }
 
@@ -611,12 +660,14 @@ function eventCampAttacks(profile, filename) {
                     })
 
                     firstWave?.place(attackInfo)
+                    advise(attackInfo)
                     return await sendAttack(attackInfo, kingdomID, areaInfo.x, areaInfo.y, context)
                 }, filename)
                 if (!attackInfo) {
                     freeCommander(commander.lordID)
                     const wait = Math.min(Math.max(queue.nextReadyAt() - Date.now(), IDLE_MS[0]), IDLE_MS[1])
-                    reportStatus("waiting", said.cooling, { minutes: Math.max(1, Math.ceil((queue.nextReadyAt() - Date.now()) / 60_000)) })
+                    // While the advisor attacks, its own status stays.
+                    if (!runs?.size()) reportStatus("waiting", said.cooling, { minutes: Math.max(1, Math.ceil((queue.nextReadyAt() - Date.now()) / 60_000)) })
                     await new Promise(resolve => setTimeout(resolve, wait).unref())
                     continue
                 }
@@ -624,18 +675,18 @@ function eventCampAttacks(profile, filename) {
                 if (attackInfo.dryRun)
                     freeCommander(commander.lordID)
                 else {
+                    const { TT, PT } = attackInfo.AAM.M, count = Number(attackInfo.AAM.UM.AAC) || 0
+                    if (count > 1)
+                        runs?.started(sending.camp, commander.lordID, count, Date.now() + (2 * TT - PT) * 1000)
                     if (!quit)
-                        reportAttacking()
+                        count > 1 ? reportAdvisor(sending.camp, 1, count) : reportAttacking()
                     sending.skips = unlogged.get(keyOf(sending.camp)) ?? []
                     unlogged.delete(keyOf(sending.camp))
                     console.info(...campAttackLine(profile.logName, attackInfo.AAM.UM.L.VIS + 1, attackInfo.AAM.M.TA[1], attackInfo.AAM.M.TA[2],
                         pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), sending))
                 }
-                if (!quit && now.runLimit > 0 && sentThisRun >= now.runLimit) {
-                    console.log("shuttingDownEvent", "campRunLimitReached")
-                    reportStatus("stopped", "statusCampRunLimit", { limit: now.runLimit })
-                    quit = true
-                }
+                if (!quit)
+                    stopAtRunLimit()
             } catch (e) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
                 console.warn(e)

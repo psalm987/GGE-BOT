@@ -1278,8 +1278,6 @@
   "module.global.titleEvents": "Todos os eventos",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Parar após uma derrota",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Para os ataques de um evento quando um deles é perdido, até você conferir.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Conselheiro nômade",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Deixe o Conselheiro nômade do jogo cuidar dos acampamentos nômades por você.",
   "module.soon.title": "Ainda por vir",
   "problems.action.cra": "um ataque",
   "problems.action.cds": "um estacionamento de tropas",

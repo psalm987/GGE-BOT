@@ -1248,8 +1248,6 @@
   "module.global.titleEvents": "All events",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Stop after a defeat",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Stop an event's attacks when one is lost, until you have looked at it.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomad Advisor",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Let the game's Nomad Advisor run the Nomad camps for you.",
   "module.soon.title": "Still to come",
   "problems.action.cra": "An attack",
   "problems.action.cds": "Stationing troops",
