@@ -90,15 +90,35 @@ describe("the Berimond Kingdom plugin", () => {
         expect(ours(bot).length).toBe(after)
     })
 
-    test("too many units cuts this commander's sides on the next attack, and the tower stays", async () => {
+    test("too many units sends the same attack again smaller, and the tower stays", async () => {
         let refusedOnce = false
-        const { game } = await started({ freeSpace: 0, refuse: cmd => cmd == "cra" && !refusedOnce && (refusedOnce = true) ? "ATTACK_TOO_MANY_UNITS" : undefined })
+        const { bot, game } = await started({ freeSpace: 0, refuse: cmd => cmd == "cra" && !refusedOnce && (refusedOnce = true) ? "ATTACK_TOO_MANY_UNITS" : undefined })
 
-        await runFor(3 * MINUTE)
+        await runFor(MINUTE)
+
+        const [refused, taken] = sent(bot, "cra")
+        expect([refused.A[0].L.U[0][1], refused.A[0].M.U[0][1]]).toEqual([52, 156])
+        expect([taken.TX, taken.A[0].L.U[0][1], taken.A[0].M.U[0][1]]).toEqual([1409, 50, 152])
+        expect(game.attacks[0]).toEqual(taken)
+    })
+
+    test("a tower from level 69 gets 40 tools a flank and 50 in the middle", async () => {
+        const { game } = await started({ freeSpace: 0, towers: { "1409:110": 120 }, options: { berimondTower2: "" } })
+
+        await runFor(2 * MINUTE)
 
         const [wave] = game.attacks[0].A
-        expect(game.attacks[0].TX).toBe(1409)
-        expect([wave.L.U[0][1], wave.M.U[0][1]]).toEqual([Math.floor(52 * 0.98) - 1, Math.floor(156 * 0.98) - 1])
+        const tools = side => side.T.reduce((sum, [, n]) => sum + n, 0)
+        expect([tools(wave.L), tools(wave.M), tools(wave.R)]).toEqual([40, 50, 40])
+    })
+
+    test("a transfer the camp has no tents for goes again with half the troops", async () => {
+        let refusals = 0
+        const { bot } = await started({ refuse: cmd => cmd == "kut" && refusals++ == 0 ? "TOO_MUCH_UNITS" : undefined })
+
+        await runFor(10 * MINUTE)
+
+        expect(sent(bot, "kut").slice(0, 2).map(p => p.A)).toEqual([[[546, 185]], [[546, 92]]])
     })
 
     test("refills the camp from the main castle with kut and skips the two-hour trip with msk", async () => {

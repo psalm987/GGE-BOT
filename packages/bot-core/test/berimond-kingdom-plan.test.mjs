@@ -125,7 +125,7 @@ describe("what a refusal means", () => {
     test.each([
         ["ATTACK_SCREEN_REFUSED", "cooling"], ["COOLING_DOWN", "cooling"], ["FACTION_NPC_OBJECT_IS_PROTECTED", "refused"],
         ["MISSING_UNITS", "retry"], ["LORD_IS_USED", "retry"], ["TIMED_OUT", "retry"], ["CASTLE_LOCKED", "retry"], ["LORD_TAKEN", "retry"],
-        ["ATTACK_TOO_MANY_UNITS", "tooMany"], ["WONT_REACH_IN_TIME", "eventOver"], ["NOT_ENOUGH_CURRENCY1", "coins"],
+        ["ATTACK_TOO_MANY_UNITS", "refused"], ["WONT_REACH_IN_TIME", "eventOver"], ["NOT_ENOUGH_CURRENCY1", "coins"],
         ["ATTACK_LIMIT_REACHED", "dailyLimit"], ["NO_MORE_TROOPS", "troops"],
     ])("%s is %s", (error, outcome) => {
         expect(plan.attackOutcome(error)).toBe(outcome)
@@ -155,23 +155,7 @@ describe("the room on each side", () => {
         expect(plan.troopRoom(87, { attackUnitAmountFlank: 73.6, attackUnitAmountFront: 50 })).toEqual({ flank: 111, front: 288 })
     })
 
-    test("a cut takes soldiers off each side after the share all commanders lose", () => {
-        expect(plan.troopRoom(55, {}, { cut: 4, allCut: 10 })).toEqual({ flank: 42, front: 136 })
-        expect(plan.troopRoom(1, {}, { cut: 100 })).toEqual({ flank: 1, front: 1 })
-    })
-
-    test("too many units doubles this commander's cut and takes 2% more off every commander, at most 20%", () => {
-        let cuts = plan.NO_CUT
-        const seen = []
-        for (let i = 0; i < 12; i++) {
-            cuts = plan.cutAfterTooMany(cuts)
-            seen.push([cuts.cut, cuts.allCut])
-        }
-        expect(seen.slice(0, 4)).toEqual([[1, 2], [2, 4], [4, 6], [8, 8]])
-        expect(seen.at(-1)[1]).toBe(20)
-    })
-
-    test("tools are 30 a flank and 40 in the middle", () => {
+    test("tools are 30 a flank and 40 in the middle while the level is unknown", () => {
         expect(plan.TOOL_ROOM).toEqual({ flank: 30, front: 40 })
     })
 })

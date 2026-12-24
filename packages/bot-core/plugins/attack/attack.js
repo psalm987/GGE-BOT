@@ -32,6 +32,8 @@ const { resources, ClassTypes, movementEvents, lookTurn } = require('../../proto
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
 const { isCastleLocked } = require("../../castleLock.js")
 const { commitSend } = require("../../commanderSends.js")
+const { createAttackRoom, LEARNS_FROM } = require("../../attackRoom.js")
+const { pluginMemory } = require("../../pluginMemory.js")
 const { loadItem } = require("../../paths.js")
 const { reportAction } = require("../../pluginStatus.js")
 const stables = loadItem("horses")
@@ -809,6 +811,9 @@ function spyWave(report, { inventory, level, effects = {}, ranged = true }) {
     }
 }
 
+const memory = pluginMemory(__filename)
+const attackRoom = createAttackRoom({ limits: memory.get("room"), save: limits => memory.set("room", limits) })
+
 /** Watches `sne` for the plugin's reports, started by the plugin's first attack that asks for deletion. */
 let reportCleanup
 
@@ -828,6 +833,9 @@ let reportCleanup
  * commander for a castle under attack. The caller frees it as after any error
  * and asks for another.
  *
+ * An attack refused as too many goes again smaller in the same turn, and the size the game takes is kept for the next
+ * ones like it (attackRoom.js). Only when no smaller size is taken does the refusal reach the plugin.
+ *
  * With `context.deleteReports` the plugin's own report of this attack is deleted when it comes in won (reportCleanup.js).
  *
  * `context.beforeSend()` runs once the attack gap is over, just before the commander is committed and the `cra` goes
@@ -841,6 +849,8 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         metrics.count("bot_attacks_total", { result: "castle_locked", kingdom })
         throw "CASTLE_LOCKED"
     }
+    const target = { kingdom, level: context.level }
+    attackRoom.fit(attackInfo, target)
     if (dryRun) {
         await waitForCraSlot()
         console.log("dryRunAttack", JSON.stringify(attackInfo))
@@ -849,40 +859,46 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
     }
     if (humanize.attack_dialog)
         await openAttackDialog()
-    await waitForCraSlot(soonerMs)
-    if (beforeSend && !await beforeSend())
-        return undefined
-    // beforeSend may have waited outside the queue while other attacks took the gap.
-    await waitForCraSlot(soonerMs)
-    if (!commitSend(attackInfo.LID)) {
-        metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })
-        throw "LORD_TAKEN"
-    }
-    await sendXT("cra", JSON.stringify(attackInfo))
-    recentCras.push(Date.now())
-    noteCra()
-    let obj, result
-    try {
-        // The game pushes a `cra` reply for each attack an advisor repeats, also one on this target, so the commander counts.
-        [obj, result] = await waitForResult("cra", 1000 * 10, (obj, result) =>
-            result != 0 || (obj.AAM.M.KID == kingdomID && obj.AAM.M.TA[1] == x && obj.AAM.M.TA[2] == y &&
-                (obj.AAM.UM?.L?.ID ?? attackInfo.LID) == attackInfo.LID))
-    } catch (e) {
-        metrics.count("bot_attacks_total", { result: "timed_out", kingdom })
-        await resyncUnits()
-        throw e
-    }
-    if (result != 0) {
+    let obj
+    for (let tries = 0; ; tries++) {
+        await waitForCraSlot(soonerMs)
+        if (beforeSend && !await beforeSend())
+            return undefined
+        // beforeSend may have waited outside the queue while other attacks took the gap.
+        await waitForCraSlot(soonerMs)
+        if (!commitSend(attackInfo.LID)) {
+            metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })
+            throw "LORD_TAKEN"
+        }
+        await sendXT("cra", JSON.stringify(attackInfo))
+        recentCras.push(Date.now())
+        noteCra()
+        let result
+        try {
+            // The game pushes a `cra` reply for each attack an advisor repeats, also one on this target, so the commander counts.
+            [obj, result] = await waitForResult("cra", 1000 * 10, (obj, result) =>
+                result != 0 || (obj.AAM.M.KID == kingdomID && obj.AAM.M.TA[1] == x && obj.AAM.M.TA[2] == y &&
+                    (obj.AAM.UM?.L?.ID ?? attackInfo.LID) == attackInfo.LID))
+        } catch (e) {
+            metrics.count("bot_attacks_total", { result: "timed_out", kingdom })
+            await resyncUnits()
+            throw e
+        }
+        if (result == 0)
+            break
+        const error = err[result]
         metrics.count("bot_attacks_total", { result: "refused", kingdom })
-        metrics.count("bot_attack_refusals_total", { reason: err[result] ?? "UNKNOWN" })
-        if (err[result] == "LORD_IS_USED")
+        metrics.count("bot_attack_refusals_total", { reason: error ?? "UNKNOWN" })
+        if (error == "LORD_IS_USED")
             console.warn("attackCommanderBusy", attackInfo.LID, " ", kingdom, " ", `${x}:${y}`, " ", require("node:path").basename(caller, ".js"))
-        if (err[result] == "ATTACK_TOO_MANY_UNITS")
+        if (Object.hasOwn(LEARNS_FROM, error))
             console.error("attackRejectedDetails", JSON.stringify({
-                kingdomID, x, y, lordID: attackInfo.LID, ...context, ...attackShape(attackInfo),
+                error, kingdomID, x, y, lordID: attackInfo.LID, ...context, ...attackShape(attackInfo),
             }))
         await resyncUnits()
-        throw err[result]
+        if (!attackRoom.refused(error, attackInfo, target, tries))
+            throw error
+        console.warn("attackSmaller", `${x}:${y}`)
     }
     metrics.count("bot_attacks_total", { result: "sent", kingdom })
     // The attack is on its way: a throw from here on would have the caller free a commander that is marching.
