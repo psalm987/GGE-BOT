@@ -68,7 +68,8 @@ const asRows = value => Array.isArray(value) ? value : []
 function ruleLines() {
     const read = (key, item) => asRows(pluginOptions[key]).map(row => ({
         item, to: Number(row.toKingdom), from: Number(row.fromKingdom), wodID: Number(row[item]),
-        below: Number(row.below), upTo: Number(row.upTo), keep: Math.max(0, Number(row.senderKeep) || 0),
+        // A floor above the top-up can only mean "keep it filled up to that".
+        below: Math.min(Number(row.below), Number(row.upTo)), upTo: Number(row.upTo), keep: Math.max(0, Number(row.senderKeep) || 0),
     }))
     return [...read("troopRules", "troop"), ...read("toolRules", "tool")]
 }
@@ -76,7 +77,7 @@ function ruleLines() {
 /**
  * The rules grouped by the kingdom they fill: `{ plans: [{ to, from, lines }], problems }`. The game takes one
  * transfer into a kingdom at a time, so the first rule for a kingdom names its sender and a rule naming another one
- * is left out. A rule out of Berimond, a troop rule into it, one between one kingdom and itself, or whose top-up is under its floor, is left out too.
+ * is left out. A rule out of Berimond, a troop rule into it or one between one kingdom and itself is left out too.
  */
 function planRules(lines) {
     const plans = new Map()
@@ -84,7 +85,7 @@ function planRules(lines) {
     const takes = line => KINGDOMS.has(line.to) || line.to == KingdomID.berimond && line.item == "tool"
     for (const line of lines) {
         const valid = takes(line) && KINGDOMS.has(line.from) && line.to != line.from && units.has(line.wodID) &&
-            line.below >= 1 && line.upTo >= line.below
+            line.below >= 1
         if (!valid) {
             problems.add("badRule")
             continue

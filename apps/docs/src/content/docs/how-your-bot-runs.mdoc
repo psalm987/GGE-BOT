@@ -85,6 +85,8 @@ The {% term id="attack-cap" %}attack cap{% /term %} is the most attack plugins o
 
 The {% term id="daily-attack-limit" %}daily attack limit{% /term %} is the most attacks the bot sends in a day, across every attack module of the account. Set it in the account's {% ui key="common:nav.settings" /%}, on the {% ui key="client:drawer.accountSettings" /%} tab, under **Attack**. When the bot reaches it, it stops attacking for the day. The game's own daily limit still applies.
 
+The bot also keeps its own safety limits, which you can't change: at most 50 attacks in any 10 minutes and 180 in any hour, over every module of the account. When it reaches one, all attacks rest and go on by themselves. The {% term id="log" %}log{% /term %} and the module's status say how many minutes are left, so you don't need to stop and start the bot.
+
 ## When the game says not now {% #not-now %}
 
 Sometimes the game says {% term id="not-now" %}not now{% /term %}. It refuses an action because of the state of the game, not because of a problem. A cooldown is still running, a queue is full, or a castle has too few resources. These refusals pass by themselves.

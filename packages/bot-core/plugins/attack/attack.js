@@ -427,9 +427,26 @@ function sampleGapMs() {
     const variance = parseFloat(pluginOptions.attackDelayRandomizationSeconds)
     return (humanize.lognormal_delays ? lognormalDelay : boxMullerRandom)(baseDelay * 1000, (baseDelay + variance) * 1000)
 }
-async function waitForCraSlot() {
-    for (let waitMs = Math.max(nextCraAt - Date.now(), craLimitWaitMs()); waitMs > 0; waitMs = Math.max(nextCraAt - Date.now(), craLimitWaitMs()))
+async function waitForCraSlot(soonerMs = 0) {
+    const waitLeft = () => Math.max(nextCraAt - soonerMs - Date.now(), craLimitWaitMs())
+    for (let waitMs = waitLeft(); waitMs > 0; waitMs = waitLeft()) {
+        const restMs = craLimitWaitMs()
+        if (restMs >= REST_TO_TELL_MS)
+            tellRest(restMs)
         await sleep(waitMs)
+        if (restMs >= REST_TO_TELL_MS && !botConfig.externalEvent)
+            reportUsage()
+    }
+}
+
+/** A rest at CRA_LIMITS shorter than this looks like any gap between attacks. */
+const REST_TO_TELL_MS = 60_000
+/** Says how long the attacks rest: a silent rest of up to an hour looked like a bot that hangs, and players restarted it. */
+function tellRest(restMs) {
+    const minutes = Math.ceil(restMs / 60_000)
+    console.log("attacksRest", minutes)
+    reportStatus("waiting", "statusAttacksRest", { minutes })
+    metrics.count("bot_attack_idle_seconds_total", { cause: "shared_limit" }, restMs / 1000)
 }
 function noteCra() {
     lastCraAt = Date.now()
@@ -817,7 +834,7 @@ let reportCleanup
  * out. It may wait outside the queue (`turn.outsideQueue`); the `cra` then waits for the gap again. When it resolves to
  * false nothing is sent and sendAttack resolves to undefined, as for no attack this turn.
  */
-async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, beforeSend, ...context } = {}) {
+async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, beforeSend, soonerMs, ...context } = {}) {
     const caller = callerFile()
     const kingdom = String(kingdomID)
     if (isCastleLocked(kingdomID, attackInfo.SX, attackInfo.SY)) {
@@ -832,11 +849,11 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
     }
     if (humanize.attack_dialog)
         await openAttackDialog()
-    await waitForCraSlot()
+    await waitForCraSlot(soonerMs)
     if (beforeSend && !await beforeSend())
         return undefined
     // beforeSend may have waited outside the queue while other attacks took the gap.
-    await waitForCraSlot()
+    await waitForCraSlot(soonerMs)
     if (!commitSend(attackInfo.LID)) {
         metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })
         throw "LORD_TAKEN"

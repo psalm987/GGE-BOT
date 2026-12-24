@@ -70,6 +70,19 @@ A few places worth knowing:
 - {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.accountSettings" /%}: the pause between attacks, the **Daily attack limit**, which {% term id="time-skip" %}time skips{% /term %} the bot may use, the **Shutoff timer**, and whether the bot may read [gge-tracker.com timetables](#gge-tracker).
 - {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.schedule" /%}: turn on {% ui key="client:schedule.toggle" /%} to let the bot work only inside the windows you set.
 
+## Copy settings to another account {% #settings-file %}
+
+You can save the settings of every module to a file and load them into another of your accounts, or give the file to someone else.
+
+1. Open the account that has the settings. Choose {% ui key="common:nav.settings" /%}, then the {% ui key="client:drawer.accountSettings" /%} tab.
+2. On the {% ui key="client:settingsFile.title" /%} card, choose {% ui key="client:settingsFile.save" /%}.
+3. Open the other account at the same place and choose {% ui key="client:settingsFile.load" /%}.
+4. Check how many modules the file replaces and switches on, then confirm.
+
+The file replaces the settings of the modules in it, also whether each is on. Passwords, the schedule, Discord channels and the [gge-tracker.com](#gge-tracker) boxes are not in the file. The account keeps its own.
+
+Castles differ between accounts. A row that names a {% term id="main-castle" %}main castle{% /term %} uses the other account's main castle in the same {% term id="kingdom" %}kingdom{% /term %}. A row that names any other castle the account doesn't have is left out, and the message says how many. Look through modules that name single castles, {% term id="commander-game" %}commanders{% /term %} or map positions before you start the bot.
+
 ## Start and stop a bot {% #start-stop %}
 
 Choose {% ui key="common:action.start" /%} on the card, or {% ui key="client:overview.start" /%} at the top of the account's Command Center. The bot signs in and the status changes to {% ui key="ui:status.running" /%}. Choose {% ui key="common:action.stop" /%} to end the {% term id="run" %}bot run{% /term %}. A stopped bot stays stopped until you start it again.

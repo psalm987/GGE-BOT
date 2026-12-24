@@ -273,6 +273,36 @@ test("every attack plugin together sends at most 50 attacks in any 10 minutes an
     expect(busiest(game.craAt, 60 * 60_000)).toBe(180)
 }, 60_000)
 
+test("a rest at the shared limits is said once with its minutes, and a restart isn't needed to go on", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const log = vi.spyOn(console, "log").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "6", attackDelayRandomizationSeconds: "4" })
+    for (let i = 0; i < 200; i++)
+        game.queue()
+    await vi.advanceTimersByTimeAsync(2 * 60 * 60_000)
+    const rests = log.mock.calls.filter(([key]) => key == "attacksRest")
+    const longGaps = game.gaps().filter(gap => gap > 70_000)
+    expect(rests).toHaveLength(longGaps.length)
+    expect(Math.max(...longGaps), "the hourly limit rests for many minutes, as Affy's logs show").toBeGreaterThan(14 * 60_000)
+    expect(Math.max(...rests.map(call => call[1])) * 60_000).toBeGreaterThanOrEqual(Math.max(...longGaps) - 60_000)
+    expect(game.craAt).toHaveLength(200)
+}, 60_000)
+
+test("a plugin's faster attacks take their seconds off the gap, and never pass the shared limits", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const game = craGame({ attackDelaySeconds: "6", attackDelayRandomizationSeconds: "0" })
+    for (let i = 0; i < 80; i++)
+        game.mod.waitToAttack(() => game.mod.sendAttack(army, 0, 610, 600, { soonerMs: 2000 })).catch(() => {})
+    await vi.advanceTimersByTimeAsync(20 * 60_000)
+    const gaps = game.gaps()
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
+    expect(gaps[0]).toBeLessThan(4500)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(50)
+}, 60_000)
+
 test("by default attacks are 6 seconds apart plus up to 4 at random", () => {
     const { mod } = loadModule("plugins/attack/attack.js", { mainThread: true })
     const defaults = Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))

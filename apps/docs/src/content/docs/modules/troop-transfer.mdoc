@@ -34,7 +34,7 @@ Only kingdom castles send and take transfers: the {% term id="main-castle" %}mai
 - **Sent from** is the kingdom whose castle sends them.
 - **Troop** or **Tool** is what to keep stocked.
 - **When fewer than** is the stock that starts a transfer.
-- **Fill up to** is the stock the transfer brings the kingdom to. It must be at least **When fewer than**.
+- **Fill up to** is the stock the transfer brings the kingdom to. When it is less than **When fewer than**, the transfer starts below **Fill up to** instead.
 - **Sender keeps** is how many the sending castle always keeps.
 
 The game takes one transfer into a kingdom at a time. So each kingdom has one sender: the first rule for a kingdom names it, and a later rule that names another sender for that kingdom is not used.
@@ -69,7 +69,7 @@ While the bot is running, the module's card on [Live map](/modules/live-map/#mod
 - **A transfer is still on its way into that kingdom.** The next one leaves once it lands.
 - **The sending castle doesn't have enough** of a unit for the whole top-up. It resumes when it has.
 - **A kingdom in your rules has no castle on this account**, or it isn't known yet.
-- **A rule can't be used.** Check the rule's kingdoms and amounts.
+- **A rule can't be used.** Check the rule's kingdoms.
 - **No rules are set.** Add a row.
 
 ## Settings {% #settings %}

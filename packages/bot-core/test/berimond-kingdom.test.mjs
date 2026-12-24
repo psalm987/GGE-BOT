@@ -245,6 +245,80 @@ describe("the Berimond Kingdom plugin", () => {
         expect(sent(bot, "cra")[0]).toMatchObject({ TX: 1409, TY: 110 })
     })
 
+    describe("with a lane picked", () => {
+        const map = () => structuredClone(require("./fixtures/protocol/berimond-towers.json").AI)
+        const attacked = game => [...new Set(game.attacks.map(a => `${a.TX}:${a.TY}`))]
+
+        test.each([[1, "top", "1397:5"], [2, "middle", "1501:63"], [3, "bottom", "1409:110"]])("choice %i attacks the first standing tower of the %s lane", async (berimondLane, _, tower) => {
+            const { game } = await started({ freeSpace: 0, map: map(), options: { berimondLane } })
+            await runFor(3 * MINUTE)
+            expect(attacked(game)).toEqual([tower])
+        })
+
+        test("goes on with the next tower when one falls, though a fallen tower stays on the map, and stops at the end of the lane", async () => {
+            const live = map()
+            const { game, messages } = await started({ freeSpace: 0, map: live, camp: [[546, 50_000], [614, 1000], [649, 1000], [651, 1000]], options: { berimondLane: 2 } })
+            const fall = key => { const t = live.find(r => `${r[1]}:${r[2]}` == key); t[4] = 1; for (const r of live) if (Array.isArray(r[5])) r[5] = r[5].filter(([x, y]) => `${x}:${y}` != key) }
+            await runFor(2 * MINUTE)
+            fall("1501:63")
+            await runFor(2 * MINUTE)
+            expect(attacked(game)).toEqual(["1501:63", "1512:80"])
+            fall("1512:80")
+            await runFor(2 * MINUTE)
+            expect(lastStatus(messages)).toMatchObject({ state: "stopped", reasonKey: "statusBerimondTowersDone" })
+        })
+
+        test("a front tower that isn't ready is tried again within about a minute, and no tower behind it is looked at", async () => {
+            let busy = true
+            const { bot, game } = await started({ freeSpace: 0, map: map(), options: { berimondLane: 2 }, refuse: cmd => cmd == "aci" && busy ? "COOLING_DOWN" : undefined })
+            await runFor(2 * MINUTE)
+            expect(game.attacks).toEqual([])
+            busy = false
+            await runFor(2 * MINUTE)
+            expect(attacked(game)).toEqual(["1501:63"])
+            expect(sent(bot, "ssi").every(p => p.TX == 1501)).toBe(true)
+        })
+    })
+
+    test("a refused attack in a lane is tried again on the same tower, and a second one in a row stops with its reason", async () => {
+        const map = require("./fixtures/protocol/berimond-towers.json").AI
+        let left = 1
+        const once = await started({ freeSpace: 0, map, options: { berimondLane: 2 }, refuse: cmd => cmd == "cra" && left-- > 0 ? "INVALID_AREA" : undefined })
+        await runFor(4 * MINUTE)
+        expect([...new Set(once.game.attacks.map(a => `${a.TX}:${a.TY}`))]).toEqual(["1501:63"])
+        expect(memoryWrites(once.messages, "dropped").flat()).toEqual([])
+        const always = await started({ freeSpace: 0, map, options: { berimondLane: 2 }, refuse: cmd => cmd == "cra" ? "INVALID_AREA" : undefined })
+        await runFor(6 * MINUTE)
+        expect(lastStatus(always.messages)).toMatchObject({ state: "stopped", reasonKey: "statusBerimondTwoRefusals" })
+    })
+
+    test("a listed tower that has fallen is dropped, though the map still shows it", async () => {
+        const map = require("./fixtures/protocol/berimond-towers.json").AI
+        const { game, messages } = await started({ freeSpace: 0, map, options: { berimondTower1: "1490:74", berimondTower2: "1501:63" } })
+        await runFor(2 * MINUTE)
+        expect(game.attacks.map(a => `${a.TX}:${a.TY}`)[0]).toBe("1501:63")
+        expect(memoryWrites(messages, "dropped").at(-1)).toEqual(["1490:74"])
+    })
+
+    test("faster attacks leave about 2 seconds sooner and keep the army gap", async () => {
+        const paceOf = async berimondFaster => {
+            const { game } = await started({ freeSpace: 0, camp: [[546, 500_000]], options: { berimondFaster, berimondTower2: "" } })
+            vi.spyOn(console, "log").mockImplementation(() => {})
+            const at = []
+            for (let t = 0; t < 5 * MINUTE && at.length < 25; t += 100) {
+                await vi.advanceTimersByTimeAsync(100)
+                if (game.attacks.length > at.length)
+                    at.push(Date.now())
+            }
+            const gaps = at.slice(1).map((t, i) => t - at[i])
+            return { mean: gaps.reduce((a, b) => a + b, 0) / gaps.length, least: Math.min(...gaps) }
+        }
+        const plain = await paceOf(false)
+        const faster = await paceOf(true)
+        expect(faster.least).toBeGreaterThanOrEqual(3400)
+        expect(plain.mean - faster.mean, JSON.stringify({ plain, faster })).toBeGreaterThan(700)
+    })
+
     test("does nothing before event 3 runs", async () => {
         vi.useFakeTimers({ now: 1_800_000_000_000 })
         const { bot, messages } = berimondGame()

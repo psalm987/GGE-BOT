@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Alert, App, Button, Skeleton, Typography } from "antd"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { Schedule } from "@gge/contracts"
 import { messageOf } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { AccountRuns } from "../components/AccountHistory.tsx"
 import { AccountSettings } from "../components/AccountSettings.tsx"
+import { SettingsFileCard } from "../components/SettingsFileCard.tsx"
 import { ScheduleEditor, scheduleProblem } from "../components/ScheduleEditor.tsx"
 import { useCurrentAccount } from "../current-account.tsx"
 import { setUnsaved } from "../unsaved.ts"
@@ -14,8 +15,20 @@ import { setUnsaved } from "../unsaved.ts"
 export function AccountSettingsTab() {
     const account = useCurrentAccount()
     const catalog = useQuery(orpc.plugins.catalog.queryOptions())
+    const [dirty, setDirty] = useState(false)
+    // A loaded file replaces what the form started from, so the form starts again.
+    const [loads, setLoads] = useState(0)
+    const onDirty = useCallback((unsaved: boolean) => {
+        setUnsaved(unsaved)
+        setDirty(unsaved)
+    }, [])
     if (!catalog.data) return <Skeleton active paragraph={{ rows: 6 }} />
-    return <AccountSettings account={account} catalog={catalog.data} onDirty={setUnsaved} />
+    return (
+        <>
+            <AccountSettings key={loads} account={account} catalog={catalog.data} onDirty={onDirty} />
+            <SettingsFileCard account={account} catalog={catalog.data} unsaved={dirty} onLoaded={() => setLoads(n => n + 1)} />
+        </>
+    )
 }
 
 export function ScheduleTab() {

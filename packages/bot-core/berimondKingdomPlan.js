@@ -48,12 +48,48 @@ function readTowers(options, dropped = []) {
     return { towers, bad: parsed.filter(tower => !tower).length }
 }
 
+// ---- Lanes ----
+/** The lanes to the enemy capital, by the `berimondLane` choice; the first choice is the player's own list. */
+const LANES = Object.freeze([undefined, "top", "middle", "bottom"])
+/** The first and last camp number of each lane's towers on the red side, from the player's end to the capital. */
+const LANE_CAMPS = Object.freeze({ middle: [4, 19], top: [20, 33], bottom: [34, 47] })
+/** The blue side numbers its towers this much higher. */
+const BLUE_CAMPS = 44
+const BLUE_KING = -410
+
+/** A tower's map record as the lanes use it (docs/protocol/berimond-kingdom.md, "Tower AI layout"). */
+const readTowerRecord = ({ x, y, extraData = [] }) => ({
+    x: Number(x), y: Number(y), key: `${x}:${y}`, owner: Number(extraData[0]),
+    fallen: Number(extraData[1]) == 1, locked: Array.isArray(extraData[2]) && extraData[2].length > 0, camp: Number(extraData[6]),
+})
+
+/** The standing towers of `owner`'s `lane`, the one nearest the player's side first, without the `dropped` keys. */
+function laneTowers(areaInfos, owner, lane, dropped = []) {
+    const [first, last] = LANE_CAMPS[lane].map(camp => camp + (owner == BLUE_KING ? BLUE_CAMPS : 0))
+    return areaInfos.filter(info => Number(info?.type) == TARGET.areaType).map(readTowerRecord)
+        .filter(t => t.owner == owner && t.camp >= first && t.camp <= last && !t.fallen && !dropped.includes(t.key))
+        .sort((a, b) => a.camp - b.camp).map(({ x, y, key }) => ({ x, y, key }))
+}
+
+/** The map squares, 100 tiles wide, that hold `owner`'s towers of `lane`. The bottom lane alone lies on both rows. */
+const laneBoxes = (owner, lane) => (lane == "bottom" ? [0, 100] : [0]).flatMap(y =>
+    (owner == BLUE_KING ? [1300, 1400, 1500] : [1200, 1100, 1000]).map(x => [x, y, x + 99, y + 99]))
+
+/** What a look's map record says of a tower: "tower" when it can be attacked, "fallen", "locked" behind another, or "notTower". */
+function readLook(areaInfo) {
+    if (Number(areaInfo?.type) != TARGET.areaType)
+        return "notTower"
+    const { fallen, locked } = readTowerRecord(areaInfo)
+    return fallen ? "fallen" : locked ? "locked" : "tower"
+}
+
 /**
- * The tower list. `find` means the player listed none and the game's own finder picks each tower, so nothing is
+ * The tower list. `ordered` means a lane: every tower is locked behind the one before it, so the first is dropped only
+ * once it is gone. `find` means the player listed none and the game's own finder picks each tower, so nothing is
  * dropped and the list never runs out. `stop` is set once the plugin is done for this event.
  */
-function newQueue(towers, { find = false } = {}) {
-    return { towers: [...towers], order: towers.map(t => t.key), find, seen: [], lookFails: {}, refusedInARow: 0, stop: !find && towers.length == 0 ? "towersDone" : undefined }
+function newQueue(towers, { find = false, ordered = false } = {}) {
+    return { towers: [...towers], order: towers.map(t => t.key), find, ordered, seen: [], lookFails: {}, refusedInARow: 0, stop: !find && towers.length == 0 ? "towersDone" : undefined }
 }
 
 function drop(queue, key, reason) {
@@ -65,13 +101,19 @@ function drop(queue, key, reason) {
 
 /** How long a tower that isn't ready waits before the plugin looks at it again. */
 const HOLD_MS = 5 * 60_000
+/** With no other tower to go on with, it is looked at again this soon. */
+const ONLY_HOLD_MS = 60_000
 
-/** The tower `key` isn't ready: it moves to the back of the list and waits until `now` + HOLD_MS. No refusal is counted. */
+/** The tower `key` isn't ready: it waits at the back of the list, or in its place in a lane. No refusal is counted. */
 function holdTower(queue, key, now) {
     const tower = queue.towers.find(t => t.key == key)
     if (!tower)
         return queue
-    return { ...queue, towers: [...queue.towers.filter(t => t.key != key), tower], heldUntil: { ...queue.heldUntil, [key]: now + HOLD_MS } }
+    const only = queue.ordered || queue.towers.length == 1
+    return {
+        ...queue, towers: queue.ordered ? queue.towers : [...queue.towers.filter(t => t.key != key), tower],
+        heldUntil: { ...queue.heldUntil, [key]: now + (only ? ONLY_HOLD_MS : HOLD_MS) },
+    }
 }
 
 /**
@@ -79,6 +121,8 @@ function holdTower(queue, key, now) {
  * the player typed them in, ahead of the towers still waiting.
  */
 function firstFree(queue, now) {
+    if (queue.ordered)
+        return { queue, waitMs: Math.max(0, (queue.heldUntil?.[queue.towers[0].key] ?? 0) - now) }
     const held = key => (queue.heldUntil?.[key] ?? 0) > now
     const typed = key => { const i = queue.order?.indexOf(key) ?? -1; return i < 0 ? Infinity : i }
     const free = queue.towers.filter(t => !held(t.key)).sort((a, b) => typed(a.key) - typed(b.key))
@@ -89,7 +133,8 @@ function firstFree(queue, now) {
 }
 
 /**
- * What a look (`ssi`) at the first tower means: "tower", "empty" (INVALID_POSITION), "notTower" or "failed". An empty
+ * What a look (`ssi`) at the first tower means: "tower", "fallen", "locked", "empty" (INVALID_POSITION), "notTower" or
+ * "failed". A fallen tower stays on the map and is dropped, and one locked behind another is held. An empty
  * spot or something else there drops the tower and is no refusal: destroyed where a tower was seen this event, else
  * never found. A failed look waits and tries again, and the third failure in a row drops the tower.
  */
@@ -100,22 +145,30 @@ function afterLook(queue, look) {
         const { [tower.key]: _, ...lookFails } = queue.lookFails
         return { queue: { ...queue, lookFails, seen: seen ? queue.seen : [...queue.seen, tower.key] }, effect: { use: tower } }
     }
+    if (look == "locked")
+        return { queue, effect: { hold: tower.key } }
+    if (look == "fallen")
+        return drop(queue, tower.key, "destroyed")
     if (look == "empty")
         return drop(queue, tower.key, seen ? "destroyed" : "notFound")
     if (look == "notTower")
         return drop(queue, tower.key, seen ? "destroyed" : "wrongCoordinates")
     const fails = (queue.lookFails[tower.key] ?? 0) + 1
+    if (fails > LOOK_WAITS_MS.length && queue.ordered)
+        return { queue, effect: { waitMs: LOOK_WAITS_MS.at(-1) } }
     if (fails > LOOK_WAITS_MS.length)
         return drop(queue, tower.key, "lookFailed")
     return { queue: { ...queue, lookFails: { ...queue.lookFails, [tower.key]: fails } }, effect: { waitMs: LOOK_WAITS_MS[fails - 1] } }
 }
 
-/** An attack on `key` was "sent" or "refused". A refused tower is dropped, and a second refusal in a row stops the plugin. */
+/** An attack on `key` was "sent" or "refused". A refused tower is dropped, or held in a lane, and a second refusal in a row stops the plugin. */
 function afterAttack(queue, key, outcome) {
     if (outcome == "sent")
         return { queue: { ...queue, refusedInARow: 0 }, effect: {} }
     const refusedInARow = queue.refusedInARow + 1
     const counted = { ...queue, refusedInARow, stop: queue.stop ?? (refusedInARow >= 2 ? "twoRefusals" : undefined) }
+    if (queue.ordered)
+        return { queue: counted, effect: { hold: key } }
     return queue.find ? { queue: counted, effect: { refused: key } } : drop(counted, key, "refused")
 }
 
@@ -310,7 +363,7 @@ function advisorStep({ info, tokens, mayActivate, leftMs }) {
 }
 
 module.exports = {
-    EVENT, KINGDOM, TARGET, TOWER_BOXES, WAVE_ONE_MIN, TOOL_ROOM, NO_CUT, ATTACK_OUTCOMES, HOLD_MS, holdTower, firstFree,
+    EVENT, KINGDOM, TARGET, TOWER_BOXES, WAVE_ONE_MIN, TOOL_ROOM, NO_CUT, ATTACK_OUTCOMES, HOLD_MS, ONLY_HOLD_MS, LANES, laneTowers, laneBoxes, readLook, holdTower, firstFree,
     parseTower, readTowers, newQueue, afterLook, afterAttack, attackOutcome,
     towerLevel, troopRoom, cutAfterTooMany, autofillWave, waveOneSoldiers,
     isSendable, resupplyPlan, transferPlan, resupplyBackoffMs, STARTING_CAMPS, MIN_LEVEL, openRequest,
