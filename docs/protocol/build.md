@@ -102,9 +102,10 @@ A step also waits when the building is under way, in the build queue or damaged,
 2. Finish a build under way with time skips, where the player ticked that. Only `gca.BD` buildings in state 2 or 13 are skipped.
 3. Buy an expansion, where the player ticked that. It takes no queue slot.
 4. With no free slot in the queue, wait until the first build ends.
-5. Go through the plan's rows in order. The first row that can act sends one request.
+5. Go through the plan's rows in order for what is missing. The first row that can act builds one at level 1 on the first free spot.
+6. Go through the rows again for what to raise. The lowest of a row's `count` best buildings rises one level.
 
-For a row, the `count` best buildings are raised first, one level at a time. New ones are then built at level 1 on the first free spot.
+A row that lacks only wood and stone keeps its price, so a later row acts only on what is left over. A row with no free spot keeps the price of the next expansion while that one waits for wood and stone. A row that lacks coins, a currency or another resource keeps nothing, as those may never come.
 
 The plugin reads the castle again before the next step.
 
@@ -146,7 +147,7 @@ After each look that leaves a castle's plan unfinished, the plugin emits `buildL
 |---|---|
 | `castle` | The castle as `protocols.js` holds it |
 | `need` | `{ wood, stone }`: what the rest of the plan costs. It counts every level still to go, new buildings from level 1 and the expansions the player's level allows. It leaves out levels the castle can't build and levels that cost aquamarine. |
-| `nothingPayable` | True when the plan has next steps that wood and stone pay for and the castle can pay none of them |
+| `nothingPayable` | True when the plan has next steps that wood and stone pay for and the castle can pay none of them, or keeps what it has for a row that lacks only those |
 | `waiting` | True when a step waits for resources |
 | `lookAgainIn(ms)` | Brings the castle's next look forward. It also takes a promise of a number. |
 
