@@ -536,7 +536,8 @@ async function resupply() {
     if (allowanceNow() < 1)
         return jitter(MINUTE) + recent[0].at + HOUR - Date.now()
     const hasRoom = resupplyTroops.length > 0 && freeSpace >= threshold
-    if (!hasRoom && toolsNeeded(beri).length == 0)
+    // Tools need a soldier with them, so a full camp waits for both.
+    if (!hasRoom && (freeSpace < 1 || toolsNeeded(beri).length == 0))
         return boxMullerRandom(MINUTE, 2 * MINUTE)
     const sending = sendingCastles()
     if (sending.length == 0)

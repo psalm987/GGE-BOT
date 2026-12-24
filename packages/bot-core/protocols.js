@@ -492,12 +492,13 @@ const clientSendCarts = (castle, x, y, horse, goods) => cartTurn(() => setCastle
 }))
 
 /**
- * Moves troops from a castle to another kingdom: `units` is `[[wodID, amount]]`. Resolves to the result code.
+ * Moves troops from a castle to another kingdom: `units` is `[[wodID, amount]]`. Resolves to the result code, which
+ * the caller handles: a load the game says has no troops doesn't stop the bot.
  * The shape was captured live (docs/protocol/berimond-kingdom.md).
  */
 const clientKingdomTroopTransfer = (sourceAreaID, sourceKingdomID, targetKingdomID, units) => troopTransferTurn(async () => {
     await sendXT("kut", JSON.stringify({ SCID: sourceAreaID, SKID: sourceKingdomID, TKID: targetKingdomID, CID: -1, A: units }))
-    const [, result] = await waitForResult("kut", 1000 * 10)
+    const [, result] = await waitForResult("kut", 1000 * 10, undefined, ["MOVEMENT_HAS_NO_UNITS"], true)
     return result
 })
 const SubActiveQuests = e => ({

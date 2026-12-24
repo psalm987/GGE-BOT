@@ -196,7 +196,7 @@ function logRefusal(key, msg) {
 /** Counts inbound game frames, so a reply that several waiting plugins hear is judged once. */
 let inboundFrame = 0
 let lastJudgedFrame
-function checkForIssues(result) {
+function checkForIssues(result, quietErrors) {
     if (lastJudgedFrame === inboundFrame)
         return
     lastJudgedFrame = inboundFrame
@@ -204,7 +204,7 @@ function checkForIssues(result) {
         importantErrors++
     if (importantErrors == 8)
         return fatal("tooManyImportantErrors")
-    if (err[result] == "MOVEMENT_HAS_NO_UNITS")
+    if (err[result] == "MOVEMENT_HAS_NO_UNITS" && !quietErrors.includes("MOVEMENT_HAS_NO_UNITS"))
         return fatal("MOVEMENT_HAS_NO_UNITS")
     if (err[result] == "CANT_START_NEW_ARMIES")
         return fatal("CANT_START_NEW_ARMIES")
@@ -213,6 +213,7 @@ function checkForIssues(result) {
 /**
  * `quietErrors` names the refusals the caller expects and handles itself, which are not logged and stay off the
  * Problems list. With `keepOnProblems` the caller only logs them in its own words, and they still go on the list.
+ * `MOVEMENT_HAS_NO_UNITS` stops the bot unless it is named there.
  */
 const waitForReply = (key, timeout, func, quietErrors = [], keepOnProblems = false) => new Promise((resolve, reject) => {
     if (timeout == undefined)
@@ -245,7 +246,7 @@ const waitForReply = (key, timeout, func, quietErrors = [], keepOnProblems = fal
 
         const msg = (_result == undefined || _result == 0) ? "TIMED_OUT" : !err[_result] ? _result : err[_result]
         if(result != 0)
-            checkForIssues(result)
+            checkForIssues(result, quietErrors)
         if (!func(Object(data), Number(_result)))
             return
         if (_result != 0 && quietErrors.includes(msg) && !keepOnProblems)

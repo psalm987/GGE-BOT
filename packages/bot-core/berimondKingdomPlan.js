@@ -301,7 +301,8 @@ function resupplyPlan({ freeSpace, threshold, held }) {
  * `{ short }` with the most troops a castle holds when the camp has room but none reaches the threshold, or `{}` when
  * there is nothing to send. Each source is `{ castle, troops, tools }`: `troops` as `held` in resupplyPlan, `tools` how
  * many of each it holds by wodID. `needed` is what the camp lacks of each tool, `[wodID, amount]`. No more than
- * `allowance` troops and tools go, troops first. The game takes one transfer into the camp at a time.
+ * `allowance` troops and tools go, troops first. The game refuses tools without a soldier (`MOVEMENT_HAS_NO_UNITS`),
+ * so one goes with them when no more do. The game takes one transfer into the camp at a time.
  */
 function transferPlan({ freeSpace, threshold, sources, needed, allowance = Infinity }) {
     let best, short
@@ -309,10 +310,12 @@ function transferPlan({ freeSpace, threshold, sources, needed, allowance = Infin
         const step = resupplyPlan({ freeSpace: Math.min(freeSpace, allowance), threshold: Math.min(threshold, allowance), held: troops })
         if (step.short !== undefined && troops.length)
             short = Math.max(short ?? 0, step.short)
-        const units = [...step.units ?? []]
-        let left = allowance - units.reduce((sum, [, n]) => sum + n, 0)
-        for (const [wodID, amount] of needed) {
-            const n = Math.min(amount, tools.get(wodID) ?? 0, left)
+        const toolsHere = needed.filter(([wodID, amount]) => amount > 0 && tools.get(wodID) > 0)
+        const escort = freeSpace >= 1 && allowance >= 2 && toolsHere.length ? troops.slice(0, 1).map(([wodID]) => [wodID, 1]) : []
+        const units = [...step.units ?? escort]
+        let left = units.length ? allowance - units.reduce((sum, [, n]) => sum + n, 0) : 0
+        for (const [wodID, amount] of toolsHere) {
+            const n = Math.min(amount, tools.get(wodID), left)
             if (n > 0) {
                 units.push([wodID, n])
                 left -= n
