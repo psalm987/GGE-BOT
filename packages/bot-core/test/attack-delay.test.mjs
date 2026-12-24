@@ -10,6 +10,7 @@ afterEach(() => {
 })
 
 const err = require("../err.json")
+const { PluginMemory } = require("../actions.json")
 const TOO_MANY_UNITS = Number(Object.keys(err).find(code => err[code] == "ATTACK_TOO_MANY_UNITS"))
 const LORD_IS_USED = Number(Object.keys(err).find(code => err[code] == "LORD_IS_USED"))
 const army = { LID: 4, SX: 50, SY: 60, x: 610, y: 600, A: [], RW: [] }
@@ -17,9 +18,13 @@ const army = { LID: 4, SX: 50, SY: 60, x: 610, y: 600, A: [], RW: [] }
 /**
  * attack.js against a game that answers each `cra` 100 ms later. `craAt` collects when each cra was sent, and `refuse(n)`
  * says whether the game refuses the nth one: true refuses it with ATTACK_TOO_MANY_UNITS, a number with that code.
+ * `memory` is what attack.js kept in earlier runs, and `kept` what the next run would be handed.
  */
-function craGame(options, humanize, { refuse = () => false } = {}) {
+function craGame(options, humanize, { refuse = () => false, memory } = {}) {
     const bot = fakeBot()
+    const kept = { ...memory }
+    bot.botConfig.pluginMemory = { attack: memory ?? {} }
+    const parentPort = { on() {}, postMessage: ([type, write]) => type == PluginMemory && (kept[write.key] = write.value) }
     const craAt = []
     bot.sendXT = async (cmd, params) => {
         if (cmd == "dcl")
@@ -33,7 +38,7 @@ function craGame(options, humanize, { refuse = () => false } = {}) {
     }
     bot.botConfig.plugins.attack = { attackLimit: "", ...options }
     bot.botConfig.ggeConfig = { humanize }
-    const { mod } = loadModule("plugins/attack/attack.js", { bot, extra: { "protocols": { resources: {} } } })
+    const { mod } = loadModule("plugins/attack/attack.js", { bot, parentPort, extra: { "protocols": { resources: {} } } })
     /** Queues one attack that spends `screenMs` on its target screen first, as a plugin does before it sends. */
     const queue = ({ screenMs = 0, dryRun = false } = {}) => mod.waitToAttack(async () => {
         if (screenMs)
@@ -41,7 +46,7 @@ function craGame(options, humanize, { refuse = () => false } = {}) {
         return mod.sendAttack(army, 0, 610, 600, { dryRun })
     }).catch(() => {})
     const gaps = () => craAt.slice(1).map((at, i) => at - craAt[i])
-    return { bot, mod, craAt, queue, gaps }
+    return { bot, mod, craAt, queue, gaps, kept }
 }
 
 /** Runs the clock until `count` cra have gone out, or `limitMs` has passed. */
@@ -261,15 +266,15 @@ test("while beforeSend waits outside the queue another attack goes out, and the 
 /** The most cra in any `windowMs` of the sends at `craAt`. */
 const busiest = (craAt, windowMs) => Math.max(...craAt.map((t, i) => craAt.filter(u => u >= t && u < t + windowMs).length))
 
-test("every attack plugin together sends at most 50 attacks in any 10 minutes and 180 in any hour", async () => {
+test("every attack plugin together sends at most 30 attacks in any 10 minutes and 180 in any hour", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
     for (let i = 0; i < 600; i++)
         game.queue()
     await vi.advanceTimersByTimeAsync(3 * 60 * 60_000)
-    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(50)
-    expect(busiest(game.craAt, 10 * 60_000)).toBe(50)
+    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(30)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(30)
     expect(busiest(game.craAt, 60 * 60_000)).toBe(180)
 }, 60_000)
 
@@ -284,10 +289,46 @@ test("a rest at the shared limits is said once with its minutes, and a restart i
     const rests = log.mock.calls.filter(([key]) => key == "attacksRest")
     const longGaps = game.gaps().filter(gap => gap > 70_000)
     expect(rests).toHaveLength(longGaps.length)
-    expect(Math.max(...longGaps), "the hourly limit rests for many minutes, as Affy's logs show").toBeGreaterThan(14 * 60_000)
+    expect(Math.max(...longGaps), "no rest is the 27 minutes a player reported on 2026-12-24").toBeLessThan(10 * 60_000)
     expect(Math.max(...rests.map(call => call[1])) * 60_000).toBeGreaterThanOrEqual(Math.max(...longGaps) - 60_000)
     expect(game.craAt).toHaveLength(200)
 }, 60_000)
+
+test("a bot started again counts the attacks of the run before it", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const options = { attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }
+    const craAt = []
+    let memory
+    for (let run = 0; run < 12; run++) {
+        const game = craGame(options, {}, { memory })
+        for (let i = 0; i < 40; i++)
+            game.queue()
+        await vi.advanceTimersByTimeAsync(8 * 60_000)
+        // The stopped run's timers must not send into the next one. Clearing them sets the clock back to its start.
+        const stoppedAt = Date.now()
+        vi.clearAllTimers()
+        vi.setSystemTime(stoppedAt)
+        craAt.push(...game.craAt)
+        memory = JSON.parse(JSON.stringify(game.kept))
+    }
+    expect(busiest(craAt, 10 * 60_000)).toBe(30)
+    expect(busiest(craAt, 60 * 60_000)).toBeLessThanOrEqual(180)
+    expect(craAt.length, "it still attacks after each start").toBeGreaterThan(200)
+}, 60_000)
+
+test("kept attacks that are too old, in the future or unreadable hold nothing back", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const now = Date.now()
+    for (const sentAt of [Array(180).fill(now - 61 * 60_000), Array(180).fill(now + 60 * 60_000), Array(180).fill("x"), "x"]) {
+        const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }, {}, { memory: { sentAt } })
+        game.queue()
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(game.craAt).toHaveLength(1)
+    }
+})
 
 test("a plugin's faster attacks take their seconds off the gap, and never pass the shared limits", async () => {
     vi.useFakeTimers()
@@ -300,7 +341,7 @@ test("a plugin's faster attacks take their seconds off the gap, and never pass t
     const gaps = game.gaps()
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
     expect(gaps[0]).toBeLessThan(4500)
-    expect(busiest(game.craAt, 10 * 60_000)).toBe(50)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(30)
 }, 60_000)
 
 test("by default attacks are 6 seconds apart plus up to 4 at random", () => {

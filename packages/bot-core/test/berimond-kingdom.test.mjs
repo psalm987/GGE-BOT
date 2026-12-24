@@ -284,7 +284,8 @@ describe("the Berimond Kingdom plugin", () => {
             await runFor(2 * MINUTE)
             expect(attacked(game)).toEqual(["1501:63", "1512:80"])
             fall("1512:80")
-            await runFor(2 * MINUTE)
+            // By now the attacks rest at the shared 10-minute limit, and the plugin looks at the lane again only after it.
+            await runFor(12 * MINUTE)
             expect(lastStatus(messages)).toMatchObject({ state: "stopped", reasonKey: "statusBerimondTowersDone" })
         })
 

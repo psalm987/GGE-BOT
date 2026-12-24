@@ -326,12 +326,18 @@ let announced = false
  * Every attack plugin of an account shares these limits on cra sent, refused ones included: at most `most` in any
  * `windowMs`. The one account the game banned (2026-12-19) had sent 80 in its busiest 10 minutes and 296 in its busiest
  * hour, on the old 4-second delay and 900 an hour; no account that stayed under 44 and 193 was banned.
+ *
+ * `most` per 10 minutes is a sixth of the hour's: at 50, the hour was used up in 33 minutes and the attacks then rested for 27.
  */
 const SHARED_HOURLY_ATTACKS = 180
-const CRA_LIMITS = [{ most: 50, windowMs: 10 * 60_000 }, { most: SHARED_HOURLY_ATTACKS, windowMs: 60 * 60_000 }]
+const CRA_LIMITS = [{ most: SHARED_HOURLY_ATTACKS / 6, windowMs: 10 * 60_000 }, { most: SHARED_HOURLY_ATTACKS, windowMs: 60 * 60_000 }]
 const LONGEST_WINDOW_MS = Math.max(...CRA_LIMITS.map(l => l.windowMs))
-/** When each cra of the last LONGEST_WINDOW_MS was sent, oldest first. */
-const recentCras = []
+const memory = pluginMemory(__filename)
+/** When each cra of the last LONGEST_WINDOW_MS was sent, oldest first. Kept across runs, or a restart would hand out the limits again. */
+const recentCras = keptCras(memory.get("sentAt"))
+function keptCras(sentAt, now = Date.now()) {
+    return Array.isArray(sentAt) ? sentAt.filter(t => Number.isFinite(t) && t > now - LONGEST_WINDOW_MS && t <= now) : []
+}
 /** How long the next cra must wait so no window of CRA_LIMITS holds more than its `most`. */
 function craLimitWaitMs(now = Date.now()) {
     while (recentCras.length > 0 && recentCras[0] <= now - LONGEST_WINDOW_MS)
@@ -811,7 +817,6 @@ function spyWave(report, { inventory, level, effects = {}, ranged = true }) {
     }
 }
 
-const memory = pluginMemory(__filename)
 const attackRoom = createAttackRoom({ limits: memory.get("room"), save: limits => memory.set("room", limits) })
 
 /** Watches `sne` for the plugin's reports, started by the plugin's first attack that asks for deletion. */
@@ -872,6 +877,7 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         }
         await sendXT("cra", JSON.stringify(attackInfo))
         recentCras.push(Date.now())
+        memory.set("sentAt", recentCras)
         noteCra()
         let result
         try {
