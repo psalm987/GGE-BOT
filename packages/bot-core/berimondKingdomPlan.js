@@ -13,15 +13,13 @@ const TARGET = Object.freeze({ kingdom: KINGDOM, areaType: 17 })
 const TOWER_BOXES = Object.freeze([1, 2, 3, 4, 5].map(n => `berimondTower${n}`))
 /** The fewest soldiers the first wave sends, as Lazy Lord's editor checks. */
 const WAVE_ONE_MIN = 32
-/** Tools a side holds in Berimond. */
+/** Tools a side holds when the tower's level is unknown. A known level holds what the game's own formula says. */
 const TOOL_ROOM = Object.freeze({ flank: 30, front: 40 })
 /** Soldiers a side holds when the tower's level is unknown. */
 const TYPED_ROOM = Object.freeze({ flank: 52, front: 156 })
 const MINUTE = 60_000
 /** After a failed look the tower is looked at again after these waits; one failure more drops it. */
 const LOOK_WAITS_MS = Object.freeze([2 * MINUTE, 4 * MINUTE])
-const ALL_CUT_STEP = 2, ALL_CUT_MAX = 20
-const NO_CUT = Object.freeze({ cut: 0, allCut: 0 })
 const RESUPPLY_FIRST_WAIT_MS = 2 * MINUTE, RESUPPLY_MAX_WAIT_MS = 30 * MINUTE
 
 const num = value => Number(value) || 0
@@ -179,7 +177,6 @@ const ATTACK_OUTCOMES = Object.freeze({
     // attack plugins hold a target that isn't ready, and is no refusal. A tower that fell is dropped by its next look.
     ATTACK_SCREEN_REFUSED: "cooling", COOLING_DOWN: "cooling",
     MISSING_UNITS: "retry", LORD_IS_USED: "retry", TIMED_OUT: "retry", CASTLE_LOCKED: "retry", LORD_TAKEN: "retry", CANT_START_NEW_ARMIES: "retry",
-    ATTACK_TOO_MANY_UNITS: "tooMany",
     WONT_REACH_IN_TIME: "eventOver", EVENT_ALREADY_ENDED: "eventOver",
     NOT_ENOUGH_CURRENCY1: "coins",
     ATTACK_LIMIT_REACHED: "dailyLimit",
@@ -195,23 +192,18 @@ function towerLevel(areaInfo) {
 
 /**
  * The soldiers each side may hold against a tower of `level`: attackers are 5 x level + 8, at most 260, and 320 from
- * level 70; a flank takes 20% of them, rounded up, and the middle the rest. The commander's `effects` raise each side,
- * all commanders lose `allCut` percent, and this commander `cut` soldiers more, after refusals for too many units.
+ * level 70; a flank takes 20% of them, rounded up, and the middle the rest. The commander's `effects` raise each side.
  */
-function troopRoom(level, effects = {}, { cut = 0, allCut = 0 } = {}) {
+function troopRoom(level, effects = {}) {
     let base = { ...TYPED_ROOM }
     if (level > 0) {
         const attackers = level <= 69 ? Math.min(260, 5 * level + 8) : 320
         const flank = Math.ceil(0.2 * attackers)
         base = { flank, front: attackers - 2 * flank }
     }
-    const share = 1 - allCut / 100
-    const side = (amount, bonus) => Math.max(1, Math.floor(amount * (1 + num(bonus) / 100) * share) - cut)
+    const side = (amount, bonus) => Math.floor(amount * (1 + num(bonus) / 100))
     return { flank: side(base.flank, effects.attackUnitAmountFlank), front: side(base.front, effects.attackUnitAmountFront) }
 }
-
-/** The cuts after the game refused a commander's attack for too many units: double its own, and 2% more for all. */
-const cutAfterTooMany = ({ cut, allCut }) => ({ cut: cut == 0 ? 1 : cut * 2, allCut: Math.min(ALL_CUT_MAX, allCut + ALL_CUT_STEP) })
 
 const isSoldier = info => Boolean(info?.role) && num(info.fightType) == 0
 /** The camp's own auxiliaries are left out of autofill, as Lazy Lord's plugin leaves them. */
@@ -344,8 +336,8 @@ const openRequest = start => ["fsc", { ID: start.id, PWR: 0, OC2: 0, SID: KINGDO
 const resupplyBackoffMs = failures => Math.min(RESUPPLY_MAX_WAIT_MS, RESUPPLY_FIRST_WAIT_MS * 2 ** (failures - 1))
 
 module.exports = {
-    EVENT, KINGDOM, TARGET, TOWER_BOXES, WAVE_ONE_MIN, TOOL_ROOM, NO_CUT, ATTACK_OUTCOMES, HOLD_MS, ONLY_HOLD_MS, LANES, laneTowers, laneBoxes, readLook, holdTower, firstFree,
+    EVENT, KINGDOM, TARGET, TOWER_BOXES, WAVE_ONE_MIN, TOOL_ROOM, ATTACK_OUTCOMES, HOLD_MS, ONLY_HOLD_MS, LANES, laneTowers, laneBoxes, readLook, holdTower, firstFree,
     parseTower, readTowers, newQueue, afterLook, afterAttack, attackOutcome,
-    towerLevel, troopRoom, cutAfterTooMany, autofillWave, waveOneSoldiers,
+    towerLevel, troopRoom, autofillWave, waveOneSoldiers,
     isSendable, resupplyPlan, transferPlan, resupplyBackoffMs, STARTING_CAMPS, MIN_LEVEL, openRequest,
 }

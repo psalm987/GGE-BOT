@@ -212,6 +212,16 @@ function addSupportToolWaves(attackInfo, supportTools) {
             [side, { T: T.map(() => [-1, 0]), U: U.map(() => [-1, 0]) }])))
 }
 
+/** Each cut is told once a run: the same plan is cut the same way on every attack. */
+const toldCuts = new Set()
+function tellToolsCut(item, planned, sent) {
+    const cut = `${item}: ${planned} > ${sent}`
+    if (toldCuts.has(cut))
+        return
+    toldCuts.add(cut)
+    console.warn("armyToolsCut", cut)
+}
+
 /**
  * Fills the empty `cra` that `getAttackInfo` built from a wave plan, taking what it sends out of `inventory`.
  * The plan's last wave repeats for every wave after it. A wave that names an in-game preset sends what the game
@@ -238,6 +248,8 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
         // Some tools, such as the veteran banner, the game takes only so many of in one wave (amountPerWave).
         const perWave = Number(found?.unitInfo.amountPerWave) > 0 ? Number(found.unitInfo.amountPerWave) - (inWave.get(found) ?? 0) : Infinity
         const amount = planned ? Math.min(planned.amount, space, perWave) : 0
+        if (found && !soldier && space < Math.min(planned.amount, perWave))
+            tellToolsCut(planned.item, planned.amount, Math.max(0, space))
         if (amount <= 0)
             return 0
         const unit = found

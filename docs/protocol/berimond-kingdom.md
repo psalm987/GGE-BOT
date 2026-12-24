@@ -110,6 +110,20 @@ The camp's inventory (`gui.I`) shows what an attack costs. Unit 546 went from 54
 
 The landing is a push 88 s later (live, 88.6 s and 87.4 s). It brings `gie`, `gmu`, `uar`, `gpc`, `cat`, `gaa`, `ufp` and `pep`. No battle report or win flag arrived. Whether the hit won can only be read from the faction points.
 
+### Whether a hit won
+
+**Live** (2026-12-23, five won hits): the points (`pep`) came 0.09 to 0.43 s after the march landed, and the march home (`cat`) within 0.1 s after them. The `cat` names the commander in `UM.L` and the troops left in `A.A`. A battle report (`sne`, type 6) followed only because the run had asked for them (`AASM` 1). A run of more than 25 attacks asks for none.
+
+So `berimondResults.js` counts a hit as won when the points rise within 2 s of it, and as home when a march home follows. A lost hit has not been recorded. That it brings neither push is an inference. The game's own wins and defeats come from `aao`, which the plugin asks for about every 15 minutes while the advisor is on, and they settle it.
+
+The plugin keeps the tally of the event in its memory under `results`: `total` and `commanders` (by the number the player sees) with `landed`, `won` and `home`, `stops` with the runs that ended early by failure code ([advisors.md](advisors.md#failure-codes)), and `game` with the `aao` totals. In Grafana:
+
+```sql
+select c.key::int as commander, (c.value->>'landed')::int as landed, (c.value->>'won')::int as won, (c.value->>'home')::int as home
+from plugin_memory m join game_accounts a on a.id = m.account_id, jsonb_each(m.data->'results'->'commanders') c
+where m.plugin = 'berimondKingdom' and a.name = '<account>' order by 1
+```
+
 ## Faction points and sides
 
 | Source | Fields | Live values |
@@ -192,13 +206,14 @@ Lazy Lord's plugin attacks these towers from a list the player types, and refill
 | `ssi {TX, TY, KID: 10}` looks at a tower. `INVALID_POSITION` (6) means nothing stands there: the tower was destroyed, or the position was never a tower | Lazy Lord; the request is live | medium |
 | A look that fails some other way is no refusal. Lazy Lord looks again after 2 minutes, then 4, and drops the tower at the third failure in a row | Lazy Lord's own choice | not a game fact |
 | The tower's level is `AI[7]`, `extraData[4]`. Lazy Lord matched it to a tower where the game showed 111 soldiers on a flank with a +73.6% bonus: level 87 gives 64 a flank, and 64 x 1.736 is 111 | Lazy Lord, one sample | medium |
-| A side holds at most 52 soldiers on a flank and 156 in the middle when the numbers are typed, and 30 tools on a flank and 40 in the middle | Lazy Lord | medium |
+| A side holds at most 52 soldiers on a flank and 156 in the middle when the numbers are typed | Lazy Lord | medium |
+| A side holds 30 tools on a flank and 40 in the middle against levels 50 to 68, and 40 and 50 from level 69. The legend skill for more flank tools counts only against real players and alien or collector castles, never a tower (its owner is -410) | Client code, `CombatConst.getTotalAmountTools` and `CastleAttackWaveVO` | high for the formula; that the tower's level is `AI[7]` is medium |
 | A side set to the maximum holds what the game allows the commander: attackers are 5 x level + 8, at most 260, and 320 from level 70. A flank takes 20% of them, rounded up, and the middle the rest. The commander's flank and front bonuses raise each side, rounded down. The camp's castle bonuses (`AE` in the `aci` reply) count too | Lazy Lord; the same formula as `getMaxAttackers` in `plugins/attack/attack.js` | medium |
 | The first wave needs at least 32 soldiers | Lazy Lord's settings editor | low (why 32 is not stated) |
 | `aci {TX, TY, SX, SY, KID: 10}` opens the attack screen from the camp. Its reply is matched on `gaa.AI[1]` and `gaa.AI[2]`. `INVALID_AREA` (203) means the tower is gone | Lazy Lord; the request is live | medium for `INVALID_AREA` |
 | `cra` against a tower carries `AV: 1` and a courtyard `RW` of 8 slots, and its reply is matched on `AAM.M.KID == 10` and `AAM.M.TA[1..2]` | Live (`cra_1`, `cra_2`), and Lazy Lord | high |
 | An attack the game refuses means the tower should not be tried again, except `MISSING_UNITS`, `ATTACK_TOO_MANY_UNITS` and `WONT_REACH_IN_TIME`. Lazy Lord stops after two refusals in a row | Lazy Lord's own choice | not a game fact |
-| `ATTACK_TOO_MANY_UNITS` (313) on a maximum side: Lazy Lord takes 1 soldier off that commander's sides, then 2, 4 and so on, and 2% more off every commander's, at most 20% | Lazy Lord's own choice | not a game fact |
+| `TOO_MANY_TOOLS` (240), `ATTACK_TOO_MANY_UNITS` (313) or `ATTACK_TOO_MANY_UNIT_TYPES` (467): the attack goes again smaller, up to 4 times, and the size the game takes is kept for a day (`attackRoom.js`, every attack module). 467 has not been seen live, and what it counts is a guess | The bot's own choice | not a game fact |
 | `WONT_REACH_IN_TIME` (315) means the event ends before the attack lands | Lazy Lord | medium |
 | `fuc {CID}` returns `{FUC}`, the camp's free places. It counts troops out on attacks and follows camp upgrades. `CID` is the camp's id, which is new each event (Lazy Lord saw 120 and then 41). `INVALID_AREA` means the id is wrong | Lazy Lord; one reply is live (`{FUC: 185}` for camp 55) | medium |
 | A refill is `kut` from the main castle, then `msk` with `TT` 1 to skip its trip (see "Moving troops in") | Live, and Lazy Lord | high |

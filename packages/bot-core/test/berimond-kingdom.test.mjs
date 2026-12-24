@@ -90,15 +90,35 @@ describe("the Berimond Kingdom plugin", () => {
         expect(ours(bot).length).toBe(after)
     })
 
-    test("too many units cuts this commander's sides on the next attack, and the tower stays", async () => {
+    test("too many units sends the same attack again smaller, and the tower stays", async () => {
         let refusedOnce = false
-        const { game } = await started({ freeSpace: 0, refuse: cmd => cmd == "cra" && !refusedOnce && (refusedOnce = true) ? "ATTACK_TOO_MANY_UNITS" : undefined })
+        const { bot, game } = await started({ freeSpace: 0, refuse: cmd => cmd == "cra" && !refusedOnce && (refusedOnce = true) ? "ATTACK_TOO_MANY_UNITS" : undefined })
 
-        await runFor(3 * MINUTE)
+        await runFor(MINUTE)
+
+        const [refused, taken] = sent(bot, "cra")
+        expect([refused.A[0].L.U[0][1], refused.A[0].M.U[0][1]]).toEqual([52, 156])
+        expect([taken.TX, taken.A[0].L.U[0][1], taken.A[0].M.U[0][1]]).toEqual([1409, 50, 152])
+        expect(game.attacks[0]).toEqual(taken)
+    })
+
+    test("a tower from level 69 gets 40 tools a flank and 50 in the middle", async () => {
+        const { game } = await started({ freeSpace: 0, towers: { "1409:110": 120 }, options: { berimondTower2: "" } })
+
+        await runFor(2 * MINUTE)
 
         const [wave] = game.attacks[0].A
-        expect(game.attacks[0].TX).toBe(1409)
-        expect([wave.L.U[0][1], wave.M.U[0][1]]).toEqual([Math.floor(52 * 0.98) - 1, Math.floor(156 * 0.98) - 1])
+        const tools = side => side.T.reduce((sum, [, n]) => sum + n, 0)
+        expect([tools(wave.L), tools(wave.M), tools(wave.R)]).toEqual([40, 50, 40])
+    })
+
+    test("a transfer the camp has no tents for goes again with half the troops", async () => {
+        let refusals = 0
+        const { bot } = await started({ refuse: cmd => cmd == "kut" && refusals++ == 0 ? "TOO_MUCH_UNITS" : undefined })
+
+        await runFor(10 * MINUTE)
+
+        expect(sent(bot, "kut").slice(0, 2).map(p => p.A)).toEqual([[[546, 185]], [[546, 92]]])
     })
 
     test("refills the camp from the main castle with kut and skips the two-hour trip with msk", async () => {
@@ -437,5 +457,67 @@ describe("with the Berimond advisor on", () => {
         await vi.advanceTimersByTimeAsync(0)
         repeat(4)
         expect(lastStatus(messages)).toMatchObject({ reasonKey: "statusBerimondEventOver" })
+    })
+
+    describe("the tally of how attacks end", () => {
+        /** One commander's attack is on its way and has just landed, or is still marching. */
+        const onTheWay = async (options, landed = true) => {
+            const world = await started({ freeSpace: 0, advisor: ACTIVE, lords: 1, options: on, ...options })
+            while (world.game.attacks.length == 0)
+                await vi.advanceTimersByTimeAsync(SECOND)
+            await vi.advanceTimersByTimeAsync(SECOND)
+            const [march] = world.protocols.movements.filter(m => m.owner.ownerID == world.bot.playerInfo.playerID)
+            if (landed)
+                await vi.advanceTimersByTimeAsync(march.arrivesAt + 200 - Date.now())
+            return { ...world, commander: String(march.lord.lordPosition + 1) }
+        }
+        const tally = messages => memoryWrites(messages, "results").at(-1)
+
+        test("a hit that raises the points and sends troops home is won, for its commander", async () => {
+            const { land, messages, commander } = await onTheWay()
+            land({ total: 2446751 + 1430, left: true })
+            await runFor(2 * MINUTE)
+            expect(tally(messages)).toMatchObject({ total: { landed: 1, won: 1, home: 1 }, commanders: { [commander]: { landed: 1, won: 1, home: 1 } } })
+        })
+
+        test("a hit that raises the points is won though nobody is left to come home", async () => {
+            const { land, messages } = await onTheWay()
+            land({ total: 2446751 + 1430 })
+            await runFor(2 * MINUTE)
+            expect(tally(messages).total).toEqual({ landed: 1, won: 1, home: 0 })
+        })
+
+        test("a hit the game answers with nothing is counted as landed and not won", async () => {
+            const { messages } = await onTheWay()
+            await runFor(2 * MINUTE)
+            expect(tally(messages).total).toEqual({ landed: 1, won: 0, home: 0 })
+        })
+
+        test("an attack the player cancels on its way is not counted", async () => {
+            const { land, messages } = await onTheWay({}, false)
+            land({ left: true, cmd: "mcm" })
+            await runFor(4 * MINUTE)
+            expect(tally(messages)).toBeNull()
+        })
+
+        test("why the game stopped a run is counted, for Berimond's advisor and not for messages from before the login", async () => {
+            const { bot, messages } = await onTheWay()
+            bot.xtHandler.emit("sne", { MSG: [[1, 120, "3+0+4", "", -1, 0, 0, 0, 0], [2, 120, "1+0+4", "", -1, 0, 0, 0, 0], [3, 120, "3+0+1", "", -1, 9000, 0, 0, 0]] }, 0)
+            await runFor(2 * MINUTE)
+            expect(tally(messages).stops).toEqual({ 4: 1 })
+        })
+
+        test("the game's own wins and defeats are kept beside it", async () => {
+            const { messages } = await onTheWay()
+            await runFor(8 * MINUTE)
+            expect(tally(messages).game).toMatchObject({ wins: 5, defeats: 3, unsent: 2, unitsLost: 174 })
+        })
+
+        test.each([["goes on after a restart in the same event", 3_600_000, 8], ["starts again with a new event", -1, 1]])("%s", async (_, endsIn, landed) => {
+            const before = { since: 1, total: { landed: 7, won: 2, home: 2 }, commanders: {}, stops: {} }
+            const { messages } = await onTheWay({ memory: { eventEndsAt: 1_800_000_000_000 + endsIn, dropped: [], results: before } })
+            await runFor(2 * MINUTE)
+            expect(tally(messages).total.landed).toBe(landed)
+        })
     })
 })
