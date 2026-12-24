@@ -145,7 +145,7 @@ export const MODULES: readonly ModuleDef[] = [
     soon("leveller", "attacks", "rank-3"),
     {
         ...live("nom-sam-daimyo", "attacks", "cloaked-figure-on-horseback", ["attackNomads", "attackSamurai", "attackDaimyo"], "per-plugin"),
-        global: { accountCap: true as const, each: "events" as const, soon: ["stopAfterDefeat", "nomadAdvisor"] },
+        global: { accountCap: true as const, each: "events" as const, soon: ["stopAfterDefeat"] },
     },
     live("storms", "attacks", "sinking-ship", ["attackStormForts", "meadReplaceStorm", "foodSendStorm"], "per-plugin"),
     live("fortress", "attacks", "locked-fortress",

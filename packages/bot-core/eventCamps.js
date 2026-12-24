@@ -57,6 +57,12 @@ const eventCampOptions = profile => [
     { type: "Number", key: "attacksPerRun", min: 0, max: 4500, unit: "attacks", default: 0 },
     { type: "Number", key: "scoreShutoff", min: 0, max: 999_999_999, default: 0, legacy: "text" },
     { type: "Number", key: "skipBudgetPerDay", min: 0, max: 5000, default: 0, showWhen: { key: "targetMode", in: SKIPPING } },
+    ...profile.advisor ? [
+        { type: "Label", key: "advisorSettings" },
+        { type: "Checkbox", key: "campAdvisor", default: false },
+        { type: "Number", key: "campAdvisorAttacks", min: 2, max: 9999, default: 25, showWhen: { key: "campAdvisor", in: [1] } },
+        { type: "Checkbox", key: "campAdvisorActivate", default: false, showWhen: { key: "campAdvisor", in: [1] } },
+    ] : [],
     { type: "Label", key: "horseSettings" },
     {
         type: "Select", key: "horse", selection: ["No horse", "Coin horse", "Feather", "By distance"], default: CAMP_HORSES.indexOf("distance"), copyToAll: true,
@@ -159,6 +165,8 @@ function campQueue(target, areas = [], room = () => 1) {
     const queue = {
         areas,
         room,
+        /** Whether `area` is left out for now, which a plugin may replace: the game's advisor attacks it. */
+        busy: _ => false,
         /** Whether one more skip fits the plugin's budget of skips in any 24 hours, and the player had one last time. */
         maySkip: (now = Date.now()) => target.skips && now >= skipsGoneUntil && (target.skipBudget == 0 || spent.total(now) < target.skipBudget),
         skipped: (now = Date.now()) => spent.add(now),
@@ -186,7 +194,7 @@ function campQueue(target, areas = [], room = () => 1) {
             const spaced = area => lastPick.has(keyOf(area)) && now - lastPick.get(keyOf(area)) >= LANDING_GAP_MS
             const hasRoom = area => heading(area) < queue.room(area) || (skipping && spaced(area))
             const freeFrom = skipping ? heldUntil : readyFrom
-            const index = areas.findIndex(area => freeFrom(area) <= now && hasRoom(area))
+            const index = areas.findIndex(area => !queue.busy(area) && freeFrom(area) <= now && hasRoom(area))
             if (index < 0)
                 return undefined
             const [area] = areas.splice(index, 1)
@@ -201,8 +209,8 @@ function campQueue(target, areas = [], room = () => 1) {
             if (area && area !== seen)
                 Object.assign(area, { extraData: seen.extraData, timeSinceRequest: seen.timeSinceRequest ?? Date.now() })
         },
-        /** The earliest time a camp is ready, or Infinity with no camps. */
-        nextReadyAt: () => Math.min(Infinity, ...areas.map(readyFrom)),
+        /** The earliest time a camp that isn't busy is ready, or Infinity with none. */
+        nextReadyAt: () => Math.min(Infinity, ...areas.filter(area => !queue.busy(area)).map(readyFrom)),
     }
     return queue
 }
@@ -301,7 +309,7 @@ async function areaAt(getAreaInfo, gridBoxes, kingdomID, { x, y }) {
  */
 const EVENT_PROFILES = {
     nomad: {
-        eventID: 72, areaType: "nomadCamp", logName: "campOfNomads", kingdom: 0, booster: "khanTabletBooster", classicCamps: "nomadCamps",
+        eventID: 72, areaType: "nomadCamp", advisor: "nomad", logName: "campOfNomads", kingdom: 0, booster: "khanTabletBooster", classicCamps: "nomadCamps",
         plainToolCount: 40, splitToolRoom: true, searchRadius: 100,
         ownOptions: [
             { type: "Checkbox", key: "eventWallToolsFirst", army: "autofill" },
@@ -312,7 +320,7 @@ const EVENT_PROFILES = {
         classicLevel: camp => 80 + camp.countVictory,
     },
     samurai: {
-        eventID: 80, areaType: "samCamp", logName: "campOfSamurai", kingdom: 0, booster: "samuraiTokenBooster", classicCamps: "samuraiCamps",
+        eventID: 80, areaType: "samCamp", advisor: "samurai", logName: "campOfSamurai", kingdom: 0, booster: "samuraiTokenBooster", classicCamps: "samuraiCamps",
         plainToolCount: 20, splitToolRoom: false, searchRadius: 100,
         ownOptions: [],
         isEventTool: info => info.samuraiTokenBooster != undefined,

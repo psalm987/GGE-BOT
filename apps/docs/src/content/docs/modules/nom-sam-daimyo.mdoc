@@ -71,6 +71,20 @@ If the map shows a Daimyo castle in a form the bot does not know, the tab attack
 - **Time skips a day** caps the skips, as above.
 - The account's {% term id="daily-attack-limit" %}daily cap{% /term %} on the {% ui key="client:drawer.accountSettings" /%} tab counts these attacks too.
 
+## Attack with the advisor {% #advisor %}
+
+The game sells an advisor for the Nomad camps and one for the Samurai camps. It repeats one attack by itself. Turn on **Attack with the event's advisor** and the bot sends each attack as a run of **Attacks in each advisor run**. The game then sends the same army and commander again each time the army comes home. Daimyo castles have no advisor.
+
+- **One run for each camp.** While a run lasts, the bot sends nothing else to that camp, spends no skips on it and keeps its commander busy. It goes on with your other camps and commanders.
+- **Activate it first.** Activate the advisor in the game, or turn on **Activate the advisor with a token** and the bot spends one advisor token you own. It asks once in each event. It spends no token in the last hour of the event, and it never buys one. While the advisor is not active, the bot sends each attack itself and says so in the log.
+- **Attacks per run** counts the attacks of the advisor too. The bot cuts a run short to fit. The score limit can't stop a run already started.
+
+A run goes on in the game when you stop the bot, and the advisor may spend your time skips whatever your skip settings say. Cancel a run in the game.
+
+{% aside type="note" id="camp-advisor-live" %}
+The bot has run the {% term id="berimond" %}Berimond{% /term %} advisor in the game, but not these two yet. They use the same messages in the game's own code. Start with a run of 2 and watch it before you set a longer one.
+{% /aside %}
+
 ## The All events card {% #all-events %}
 
 The {% ui key="client:module.global.titleEvents" /%} card shows the account's daily cap, with a link to change it. It also lists settings that are still to come: **Stop after a defeat** and **Nomad Advisor**. {% status kind="planned" /%}

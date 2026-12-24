@@ -1338,8 +1338,6 @@
   "module.global.titleEvents": "L-avvenimenti kollha",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Waqqaf wara telfa",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Waqqaf l-attakki ta' avveniment meta wieħed jintilef, sakemm tkun ħarist lejh.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Konsulent tan-Nomadi",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Ħalli l-Konsulent tan-Nomadi tal-logħba jmexxi l-kampijiet tan-Nomadi għalik.",
   "module.soon.title": "Għad ġej",
   "problems.action.cra": "Attakk",
   "problems.action.cds": "Stazzjonar tat-truppi",

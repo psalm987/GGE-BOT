@@ -1308,8 +1308,6 @@
   "module.global.titleEvents": "Všechny události",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Zastavit po porážce",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Zastaví útoky události, když jeden prohraje, dokud se na to nepodíváte.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomádský poradce",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Nechte Nomádského poradce ze hry obstarat tábory Nomádů za vás.",
   "module.soon.title": "Připravujeme",
   "problems.action.cra": "útok",
   "problems.action.cds": "umístění jednotek",

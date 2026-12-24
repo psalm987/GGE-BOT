@@ -4607,6 +4607,38 @@ async function driveNewModules(page) {
     assert(require("node:util").isDeepStrictEqual((await account()).plugins, before), "Ironhold's settings are back as they were")
 }
 
+/** The advisor settings of Nomads and Samurai: off by default, the rest shown once on, saved and read back. Daimyo has none. */
+async function driveCampAdvisors(page) {
+    const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const ironhold = await account()
+    await rpc(page, "account/setLocale", { locale: null })
+    try {
+        await page.setViewportSize(WIDE_VIEW)
+        await page.goto(`${CLIENT_URL}/a/${ironhold.id}/offense/nom-sam-daimyo`)
+        for (const [name, plugin] of [["Nomads", "attackNomads"], ["Samurai", "attackSamurai"]]) {
+            await page.getByRole("tab", { name: new RegExp(`Attack ${name}`) }).click()
+            const label = text => page.getByRole("tabpanel", { name: new RegExp(`Attack ${name}`) }).getByLabel(text, { exact: true }).filter({ visible: true })
+            const on = label("Attack with the event's advisor")
+            await on.waitFor()
+            const seen = { checked: await on.isChecked(), length: await label("Attacks in each advisor run").count() }
+            assert(!seen.checked && seen.length === 0, `${name}: the advisor is off, its settings hidden (${JSON.stringify(seen)})`)
+            await on.check()
+            assert(await label("Attacks in each advisor run").inputValue() === "25" && !await label("Activate the advisor with a token").isChecked(), `${name}: once on it shows 25 attacks and no token to spend`)
+            await label("Attacks in each advisor run").fill("2")
+            for (const help of ["The advisor may spend your time skips", "Try a run of 2 first", "It never buys a token"])
+                assert(await page.getByText(help).filter({ visible: true }).count() === 1, `${name}: the help says "${help}"`)
+            await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
+            for (let i = 0; i < 40 && (await account()).plugins[plugin]?.options.campAdvisorAttacks !== 2; i++) await page.waitForTimeout(250)
+            assert((await account()).plugins[plugin].options.campAdvisor === true, `${name}: the run of 2 is stored`)
+            await on.scrollIntoViewIfNeeded()
+            await page.screenshot({ path: `${out}/camp-advisor-${plugin}.png` })
+        }
+        await axe(page, "camp advisors 1440")
+    } finally {
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: ironhold.plugins })
+    }
+}
+
 /** The log scrolls inside its own box at any height, and Account settings saves the module settings to a file that loads into another account. */
 async function driveLogScrollAndSettingsFile(page) {
     const accounts = await rpc(page, "accounts/list")
@@ -5431,6 +5463,17 @@ async function driveStore(page) {
             await driveBuildSupply(demo)
         }
         await driveBerimond(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "camp-advisors") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveCampAdvisors(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

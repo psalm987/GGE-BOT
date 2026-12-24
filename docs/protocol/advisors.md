@@ -2,7 +2,7 @@
 
 An attack advisor repeats one attack for the player on the server. The player activates the advisor for an event, opens a camp or tower, picks **Advisor attack** on the attack screen with a repeat count, and sends the attack once. The server then sends the same army again and again until the count runs out, the army loses, or the player cancels. There are four advisors: Nomad camps, Samurai camps, Berimond Kingdom towers and Robber Barons. This page covers the first three; the Baron advisor is a subscription and works differently.
 
-The Berimond advisor was recorded live on 2026-12-23 (server `EmpireEx_26`): activation, a run of 2, a run of 5 that ran out of troops after 3, and a cancelled run of 5. Facts from it are marked **live**. The Nomad and Samurai advisors have not been recorded.
+The Berimond advisor was recorded live on 2026-12-23 (server `EmpireEx_26`): activation, a run of 2, a run of 5 that ran out of troops after 3, and a cancelled run of 5. Facts from it are marked **live**. The Nomad and Samurai advisors have not been recorded in use. The bot's support for them (`packages/bot-core/advisor.js`) is inferred from the client's code and from the event entries below.
 
 Every other fact on this page was read from the client as text (build `Game.bundle.0a573a85e2a663c5b880.js`, `ggs.dll.1f38cd64732e9519fb9d.js` and `items_v790.09.json`, fetched 2026-12-06). The table at the end gives each fact its source and confidence. To read the code at an offset, run `tools/protocol/ctx.py` with a pattern from the cited line.
 
@@ -30,6 +30,8 @@ Each event entry of `sei.E[]` carries three advisor fields at its top level:
 The client offers the advisor only when the event is active and `ACI` is above 0 (`getAdvisorTypeByEventID`). The Nomad, Samurai and Berimond event classes all read the same three keys.
 
 **Live:** event 3 had `ACI` 90, `AAF` 0 and `AAA` 0 before activation, and `AAA` 1 in the next `sei`. `AAA` was still 1 after a new login, so the advisor stays active for the event.
+
+**Live, before activation:** event 80 (Samurai) had `ACI` 78, `AAF` 0 and `AAA` 0 in the trace of 2026-11-21, and event 72 (Nomad) had `ACI` 77, `AAF` 0 and `AAA` 0 in the trace of 2026-11-22. So both events offer their advisor for their own token, as Berimond does.
 
 ## Activate: `aa`
 
@@ -135,7 +137,7 @@ Code 4 was seen in an `sne` message ([above](#when-a-run-stops-early)). The othe
 1. Which token goes when the event token and `AFT` are both held.
 2. What a lost attack looks like: whether a trip home follows, and with which `AAL`.
 3. The messages for too few coins, rubies, feathers or time skips.
-4. Whether the Nomad and Samurai advisors behave the same.
+4. Whether the Nomad and Samurai advisors behave the same. Their camps start a wait after some hits, which Berimond towers did not in the traces. The server may skip it with the player's time skips (failure code 5) or wait it out. The bot allows for both: when the next attack is a minute late it asks `aao`, and it keeps the camp and the commander while `C` counts the run.
 5. How buying a token looks. It costs real money.
 
 ## Sources

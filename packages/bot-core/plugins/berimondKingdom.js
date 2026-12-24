@@ -45,7 +45,8 @@ if (require("node:worker_threads").isMainThread) {
 const path = require("node:path")
 const { events, botConfig, playerInfo, xtHandler } = require("../ggeBot.js")
 const err = require("../err.json")
-const { castles, movementEvents, ClientCommands, ClassTypes, KingdomSkipType, AreaType, activeEvent, resources } = require("../protocols.js")
+const { castles, movementEvents, ClientCommands, ClassTypes, KingdomSkipType, AreaType, resources } = require("../protocols.js")
+const { ADVISORS, advisorFields, eventAdvisor } = require("../advisor.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack/attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("./commander.js")
 const { readArmy, fillFromPlan, choice, HORSES } = require("../army.js")
@@ -250,38 +251,7 @@ let finishedSaid = false
 const reportAttacking = tower => reportStatus("running", "statusBerimondAttacking", { tower: `${tower.x}:${tower.y}`, attacks, points: points ?? 0 })
 
 // ---- The attack advisor ----
-let advisorActivated = false
-/** A token costs real money, so activation is asked for once and never again. */
-let activationAsked = false
-let advisorOffSaid = false
-xtHandler.on("aa", (obj, result) => {
-    if (Number(result) == 0 && Number(obj?.AAT) == plan.ADVISOR)
-        advisorActivated = true
-})
-
-/** Whether the next attack starts an advisor run, activating the advisor first when the player allows it. */
-async function advisorReady() {
-    const tokens = (Number(resources.berimondAdvisorToken) || 0) + (Number(resources.advisorFreeToken) || 0)
-    const step = advisorActivated ? "active" : plan.advisorStep({
-        info: activeEvent(EVENT), tokens, mayActivate: activateAdvisor, leftMs: Number(memory.get("eventEndsAt")) - Date.now(),
-    })
-    if (step == "active")
-        return true
-    if (step == "activate" && !dryRun && !activationAsked) {
-        activationAsked = true
-        const { result } = await ask("aa", { AAT: plan.ADVISOR })
-        if (result === 0) {
-            advisorActivated = true
-            console.log("berimondAdvisorActivated")
-            return true
-        }
-        console.warn("berimondAdvisorRefused", err[result] ?? result ?? "TIMED_OUT")
-    }
-    if (!advisorOffSaid)
-        console.warn("berimondAdvisorInactive")
-    advisorOffSaid = true
-    return false
-}
+const advisor = eventAdvisor(ADVISORS.berimond, EVENT, { activated: "berimondAdvisorActivated", refused: "berimondAdvisorRefused", inactive: "berimondAdvisorInactive" })
 
 const reportAdvisor = (tower, number, count) => reportStatus("running", "statusBerimondAdvisor", { tower: `${tower.x}:${tower.y}`, number, count, attacks, points: points ?? 0 })
 
@@ -290,13 +260,13 @@ const repeats = new WeakSet()
 /** The attack loop runs. Once it stopped on an error, its status stays. */
 let attacking = false
 movementEvents.on("outgoing", movement => {
-    const { advisor } = movement
-    if (over || !attacking || advisor?.type != plan.ADVISOR || !(advisor.number > 1) || movement.owner.ownerID != playerInfo.playerID ||
+    const run = movement.advisor
+    if (over || !attacking || run?.type != ADVISORS.berimond.type || !(run.number > 1) || movement.owner.ownerID != playerInfo.playerID ||
         movement.targetAttack.type != AreaType.watchTower || repeats.has(movement))
         return
     repeats.add(movement)
     attacks++
-    reportAdvisor(movement.targetAttack, advisor.number, advisor.count)
+    reportAdvisor(movement.targetAttack, run.number, run.count)
 })
 
 /**
@@ -321,14 +291,14 @@ async function attackOnce(beri, towerInfo, commander, army) {
     if (plan.waveOneSoldiers(attackInfo) < plan.WAVE_ONE_MIN)
         throw "WAVE_ONE_SMALL"
     // Asked once the army is known to fill, so no token goes on an attack that can't leave.
-    const advised = useAdvisor && await advisorReady()
+    const advised = useAdvisor && await advisor.ready({ mayActivate: activateAdvisor, leftMs: Number(memory.get("eventEndsAt")) - Date.now(), dryRun })
     await pause(500, 1200)
     if (!soonerMs)
         await armyGap()
     if (over)
         return undefined
     if (advised)
-        Object.assign(attackInfo, plan.advisorFields(advisorAttacks))
+        Object.assign(attackInfo, advisorFields(ADVISORS.berimond.type, advisorAttacks))
     return sendAttack(attackInfo, KINGDOM, towerInfo.x, towerInfo.y, {
         dryRun, level: plan.towerLevel(towerInfo), soonerMs,
         // The attack dialog's own seconds count toward the army gap.

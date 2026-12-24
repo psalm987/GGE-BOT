@@ -1248,8 +1248,6 @@
   "module.global.titleEvents": "Tüm etkinlikler",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Yenilgiden sonra dur",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Bir saldırı kaybedildiğinde, sen bakana kadar o etkinliğin saldırılarını durdur.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Göçebe Danışmanı",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Göçebe kamplarını senin yerine oyunun Göçebe Danışmanı yönetsin.",
   "module.soon.title": "Sırada neler var",
   "problems.action.cra": "Bir saldırı",
   "problems.action.cds": "Birlik konuşlandırma",

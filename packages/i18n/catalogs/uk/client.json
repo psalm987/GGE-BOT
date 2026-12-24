@@ -1308,8 +1308,6 @@
   "module.global.titleEvents": "Усі події",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Зупинка після поразки",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Зупиняє атаки події, коли одну з них програно, доки ти її не переглянеш.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Радник кочівників",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Дозволити ігровому раднику кочівників проходити табори кочівників за тебе.",
   "module.soon.title": "Що ще буде",
   "problems.action.cra": "Атака",
   "problems.action.cds": "Дислокація військ",

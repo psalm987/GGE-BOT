@@ -1248,8 +1248,6 @@
   "module.global.titleEvents": "Kaikki tapahtumat",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Pysäytä tappion jälkeen",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Pysäyttää tapahtuman hyökkäykset, kun yksi hävitään, kunnes olet katsonut sen.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomadi-neuvoja",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Anna pelin Nomadi-neuvojan hoitaa paimentolaisleirit puolestasi.",
   "module.soon.title": "Vielä tulossa",
   "problems.action.cra": "Hyökkäys",
   "problems.action.cds": "Joukkojen sijoitus",

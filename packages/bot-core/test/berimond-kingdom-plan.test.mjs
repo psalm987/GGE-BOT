@@ -3,6 +3,8 @@ import { describe, expect, test } from "vitest"
 
 const require = createRequire(import.meta.url)
 const plan = require("../berimondKingdomPlan.js")
+const { loadModule } = require("./harness/load.cjs")
+const { advisorFields, advisorStep } = loadModule("advisor.js").mod
 const fixture = require("./fixtures/protocol/berimond-kingdom.json")
 
 const MINUTE = 60_000
@@ -290,7 +292,7 @@ describe("the attack advisor", () => {
         [7.9, { AAC: 7, AASM: 1, AAT: 3 }],
         [20_000, { AAC: 9999, AASM: 0, AAT: 3 }],
     ])("a run of %d attacks asks for %o", (count, fields) => {
-        expect(plan.advisorFields(count)).toEqual(fields)
+        expect(advisorFields(3, count)).toEqual(fields)
     })
 
     test.each([
@@ -303,10 +305,10 @@ describe("the attack advisor", () => {
         ["a token the bot may not spend", { ACI: 90, AAA: 0, AAF: 0 }, 1, false, "off"],
         ["no token", { ACI: 90, AAA: 0, AAF: 0 }, 0, true, "off"],
     ])("with %s", (_, info, tokens, mayActivate, step) => {
-        expect(plan.advisorStep({ info, tokens, mayActivate, leftMs: 86_400_000 })).toBe(step)
+        expect(advisorStep({ info, tokens, mayActivate, leftMs: 86_400_000 })).toBe(step)
     })
 
     test.each([[59, 0, "off"], [61, 0, "activate"], [59, 1, "active"]])("with %d minutes of the event left and AAA %d", (minutes, AAA, step) => {
-        expect(plan.advisorStep({ info: { ACI: 90, AAA, AAF: 0 }, tokens: 1, mayActivate: true, leftMs: minutes * 60_000 })).toBe(step)
+        expect(advisorStep({ info: { ACI: 90, AAA, AAF: 0 }, tokens: 1, mayActivate: true, leftMs: minutes * 60_000 })).toBe(step)
     })
 })

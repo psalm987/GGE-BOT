@@ -70,6 +70,7 @@ async function runEvent(plugin, options, {
         unlockInfoList: [{ kingdomID: 4, isUnlocked: true }],
         shopTurn: task => task(),
         lookTurn: task => task(),
+        activeEvent: () => ({ EID: eventID, ...start }),
         ClientCommands: {
             preSpyInfo: async (...spot) => lookAt(...spot),
             getNextMapObject: async () => nextMapObject ? nextMapObject() : (found.push(areas[0]), { areaInfo: areas[0] }),
@@ -92,6 +93,7 @@ async function runEvent(plugin, options, {
     const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses }, extra: { protocols, ...extra["pacing.js"] && { "pacing.js": extra["pacing.js"] } } }).mod
     const sent = []
     const refused = []
+    const stationed = []
     const statuses = []
     let handedOut = 0
     let commanderWanted
@@ -114,12 +116,12 @@ async function runEvent(plugin, options, {
             sent.push(structuredClone(attackInfo))
             if (sent.length >= sends && eventID)
                 bot.events.emit("eventStop", { EID: eventID })
-            return { AAM: { UM: { L: { VIS: 0 } }, M: { KID: kid, TA: [0, x, y], TT: 60, PT: 0 } } }
+            return { AAM: { UM: { L: { VIS: 0 }, AAT: attackInfo.AAT, AAC: attackInfo.AAC }, M: { KID: kid, TA: [0, x, y], TT: 60, PT: 0 } } }
         },
     }
     const commander = {
         waitForCommanderAvailable: () => (commanderWanted(), handedOut++ < sends) ? Promise.resolve({ lordID: 9, getEffects: () => effects }) : new Promise(() => {}),
-        freeCommander() {}, commanderRefused() {},
+        freeCommander() {}, commanderRefused() {}, commanderStationed: (lordID, until) => stationed.push({ lordID, until }),
     }
     const mapScan = { ...loadModule("mapScan.js", { bot }).mod, mapGrid: true, MAX_RADIUS: 100, scanGrid: async () => [...areas], wholeMapRects: () => [], areasAround: async (get, kid, origin, wanted, { radius = 50 } = {}) =>
         areas.filter(area => wanted(area) && Math.max(Math.abs(area.x - origin.x), Math.abs(area.y - origin.y)) <= radius) }
@@ -139,7 +141,7 @@ async function runEvent(plugin, options, {
     bot.events.emit(eventID ? "eventStart" : "load", { EID: eventID, ...start })
     for (let i = 0; i < wait && sent.length < sends; i++)
         await new Promise(resolve => setTimeout(resolve, 1))
-    return { cra: sent[0], sent, refused, statuses, skipped, requests, found, frames: bot.sent, bot, castle, protocols, movementEvents, askedForCommander }
+    return { cra: sent[0], sent, refused, stationed, statuses, skipped, requests, found, frames: bot.sent, bot, castle, protocols, movementEvents, askedForCommander }
 }
 
 module.exports = { runEvent, AreaType, KingdomID }

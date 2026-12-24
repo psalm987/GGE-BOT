@@ -1278,8 +1278,6 @@
   "module.global.titleEvents": "Toate evenimentele",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Oprire după o înfrângere",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Oprește atacurile unui eveniment când unul este pierdut, până te uiți la el.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Consilierul Nomazilor",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Lasă Consilierul Nomazilor din joc să se ocupe de taberele Nomazilor pentru tine.",
   "module.soon.title": "Ce urmează",
   "problems.action.cra": "un atac",
   "problems.action.cds": "o staționare de trupe",

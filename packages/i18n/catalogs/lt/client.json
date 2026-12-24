@@ -1308,8 +1308,6 @@
   "module.global.titleEvents": "Visi renginiai",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Sustoti po pralaimėjimo",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Sustabdyti renginio puolimus, kai vienas pralaimimas, kol jį peržiūrėsite.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomadų patarėjas",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Leisti žaidimo Nomadų patarėjui pulti klajoklių stovyklas už jus.",
   "module.soon.title": "Kas dar laukia",
   "problems.action.cra": "Puolimas",
   "problems.action.cds": "Karių dislokavimas",

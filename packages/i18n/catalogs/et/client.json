@@ -1248,8 +1248,6 @@
   "module.global.titleEvents": "Kõik sündmused",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Peatu pärast kaotust",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Peatab sündmuse rünnakud, kui üks kaotatakse, kuni oled selle üle vaadanud.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomaadide nõuandja",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "Lase mängu nomaadide nõuandjal nomaadide laagreid sinu eest hallata.",
   "module.soon.title": "Veel tulekul",
   "problems.action.cra": "Rünnak",
   "problems.action.cds": "Vägede paigutus",

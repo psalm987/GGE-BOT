@@ -1248,8 +1248,6 @@
   "module.global.titleEvents": "Alle eventer",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.name": "Stopp etter et nederlag",
   "modules.nom-sam-daimyo.soon.stopAfterDefeat.description": "Stopp angrepene i et event når ett tapes, til du har sett på det.",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.name": "Nomadrådgiver",
-  "modules.nom-sam-daimyo.soon.nomadAdvisor.description": "La spillets Nomadrådgiver ta seg av nomadeleirene for deg.",
   "module.soon.title": "Kommer senere",
   "problems.action.cra": "Et angrep",
   "problems.action.cds": "En stasjonering av tropper",
