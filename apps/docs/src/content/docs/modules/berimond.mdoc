@@ -94,7 +94,7 @@ The first wave must hold at least 32 soldiers. If the game says a wave has too m
 
 **Send troops once the camp has room for** is the least the bot sends at once. The default is 100. When no castle can send that many, or the game refuses the troops, the bot waits 2 minutes, then twice as long each time, up to 30 minutes.
 
-**Tools to keep stocked** has a row for each tool. When the camp holds fewer of it than the number in **When fewer than**, the bot sends enough to reach the number in **Fill up to**. Tools go with the troops, or alone when the camp has no room for troops.
+**Tools to keep stocked** has a row for each tool. When the camp holds fewer of it than the number in **When fewer than**, the bot sends enough to reach the number in **Fill up to**. The game takes tools only with a soldier, so tools go with the troops, or with one soldier when no more are due. A full camp gets its tools once it has room again.
 
 **Most troops and tools to send in any hour** limits how much leaves your castles. 0 sets no limit. The game takes one transfer into the camp at a time. The count starts again when the bot restarts.
 

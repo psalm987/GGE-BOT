@@ -360,6 +360,19 @@ describe("replies that name no request", () => {
         expect(bot.sent).toEqual([["kut", { SCID: 1234, SKID: 0, TKID: 10, CID: -1, A: [[546, 81], [507, 104]] }]])
     })
 
+    test("a kut refused for having no troops is the caller's to handle", async () => {
+        const quiet = []
+        const bot = fakeBot()
+        const waitForResult = bot.waitForResult
+        bot.waitForResult = (key, timeout, filter, ...handled) => (quiet.push([key, ...handled]), waitForResult(key, timeout, filter))
+        const { mod } = loadModule("protocols.js", { bot })
+        const sent = mod.ClientCommands.kingdomTroopTransfer(1234, 0, 10, [[614, 50]])
+        await tick()
+        bot.xtHandler.emit("kut", {}, 100)
+        expect(await sent).toBe(100)
+        expect(quiet).toEqual([["kut", ["MOVEMENT_HAS_NO_UNITS"], true]])
+    })
+
     test("a task that fails does not hold up the next one in its line", async () => {
         const { mod } = loadModule("protocols.js")
         const turn = mod.oneAtATime()

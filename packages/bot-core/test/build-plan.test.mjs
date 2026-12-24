@@ -247,7 +247,7 @@ describe("the next step for one plan row", () => {
     test("the missing ones are built before any is raised, as a player who asked for 55 tents needs them all first", () => {
         const castle = castleWith({ buildings: [built(111, 0, 0), built(110, 5, 0)] })
         expect(step(entry("Farm", 3, 3), castle)).toMatchObject({ kind: "build", row: { wodID: 110 } })
-        expect(step(entry("Farm", 3, 3), castleWith({ buildings: [built(111, 0, 0)], stock: { wood: 5 } }))).toEqual({ kind: "wait", reason: "resources" })
+        expect(step(entry("Farm", 3, 3), castleWith({ buildings: [built(111, 0, 0)], stock: { wood: 5 } }))).toEqual({ kind: "wait", reason: "resources", row: expect.objectContaining({ wodID: 110 }) })
     })
 
     test("once all are there, the lowest is raised, so they reach each level together", () => {
@@ -266,7 +266,7 @@ describe("the next step for one plan row", () => {
         const tiny = [{ wodID: 202, objectID: 9, x: 0, y: 0, rotation: 0 }]
         const castle = castleWith({ buildings: [built(110, 0, 0)], grounds: tiny })
         expect(step(entry("Farm", 2, 2), castle)).toMatchObject({ kind: "upgrade", row: { wodID: 111 } })
-        expect(plan.nextStep(entry("Farm", 2, 2), castle, context(), { roomComing: true })).toEqual({ kind: "wait", reason: "resources" })
+        expect(plan.nextStep(entry("Farm", 2, 2), castle, context(), { roomComing: expansions[0] })).toEqual({ kind: "wait", reason: "resources", row: expansions[0] })
     })
 
     test("a building that only fits turned is turned when the game lets it turn", () => {
@@ -285,7 +285,7 @@ describe("the next step for one plan row", () => {
     })
 
     test("too few resources wait, a price over storage blocks, a missing requirement blocks", () => {
-        expect(step(entry("Farm", 2, 1), castleWith({ buildings: [built(110)], stock: { wood: 1 } }))).toEqual({ kind: "wait", reason: "resources" })
+        expect(step(entry("Farm", 2, 1), castleWith({ buildings: [built(110)], stock: { wood: 1 } }))).toEqual({ kind: "wait", reason: "resources", row: expect.objectContaining({ wodID: 111 }) })
         expect(step(entry("Farm", 3, 1), castleWith({ buildings: [built(111)], storage: { wood: 100 } }))).toEqual({ kind: "blocked", reason: "overStorage" })
         expect(step(entry("Farm", 3, 1), castleWith({ buildings: [built(111)] }), context({ player: { level: 10, legendLevel: 0 } }))).toEqual({ kind: "blocked", reason: "needsLevel" })
         expect(step(entry("Farm", 4, 1), castleWith({ buildings: [built(112)] }))).toEqual({ kind: "blocked", reason: "notPossible" })
@@ -357,8 +357,8 @@ describe("the next expansion", () => {
     })
 
     test("waits for wood and stone above the floor, and is blocked when the storehouse can't hold the price", () => {
-        expect(next(castleWith({ stock: { stone: 79 } }))).toEqual({ kind: "wait", reason: "resources" })
-        expect(next(castleWith({ stock: { wood: 600 } }), context({ resourceFloor: 501 }))).toEqual({ kind: "wait", reason: "resources" })
+        expect(next(castleWith({ stock: { stone: 79 } }))).toEqual({ kind: "wait", reason: "resources", row: expect.objectContaining({ expansionLevel: "1" }) })
+        expect(next(castleWith({ stock: { wood: 600 } }), context({ resourceFloor: 501 }))).toMatchObject({ kind: "wait", reason: "resources" })
         const one = castleWith({ grounds: [ground, { wodID: 201, objectID: 2, x: 20, y: 0, rotation: 0 }], storage: { wood: 8000 } })
         expect(next(one)).toEqual({ kind: "blocked", reason: "overStorage" })
     })
@@ -408,6 +408,39 @@ describe("one look at a castle", () => {
         const castle = castleWith({ buildings: [built(112, 0, 0)] })
         const seen = look(castle, [entry("Farm", 4), entry("Dwelling")])
         expect(seen).toMatchObject({ kind: "build", entry: { building: "Dwelling" }, row: { wodID: 300 } })
+    })
+
+    test("a later row that costs less leaves the wood an earlier row waits for", () => {
+        const seen = look(castleWith({ stock: { wood: 25 } }), [entry("Farm"), entry("Dwelling")])
+        expect(seen).toMatchObject({ kind: "rest", waiting: true, notes: [{ building: "Farm", state: "waiting" }, { building: "Dwelling", state: "waiting" }] })
+    })
+
+    test("a later row spends what is left over once an earlier row's price is kept", () => {
+        const castle = castleWith({ buildings: [built(110)], stock: { wood: 125, stone: 10 } })
+        expect(look(castle, [entry("Farm", 2), entry("Dwelling")])).toMatchObject({ kind: "build", entry: { building: "Dwelling" } })
+        expect(look(castleWith({ buildings: [built(110), built(300, 5, 0)], stock: { wood: 160, stone: 10 } }), [entry("Farm", 2), entry("Barracks")])).toMatchObject({ kind: "build", entry: { building: "Barracks" } })
+    })
+
+    test("a row that waits for coins holds no wood back, as coins may never come", () => {
+        const castle = castleWith({ buildings: [built(310)] })
+        expect(look(castle, [entry("Barracks", 2), entry("Keep", 1), entry("Farm")], {}, context({ coins: 0 }))).toMatchObject({ kind: "build", entry: { building: "Farm" } })
+        const raising = castleWith({ buildings: [built(310), built(110, 5, 0)], stock: { wood: 100 } })
+        expect(look(raising, [entry("Barracks", 2), entry("Farm", 2)], {}, context({ coins: 0 }))).toMatchObject({ kind: "upgrade", entry: { building: "Farm" } })
+    })
+
+    test("what is missing in any row is built before any row is raised", () => {
+        const castle = castleWith({ buildings: [built(110)] })
+        expect(look(castle, [entry("Farm", 3), entry("Dwelling")])).toMatchObject({ kind: "build", entry: { building: "Dwelling" } })
+    })
+
+    test("a row with no room saves for the expansion, so a smaller building that fits doesn't spend it", () => {
+        // The farms leave a strip 4 wide: room for a Tower4, none for a Farm.
+        const farms = [0, 5, 10].flatMap(x => [0, 5, 10, 15].map(y => built(110, x, y)))
+        const edge = [0, 5, 10, 15].map(y => built(110, 19, y))
+        const castle = castleWith({ buildings: [...farms, ...edge], stock: { wood: 60 } })
+        const rows = [entry("Farm", 1, 20), entry("Tower4")]
+        expect(look(castle, rows)).toMatchObject({ kind: "build", entry: { building: "Tower4" } })
+        expect(look(castle, rows, { buyExpansions: true })).toMatchObject({ kind: "rest", waiting: true, expansion: { state: "waiting" } })
     })
 
     test("a row the game refused is left alone while it is held, and the castle isn't done", () => {
@@ -466,6 +499,11 @@ describe("what Build Supply is told", () => {
         const castle = castleWith({ buildings: [built(111)], storage: { wood: 50_000 } })
         expect(plan.supplyNeed(castle, castlePlan([entry("Farm", 3)]), context({ player: { level: 10, legendLevel: 0 } }))).toEqual({ wood: 0, stone: 0 })
         expect(plan.supplyNeed(castle, castlePlan([entry("Farm", 3)]), context())).toEqual({ wood: 5000, stone: 900 })
+    })
+
+    test("nothing is payable while the castle saves for an earlier row, so more is sent", () => {
+        const castle = castleWith({ stock: { wood: 25 } })
+        expect(plan.nothingPayable(castle, castlePlan([entry("Farm"), entry("Dwelling")]), context())).toBe(true)
     })
 
     test("nothing is payable when every next step costs more wood or stone than the castle has", () => {

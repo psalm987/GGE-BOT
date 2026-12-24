@@ -272,21 +272,35 @@ function shortOf(row, castle, ctx) {
 
 const payment = (row, castle, ctx) => {
     const short = shortOf(row, castle, ctx)
-    return short == "never" ? { kind: "blocked", reason: "overStorage" } : short ? { kind: "wait", reason: "resources" } : undefined
+    return short == "never" ? { kind: "blocked", reason: "overStorage" } : short ? { kind: "wait", reason: "resources", row } : undefined
+}
+
+/** Whether wood and stone are all the castle lacks for `row`. Coins, currencies and the other resources may never come. */
+const lacksOnlyWoodAndStone = (row, castle, ctx) =>
+    shortOf(row, { ...castle, stock: { ...castle.stock, wood: Infinity, stone: Infinity } }, ctx) === undefined
+
+/** The castle with the resources `row` costs taken out of its stock. */
+function withoutPriceOf(row, castle) {
+    const stock = { ...castle.stock }
+    for (const [key, resource] of Object.entries(RESOURCE_COSTS))
+        stock[resource] = Number(stock[resource]) - num(row[key])
+    return { ...castle, stock }
 }
 
 // ---- One plan row ----
 
 /**
  * The next thing to do for one plan row: `{ kind: "done" }`, `{ kind: "upgrade", building, row, command }`,
- * `{ kind: "build", row, spot }`, `{ kind: "wait", reason }` with "busy" or "resources", or `{ kind: "blocked", reason }`.
+ * `{ kind: "build", row, spot }`, `{ kind: "wait", reason: "busy" }`, `{ kind: "wait", reason: "resources", row }` with
+ * the row it can't pay yet, or `{ kind: "blocked", reason }`.
  * Missing buildings are built first, at level 1. Then the lowest of the `count` best is raised a level, so they rise
- * together. With no room for a new one, `roomComing` (an expansion that waits for resources) holds the upgrades back.
+ * together. With no room for a new one, `roomComing` (the row of an expansion that waits for resources) holds the
+ * upgrades back. With `raise` false it answers `{ kind: "raise" }` where it would go on to an upgrade.
  * @param {PlanEntry} entry
  * @param {CastleView} castle
  * @param {Context} ctx
  */
-function nextStep(entry, castle, ctx, { roomComing = false } = {}) {
+function nextStep(entry, castle, ctx, { roomComing, raise = true } = {}) {
     const kind = kinds.get(entry.building)
     if (!kind)
         return { kind: "blocked", reason: "notPossible" }
@@ -307,9 +321,11 @@ function nextStep(entry, castle, ctx, { roomComing = false } = {}) {
             return step
         // Raising the ones it has would spend what the room for the rest costs.
         if (step.reason == "noSpace" && roomComing)
-            return { kind: "wait", reason: "resources" }
+            return { kind: "wait", reason: "resources", row: roomComing }
         noNew = step
     }
+    if (!raise)
+        return { kind: "raise" }
 
     const queued = new Set(castle.slots.filter(id => id >= 0))
     const below = have.slice(0, count).filter(b => levelOf(b) < entry.level)
@@ -333,11 +349,10 @@ function nextNew(kind, castle, ctx, counts) {
         return { kind: "blocked", reason: missing }
     if (Number(first.maximumCount) > 0 && counts.have >= Number(first.maximumCount))
         return { kind: "blocked", reason: "atLimit" }
-    const unpaid = payment(first, castle, ctx)
-    if (unpaid)
-        return unpaid
     const spot = findSpot(castle.layout, first)
-    return spot ? { kind: "build", row: first, spot } : { kind: "blocked", reason: "noSpace", ...counts }
+    if (!spot)
+        return { kind: "blocked", reason: "noSpace", ...counts }
+    return payment(first, castle, ctx) ?? { kind: "build", row: first, spot }
 }
 
 // ---- Expansions ----
@@ -349,7 +364,7 @@ const woodStoneOf = row => ({ wood: num(row?.costWood), stone: num(row?.costSton
 
 /**
  * The castle's next expansion: `{ kind: "expansion", row, spot }`, `{ kind: "done" }` at the player's limit or when the
- * kingdom has none left, `{ kind: "wait" }` for wood and stone, `{ kind: "blocked", reason }`, or `{ kind: "noData" }`.
+ * kingdom has none left, `{ kind: "wait", row }` for wood and stone, `{ kind: "blocked", reason }`, or `{ kind: "noData" }`.
  * @param {CastleView} castle
  * @param {Pick<Context, "player" | "resourceFloor">} ctx
  */
@@ -370,7 +385,7 @@ function nextExpansion(castle, ctx) {
         waiting ||= short == "now"
     }
     if (waiting)
-        return { kind: "wait", reason: "resources" }
+        return { kind: "wait", reason: "resources", row }
     const spot = expansionSpots(castle.layout)[0]
     return spot ? { kind: "expansion", row, spot } : { kind: "blocked", reason: "noSpace" }
 }
@@ -388,6 +403,47 @@ function firstDoneIn(castle) {
 }
 
 /**
+ * Goes through the plan's rows in order: first for what is missing, then for what to raise. A row that lacks only wood
+ * and stone keeps its price, so a later row acts only on what is left over. Answers `{ step }`, the first row's step
+ * that can act with its `entry`, or `{ notes, saving }`: why each unfinished row didn't act, as lookAt gives them, and
+ * whether a price is kept.
+ * @param {CastleView} castle
+ * @param {CastlePlan} castlePlan
+ * @param {Context} ctx
+ * @param {object} [roomComing] the row of an expansion that waits for resources
+ */
+function walkRows(castle, castlePlan, ctx, roomComing) {
+    const noteOf = new Map()
+    let left = castle, saving = false
+    for (const raise of [false, true])
+        for (const entry of castlePlan.entries) {
+            if (noteOf.has(entry))
+                continue
+            if (ctx.held(entry.building)) {
+                noteOf.set(entry, { building: entry.building, state: "held" })
+                continue
+            }
+            const step = nextStep(entry, left, ctx, { roomComing, raise })
+            if (step.kind == "build" || step.kind == "upgrade")
+                return { step: { ...step, entry } }
+            if (step.kind == "blocked") {
+                const { kind: _, ...why } = step
+                noteOf.set(entry, { building: entry.building, state: "blocked", ...why })
+            } else if (step.kind == "wait" && step.reason == "busy")
+                noteOf.set(entry, { building: entry.building, state: "busy" })
+            else if (step.kind == "wait") {
+                noteOf.set(entry, { building: entry.building, state: "waiting", reason: step.reason })
+                // An expansion's row also names the ruby price it is never paid with.
+                if (step.row === roomComing || lacksOnlyWoodAndStone(step.row, left, ctx)) {
+                    left = withoutPriceOf(step.row, left)
+                    saving = true
+                }
+            }
+        }
+    return { notes: castlePlan.entries.filter(entry => noteOf.has(entry)).map(entry => noteOf.get(entry)), saving }
+}
+
+/**
  * What to do in a castle now, first match wins:
  * 1. `{ kind: "noData" }` when the castle's layout or queue isn't known.
  * 2. `{ kind: "chest", building }`: an expansion's treasure chest to collect.
@@ -395,7 +451,7 @@ function firstDoneIn(castle) {
  * 4. `{ kind: "expansion", row, spot }`: an expansion to buy, where the player ticked that. It takes no queue slot.
  * 5. `{ kind: "queueFull", seconds }`: no free slot. `seconds` until the first build ends, undefined when unknown.
  * 6. `{ kind: "demolish", building }`: the Berimond camp's marketplace to take down, where the player ticked that.
- * 7. `{ kind: "build" | "upgrade", entry, … }`: the first plan row that can act (see nextStep).
+ * 7. `{ kind: "build" | "upgrade", entry, … }`: the first plan row that can act (see walkRows).
  * 8. `{ kind: "rest", done, waiting, busySeconds, notes, expansion? }`: nothing to send. `done` when every row is at its
  *    level and no expansion is waited for. `waiting` when resources are. `busySeconds` until the building a row waits
  *    for ends. `notes` say why each unfinished row didn't act: `{ building, state, reason?, have?, want? }` with state
@@ -416,11 +472,13 @@ function lookAt(castle, castlePlan, ctx) {
         if (building)
             return { kind: "skip", building, seconds: timeLeft(building) }
     }
-    let expansion
+    let expansion, roomComing
     if (castlePlan.buyExpansions && !ctx.held("expansion")) {
         const next = nextExpansion(castle, ctx)
         if (next.kind == "expansion")
             return next
+        if (next.kind == "wait")
+            roomComing = next.row
         if (next.kind == "wait" || next.kind == "blocked")
             expansion = { state: next.kind == "wait" ? "waiting" : "blocked", reason: next.reason }
     }
@@ -434,20 +492,10 @@ function lookAt(castle, castlePlan, ctx) {
             return { kind: "demolish", building: market }
         notes.push({ building: CAMP_MARKET, state: held ? "held" : "busy" })
     }
-    for (const entry of castlePlan.entries) {
-        if (ctx.held(entry.building)) {
-            notes.push({ building: entry.building, state: "held" })
-            continue
-        }
-        const step = nextStep(entry, castle, ctx, { roomComing: expansion?.state == "waiting" })
-        if (step.kind == "build" || step.kind == "upgrade")
-            return { ...step, entry }
-        if (step.kind == "blocked") {
-            const { kind: _, ...why } = step
-            notes.push({ building: entry.building, state: "blocked", ...why })
-        } else if (step.kind == "wait")
-            notes.push(step.reason == "busy" ? { building: entry.building, state: "busy" } : { building: entry.building, state: "waiting", reason: step.reason })
-    }
+    const rows = walkRows(castle, castlePlan, ctx, roomComing)
+    if (rows.step)
+        return rows.step
+    notes.push(...rows.notes)
     const waiting = expansion?.state == "waiting" || notes.some(note => note.state == "waiting")
     return {
         kind: "rest", done: notes.length == 0 && expansion?.state != "waiting", waiting,
@@ -509,15 +557,18 @@ function supplyNeed(castle, castlePlan, ctx) {
 }
 
 /**
- * True when the plan has next steps that wood and stone pay for and the castle can pay none of them: Build has spent
- * what it can, so more wood and stone would move it on.
+ * True when the plan has next steps that wood and stone pay for and the castle can pay none of them, or keeps what it
+ * has for a row that lacks only those: Build has spent what it can, so more wood and stone would move it on.
  * @param {CastleView} castle
  * @param {CastlePlan} castlePlan
  * @param {Context} ctx
  */
 function nothingPayable(castle, castlePlan, ctx) {
     const rows = []
-    const roomComing = castlePlan.buyExpansions && nextExpansion(castle, ctx).kind == "wait"
+    const expansion = castlePlan.buyExpansions ? nextExpansion(castle, ctx) : undefined
+    const roomComing = expansion?.kind == "wait" ? expansion.row : undefined
+    if (expansion?.kind != "expansion" && walkRows(castle, castlePlan, ctx, roomComing).saving)
+        return true
     for (const entry of castlePlan.entries) {
         const kind = kinds.get(entry.building)
         if (!kind)
