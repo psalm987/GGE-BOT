@@ -283,6 +283,18 @@ describe("reasons for stopping", () => {
         expect(bot.botStates()).toEqual([{ state: "error", reason: "MOVEMENT_HAS_NO_UNITS" }])
     }, 15000)
 
+    test("a refusal of an army with no troops doesn't stop the bot when the caller handles it", async () => {
+        bot = startBot({ exitOnFatal: true })
+        await bot.login()
+        bot.xt("lli", 0)
+        const { done } = await bot.startWaitForResult("tst", 1000, ["MOVEMENT_HAS_NO_UNITS"], true)
+        bot.xt("tst", code("MOVEMENT_HAS_NO_UNITS"))
+        await done
+
+        expect(bot.exited).toBeFalsy()
+        expect(bot.botStates()).toEqual([])
+    }, 15000)
+
     test("six timeouts in a row are reported before the worker exits", async () => {
         bot = startBot()
         await bot.login()

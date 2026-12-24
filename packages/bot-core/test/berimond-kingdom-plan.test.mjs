@@ -247,6 +247,14 @@ describe("refilling the camp", () => {
         expect(plan.transferPlan({ freeSpace: 500, threshold: 100, sources, needed: [], allowance: 80 }).units).toEqual([[546, 80]])
     })
 
+    test("tools never go without a soldier, as the game refuses them alone: short of troops, one goes with them", () => {
+        const send = (troops, rest = {}) => plan.transferPlan({ freeSpace: 500, threshold: 100, sources: [from("a", troops, [[614, 90]])], needed: [[614, 50]], ...rest })
+        expect(send([[546, 30]])).toEqual({ source: "a", units: [[546, 1], [614, 50]] })
+        expect(send([])).toEqual({})
+        expect(send([[546, 30]], { freeSpace: 0 }).units).toBeUndefined()
+        expect(send([[546, 30]], { allowance: 1, threshold: 100 }).units).toEqual([[546, 1]])
+    })
+
     test("says how many troops the best castle has when none reaches the threshold, and nothing when none is needed", () => {
         const sources = [from("a", [[546, 30]]), from("b", [[546, 70]])]
         expect(plan.transferPlan({ freeSpace: 500, threshold: 100, sources, needed: [] })).toEqual({ short: 70 })

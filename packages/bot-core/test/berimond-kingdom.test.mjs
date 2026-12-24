@@ -163,10 +163,13 @@ describe("the Berimond Kingdom plugin", () => {
         expect(sent(bot, "fuc").length).toBeLessThan(10)
     })
 
-    test("tools go alone when the camp has no room for troops", async () => {
-        const { bot } = await started({ camp: [[614, 40]], main: [[546, 5000], [614, 5000]], freeSpace: 0, options: { toolRules: [{ tool: 614, below: 100, upTo: 200 }] } })
-        await runFor(3 * MINUTE)
-        expect(sent(bot, "kut")[0].A).toEqual([[614, 160]])
+    test("tools wait while the camp is full, and go with troops once it has room", async () => {
+        const { bot, game } = await started({ camp: [[614, 40]], main: [[546, 5000], [614, 5000]], freeSpace: 0, options: { toolRules: [{ tool: 614, below: 100, upTo: 200 }] } })
+        await runFor(10 * MINUTE)
+        expect(sent(bot, "kut")).toEqual([])
+        game.freeSpace = 20
+        await runFor(4 * MINUTE)
+        expect(sent(bot, "kut")[0].A).toEqual([[546, 1], [614, 160]])
     })
 
     test("no more troops and tools than the hourly cap go in any hour", async () => {
