@@ -58,6 +58,7 @@ const { statusReporter, finishPlugin } = require("../pluginStatus.js")
 const { pluginMemory } = require("../pluginMemory.js")
 const { MAIN_CASTLE } = require("../legacyOptions.js")
 const plan = require("../berimondKingdomPlan.js")
+const { newResults, resultCounter, advisorTotals } = require("../berimondResults.js")
 
 const { KINGDOM } = plan
 const options = botConfig.plugins[path.basename(__filename, ".js")] ?? {}
@@ -97,6 +98,8 @@ let attacks = 0
 let points
 /** The camp's free space as `fuc` last said, undefined until asked. */
 let freeSpace
+/** Counts how the attacks end, from the event's start. */
+let counter
 
 const camp = () => castles.find(c => c.kingdomID == KINGDOM && c.areaInfo?.type == AreaType.beriCastle)
 const mainCastle = () => castles.find(c => c.kingdomID == 0 && c.areaInfo?.type == AreaType.mainCastle)
@@ -107,6 +110,7 @@ xtHandler.on("pep", (obj, result) => {
     const read = Number(Array.isArray(obj.OP) ? obj.OP[0] : obj.OP)
     if (Number.isFinite(read))
         points = read
+    counter?.points(points)
 })
 
 /**
@@ -127,7 +131,10 @@ async function armyGap() {
 /** Takes the event's end in: towers dropped earlier this event stay dropped, and a new event forgets them. */
 function noteEvent(info) {
     const endsAt = Date.now() + (Number(info?.RS) > 0 ? Number(info.RS) * SECOND : 7 * 24 * 60 * MINUTE)
-    const kept = Number(memory.get("eventEndsAt")) > Date.now() ? memory.get("dropped") : undefined
+    const sameEvent = Number(memory.get("eventEndsAt")) > Date.now()
+    const kept = sameEvent ? memory.get("dropped") : undefined
+    if (!sameEvent)
+        memory.set("results", null)
     memory.set("eventEndsAt", endsAt)
     memory.set("dropped", Array.isArray(kept) ? kept : [])
     return memory.get("dropped")
@@ -298,6 +305,46 @@ movementEvents.on("outgoing", movement => {
     attacks++
     reportAdvisor(movement.targetAttack, advisor.number, advisor.count)
 })
+
+// ---- How the attacks end ----
+const RESULTS_EVERY_MS = MINUTE
+const TOTALS_EVERY_MS = 15 * MINUTE
+/** Keeps the tally in the plugin's memory, where Grafana reads it (docs/protocol/berimond-kingdom.md). */
+function countResults() {
+    const results = memory.get("results") ?? newResults(Date.now())
+    counter = resultCounter(results)
+    const own = movement => !over && movement.owner.ownerID == playerInfo.playerID && movement.kingdomID == KINGDOM
+    movementEvents.on("outgoing", movement => {
+        const { lordID, lordPosition } = movement.lord
+        if (!own(movement) || !Number.isFinite(lordID))
+            return
+        if (movement.targetAttack.type == AreaType.watchTower)
+            counter.sent({ id: movement.id, lordID, commander: lordPosition + 1, landsAt: movement.arrivesAt })
+        else if (movement.sourceAttack.type == AreaType.watchTower)
+            counter.home(lordID)
+    })
+    xtHandler.on("sne", obj => Array.isArray(obj?.MSG) && obj.MSG.forEach(counter.message))
+    let kept = JSON.stringify(results)
+    chore("berimondKingdom", async () => {
+        counter.judge()
+        const now = JSON.stringify(results)
+        if (now != kept)
+            memory.set("results", results)
+        kept = now
+        return over ? undefined : RESULTS_EVERY_MS
+    }, RESULTS_EVERY_MS)
+    if (useAdvisor && !dryRun)
+        chore("berimondKingdom", async () => {
+            if (over)
+                return undefined
+            if (attacks > 0) {
+                const { reply, result } = await ask("aao", { AAT: plan.ADVISOR }, 15_000, (reply, result) => result != 0 || Number(reply.AAT) == plan.ADVISOR)
+                if (result === 0)
+                    results.game = advisorTotals(reply, Date.now())
+            }
+            return jitter(TOTALS_EVERY_MS)
+        }, jitter(5 * MINUTE))
+}
 
 /**
  * One attack on `towerInfo` from the camp, inside the account's attack queue: the attack screen (`aci`), which
@@ -625,6 +672,7 @@ function start(info) {
     if (queue.stop)
         return stopFor(queue.stop)
     reportStatus("running", "statusBerimondStarting")
+    countResults()
     ask("pep", { EID: EVENT }, 15_000, reply => Number(reply.EID) == EVENT).catch(() => undefined)
     attackLoop().catch(error => {
         attacking = false

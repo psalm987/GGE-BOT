@@ -103,6 +103,8 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
             }
             case "aa":
                 return reply("aa", { AAT: p.AAT })
+            case "aao":
+                return reply("aao", { AAT: p.AAT, C: 1, G: [], GP: 2055, L: [], LU: 174, LT: 0, W: 5, D: 3, P: 2 })
             case "fuc":
                 return reply("fuc", { FUC: game.freeSpace })
             case "kut":
@@ -160,7 +162,7 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
     })
     const protocols = require("../../protocols.js")
     const unitsOf = list => list.map(([wodID, amount]) => ({ unitInfo: items.units.find(u => u.wodID == wodID), amount }))
-    const campCastle = { id: CAMP.id, kingdomID: 10, name: "Camp", areaInfo: { type: protocols.AreaType.beriCastle, x: CAMP.x, y: CAMP.y }, unitInventory: unitsOf(camp), mead: campMead }
+    const campCastle = { id: CAMP.id, kingdomID: 10, name: "Camp", areaInfo: { type: protocols.AreaType.beriCastle, x: CAMP.x, y: CAMP.y }, unitInventory: unitsOf(camp), mead: campMead, getProductionData: {}, emit() {} }
     protocols.castles.push(
         ...opened ? [campCastle] : [],
         { id: MAIN, kingdomID: 0, name: "Keep", areaInfo: { type: protocols.AreaType.mainCastle, x: 500, y: 500 }, unitInventory: unitsOf(main), ...stock },
@@ -183,8 +185,22 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
             delete answer.AAM.FA
         bot.xtHandler.emit("cra", answer, 0)
     }
+    /**
+     * What the game pushes when a hit lands: the event points `total`, when it won, and the march home of commander 3,
+     * when troops are `left`. With `cmd` "mcm" the player cancelled it instead.
+     */
+    const land = ({ total, left = false, cmd = "cat" }) => {
+        if (total)
+            bot.xtHandler.emit("pep", { OP: [total], OR: [17], EID: 3 }, 0)
+        if (!left)
+            return
+        const { M, UM } = structuredClone(fixture.cra_1.reply.payload.AAM)
+        UM.L.ID = 3
+        const home = { ...M, MID: M.MID + (cmd == "mcm" ? game.attacks.length : 1000), D: 1, T: 2, TT: 20, PT: 0, OID: bot.playerInfo.playerID, TID: bot.playerInfo.playerID, SID: M.TID, TA: M.SA, SA: towerRecord(1409, 110) }
+        bot.xtHandler.emit(cmd, { A: { M: home, UM, A: [[546, 30]] } }, 0)
+    }
     const stopEvent = () => bot.xtHandler.emit("sei", { E: [] }, 0)
-    return { bot, game, mod, messages, pool, skips, startEvent, stopEvent, repeat, protocols, codeOf }
+    return { bot, game, mod, messages, pool, skips, startEvent, stopEvent, repeat, land, protocols, codeOf }
 }
 
 module.exports = { berimondGame, towerRecord, CAMP, MAIN }

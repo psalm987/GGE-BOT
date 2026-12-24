@@ -110,6 +110,20 @@ The camp's inventory (`gui.I`) shows what an attack costs. Unit 546 went from 54
 
 The landing is a push 88 s later (live, 88.6 s and 87.4 s). It brings `gie`, `gmu`, `uar`, `gpc`, `cat`, `gaa`, `ufp` and `pep`. No battle report or win flag arrived. Whether the hit won can only be read from the faction points.
 
+### Whether a hit won
+
+**Live** (2026-12-23, five won hits): the points (`pep`) came 0.09 to 0.43 s after the march landed, and the march home (`cat`) within 0.1 s after them. The `cat` names the commander in `UM.L` and the troops left in `A.A`. A battle report (`sne`, type 6) followed only because the run had asked for them (`AASM` 1). A run of more than 25 attacks asks for none.
+
+So `berimondResults.js` counts a hit as won when the points rise within 2 s of it, and as home when a march home follows. A lost hit has not been recorded. That it brings neither push is an inference. The game's own wins and defeats come from `aao`, which the plugin asks for about every 15 minutes while the advisor is on, and they settle it.
+
+The plugin keeps the tally of the event in its memory under `results`: `total` and `commanders` (by the number the player sees) with `landed`, `won` and `home`, `stops` with the runs that ended early by failure code ([advisors.md](advisors.md#failure-codes)), and `game` with the `aao` totals. In Grafana:
+
+```sql
+select c.key::int as commander, (c.value->>'landed')::int as landed, (c.value->>'won')::int as won, (c.value->>'home')::int as home
+from plugin_memory m join game_accounts a on a.id = m.account_id, jsonb_each(m.data->'results'->'commanders') c
+where m.plugin = 'berimondKingdom' and a.name = '<account>' order by 1
+```
+
 ## Faction points and sides
 
 | Source | Fields | Live values |
