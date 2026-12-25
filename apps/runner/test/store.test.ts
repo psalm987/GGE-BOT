@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { asc, desc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest"
 import { BotChannelEvent, Notification, PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, UserEvent, botChannel, userChannel } from "@gge/contracts"
-import { botLogs, botProblems, botStatus, centrifugoOutbox, createDb, gameAccounts, notifications, servers, users, type Db } from "@gge/db"
+import { botLogs, botProblems, botStatus, centrifugoOutbox, createDb, gameAccounts, notifications, problemHours, servers, users, type Db } from "@gge/db"
 import { countReport, startSession } from "../src/farm-session.ts"
 import { createStore, type Store } from "../src/store.ts"
 
@@ -394,6 +394,28 @@ test("a refusal for an account deleted meanwhile is dropped, and the others are 
     await db.delete(gameAccounts).where(eq(gameAccounts.id, gone!.id))
     await store.flush()
     expect(await problemsOf(accountId)).toHaveLength(1)
+    expect(await hoursOf(accountId)).toEqual([{ hour: "1970-01-01T00:00:00.000Z", plugin: "attack", count: 1 }])
+})
+
+const hoursOf = async (id: string) => (await db.select().from(problemHours).where(eq(problemHours.accountId, id)).orderBy(asc(problemHours.hour), asc(problemHours.plugin)))
+    .map(({ hour, plugin, count }) => ({ hour: hour.toISOString(), plugin, count }))
+
+test("refusals add up within an hour, and the next hour starts its own count", async () => {
+    const refuse = (plugin: string, at: string) => store.noteRefusal(accountId, { plugin, command: "cra", error: "LORD_IS_USED", at: Date.parse(at) })
+    refuse("attackKhan", "2026-12-25T10:05:00Z")
+    refuse("attackKhan", "2026-12-25T10:06:00Z")
+    refuse("attackNomads", "2026-12-25T10:07:00Z")
+    await store.flush()
+    refuse("attackKhan", "2026-12-25T10:59:59Z")
+    await store.flush()
+    refuse("attackKhan", "2026-12-25T11:00:00Z")
+    await store.flush()
+
+    expect(await hoursOf(accountId)).toEqual([
+        { hour: "2026-12-25T10:00:00.000Z", plugin: "attackKhan", count: 3 },
+        { hour: "2026-12-25T10:00:00.000Z", plugin: "attackNomads", count: 1 },
+        { hour: "2026-12-25T11:00:00.000Z", plugin: "attackKhan", count: 1 },
+    ])
 })
 
 const T0 = Date.now() - 3_600_000

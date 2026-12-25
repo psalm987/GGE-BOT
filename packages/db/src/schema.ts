@@ -348,6 +348,21 @@ export const pluginMemory = pgTable("plugin_memory", {
     updatedAt: updatedAt(),
 }, t => [primaryKey({ columns: [t.accountId, t.plugin] })])
 
+/**
+ * How often the game refused one account's requests in each hour, for the admin app to see what is rising. bot_problems
+ * holds only totals. The runner's own; kept PROBLEM_HISTORY_DAYS.
+ */
+export const problemHours = pgTable("problem_hours", {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    /** The start of the hour. */
+    hour: timestamp("hour", { withTimezone: true }).notNull(),
+    accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
+    plugin: text("plugin").notNull(),
+    command: text("command").notNull(),
+    error: text("error").notNull(),
+    count: integer("count").notNull(),
+}, t => [uniqueIndex("problem_hours_refusal").on(t.accountId, t.plugin, t.command, t.error, t.hour), index("problem_hours_hour").on(t.hour)])
+
 export const botLogs = pgTable("bot_logs", {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
