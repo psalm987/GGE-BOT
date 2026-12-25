@@ -65,7 +65,7 @@ A pause is active when `ended_at is null and (resume_at is null or resume_at > n
 
 **Name the right plugin first.** A refusal is filed under the script that sent the request. Every attack is sent by the shared `attack.js`, and many other requests by `chores.js` or `protocols.js`, so most refusals name a shared script and not the plugin at fault. The 19 December `LORD_IS_USED` refusals would have shown only as `attack`.
 
-`sendXT` therefore takes an optional plugin key, which wins over the script name. `sendAttack` takes it from its caller, and the shared attack logic files pass the key of the plugin they run for. `assetMonitor.js` and `berimondKingdom.js` call `sendAttack` from outside `plugins/attack/` and pass theirs too. `ask` and the senders in `protocols.js` pass on the plugin that called them. A request with no known plugin keeps the script name. This ships before the history starts, and also corrects the player's own Problems list. Old `bot_problems` rows keep their old names.
+The shared attack queue therefore runs each turn as the plugin that asked for it, through Node's `AsyncLocalStorage`. Every attack plugin already gives the queue its file name, including `assetMonitor.js` and `berimondKingdom.js`, so this covers the attack, its screen and its spies. A request outside the queue is named after the nearest plugin on the call stack, which covers `ask` and the senders in `protocols.js`. A request with no known plugin keeps the script name. This ships before the history starts, and also corrects the player's own Problems list. Old `bot_problems` rows keep their old names.
 
 **Why a new table.** `bot_problems` holds one lifetime count per account and refusal, and keeps 100 rows per account. It can't say what rose in the last hour.
 
@@ -91,7 +91,7 @@ Two new entries: **Problems**, and **Control**, which holds the plugin list and 
 ## Tests
 
 - **Runner specs:** a blocked plugin is left out and its settings are untouched; blocking `refineryToolsmith` also leaves out `recruitTools`; the cap still counts it; paused accounts are in `paused`; `resume_at` sets `nextChange`; plan checks still come first.
-- **Attribution:** a refused attack from each shared attack file, `assetMonitor` and `berimondKingdom`, and a refused `ask`, name the plugin that made them.
+- **Attribution:** a request in a plugin's queue turn, also after a wait outside the queue, and one sent through `ask`, name that plugin.
 - **Supervisor:** a block, a resume and an admin restart keep the other-device and in-game waits, and a player's own change clears them; a pause ends the run with `paused`, keeps the streak and session, and resuming starts the account through the queue.
 - **Store:** batches in one hour add up; a new hour starts a new row; the prune keeps 15 days.
 - **API:** each procedure refuses non-admins, audits, and handles the refusals named above; `bulk` reports skipped ids.
@@ -101,4 +101,4 @@ New text goes in the English catalogs and every other locale, as `packages/i18n/
 
 ## Delivery
 
-Four pull requests into `refactor/monorepo`, each usable alone: plugin attribution with the problem history and page, kill switch, fleet pause, then bulk actions. The history goes first because it only becomes useful once it has collected data.
+Five pull requests into `refactor/monorepo`, each usable alone: plugin attribution with the problem history, then the Problems page, kill switch, fleet pause, then bulk actions. The history goes first because it only becomes useful once it has collected data.
