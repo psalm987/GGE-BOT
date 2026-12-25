@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto"
 import { asc, eq, inArray, like, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test, vi } from "vitest"
 import {
-    auditLog, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, notifications, problemHours, publish, servers, sessions, users, type Db,
+    auditLog, banReports, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, notifications, problemHours, publish, servers, sessions, users, type Db,
 } from "@gge/db"
+import type { BanSnapshot } from "@gge/contracts"
 import { prunes, runPrunes } from "../src/maintenance.ts"
 
 let db: Db
@@ -152,4 +153,12 @@ test("the hourly refusal counts are kept for 15 days", async () => {
     await db.insert(problemHours).values([add("14d", 14), add("16d", 16)])
     await run()
     expect((await db.select().from(problemHours).where(eq(problemHours.accountId, accountId))).map(row => row.error)).toEqual(["14d"])
+})
+
+test("ban reports are kept for a year", async () => {
+    const snapshot: BanSnapshot = { version: 1, reason: "IS_BANNED", runnerVersion: "1", humanize: {}, plugins: {}, proxy: null, runs: [], problems: [], logs: [] }
+    const add = (note: string, days: number) => ({ accountId, note, snapshot, detectedAt: ago("days", days) })
+    await db.insert(banReports).values([add("364d", 364), add("366d", 366)])
+    await run()
+    expect((await db.select().from(banReports).where(eq(banReports.accountId, accountId))).map(report => report.note)).toEqual(["364d"])
 })
