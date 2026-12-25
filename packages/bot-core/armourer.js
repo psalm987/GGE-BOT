@@ -8,6 +8,7 @@ const { xtHandler } = require("./ggeBot.js")
 const { resources } = require("./protocols.js")
 const { events } = require("./ggeBot.js")
 const { chore } = require("./chores.js")
+const { keepOwner } = require("./requestOwner.js")
 const { pause, boxMullerRandom } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
 const { reportAction } = require("./pluginStatus.js")
@@ -107,7 +108,7 @@ function keepStocked(name, stocks, kingdom, options, logKeys) {
     if (wanted.length == 0)
         return
     const stock = require("./plugins/stock.js")
-    events.once("load", () => chore(name, async active => {
+    events.once("load", keepOwner(() => chore(name, async active => {
         await stock.refreshHome()
         const rows = wanted.map(row => ({ ...row, have: stock.toolStock(row.tool, { kingdom }).total }))
         const { bought, spent } = await topUp(rows, {
@@ -119,7 +120,7 @@ function keepStocked(name, stocks, kingdom, options, logKeys) {
             console.info(logKeys[0], bought, " ", logKeys[1], spent)
         }
         return boxMullerRandom(25 * 60_000, 35 * 60_000)
-    }, boxMullerRandom(3 * 60_000, 8 * 60_000)))
+    }, boxMullerRandom(3 * 60_000, 8 * 60_000))))
 }
 
 module.exports = { ARMOURER_EVENT, units, mainCastle, liveOffers, buy, topUp, keepStocked }
