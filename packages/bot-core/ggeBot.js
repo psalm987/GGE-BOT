@@ -7,6 +7,7 @@ process.on("uncaughtException", console.error)
 const { getCallSites } = require("node:util")
 const EventEmitter = require("node:events")
 const path = require("node:path")
+const { currentOwner, scriptsOnStack } = require("./requestOwner.js")
 const { RateLimiter } = require("limiter")
 const WebSocket = require("ws")
 const { I18n } = require("i18n")
@@ -77,13 +78,10 @@ if (!botConfig.internalWorker) {
     console.debug = ggeConfig.debug ? _console.debug : _ => { }
     console.trace = _console.trace
 }
-/** The script that called into ggeBot.js, such as a plugin's file name; "ggeBot" for the bot's own requests. */
-function callerScript() {
-    const site = getCallSites(8).find(site => site.scriptName && path.basename(site.scriptName) != "ggeBot.js")
-    return site ? path.basename(site.scriptName).replace(/\.[cm]?js$/, "") : "ggeBot"
-}
+/** Who a request is put down to: its plugin, else the nearest script outside ggeBot.js, else "ggeBot" for the bot's own requests. */
+const callerScript = () => currentOwner() ?? scriptsOnStack()[0] ?? "ggeBot"
 
-/** Each command's last send: when, and by which script, which a refusal of it is put down to. */
+/** Each command's last send: when, and for which plugin, which a refusal of it is put down to. */
 const lastSent = new Map()
 /** The game answers within seconds, so an error coming later than this answers something else, such as its own push. */
 const REFUSAL_WINDOW_MS = 2 * 60_000
@@ -105,11 +103,12 @@ function reportRefusal(cmd, result) {
 
 let requestCount = 0
 async function sendXT(cmdName, paramObj) {
-    lastSent.set(cmdName, { at: Date.now(), plugin: callerScript() })
+    const plugin = callerScript()
     try {
     console.debug(cmdName, JSON.parse(paramObj))
     } catch {}
     await metrics.time("bot_send_wait_seconds", {}, limiter.removeTokens(1))
+    lastSent.set(cmdName, { at: Date.now(), plugin })
     requestCount++
     metrics.count("bot_messages_total", { direction: "out", command: cmdName })
     send(`%xt%${botConfig.gameServer}%${cmdName}%1%${paramObj === undefined ? "" : `${paramObj}%`}`)

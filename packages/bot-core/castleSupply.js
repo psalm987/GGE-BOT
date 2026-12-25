@@ -13,6 +13,7 @@ const { pause } = require("./pacing.js")
 const { armyGap } = require("./armyGap.js")
 const { marketInfo, cartCapacity } = require("./carts.js")
 const { loadItem } = require("./paths.js")
+const { asCaller } = require("./requestOwner.js")
 
 /** The resources a transfer brings: the game's code, the storehouse size, whether carts take it, and whether only Legend players may send it between kingdoms. */
 const GOODS = {
@@ -239,4 +240,4 @@ function supply(source, lacking, { keep = 0, dryRun = false } = {}) {
     return turn = turn.then(round, round)
 }
 
-module.exports = { supply, GOODS, NEVER_SENDS }
+module.exports = { supply: asCaller(supply), GOODS, NEVER_SENDS }

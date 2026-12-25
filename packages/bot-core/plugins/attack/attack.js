@@ -28,6 +28,7 @@ if (require('node:worker_threads').isMainThread) {
 }
 
 const { getCallSites } = require("node:util")
+const { runAs } = require("../../requestOwner.js")
 const { resources, ClassTypes, movementEvents, lookTurn } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
 const { isCastleLocked } = require("../../castleLock.js")
@@ -511,7 +512,7 @@ const waitToAttack = (callback, plugin = "attack") => new Promise(async (resolve
             } finally {
                 await new Promise(carryOn => {
                     attacks.unshift({ plugin, run: () => (carryOn(), turnOver()) })
-                    runQueue()
+                    runAs(undefined, runQueue)
                 })
             }
         },
@@ -520,12 +521,12 @@ const waitToAttack = (callback, plugin = "attack") => new Promise(async (resolve
         plugin,
         run: () => {
             metrics.observe("bot_attack_queue_wait_seconds", {}, (Date.now() - queuedAt) / 1000)
-            attack = Promise.resolve().then(() => callback(turn))
+            attack = runAs(plugin, () => Promise.resolve().then(() => callback(turn)))
             resolve(attack)
             return turnOver()
         },
     })
-    runQueue()
+    runAs(undefined, runQueue)
 })
 
 async function runQueue() {

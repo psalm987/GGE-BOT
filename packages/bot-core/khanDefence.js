@@ -9,6 +9,7 @@ const err = require("./err.json")
 const { events } = require("./ggeBot.js")
 const { movementEvents } = require("./protocols.js")
 const { ask } = require("./chores.js")
+const { asCaller, keepOwner } = require("./requestOwner.js")
 
 /** Every slot list of a layout, as [section, key], in the order tools are given out. */
 const SLOTS = [["dfw", "L"], ["dfw", "M"], ["dfw", "R"], ["dfm", "LS"], ["dfm", "MS"], ["dfm", "RS"], ["dfk", "S"], ["dfk", "STS"]]
@@ -185,7 +186,7 @@ function keepDefence({ castle, kingdomID, isTaunt, dryRun, onChecked = () => {} 
         }
     }
 
-    movementEvents.on("outgoing", march => {
+    movementEvents.on("outgoing", keepOwner(march => {
         if (stopped || march.kingdomID != kingdomID || !isTaunt(march) || scheduled.has(march.id))
             return
         scheduled.add(march.id)
@@ -198,7 +199,7 @@ function keepDefence({ castle, kingdomID, isTaunt, dryRun, onChecked = () => {} 
         }, lands + SETTLE_MS)
         timer.unref?.()
         timers.add(timer)
-    })
+    }))
     events.once("unload", () => {
         stopped = true
         timers.forEach(clearTimeout)
@@ -207,4 +208,4 @@ function keepDefence({ castle, kingdomID, isTaunt, dryRun, onChecked = () => {} 
     return { refill }
 }
 
-module.exports = { SLOTS, learnTarget, refillPlan, keepDefence }
+module.exports = { SLOTS, learnTarget, refillPlan, keepDefence: asCaller(keepDefence) }

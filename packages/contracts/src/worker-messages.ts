@@ -43,8 +43,8 @@ export type EventStarted = z.infer<typeof EventStarted>
 
 /**
  * A worker's GameRefusal message: the game refused a request the bot sent in the last two minutes. `plugin` is the
- * script that sent it, `error` the game's error name from err.json (or its number when err.json lacks it), and `at` when
- * the refusal came, epoch milliseconds.
+ * plugin it was sent for, or the script that sent it when no plugin is known, `error` the game's error name from
+ * err.json (or its number when err.json lacks it), and `at` when the refusal came, epoch milliseconds.
  */
 export const GameRefusal = z.object({ plugin: name, command: z.string().min(1).max(32), error: z.string().min(1).max(64), at: z.number().int() })
 export type GameRefusal = z.infer<typeof GameRefusal>

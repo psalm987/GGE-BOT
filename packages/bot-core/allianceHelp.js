@@ -2,6 +2,7 @@ const err = require("./err.json")
 const { xtHandler, sendXT, playerInfo } = require("./ggeBot.js")
 const { loadItem } = require("./paths.js")
 const { pause } = require("./pacing.js")
+const { asCaller } = require("./requestOwner.js")
 const { setCastle, forgetCurrentCastle } = require("./protocols.js")
 const { gatesPaidFor } = require("./openGate.js")
 
@@ -169,4 +170,4 @@ async function askAllianceHelp(castle, { type, id, ticket, dryRun = false }) {
     return "refused"
 }
 
-module.exports = { HELP_HEAL, HELP_RECRUIT, askAllianceHelp, hasOwnOpenRequest, mayStillBeHelped, helpable, inAlliance }
+module.exports = { HELP_HEAL, HELP_RECRUIT, askAllianceHelp: asCaller(askAllianceHelp), hasOwnOpenRequest, mayStillBeHelped, helpable, inAlliance }

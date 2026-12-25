@@ -8,6 +8,7 @@ const { parentPort } = require("node:worker_threads")
 const ActionType = require("./actions.json")
 const { xtHandler, events, status, stopping } = require("./ggeBot.js")
 const { ask } = require("./chores.js")
+const { asCaller } = require("./requestOwner.js")
 const { presetsNamed, rememberPresets, knownPresets, readArmy } = require("./army.js")
 
 xtHandler.on("gas", (reply, result) => {
@@ -61,4 +62,4 @@ async function usableArmy(options, reportStatus) {
     return army && await presetsListed(army, reportStatus) ? army : undefined
 }
 
-module.exports = { presetsListed, readPresets, usableArmy }
+module.exports = { presetsListed: asCaller(presetsListed), readPresets, usableArmy: asCaller(usableArmy) }

@@ -1,6 +1,7 @@
 const { events, xtHandler, sendXT, stopping } = require("./ggeBot.js")
 const metrics = require("./metrics.js")
 const { boxMullerRandom } = require("./pacing.js")
+const { keepOwner } = require("./requestOwner.js")
 
 const timeoutMultiplier = require("./config.js").timeoutMultiplier ?? 1
 
@@ -44,6 +45,7 @@ function chore(name, task, firstDelayMs) {
     let timer
     let dueAt
     let unloaded = false
+    const run = keepOwner(task)
     const active = () => !unloaded && !stopping()
     const runAfter = delayMs => {
         dueAt = Date.now() + delayMs
@@ -53,7 +55,7 @@ function chore(name, task, firstDelayMs) {
                 return
             let next
             try {
-                next = await task(active)
+                next = await run(active)
             } catch (error) {
                 console.warn(name, error)
                 next = boxMullerRandom(10 * 60_000, 20 * 60_000)

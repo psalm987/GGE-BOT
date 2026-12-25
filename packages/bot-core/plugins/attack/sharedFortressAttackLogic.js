@@ -16,6 +16,7 @@ const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("
 const { parseAutofill, readArmy, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { presetsListed } = require("../../gamePresets.js")
 const { statusReporter } = require("../../pluginStatus.js")
+const { runAs } = require("../../requestOwner.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
 const { askTracker } = require("../ggeTracker.js")
 const { pluginMemory } = require("../../pluginMemory.js")
@@ -338,4 +339,4 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
     }
 }
 
-module.exports = fortressHit
+module.exports = (kingdomID, fallbackLevel, options, filename) => runAs(filename, () => fortressHit(kingdomID, fallbackLevel, options, filename))

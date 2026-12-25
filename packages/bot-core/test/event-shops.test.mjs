@@ -37,12 +37,13 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     bot.botConfig.plugins.eventShopSamurai = { state: true, ...options }
     if (kept)
         bot.botConfig.pluginMemory = { eventShopSamurai: kept }
-    const reports = [], logs = [], memory = {}, actions = [], raw = []
+    const reports = [], logs = [], memory = {}, actions = [], raw = [], owners = []
     const reply = (cmd, body, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), 100)
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
         bot.sent.push([cmd, p])
         raw.push([cmd, params])
+        owners.push([cmd, require("../requestOwner.js").currentOwner()])
         if (cmd == "jca")
             reply("jaa", { KID: p.KID, grc: { KID: p.KID, AID: p.CID }, gca: { BD: [], scl: { OIDL: [] } }, gpa: {} })
         if (cmd == "gbc")
@@ -78,7 +79,7 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     open()
     const sentOf = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
     const feed = () => actions.map(({ nextLogIndex, ...action }) => ({ ...action, line: logs[nextLogIndex]?.[0] }))
-    return { bot, ctl, raw, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory, feed }
+    return { bot, ctl, raw, owners, open, close, buys: () => sentOf("sbp"), opens: () => sentOf("gbc"), status: () => reports.at(-1), logs, memory, feed }
 }
 
 const weekly = (more = {}) => ({ shopRule: 3, shopDay: 0, shopHour: 10, shopPackages: LIST, shopLogOnly: false, ...more })
@@ -110,12 +111,14 @@ describe("the catalog entries", () => {
 
 describe("the weekly schedule", () => {
     test("with Monday 10:00 set, buys the list once on Monday and not again until the next Monday", async () => {
-        const { buys, opens } = run({ options: weekly(), plan: confirmed() })
+        const { buys, opens, owners } = run({ options: weekly(), plan: confirmed() })
         await vi.advanceTimersByTimeAsync(HOUR - 20 * MINUTE)
         expect(buys()).toEqual([])
         await vi.advanceTimersByTimeAsync(HOUR)
         expect(buys()).toEqual([sbp(3301, 2), sbp(3302, 2), sbp(3303, 2), sbp(3304, 2), sbp(3305, 2)])
         expect(opens()).toHaveLength(1)
+        const own = owners.filter(([cmd]) => ["jca", "gbc", "sbp"].includes(cmd))
+        expect(own, "joining, opening and buying are put down to the plugin").toEqual([["jca", "eventShopSamurai"], ["gbc", "eventShopSamurai"], ...Array(5).fill(["sbp", "eventShopSamurai"])])
         await vi.advanceTimersByTimeAsync(6 * DAY)
         expect(buys()).toHaveLength(5)
         await vi.advanceTimersByTimeAsync(DAY)

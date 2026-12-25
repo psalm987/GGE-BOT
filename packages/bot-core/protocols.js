@@ -8,6 +8,7 @@ const { watchCastleList } = require("./castleListRead.js")
 const { khanRage } = require("./khanRage.js")
 const bladeMovements = require("./bladeMovements.js")
 const { RateLimiter } = require("limiter")
+const { keepOwner } = require("./requestOwner.js")
 const { waitForResult, sendXT, xtHandler, events, status, playerInfo } = require("./ggeBot.js")
 const currencies = require("./paths.js").loadItem("currencies")
 const ActionType = require("./actions.json")
@@ -179,7 +180,8 @@ class ServerGetAreaInfo {
 const oneAtATime = () => {
     let last = Promise.resolve()
     return task => {
-        const run = last.then(task, task)
+        const mine = keepOwner(task)
+        const run = last.then(mine, mine)
         last = run.catch(() => undefined)
         return run
     }
@@ -290,7 +292,7 @@ async function getAreaInfo(kingdomID, fromX, fromY, toX, toY, useCache, acceptEm
     require("./metrics.js").count("bot_gaa_cache_total", { result: response && useCache ? "hit" : "miss" })
 
     if(!response || !useCache) {
-        await limiter.removeTokens(1).then(() => setCastle(undefined, () =>
+        const look = keepOwner(() => setCastle(undefined, () =>
             sendXT("gaa", JSON.stringify({
                 KID: Number(kingdomID),
                 AX1: Number(fromX),
@@ -298,6 +300,7 @@ async function getAreaInfo(kingdomID, fromX, fromY, toX, toY, useCache, acceptEm
                 AX2: Number(toX),
                 AY2: Number(toY)
             }))))
+        await limiter.removeTokens(1).then(look)
         const [o, result] = await waitForResult("gaa", 1000 * 10, (obj, result) => {
             if (Number(result) != 0)
                 return true
@@ -1665,7 +1668,7 @@ let setCastle = (castle, callback) => new Promise(async (resolve, reject) => {
         kingdomCallbacks.set(castle, callbacks)
     }
     
-    callbacks.push(async castle => {
+    callbacks.push(keepOwner(async castle => {
         try {
             if (castle && (currentCastle != castle || Date.now() - joinedAt > JOIN_FRESH_MS)) {
                 if(await clientJoinCastle(castle.id, castle.kingdomID) != 0)
@@ -1679,7 +1682,7 @@ let setCastle = (castle, callback) => new Promise(async (resolve, reject) => {
         catch (e) {
             reject(e)
         }
-    })
+    }))
 
     if (kingdomInUse)
         return

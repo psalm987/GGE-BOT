@@ -5,7 +5,7 @@ import {
     type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
 } from "@gge/contracts"
 import {
-    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
+    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
 } from "@gge/db"
 import type { QueuedLine } from "./action-feed.ts"
 import type { StoredSession } from "./farm-session.ts"
@@ -19,6 +19,8 @@ const { TOWER_LOG_TAG, readTowerAttack } = createRequire(import.meta.url)("@gge/
 /** The attacks a tower plugin sent lately, each with the time it was logged (ms) and the tools it carried. By plugin key. */
 export type AttackHistory = Record<string, { at: number; tools: number }[]>
 const HISTORY_MS = 24 * 60 * 60_000
+const HOUR_MS = 60 * 60_000
+const hourOf = (at: Date) => new Date(Math.floor(at.getTime() / HOUR_MS) * HOUR_MS)
 
 export type ActualState = "starting" | "running" | "stopped" | "auth_failed" | "banned" | "error" | "crash_loop"
 export type StatusPatch = {
@@ -89,7 +91,10 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         })
     }
 
-    /** Adds the batch's counts to each account's problems, then forgets all but the PROBLEMS_KEPT seen most lately. */
+    /**
+     * Adds the batch's counts to each account's problems and to the hour's, then forgets all but the PROBLEMS_KEPT
+     * problems seen most lately. The hours are kept by age instead (maintenance.ts).
+     */
     async function upsertProblems(batch: Batch["problems"]) {
         const ids = await existing([...batch.values()].map(p => p.accountId))
         const rows = [...batch.values()].filter(p => ids.has(p.accountId))
@@ -100,6 +105,12 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                 target: [botProblems.accountId, botProblems.plugin, botProblems.command, botProblems.error],
                 set: { count: sql`${botProblems.count} + excluded.count`, lastAt: sql`greatest(${botProblems.lastAt}, excluded.last_at)` },
             })
+            // A batch covers half a second, so its last refusal's hour stands for all of it.
+            await tx.insert(problemHours).values(rows.map(({ accountId, plugin, command, error, count, lastAt }) => ({ hour: hourOf(lastAt), accountId, plugin, command, error, count })))
+                .onConflictDoUpdate({
+                    target: [problemHours.accountId, problemHours.plugin, problemHours.command, problemHours.error, problemHours.hour],
+                    set: { count: sql`${problemHours.count} + excluded.count` },
+                })
             const ranked = tx.select({ id: botProblems.id, rank: sql<number>`row_number() over (partition by ${botProblems.accountId} order by ${botProblems.lastAt} desc, ${botProblems.id} desc)`.as("rank") })
                 .from(botProblems).where(inArray(botProblems.accountId, [...new Set(rows.map(p => p.accountId))])).as("ranked")
             await tx.delete(botProblems).where(inArray(botProblems.id, tx.select({ id: ranked.id }).from(ranked).where(gt(ranked.rank, PROBLEMS_KEPT))))

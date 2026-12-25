@@ -61,6 +61,7 @@ const { areasAround, rectsAround } = require("../../mapScan.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 const { presetsListed } = require("../../gamePresets.js")
 const { statusReporter } = require("../../pluginStatus.js")
+const { runAs, keepOwner } = require("../../requestOwner.js")
 const { loadItem } = require("../../paths.js")
 const { rentCost, unlocked } = require("../../eventDifficulty.js")
 const { battleReportHeader, readBattleLog } = require("../../battleReports.js")
@@ -140,7 +141,7 @@ const firstWithAny = (...pools) => pools.find(pool => pool.some(unit => unit.amo
  * Farms one glory event while it runs. `event` is `{ eventID, areaType, difficultyIDs: [first, last] }`; the plugin's
  * settings and status go by the plugin file's name.
  */
-module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficulty, lastDifficulty] }) {
+function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficulty, lastDifficulty] }) {
     const plugin = path.basename(filename, ".js")
     const pluginOptions = botConfig.plugins[plugin] ?? {}
     const setting = key => pluginOptions[key] ?? DEFAULTS[key]
@@ -193,12 +194,12 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
                 run.counts[key] = Number(obj[key])
     })
 
-    xtHandler.on("sne", obj => obj.MSG?.forEach(message => {
+    xtHandler.on("sne", keepOwner(obj => obj.MSG?.forEach(message => {
         const report = battleReportHeader(message)
         if (!run || run.stopped || report?.areaType != areaType || report.kingdomID != kingdomID)
             return
         countHit(run, report.messageID)
-    }))
+    })))
 
     /** Adds the glory of one battle report to the run's total. A report that can't be read costs the run nothing else. */
     async function countHit(target, messageID) {
@@ -221,7 +222,7 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
         reportStatus("waiting", "statusEventClosed")
     })
 
-    events.on("eventStart", eventInfo => {
+    events.on("eventStart", keepOwner(eventInfo => {
         if (eventInfo.EID != eventID)
             return
         let halt
@@ -239,7 +240,7 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
             console.error(e)
             stop(current, "error", "statusAttacksStopped")
         })
-    })
+    }))
 
     reportStatus("waiting", "statusEventClosed")
 
@@ -605,4 +606,5 @@ module.exports = function farmGlory(filename, { eventID, areaType, difficultyIDs
     }
 }
 
+module.exports = (filename, event) => runAs(filename, () => farmGlory(filename, event))
 module.exports.accountProtected = accountProtected

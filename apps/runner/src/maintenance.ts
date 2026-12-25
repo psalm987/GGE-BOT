@@ -1,7 +1,7 @@
 import { and, isNotNull, lt, or, sql, type SQL } from "drizzle-orm"
 import type { PgTable } from "drizzle-orm/pg-core"
 import {
-    auditLog, botLogs, botRuns, centrifugoOutbox, discordChannelCodes, emailTokens, loginChallenges, notifications, sessions, storeRequests, type Db,
+    auditLog, botLogs, botRuns, centrifugoOutbox, discordChannelCodes, emailTokens, loginChallenges, notifications, problemHours, sessions, storeRequests, type Db,
 } from "@gge/db"
 import { LOG_RETENTION } from "@gge/contracts"
 
@@ -11,6 +11,8 @@ export const OUTBOX_MAX_AGE_MS = 3600_000
 export const NOTIFICATION_RETENTION = { readDays: 30, anyDays: 180 }
 export const EMAIL_TOKEN_GRACE_DAYS = 1
 export const RUN_RETENTION_DAYS = 90
+/** Two 7-day periods to compare, and the hour under way. */
+export const PROBLEM_HISTORY_DAYS = 15
 export const STORE_REQUEST_RETENTION_DAYS = 1
 /** Rows one delete statement may remove, so an hour's prune never holds a long lock. */
 export const PRUNE_BATCH = 5000
@@ -48,6 +50,7 @@ export const prunes = (db: Db, { auditDays = 365, batch = PRUNE_BATCH } = {}): P
             select id from (select id, row_number() over (partition by account_id order by id desc) as n from ${botLogs}) ranked
             where n > ${LOG_RETENTION.perAccount})`, batch),
     },
+    { name: "problem_hours", run: () => purge(db, problemHours, lt(problemHours.hour, ago("days", PROBLEM_HISTORY_DAYS)), batch) },
     {
         name: "notifications",
         run: () => purge(db, notifications, or(

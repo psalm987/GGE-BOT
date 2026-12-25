@@ -3,6 +3,7 @@ const err = require("./err.json")
 const { botConfig, events } = require("./ggeBot.js")
 const { resources, activeEvent } = require("./protocols.js")
 const { chore } = require("./chores.js")
+const { runAs, keepOwner } = require("./requestOwner.js")
 const { boxMullerRandom, pause } = require("./pacing.js")
 const eventGate = require("./eventGate.js")
 const shops = require("./shops.js")
@@ -242,12 +243,12 @@ function start(filename, shopKey) {
         return wait()
     }
 
-    events.once("load", () => {
+    events.once("load", keepOwner(() => {
         const wake = chore(name, cycle, boxMullerRandom(2 * MINUTE, 4 * MINUTE))
         events.on("configModified", () => wake(boxMullerRandom(2_000, 6_000)))
         for (const id of shop.events)
             eventGate.onStart(id, () => wake(boxMullerRandom(5_000, 20_000)))
-    })
+    }))
 }
 
-module.exports = { start }
+module.exports = { start: (filename, shopKey) => runAs(filename, () => start(filename, shopKey)) }

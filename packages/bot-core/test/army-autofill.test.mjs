@@ -129,15 +129,20 @@ describe("time skips per plugin", () => {
         const area = { type: 2, x: 110, y: 105, extraData: [0, 400, 3000], timeSinceRequest: Date.now() }
         const home = { kingdomID: 0, targetOwner: { ownerID: 7 }, targetAttack: { type: 1, x: 100, y: 100 }, sourceAttack: area }
         const movementEvents = new EventEmitter()
+        const owners = []
         const waitToAttack = async job => {
             movementEvents.emit("returning", home)
             return job()
         }
         const { cra, skipped } = await barons({ useTimeSkips: true, attackWaves: "2" }, {
             inventory: inventory(), resources: { "60MinSkip": 5 }, area, movements: [home], movementEvents, waitToAttack,
-            skipLands: () => new Promise(resolve => setTimeout(resolve, 2)),
+            skipLands: () => {
+                owners.push(require("../requestOwner.js").currentOwner())
+                return new Promise(resolve => setTimeout(resolve, 2))
+            },
         })
         expect(skipped).toEqual(["MS5"])
+        expect(owners).toEqual(["attackBarronsGreatEmpire"])
         expect(cra).toBeDefined()
     })
 })
