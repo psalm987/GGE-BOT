@@ -21,6 +21,7 @@
 - Branch `feat/ban-capture` from `feat/problem-history`, or from `refactor/monorepo` once that is merged. The PR target is `refactor/monorepo`. Never target `main`.
 - Run one test command at a time. Before each commit that changes code, run the project's `verify` skill.
 - Never cause a ban on a live account to test this. The fake bot in `apps/runner/test/fixtures/fake-bot.mjs` reports one for any account named `banned-...`.
+- One runner test already fails without these changes: `supervisor.test.ts`, "a worker's shop list is kept under its account's server" (4 of 4 runs on `8af5a056`, 2026-12-25). Where a step expects the runner's tests to pass, that one is the exception until it is fixed separately.
 - End every commit message with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 
 ## Files
@@ -311,9 +312,11 @@ test("the proxy is named without its URL", async () => {
 
 test("the same run's ban is saved once, and a deleted account's not at all", async () => {
     const found = await addRun({ started: 0, loggedIn: false })
+    await store.closeRun(found, "banned", "IS_BANNED")
     await store.recordBan(accountId, facts({ runId: found }))
     await store.recordBan(accountId, facts({ runId: found }))
     expect(await reports()).toHaveLength(1)
+    expect((await reports())[0]!.snapshot.runs, "saved as open even when it was closed first").toMatchObject([{ id: found, endedAt: null, endReason: null }])
 
     await expect(store.recordBan(randomUUID(), facts())).resolves.toBeUndefined()
 })
@@ -396,7 +399,11 @@ In the returned object, after `endAccount`:
             ])
             const snapshot: BanSnapshot = {
                 version: 1, reason, runnerVersion, humanize, plugins: optionsOnly(plugins), proxy: proxy ?? null,
-                runs: runs.map(run => ({ id: run.id, startedAt: run.startedAt.toISOString(), loggedInAt: iso(run.loggedInAt), endedAt: iso(run.endedAt), endReason: run.endReason, error: run.error })),
+                // The run that found the ban may be closed by now or not; it is always saved as open.
+                runs: runs.map(({ id, startedAt, loggedInAt, endedAt, endReason, error }) => ({
+                    id, startedAt: startedAt.toISOString(), loggedInAt: iso(loggedInAt),
+                    ...(id === runId ? { endedAt: null, endReason: null, error: null } : { endedAt: iso(endedAt), endReason, error }),
+                })),
                 problems: problems.map(({ hour, plugin, command, error, count }) => ({ hour: hour.toISOString(), plugin, command, error, count })),
                 logs: lines.reverse().map(({ ts, level, message, parts, plugin }) => ({ ts: ts.toISOString(), level, message, parts, plugin })),
             }
@@ -437,10 +444,7 @@ Add `banReports` to the `@gge/db` import, and put these after "a worker that rep
         const id = await addAccount("banned-report")
         await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: { useCoins: true } })
         await reconcile()
-        const [report] = await until(async () => {
-            const found = await db.select().from(banReports).where(eq(banReports.accountId, id))
-            return found.length && found
-        })
+        const report = await until(async () => (await db.select().from(banReports).where(eq(banReports.accountId, id)))[0])
 
         expect(report).toMatchObject({ runId: (await runs(id))[0]!.id, bannedUntil: new Date("2030-01-01T00:00:00Z"), lastPlayedAt: null })
         expect(report!.snapshot).toMatchObject({ reason: "IS_BANNED", runnerVersion: "9.9.9", humanize: { login_sequence: true }, plugins: { feast: { useCoins: true } } })
@@ -511,10 +515,10 @@ In `main.ts`, in the `Supervisor` options after `humanizeFor`:
     runnerVersion: VERSION,
 ```
 
-- [ ] **Step 4: Run the runner's tests, then commit**
+- [ ] **Step 4: Run the runner's tests and typecheck, then commit**
 
-Run: `pnpm --filter @gge/runner test`
-Expected: PASS.
+Run: `pnpm --filter @gge/runner test`, then `pnpm --filter @gge/runner typecheck`
+Expected: both pass.
 
 ```bash
 git add apps/runner/src/supervisor.ts apps/runner/src/main.ts apps/runner/test/supervisor.test.ts
@@ -672,6 +676,8 @@ git commit -m "feat(api): the data export has the player's ban reports"
 ---
 
 ## After it ships
+
+Starting a bot that is still banned finds the ban again and saves another report. The Bans page should group reports with the same `last_played_at`.
 
 Within an hour of the deploy, check through Grafana's Postgres source that logins are stamped:
 

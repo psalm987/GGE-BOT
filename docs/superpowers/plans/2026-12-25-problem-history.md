@@ -4,7 +4,7 @@
 
 **Goal:** Record every refusal the game sends, by hour and by the plugin that really caused it, so the admin Problems page has history to show when it is built.
 
-**Architecture:** The bot worker reports each refusal with a `plugin` name. Two changes in bot-core make that name right: the shared attack queue marks everything sent during a plugin's turn as that plugin's, and other requests are named from the call stack. The runner then adds each refusal to a new hourly table in the transaction that already updates `bot_problems`.
+**Architecture:** The bot worker reports each refusal with a `plugin` name. Three changes in bot-core make that name right: other requests are named from the call stack, the shared attack queue marks everything sent during a plugin's turn as that plugin's, and the queues in `protocols.js` remember who queued each task. The runner then adds each refusal to a new hourly table in the transaction that already updates `bot_problems`.
 
 **Tech Stack:** Node 22.18+, plain JavaScript in `packages/bot-core`, TypeScript elsewhere, Drizzle ORM on Postgres, Vitest.
 
@@ -21,6 +21,7 @@
 - Run one test command at a time. The machine is small.
 - Tests start their own Postgres. If they can't find one, read `docs/development.md`, "Commands".
 - Before each commit that changes code, run the project's `verify` skill. Docs and tests alone don't need it.
+- One runner test already fails without these changes: `supervisor.test.ts`, "a worker's shop list is kept under its account's server" (4 of 4 runs on `8af5a056`, 2026-12-25). Where a step expects the runner's tests to pass, that one is the exception until it is fixed separately.
 - End every commit message with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 
 ## Files
@@ -28,10 +29,11 @@
 | File | Change |
 |---|---|
 | `packages/bot-core/requestOwner.js` | New. Which plugin the running code is sending for. |
-| `packages/bot-core/ggeBot.js` | `callerScript()` asks `requestOwner`, then the call stack. |
+| `packages/bot-core/ggeBot.js` | `callerScript()` asks `requestOwner`, then takes the nearest script. |
+| `packages/bot-core/protocols.js` | Its queues run each task as the plugin that queued it. |
 | `packages/bot-core/plugins/attack/attack.js` | The queue runs each turn as its plugin. |
 | `packages/bot-core/test/fixtures/refused-plugin.cjs` | New. A small plugin for the test. |
-| `packages/bot-core/test/game-refusals.test.mjs`, `test/attack-queue.test.mjs` | New tests. |
+| `packages/bot-core/test/game-refusals.test.mjs`, `test/attack-queue.test.mjs`, `test/request-owner.test.mjs` | New tests. |
 | `packages/contracts/src/worker-messages.ts` | Comment only. |
 | `packages/db/src/schema.ts`, `packages/db/drizzle/` | Table `problem_hours`. |
 | `apps/runner/src/store.ts` | Writes the hourly rows. |
@@ -53,13 +55,13 @@ Today `callerScript()` returns the first script outside `ggeBot.js` on the call 
 
 - [ ] **Step 1: Write the fixture plugin**
 
-The harness starts the real `ggeBot.js`, which loads this file as a plugin. `tsa` and `tsb` are made-up commands the test sends in to set it off.
+The harness starts the real `ggeBot.js`, which loads this file as a plugin. `tsa`, `tsb` and `tsc` are made-up commands the test sends in to set it off.
 
 ```js
 // packages/bot-core/test/fixtures/refused-plugin.cjs
 const { xtHandler, sendXT } = require("../../ggeBot.js")
 const { ask } = require("../../chores.js")
-const { runAs } = require("../../requestOwner.js")
+const { runAs, keepOwner } = require("../../requestOwner.js")
 
 /** A request through the shared `ask`, whose own file is the nearest one on the stack. */
 xtHandler.on("tsa", () => ask("txi", {}).catch(() => {}))
@@ -69,6 +71,9 @@ xtHandler.on("tsb", () => runAs("attackKhan", async () => {
     await new Promise(resolve => setTimeout(resolve, 10))
     await sendXT("cra", "{}")
 }))
+
+/** A request that waits in a queue, which runs it when this file is no longer on the stack. */
+xtHandler.on("tsc", () => setTimeout(keepOwner(sendXT), 10, "kut", "{}"))
 ```
 
 - [ ] **Step 2: Write the failing tests**
@@ -106,61 +111,76 @@ Add inside the existing `describe`:
         await bot.until(() => refusals().length === 1)
         expect(refusals()[0]).toMatchObject({ plugin: "attackKhan", command: "cra", error: "LORD_IS_USED" })
     }, 15000)
+
+    test("a request that waited in a queue is put down to the plugin that queued it", async () => {
+        await loggedIn(withPlugin)
+        bot.xt("tsc", 0)
+        await bot.until(() => bot.sentXT("kut").length === 1)
+        bot.xt("kut", code("COOLING_DOWN"))
+        await bot.until(() => refusals().length === 1)
+        expect(refusals()[0]).toMatchObject({ plugin: "refused-plugin", command: "kut", error: "COOLING_DOWN" })
+    }, 15000)
 ```
 
 - [ ] **Step 3: Run them and see them fail**
 
 Run: `pnpm --filter @gge/bot-core exec vitest run test/game-refusals.test.mjs`
-Expected: the two new tests FAIL, because `requestOwner.js` doesn't exist and the fixture can't load. The other tests pass.
+Expected: the three new tests FAIL, because `requestOwner.js` doesn't exist and the fixture can't load. The other tests pass.
 
 - [ ] **Step 4: Write `requestOwner.js`**
 
 ```js
 const { AsyncLocalStorage } = require("node:async_hooks")
+const path = require("node:path")
+const { getCallSites } = require("node:util")
+const { workerData } = require("node:worker_threads")
+
+/** Plugins every bot runs, which other plugins send through: never named as the owner. */
+const SHARED_PLUGINS = new Set(["attack", "commander", "skips", "misc", "ggeTracker"])
 
 /**
- * The plugin the running code sends requests for. Attacks go out from the shared attack.js, so the call stack can't say
- * whose they are; the attack queue does, for the length of each turn.
+ * The plugin the running code sends requests for. The call stack can't always say: attacks go out from the shared
+ * attack.js, and a queued task runs when whoever queued it has left the stack.
  */
 const owner = new AsyncLocalStorage()
 
-/** Runs `task` with every request it sends, also after a wait, put down to `plugin`. Returns what `task` returns. */
+/** Runs `task` with every request it sends, also after a wait, put down to `plugin`; to nobody when undefined. Returns what `task` returns. */
 const runAs = (plugin, task) => owner.run(plugin, task)
 
-/** The plugin named by the runAs this code runs in, or undefined outside one. */
-const currentOwner = () => owner.getStore()
+/** The scripts on the call stack by name, nearest first, without the two that every request passes through. */
+const scriptsOnStack = () => getCallSites(30).map(site => site.scriptName)
+    .filter(file => file && !file.startsWith("node:"))
+    .map(file => path.basename(file).replace(/\.[cm]?js$/, ""))
+    .filter(name => name != "ggeBot" && name != "requestOwner")
 
-module.exports = { runAs, currentOwner }
+/** The plugin named by the runAs this code runs in, else the nearest plugin on the call stack, else undefined. */
+function currentOwner() {
+    const plugins = workerData?.plugins ?? {}
+    return owner.getStore() ?? scriptsOnStack().find(name => Object.hasOwn(plugins, name) && !SHARED_PLUGINS.has(name))
+}
+
+/** `task` for a queue to run later, still put down to the plugin that queues it now, whoever's turn runs the queue. */
+function keepOwner(task) {
+    const queuedBy = currentOwner()
+    return (...args) => runAs(queuedBy, () => task(...args))
+}
+
+module.exports = { runAs, currentOwner, keepOwner, scriptsOnStack }
 ```
 
 - [ ] **Step 5: Use it in `ggeBot.js`**
 
-Add beside the other requires at the top of the file:
+Add beside the other requires at the top of the file. Keep the `getCallSites` import, which the logger still uses:
 
 ```js
-const { currentOwner } = require("./requestOwner.js")
+const { currentOwner, scriptsOnStack } = require("./requestOwner.js")
 ```
 
 Replace `callerScript` and its comment (lines 80-84):
 
 ```js
-/** Plugins every bot runs, which other plugins send through. A request is put down to one only when nobody else is on the stack. */
-const SHARED_PLUGINS = new Set(["attack", "commander", "skips", "misc", "ggeTracker"])
-
-/**
- * Who a request is put down to: the plugin whose attack turn it is, else the nearest plugin on the call stack, else the
- * nearest script outside ggeBot.js; "ggeBot" for the bot's own requests.
- */
-function callerScript() {
-    const turnOf = currentOwner()
-    if (turnOf)
-        return turnOf
-    const scripts = getCallSites(30).map(site => site.scriptName)
-        .filter(file => file && !file.startsWith("node:"))
-        .map(file => path.basename(file).replace(/\.[cm]?js$/, ""))
-        .filter(name => name != "ggeBot")
-    return scripts.find(name => Object.hasOwn(botConfig.plugins, name) && !SHARED_PLUGINS.has(name)) ?? scripts[0] ?? "ggeBot"
-}
+/** Who a request is put down to: its plugin, else the nearest script outside ggeBot.js, else "ggeBot" for the bot's own requests. */
+const callerScript = () => currentOwner() ?? scriptsOnStack()[0] ?? "ggeBot"
 ```
 
 - [ ] **Step 6: Run the tests and see them pass**
@@ -239,6 +259,12 @@ with
             attack = runAs(path.basename(plugin, ".js"), () => Promise.resolve().then(() => callback(turn)))
 ```
 
+In `outsideQueue`, replace `runQueue()` with the line below, so a queue restarted from inside a turn doesn't put its own requests down to that plugin:
+
+```js
+                    runAs(undefined, runQueue)
+```
+
 - [ ] **Step 4: Run the attack tests**
 
 Run: `pnpm --filter @gge/bot-core exec vitest run test/attack-queue.test.mjs test/attack-engine.test.mjs test/attack-delay.test.mjs test/attack-spy.test.mjs test/attack-telemetry.test.mjs test/event-attacks.test.mjs test/fortress-hits.test.mjs test/towers-limits.test.mjs`
@@ -260,7 +286,103 @@ git commit -m "fix(attack): put a refused attack, screen or spy trip down to its
 
 ---
 
-### Task 3: Count refusals by hour
+### Task 3: Keep the owner through the queues in protocols.js
+
+`setCastle` lets the first caller run everyone's callbacks, so another plugin's requests would be put down to the plugin whose turn it is. `oneAtATime` and `getAreaInfo` run their task after a wait, when the plugin has left the call stack.
+
+**Files:**
+- Modify: `packages/bot-core/protocols.js` (`oneAtATime`, `getAreaInfo`, `setCastle`)
+- Test: `packages/bot-core/test/request-owner.test.mjs` (new)
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+// packages/bot-core/test/request-owner.test.mjs
+import { createRequire } from "node:module"
+import { expect, test } from "vitest"
+
+const require = createRequire(import.meta.url)
+const { loadModule, fakeBot } = require("./harness/load.cjs")
+
+/** The real protocols.js, with every request kept beside the plugin it is put down to. */
+function game() {
+    const bot = fakeBot()
+    const sent = []
+    let owners
+    bot.sendXT = async cmd => {
+        sent.push([cmd, owners.currentOwner()])
+        await new Promise(resolve => setTimeout(resolve, 1))
+    }
+    const { mod } = loadModule("protocols.js", { bot })
+    owners = require("../requestOwner.js")
+    return { mod, bot, sent, runAs: owners.runAs }
+}
+
+test.each([
+    ["setCastle", mod => task => mod.setCastle(undefined, task)],
+    ["oneAtATime", mod => mod.oneAtATime()],
+])("%s runs each waiting task as the plugin that queued it", async (_, queueOf) => {
+    const { mod, bot, sent, runAs } = game()
+    const queue = queueOf(mod)
+    await Promise.all([
+        runAs("attackKhan", () => queue(() => bot.sendXT("bup"))),
+        runAs("feast", () => queue(() => bot.sendXT("bfs"))),
+        queue(() => bot.sendXT("gaa")),
+    ])
+    expect(sent).toEqual([["bup", "attackKhan"], ["bfs", "feast"], ["gaa", undefined]])
+})
+```
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `pnpm --filter @gge/bot-core exec vitest run test/request-owner.test.mjs`
+Expected: the `setCastle` test FAILS, with all three requests put down to `attackKhan`. The `oneAtATime` test may already pass, since promises keep a `runAs` by themselves; it guards the change below. What that change adds, a plugin found on the call stack, is covered by the `tsc` test from Task 1.
+
+- [ ] **Step 3: Implement**
+
+Beside the other requires at the top of `protocols.js`:
+
+```js
+const { keepOwner } = require("./requestOwner.js")
+```
+
+In `oneAtATime`:
+
+```js
+    return task => {
+        const mine = keepOwner(task)
+        const run = last.then(mine, mine)
+```
+
+In `getAreaInfo`, replace the `limiter` statement:
+
+```js
+        const look = keepOwner(() => setCastle(undefined, () =>
+            sendXT("gaa", JSON.stringify({
+                KID: Number(kingdomID),
+                AX1: Number(fromX),
+                AY1: Number(fromY),
+                AX2: Number(toX),
+                AY2: Number(toY)
+            }))))
+        await limiter.removeTokens(1).then(look)
+```
+
+In `setCastle`, wrap the pushed callback: `callbacks.push(async castle => {` becomes `callbacks.push(keepOwner(async castle => {`, and the `})` that closes it becomes `}))`.
+
+- [ ] **Step 4: Run the whole bot-core suite, then commit**
+
+Run: `pnpm --filter @gge/bot-core test`
+Expected: PASS.
+
+```bash
+git add packages/bot-core/protocols.js packages/bot-core/test/request-owner.test.mjs
+git commit -m "fix(bot-core): keep a queued request with the plugin that queued it"
+```
+
+---
+
+### Task 4: Count refusals by hour
 
 **Files:**
 - Modify: `packages/db/src/schema.ts` (after `botProblems`)
@@ -364,7 +486,7 @@ git commit -m "feat(runner): count the game's refusals by hour"
 
 ---
 
-### Task 4: Keep 15 days
+### Task 5: Keep 15 days
 
 **Files:**
 - Modify: `apps/runner/src/maintenance.ts`
@@ -435,4 +557,4 @@ select plugin, command, error, sum(count) as refusals, count(distinct account_id
 from problem_hours group by 1, 2, 3 order by refusals desc limit 20;
 ```
 
-Expected: `cra` rows name plugins such as `attackNomads`, and not `attack`. Old rows in `bot_problems` keep their old names, so a player may see the same refusal under both names for a while.
+Expected: `cra` rows name plugins such as `attackNomads`, and not `attack`. Old rows in `bot_problems` keep their old names, so a player may see the same refusal under both names for a while. A shared file such as `sharedEventCampLogic` can still appear for a request it sends outside an attack turn.

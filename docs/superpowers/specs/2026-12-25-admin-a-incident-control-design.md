@@ -65,7 +65,7 @@ A pause is active when `ended_at is null and (resume_at is null or resume_at > n
 
 **Name the right plugin first.** A refusal is filed under the script that sent the request. Every attack is sent by the shared `attack.js`, and many other requests by `chores.js` or `protocols.js`, so most refusals name a shared script and not the plugin at fault. The 19 December `LORD_IS_USED` refusals would have shown only as `attack`.
 
-The shared attack queue therefore runs each turn as the plugin that asked for it, through Node's `AsyncLocalStorage`. Every attack plugin already gives the queue its file name, including `assetMonitor.js` and `berimondKingdom.js`, so this covers the attack, its screen and its spies. A request outside the queue is named after the nearest plugin on the call stack, which covers `ask` and the senders in `protocols.js`. A request with no known plugin keeps the script name. This ships before the history starts, and also corrects the player's own Problems list. Old `bot_problems` rows keep their old names.
+The shared attack queue therefore runs each turn as the plugin that asked for it, through Node's `AsyncLocalStorage`. Every attack plugin already gives the queue its file name, including `assetMonitor.js` and `berimondKingdom.js`, so this covers the attack, its screen and its spies. A request outside the queue is named after the nearest plugin on the call stack, which covers `ask`. The queues in `protocols.js` remember the plugin that queued each task, so neither a wait nor another plugin's turn changes whose request it is. A request with no known plugin keeps the script name. This ships before the history starts, and also corrects the player's own Problems list. Old `bot_problems` rows keep their old names.
 
 **Why a new table.** `bot_problems` holds one lifetime count per account and refusal, and keeps 100 rows per account. It can't say what rose in the last hour.
 
@@ -91,7 +91,7 @@ Two new entries: **Problems**, and **Control**, which holds the plugin list and 
 ## Tests
 
 - **Runner specs:** a blocked plugin is left out and its settings are untouched; blocking `refineryToolsmith` also leaves out `recruitTools`; the cap still counts it; paused accounts are in `paused`; `resume_at` sets `nextChange`; plan checks still come first.
-- **Attribution:** a request in a plugin's queue turn, also after a wait outside the queue, and one sent through `ask`, name that plugin.
+- **Attribution:** a request in a plugin's queue turn, also after a wait outside the queue, one sent through `ask`, and one that waited in a `protocols.js` queue behind another plugin's, name that plugin.
 - **Supervisor:** a block, a resume and an admin restart keep the other-device and in-game waits, and a player's own change clears them; a pause ends the run with `paused`, keeps the streak and session, and resuming starts the account through the queue.
 - **Store:** batches in one hour add up; a new hour starts a new row; the prune keeps 15 days.
 - **API:** each procedure refuses non-admins, audits, and handles the refusals named above; `bulk` reports skipped ids.
