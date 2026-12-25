@@ -462,7 +462,7 @@ body {
 .gge-overview-note { margin: 0; font-size: 13px; }
 .gge-overview-note a { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Banners under the header: a severity rule on the inline-start edge, the icon, the words, one action and a close button. */
+/* Banners under the header: a border and an icon in the severity's colour, the words, one action and a close button. */
 .gge-alerts { display: grid; gap: 8px; width: 100%; max-width: 1400px; margin: 0 auto; padding: 16px 24px 0; box-sizing: border-box; }
 .gge-alert {
     --gge-banner: var(--gge-banner-info);
@@ -472,9 +472,9 @@ body {
     align-items: center;
     column-gap: 12px;
     min-height: 52px;
-    padding: 6px 6px 6px 14px;
-    border: 1px solid var(--gge-rule);
-    border-inline-start: 4px solid var(--gge-banner);
+    padding: 6px;
+    padding-inline-start: 16px;
+    border: 1px solid var(--gge-banner);
     border-radius: 6px;
     background: var(--gge-banner-info-ground);
     animation: gge-alert-in 0.2s ease-out;
@@ -511,12 +511,8 @@ body {
     min-height: 44px;
     padding: 6px 12px;
     border: 1px solid var(--gge-rule);
-    border-inline-start-width: 3px;
     border-radius: 6px;
 }
-.gge-problem[data-class="severe"] { border-inline-start-color: var(--gge-level-error); }
-.gge-problem[data-class="notNow"] { border-inline-start-color: var(--gge-level-not-now); }
-.gge-problem[data-class="other"] { border-inline-start-color: var(--gge-level-warn); }
 .gge-problem-class { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .gge-problem[data-class="severe"] .gge-problem-class { color: var(--gge-level-error); }
 .gge-problem[data-class="notNow"] .gge-problem-class { color: var(--gge-level-not-now); }
@@ -564,12 +560,12 @@ body {
     align-items: center;
     gap: 10px;
     min-height: 44px;
-    padding: 6px 10px;
+    padding: 6px 12px;
+    border: 1px solid transparent;
     border-radius: 6px;
-    border-inline-start: 3px solid transparent;
     cursor: pointer;
 }
-.gge-cmdk-option[data-active="true"] { background: rgba(var(--gge-tint), 0.1); border-inline-start-color: var(--gge-accent); }
+.gge-cmdk-option[data-active="true"] { background: rgba(var(--gge-tint), 0.1); border-color: var(--gge-accent); }
 .gge-cmdk-icon { display: inline-flex; width: 18px; color: var(--gge-accent); }
 .gge-cmdk-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gge-cmdk-hint { color: var(--gge-muted); font-size: 13px; }
@@ -621,12 +617,12 @@ body {
     min-height: 44px;
     padding: 0 12px;
     border-radius: 6px;
-    border-inline-start: 3px solid transparent;
     color: var(--gge-nav-muted);
     text-decoration: none;
 }
 .gge-nav-link:hover { color: var(--gge-nav-text); background: rgba(255, 255, 255, 0.08); }
-.gge-nav-link[aria-current="page"] { color: var(--gge-nav-text); background: rgba(255, 255, 255, 0.14); border-inline-start-color: var(--gge-nav-accent); font-weight: 600; }
+.gge-nav-link[aria-current="page"] { color: var(--gge-nav-text); background: rgba(255, 255, 255, 0.14); font-weight: 600; }
+.gge-nav-link[aria-current="page"] .gge-nav-icon { color: var(--gge-nav-accent); }
 .gge-nav-link:focus-visible { outline-offset: -2px; }
 .gge-nav-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; font-size: 18px; }
 .gge-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
