@@ -81,7 +81,7 @@ if (!botConfig.internalWorker) {
 /** Who a request is put down to: its plugin, else the nearest script outside ggeBot.js, else "ggeBot" for the bot's own requests. */
 const callerScript = () => currentOwner() ?? scriptsOnStack()[0] ?? "ggeBot"
 
-/** Each command's last send: when, and by which script, which a refusal of it is put down to. */
+/** Each command's last send: when, and for which plugin, which a refusal of it is put down to. */
 const lastSent = new Map()
 /** The game answers within seconds, so an error coming later than this answers something else, such as its own push. */
 const REFUSAL_WINDOW_MS = 2 * 60_000
@@ -103,11 +103,12 @@ function reportRefusal(cmd, result) {
 
 let requestCount = 0
 async function sendXT(cmdName, paramObj) {
-    lastSent.set(cmdName, { at: Date.now(), plugin: callerScript() })
+    const plugin = callerScript()
     try {
     console.debug(cmdName, JSON.parse(paramObj))
     } catch {}
     await metrics.time("bot_send_wait_seconds", {}, limiter.removeTokens(1))
+    lastSent.set(cmdName, { at: Date.now(), plugin })
     requestCount++
     metrics.count("bot_messages_total", { direction: "out", command: cmdName })
     send(`%xt%${botConfig.gameServer}%${cmdName}%1%${paramObj === undefined ? "" : `${paramObj}%`}`)

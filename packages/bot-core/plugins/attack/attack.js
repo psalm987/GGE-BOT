@@ -28,7 +28,6 @@ if (require('node:worker_threads').isMainThread) {
 }
 
 const { getCallSites } = require("node:util")
-const path = require("node:path")
 const { runAs } = require("../../requestOwner.js")
 const { resources, ClassTypes, movementEvents, lookTurn } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
@@ -522,12 +521,12 @@ const waitToAttack = (callback, plugin = "attack") => new Promise(async (resolve
         plugin,
         run: () => {
             metrics.observe("bot_attack_queue_wait_seconds", {}, (Date.now() - queuedAt) / 1000)
-            attack = runAs(path.basename(plugin, ".js"), () => Promise.resolve().then(() => callback(turn)))
+            attack = runAs(plugin, () => Promise.resolve().then(() => callback(turn)))
             resolve(attack)
             return turnOver()
         },
     })
-    runQueue()
+    runAs(undefined, runQueue)
 })
 
 async function runQueue() {

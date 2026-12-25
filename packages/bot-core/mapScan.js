@@ -1,6 +1,7 @@
 const mapGrid = Boolean(require("./config.js").humanize?.map_grid)
 const { lognormalDelay } = require("./timing.js")
 const { sleep } = require("./pacing.js")
+const { asCaller } = require("./requestOwner.js")
 
 const MAP_MAX = 1286
 /** The game client asks for the map in boxes this many tiles wide and tall. */
@@ -202,4 +203,7 @@ async function blocksWithin(getAreaInfo, kingdomID, centre, radius, wanted, { on
     return areas
 }
 
-module.exports = { mapGrid, spiralCoordinates, wholeMapRects, gridBoxes, scanGrid, areasAround, rectsAround, pacedBlockRead, BOX, SCAN_RADIUS, SCAN_TARGETS, MAX_RADIUS }
+module.exports = {
+    mapGrid, spiralCoordinates, wholeMapRects, gridBoxes, rectsAround, BOX, SCAN_RADIUS, SCAN_TARGETS, MAX_RADIUS,
+    scanGrid: asCaller(scanGrid), areasAround: asCaller(areasAround), pacedBlockRead: asCaller(pacedBlockRead),
+}

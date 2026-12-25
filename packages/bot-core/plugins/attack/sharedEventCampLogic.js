@@ -18,6 +18,7 @@ const { xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 const { usableArmy } = require("../../gamePresets.js")
 const { settleDifficulty } = require("../../eventDifficulty.js")
 const { statusReporter } = require("../../pluginStatus.js")
+const { runAs, keepOwner } = require("../../requestOwner.js")
 const { sleep } = require("../../pacing.js")
 
 const eventAutoScalingCamps = require("../../paths.js").loadItem("eventAutoScalingCamps")
@@ -114,7 +115,7 @@ function eventCampAttacks(profile, filename) {
         }
         return spent
     })
-    movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
+    movementEvents.on("returning", keepOwner((/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
         if (movement.targetOwner.ownerID != playerInfo.playerID)
             return
 
@@ -129,7 +130,7 @@ function eventCampAttacks(profile, filename) {
         homeAt.set(key, Date.now())
         for (const done of homeWaiters.get(key) ?? [])
             done()
-    })
+    }))
 
     const ownMarch = movement => movement.owner?.ownerID == playerInfo.playerID && movement.targetOwner?.ownerID != playerInfo.playerID
         && movement.kingdomID == kingdomID && movement.targetAttack?.type == type
@@ -239,7 +240,7 @@ function eventCampAttacks(profile, filename) {
         reportStatus("waiting", "statusEventClosed")
         quit = true
     })
-    events.on("eventStart", async eventInfo => {
+    events.on("eventStart", keepOwner(async eventInfo => {
         if (eventInfo.EID != eventID)
             return
         running = true
@@ -729,7 +730,7 @@ function eventCampAttacks(profile, filename) {
                 }
             }
         }
-    })
+    }))
 }
 
-module.exports = eventCampAttacks
+module.exports = (profile, filename) => runAs(filename, () => eventCampAttacks(profile, filename))

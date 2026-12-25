@@ -85,6 +85,7 @@ const pretty = require("pretty-time")
 const { spendSkip, haveEnoughSkips } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
 const { statusReporter } = require("../../pluginStatus.js")
+const { runAs, keepOwner } = require("../../requestOwner.js")
 const { castles, ClientCommands, AreaType, KingdomID, movements, movementEvents, resources } = require("../../protocols")
 const {
     waitToAttack,
@@ -292,7 +293,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
         }
     })
 
-    movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
+    movementEvents.on("returning", keepOwner((/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
         if (movement.targetOwner.ownerID != playerInfo.playerID)
             return
 
@@ -319,7 +320,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                 movement2.sourceAttack.x      == movement.sourceAttack.x &&
                 movement2.sourceAttack.y      == movement.sourceAttack.y))
                 skipTarget(movement.sourceAttack).catch(e => console.warn(e))
-    })
+    }))
 
     let nextBuyCheckAt = 0
     /**
@@ -677,5 +678,5 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
 }
 
 /** A kingdom that stops no longer takes part in the coordination between kingdoms. */
-module.exports = (type, kingdomID, maxLevel, filename) => barronHit(type, kingdomID, maxLevel, filename)
+module.exports = (type, kingdomID, maxLevel, filename) => runAs(filename, () => barronHit(type, kingdomID, maxLevel, filename))
     .finally(() => coordinator.unregister(require("node:path").basename(filename, ".js")))

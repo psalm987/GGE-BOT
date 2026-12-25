@@ -371,6 +371,14 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(sent).toHaveLength(1)
     })
 
+    test("a skip after a march home is put down to the plugin", async () => {
+        const movementEvents = new EventEmitter()
+        const owners = []
+        await run({}, { areas: [camp(110, 105, 0, type)], movementEvents, skipLands: async () => void owners.push(require("../requestOwner.js").currentOwner()) })
+        movementEvents.emit("returning", { targetOwner: { ownerID: 7 }, sourceAttack: camp(110, 105, 300, type) })
+        await vi.waitFor(() => expect(owners).toEqual([type == 27 ? "attackNomads" : "attackSamurai"]))
+    })
+
     test("running out of skips after a march home goes to the plugin's log", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
         const movementEvents = new EventEmitter()

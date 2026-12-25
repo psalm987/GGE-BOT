@@ -12,8 +12,11 @@ const SHARED_PLUGINS = new Set(["attack", "commander", "skips", "misc", "ggeTrac
  */
 const owner = new AsyncLocalStorage()
 
-/** Runs `task` with every request it sends, also after a wait, put down to `plugin`; to nobody when undefined. Returns what `task` returns. */
-const runAs = (plugin, task) => owner.run(plugin, task)
+/**
+ * Runs `task` with every request it sends, also after a wait, put down to `plugin`, a plugin's name or file; to nobody
+ * when undefined. Returns what `task` returns. An event listener added in `task` runs outside it: see keepOwner.
+ */
+const runAs = (plugin, task) => owner.run(plugin && path.basename(plugin, ".js"), task)
 
 /** The scripts on the call stack by name, nearest first, without the two that every request passes through. */
 const scriptsOnStack = () => getCallSites(30).map(site => site.scriptName)
@@ -27,10 +30,13 @@ function currentOwner() {
     return owner.getStore() ?? scriptsOnStack().find(name => Object.hasOwn(plugins, name) && !SHARED_PLUGINS.has(name))
 }
 
-/** `task` for a queue to run later, still put down to the plugin that queues it now, whoever's turn runs the queue. */
+/** `task` for a queue, a timer or an event to run later, still put down to the plugin that hands it over now, whoever runs it. */
 function keepOwner(task) {
-    const queuedBy = currentOwner()
-    return (...args) => runAs(queuedBy, () => task(...args))
+    const handedBy = currentOwner()
+    return (...args) => runAs(handedBy, () => task(...args))
 }
 
-module.exports = { runAs, currentOwner, keepOwner, scriptsOnStack }
+/** `helper` for plugins to share: what it sends after a wait, when its caller has left the call stack, is still put down to that caller. */
+const asCaller = helper => (...args) => keepOwner(helper)(...args)
+
+module.exports = { runAs, currentOwner, keepOwner, asCaller, scriptsOnStack }
