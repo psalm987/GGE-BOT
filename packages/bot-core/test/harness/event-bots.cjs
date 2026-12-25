@@ -120,7 +120,7 @@ async function runEvent(plugin, options, {
         },
     }
     const commander = {
-        waitForCommanderAvailable: () => (commanderWanted(), handedOut++ < sends) ? Promise.resolve({ lordID: 9, getEffects: () => effects }) : new Promise(() => {}),
+        waitForCommanderAvailable: () => (commanderWanted(), handedOut++ < sends) ? Promise.resolve({ lordID: 8 + handedOut, getEffects: () => effects }) : new Promise(() => {}),
         freeCommander() {}, commanderRefused() {}, commanderStationed: (lordID, until) => stationed.push({ lordID, until }),
     }
     const mapScan = { ...loadModule("mapScan.js", { bot }).mod, mapGrid: true, MAX_RADIUS: 100, scanGrid: async () => [...areas], wholeMapRects: () => [], areasAround: async (get, kid, origin, wanted, { radius = 50 } = {}) =>

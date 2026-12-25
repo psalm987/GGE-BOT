@@ -85,16 +85,16 @@ const CHECK_EVERY_MS = 15_000
  * `onRepeat(area, advisor)` is called for each attack the game sends by itself.
  */
 function advisorRuns({ type }, areaType, { keepBusy, onRepeat }) {
-    /** Camp -> its run: `count` attacks, `number` the latest, `dueAt` when its army is home. */
+    /** Commander -> its run on the camp `key`: `count` attacks, `number` the latest, `dueAt` when its army is home. */
     const runs = new Map()
     const keyOf = area => `${area.x}:${area.y}`
     const mine = owner => owner?.ownerID == playerInfo.playerID
 
     function see(area, lordID, { number, count }, dueAt) {
         const key = keyOf(area)
-        const known = runs.get(key)?.lordID == lordID ? runs.get(key) : undefined
-        const run = { lordID, count, number: Math.max(number, known?.number ?? 0), dueAt, askAt: dueAt + LATE_MS }
-        runs.set(key, run)
+        const known = runs.get(lordID)?.key == key ? runs.get(lordID) : undefined
+        const run = { key, count, number: Math.max(number, known?.number ?? 0), dueAt, askAt: dueAt + LATE_MS }
+        runs.set(lordID, run)
         keepBusy(lordID, run.askAt + LATE_MS)
         if (number > 1 && number > (known?.number ?? 0))
             onRepeat(area, { number, count })
@@ -114,9 +114,7 @@ function advisorRuns({ type }, areaType, { keepBusy, onRepeat }) {
     movementEvents.on("return", movement => {
         if (movement.advisor?.type != type || !movement.advisor.last || !mine(movement.targetOwner))
             return
-        for (const [key, run] of runs)
-            if (run.lordID == movement.lord.lordID)
-                runs.delete(key)
+        runs.delete(movement.lord.lordID)
     })
 
     let asking = false
@@ -128,24 +126,29 @@ function advisorRuns({ type }, areaType, { keepBusy, onRepeat }) {
         const { reply, result } = await ask("aao", { AAT: type }).catch(() => ({}))
         asking = false
         const alive = result === 0 ? Number(reply.C) || 0 : Infinity
-        for (const [key, run] of [...runs])
+        // The game says how many runs are over, not which: the most overdue ones.
+        for (const [lordID, run] of [...runs].sort(([, a], [, b]) => a.dueAt - b.dueAt))
             if (Date.now() >= run.askAt) {
                 if (alive < runs.size || Date.now() >= run.dueAt + GIVE_UP_MS)
-                    runs.delete(key)
+                    runs.delete(lordID)
                 else {
                     run.askAt = Date.now() + ASK_AGAIN_MS
-                    keepBusy(run.lordID, run.askAt + LATE_MS)
+                    keepBusy(lordID, run.askAt + LATE_MS)
                 }
             }
     }, CHECK_EVERY_MS).unref?.()
 
     return {
-        has: area => runs.has(keyOf(area)),
+        /** How many commanders are in a run on `area`. */
+        on: area => [...runs.values()].filter(run => run.key == keyOf(area)).length,
         /** The attacks the game still sends for the runs under way. */
         left: () => [...runs.values()].reduce((sum, run) => sum + run.count - run.number, 0),
         size: () => runs.size,
         /** A run of `count` the bot just started, whose army is home at `dueAt`. */
-        started: (area, lordID, count, dueAt) => see(area, lordID, { number: 1, count }, dueAt),
+        started(area, lordID, count, dueAt) {
+            runs.delete(lordID)
+            see(area, lordID, { number: 1, count }, dueAt)
+        },
         clear: () => runs.clear(),
     }
 }

@@ -49,10 +49,10 @@ describe("the runs under way", () => {
             const home = move(number, { home: true, last: number == 3 })
             movementEvents.emit("outgoing", home)
             await vi.advanceTimersByTimeAsync(MINUTE)
-            expect(runs.has(camp)).toBe(true)
+            expect(runs.on(camp)).toBe(1)
             movementEvents.emit("return", home)
         }
-        expect(runs.has(camp)).toBe(false)
+        expect(runs.on(camp)).toBe(0)
         expect(repeats).toEqual([2, 3])
         expect(asked()).toBe(0)
     })
@@ -62,7 +62,7 @@ describe("the runs under way", () => {
         movementEvents.emit("outgoing", move(1))
         for (let minute = 0; minute < 30; minute++) {
             await vi.advanceTimersByTimeAsync(MINUTE)
-            expect(runs.has(camp)).toBe(true)
+            expect(runs.on(camp)).toBe(1)
             expect(kept.at(-1).until).toBeGreaterThan(Date.now())
         }
         expect(asked()).toBeGreaterThan(2)
@@ -73,18 +73,38 @@ describe("the runs under way", () => {
         const { runs, camp, movementEvents, move } = world({ alive: () => 0 })
         movementEvents.emit("outgoing", move(1))
         await vi.advanceTimersByTimeAsync(2.5 * MINUTE)
-        expect(runs.has(camp)).toBe(true)
+        expect(runs.on(camp)).toBe(1)
         await vi.advanceTimersByTimeAsync(1.5 * MINUTE)
-        expect(runs.has(camp)).toBe(false)
+        expect(runs.on(camp)).toBe(0)
     })
 
     test("a game that never answers doesn't keep a camp for good", async () => {
         const { runs, camp, movementEvents, move } = world({ alive: () => undefined })
         movementEvents.emit("outgoing", move(1))
         await vi.advanceTimersByTimeAsync(60 * MINUTE)
-        expect(runs.has(camp)).toBe(true)
+        expect(runs.on(camp)).toBe(1)
         await vi.advanceTimersByTimeAsync(75 * MINUTE)
-        expect(runs.has(camp)).toBe(false)
+        expect(runs.on(camp)).toBe(0)
+    })
+
+    test("two commanders' runs on one camp are counted and end apart", async () => {
+        const { runs, camp, movementEvents, move, repeats, asked } = world({ alive: () => 2 })
+        for (const number of [1, 2])
+            for (const lordID of [9, 10])
+                movementEvents.emit("outgoing", move(number, { lordID }))
+        expect(repeats).toEqual([2, 2])
+        expect([runs.on(camp), runs.left()]).toEqual([2, 2])
+        movementEvents.emit("return", move(3, { home: true, last: true, lordID: 9 }))
+        expect([runs.on(camp), runs.left()]).toEqual([1, 1])
+        expect(asked()).toBe(0)
+    })
+
+    test("when the game says one of two late runs is over, the most overdue one ends", async () => {
+        const { runs, camp, movementEvents, move } = world({ alive: () => 1 })
+        movementEvents.emit("outgoing", { ...move(1, { lordID: 9 }), endsAt: Date.now() + MINUTE + 5_000 })
+        movementEvents.emit("outgoing", { ...move(2, { lordID: 10 }), endsAt: Date.now() + MINUTE })
+        await vi.advanceTimersByTimeAsync(4 * MINUTE)
+        expect([runs.on(camp), runs.left()]).toEqual([1, 2])
     })
 
     test("another advisor's run is none of its own", () => {
@@ -115,12 +135,29 @@ describe.each([["attackNomads", 27, 1, 77, "nomadAdvisorToken"], ["attackSamurai
         expect(cra.AAC).toBeUndefined()
     })
 
-    test("each camp gets one run, and no second attack or skip while it lasts", async () => {
-        const { sent, skipped, stationed, statuses } = await run({ campAdvisorAttacks: 5 }, { areas: [camp(110, 105), camp(120, 100)], sends: 3 })
+    test("a camp gets as many runs as commanders may share it, then the next camp, with no skips", async () => {
+        const { sent, skipped, stationed, statuses } = await run({ campAdvisorAttacks: 5, campAdvisorCommanders: 1 }, { areas: [camp(110, 105), camp(120, 100)], sends: 3 })
         expect(lengths(sent)).toEqual([[110, AAT, 5, 1], [120, AAT, 5, 1]])
         expect(skipped).toEqual([])
         expect(stationed.length).toBeGreaterThan(0)
         expect(statuses.at(-1)).toMatchObject({ state: "running", reasonKey: "statusCampAdvisor", params: { x: 120, y: 100, number: 1, count: 5, attacks: 2 } })
+    })
+
+    test.each([[undefined, 2], [1, 1], [3, 3]])("on the one camp the player entered, a limit of %s commanders starts %s runs", async (campAdvisorCommanders, runs) => {
+        const options = { targetMode: 2, targetX: 110, targetY: 105, campAdvisorAttacks: 9999, campAdvisorCommanders }
+        const { sent, stationed } = await run(options, { areas: [camp(110, 105), camp(120, 100)], sends: 5 })
+        expect(lengths(sent)).toEqual(Array(runs).fill([110, AAT, 9999, 0]))
+        expect(new Set(stationed.map(({ lordID }) => lordID)).size).toBe(runs)
+    })
+
+    test("a second run the game refuses leaves the first one and the plugin going", async () => {
+        lines()
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        let asked = 0
+        const { sent, refused } = await run({ targetMode: 2, targetX: 110, targetY: 105 }, { areas: [camp(110, 105)], sends: 4, sendRefusal: () => ++asked == 2 ? "AREA_NOT_ATTACKABLE" : undefined })
+        expect(lengths(sent)).toEqual([[110, AAT, 25, 1]])
+        expect(refused).toEqual(["AREA_NOT_ATTACKABLE"])
+        expect(console.error).not.toHaveBeenCalled()
     })
 
     test("a camp one of the bot's plain attacks heads for gets no run", async () => {
