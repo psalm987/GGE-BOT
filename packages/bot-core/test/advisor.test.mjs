@@ -150,6 +150,12 @@ describe.each([["attackNomads", 27, 1, 77, "nomadAdvisorToken"], ["attackSamurai
         expect(new Set(stationed.map(({ lordID }) => lordID)).size).toBe(runs)
     })
 
+    test("after a restart, a run already on its way leaves room for more commanders", async () => {
+        const march = { owner: { ownerID: undefined }, targetOwner: { ownerID: -1 }, kingdomID: 0, targetAttack: camp(110, 105), arrivesAt: Date.now() + 4 * MINUTE, advisor: { type: AAT, number: 20, count: 9999 } }
+        const { sent } = await run({ targetMode: 2, targetX: 110, targetY: 105, campAdvisorCommanders: 3 }, { areas: [camp(110, 105)], movements: [march] })
+        expect(lengths(sent)).toEqual([[110, AAT, 25, 1]])
+    })
+
     test("a second run the game refuses leaves the first one and the plugin going", async () => {
         lines()
         vi.spyOn(console, "error").mockImplementation(() => {})

@@ -187,13 +187,19 @@ function campQueue(target, areas = [], room = () => 1) {
          * The next camp to attack, or undefined when none can be attacked now: the first camp that has room for one
          * more march. Room is fewer marches of `movements` heading for it than `room(area)`, or, while skips may be
          * spent, LANDING_GAP_MS since it was last handed out. While skips may be spent its hold must be over, whatever
-         * its wait; otherwise its wait and hold must both be over.
+         * its wait; otherwise its wait and hold must both be over. The marches of an advisor run take no room, as the
+         * game repeats them without end and `busy` limits the runs, but LANDING_GAP_MS still sets the next one apart.
          */
         pick(movements = [], now = Date.now()) {
             const skipping = queue.maySkip(now)
-            const heading = area => movements.filter(march => march.targetAttack?.x == area.x && march.targetAttack?.y == area.y).length
-            const spaced = area => lastPick.has(keyOf(area)) && now - lastPick.get(keyOf(area)) >= LANDING_GAP_MS
-            const hasRoom = area => heading(area) < queue.room(area) || (skipping && spaced(area))
+            const heading = area => movements.filter(march => march.targetAttack?.x == area.x && march.targetAttack?.y == area.y)
+            const sincePick = area => now - (lastPick.get(keyOf(area)) ?? -Infinity)
+            const spaced = area => lastPick.has(keyOf(area)) && sincePick(area) >= LANDING_GAP_MS
+            const hasRoom = area => {
+                const marches = heading(area), plain = marches.filter(march => !march.advisor)
+                const apart = plain.length == marches.length || sincePick(area) >= LANDING_GAP_MS
+                return (plain.length < queue.room(area) && apart) || (skipping && spaced(area))
+            }
             const freeFrom = skipping ? heldUntil : readyFrom
             const index = areas.findIndex(area => !queue.busy(area) && freeFrom(area) <= now && hasRoom(area))
             if (index < 0)

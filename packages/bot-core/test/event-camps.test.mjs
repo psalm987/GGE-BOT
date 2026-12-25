@@ -73,6 +73,14 @@ describe("a camp plugin's target", () => {
             const onlyOne = campQueue(parseTarget({}), [{ ...first }], () => 2)
             expect(onlyOne.pick([march, march], 0)).toBeUndefined()
         })
+        test("the marches of an advisor run fill no camp, also before its first pick, and the landing gap still holds", () => {
+            const area = { x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 }
+            const queue = campQueue(parseTarget({}), [area])
+            const repeats = Array(3).fill({ targetAttack: { x: 1, y: 1 }, advisor: { type: 2, number: 20, count: 9999 } })
+            expect(queue.pick(repeats, 0)).toBe(area)
+            expect(queue.pick(repeats, LANDING_GAP_MS - 1)).toBeUndefined()
+            expect(queue.pick(repeats, LANDING_GAP_MS)).toBe(area)
+        })
         test("with skips a full camp takes one more march once the landing gap has passed since it was last handed out", () => {
             const area = { x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 }
             const queue = campQueue(parseTarget({}), [area])
