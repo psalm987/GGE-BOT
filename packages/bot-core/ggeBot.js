@@ -7,6 +7,7 @@ process.on("uncaughtException", console.error)
 const { getCallSites } = require("node:util")
 const EventEmitter = require("node:events")
 const path = require("node:path")
+const { currentOwner, scriptsOnStack } = require("./requestOwner.js")
 const { RateLimiter } = require("limiter")
 const WebSocket = require("ws")
 const { I18n } = require("i18n")
@@ -77,11 +78,8 @@ if (!botConfig.internalWorker) {
     console.debug = ggeConfig.debug ? _console.debug : _ => { }
     console.trace = _console.trace
 }
-/** The script that called into ggeBot.js, such as a plugin's file name; "ggeBot" for the bot's own requests. */
-function callerScript() {
-    const site = getCallSites(8).find(site => site.scriptName && path.basename(site.scriptName) != "ggeBot.js")
-    return site ? path.basename(site.scriptName).replace(/\.[cm]?js$/, "") : "ggeBot"
-}
+/** Who a request is put down to: its plugin, else the nearest script outside ggeBot.js, else "ggeBot" for the bot's own requests. */
+const callerScript = () => currentOwner() ?? scriptsOnStack()[0] ?? "ggeBot"
 
 /** Each command's last send: when, and by which script, which a refusal of it is put down to. */
 const lastSent = new Map()
