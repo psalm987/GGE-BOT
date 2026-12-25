@@ -1,4 +1,4 @@
-import { AuditOutlined, CloudServerOutlined, CreditCardOutlined, DashboardOutlined, NotificationOutlined, SettingOutlined, TeamOutlined, UserOutlined } from "@ant-design/icons"
+import { AuditOutlined, CloudServerOutlined, CreditCardOutlined, DashboardOutlined, NotificationOutlined, SettingOutlined, StopOutlined, TeamOutlined, UserOutlined, WarningOutlined } from "@ant-design/icons"
 import { Alert, Button } from "antd"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -10,6 +10,8 @@ const NAV = [
     { key: "overview", path: "/", label: { key: "nav.overview", ns: "admin" }, icon: <DashboardOutlined /> },
     { key: "users", path: "/users", label: { key: "nav.users", ns: "admin" }, icon: <UserOutlined /> },
     { key: "accounts", path: "/accounts", label: { key: "nav.accounts", ns: "common" }, icon: <TeamOutlined /> },
+    { key: "problems", path: "/problems", label: { key: "nav.problems", ns: "admin" }, icon: <WarningOutlined /> },
+    { key: "bans", path: "/bans", label: { key: "nav.bans", ns: "admin" }, icon: <StopOutlined /> },
     { key: "proxies", path: "/proxies", label: { key: "nav.proxies", ns: "admin" }, icon: <CloudServerOutlined /> },
     { key: "billing", path: "/billing", label: { key: "nav.billing", ns: "admin" }, icon: <CreditCardOutlined /> },
     { key: "announcements", path: "/announcements", label: { key: "nav.announcements", ns: "admin" }, icon: <NotificationOutlined /> },

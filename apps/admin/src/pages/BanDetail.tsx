@@ -1,0 +1,116 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Alert, App, Button, Collapse, Descriptions, Input, Spin, Table, Typography } from "antd"
+import dayjs from "dayjs"
+import { useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Link, useParams } from "react-router"
+import { BAN_NOTE_MAX, type BanReport } from "@gge/contracts"
+import { CrestEmpty, LogTerminal, ParchmentCard, RunsPanel, messageOf, useLogText } from "@gge/ui"
+import { orpc } from "../api.ts"
+import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { AttackCount, banLength, when } from "../components/ban-text.tsx"
+
+const codeOf = (error: unknown) => (error as { code?: string } | null)?.code
+const unknownBan = (error: unknown) => codeOf(error) === "NOT_FOUND" || codeOf(error) === "BAD_REQUEST"
+
+function Note({ ban }: { ban: BanReport }) {
+    const { t } = useTranslation("admin")
+    const { t: tc } = useTranslation("common")
+    const { message } = App.useApp()
+    const queryClient = useQueryClient()
+    const [note, setNote] = useState(ban.note ?? "")
+    const save = useMutation(orpc.bans.setNote.mutationOptions({
+        onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: orpc.bans.key() }); void message.success(t("bans.noteSaved")) },
+        onError: error => void message.error(messageOf(error)),
+    }))
+    return (
+        <ParchmentCard title={t("bans.note")}>
+            <Input.TextArea aria-label={t("bans.note")} placeholder={t("bans.notePlaceholder")} rows={3} maxLength={BAN_NOTE_MAX} showCount value={note} onChange={e => setNote(e.target.value)} />
+            <Button type="primary" style={{ marginTop: 24 }} loading={save.isPending} disabled={note.trim() === (ban.note ?? "")} onClick={() => save.mutate({ id: ban.id, note })}>{tc("action.save")}</Button>
+        </ParchmentCard>
+    )
+}
+
+/** What was kept: the refusals, the plugins with their options, the runs and the log. */
+function Evidence({ ban: { snapshot, accountId, detectedAt } }: { ban: BanReport }) {
+    const { t } = useTranslation("admin")
+    const english = useLogText("en")
+    const lines = useMemo(() => snapshot.logs.map((line, id) => ({ ...line, id, accountId, ts: new Date(line.ts), parts: Array.isArray(line.parts) ? line.parts : null })).reverse(), [snapshot, accountId])
+    // The run that found the ban was saved before it ended.
+    const runs = snapshot.runs.map(run => ({ ...run, startedAt: new Date(run.startedAt), endedAt: run.endedAt ? new Date(run.endedAt) : detectedAt, endReason: run.endedAt ? run.endReason : "banned" })).reverse()
+    const plugins = Object.entries(snapshot.plugins).sort(([a], [b]) => a.localeCompare(b))
+    return (
+        <>
+            <ParchmentCard title={t("bans.refusals")}>
+                {/* Nothing in the rows takes focus, so the scrolling box does. */}
+                <div role="region" tabIndex={0} aria-label={t("bans.refusals")} style={{ overflowX: "auto" }}>
+                    <Table size="small" style={{ minWidth: 640 }} rowKey={p => `${p.hour}|${p.plugin}|${p.command}|${p.error}`} dataSource={[...snapshot.problems].reverse()} pagination={{ pageSize: 20, hideOnSinglePage: true, showSizeChanger: false }}
+                        locale={{ emptyText: t("bans.noRefusals") }}
+                        columns={[
+                            { title: t("bans.hour"), dataIndex: "hour", render: (hour: string) => dayjs(hour).format("D MMM HH:mm") },
+                            { title: t("problems.plugin"), dataIndex: "plugin" },
+                            { title: t("problems.request"), dataIndex: "command", render: (command: string) => <Typography.Text code>{command}</Typography.Text> },
+                            { title: t("problems.error"), dataIndex: "error", render: (error: string) => <Typography.Text code>{error}</Typography.Text> },
+                            { title: t("problems.refusals"), dataIndex: "count", align: "right" },
+                        ]} />
+                </div>
+            </ParchmentCard>
+            <ParchmentCard title={t("bans.pluginsTitle")}>
+                <Collapse items={plugins.map(([key, options]) => ({
+                    key, label: key,
+                    children: Object.keys(options).length
+                        ? <Descriptions size="small" column={1} items={Object.entries(options).map(([name, value]) => ({ key: name, label: name, children: <Typography.Text code style={{ overflowWrap: "anywhere" }}>{JSON.stringify(value)}</Typography.Text> }))} />
+                        : t("bans.noOptions"),
+                }))} />
+            </ParchmentCard>
+            <ParchmentCard title={t("userAccounts.runs")}>
+                <RunsPanel runs={runs} loading={false} />
+            </ParchmentCard>
+            <ParchmentCard title={t("userAccounts.logs")}>
+                <LogTerminal saved style={{ height: 480 }} lines={lines} renderText={english} />
+            </ParchmentCard>
+        </>
+    )
+}
+
+export function BanDetail() {
+    const { t } = useTranslation("admin")
+    const { t: tc } = useTranslation("common")
+    const { id = "" } = useParams()
+    const ban = useQuery(orpc.bans.get.queryOptions({ input: { id }, retry: (count, error) => !unknownBan(error) && codeOf(error) !== "UNAUTHORIZED" && count < 2 }))
+    const b = ban.data
+    const back = <Link to="/bans">{t("bans.all")}</Link>
+    if (ban.error && unknownBan(ban.error))
+        return <AdminPage title={t("nav.bans")}><ParchmentCard><CrestEmpty title={t("bans.noSuchTitle")} hint={t("bans.noSuchHint")} action={back} /></ParchmentCard></AdminPage>
+
+    const flags = Object.entries(b?.snapshot.humanize ?? {}).filter(([, on]) => on).map(([flag]) => flag)
+    return (
+        <AdminPage title={b ? t("bans.banOf", { name: b.account }) : t("nav.bans")} extra={back}>
+            {ban.error && <QueryError error={ban.error} onRetry={() => void ban.refetch()} />}
+            {ban.isPending && <Spin />}
+            {b && (
+                <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
+                    {b.editedAt.length > 0 && <Alert type="warning" showIcon title={t("bans.edited", { when: b.editedAt.map(when).join(", ") })} />}
+                    <ParchmentCard title={t("bans.summary")}>
+                        <Descriptions column={{ xs: 1, md: 2 }} items={[
+                            { key: "account", label: t("bans.account"), children: <Link to={`/users/${b.ownerId}?tab=accounts&account=${b.accountId}`}>{b.account}</Link> },
+                            { key: "owner", label: t("accounts.owner"), children: <Link to={`/users/${b.ownerId}`}>{b.owner}</Link> },
+                            { key: "server", label: tc("field.server"), children: b.serverLabel },
+                            { key: "reason", label: t("bans.reason"), children: <Typography.Text code>{b.snapshot.reason}</Typography.Text> },
+                            { key: "played", label: t("bans.lastPlayed"), children: b.lastPlayedAt ? when(b.lastPlayedAt) : t("bans.unknown") },
+                            { key: "found", label: t("bans.found"), children: when(b.detectedAt) },
+                            { key: "until", label: t("bans.until"), children: b.bannedUntil ? `${when(b.bannedUntil)} (${banLength(t, b.detectedAt, b.bannedUntil)})` : t("bans.unknown") },
+                            { key: "attacks", label: t("bans.attacks"), children: <AttackCount attacks={b.attacks} /> },
+                            { key: "proxy", label: t("accounts.proxy"), children: b.snapshot.proxy ? `${b.snapshot.proxy.label} (${b.snapshot.proxy.hostHint})` : t("bans.noProxy") },
+                            { key: "version", label: t("bans.version"), children: b.snapshot.runnerVersion },
+                            { key: "humanize", label: t("bans.humanize"), children: flags.length ? flags.join(", ") : t("bans.noFlags") },
+                            ...b.repeatedAt.length ? [{ key: "again", label: t("bans.foundAgain"), children: b.repeatedAt.map(when).join(", ") }] : [],
+                        ]} />
+                    </ParchmentCard>
+                    <Note key={b.id} ban={b} />
+                    <Evidence ban={b} />
+                </div>
+            )}
+        </AdminPage>
+    )
+}

@@ -172,6 +172,40 @@ function storeProblems({ accountName, problems }) {
 }
 
 /**
+ * Replaces the hourly refusal counts of every account with `rows`, each `{ accountName, plugin, command, error, count,
+ * hoursAgo }`, the way the runner's store counts them. With no rows it leaves none.
+ */
+function storeProblemHours(rows) {
+    return withDatabase(async db => {
+        await db.query("delete from problem_hours")
+        for (const { accountName, plugin, command, error, count, hoursAgo } of rows)
+            await db.query(
+                `insert into problem_hours (account_id, hour, plugin, command, error, count)
+                 select id, date_trunc('hour', now()) - make_interval(hours => $2), $3, $4, $5, $6 from game_accounts where name = $1`,
+                [accountName, hoursAgo, plugin, command, error, count])
+    })
+}
+
+/**
+ * Replaces every ban report with `reports`, each `{ accountName, detectedAt, lastPlayedAt, bannedUntil, snapshot }`, the way
+ * the runner's store saves one. Returns their ids. With no reports it leaves none.
+ */
+function storeBanReports(reports) {
+    return withDatabase(async db => {
+        await db.query("delete from ban_reports")
+        const ids = []
+        for (const { accountName, detectedAt, lastPlayedAt = null, bannedUntil = null, snapshot } of reports) {
+            const { rows } = await db.query(
+                `insert into ban_reports (account_id, detected_at, last_played_at, banned_until, snapshot)
+                 select id, $2, $3, $4, $5 from game_accounts where name = $1 returning id`,
+                [accountName, detectedAt, lastPlayedAt, bannedUntil, JSON.stringify(snapshot)])
+            ids.push(rows[0].id)
+        }
+        return ids
+    })
+}
+
+/**
  * Stores the list of shop event `eventId` that a bot on the account's server saw at `seenAt` (ms), the way the
  * runner's StoreDesk keeps a worker's ShopListed message, or drops it for a null `entry`.
  */
@@ -184,7 +218,7 @@ function storeShopList({ accountName, eventId, entry, endsAt, seenAt }) {
             [account.id, eventId, JSON.stringify(entry), new Date(endsAt), new Date(seenAt)]))
 }
 
-module.exports = { databaseUrl, withDatabase, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, storeShopList }
+module.exports = { databaseUrl, withDatabase, insertLogLine, insertNotification, insertResources, storeActualState, storeBanReports, storePluginSettings, storeProblemHours, storeProblems, storeSession, storeShopList }
 
 if (require.main === module) {
     const [command, accountName, level, plugin, ...parts] = process.argv.slice(2)

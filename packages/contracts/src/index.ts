@@ -1,5 +1,7 @@
 import { oc, type ContractRouterClient } from "@orpc/contract"
 import * as z from "zod"
+import { BanNote, BanReport, BansInput, BansPage } from "./admin-bans.ts"
+import { ProblemAccount, ProblemAccountsInput, ProblemsInput, ProblemsOverview } from "./admin-problems.ts"
 import { AdminAnnouncement, Alerts, CreateAnnouncement, POINTS_NUDGE, UpdateAnnouncement } from "./alerts.ts"
 import {
     AdminPeriod, AdminPurchase, BillingConfig, BillingSettings, BillingStatus, Checkout, GrantDays, LicenseCode, MyPlan, Package, PaymentOutcome, Period, PlanRow, PointsRedemption,
@@ -22,6 +24,8 @@ import {
 } from "./schemas.ts"
 
 export * from "./action-feed.ts"
+export * from "./admin-bans.ts"
+export * from "./admin-problems.ts"
 export * from "./alerts.ts"
 export * from "./army.ts"
 export * from "./auto-station.ts"
@@ -320,6 +324,21 @@ export const adminContract = {
         /** Any account's runs. Its log is `logs.feed` with the owner's id. */
         runs: oc.input(RunsInput).output(z.array(Run)),
     },
+    /** The game's refusals across every account, counted by the hour. */
+    problems: {
+        list: oc.input(ProblemsInput).output(ProblemsOverview),
+        /** The accounts one kind of refusal came from, most refusals first, at most PROBLEM_ACCOUNTS_MAX. */
+        accounts: oc.input(ProblemAccountsInput).output(z.array(ProblemAccount)),
+    },
+    /** Every ban the runner met. One it saved no report for is listed with what its run says. */
+    bans: {
+        list: oc.input(BansInput).output(BansPage),
+        get: oc.input(Id).output(BanReport),
+        /** An empty note clears it. */
+        setNote: oc.input(BanNote).output(z.void()),
+    },
+    /** By name, for the pages' server filters. */
+    servers: { list: oc.output(z.array(Server)) },
     /** The pool of proxies bots connect to the game through. No output ever carries a proxy's URL or credentials. */
     proxies: {
         list: oc.output(z.array(AdminProxy)),

@@ -1,6 +1,6 @@
 import { implement } from "@orpc/server"
-import { and, count, desc, eq, gt, ilike, inArray, like, lt, max, or, sql } from "drizzle-orm"
-import { appSettings, auditLog, botRuns, botStatus, gameAccounts, planPeriods, runnerHeartbeat, sessions, userTotp, users, type Db } from "@gge/db"
+import { and, asc, count, desc, eq, gt, ilike, inArray, like, lt, max, or, sql } from "drizzle-orm"
+import { appSettings, auditLog, botRuns, botStatus, gameAccounts, planPeriods, runnerHeartbeat, servers, sessions, userTotp, users, type Db } from "@gge/db"
 import { adminContract, type PlanId } from "@gge/contracts"
 import { resetSecondFactor } from "../auth/second-factor.ts"
 import { revokeUserSessions } from "../auth/sessions.ts"
@@ -16,13 +16,13 @@ import { detectLocale } from "../services/i18n.ts"
 import { endPeriodNow, grantDays, listPlans, setLimitOverride, updatePlan, userPlan } from "../services/plan-admin.ts"
 import { alertsChanged } from "../services/realtime.ts"
 import { accountRuns, listAccounts, loadGameItems, setDesiredState, stopUnentitled } from "../services/accounts.ts"
+import { contains } from "../services/search.ts"
+import { getBan, listBans, setBanNote } from "../services/bans.ts"
+import { problemAccounts, problemsOverview } from "../services/problems.ts"
 import { createProxy, listProxies, proxiesOfAccounts, removeProxy, setAccountProxy, updateProxy } from "../services/proxies.ts"
 import { adminLogin, enrollConfirm, enrollStart, regenerateRecoveryCodes, verifyTotp } from "./admin-auth.ts"
 import { currentUser, logout } from "./auth.ts"
 import { fail } from "../errors.ts"
-
-/** A LIKE pattern for "contains", with `%`, `_` and backslash in the text matched literally. */
-const contains = (text: string) => `%${text.replace(/[%_\\]/g, "\\$&")}%`
 
 /** The user's period covering now, and the end of their whole queue, which runs on from it without a gap. */
 const currentSource = sql<string | null>`(select ${planPeriods.source} from ${planPeriods} where ${planPeriods.userId} = ${users.id} and ${planPeriods.startsAt} <= now() and ${planPeriods.endsAt} > now() limit 1)`
@@ -269,6 +269,22 @@ export const adminRouter = os.router({
             await audit(db, { actorId: user.id, action: "admin.account.set_proxy", targetType: "account", targetId: input.id, meta: { proxyId: input.proxyId } })
         }),
         runs: os.accounts.runs.use(admin).handler(({ context: { db }, input }) => accountRuns(db, input.id, input.limit)),
+    },
+    problems: {
+        list: os.problems.list.use(admin).handler(({ context: { db }, input }) => problemsOverview(db, input)),
+        accounts: os.problems.accounts.use(admin).handler(({ context: { db }, input }) => problemAccounts(db, input)),
+    },
+    bans: {
+        list: os.bans.list.use(admin).handler(({ context: { db }, input }) => listBans(db, input)),
+        get: os.bans.get.use(admin).handler(({ context: { db }, input }) => getBan(db, input.id)),
+        setNote: os.bans.setNote.use(admin).handler(async ({ context: { db, user }, input }) => {
+            const accountId = await setBanNote(db, input.id, input.note)
+            await audit(db, { actorId: user.id, action: "admin.ban.note", targetType: "account", targetId: accountId, meta: { banReportId: input.id } })
+        }),
+    },
+    servers: {
+        list: os.servers.list.use(admin).handler(({ context: { db } }) =>
+            db.select({ id: servers.id, label: servers.label }).from(servers).orderBy(asc(servers.label))),
     },
     proxies: {
         list: os.proxies.list.use(admin).handler(({ context: { db } }) => listProxies(db)),

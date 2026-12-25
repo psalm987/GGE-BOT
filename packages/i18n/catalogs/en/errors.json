@@ -30,6 +30,7 @@
   "CANNOT_RESET_OWN_TWO_FACTOR": "You can't reset your own two-factor sign-in",
   "USER_NOT_FOUND": "No such user",
   "ACCOUNT_NOT_FOUND": "No such account",
+  "BAN_NOT_FOUND": "No such ban report",
   "PROXY_NOT_FOUND": "No such proxy",
   "PROXY_OFF": "This proxy is off. Turn it on before pinning accounts to it.",
   "PROXY_TWIN_PIN": "An event twin uses its main account's proxy. Pin the main account instead.",

@@ -4,7 +4,7 @@ const path = require("node:path")
 const pw = process.env.HOME + "/.cache/gge-bot-verify/pw/node_modules/"
 const { chromium } = require(pw + "playwright")
 const { adminSessionCookie, nextCode } = require("./dev-totp.cjs")
-const { insertLogLine } = require("./dev-db.cjs")
+const { insertLogLine, storeBanReports, storeProblemHours } = require("./dev-db.cjs")
 const axeSource = require("fs").readFileSync(pw + "axe-core/axe.min.js", "utf8")
 const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5173"
 const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:5174"
@@ -66,6 +66,8 @@ async function submitCode(page, button, procedure) {
         ])
         if (response.ok())
             return
+        // The button ignores a click while it still shows the refused try as loading.
+        await page.waitForTimeout(1000)
     }
     throw new Error(`FAILED: ${procedure} refused three authenticator codes`)
 }
@@ -110,7 +112,132 @@ async function driveCrash(browser) {
     await context.close()
 }
 
+/** Signs the admin in on a fresh page. */
+async function adminPage(browser) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    page.on("pageerror", error => { throw error })
+    await signIn(page, "admin")
+    await page.getByRole("heading", { name: "Two-factor sign-in" }).waitFor()
+    await submitCode(page, "Verify", "auth/verifyTotp")
+    await page.getByRole("heading", { name: "Overview", exact: true }).waitFor()
+    return page
+}
+const noOverflowAt390 = async (page, what) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(600)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert(overflow === 0, `no horizontal overflow at 390 on ${what} (diff ${overflow})`)
+}
+
+/** The Problems page: groups across accounts, what is new, the accounts behind one, and the filters in the URL. */
+async function driveProblems(browser) {
+    const khan = { plugin: "attackKhan", command: "cra", error: "LORD_IS_USED" }
+    await storeProblemHours([
+        { ...khan, accountName: "Ironhold", count: 40, hoursAgo: 1 }, { ...khan, accountName: "Ravenmoor", count: 8, hoursAgo: 2 },
+        { accountName: "Ironhold", plugin: "feast", command: "bfs", error: "ALREADY_PURCHASED", count: 3, hoursAgo: 3 },
+        { accountName: "Ironhold", plugin: "feast", command: "bfs", error: "ALREADY_PURCHASED", count: 48, hoursAgo: 30 },
+        { accountName: "Brightwater", plugin: "old", command: "gaa", error: "TIMED_OUT", count: 1, hoursAgo: 340 },
+    ])
+    const page = await adminPage(browser)
+    await nav(page, "Problems")
+    const rows = page.locator(".ant-table-tbody > tr.ant-table-row")
+    await rows.nth(1).waitFor()
+    const [first, second] = await rows.allTextContents()
+    assert(/attackKhan.*New.*cra.*LORD_IS_USED.*2.*48/.test(first), `the refusal on two accounts comes first and is new (${first})`)
+    assert(/feast/.test(second) && !/New/.test(second) && second.includes("2 an hour"), `one seen the day before shows its earlier rate and isn't new (${second})`)
+    await rows.first().getByRole("button").first().click()
+    await page.getByRole("link", { name: "Ravenmoor" }).waitFor()
+    assert((await page.getByRole("link", { name: "Ironhold" }).getAttribute("href")).includes("tab=accounts&account="), "expanding it names its accounts, linked to their history")
+    await axe(page, "problems")
+    await page.screenshot({ path: `${out}/admin-problems-1440.png`, fullPage: true })
+    await page.getByText("1 hour", { exact: true }).click()
+    await page.waitForURL(/range=1h/)
+    await page.reload()
+    await rows.first().waitFor()
+    assert(await rows.count() === 1, "one hour, kept in the URL across a reload, leaves the one from the last hour")
+    await page.goto(`${base}/problems?plugin=nothing`)
+    await page.getByText("No refusals").waitFor()
+    assert(true, "a filter that matches nothing says so")
+    await page.goto(`${base}/problems`)
+    await rows.first().waitFor()
+    await noOverflowAt390(page, "problems")
+    await axe(page, "problems at 390")
+    await page.screenshot({ path: `${out}/admin-problems-390.png` })
+    await storeProblemHours([])
+    await page.close()
+}
+
+/** The Bans page and one ban: repeats, what bans share, the evidence, and the admin's note. */
+async function driveBans(browser) {
+    const HOUR = 3600_000, now = Date.now(), at = hours => new Date(now - hours * HOUR).toISOString()
+    const snapshot = {
+        version: 1, reason: "IS_BANNED", runnerVersion: "1.2.3", humanize: { login_sequence: true, breaks: false }, plugins: { attackKhan: { attackKhanHorse: "2", commanders: "1-20" }, feast: {} },
+        proxy: { id: "11111111-1111-4111-8111-111111111111", label: "Paris", hostHint: "http://proxy.test:8080" },
+        runs: [{ id: 1, startedAt: at(12), loggedInAt: at(12), endedAt: at(5), endReason: "error", error: "SOCKET_ERROR:1006" }, { id: 2, startedAt: at(4), loggedInAt: null, endedAt: null, endReason: null, error: null }],
+        problems: [{ hour: at(6), plugin: "attackKhan", command: "cra", error: "LORD_IS_USED", count: 100 }],
+        logs: [
+            { ts: at(7), level: 0, message: "Started", parts: null, plugin: "ggeBot" },
+            { ts: at(5.5), level: 0, message: "hit", parts: ["[", "12:00", "] [", "attackKhan", "hittingTargetAttack", " ", "Khan camp"], plugin: "attackKhan" },
+            { ts: at(4), level: 2, message: "IS_BANNED", parts: null, plugin: "ggeBot" },
+        ],
+    }
+    const ban = (accountName, detected, played) => ({ accountName, detectedAt: at(detected), lastPlayedAt: at(played), bannedUntil: at(detected - 72), snapshot })
+    const [id] = await storeBanReports([ban("Ashenfell", 4, 5), ban("Ashenfell", 3, 5), ban("Ironhold", 50, 51), ban("Ravenmoor", 60, 61), ban("Brightwater", 70, 71), ban("Thornwick", 80, 81)])
+    const page = await adminPage(browser)
+    await nav(page, "Bans")
+    const row = page.getByRole("row").filter({ hasText: "Ashenfell" }).filter({ hasText: "Paris" })
+    await row.waitFor()
+    assert(await page.getByRole("row").filter({ hasText: "Ashenfell" }).getByText("No evidence kept").count() === 1, "the seeded ban from before reports is listed as having no evidence")
+    const text = await row.textContent()
+    assert(await row.count() === 1 && text.includes("Found 1 more time") && text.includes("Paris") && text.includes("3 days"), `a ban found twice is one row with its proxy and length (${text})`)
+    await page.getByText("What these bans share").waitFor()
+    assert(await page.getByRole("row").filter({ hasText: "attackKhan" }).getByText("100% (5)").count() === 1, "five bans show what they share, each beside the accounts running now")
+    await axe(page, "bans")
+    await page.screenshot({ path: `${out}/admin-bans-1440.png`, fullPage: true })
+    await page.getByLabel("Search bans").fill("iron")
+    await page.waitForURL(/q=iron/)
+    await row.waitFor({ state: "detached" })
+    assert(await page.getByText("What these bans share").count() === 0, "one matching ban is too few to compare")
+
+    await page.goto(`${base}/bans/${id}`)
+    await page.getByRole("heading", { name: "Ban of Ashenfell" }).waitFor()
+    await page.getByText("SOCKET_ERROR:1006").waitFor()
+    await page.getByText("LORD_IS_USED").waitFor()
+    assert(await page.getByText("login_sequence", { exact: true }).count() === 1, "only the humanize flags that were on are named")
+    await page.getByRole("button", { name: /attackKhan/ }).click()
+    await page.getByText('"1-20"').waitFor()
+    assert(await page.getByText("Following live").count() === 0, "a saved log doesn't claim to be live")
+    assert(true, "a ban shows its runs, refusals and each plugin's options")
+    await page.getByLabel("Admin note").fill("Khan at night")
+    await page.getByRole("button", { name: "Save" }).click()
+    await page.getByText("Note saved").waitFor()
+    await page.reload()
+    await page.getByLabel("Admin note").waitFor()
+    assert(await page.getByLabel("Admin note").inputValue() === "Khan at night", "the note is there after a reload")
+    await axe(page, "one ban")
+    await page.screenshot({ path: `${out}/admin-ban-1440.png`, fullPage: true })
+    await noOverflowAt390(page, "one ban")
+    await axe(page, "one ban at 390")
+    await page.screenshot({ path: `${out}/admin-ban-390.png` })
+    await page.goto(`${base}/bans/00000000-0000-4000-8000-000000000000`)
+    await page.getByText("No such ban report").waitFor()
+    assert(true, "an unknown ban says so")
+    await page.goto(`${base}/bans`)
+    await row.waitFor()
+    await noOverflowAt390(page, "bans")
+    await page.screenshot({ path: `${out}/admin-bans-390.png` })
+    await storeBanReports([])
+    await page.close()
+}
+
 ;(async () => {
+    const only = { problems: driveProblems, bans: driveBans }[process.env.DRIVE_ONLY]
+    if (only) {
+        const browser = await chromium.launch()
+        await only(browser)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
     if (process.env.DRIVE_ONLY === "crash") {
         const browser = await chromium.launch()
         await driveCrash(browser)

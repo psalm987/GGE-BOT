@@ -33,6 +33,8 @@ export type LogTerminalProps<L extends TerminalLine> = {
     followKey?: string
     /** The id of a line to scroll to and mark; the view pauses on it instead of following new lines. */
     focusLine?: number
+    /** The lines are a saved copy that never grows: nothing to follow or pause. */
+    saved?: boolean
     style?: CSSProperties
 }
 
@@ -155,7 +157,7 @@ function Skeleton() {
  */
 export function LogTerminal<L extends TerminalLine>({
     lines, renderText, accounts, showAccount = false, loading = false, error, onRetry, hasOlder = false, loadingOlder = false, onLoadOlder,
-    filtered = false, onClearFilters, onTagClick, onAccountClick, highlight, followKey, focusLine, style,
+    filtered = false, onClearFilters, onTagClick, onAccountClick, highlight, followKey, focusLine, saved = false, style,
 }: LogTerminalProps<L>) {
     const { t, i18n } = useTranslation("ui")
     const root = useRef<HTMLDivElement>(null)
@@ -334,21 +336,23 @@ export function LogTerminal<L extends TerminalLine>({
     const following = follow.mode === "following"
     return (
         <div ref={root} className="gge-term" data-compact={compact || undefined} style={{ "--gge-term-cols": columns, ...style } as CSSProperties}>
-            <div className="gge-term-bar">
-                <span className="gge-term-status">
-                    <span className="gge-term-dot" data-paused={following ? undefined : ""} aria-hidden />
-                    {following ? t("log.following") : t("log.paused")}
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    {error && lines.length > 0 && onRetry && (
-                        <Button type="link" danger onClick={onRetry}>{t("log.error")} {t("log.retry")}</Button>
-                    )}
-                    <Button type="text" icon={following ? <PauseOutlined /> : <CaretRightOutlined />}
-                        onClick={() => following ? setFollow({ mode: "paused", anchor: newest }) : jump()}>
-                        {following ? t("log.pause") : t("log.resume")}
-                    </Button>
-                </span>
-            </div>
+            {!saved && (
+                <div className="gge-term-bar">
+                    <span className="gge-term-status">
+                        <span className="gge-term-dot" data-paused={following ? undefined : ""} aria-hidden />
+                        {following ? t("log.following") : t("log.paused")}
+                    </span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        {error && lines.length > 0 && onRetry && (
+                            <Button type="link" danger onClick={onRetry}>{t("log.error")} {t("log.retry")}</Button>
+                        )}
+                        <Button type="text" icon={following ? <PauseOutlined /> : <CaretRightOutlined />}
+                            onClick={() => following ? setFollow({ mode: "paused", anchor: newest }) : jump()}>
+                            {following ? t("log.pause") : t("log.resume")}
+                        </Button>
+                    </span>
+                </div>
+            )}
             <div ref={scroller} className="gge-term-scroll" role="log" tabIndex={0} aria-label={t("log.label")}
                 aria-live={following && atEnd ? "polite" : "off"} aria-busy={loading && !lines.length}
                 onScroll={onScroll} onWheel={e => { if (e.deltaY < 0) leave() }}
