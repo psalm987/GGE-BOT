@@ -79,14 +79,14 @@ The account keeps the old address until step 3. The link works only while the ac
 
 ### Download your data
 
-**Download my data** returns one JSON file: the profile, the game accounts with their settings, schedule, and status, the plugin settings, the run history, the retained log lines, the notifications, and the audit entries where the player is the actor. It also holds the player's plan history: their plan periods, their purchases, the Team codes they bought with each code's status, the codes they redeemed, and their points history. The file never contains a game password, sealed or not, the panel password hash, an admin's note, or a payment provider's reference. A player can download once every 10 minutes.
+**Download my data** returns one JSON file: the profile, the game accounts with their settings, schedule, and status, the plugin settings, the run history, the retained log lines, the ban reports, the notifications, and the audit entries where the player is the actor. It also holds the player's plan history: their plan periods, their purchases, the Team codes they bought with each code's status, the codes they redeemed, and their points history. A ban report holds up to 500 log lines from before the ban and is kept for a year, so its lines outlive the normal log retention. The file leaves out the proxy, the runner's own settings, and the runner version of a ban report. The file never contains a game password, sealed or not, the panel password hash, an admin's note, or a payment provider's reference. A player can download once every 10 minutes.
 
 ### Delete your account
 
 The player enters the password and types the username. In one transaction, the API:
 
 - sets `meta` to null on every audit entry where the user is the actor,
-- deletes the user, which cascades to their sessions, game accounts, plugin settings, logs, runs, and notifications,
+- deletes the user, which cascades to their sessions, game accounts, plugin settings, logs, runs, ban reports, and notifications,
 - queues a `disconnect` so Centrifugo closes their sockets,
 - writes an `account.deleted` audit entry with no actor, whose `meta` holds only the old user ID.
 
