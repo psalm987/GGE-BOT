@@ -200,3 +200,25 @@ test("an attack waiting outside the queue lets the others run, carries on ahead 
     // the spies travel 10 s. Attack 3 is already at the front, waiting for its slot at 12 s, when the spy comes back to take the next turn.
     expect(ran).toEqual(["spy sent", "attack 0", "attack 1", "attack 2", "attack 3", "spy read", "attack 4"])
 })
+
+test("what a plugin's turn sends is put down to that plugin, also after it stepped out of the queue", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    const { waitToAttack } = engine()
+    const { currentOwner } = require("../requestOwner.js")
+    const seen = { attackNomads: [], attackKhan: [] }
+    const attackAs = name => waitToAttack(async turn => {
+        seen[name].push(currentOwner())
+        await turn.outsideQueue(() => new Promise(resolve => setTimeout(resolve, 5000)))
+        seen[name].push(currentOwner())
+        return true
+    }, `/bot/plugins/attack/${name}.js`)
+
+    const both = Promise.all([attackAs("attackNomads"), attackAs("attackKhan")])
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    await both
+
+    expect(seen).toEqual({ attackNomads: ["attackNomads", "attackNomads"], attackKhan: ["attackKhan", "attackKhan"] })
+    expect(currentOwner()).toBeUndefined()
+})
