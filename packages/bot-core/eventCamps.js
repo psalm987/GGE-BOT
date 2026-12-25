@@ -61,6 +61,7 @@ const eventCampOptions = profile => [
         { type: "Label", key: "advisorSettings" },
         { type: "Checkbox", key: "campAdvisor", default: false },
         { type: "Number", key: "campAdvisorAttacks", min: 2, max: 9999, default: 25, showWhen: { key: "campAdvisor", in: [1] } },
+        { type: "Number", key: "campAdvisorCommanders", min: 1, max: 50, default: 2, showWhen: { key: "campAdvisor", in: [1] } },
         { type: "Checkbox", key: "campAdvisorActivate", default: false, showWhen: { key: "campAdvisor", in: [1] } },
     ] : [],
     { type: "Label", key: "horseSettings" },
@@ -165,7 +166,7 @@ function campQueue(target, areas = [], room = () => 1) {
     const queue = {
         areas,
         room,
-        /** Whether `area` is left out for now, which a plugin may replace: the game's advisor attacks it. */
+        /** Whether `area` is left out for now, which a plugin may replace: the game's advisor attacks it with as many commanders as may. */
         busy: _ => false,
         /** Whether one more skip fits the plugin's budget of skips in any 24 hours, and the player had one last time. */
         maySkip: (now = Date.now()) => target.skips && now >= skipsGoneUntil && (target.skipBudget == 0 || spent.total(now) < target.skipBudget),

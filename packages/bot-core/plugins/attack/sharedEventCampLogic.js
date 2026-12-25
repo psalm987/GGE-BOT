@@ -124,7 +124,7 @@ function eventCampAttacks(profile, filename) {
 
         queue.update(movement.sourceAttack)
         // The advisor spends skips of its own on the camp it repeats.
-        if (!settings().options.dryRun && !runs?.has(movement.sourceAttack))
+        if (!settings().options.dryRun && !runs?.on(movement.sourceAttack))
             skipTarget(movement.sourceAttack).catch(e => console.warn(e))
         const key = keyOf(movement.sourceAttack)
         homeAt.set(key, Date.now())
@@ -378,7 +378,10 @@ function eventCampAttacks(profile, filename) {
             sending.run = await runLength(options)
             if (sending.run === 0)
                 return
-            queue.busy = area => Boolean(runs?.has(area)) || (sending.run > 1 && movements.some(march => ownMarch(march) && keyOf(march.targetAttack) == keyOf(area)))
+            // A run shares its camp with other runs, up to the player's number of commanders, but not with plain attacks.
+            const runsPerCamp = sending.run > 1 ? Math.max(1, Math.floor(Number(options.campAdvisorCommanders)) || 2) : 1
+            queue.busy = area => runs?.on(area) >= runsPerCamp ||
+                (sending.run > 1 && movements.some(march => ownMarch(march) && !march.advisor && keyOf(march.targetAttack) == keyOf(area)))
             for (let tries = 0; tries < 2; tries++) {
                 const areaInfo = queue.pick(movements.filter(march => march.kingdomID == kingdomID))
                 if (!areaInfo)
@@ -391,6 +394,7 @@ function eventCampAttacks(profile, filename) {
                     return
                 }
                 sending.camp = areaInfo
+                sending.joinsRun = runs?.on(areaInfo) > 0
                 if (!options.dryRun)
                     await skipTarget(areaInfo)
                 if (areaInfo.extraData[2] <= 0 || (options.dryRun && queue.maySkip()))
@@ -406,7 +410,7 @@ function eventCampAttacks(profile, filename) {
             }
             const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined, undefined, filename)
             /** What the log line says of the attack being built: the skips spent on the camp and the horse. */
-            const sending = { skips: [], horse: "none", camp: undefined }
+            const sending = { skips: [], horse: "none", camp: undefined, joinsRun: false }
             /** The settings the attack is built with, read when its turn comes. */
             let now
             try {
@@ -725,6 +729,11 @@ function eventCampAttacks(profile, filename) {
                     case "CANT_START_NEW_ARMIES":
                         break
                     default:
+                        // Whether the game takes a second run on a camp is not known, so its refusal must not stop the first.
+                        if (sending.joinsRun) {
+                            queue.hold(sending.camp, NOT_READY_HOLD_MS)
+                            break
+                        }
                         console.error(e)
                         quit = true
                 }
