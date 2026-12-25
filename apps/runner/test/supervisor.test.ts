@@ -1403,6 +1403,33 @@ describe("external events", () => {
         expect(spawnedAt[2]! - probeAt).toBeGreaterThanOrEqual(1495)
     })
 
+    test("a ban found by the probe ends the account, tells its owner and saves a report that names no run", async () => {
+        const id = await addAccount("banned-probe", { externalEvent: true })
+        const [older] = await db.insert(botRuns).values({ accountId: id, startedAt: new Date(Date.now() - 60_000), endedAt: new Date(), endReason: "error" }).returning()
+        await reconcile()
+        const report = await until(async () => (await db.select().from(banReports).where(eq(banReports.accountId, id)))[0])
+        await until(async () => (await notified(id)).length)
+
+        expect(await status(id)).toMatchObject({ actualState: "banned", lastError: "IS_BANNED", bannedUntil: new Date("2030-01-01T00:00:00Z") })
+        expect(await desired(id)).toBe("stopped")
+        expect(await notified(id)).toMatchObject([{ kind: "banned", data: { bannedUntil: "2030-01-01T00:00:00.000Z" } }])
+        expect(report).toMatchObject({ runId: null, bannedUntil: new Date("2030-01-01T00:00:00Z") })
+        expect(report!.snapshot.runs.map(run => run.id)).toEqual([older!.id])
+        expect(spawned, "the login is not tried again").toHaveLength(1)
+    })
+
+    test("a password the probe finds is wrong ends the account without a ban report", async () => {
+        const id = await addAccount("authfail-probe", { externalEvent: true })
+        await reconcile()
+        await until(async () => (await notified(id)).length)
+
+        expect((await status(id))?.actualState).toBe("auth_failed")
+        expect(await desired(id)).toBe("stopped")
+        expect(await notified(id)).toMatchObject([{ kind: "auth_failed" }])
+        expect(await db.select().from(banReports).where(eq(banReports.accountId, id))).toEqual([])
+        expect(spawned).toHaveLength(1)
+    })
+
     test("a probe worker finds the event server, then the event bot plays there", async () => {
         const id = await addAccount("event-hero", { externalEvent: true })
         await reconcile()

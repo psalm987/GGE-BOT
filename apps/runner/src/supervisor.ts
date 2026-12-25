@@ -36,7 +36,11 @@ export type EndReason = "stopped" | "restart" | "crash" | "error" | "stale" | "b
 const stoppedBy = (reason: EndReason): StatusPatch =>
     reason === "schedule" ? { actualState: "stopped", lastError: null } : reason === "stopped" ? { actualState: "stopped", endSession: true } : { actualState: "stopped" }
 
-type Terminal = { state: "banned" | "auth_failed"; reason: string; bannedUntil?: number }
+/** Why a worker says it is stopping. */
+type BotStopped = { state: string; reason: string; bannedUntil?: number }
+/** The game turned the login down for good: trying again can't help. */
+type Terminal = BotStopped & { state: "banned" | "auth_failed" }
+const isTerminal = (said: BotStopped): said is Terminal => said.state === "banned" || said.state === "auth_failed"
 
 /** Why a run is ending on its own, learned before the worker's exit is handled. */
 type Failure = { endReason: "error" | "stale"; message: string }
@@ -114,10 +118,10 @@ const loginKey = ({ serverId, name }: GameLogin) => `${serverId}:${name.toLowerC
 
 /** The short-lived worker that looks up the event server stopped, for the reason it reported. */
 class ProbeFailed extends Error {
-    readonly reason: string
-    constructor(reason: string) {
-        super(`the event server probe stopped: ${reason}`)
-        this.reason = reason
+    readonly said: BotStopped
+    constructor(said: BotStopped) {
+        super(`the event server probe stopped: ${said.reason}`)
+        this.said = said
     }
 }
 
@@ -586,10 +590,16 @@ export class Supervisor {
                 return this.failed(bot, LOGIN_COOLDOWN)
             if (lookupError instanceof LoginNotSaved)
                 return this.notSaved(bot, lookupError)
+            const said = lookupError instanceof ProbeFailed ? lookupError.said : undefined
+            if (said && isTerminal(said)) {
+                // The probe has no run of its own, and an earlier start's must not be named for it.
+                bot.runId = undefined
+                return this.endRefused(bot, said)
+            }
             if (lookupError)
                 this.log.warn("event server lookup failed", lookupError)
             if (!target)
-                return this.failed(bot, lookupError instanceof ProbeFailed && lookupError.reason.startsWith(PROXY_FAILURE) ? lookupError.reason : EVENT_SERVER_NOT_FOUND)
+                return this.failed(bot, said?.reason.startsWith(PROXY_FAILURE) ? said.reason : EVENT_SERVER_NOT_FOUND)
             workerData = { ...workerData, gameURL: target.host, gameServer: target.zone, tempServerData: target.data }
         }
         if (superseded())
@@ -780,16 +790,9 @@ export class Supervisor {
                     this.track(store.proxyOk(bot.proxyId))
                 break
             case Action.BotState: {
-                const state = payload as { state: string; reason: string; bannedUntil?: number }
-                if (state.state === "banned" || state.state === "auth_failed") {
-                    bot.terminal = state as Terminal
-                    const bannedUntil = state.bannedUntil ? new Date(state.bannedUntil) : null
-                    this.end(bot, { actualState: state.state, lastError: state.reason, bannedUntil }, state.state === "banned"
-                        ? { kind: "banned", bannedUntil: bannedUntil?.toISOString() ?? null }
-                        : { kind: "auth_failed", lastError: state.reason }, { reason: state.reason })
-                    if (state.state === "banned")
-                        this.recordBan(bot, state.reason, bannedUntil)
-                    this.forget(bot, state.state)
+                const state = payload as BotStopped
+                if (isTerminal(state)) {
+                    this.endRefused(bot, state)
                 } else {
                     bot.failure = { endReason: "error", message: state.reason }
                     this.track(store.setStatus(id, { actualState: "error", lastError: state.reason }))
@@ -805,6 +808,19 @@ export class Supervisor {
                 }
                 break
         }
+    }
+
+    /** The game refused the login with a ban or a wrong password: the account stops, and a ban is reported. */
+    private endRefused(bot: Bot, said: Terminal) {
+        const { state, reason } = said
+        bot.terminal = said
+        const bannedUntil = said.bannedUntil ? new Date(said.bannedUntil) : null
+        this.end(bot, { actualState: state, lastError: reason, bannedUntil }, state === "banned"
+            ? { kind: "banned", bannedUntil: bannedUntil?.toISOString() ?? null }
+            : { kind: "auth_failed", lastError: reason }, { reason })
+        if (state === "banned")
+            this.recordBan(bot, reason, bannedUntil)
+        this.forget(bot, state)
     }
 
     /** Stops the account for good and tells its owner why, as one write. */
@@ -1077,7 +1093,7 @@ export class Supervisor {
                 if (waitForLogin && type === Action.BotState) {
                     clearTimeout(timer)
                     worker.off("message", onMessage)
-                    reject(new ProbeFailed((payload as { reason: string }).reason))
+                    reject(new ProbeFailed(payload as BotStopped))
                 }
                 if (type === Action.GetExternalEvent) {
                     clearTimeout(timer)
