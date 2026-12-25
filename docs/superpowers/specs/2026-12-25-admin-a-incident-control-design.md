@@ -23,9 +23,11 @@ Not included: automatic switch-off when refusals rise, per-player plugin blocks,
 
 The supervisor's `reloads()` check already restarts a worker that loses or gains a plugin: the old worker is terminated at once, and the account logs in again through the start queue.
 
-**Plugins that run inside others.** Recruit and tools calls Refinery and toolsmith's `craftFor` even while that plugin is off. Blocking `refineryToolsmith` therefore also leaves out `recruitTools`, from a small map of such pairs kept beside the block logic. The confirmation and the player's card name both.
+**Plugins that run inside others.** Recruit and tools calls Refinery and toolsmith's `craftFor` even while that plugin is off. Blocking `refineryToolsmith` therefore also leaves out `recruitTools`, from a small map of such pairs kept beside the block logic. The confirmation names both, and `blocked` and `blockedPlugins` cover a plugin stopped through such a pair, so its players see a reason too.
 
 **Waits are kept.** Today a restart drops the supervisor's `retryTimer`, and with it two waits that protect a player: the one after they opened the game on another device, and the 30-minute one after an in-game problem. A block or a resume would drop them across the fleet and could throw people out of a game they are playing. The supervisor therefore keeps the end of these two waits per account, and `loginWait` honours it after a block, an unblock, a pause or an admin restart. A player's own Stop, Start or settings change clears it, as now.
+
+To tell the two apart, `BotSpec` gains a `playerKey`: the credentials, server, event mode, and the plugins the player has enabled before blocks are applied. The wait is cleared when `playerKey` changes, or when the account is in none of `specs`, `paused` and `sleeping`. A proxy move and `restart_requested_at` aren't part of it, so they keep the wait.
 
 **Cost.** Each block, and each removal, logs every affected bot out and in again, `START_GAP_MS` (2 s by default) apart and at least a minute after that account's last login. Fifty bots take about 100 seconds to return. The confirmation shows how many running bots will restart.
 
@@ -63,11 +65,11 @@ A pause is active when `ended_at is null and (resume_at is null or resume_at > n
 
 **Name the right plugin first.** A refusal is filed under the script that sent the request. Every attack is sent by the shared `attack.js`, and many other requests by `chores.js` or `protocols.js`, so most refusals name a shared script and not the plugin at fault. The 19 December `LORD_IS_USED` refusals would have shown only as `attack`.
 
-`sendXT` therefore takes an optional plugin key, which wins over the script name. `sendAttack` takes it from its caller, and the shared attack logic files pass the key of the plugin they run for. `ask` and the senders in `protocols.js` pass on the plugin that called them. A request with no known plugin keeps the script name. This ships before the history starts, and also corrects the player's own Problems list. Old `bot_problems` rows keep their old names.
+`sendXT` therefore takes an optional plugin key, which wins over the script name. `sendAttack` takes it from its caller, and the shared attack logic files pass the key of the plugin they run for. `assetMonitor.js` and `berimondKingdom.js` call `sendAttack` from outside `plugins/attack/` and pass theirs too. `ask` and the senders in `protocols.js` pass on the plugin that called them. A request with no known plugin keeps the script name. This ships before the history starts, and also corrects the player's own Problems list. Old `bot_problems` rows keep their old names.
 
 **Why a new table.** `bot_problems` holds one lifetime count per account and refusal, and keeps 100 rows per account. It can't say what rose in the last hour.
 
-**Data.** New table `problem_hours`: `id`, `hour`, `account_id` (cascade), `plugin`, `command`, `error`, `count`, unique on `(account_id, plugin, command, error, hour)`, indexed on `hour`. The runner's `upsertProblems` adds each batch to it in the same transaction as `bot_problems`, with the hour taken from `last_at`. The hourly prune deletes rows older than 14 days, which covers a 7-day range and the 7 days before it. There is no backfill, so the page says since when it has data.
+**Data.** New table `problem_hours`: `id`, `hour`, `account_id` (cascade), `plugin`, `command`, `error`, `count`, unique on `(account_id, plugin, command, error, hour)`, indexed on `hour`. The runner's `upsertProblems` adds each batch to it in the same transaction as `bot_problems`, with the hour taken from `last_at`. The hourly prune deletes rows older than 15 days, which covers a 7-day range, the 7 days before it and the current part-hour. There is no backfill, so the page says since when it has data.
 
 **API.** `problems.list({ range, plugin?, serverId? })`, with `range` one of `1h`, `24h` and `7d`, groups by plugin, command and error. Each group has its count, its number of accounts, the count in the period just before, and when it was last seen. Counts are kept by whole hour, so each range is the current part-hour plus the last 1, 24 or 168 full hours. The period before is the same number of full hours just before that. Both are shown as refusals per hour, so a part-hour doesn't look like a fall. `problems.accounts({ range, plugin, command, error })` returns the affected accounts with owner, server and count, at most 200, most refusals first.
 
@@ -89,9 +91,9 @@ Two new entries: **Problems**, and **Control**, which holds the plugin list and 
 ## Tests
 
 - **Runner specs:** a blocked plugin is left out and its settings are untouched; blocking `refineryToolsmith` also leaves out `recruitTools`; the cap still counts it; paused accounts are in `paused`; `resume_at` sets `nextChange`; plan checks still come first.
-- **Attribution:** a refused attack from each shared attack file, and a refused `ask`, name the plugin that made them.
+- **Attribution:** a refused attack from each shared attack file, `assetMonitor` and `berimondKingdom`, and a refused `ask`, name the plugin that made them.
 - **Supervisor:** a block, a resume and an admin restart keep the other-device and in-game waits, and a player's own change clears them; a pause ends the run with `paused`, keeps the streak and session, and resuming starts the account through the queue.
-- **Store:** batches in one hour add up; a new hour starts a new row; the prune keeps 14 days.
+- **Store:** batches in one hour add up; a new hour starts a new row; the prune keeps 15 days.
 - **API:** each procedure refuses non-admins, audits, and handles the refusals named above; `bulk` reports skipped ids.
 - **In the real app:** with the `verify` skill, block a plugin and pause a server, and check both the admin and player screens.
 

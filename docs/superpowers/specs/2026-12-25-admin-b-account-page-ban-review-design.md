@@ -47,13 +47,13 @@ Not included: naming a cause automatically, editing a player's settings, and reb
 | `account_id` | Cascade on delete, so deleting an account or user deletes its evidence |
 | `run_id` | Unique and nullable, no foreign key, because runs are deleted after 90 days |
 | `detected_at`, `banned_until` | When the login was refused, and the end the game gave, if any |
-| `last_played_at` | When the last run that got past login ended; null if none is known |
+| `last_played_at` | When the last run that got past login ended; null if none is known. For a run that ended as `runner_lost`, whose end time is only when the runner came back, the time of its last log line |
 | `snapshot` | jsonb, below |
 | `note` | An admin's own text, up to 2,000 characters |
 
 The snapshot holds a `version` number; the game's reason; the runner version; the humanize flags in force; the plugins and options the worker was running; the proxy's id, label and host hint, never its URL; the runs open at any time in the 24 hours before `last_played_at`, and those since; the `problem_hours` rows of the same period; and every retained log line with its `parts`, at most 500. `main.ts` passes the runner version, and the supervisor passes the humanize flags. The banned run is still open at this point, so it has no end time.
 
-A run got past login when `bot_runs.logged_in_at`, a new column the runner sets on `Started`, is filled. Runs from before this ships have none, so the page then shows the time as unknown.
+A run got past login when `bot_runs.logged_in_at`, a new column the runner sets on `Started`, is filled. Runs from before this ships have none, so the first bans after release may have no `last_played_at`. The snapshot then covers the 24 hours before `detected_at`, and the page shows the time last played and the attack count as unknown.
 
 **Capture.** In the supervisor's `BotState` handler for `banned`, after `end()` has been called, a separate tracked write calls `store.recordBan`. It flushes pending logs, reads the rows above and inserts the report with `on conflict (run_id) do nothing`.
 
@@ -87,7 +87,7 @@ Attack counts come from the log lines in the snapshot, counted with the same rul
 
 ## Tests
 
-- **Store:** a ban found hours after the last play counts attacks back from the last play; `recordBan` includes lines still waiting to be flushed, never contains a proxy URL or password, and writes once per run.
+- **Store:** a ban with no known last play still saves its runs, refusals and logs; a ban found hours after the last play counts attacks back from the last play; `recordBan` includes lines still waiting to be flushed, never contains a proxy URL or password, and writes once per run.
 - **Supervisor:** a failing `recordBan` still ends the account as banned and notifies its owner.
 - **API:** a ban without a report is listed; a report whose run was pruned is listed once; the shares are right against a known fixture; the export holds none of the operator's fields.
 - **In the real app:** open an account from each place that links to it, and check old user-page links redirect.
