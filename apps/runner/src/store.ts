@@ -1,11 +1,11 @@
 import { createRequire } from "node:module"
-import { and, asc, eq, gt, gte, inArray, isNull, lt, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm"
 import {
-    PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
-    type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
+    LOG_RETENTION, PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
+    type BanSnapshot, type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
 } from "@gge/contracts"
 import {
-    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
+    banReports, botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
 } from "@gge/db"
 import type { QueuedLine } from "./action-feed.ts"
 import type { StoredSession } from "./farm-session.ts"
@@ -49,6 +49,26 @@ export type AccountEnding = Pick<StatusPatch, "actualState" | "lastError" | "ban
 
 /** When a game login may next log in, in ms since the epoch, and whether the runner's own gap or the game's cooldown set it. */
 export type LoginHold = { at: number; by: "gap" | "game" }
+
+/** What the supervisor knows about a ban. The store adds the runs, refusals and log it holds. */
+export type BanFacts = {
+    /** The run whose login was refused. */
+    runId: number | undefined
+    reason: string
+    bannedUntil: Date | null
+    detectedAt: Date
+    /** As the worker was given them. */
+    plugins: Record<string, Record<string, unknown>>
+    proxyId: string | undefined
+    humanize: Record<string, boolean>
+    runnerVersion: string
+}
+
+/** What the runner adds to a plugin's options for the worker, which no player set. */
+const WORKER_FIELDS = new Set(["state", "filename", "eventOnly"])
+const optionsOnly = (plugins: BanFacts["plugins"]) => Object.fromEntries(Object.entries(plugins)
+    .map(([key, config]) => [key, Object.fromEntries(Object.entries(config).filter(([field]) => !WORKER_FIELDS.has(field)))]))
+const iso = (at: Date | null) => at?.toISOString() ?? null
 
 /** One login to the game: an account name, in any case, on a game server. An account's row and its event twin's share it. */
 export type GameLogin = { serverId: number; name: string }
@@ -184,6 +204,22 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         status: publicStatus(status),
     })
 
+    /**
+     * When the bot last played: the end of its latest run that got past login, leaving out the one that found the ban.
+     * A run the runner lost was closed only when the runner came back, so its last log line stands for its end.
+     */
+    async function lastPlayed(accountId: string, foundBy: number | undefined) {
+        const [run] = await db.select().from(botRuns)
+            .where(and(eq(botRuns.accountId, accountId), isNotNull(botRuns.loggedInAt), foundBy === undefined ? undefined : ne(botRuns.id, foundBy)))
+            .orderBy(desc(botRuns.id)).limit(1)
+        if (!run?.endedAt || run.endReason !== "runner_lost")
+            return run?.endedAt ?? null
+        const [line] = await db.select({ ts: botLogs.ts }).from(botLogs)
+            .where(and(eq(botLogs.accountId, accountId), gte(botLogs.ts, run.startedAt), lt(botLogs.ts, run.endedAt)))
+            .orderBy(desc(botLogs.ts)).limit(1)
+        return line?.ts ?? run.endedAt
+    }
+
     return {
         async openRun(accountId: string) {
             const [run] = await db.insert(botRuns).values({ accountId }).returning({ id: botRuns.id }).catch(error => {
@@ -191,6 +227,12 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                 throw error
             })
             return run?.id
+        },
+
+        /** The game let this run's bot in. A second report for the same run changes nothing. */
+        async runLoggedIn(id: number | undefined) {
+            if (id !== undefined)
+                await db.update(botRuns).set({ loggedInAt: sql`now()` }).where(and(eq(botRuns.id, id), isNull(botRuns.loggedInAt)))
         },
 
         async closeRun(id: number | undefined, endReason: string, error?: string | null) {
@@ -348,6 +390,40 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                     dedupKey: `${kind}:${accountId}:${runId ?? `at-${Date.now()}`}`,
                 })
             })
+        },
+
+        /**
+         * Saves what the bot was doing before a ban, once per run. Kept apart from endAccount, so a report that can't be
+         * saved never leaves the account looking anything but banned. A deleted account is left alone.
+         */
+        async recordBan(accountId: string, { runId, reason, bannedUntil, detectedAt, plugins, proxyId, humanize, runnerVersion }: BanFacts) {
+            // The lines and refusals that led here may still be waiting to be written.
+            await flush()
+            const lastPlayedAt = await lastPlayed(accountId, runId)
+            const since = new Date((lastPlayedAt ?? detectedAt).getTime() - HISTORY_MS)
+            const [runs, problems, lines, [proxy]] = await Promise.all([
+                db.select().from(botRuns)
+                    .where(and(eq(botRuns.accountId, accountId), or(isNull(botRuns.endedAt), gte(botRuns.endedAt, since)))).orderBy(asc(botRuns.id)),
+                db.select().from(problemHours)
+                    .where(and(eq(problemHours.accountId, accountId), gte(problemHours.hour, hourOf(since)))).orderBy(asc(problemHours.hour), asc(problemHours.id)),
+                db.select().from(botLogs).where(eq(botLogs.accountId, accountId)).orderBy(desc(botLogs.id)).limit(LOG_RETENTION.perAccount),
+                proxyId ? db.select({ id: proxies.id, label: proxies.label, hostHint: proxies.hostHint }).from(proxies).where(eq(proxies.id, proxyId)) : [],
+            ])
+            const snapshot: BanSnapshot = {
+                version: 1, reason, runnerVersion, humanize, plugins: optionsOnly(plugins), proxy: proxy ?? null,
+                // The run that found the ban may be closed by now or not; it is always saved as open.
+                runs: runs.map(({ id, startedAt, loggedInAt, endedAt, endReason, error }) => ({
+                    id, startedAt: startedAt.toISOString(), loggedInAt: iso(loggedInAt),
+                    ...(id === runId ? { endedAt: null, endReason: null, error: null } : { endedAt: iso(endedAt), endReason, error }),
+                })),
+                problems: problems.map(({ hour, plugin, command, error, count }) => ({ hour: hour.toISOString(), plugin, command, error, count })),
+                logs: lines.reverse().map(({ ts, level, message, parts, plugin }) => ({ ts: ts.toISOString(), level, message, parts, plugin })),
+            }
+            await db.insert(banReports).values({ accountId, runId: runId ?? null, detectedAt, bannedUntil, lastPlayedAt, snapshot })
+                .onConflictDoNothing({ target: banReports.runId })
+                .catch(error => {
+                    if (!isMissingParent(error)) throw error
+                })
         },
 
         /**

@@ -4,7 +4,7 @@ import {
 } from "@gge/contracts"
 import type { ActionFeed, QueuedLine } from "./action-feed.ts"
 import type { BotSpec, Wanted } from "./specs.ts"
-import type { AccountEnding, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
+import type { AccountEnding, BanFacts, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { EventAlerts } from "./event-alerts.ts"
@@ -197,6 +197,7 @@ export type SupervisorDeps = {
     spawn: (workerData: Record<string, unknown>) => WorkerLike
     store: {
         openRun(accountId: string): Promise<number | undefined>
+        runLoggedIn(id: number | undefined): Promise<void>
         closeRun(id: number | undefined, reason: string, error?: string | null): Promise<void>
         setStatus(accountId: string, patch: StatusPatch): Promise<void>
         setPluginState(accountId: string, plugin: string, state: PluginState): Promise<void>
@@ -204,6 +205,8 @@ export type SupervisorDeps = {
         finishPlugin(accountId: string, plugin: string, reason: PluginFinishReason): Promise<void>
         touchHeartbeat(accountId: string): Promise<void>
         endAccount(accountId: string, ending: AccountEnding): Promise<void>
+        /** Saves what the bot was doing before a ban, for the admin app. */
+        recordBan(accountId: string, ban: BanFacts): Promise<void>
         proxyOk(proxyId: string): Promise<void>
         proxyFailed(proxyId: string, error: string, options: { counts: boolean }): Promise<void>
         log(accountId: string, level: number, parts: unknown, message: string): QueuedLine
@@ -229,6 +232,8 @@ export type SupervisorDeps = {
     ggeConfig: Record<string, unknown>
     /** The humanize flags an account's worker gets as ggeConfig.humanize. */
     humanizeFor?: (accountId: string) => Record<string, boolean>
+    /** This runner's version, which a ban report names. */
+    runnerVersion?: string
     startGapMs: number
     maxAccounts: number
     backoff?: { baseMs: number; maxMs: number }
@@ -770,6 +775,7 @@ export class Supervisor {
             }
             case Action.Started:
                 this.track(store.setStatus(id, { actualState: "running", heartbeat: true }))
+                this.track((async () => store.runLoggedIn(await bot.runId))())
                 if (bot.proxyId)
                     this.track(store.proxyOk(bot.proxyId))
                 break
@@ -781,6 +787,8 @@ export class Supervisor {
                     this.end(bot, { actualState: state.state, lastError: state.reason, bannedUntil }, state.state === "banned"
                         ? { kind: "banned", bannedUntil: bannedUntil?.toISOString() ?? null }
                         : { kind: "auth_failed", lastError: state.reason }, { reason: state.reason })
+                    if (state.state === "banned")
+                        this.recordBan(bot, state.reason, bannedUntil)
                     this.forget(bot, state.state)
                 } else {
                     bot.failure = { endReason: "error", message: state.reason }
@@ -804,6 +812,16 @@ export class Supervisor {
         const { runId } = bot
         this.say(bot, { kind: "stopped", ...said })
         this.track((async () => this.deps.store.endAccount(bot.spec.accountId, { ...status, notification: { ...notice, runId: await runId } }))())
+    }
+
+    /** Tracked on its own, so a report that fails is logged and changes nothing about the ban. */
+    private recordBan(bot: Bot, reason: string, bannedUntil: Date | null) {
+        const { runId, proxyId, spec: { accountId, plugins } } = bot
+        const detectedAt = new Date(this.now())
+        this.track((async () => this.deps.store.recordBan(accountId, {
+            runId: await runId, reason, bannedUntil, detectedAt, plugins, proxyId,
+            humanize: this.deps.humanizeFor?.(accountId) ?? {}, runnerVersion: this.deps.runnerVersion ?? "unknown",
+        }))())
     }
 
     private forget(bot: Bot, reason: EndReason) {
