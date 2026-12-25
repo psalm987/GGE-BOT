@@ -91,6 +91,7 @@ Postgres, Prometheus (15 days) and the backups volume grow. `docker system df -v
 |---|---|
 | Bot logs | 7 days, and at most the newest 500 lines per account |
 | Run history | 90 days from start. A run that is still open is never deleted. |
+| Refusals by hour | 15 days |
 | Audit log | `AUDIT_RETENTION_DAYS` days (default 365) |
 | Notifications | Read: 30 days. Any: 180 days. |
 | Sessions, sign-in challenges | Until they expire |

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { asc, eq, inArray, like, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test, vi } from "vitest"
 import {
-    auditLog, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, notifications, publish, servers, sessions, users, type Db,
+    auditLog, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, notifications, problemHours, publish, servers, sessions, users, type Db,
 } from "@gge/db"
 import { prunes, runPrunes } from "../src/maintenance.ts"
 
@@ -145,4 +145,11 @@ test("a prune deletes more rows than one batch holds", async () => {
     const deleted = await run({ batch: 2 })
     expect(deleted).toMatchObject({ sessions: 5, audit_log: 5 })
     expect(await db.select().from(sessions).where(inArray(sessions.id, [0, 1, 2, 3, 4].map(i => `${tag}-${i}`)))).toEqual([])
+})
+
+test("the hourly refusal counts are kept for 15 days", async () => {
+    const add = (error: string, days: number) => ({ accountId, plugin: "attackKhan", command: "cra", error, count: 1, hour: ago("days", days) })
+    await db.insert(problemHours).values([add("14d", 14), add("16d", 16)])
+    await run()
+    expect((await db.select().from(problemHours).where(eq(problemHours.accountId, accountId))).map(row => row.error)).toEqual(["14d"])
 })
