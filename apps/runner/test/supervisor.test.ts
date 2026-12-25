@@ -7,7 +7,7 @@ import { and, asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
 import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule, type StoreRequest } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
-import { appSettings, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readSharedShopList, readStoreRequest, servers, users, type Db } from "@gge/db"
+import { appSettings, banReports, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readSharedShopList, readStoreRequest, servers, users, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { createActionFeed } from "../src/action-feed.ts"
 import { DiscordHub } from "../src/discord-hub.ts"
@@ -686,6 +686,33 @@ describe("when a bot ends on its own", () => {
         expect(await notified(id)).toHaveLength(1)
         expect(await notificationEvents()).toHaveLength(1)
         expect((await runs(id)).map(r => r.endReason)).toEqual(["banned"])
+    })
+
+    test("a ban saves what the bot was running", async () => {
+        supervisor = makeSupervisor({ runnerVersion: "9.9.9", humanizeFor: () => ({ login_sequence: true }) })
+        const id = await addAccount("banned-report")
+        await db.insert(pluginSettings).values({ accountId: id, pluginKey: "feast", enabled: true, options: { useCoins: true } })
+        await reconcile()
+        const report = await until(async () => (await db.select().from(banReports).where(eq(banReports.accountId, id)))[0])
+
+        expect(report).toMatchObject({ runId: (await runs(id))[0]!.id, bannedUntil: new Date("2030-01-01T00:00:00Z"), lastPlayedAt: null })
+        expect(report!.snapshot).toMatchObject({ reason: "IS_BANNED", runnerVersion: "9.9.9", humanize: { login_sequence: true }, plugins: { feast: { useCoins: true } } })
+    })
+
+    test("a report that can't be saved is logged, and the account is still banned and its owner told", async () => {
+        const errors: unknown[][] = []
+        supervisor = makeSupervisor({
+            logger: { warn() {}, error: (...args) => void errors.push(args) },
+            store: { ...store, recordBan: async () => { throw new Error("disk full") } },
+        })
+        const id = await addAccount("banned-unsaved")
+        await reconcile()
+        await until(async () => (await notified(id)).length)
+        await until(async () => (await runs(id))[0]?.endReason === "banned")
+
+        expect((await status(id))?.actualState).toBe("banned")
+        expect(await desired(id)).toBe("stopped")
+        expect(errors.flat().map(String)).toContain("Error: disk full")
     })
 
     test("a Store request reaches the account's worker, its answer comes back, and a worker that exits loses what it held", async () => {
@@ -1374,6 +1401,33 @@ describe("external events", () => {
         expect(spawned).toHaveLength(3)
         expect(spawned[2]).toMatchObject({ externalEvent: false })
         expect(spawnedAt[2]! - probeAt).toBeGreaterThanOrEqual(1495)
+    })
+
+    test("a ban found by the probe ends the account, tells its owner and saves a report that names no run", async () => {
+        const id = await addAccount("banned-probe", { externalEvent: true })
+        const [older] = await db.insert(botRuns).values({ accountId: id, startedAt: new Date(Date.now() - 60_000), endedAt: new Date(), endReason: "error" }).returning()
+        await reconcile()
+        const report = await until(async () => (await db.select().from(banReports).where(eq(banReports.accountId, id)))[0])
+        await until(async () => (await notified(id)).length)
+
+        expect(await status(id)).toMatchObject({ actualState: "banned", lastError: "IS_BANNED", bannedUntil: new Date("2030-01-01T00:00:00Z") })
+        expect(await desired(id)).toBe("stopped")
+        expect(await notified(id)).toMatchObject([{ kind: "banned", data: { bannedUntil: "2030-01-01T00:00:00.000Z" } }])
+        expect(report).toMatchObject({ runId: null, bannedUntil: new Date("2030-01-01T00:00:00Z") })
+        expect(report!.snapshot.runs.map(run => run.id)).toEqual([older!.id])
+        expect(spawned, "the login is not tried again").toHaveLength(1)
+    })
+
+    test("a password the probe finds is wrong ends the account without a ban report", async () => {
+        const id = await addAccount("authfail-probe", { externalEvent: true })
+        await reconcile()
+        await until(async () => (await notified(id)).length)
+
+        expect((await status(id))?.actualState).toBe("auth_failed")
+        expect(await desired(id)).toBe("stopped")
+        expect(await notified(id)).toMatchObject([{ kind: "auth_failed" }])
+        expect(await db.select().from(banReports).where(eq(banReports.accountId, id))).toEqual([])
+        expect(spawned).toHaveLength(1)
     })
 
     test("a probe worker finds the event server, then the event bot plays there", async () => {
@@ -2139,5 +2193,19 @@ describe("status lines for the owner's Discord channel", () => {
         await reconcile()
         await until(() => new Set(posted.map(p => p.event.account)).size === 2)
         expect(new Set(posted.map(p => p.channelId))).toEqual(new Set([CHANNEL]))
+    })
+})
+
+describe("a run's login", () => {
+    test("is stamped once the game lets the bot in, and stays empty for a run that never got that far", async () => {
+        const playing = await addAccount("silent-login-stamp")
+        const waiting = await addAccount("login-no-stamp")
+        await reconcile()
+        await until(async () => (await runs(playing))[0]?.loggedInAt)
+        await until(async () => (await runs(waiting)).length)
+
+        const [run] = await runs(playing)
+        expect(run!.loggedInAt!.getTime()).toBeGreaterThanOrEqual(run!.startedAt.getTime())
+        expect((await runs(waiting))[0]!.loggedInAt).toBeNull()
     })
 })

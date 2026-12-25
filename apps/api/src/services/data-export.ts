@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm"
 import { discordEventAlerts, notificationPrefs, type DataExport } from "@gge/contracts"
 import {
-    auditLog, botLogs, botProblems, botRuns, botStatus, discordEventAlertsSent, discordVerifiedChannels, gameAccounts, licenseCodes, notifications, packages, planPeriods, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
+    auditLog, banReports, botLogs, botProblems, botRuns, botStatus, discordEventAlertsSent, discordVerifiedChannels, gameAccounts, licenseCodes, notifications, packages, planPeriods, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
     toNotification, users, virtualPresets,
 } from "@gge/db"
 import type { Ctx } from "../context.ts"
@@ -36,7 +36,7 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
     const ids = accounts.map(account => account.id)
     const ofAccounts = <T>(query: () => Promise<T[]>) => ids.length ? query() : Promise.resolve([])
 
-    const [settings, memory, problems, presets, runs, logs, notified, audit, periods, bought, codesBought, codesRedeemed, points, channels, eventAlertsSent] = await Promise.all([
+    const [settings, memory, problems, presets, runs, logs, notified, audit, periods, bought, codesBought, codesRedeemed, points, channels, eventAlertsSent, bans] = await Promise.all([
         ofAccounts(() => db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)).orderBy(asc(pluginSettings.accountId), asc(pluginSettings.pluginKey))),
         ofAccounts(() => db.select().from(pluginMemory).where(inArray(pluginMemory.accountId, ids)).orderBy(asc(pluginMemory.accountId), asc(pluginMemory.plugin))),
         ofAccounts(() => db.select({ accountId: botProblems.accountId, plugin: botProblems.plugin, command: botProblems.command, error: botProblems.error, count: botProblems.count, firstAt: botProblems.firstAt, lastAt: botProblems.lastAt })
@@ -62,6 +62,8 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         db.select({ server: servers.label, eventId: discordEventAlertsSent.eventId, endsAt: discordEventAlertsSent.endsAt, sentAt: discordEventAlertsSent.sentAt })
             .from(discordEventAlertsSent).innerJoin(servers, eq(servers.id, discordEventAlertsSent.serverId))
             .where(eq(discordEventAlertsSent.userId, userId)).orderBy(asc(discordEventAlertsSent.sentAt), asc(discordEventAlertsSent.serverId), asc(discordEventAlertsSent.eventId)),
+        ofAccounts(() => db.select({ accountId: banReports.accountId, detectedAt: banReports.detectedAt, lastPlayedAt: banReports.lastPlayedAt, bannedUntil: banReports.bannedUntil, snapshot: banReports.snapshot })
+            .from(banReports).where(inArray(banReports.accountId, ids)).orderBy(asc(banReports.detectedAt))),
     ])
     return {
         exportedAt: new Date(),
@@ -72,6 +74,9 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         eventAlertsSent,
         pluginMemory: memory,
         problems,
+        banReports: bans.map(({ snapshot: { reason, plugins, runs: before, problems: refused, logs: lines }, ...ban }) => ({
+            ...ban, reason, plugins, runs: before, problems: refused, logs: lines.map(({ ts, level, message }) => ({ ts, level, message })),
+        })),
         virtualPresets: presets.map(toVirtualPreset),
         runs,
         logs,

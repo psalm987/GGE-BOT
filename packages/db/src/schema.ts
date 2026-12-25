@@ -18,7 +18,7 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest } from "@gge/contracts"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type BanSnapshot, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest } from "@gge/contracts"
 import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
@@ -380,11 +380,31 @@ export const botRuns = pgTable("bot_runs", {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When the game let the bot in. Null for a run that never got past login, and for runs from before this was kept. */
+    loggedInAt: timestamp("logged_in_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),
     endReason: text("end_reason"),
     restarts: integer("restarts").notNull().default(0),
     error: text("error"),
 }, t => [index("bot_runs_account").on(t.accountId, t.startedAt)])
+
+/**
+ * What the bot was doing before each ban. Bot logs and refusals are gone within days, so they are copied here. The
+ * runner writes one when a login is refused with a ban; the admin's note is the only part that changes.
+ */
+export const banReports = pgTable("ban_reports", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
+    /** The run that found the ban. No foreign key: runs are deleted sooner than reports. */
+    runId: bigint("run_id", { mode: "number" }).unique(),
+    /** When the login was refused, which can be hours after the ban. */
+    detectedAt: timestamp("detected_at", { withTimezone: true }).notNull(),
+    bannedUntil: timestamp("banned_until", { withTimezone: true }),
+    /** When the last run that got past login ended; null when none is known. */
+    lastPlayedAt: timestamp("last_played_at", { withTimezone: true }),
+    snapshot: jsonb("snapshot").$type<BanSnapshot>().notNull(),
+    note: text("note"),
+}, t => [index("ban_reports_account").on(t.accountId, t.detectedAt), index("ban_reports_detected").on(t.detectedAt)])
 
 /** One row, written by the runner every few seconds while it holds the lock. */
 export const runnerHeartbeat = pgTable("runner_heartbeat", {

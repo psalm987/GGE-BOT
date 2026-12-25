@@ -121,12 +121,13 @@ describe("the armourer topping up tools", () => {
     function keepStocked(options) {
         vi.useFakeTimers()
         vi.setSystemTime(NOW)
-        const logs = []
+        const logs = [], owners = []
         vi.spyOn(console, "info").mockImplementation((...args) => logs.push(args))
         vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
         vi.spyOn(console, "debug").mockImplementation(() => {})
         const bot = fakeBot()
         bot.sendXT = async (cmd, params) => {
+            owners.push([cmd, require("../requestOwner.js").currentOwner()])
             const p = JSON.parse(params)
             const reply = (key, body) => setTimeout(() => bot.xtHandler.emit(key, body, 0), 1)
             if (cmd == "jca")
@@ -142,11 +143,11 @@ describe("the armourer topping up tools", () => {
         require.cache[stockFile] = { id: stockFile, filename: stockFile, loaded: true, exports: { refreshHome: async () => {}, toolStock: () => ({ total: 0 }) } }
         const protocols = require("../protocols.js")
         protocols.resources.coins = 1_000_000
-        mod.keepStocked("khanArmourer", [["ladders", 614]], 0, { ladders: 1000, armourerSpendCap: 1_000_000, ...options }, ["khanDefenceToolsBought", "khanDefenceToolsCoins"])
+        require("../requestOwner.js").runAs("attackKhan", () => mod.keepStocked("khanArmourer", [["ladders", 614]], 0, { ladders: 1000, armourerSpendCap: 1_000_000, ...options }, ["khanDefenceToolsBought", "khanDefenceToolsCoins"]))
         bot.events.emit("load")
         bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 100, 100, 10, 0, 0, 0, 0, 0, 0, "Keep"] }] }] }, 0)
         bot.xtHandler.emit("sei", { E: [{ EID: 27, PIDS: [LADDER] }] }, 0)
-        return { actions: host.actions, logs, done: () => vi.advanceTimersByTimeAsync(10 * 60_000) }
+        return { actions: host.actions, logs, owners, done: () => vi.advanceTimersByTimeAsync(10 * 60_000) }
     }
 
     test("reports what it bought and spent in one check, as its log line does", async () => {
@@ -154,6 +155,14 @@ describe("the armourer topping up tools", () => {
         await run.done()
         expect(run.actions()).toEqual([{ kind: "bought", tag: "armourer", at: expect.any(Number), dryRun: false, shop: "armourer", plugin: null, item: null, amount: 1000, cost: 220_000 }])
         expect(run.logs.find(([key]) => key == "khanDefenceToolsBought")).toEqual(["khanDefenceToolsBought", 1000, " ", "khanDefenceToolsCoins", 220_000])
+    })
+
+    test("puts what it sends down to the plugin that asked for the stock", async () => {
+        const run = keepStocked()
+        await run.done()
+        const own = run.owners.filter(([cmd]) => ["jca", "gbc", "sbp"].includes(cmd))
+        expect(own.map(([cmd]) => cmd)).toContain("sbp")
+        expect(new Set(own.map(([, owner]) => owner))).toEqual(new Set(["attackKhan"]))
     })
 
     test("marks a dry run's buys as only logged", async () => {

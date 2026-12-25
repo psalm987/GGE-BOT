@@ -4,7 +4,7 @@ import {
 } from "@gge/contracts"
 import type { ActionFeed, QueuedLine } from "./action-feed.ts"
 import type { BotSpec, Wanted } from "./specs.ts"
-import type { AccountEnding, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
+import type { AccountEnding, BanFacts, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { EventAlerts } from "./event-alerts.ts"
@@ -36,7 +36,11 @@ export type EndReason = "stopped" | "restart" | "crash" | "error" | "stale" | "b
 const stoppedBy = (reason: EndReason): StatusPatch =>
     reason === "schedule" ? { actualState: "stopped", lastError: null } : reason === "stopped" ? { actualState: "stopped", endSession: true } : { actualState: "stopped" }
 
-type Terminal = { state: "banned" | "auth_failed"; reason: string; bannedUntil?: number }
+/** Why a worker says it is stopping. */
+type BotStopped = { state: string; reason: string; bannedUntil?: number }
+/** The game turned the login down for good: trying again can't help. */
+type Terminal = BotStopped & { state: "banned" | "auth_failed" }
+const isTerminal = (said: BotStopped): said is Terminal => said.state === "banned" || said.state === "auth_failed"
 
 /** Why a run is ending on its own, learned before the worker's exit is handled. */
 type Failure = { endReason: "error" | "stale"; message: string }
@@ -114,10 +118,10 @@ const loginKey = ({ serverId, name }: GameLogin) => `${serverId}:${name.toLowerC
 
 /** The short-lived worker that looks up the event server stopped, for the reason it reported. */
 class ProbeFailed extends Error {
-    readonly reason: string
-    constructor(reason: string) {
-        super(`the event server probe stopped: ${reason}`)
-        this.reason = reason
+    readonly said: BotStopped
+    constructor(said: BotStopped) {
+        super(`the event server probe stopped: ${said.reason}`)
+        this.said = said
     }
 }
 
@@ -197,6 +201,7 @@ export type SupervisorDeps = {
     spawn: (workerData: Record<string, unknown>) => WorkerLike
     store: {
         openRun(accountId: string): Promise<number | undefined>
+        runLoggedIn(id: number | undefined): Promise<void>
         closeRun(id: number | undefined, reason: string, error?: string | null): Promise<void>
         setStatus(accountId: string, patch: StatusPatch): Promise<void>
         setPluginState(accountId: string, plugin: string, state: PluginState): Promise<void>
@@ -204,6 +209,8 @@ export type SupervisorDeps = {
         finishPlugin(accountId: string, plugin: string, reason: PluginFinishReason): Promise<void>
         touchHeartbeat(accountId: string): Promise<void>
         endAccount(accountId: string, ending: AccountEnding): Promise<void>
+        /** Saves what the bot was doing before a ban, for the admin app. */
+        recordBan(accountId: string, ban: BanFacts): Promise<void>
         proxyOk(proxyId: string): Promise<void>
         proxyFailed(proxyId: string, error: string, options: { counts: boolean }): Promise<void>
         log(accountId: string, level: number, parts: unknown, message: string): QueuedLine
@@ -229,6 +236,8 @@ export type SupervisorDeps = {
     ggeConfig: Record<string, unknown>
     /** The humanize flags an account's worker gets as ggeConfig.humanize. */
     humanizeFor?: (accountId: string) => Record<string, boolean>
+    /** This runner's version, which a ban report names. */
+    runnerVersion?: string
     startGapMs: number
     maxAccounts: number
     backoff?: { baseMs: number; maxMs: number }
@@ -581,10 +590,16 @@ export class Supervisor {
                 return this.failed(bot, LOGIN_COOLDOWN)
             if (lookupError instanceof LoginNotSaved)
                 return this.notSaved(bot, lookupError)
+            const said = lookupError instanceof ProbeFailed ? lookupError.said : undefined
+            if (said && isTerminal(said)) {
+                // The probe has no run of its own, and an earlier start's must not be named for it.
+                bot.runId = undefined
+                return this.endRefused(bot, said)
+            }
             if (lookupError)
                 this.log.warn("event server lookup failed", lookupError)
             if (!target)
-                return this.failed(bot, lookupError instanceof ProbeFailed && lookupError.reason.startsWith(PROXY_FAILURE) ? lookupError.reason : EVENT_SERVER_NOT_FOUND)
+                return this.failed(bot, said?.reason.startsWith(PROXY_FAILURE) ? said.reason : EVENT_SERVER_NOT_FOUND)
             workerData = { ...workerData, gameURL: target.host, gameServer: target.zone, tempServerData: target.data }
         }
         if (superseded())
@@ -770,18 +785,14 @@ export class Supervisor {
             }
             case Action.Started:
                 this.track(store.setStatus(id, { actualState: "running", heartbeat: true }))
+                this.track((async () => store.runLoggedIn(await bot.runId))())
                 if (bot.proxyId)
                     this.track(store.proxyOk(bot.proxyId))
                 break
             case Action.BotState: {
-                const state = payload as { state: string; reason: string; bannedUntil?: number }
-                if (state.state === "banned" || state.state === "auth_failed") {
-                    bot.terminal = state as Terminal
-                    const bannedUntil = state.bannedUntil ? new Date(state.bannedUntil) : null
-                    this.end(bot, { actualState: state.state, lastError: state.reason, bannedUntil }, state.state === "banned"
-                        ? { kind: "banned", bannedUntil: bannedUntil?.toISOString() ?? null }
-                        : { kind: "auth_failed", lastError: state.reason }, { reason: state.reason })
-                    this.forget(bot, state.state)
+                const state = payload as BotStopped
+                if (isTerminal(state)) {
+                    this.endRefused(bot, state)
                 } else {
                     bot.failure = { endReason: "error", message: state.reason }
                     this.track(store.setStatus(id, { actualState: "error", lastError: state.reason }))
@@ -799,11 +810,34 @@ export class Supervisor {
         }
     }
 
+    /** The game refused the login with a ban or a wrong password: the account stops, and a ban is reported. */
+    private endRefused(bot: Bot, said: Terminal) {
+        const { state, reason } = said
+        bot.terminal = said
+        const bannedUntil = said.bannedUntil ? new Date(said.bannedUntil) : null
+        this.end(bot, { actualState: state, lastError: reason, bannedUntil }, state === "banned"
+            ? { kind: "banned", bannedUntil: bannedUntil?.toISOString() ?? null }
+            : { kind: "auth_failed", lastError: reason }, { reason })
+        if (state === "banned")
+            this.recordBan(bot, reason, bannedUntil)
+        this.forget(bot, state)
+    }
+
     /** Stops the account for good and tells its owner why, as one write. */
     private end(bot: Bot, status: Omit<AccountEnding, "notification">, notice: EndNotice, said: Stopped) {
         const { runId } = bot
         this.say(bot, { kind: "stopped", ...said })
         this.track((async () => this.deps.store.endAccount(bot.spec.accountId, { ...status, notification: { ...notice, runId: await runId } }))())
+    }
+
+    /** Tracked on its own, so a report that fails is logged and changes nothing about the ban. */
+    private recordBan(bot: Bot, reason: string, bannedUntil: Date | null) {
+        const { runId, proxyId, spec: { accountId, plugins } } = bot
+        const detectedAt = new Date(this.now())
+        this.track((async () => this.deps.store.recordBan(accountId, {
+            runId: await runId, reason, bannedUntil, detectedAt, plugins, proxyId,
+            humanize: this.deps.humanizeFor?.(accountId) ?? {}, runnerVersion: this.deps.runnerVersion ?? "unknown",
+        }))())
     }
 
     private forget(bot: Bot, reason: EndReason) {
@@ -1059,7 +1093,7 @@ export class Supervisor {
                 if (waitForLogin && type === Action.BotState) {
                     clearTimeout(timer)
                     worker.off("message", onMessage)
-                    reject(new ProbeFailed((payload as { reason: string }).reason))
+                    reject(new ProbeFailed(payload as BotStopped))
                 }
                 if (type === Action.GetExternalEvent) {
                     clearTimeout(timer)

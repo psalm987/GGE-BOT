@@ -80,6 +80,7 @@ const supervisor: Supervisor = new Supervisor({
     renderLog: createLogRenderer(),
     ggeConfig,
     humanizeFor: humanizeFor(env),
+    runnerVersion: VERSION,
     startGapMs: env.START_GAP_MS,
     maxAccounts: env.MAX_ACCOUNTS,
 })

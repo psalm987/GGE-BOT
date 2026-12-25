@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest"
-import { auditLog, botLogs, botProblems, botRuns, centrifugoOutbox, discordEventAlertsSent, discordVerifiedChannels, emailTokens, gameAccounts, insertNotification, pluginMemory, purchases, sessions, users } from "@gge/db"
+import { auditLog, banReports, botLogs, botProblems, botRuns, centrifugoOutbox, discordEventAlertsSent, discordVerifiedChannels, emailTokens, gameAccounts, insertNotification, pluginMemory, purchases, sessions, users } from "@gge/db"
 import { redeemCode } from "../src/services/codes.ts"
 import { adjustPoints } from "../src/services/points.ts"
 import { recordPurchase } from "../src/services/purchases.ts"
@@ -204,6 +204,32 @@ describe("downloading your data", () => {
         for (const secret of [GAME_PASSWORD, row.passwordHash, stored!.passwordSealed.toString("base64"), stored!.passwordSealed.toString("hex"), PASSWORD])
             expect(text).not.toContain(secret)
         expect(text, "no session ids").not.toContain((await api.db.select().from(sessions).where(eq(sessions.userId, userId)))[0]!.id)
+    })
+
+    test("the export has the player's ban reports without what belongs to the operator", async () => {
+        const { player, account } = await playerWithHistory("bram", "BramKeep")
+        const at = "2031-02-03T04:00:00.000Z"
+        await api.db.insert(banReports).values({
+            accountId: account.id, detectedAt: new Date(at), bannedUntil: null, lastPlayedAt: null, note: "SECRET-NOTE",
+            snapshot: {
+                version: 1, reason: "IS_BANNED", runnerVersion: "SECRET-VERSION", humanize: { secret_flag: true },
+                plugins: { attackNomads: { horse: "2" } }, proxy: { id: account.id, label: "SECRET-PROXY", hostHint: "http://secret.test:1" },
+                runs: [{ id: 1, startedAt: at, loggedInAt: null, endedAt: null, endReason: null, error: null }],
+                problems: [{ hour: at, plugin: "attackNomads", command: "cra", error: "LORD_IS_USED", count: 4 }],
+                logs: [{ ts: at, level: 2, message: "IS_BANNED", parts: null, plugin: null }],
+            },
+        })
+
+        const data = await player.api.account.exportData()
+
+        expect(data.banReports).toEqual([{
+            accountId: account.id, detectedAt: new Date(at), lastPlayedAt: null, bannedUntil: null, reason: "IS_BANNED",
+            plugins: { attackNomads: { horse: "2" } },
+            runs: [{ id: 1, startedAt: at, loggedInAt: null, endedAt: null, endReason: null, error: null }],
+            problems: [{ hour: at, plugin: "attackNomads", command: "cra", error: "LORD_IS_USED", count: 4 }],
+            logs: [{ ts: at, level: 2, message: "IS_BANNED" }],
+        }])
+        expect(JSON.stringify(data)).not.toMatch(/SECRET|secret/)
     })
 
     test("the export has the player's plan time, purchases, codes and points, but no admin note or payment reference", async () => {
