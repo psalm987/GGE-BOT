@@ -75,7 +75,8 @@ If the map shows a Daimyo castle in a form the bot does not know, the tab attack
 
 The game sells an advisor for the Nomad camps and one for the Samurai camps. It repeats one attack by itself. Turn on **Attack with the event's advisor** and the bot sends each attack as a run of **Attacks in each advisor run**. The game then sends the same army and commander again each time the army comes home. Daimyo castles have no advisor.
 
-- **One run for each camp.** While a run lasts, the bot sends nothing else to that camp, spends no skips on it and keeps its commander busy. It goes on with your other camps and commanders.
+- **Commanders in advisor runs on each camp** is how many commanders may attack one camp at once, each in a run of its own. It starts at 2. With one camp as your target, this is how many commanders attack it. The bot sends no plain attacks to a camp in a run and keeps the commanders of its runs busy.
+- **The bot's attack limits do not cover the repeats.** The game sends them, so each commander you add raises your attack rate. Raise the number in small steps and check that you have the troops and tools for every commander.
 - **Activate it first.** Activate the advisor in the game, or turn on **Activate the advisor with a token** and the bot spends one advisor token you own. It asks once in each event. It spends no token in the last hour of the event, and it never buys one. While the advisor is not active, the bot sends each attack itself and says so in the log.
 - **Attacks per run** counts the attacks of the advisor too. The bot cuts a run short to fit. The score limit can't stop a run already started.
 

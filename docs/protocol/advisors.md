@@ -139,6 +139,7 @@ Code 4 was seen in an `sne` message ([above](#when-a-run-stops-early)). The othe
 3. The messages for too few coins, rubies, feathers or time skips.
 4. Whether the Nomad and Samurai advisors behave the same. Their camps start a wait after some hits, which Berimond towers did not in the traces. The server may skip it with the player's time skips (failure code 5) or wait it out. The bot allows for both: when the next attack is a minute late it asks `aao`, and it keeps the camp and the commander while `C` counts the run.
 5. How buying a token looks. It costs real money.
+6. Whether the server takes a second run on a camp that already has one. The client code read for this page has no check against it. The bot starts up to **Commanders in advisor runs on each camp** runs (2 by default), and when the game refuses one it leaves that camp alone for 5 minutes and keeps the runs under way.
 
 ## Sources
 
