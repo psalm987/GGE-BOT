@@ -1,5 +1,6 @@
 import * as z from "zod"
 import { VirtualPreset } from "./army.ts"
+import { BanSnapshot } from "./ban-reports.ts"
 import { LicenseCode, Period, PointsEntry, Purchase } from "./billing.ts"
 import { DiscordEventAlerts } from "./discord-events.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
@@ -48,6 +49,14 @@ export const DataExport = z.object({
     pluginMemory: z.array(z.object({ accountId: z.uuid(), plugin: z.string(), data: z.unknown(), updatedAt: z.date() })),
     /** The game's refusals the runner keeps per account. */
     problems: z.array(AccountProblem.extend({ accountId: z.uuid() })),
+    /** What each account's bot was doing before a ban. The proxy and the runner's own settings are left out. */
+    banReports: z.array(BanSnapshot.pick({ reason: true, plugins: true, runs: true, problems: true }).extend({
+        accountId: z.uuid(),
+        detectedAt: z.date(),
+        lastPlayedAt: z.date().nullable(),
+        bannedUntil: z.date().nullable(),
+        logs: z.array(BanSnapshot.shape.logs.element.pick({ ts: true, level: true, message: true })),
+    })),
     /** The wave plans every account above can send. */
     virtualPresets: z.array(VirtualPreset),
     notifications: z.array(Notification),
