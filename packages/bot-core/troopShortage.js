@@ -58,7 +58,7 @@ function noteShortage(filename, castle, missing = []) {
     setTimeout(tellOwner, GATHER_MS).unref?.()
 }
 
-/** The log says a shortage once, and again this long after while it lasts. A line for every look pushed all others out of the kept log. */
+/** The log says a castle is short at most this often, even when attacks leave in between: a line for every look or attack pushed all others out of the kept log. */
 const SAY_AGAIN_MS = 60 * 60_000
 /** Plugin file -> castle id -> when the log last said it. */
 const saidAt = new Map()
@@ -76,7 +76,6 @@ function shortageIsNews(filename, castle) {
 /** The plugin in `filename` sent an attack. */
 function endShortage(filename) {
     shortages.delete(filename)
-    saidAt.delete(filename)
 }
 
 module.exports = { noteShortage, endShortage, shortageIsNews }
