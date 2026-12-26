@@ -143,7 +143,42 @@ describe("a plan the castle can't fill", () => {
         expect(cra).toBeUndefined()
         expect(stopped).toEqual([])
         expect(castle.unitInventory.map(unit => unit.amount)).toEqual([150, 800, 400, 400, 400, 2])
-        expect(console.warn).toHaveBeenCalledWith("armyPlanShort", String(MELEE))
+        expect(console.warn).toHaveBeenCalledWith("armyPlanShort", `#${MELEE}`)
+    })
+
+    test("is logged once for each target, again when it lacks something else or an hour has passed, and anew after it was filled", () => {
+        vi.useFakeTimers()
+        const said = []
+        vi.spyOn(console, "warn").mockImplementation((key, what) => key == "armyPlanShort" && said.push(what))
+        const room = { flankUnits: 100, frontUnits: 100, flankTools: 0, frontTools: 0, courtyard: 0 }
+        const side = (...units) => ({ tools: [], units })
+        const wanted = { kind: "manual", waves: [{ kind: "manual", left: side({ item: MELEE, amount: 10 }, { item: RANGED, amount: 10 }), front: side(), right: side() }], rw: [], ast: [] }
+        const empty = () => ({ T: [], U: [[-1, 0], [-1, 0]] })
+        const attack = (kingdom, stock) => {
+            try {
+                fillFromPlan({ A: [{ L: empty(), M: empty(), R: empty() }], RW: [], AST: [-1, -1, -1] }, structuredClone(wanted), stock, room, { kingdom, areaType: 2 })
+            } catch (error) {
+                expect(error).toBe("NO_MORE_TROOPS")
+            }
+        }
+        const rangedOnly = () => [melee(RANGED, 50)], meleeOnly = () => [melee(MELEE, 50)]
+        try {
+            for (let i = 0; i < 5; i++) {
+                attack(1, rangedOnly())
+                attack(2, meleeOnly())
+            }
+            expect(said).toEqual([`#${MELEE}`, `#${RANGED}`])
+            attack(1, [])
+            expect(said.at(-1)).toBe(`#${MELEE}, #${RANGED}`)
+            vi.advanceTimersByTime(61 * 60_000)
+            attack(1, [])
+            expect(said).toHaveLength(4)
+            attack(1, [melee(MELEE, 50), melee(RANGED, 50)])
+            attack(1, [])
+            expect(said).toHaveLength(5)
+        } finally {
+            vi.useRealTimers()
+        }
     })
 })
 

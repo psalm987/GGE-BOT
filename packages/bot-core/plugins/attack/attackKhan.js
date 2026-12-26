@@ -85,6 +85,7 @@ const { keepDefence } = require("../../khanDefence.js")
 const { ask } = require("../../chores.js")
 const { shareKhanRage } = require("../../khanRage.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
+const { shortageIsNews } = require("../../troopShortage.js")
 const err = require("../../err.json")
 
 const nomadCampsClassic = require("../../paths.js").loadItem("nomadCamps")
@@ -784,7 +785,8 @@ events.on("eventStart", async ({ EID, EDID }) => {
             console.info("hittingTargetAttack", 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', attackInfo.AAM.M.TA[1], ':', attackInfo.AAM.M.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), "tillImpactAttack")
         } catch (e) {
             e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
-            console.warn(e)
+            if (e != "NO_MORE_TROOPS" || shortageIsNews(__filename, castle))
+                console.warn(e)
             switch (e) {
                 case "NOT_ENOUGH_CURRENCY1":
                     await new Promise(resolve => setTimeout(resolve, COINS_WAIT_MS).unref())

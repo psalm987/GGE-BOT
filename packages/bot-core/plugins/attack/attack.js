@@ -394,7 +394,7 @@ function noteError(plugin, error) {
     const wait = count > 0 ? REPEATED_ERROR_WAITS_MS[Math.min(count, REPEATED_ERROR_WAITS_MS.length) - 1] : 0
     pluginErrors.set(plugin, { error, count, until: Date.now() + wait })
     if (wait > 0)
-        console.log("attackErrorRepeated", String(error), wait / 1000)
+        console.log("attackErrorRepeated", String(error), wait / 1000, " · ", require("node:path").basename(plugin, ".js"))
 }
 
 /**

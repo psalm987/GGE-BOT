@@ -1,12 +1,8 @@
 const { createHash } = require("node:crypto")
-const fs = require("node:fs")
 const path = require("node:path")
-const { lang, loadItem } = require("./paths.js")
-const { itemOf, nameKeyFinder } = require("./gameItems.js")
+const { namesOf } = require("./itemNames.js")
 const { castleName } = require("./towers.js")
 const { notifyOwner } = require("./pluginStatus.js")
-/** The items file's units, for the names of what a plan lacks. */
-const units = loadItem("units")
 
 /** Being short for a while is normal while armies are out, so the owner hears of it once no attack has left for this long. */
 const TELL_AFTER_MS = 30 * 60_000
@@ -23,23 +19,6 @@ const shortages = new Map()
 const toldOn = new Map()
 let gathering = false
 const dayOf = time => new Date(time).toISOString().slice(0, 10)
-
-/** The items' names in the game's English, with their level, as the logs name rewards. */
-function namesOf(wodIDs) {
-    const file = path.join(lang, "en.json")
-    let english = {}
-    try {
-        english = JSON.parse(fs.readFileSync(file, "utf8"))
-    } catch {
-        // The game data is downloaded at boot; without it an item goes by its type.
-    }
-    const nameKeyOf = nameKeyFinder(english)
-    return wodIDs.slice(0, MOST_ITEMS).map(wodID => {
-        const unit = units.find(unit => unit.wodID == wodID)
-        const item = unit && itemOf(unit, english, nameKeyOf)
-        return (item ? item.level ? `${item.name} (level ${item.level})` : item.name : `#${wodID}`).slice(0, 100)
-    })
-}
 
 /** The shortages the owner should hear of: 30 minutes old, still seen, and not told today. */
 function due(now) {
@@ -58,7 +37,7 @@ function tellOwner() {
         return
     for (const { id } of found)
         toldOn.set(id, dayOf(now))
-    const [first, ...more] = found.map(({ plugin, castle, missing }) => ({ plugin, castle: castleName(castle).slice(0, 100), missing: namesOf(missing) }))
+    const [first, ...more] = found.map(({ plugin, castle, missing }) => ({ plugin, castle: castleName(castle).slice(0, 100), missing: namesOf(missing.slice(0, MOST_ITEMS)) }))
     // The runner keeps one notice for each key, so a restart does not tell of the same shortages again that day.
     const which = createHash("sha256").update(found.map(({ id }) => id).sort().join()).digest("hex").slice(0, 16)
     notifyOwner("troops_short", { ...first, ...more.length && { more } }, `troops_short:${dayOf(now)}:${which}`)
@@ -79,7 +58,25 @@ function noteShortage(filename, castle, missing = []) {
     setTimeout(tellOwner, GATHER_MS).unref?.()
 }
 
-/** The plugin in `filename` sent an attack. */
-const endShortage = filename => shortages.delete(filename)
+/** The log says a shortage once, and again this long after while it lasts. A line for every look pushed all others out of the kept log. */
+const SAY_AGAIN_MS = 60 * 60_000
+/** Plugin file -> castle id -> when the log last said it. */
+const saidAt = new Map()
+/** Whether the plugin in `filename` should log that `castle` is short of troops, which counts as said. */
+function shortageIsNews(filename, castle) {
+    if (!saidAt.has(filename))
+        saidAt.set(filename, new Map())
+    const said = saidAt.get(filename)
+    if (Date.now() - said.get(castle.id) < SAY_AGAIN_MS)
+        return false
+    said.set(castle.id, Date.now())
+    return true
+}
 
-module.exports = { noteShortage, endShortage }
+/** The plugin in `filename` sent an attack. */
+function endShortage(filename) {
+    shortages.delete(filename)
+    saidAt.delete(filename)
+}
+
+module.exports = { noteShortage, endShortage, shortageIsNews }

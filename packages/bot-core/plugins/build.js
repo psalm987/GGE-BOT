@@ -139,13 +139,18 @@ const contextFor = key => ({
 })
 
 // ---- The steps ----
+/** A build this close to done, in seconds, ends by itself before a skip gets there, and the game refuses that skip. */
+const NO_SKIP_BELOW_S = 5
 /**
  * Skips the build until it is done, one skip after another a few seconds apart, as a player clicks them. True when a
  * skip was used. Out of skips, none are tried again for half an hour.
  */
 async function skipBuild(building, seconds) {
-    let left = seconds, used = false
-    while (left > 0) {
+    let doneAt = Date.now() + seconds * SECOND, used = false
+    for (;;) {
+        const left = (doneAt - Date.now()) / SECOND
+        if (left <= NO_SKIP_BELOW_S)
+            break
         const skip = spendSkip(left, options.skipTypes)
         // spendSkip says so itself when there is none left.
         if (skip == undefined) {
@@ -157,7 +162,7 @@ async function skipBuild(building, seconds) {
         const { result } = await send(...requests.skip(building, skip))
         if (result === 0) {
             used = true
-            left -= MinuteSkipType[skip] * 60
+            doneAt -= MinuteSkipType[skip] * MINUTE
             continue
         }
         if (skipRefused(skip, result))

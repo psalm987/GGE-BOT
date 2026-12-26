@@ -80,6 +80,7 @@ const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSol
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler, playerInfo } = require("../../ggeBot.js")
 const { marchDistance } = require("../../towers.js")
+const { shortageIsNews } = require("../../troopShortage.js")
 const { fillFromPlan, parseAutofill, orderUnits, eats, choice } = require("../../army.js")
 const { usableArmy } = require("../../gamePresets.js")
 const { readLegacy } = require("../../legacyOptions.js")
@@ -386,7 +387,8 @@ events.once("load", async () => {
                 heldUntil.set(`${target.x}:${target.y}`, Date.now() + NOT_READY_HOLD_MS)
             switch (e) {
                 case "NO_MORE_TROOPS":
-                    console.log("waitingForMoreTroops")
+                    if (shortageIsNews(__filename, castle))
+                        console.log("waitingForMoreTroops")
                     await waitForCastleTroops(castle, __filename, army.waves)
                     return true
                 case "LORD_IS_USED":

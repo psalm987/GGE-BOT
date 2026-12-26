@@ -4,6 +4,7 @@
  * test/army-contract.test.mjs holds the two to the same answers. Nothing here talks to the game.
  */
 const { toolAllowedAt } = require("./attackTargets.js")
+const { namesOf } = require("./itemNames.js")
 
 const ARMY_MODES = ["autofill", "waves"]
 const UNIT_ORDERS = ["castle", "fastest", "strongest", "weakest"]
@@ -231,6 +232,19 @@ const planFrom = (plan, source) => (madeFrom.set(plan, source), plan)
 /** The wodIDs `plan` came up short of the last time fillFromPlan filled it; empty when it was filled. */
 const missingFor = plan => shortItems.get(plan) ?? []
 
+/** A plan's shortage is logged again this long after while it lasts, or at once when it lacks something else. */
+const SAY_SHORT_AGAIN_MS = 60 * 60_000
+/** Target and wave plan as JSON -> `{ lacks, at }`, what the shortage was last logged as. By content, as some plugins read their plan anew each time. */
+const saidShort = new Map()
+const shortKey = (plan, target) => JSON.stringify([target, plan])
+function sayShort(plan, target, missing) {
+    const key = shortKey(plan, target), lacks = missing.join(), said = saidShort.get(key)
+    if (said?.lacks === lacks && Date.now() - said.at < SAY_SHORT_AGAIN_MS)
+        return
+    saidShort.set(key, { lacks, at: Date.now() })
+    console.warn("armyPlanShort", namesOf(missing).join(", "))
+}
+
 /**
  * Fills the empty `cra` that `getAttackInfo` built from a wave plan, taking what it sends out of `inventory`.
  * The plan's last wave repeats for every wave after it. A wave that names an in-game preset sends what the game
@@ -298,11 +312,13 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
 
     const soldiers = picks.filter(([, unit]) => isSoldier(unit.unitInfo)).length
     const missing = [...new Set(short)]
-    shortItems.set(madeFrom.get(plan) ?? plan, missing)
+    const source = madeFrom.get(plan) ?? plan
+    shortItems.set(source, missing)
     if (short.length || soldiers == 0) {
-        console.warn("armyPlanShort", missing.join(", "))
+        sayShort(source, target, missing)
         throw "NO_MORE_TROOPS"
     }
+    saidShort.delete(shortKey(source, target))
 
     for (const [slot, unit, amount] of picks) {
         slot[0] = unit.unitInfo.wodID

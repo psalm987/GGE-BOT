@@ -1,4 +1,5 @@
 const { armyOptions, unitOrderOption, supplyOption, SUPPLY_SWITCHES, parseAutofill, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { shortageIsNews } = require("../../troopShortage.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { towerAttackLine } = require("../../attackLog.js")
 const { spendOptions } = require("../../stockOptions.js")
@@ -615,7 +616,8 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                     catch (e) {
                         console.debug(e)
                     }
-                    console.log("[", KingdomID[kingdomID], "] ", "waitingForMoreTroops")
+                    if (shortageIsNews(filename, castle))
+                        console.log("[", KingdomID[kingdomID], "] ", "waitingForMoreTroops")
                     reportStatus("waiting", "statusTowersNoTroops", { castle: from })
                     waitingForTroops = true
                     try {

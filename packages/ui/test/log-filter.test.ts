@@ -22,6 +22,13 @@ const polish: Record<string, string> = {
 const inPolish = (line: TerminalLine) => renderParts((key, { defaultValue }) => polish[key] ?? defaultValue, messageParts(line))
 const ids = (found: TerminalLine[]) => found.map(line => line.id)
 
+test("words and numbers of neighbouring parts don't run together", () => {
+    const text = (...parts: (string | number)[]) => renderParts((_key, { defaultValue }) => defaultValue, parts)
+    expect(text("Asked for help", "in the castle", 0, 1793501)).toBe("Asked for help in the castle 0 1793501")
+    expect(text("Attacking ", "C", 12, " ", 620, ":", 590)).toBe("Attacking C12 620:590")
+    expect(text("Refused: ", "TIMED_OUT", "", 30)).toBe("Refused: TIMED_OUT 30")
+})
+
 describe("time range", () => {
     const now = at(9, 0, 0)
 
