@@ -36,3 +36,5 @@ commander_conflict:
   fix: "Turn the game's advisor off, or keep its commanders out of the bot's commander lists in Account settings. Until then keep \"Leave commanders used outside the bot alone\" on, so the game doesn't keep refusing the bot's attacks."
 troops_short:
   fix: "Recruit or buy what the message names, move it in from another castle, or lower the amounts in the plugin's wave plan. The plugin keeps checking and goes on by itself once the castle has enough."
+troops_short.several:
+  fix: "Do the same for each plugin the message lists: recruit or buy what its castle lacks, move it in from another castle, or lower the amounts in that plugin's wave plan. If they share a castle, they also share its troops, so one plugin can leave the others short. Each plugin goes on by itself once its castle has enough."
