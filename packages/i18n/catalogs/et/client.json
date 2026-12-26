@@ -1148,7 +1148,7 @@
   "army.summary.noPlan": "Laineid pole veel kirjutatud",
   "army.summary.virtual": "Virtuaalne eelseadistus: {{name}}",
   "army.summary.plan": "Kirjutatud lained: {{waves}}/{{total}} · Tugitööriistad: {{supportTools}} · Õue read: {{courtyard}}",
-  "waves.intro": "Kirjuta 1 kuni 25 lainet, alguses on 4. Viimast lainet saadetakse uuesti iga järgmise laine jaoks, seega vajab loss ka nende jaoks sõdureid.",
+  "waves.intro": "Kirjuta 1 kuni 25 lainet, alguses on 4. Bot saadab ainult need lained, igaühe ühe korra.",
   "waves.cap": "Mäng saadab tasemest 51 alates kuni 4 lainet, lisaks need, mille ülem juurde annab. Sellest üle jäävad lained jäävad salvestatuks, kuid neid ei saadeta.",
   "waves.add": "Lisa laine",
   "waves.count": "{{n}}/{{max}} lainet",

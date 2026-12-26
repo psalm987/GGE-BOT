@@ -1208,7 +1208,7 @@
   "army.summary.noPlan": "Nie ułożono jeszcze fal",
   "army.summary.virtual": "Wirtualny szablon: {{name}}",
   "army.summary.plan": "Ułożone fale: {{waves}} z {{total}} · Narzędzia wsparcia: {{supportTools}} · Wiersze dziedzińca: {{courtyard}}",
-  "waves.intro": "Ułóż od 1 do 25 fal, na początek 4. Ostatnia fala jest wysyłana ponownie za każdą falę po niej, więc zamek potrzebuje wojsk także na nie.",
+  "waves.intro": "Ułóż od 1 do 25 fal, na początek 4. Bot wysyła tylko te fale, każdą jeden raz.",
   "waves.cap": "Gra wysyła od poziomu 51 najwyżej 4 fale, plus te, które doda dowódca. Fale ponad to są zachowane, ale nie są wysyłane.",
   "waves.add": "Dodaj falę",
   "waves.count": "{{n}} z {{max}} fal",

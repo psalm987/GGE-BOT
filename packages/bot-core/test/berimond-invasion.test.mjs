@@ -57,6 +57,12 @@ describe("the Berimond invasion", () => {
         expect(cra.A[0].L).toEqual({ T: [[901, 5], [-1, 0]], U: [[603, 40], [-1, 0]] })
         expect(cra.A.slice(1).some(hasTools)).toBe(false)
     })
+    test("Waves with one wave sends it once", async () => {
+        const only = { kind: "custom", left: { tools: [null, null], units: [{ item: 603, amount: 40 }, null] }, front: { tools: [null, null, null], units: Array(6).fill(null) }, right: { tools: [null, null], units: [null, null] } }
+        const { cra } = await berimond({ armyMode: "waves", waves: { kind: "manual", waves: [only], ast: [null, null, null], rw: Array(8).fill(null) } })
+        expect(cra.A.length).toBeGreaterThan(1)
+        expect(cra.A.flatMap(wave => [...wave.L.U, ...wave.M.U, ...wave.R.U]).filter(([wodID]) => wodID != -1)).toEqual([[603, 40]])
+    })
 
     test("offers no time skips", () => {
         expect(options.map(option => option.type)).not.toContain("SkipTypes")

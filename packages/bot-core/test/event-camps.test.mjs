@@ -312,6 +312,16 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(cra.RW[0]).toEqual([602, 50])
     })
 
+    test("Waves with one wave sends it once, and the commander's other waves empty", async () => {
+        const slot = (item, amount) => ({ item, amount })
+        const only = { kind: "custom", left: { tools: [null, null], units: [null, null] }, front: { tools: [slot(614, 10), null, null], units: [slot(601, 10), slot(603, 50), null, null, null, null] }, right: { tools: [null, null], units: [null, null] } }
+        const waves = { kind: "manual", waves: [only], ast: [null, null, null], rw: Array(8).fill(null) }
+        const { cra } = await run({ armyMode: "waves", waves }, { areas: [camp(110, 105, 0, type)] })
+        expect(cra.A.length).toBeGreaterThan(1)
+        const sent = cra.A.flatMap(wave => Object.values(wave).flatMap(({ T, U }) => [...T, ...U])).filter(([wodID]) => wodID != -1)
+        expect(sent).toEqual([[614, 10], [601, 10], [603, 50]])
+    })
+
     test("Waves with no plan stops with the reason and scans nothing", async () => {
         const { sent, statuses, requests } = await run({ armyMode: "waves" }, { areas: [camp(110, 105, 0, type)], wait: 10 })
         expect([sent, requests]).toEqual([[], []])

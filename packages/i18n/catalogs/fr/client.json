@@ -1178,7 +1178,7 @@
   "army.summary.noPlan": "Aucune vague écrite pour l'instant",
   "army.summary.virtual": "Présélection virtuelle : {{name}}",
   "army.summary.plan": "Vagues écrites : {{waves}} sur {{total}} · Engins de soutien : {{supportTools}} · Lignes de cour : {{courtyard}}",
-  "waves.intro": "Écrivez de 1 à 25 vagues, 4 pour commencer. La dernière vague est renvoyée pour chaque vague qui la suit, le château a donc aussi besoin de troupes pour celles-ci.",
+  "waves.intro": "Écrivez de 1 à 25 vagues, 4 pour commencer. Le bot n'envoie que ces vagues, chacune une seule fois.",
   "waves.cap": "Le jeu envoie au plus 4 vagues à partir du niveau 51, plus celles qu'ajoute le commandant. Les vagues au-delà sont gardées, mais pas envoyées.",
   "waves.add": "Ajouter une vague",
   "waves.count": "{{n}} vagues sur {{max}}",

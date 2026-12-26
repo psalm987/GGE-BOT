@@ -1148,7 +1148,7 @@
   "army.summary.noPlan": "Inga vågor skrivna än",
   "army.summary.virtual": "Virtuell förinställning: {{name}}",
   "army.summary.plan": "Skrivna vågor: {{waves}} av {{total}} · Stödverktyg: {{supportTools}} · Gårdsplansrader: {{courtyard}}",
-  "waves.intro": "Skriv 1 till 25 vågor, 4 till att börja med. Den sista vågen skickas igen för varje våg efter den, så slottet behöver trupper till dem också.",
+  "waves.intro": "Skriv 1 till 25 vågor, 4 till att börja med. Boten skickar bara de här vågorna, var och en en gång.",
   "waves.cap": "Spelet skickar högst 4 vågor från nivå 51 och uppåt, plus de som befälhavaren lägger till. Vågor utöver det sparas men skickas inte.",
   "waves.add": "Lägg till våg",
   "waves.count": "{{n}} av {{max}} vågor",

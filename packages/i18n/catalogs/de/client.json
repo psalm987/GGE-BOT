@@ -1148,7 +1148,7 @@
   "army.summary.noPlan": "Noch keine Wellen festgelegt",
   "army.summary.virtual": "Virtuelle Vorlage: {{name}}",
   "army.summary.plan": "Festgelegte Wellen: {{waves}} von {{total}} · Unterstützungswerkzeuge: {{supportTools}} · Innenhof-Reihen: {{courtyard}}",
-  "waves.intro": "Legt 1 bis 25 Wellen fest, zu Beginn sind es 4. Die letzte Welle wird für jede weitere Welle erneut geschickt, also braucht die Burg auch dafür Truppen.",
+  "waves.intro": "Legt 1 bis 25 Wellen fest, zu Beginn sind es 4. Der Bot schickt nur diese Wellen, jede einmal.",
   "waves.cap": "Das Spiel schickt ab Stufe 51 höchstens 4 Wellen, dazu die, die der Feldherr hinzufügt. Weitere Wellen bleiben gespeichert, werden aber nicht geschickt.",
   "waves.add": "Welle hinzufügen",
   "waves.count": "{{n}} von {{max}} Wellen",

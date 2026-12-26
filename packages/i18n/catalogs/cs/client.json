@@ -1208,7 +1208,7 @@
   "army.summary.noPlan": "Zatím nejsou zapsány žádné vlny",
   "army.summary.virtual": "Virtuální předvolba: {{name}}",
   "army.summary.plan": "Zapsané vlny: {{waves}} ze {{total}} · Podpůrné nástroje: {{supportTools}} · Řady na nádvoří: {{courtyard}}",
-  "waves.intro": "Zapište 1 až 25 vln, na začátku jsou 4. Poslední vlna se posílá znovu pro každou vlnu za ní, takže hrad potřebuje vojáky i na ně.",
+  "waves.intro": "Zapište 1 až 25 vln, na začátku jsou 4. Bot posílá jen tyto vlny, každou jednou.",
   "waves.cap": "Hra pošle nejvýše 4 vlny od úrovně 51 výše, plus ty, které přidá velitel. Vlny nad tento počet se uloží, ale neposlají.",
   "waves.add": "Přidat vlnu",
   "waves.count": "{{n}} z {{max}} vln",

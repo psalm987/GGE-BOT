@@ -1178,7 +1178,7 @@
   "army.summary.noPlan": "Încă nu e scris niciun val",
   "army.summary.virtual": "Presetare virtuală: {{name}}",
   "army.summary.plan": "Valuri scrise: {{waves}} din {{total}} · Unelte de sprijin: {{supportTools}} · Rânduri în curte: {{courtyard}}",
-  "waves.intro": "Scrie de la 1 la 25 de valuri, 4 la început. Ultimul val este trimis din nou pentru fiecare val de după el, așa că castelul are nevoie de trupe și pentru acestea.",
+  "waves.intro": "Scrie de la 1 la 25 de valuri, 4 la început. Botul trimite doar aceste valuri, fiecare o singură dată.",
   "waves.cap": "Jocul trimite cel mult 4 valuri de la nivelul 51 în sus, plus cele pe care le adaugă comandantul. Valurile peste aceasta sunt păstrate, dar nu sunt trimise.",
   "waves.add": "Adaugă val",
   "waves.count": "{{n}} din {{max}} valuri",
