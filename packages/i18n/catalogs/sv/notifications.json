@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}} har ont om trupper eller verktyg på {{accountName}}",
   "troops_short.body": "Det har inte skickat någon attack från {{castle}} på minst 30 minuter.",
   "troops_short.missing": "Slottet har för få av dessa för vågplanen: {{list}}.",
-  "troops_short.advice": "Det fortsätter av sig självt när slottet har tillräckligt."
+  "troops_short.advice": "Det fortsätter av sig självt när slottet har tillräckligt.",
+  "troops_short.several.title": "Flera attackplugins har ont om trupper eller verktyg på {{accountName}}",
+  "troops_short.several.body": "De har inte skickat någon attack på minst 30 minuter. Varje plugin, dess slott och vad som saknas: {{list}}.",
+  "troops_short.several.advice": "De fortsätter av sig själva när slotten har tillräckligt."
 }

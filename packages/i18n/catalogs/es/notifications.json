@@ -60,5 +60,8 @@
   "troops_short.title": "A {{plugin}} le faltan tropas o herramientas en {{accountName}}",
   "troops_short.body": "No ha enviado ningún ataque desde {{castle}} en al menos 30 minutos.",
   "troops_short.missing": "El castillo tiene muy pocas unidades de esto para el plan de oleadas: {{list}}.",
-  "troops_short.advice": "Seguirá por sí solo cuando el castillo tenga suficiente."
+  "troops_short.advice": "Seguirá por sí solo cuando el castillo tenga suficiente.",
+  "troops_short.several.title": "A varios plugins de ataque les faltan tropas o herramientas en {{accountName}}",
+  "troops_short.several.body": "No han enviado ningún ataque en al menos 30 minutos. Cada plugin, su castillo y lo que falta: {{list}}.",
+  "troops_short.several.advice": "Seguirán por sí solos cuando sus castillos tengan suficiente."
 }

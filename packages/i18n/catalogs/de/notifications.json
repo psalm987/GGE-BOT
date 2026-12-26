@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}} auf {{accountName}} fehlen Truppen oder Werkzeuge",
   "troops_short.body": "Seit mindestens 30 Minuten ging kein Angriff von {{castle}} aus.",
   "troops_short.missing": "Für den Wellenplan hat die Burg zu wenig hiervon: {{list}}.",
-  "troops_short.advice": "Es geht von selbst weiter, sobald die Burg genug hat."
+  "troops_short.advice": "Es geht von selbst weiter, sobald die Burg genug hat.",
+  "troops_short.several.title": "Mehreren Angriffs-Plugins auf {{accountName}} fehlen Truppen oder Werkzeuge",
+  "troops_short.several.body": "Sie haben seit mindestens 30 Minuten keinen Angriff gesendet. Plugin, Burg und was fehlt: {{list}}.",
+  "troops_short.several.advice": "Es geht von selbst weiter, sobald ihre Burgen genug haben."
 }

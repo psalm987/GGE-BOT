@@ -64,5 +64,8 @@
   "troops_short.title": "Vtičniku {{plugin}} primanjkuje enot ali orodij na računu {{accountName}}",
   "troops_short.body": "Vsaj 30 minut ni poslal napada iz {{castle}}.",
   "troops_short.missing": "V gradu je za načrt valov premalo tega: {{list}}.",
-  "troops_short.advice": "Nadaljeval bo sam, ko jih bo v gradu dovolj."
+  "troops_short.advice": "Nadaljeval bo sam, ko jih bo v gradu dovolj.",
+  "troops_short.several.title": "Več vtičnikom za napade primanjkuje enot ali orodij na računu {{accountName}}",
+  "troops_short.several.body": "Vsaj 30 minut niso poslali napada. Vtičnik, njegov grad in kaj manjka: {{list}}.",
+  "troops_short.several.advice": "Nadaljevali bodo sami, ko jih bo v gradovih dovolj."
 }

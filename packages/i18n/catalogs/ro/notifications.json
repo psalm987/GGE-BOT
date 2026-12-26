@@ -60,5 +60,8 @@
   "troops_short.title": "{{plugin}} nu are destule trupe sau unelte pe {{accountName}}",
   "troops_short.body": "Nu a trimis niciun atac din {{castle}} de cel puțin 30 de minute.",
   "troops_short.missing": "Castelul are prea puține dintre acestea pentru planul de valuri: {{list}}.",
-  "troops_short.advice": "Continuă singur când castelul are destule."
+  "troops_short.advice": "Continuă singur când castelul are destule.",
+  "troops_short.several.title": "Mai multe pluginuri de atac nu au destule trupe sau unelte pe {{accountName}}",
+  "troops_short.several.body": "Nu au trimis niciun atac de cel puțin 30 de minute. Fiecare plugin, castelul lui și ce lipsește: {{list}}.",
+  "troops_short.several.advice": "Continuă singure când castelele lor au destule."
 }

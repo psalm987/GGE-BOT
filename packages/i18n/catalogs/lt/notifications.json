@@ -64,5 +64,8 @@
   "troops_short.title": "{{plugin}} trūksta karių arba įrankių paskyroje {{accountName}}",
   "troops_short.body": "Bent 30 minučių iš {{castle}} neišsiųsta jokia ataka.",
   "troops_short.missing": "Pilyje per mažai šių vienetų bangų planui: {{list}}.",
-  "troops_short.advice": "Jis pats tęs, kai pilyje jų pakaks."
+  "troops_short.advice": "Jis pats tęs, kai pilyje jų pakaks.",
+  "troops_short.several.title": "Keliems atakos papildiniams trūksta karių arba įrankių paskyroje {{accountName}}",
+  "troops_short.several.body": "Jie bent 30 minučių neišsiuntė atakos. Papildinys, jo pilis ir ko trūksta: {{list}}.",
+  "troops_short.several.advice": "Jie patys tęs, kai pilyse visko pakaks."
 }

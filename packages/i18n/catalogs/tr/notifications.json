@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}}: {{accountName}} hesabında asker veya araç yetersiz",
   "troops_short.body": "En az 30 dakikadır {{castle}} kalesinden saldırı göndermedi.",
   "troops_short.missing": "Kalede dalga planı için şunlardan çok az var: {{list}}.",
-  "troops_short.advice": "Kalede yeterince olunca kendiliğinden devam eder."
+  "troops_short.advice": "Kalede yeterince olunca kendiliğinden devam eder.",
+  "troops_short.several.title": "{{accountName}} hesabında birkaç saldırı eklentisinin askeri veya aracı yetersiz",
+  "troops_short.several.body": "En az 30 dakikadır saldırı göndermediler. Her eklenti, kalesi ve eksik olanlar: {{list}}.",
+  "troops_short.several.advice": "Kalelerinde yeterince olunca kendiliğinden devam ederler."
 }

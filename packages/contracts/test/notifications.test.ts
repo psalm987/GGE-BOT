@@ -188,6 +188,15 @@ describe("notificationText", () => {
             .toBe("It hasn't sent an attack from Alpha Keep for at least 30 minutes. It goes on by itself once the castle has enough.")
     })
 
+    test("several shortages at once read as one notice that lists each plugin, its castle and what it lacks", () => {
+        const several = { ...everyKind.troops_short, data: { ...everyKind.troops_short.data, more: [{ plugin: "attackKhan", castle: "Beta Keep", missing: [] }, { plugin: "attackNomads", castle: "Beta Keep", missing: ["Ladder"] }] } }
+        expect(notificationText(en, several as typeof everyKind.troops_short)).toEqual({
+            title: "Several attack plugins are short of troops or tools on Alpha",
+            body: "They haven't sent an attack for at least 30 minutes. Each one, its castle and what it lacks: attackSamurai (Alpha Keep): Elite demon (level 10), Ladder; " +
+                "attackKhan (Beta Keep); attackNomads (Beta Keep): Ladder. They go on by themselves once their castles have enough.",
+        })
+    })
+
     test("reads in the player's language, with dates in its own format and English where a text is missing", () => {
         const i18n = createServerI18n({
             en: { notifications: { "shutoff.title": "{{accountName}} was stopped", "shutoff.body": "Start it again.", "plan_expired.title": "Your plan has ended", "plan_expired.body": "It ended at {{endedAt, when}}." } },

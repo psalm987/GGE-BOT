@@ -64,5 +64,8 @@
   "troops_short.title": "{{plugin}}: brakuje wojsk lub narzędzi na koncie {{accountName}}",
   "troops_short.body": "Od co najmniej 30 minut nie wysłano ataku z {{castle}}.",
   "troops_short.missing": "W zamku jest za mało tych jednostek lub narzędzi do planu fal: {{list}}.",
-  "troops_short.advice": "Wtyczka sama wznowi ataki, gdy w zamku będzie ich dość."
+  "troops_short.advice": "Wtyczka sama wznowi ataki, gdy w zamku będzie ich dość.",
+  "troops_short.several.title": "Kilku wtyczkom ataku brakuje wojsk lub narzędzi na koncie {{accountName}}",
+  "troops_short.several.body": "Od co najmniej 30 minut nie wysłały ataku. Wtyczka, jej zamek i czego brakuje: {{list}}.",
+  "troops_short.several.advice": "Same wznowią ataki, gdy w zamkach będzie dość."
 }

@@ -60,5 +60,8 @@
   "troops_short.title": "{{plugin}} trūkst karaspēka vai rīku kontā {{accountName}}",
   "troops_short.body": "Vismaz 30 minūtes no {{castle}} nav nosūtīts neviens uzbrukums.",
   "troops_short.missing": "Pilī ir par maz šo vienību viļņu plānam: {{list}}.",
-  "troops_short.advice": "Tas turpinās pats, tiklīdz pilī to būs pietiekami."
+  "troops_short.advice": "Tas turpinās pats, tiklīdz pilī to būs pietiekami.",
+  "troops_short.several.title": "Vairākiem uzbrukuma spraudņiem trūkst karaspēka vai rīku kontā {{accountName}}",
+  "troops_short.several.body": "Tie vismaz 30 minūtes nav nosūtījuši uzbrukumu. Spraudnis, tā pils un kā trūkst: {{list}}.",
+  "troops_short.several.advice": "Tie turpinās paši, tiklīdz pilīs būs pietiekami."
 }

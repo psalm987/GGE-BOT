@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}} is short of troops or tools on {{accountName}}",
   "troops_short.body": "It hasn't sent an attack from {{castle}} for at least 30 minutes.",
   "troops_short.missing": "The castle holds too few of these for the wave plan: {{list}}.",
-  "troops_short.advice": "It goes on by itself once the castle has enough."
+  "troops_short.advice": "It goes on by itself once the castle has enough.",
+  "troops_short.several.title": "Several attack plugins are short of troops or tools on {{accountName}}",
+  "troops_short.several.body": "They haven't sent an attack for at least 30 minutes. Each one, its castle and what it lacks: {{list}}.",
+  "troops_short.several.advice": "They go on by themselves once their castles have enough."
 }

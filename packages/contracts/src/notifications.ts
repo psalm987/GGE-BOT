@@ -40,6 +40,9 @@ export const StationOutcome = z.enum(["stationed", "partial", "gates_opened", "g
  */
 export const CommanderConflictSource = z.enum(["baron", "nomad", "samurai", "berimond", "other", "refused"])
 
+/** An attack plugin, by its key, that sends nothing from a castle for want of troops or tools. `missing` names what its wave plan lacks. */
+const troopShortage = { plugin: z.string().max(64), castle: gameName, missing: z.array(gameName).max(20) }
+
 /** The details of each kind a running bot raises itself. The runner adds the account snapshot. */
 const botNoticeData = {
     /** A player is attacking one of the account's castles; `arrival` is when it lands. */
@@ -58,10 +61,11 @@ const botNoticeData = {
         plugins: z.array(z.string().max(64)).max(100), skipping: z.boolean(),
     },
     /**
-     * An attack plugin, by its key, has sent nothing from `castle` for 30 minutes for want of troops or tools. `missing`
-     * names what its wave plan lacks, in the game's English, and is empty for a plugin that fills its own waves.
+     * An attack plugin has sent nothing from a castle for 30 minutes for want of troops or tools. `missing` is in the
+     * game's English, and empty for a plugin that fills its own waves. `more` are the others short at the same time;
+     * rows from before it existed read without it.
      */
-    troops_short: { plugin: z.string().max(64), castle: gameName, missing: z.array(gameName).max(20) },
+    troops_short: { ...troopShortage, more: z.array(z.object(troopShortage)).max(50).nullish() },
 }
 
 /** Each time is an ISO string. */
@@ -184,13 +188,24 @@ export function notificationText(translate: Translate, { kind, data }: Notificat
                 t(data.skipping ? "commander_conflict.skipping" : "commander_conflict.notSkipping"),
             ].join(" "),
         }
-        case "troops_short": return {
-            title: t("troops_short.title", { plugin: translate(data.plugin, { ns: "bot", defaultValue: data.plugin }), accountName: data.accountName }),
-            body: [
-                t("troops_short.body", { castle: data.castle }),
-                data.missing.length ? t("troops_short.missing", { list: data.missing.join(", ") }) : "",
-                t("troops_short.advice"),
-            ].filter(Boolean).join(" "),
+        case "troops_short": {
+            const nameOf = (plugin: string) => translate(plugin, { ns: "bot", defaultValue: plugin })
+            if (data.more?.length) {
+                const list = [data, ...data.more].map(({ plugin, castle, missing }) =>
+                    `${nameOf(plugin)} (${castle})${missing.length ? `: ${missing.join(", ")}` : ""}`).join("; ")
+                return {
+                    title: t("troops_short.several.title", { accountName: data.accountName }),
+                    body: `${t("troops_short.several.body", { list })} ${t("troops_short.several.advice")}`,
+                }
+            }
+            return {
+                title: t("troops_short.title", { plugin: nameOf(data.plugin), accountName: data.accountName }),
+                body: [
+                    t("troops_short.body", { castle: data.castle }),
+                    data.missing.length ? t("troops_short.missing", { list: data.missing.join(", ") }) : "",
+                    t("troops_short.advice"),
+                ].filter(Boolean).join(" "),
+            }
         }
         case "station_result": {
             const where = { castle: data.castle, accountName: data.accountName }

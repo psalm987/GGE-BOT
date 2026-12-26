@@ -56,5 +56,8 @@
   "troops_short.title": "Pluginal {{plugin}} on kontol {{accountName}} vägesid või tööriistu puudu",
   "troops_short.body": "See pole vähemalt 30 minutit lossist {{castle}} rünnakut saatnud.",
   "troops_short.missing": "Lossis on laineplaani jaoks liiga vähe järgmisi: {{list}}.",
-  "troops_short.advice": "See jätkab ise, kui lossis on neid piisavalt."
+  "troops_short.advice": "See jätkab ise, kui lossis on neid piisavalt.",
+  "troops_short.several.title": "Mitmel ründepluginal on kontol {{accountName}} vägesid või tööriistu puudu",
+  "troops_short.several.body": "Need pole vähemalt 30 minutit rünnakut saatnud. Plugin, selle loss ja mis on puudu: {{list}}.",
+  "troops_short.several.advice": "Need jätkavad ise, kui lossides on piisavalt."
 }

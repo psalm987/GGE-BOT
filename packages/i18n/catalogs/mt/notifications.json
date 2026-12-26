@@ -68,5 +68,8 @@
   "troops_short.title": "{{plugin}} għandu nuqqas ta' truppi jew għodod fuq {{accountName}}",
   "troops_short.body": "Ilu mill-inqas 30 minuta ma jibgħat attakk minn {{castle}}.",
   "troops_short.missing": "Il-kastell għandu ftit wisq minn dawn għall-pjan tal-mewġ: {{list}}.",
-  "troops_short.advice": "Ikompli waħdu hekk kif il-kastell ikollu biżżejjed."
+  "troops_short.advice": "Ikompli waħdu hekk kif il-kastell ikollu biżżejjed.",
+  "troops_short.several.title": "Diversi plugins tal-attakk għandhom nuqqas ta' truppi jew għodod fuq {{accountName}}",
+  "troops_short.several.body": "Ilhom mill-inqas 30 minuta ma jibagħtu attakk. Kull plugin, il-kastell tiegħu u x'jonqos: {{list}}.",
+  "troops_short.several.advice": "Ikomplu waħedhom hekk kif il-kastelli tagħhom ikollhom biżżejjed."
 }
