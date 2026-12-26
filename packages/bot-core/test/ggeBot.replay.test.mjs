@@ -283,6 +283,22 @@ describe("reasons for stopping", () => {
         expect(bot.botStates()).toEqual([{ state: "error", reason: "MOVEMENT_HAS_NO_UNITS" }])
     }, 15000)
 
+    test("a refused attack for want of new armies keeps the bot running, as the attacks pause by themselves", async () => {
+        bot = startBot({ exitOnFatal: true })
+        await bot.login()
+        bot.xt("lli", 0)
+        const { done } = await bot.startWaitForResult("cra", 1000)
+        bot.xt("cra", code("CANT_START_NEW_ARMIES"))
+        await done
+        expect(bot.exited).toBeFalsy()
+        expect(bot.botStates()).toEqual([])
+
+        await bot.startWaitForResult("crm", 1000)
+        bot.xt("crm", code("CANT_START_NEW_ARMIES"))
+        await bot.until(() => bot.exited)
+        expect(bot.botStates()).toEqual([{ state: "error", reason: "CANT_START_NEW_ARMIES" }])
+    }, 15000)
+
     test("a refusal of an army with no troops doesn't stop the bot when the caller handles it", async () => {
         bot = startBot({ exitOnFatal: true })
         await bot.login()
