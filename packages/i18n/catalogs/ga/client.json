@@ -1238,7 +1238,7 @@
   "army.summary.noPlan": "Níl aon tonn scríofa fós",
   "army.summary.virtual": "Réamhshocrú fíorúil: {{name}}",
   "army.summary.plan": "Tonnta scríofa: {{waves}} as {{total}} · Uirlisí tacaíochta: {{supportTools}} · Sraitheanna clóis: {{courtyard}}",
-  "waves.intro": "Scríobh idir 1 agus 25 tonn, 4 ag tosú. Seoltar an tonn deireanach arís do gach tonn ina dhiaidh, mar sin teastaíonn trúpaí ón gcaisleán dóibh siúd freisin.",
+  "waves.intro": "Scríobh idir 1 agus 25 tonn, 4 ag tosú. Ní sheolann an bot ach na tonnta seo, gach ceann uair amháin.",
   "waves.cap": "Seolann an cluiche 4 thonn ar a mhéad ó leibhéal 51 aníos, móide aon cheann a chuireann an ceannasaí leis. Coimeádtar na tonnta thar sin, ach ní sheoltar iad.",
   "waves.add": "Cuir tonn leis",
   "waves.count": "{{n}} as {{max}} tonn",

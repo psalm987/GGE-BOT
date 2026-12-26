@@ -1148,7 +1148,7 @@
   "army.summary.noPlan": "No waves written yet",
   "army.summary.virtual": "Virtual preset: {{name}}",
   "army.summary.plan": "Waves written: {{waves}} of {{total}} · Support tools: {{supportTools}} · Courtyard rows: {{courtyard}}",
-  "waves.intro": "Write 1 to 25 waves, 4 to begin with. The last wave is sent again for each wave after it, so the castle needs troops for those too.",
+  "waves.intro": "Write 1 to 25 waves, 4 to begin with. The bot sends only these waves, each one once.",
   "waves.cap": "The game sends at most 4 waves at level 51 and above, plus any the commander adds. Waves past that are kept but not sent.",
   "waves.add": "Add wave",
   "waves.count": "{{n}} of {{max}} waves",

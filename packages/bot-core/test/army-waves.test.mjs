@@ -62,14 +62,14 @@ describe("a stored wave plan becomes the cra", () => {
 
     test("a one-wave plan sends its troops and tools once, however many waves the commander has", async () => {
         const only = emptyCustomWave()
-        only.left = { tools: [slot(LADDER, 5), slot(MANTLET, 9)], units: [slot(RANGED, 100), null] }
+        only.left = { tools: [slot(LADDER, 5), slot(MANTLET, 9)], units: [slot(RANGED, 50), null] }
         const { cra, castle } = await barons(waves({ ...emptyPlan(), waves: [only] }), { inventory: inventory() })
         expect(cra.A).toEqual([
-            { ...emptyCraWave, L: { T: [[LADDER, 5], [MANTLET, 9]], U: [[RANGED, 100], EMPTY] } },
+            { ...emptyCraWave, L: { T: [[LADDER, 5], [MANTLET, 9]], U: [[RANGED, 50], EMPTY] } },
             emptyCraWave, emptyCraWave, emptyCraWave,
         ])
         const held = Object.fromEntries(castle.unitInventory.map(unit => [unit.unitInfo.wodID, unit.amount]))
-        expect(held).toMatchObject({ [RANGED]: 700, [LADDER]: 395, [MANTLET]: 391 })
+        expect(held).toMatchObject({ [RANGED]: 750, [LADDER]: 395, [MANTLET]: 391 })
     })
 
     test("a six-wave plan sends all six waves while the commander adds two, each as written", async () => {

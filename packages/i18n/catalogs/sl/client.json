@@ -1208,7 +1208,7 @@
   "army.summary.noPlan": "Še ni zapisanih valov",
   "army.summary.virtual": "Navidezna prednastavitev: {{name}}",
   "army.summary.plan": "Zapisani valovi: {{waves}} od {{total}} · Podporna orodja: {{supportTools}} · Vrstice dvorišča: {{courtyard}}",
-  "waves.intro": "Zapišite od 1 do 25 valov, za začetek 4. Zadnji val se pošlje znova za vsak val za njim, zato grad potrebuje vojake tudi zanje.",
+  "waves.intro": "Zapišite od 1 do 25 valov, za začetek 4. Bot pošlje samo te valove, vsakega enkrat.",
   "waves.cap": "Igra od ravni 51 naprej pošlje največ 4 valove, in še tiste, ki jih doda poveljnik. Valovi povrh tega se ohranijo, a se ne pošljejo.",
   "waves.add": "Dodaj val",
   "waves.count": "{{n}} od {{max}} valov",

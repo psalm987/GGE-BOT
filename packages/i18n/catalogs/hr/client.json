@@ -1178,7 +1178,7 @@
   "army.summary.noPlan": "Još nema upisanih valova",
   "army.summary.virtual": "Virtualni predložak: {{name}}",
   "army.summary.plan": "Upisani valovi: {{waves}} od {{total}} · Alati za podršku: {{supportTools}} · Redovi dvorišta: {{courtyard}}",
-  "waves.intro": "Upišite od 1 do 25 valova, za početak 4. Posljednji val šalje se ponovno za svaki val nakon njega, pa dvorac treba vojnike i za njih.",
+  "waves.intro": "Upišite od 1 do 25 valova, za početak 4. Bot šalje samo ove valove, svaki jednom.",
   "waves.cap": "Igra šalje najviše 4 vala od razine 51 nadalje, plus one koje zapovjednik doda. Valovi povrh toga se čuvaju, ali se ne šalju.",
   "waves.add": "Dodaj val",
   "waves.count": "{{n}} od {{max}} valova",

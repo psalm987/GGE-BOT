@@ -1208,7 +1208,7 @@
   "army.summary.noPlan": "Bangos dar nesudarytos",
   "army.summary.virtual": "Virtualus šablonas: {{name}}",
   "army.summary.plan": "Sudaryta bangų: {{waves}} iš {{total}} · Paramos įrankiai: {{supportTools}} · Kiemo eilutės: {{courtyard}}",
-  "waves.intro": "Sudarykite nuo 1 iki 25 bangų, pradžioje 4. Paskutinė banga siunčiama dar kartą kiekvienai po jos einančiai bangai, todėl pilis turi turėti karių ir joms.",
+  "waves.intro": "Sudarykite nuo 1 iki 25 bangų, pradžioje 4. Botas siunčia tik šias bangas, kiekvieną po vieną kartą.",
   "waves.cap": "Žaidimas nuo 51 lygio siunčia daugiausia 4 bangas, ir dar tas, kurias prideda vadas. Bangos virš to išsaugomos, bet nesiunčiamos.",
   "waves.add": "Pridėti bangą",
   "waves.count": "{{n}} iš {{max}} bangų",

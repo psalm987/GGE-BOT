@@ -272,9 +272,9 @@ function sayShort(plan, target, missing) {
 
 /**
  * Fills the empty `cra` that `getAttackInfo` built from a wave plan, taking what it sends out of `inventory`.
- * The plan's last wave repeats for every wave after it. A wave that names an in-game preset sends what the game
- * last listed for it, as the game's own client unpacks a preset into the attack; one the game doesn't list sends
- * nothing. A slot never gets more than its side has room for:
+ * Only the plan's own waves are filled: any the attack has past them go out empty. A wave that names an in-game preset
+ * sends what the game last listed for it, as the game's own client unpacks a preset into the attack; one the game
+ * doesn't list sends nothing. A slot never gets more than its side has room for:
  * `room` is `{ flankUnits, frontUnits, flankTools, frontTools, courtyard }` for this target and commander, and a
  * slot the target's level hasn't opened is left out. Support tools the castle lacks are left out too.
  * `target` is the `{ kingdom, areaType }` being attacked: a tool its `allowedToAttack` bars from there is left out, with a warning.
@@ -284,7 +284,8 @@ function sayShort(plan, target, missing) {
  * With `plan.standIns` a soldier slot the castle can't fill gets another troop, once every troop the plan names has its
  * own slots.
  *
- * Throws "NO_MORE_TROOPS", taking nothing, while the castle holds less than a slot needs.
+ * Throws "NO_MORE_TROOPS", taking nothing, while the castle holds less than a slot needs, or when the plan sends no
+ * troops and `plan.spyWave` doesn't say that a spy report's wave 1 brings them.
  */
 function fillFromPlan(attackInfo, plan, inventory, room, target) {
     const left = new Map(inventory.map(unit => [unit, unit.amount]))
@@ -330,8 +331,8 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
 
     attackInfo.A.forEach((wave, i) => {
         inWave = new Map()
-        const named = plan.waves[Math.min(i, plan.waves.length - 1)]
-        const planned = named.kind == "preset" ? listedPresets?.get(named.preset)?.wave : named
+        const named = plan.waves[i]
+        const planned = named?.kind == "preset" ? listedPresets?.get(named.preset)?.wave : named
         if (!planned)
             return
         for (const [side, key] of SIDES) {
@@ -360,7 +361,7 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
     const missing = [...new Set(short)]
     const source = madeFrom.get(plan) ?? plan
     shortItems.set(source, missing)
-    if (short.length || soldiers == 0) {
+    if (short.length || (soldiers == 0 && !plan.spyWave)) {
         sayShort(source, target, missing)
         throw "NO_MORE_TROOPS"
     }
@@ -387,11 +388,8 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
     return attackInfo
 }
 
-/**
- * `plan` with its first wave sending nothing, for an attack whose wave 1 is filled from a spy report. Its last wave
- * still repeats for the waves after it.
- */
-const withoutFirstWave = plan => planFrom({ ...plan, waves: [{ kind: "preset", preset: 0 }, ...plan.waves.length > 1 ? plan.waves.slice(1) : plan.waves] }, plan)
+/** `plan` with its first wave sending nothing, for an attack whose wave 1 is filled from a spy report. */
+const withoutFirstWave = plan => planFrom({ ...plan, spyWave: true, waves: [{ kind: "preset", preset: 0 }, ...plan.waves.slice(1)] }, plan)
 
 /**
  * The army options of a plugin: the Autofill or Waves switch, the wave plan and whether other troops may stand in. `source` says which of the plugin's

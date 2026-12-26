@@ -79,6 +79,12 @@ describe("Khan waves", () => {
         expect(cra.A[0].L).toEqual({ T: [[106, 5], [-1, 0]], U: [[603, 40], [-1, 0]] })
         expect(cra.A.slice(1).map(toolsOf)).toEqual([[], [], []])
     })
+    test("Waves with one wave sends it once", async () => {
+        const only = { kind: "custom", left: { tools: [null, null], units: [{ item: 603, amount: 40 }, null] }, front: { tools: [null, null, null], units: Array(6).fill(null) }, right: { tools: [null, null], units: [null, null] } }
+        const { cra } = await khan({ armyMode: "waves", waves: { kind: "manual", waves: [only], ast: [null, null, null], rw: Array(8).fill(null) } })
+        expect(cra.A.length).toBeGreaterThan(1)
+        expect(cra.A.flatMap(wave => [...wave.L.U, ...wave.M.U, ...wave.R.U]).filter(([wodID]) => wodID != -1)).toEqual([[603, 40]])
+    })
     test("a stored Use food troops switched off sends the mead troops, as Mead only does", async () => {
         const troops = cra => new Set(cra.A.flatMap(wave => [...wave.L.U, ...wave.M.U, ...wave.R.U]).map(([wodID]) => wodID).filter(wodID => wodID != -1))
         const game = { inventory: [...inventory(), melee(602, 5000, { meleeAttack: "140", foodSupply: undefined, meadSupply: "2" })] }

@@ -1148,7 +1148,7 @@
   "army.summary.noPlan": "Nog geen golven ingevuld",
   "army.summary.virtual": "Virtuele preset: {{name}}",
   "army.summary.plan": "Ingevulde golven: {{waves}} van {{total}} · Ondersteuningstuigen: {{supportTools}} · Binnenplaatsrijen: {{courtyard}}",
-  "waves.intro": "Schrijf 1 tot 25 golven, om te beginnen 4. De laatste golf wordt opnieuw gestuurd voor elke golf erna, dus het kasteel heeft ook daarvoor troepen nodig.",
+  "waves.intro": "Schrijf 1 tot 25 golven, om te beginnen 4. De bot stuurt alleen deze golven, elk één keer.",
   "waves.cap": "Het spel stuurt vanaf niveau 51 hooguit 4 golven, plus die de commandant toevoegt. Golven daarboven blijven bewaard, maar worden niet gestuurd.",
   "waves.add": "Golf toevoegen",
   "waves.count": "{{n}} van {{max}} golven",

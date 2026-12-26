@@ -1148,7 +1148,7 @@
   "army.summary.noPlan": "Ingen bølger satt opp ennå",
   "army.summary.virtual": "Virtuell forhåndsinnstilling: {{name}}",
   "army.summary.plan": "Bølger satt opp: {{waves}} av {{total}} · Støtteverktøy: {{supportTools}} · Gårdsplassrader: {{courtyard}}",
-  "waves.intro": "Skriv 1 til 25 bølger, 4 til å begynne med. Den siste bølgen sendes på nytt for hver bølge etter den, så slottet trenger tropper til dem også.",
+  "waves.intro": "Skriv 1 til 25 bølger, 4 til å begynne med. Boten sender bare disse bølgene, hver av dem én gang.",
   "waves.cap": "Spillet sender høyst 4 bølger fra nivå 51 og opp, pluss de kommandøren legger til. Bølger utover det lagres, men sendes ikke.",
   "waves.add": "Legg til bølge",
   "waves.count": "{{n}} av {{max}} bølger",

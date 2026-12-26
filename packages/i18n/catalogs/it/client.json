@@ -1178,7 +1178,7 @@
   "army.summary.noPlan": "Ancora nessuna ondata scritta",
   "army.summary.virtual": "Set predefinito virtuale: {{name}}",
   "army.summary.plan": "Ondate scritte: {{waves}} su {{total}} · Strumenti di supporto: {{supportTools}} · Righe del cortile: {{courtyard}}",
-  "waves.intro": "Scrivi da 1 a 25 ondate, 4 per cominciare. L'ultima ondata viene inviata di nuovo per ogni ondata successiva, quindi il castello ha bisogno di truppe anche per quelle.",
+  "waves.intro": "Scrivi da 1 a 25 ondate, 4 per cominciare. Il bot invia solo queste ondate, ognuna una volta.",
   "waves.cap": "Il gioco invia al massimo 4 ondate dal livello 51 in su, più quelle che aggiunge il comandante. Le ondate oltre questo limite vengono conservate ma non inviate.",
   "waves.add": "Aggiungi ondata",
   "waves.count": "{{n}} ondate su {{max}}",
