@@ -135,13 +135,16 @@ function eventCampAttacks(profile, filename) {
 
     const ownMarch = movement => movement.owner?.ownerID == playerInfo.playerID && movement.targetOwner?.ownerID != playerInfo.playerID
         && movement.kingdomID == kingdomID && movement.targetAttack?.type == type
-    /** Camp -> when the last of the plugin's marches on it ended, and when the last march home from it came. */
+    /**
+     * Camp -> when the last of the plugin's marches on it landed, and when the last march home from it came. "ended"
+     * comes up to 10 s after the landing, by when a train's next hit may have landed and turned home.
+     */
     const landedAt = new Map(), homeAt = new Map()
     /** Camp -> the waits for its next march home. */
     const homeWaiters = new Map()
     movementEvents.on("ended", movement => {
         if (ownMarch(movement))
-            landedAt.set(keyOf(movement.targetAttack), Date.now())
+            landedAt.set(keyOf(movement.targetAttack), Math.min(Date.now(), movement.arrivesAt))
     })
 
     /**
@@ -170,18 +173,18 @@ function eventCampAttacks(profile, filename) {
     })
 
     /**
-     * Whether an attack on `camp` may leave now. With one of the plugin's landings on it pending, it waits, outside the
-     * attack queue so other plugins' attacks go on, for the march home and the skip of the wait it brings, and may leave
-     * only if the camp is ready then.
+     * Whether an attack on `camp` may leave now. With one of the plugin's landings on it pending, or the skip of the
+     * last one's wait still under way, it waits, outside the attack queue so other plugins' attacks go on, for the march
+     * home and the skip of the wait it brings, and may leave only if the camp is ready then.
      */
     async function clearOfOwnLandings(camp, turn) {
-        if (landingPendingUntil(camp) <= Date.now())
+        if (landingPendingUntil(camp) <= Date.now() && !(camp.extraData[2] > 0))
             return true
         await turn.outsideQueue(async () => {
             for (let until; (until = landingPendingUntil(camp)) > Date.now();)
                 await homeOr(keyOf(camp), until)
             await skipTarget(camp)
-        })
+        }, { unsent: true })
         return !(camp.extraData[2] > 0)
     }
 
@@ -699,7 +702,7 @@ function eventCampAttacks(profile, filename) {
                 }, filename)
                 if (!attackInfo) {
                     freeCommander(commander.lordID)
-                    const wait = Math.min(Math.max(queue.nextReadyAt() - Date.now(), IDLE_MS[0]), IDLE_MS[1])
+                    const wait = Math.min(Math.max(queue.nextPickAt() - Date.now(), IDLE_MS[0]), IDLE_MS[1])
                     // While the advisor attacks, its own status stays.
                     if (!runs?.size()) reportStatus("waiting", said.cooling, { minutes: Math.max(1, Math.ceil((queue.nextReadyAt() - Date.now()) / 60_000)) })
                     await new Promise(resolve => setTimeout(resolve, wait).unref())

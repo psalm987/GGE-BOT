@@ -474,6 +474,8 @@ xtHandler.on("cra", (_, result) => {
 
 /** What a turn in the queue returns when its attack stepped out of the queue to wait (see `outsideQueue`). */
 const STEPPED_OUT = Symbol("stepped out")
+/** The same, when the turn has sent the game nothing the next attack must keep a gap to. */
+const STEPPED_OUT_UNSENT = Symbol("stepped out unsent")
 
 /**
  * Runs `callback(turn)` in the account's shared attack queue, one attack at a time with a gap between them. `plugin`
@@ -481,7 +483,8 @@ const STEPPED_OUT = Symbol("stepped out")
  *
  * `turn.outsideQueue(wait)` runs a slow wait, such as spies travelling, outside the queue: the other attacks go on
  * meanwhile, and this one carries on at the front of the queue once `wait` settles (Lazy Lord's attack.js
- * outsideQueue).
+ * outsideQueue). The next attack's turn starts an attack delay later, or at once with `unsent`, for a turn that sent
+ * nothing yet. The gap between two `cra` holds either way (`nextCraAt`).
  */
 const waitToAttack = (callback, plugin = "attack") => new Promise(async (resolve, reject) => {
     startNewDayIfDue()
@@ -504,11 +507,11 @@ const waitToAttack = (callback, plugin = "attack") => new Promise(async (resolve
 
     const queuedAt = Date.now()
     let attack, steppedOut
-    /** Settles with the attack's outcome, or STEPPED_OUT when it leaves the queue to wait first. */
-    const turnOver = () => Promise.race([attack, new Promise(step => steppedOut = () => step(STEPPED_OUT))])
+    /** Settles with the attack's outcome, or STEPPED_OUT or STEPPED_OUT_UNSENT when it leaves the queue to wait first. */
+    const turnOver = () => Promise.race([attack, new Promise(step => steppedOut = step)])
     const turn = {
-        async outsideQueue(wait) {
-            steppedOut()
+        async outsideQueue(wait, { unsent = false } = {}) {
+            steppedOut(unsent ? STEPPED_OUT_UNSENT : STEPPED_OUT)
             try {
                 return await wait()
             } finally {
@@ -555,6 +558,8 @@ async function runQueue() {
             await sleep(sampleGapMs())
             continue
         }
+        if (ret === STEPPED_OUT_UNSENT)
+            continue
         if (error === undefined && ret) {
             pluginErrors.delete(job.plugin)
             endShortage(job.plugin)
