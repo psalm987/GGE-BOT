@@ -16,6 +16,7 @@ const ActionType = require("./actions.json")
 const err = require("./err.json")
 const { errorClass } = require("./errClass.js")
 const { refusalLine } = require("./refusalLog.js")
+const { joinParts } = require("./logText.js")
 const metrics = require("./metrics.js")
 const { jittered, loginTiming } = require("./timing.js")
 const { pause } = require("./pacing.js")
@@ -63,7 +64,7 @@ function mngLog(logLevel, msg) {
         return msg
     })
 
-    _console.log(`[${botConfig.name}] ${message.map(i18n.__).join("")}`)
+    _console.log(`[${botConfig.name}] ${joinParts(message.map(part => String(i18n.__(part))))}`)
     parentPort.postMessage([ActionType.GetLogs, logLevel, message])
 }
 
