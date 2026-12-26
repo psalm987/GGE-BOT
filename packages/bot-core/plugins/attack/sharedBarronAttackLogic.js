@@ -584,7 +584,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                 }
 
                 return await sendFrame(attackInfo)
-            })
+            }, filename)
 
             if (!attackInfo) {
                 freeCommander(commander.lordID)

@@ -38,6 +38,16 @@ test("a refused attack screen holds the tower too", async () => {
     expect(game.screens.filter(([x]) => x == 605)).toHaveLength(1)
 })
 
+test("refusals that repeat count against the kingdom's own tower plugin, and are logged with its name", async () => {
+    startTowers({ commanderWhiteList: "1-99" }, {
+        castles: castles(), map: [tower(605, 600), tower(610, 600)], commanders: 3, travelSeconds: 3600, screenRefusal: () => true, realQueue: true,
+    })
+    await run(3 * MINUTE)
+    const repeated = console.log.mock.calls.filter(([line]) => line == "attackErrorRepeated")
+    expect(repeated.length).toBeGreaterThan(0)
+    expect(new Set(repeated.map(line => line.at(-1)))).toEqual(new Set(["attackBarronsGreatEmpire"]))
+})
+
 test("a tower whose map data is over 2 minutes old is looked at again before its attack", async () => {
     const game = startTowers({ commanderWhiteList: "1-99" }, { castles: castles(), map: [tower(605, 600)], commanders: 1, travelSeconds: 30, cooldown: 300 })
     await run(MINUTE)

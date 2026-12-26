@@ -154,7 +154,7 @@ function standInCommanders(count, effects = {}) {
 function startTowers(options, {
     kingdomID = 0, castles, map = [], mapGrid = false, commanders = 1, attackOptions = {}, travelSeconds = 60, cooldown = 3600, effects = {}, playerLevel = 70,
     resources = {}, horses: stable = horses, history, sendResult = () => undefined, scanFails = () => false, armourer, pool = false,
-    screenRefusal = () => false, coordinator, sharedCommanders,
+    screenRefusal = () => false, realQueue = false, coordinator, sharedCommanders,
 }) {
     const bot = fakeBot()
     bot.playerInfo.level = playerLevel
@@ -219,7 +219,7 @@ function startTowers(options, {
     const standIn = sharedCommanders ?? standInCommanders(commanders, effects)
     const attack = {
         ...engine,
-        waitToAttack: job => job(),
+        waitToAttack: realQueue ? engine.waitToAttack : job => job(),
         openAttackScreen: async (castle, areaInfo, kid, commander) => {
             screens.push([areaInfo.x, areaInfo.y])
             if (screenRefusal(areaInfo))
