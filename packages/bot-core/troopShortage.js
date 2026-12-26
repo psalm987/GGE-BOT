@@ -1,6 +1,6 @@
 const fs = require("node:fs")
 const path = require("node:path")
-const { paths, loadItem } = require("./paths.js")
+const { lang, loadItem } = require("./paths.js")
 const { itemOf, nameKeyFinder } = require("./gameItems.js")
 const { castleName } = require("./towers.js")
 const { notifyOwner } = require("./pluginStatus.js")
@@ -18,9 +18,10 @@ const shortages = new Map()
 
 /** The items' names in the game's English, with their level, as the logs name rewards. */
 function namesOf(wodIDs) {
+    const file = path.join(lang, "en.json")
     let english = {}
     try {
-        english = JSON.parse(fs.readFileSync(path.join(paths.lang, "en.json"), "utf8"))
+        english = JSON.parse(fs.readFileSync(file, "utf8"))
     } catch {
         // The game data is downloaded at boot; without it an item goes by its type.
     }

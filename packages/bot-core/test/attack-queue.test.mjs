@@ -1,6 +1,9 @@
+import fs from "node:fs"
 import { createRequire } from "node:module"
+import os from "node:os"
+import path from "node:path"
 import { EventEmitter } from "node:events"
-import { afterEach, describe, expect, test, vi } from "vitest"
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest"
 import { BotNotice } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
@@ -158,6 +161,16 @@ describe("a castle that stays short of troops", () => {
     const MINUTE = 60_000
     const castle = { id: 7, kingdomID: 0, areaInfo: { x: 1, y: 2, extraData: [0, 0, 0, 0, 0, 0, 0, "Alpha Keep"] } }
     const units = [{ wodID: 10, type: "EliteDemon", role: "ranged", level: "3" }]
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), "gge-shortage-"))
+    beforeAll(() => {
+        fs.mkdirSync(path.join(data, "lang"))
+        fs.writeFileSync(path.join(data, "lang", "en.json"), JSON.stringify({ elitedemon_name: "Veteran horror" }))
+        vi.stubEnv("GGE_DATA_DIR", data)
+    })
+    afterAll(() => {
+        vi.unstubAllEnvs()
+        fs.rmSync(data, { recursive: true })
+    })
     const slot = { item: 10, amount: 5 }
     const empty = { tools: [null, null], units: [null, null] }
     const plan = () => ({ waves: [{ kind: "custom", left: { ...empty, units: [slot, null] }, front: empty, right: empty }], ast: [], rw: [] })
@@ -192,7 +205,7 @@ describe("a castle that stays short of troops", () => {
         await stayShort(120, waves)
         expect(notices()).toEqual([{
             kind: "troops_short", key: "troops_short:attackSamurai:7:2026-12-26",
-            data: { plugin: "attackSamurai", castle: "Alpha Keep", missing: ["EliteDemon (level 3)"] },
+            data: { plugin: "attackSamurai", castle: "Alpha Keep", missing: ["Veteran horror (level 3)"] },
         }])
         expect(BotNotice.safeParse(notices()[0]).success).toBe(true)
     })
