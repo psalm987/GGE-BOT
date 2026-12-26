@@ -43,6 +43,8 @@ const OPEN_MARGIN_MS = 1000
  * again, which takes minutes.
  */
 const SAVED_KEY = "fortresses"
+/** The plugin memory key of the player's own cooldowns, as `[x, y, until]` for each fortress hit. The map doesn't show them, so a restart can't read them again. */
+const COOLDOWNS_KEY = "cooldowns"
 /**
  * How long a list stands before a scan walks every block within the radius again. A plain scan stops at the first ring
  * of blocks with no fortress past those it found, so it would miss fortresses beyond an empty band, and the kept list
@@ -77,6 +79,9 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
     const stubAt = (x, y) => ({ type, x, y, extraData: [0, 0, 0], timeSinceRequest: 0 })
     /** Fortress -> when this player may hit it again: after their own cooldown, or a refusal's hold. */
     const heldUntil = new Map()
+    const runningCooldowns = () => (memory.get(COOLDOWNS_KEY) ?? []).filter(([, , until]) => until > Date.now())
+    for (const [x, y, until] of runningCooldowns())
+        heldUntil.set(keyOf({ x, y }), until)
     /** The latest of the game's cooldown as last seen, a hold, and the timetable's time (`availableAt`), which is only a hint. */
     const readyAt = areaInfo => Math.max(areaInfo.timeSinceRequest + areaInfo.extraData[2] * 1000, heldUntil.get(keyOf(areaInfo)) ?? 0, areaInfo.availableAt ?? 0)
     const underAttack = areaInfo => movements.some(movement =>
@@ -175,8 +180,11 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
             }
 
             const march = attackInfo.AAM.M
-            if (playerCooldownMs > 0)
-                heldUntil.set(keyOf(target), Date.now() + Math.max(0, Number(march.TT) - Number(march.PT) || 0) * 1000 + playerCooldownMs)
+            if (playerCooldownMs > 0) {
+                const until = Date.now() + Math.max(0, Number(march.TT) - Number(march.PT) || 0) * 1000 + playerCooldownMs
+                heldUntil.set(keyOf(target), until)
+                memory.set(COOLDOWNS_KEY, [...runningCooldowns().filter(([x, y]) => x != target.x || y != target.y), [target.x, target.y, until]])
+            }
             report("running")
             console.info("hittingTargetAttack", KingdomID[kingdomID], ' ', 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', march.TA[1], ':', march.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, march.TT - march.PT))), 's'), "tillImpactAttack")
             return true
