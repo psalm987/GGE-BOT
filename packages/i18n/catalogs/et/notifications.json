@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Komandörid: {{list}}.",
   "commander_conflict.plugins": "Boti pluginad, mis kasutavad komandöre: {{list}}.",
   "commander_conflict.skipping": "Bot jätab igaühe rahule tunniks pärast seda, kui ta seda viimati kasutuses nägi. Kokkupõrke lõpetamiseks lülita nõuandja välja või hoia tema komandörid boti komandöride nimekirjadest eemal.",
-  "commander_conflict.notSkipping": "Mäng lükkab boti rünnakud nendega edasi tagasi ning 3 tagasilükkamist 10 minuti jooksul peatab kõik rünnakud 10 minutiks. Lülita Konto seadetes sisse „Jäta väljaspool botti kasutatud komandörid rahule“ või lülita nõuandja välja."
+  "commander_conflict.notSkipping": "Mäng lükkab boti rünnakud nendega edasi tagasi ning 3 tagasilükkamist 10 minuti jooksul peatab kõik rünnakud 10 minutiks. Lülita Konto seadetes sisse „Jäta väljaspool botti kasutatud komandörid rahule“ või lülita nõuandja välja.",
+  "troops_short.title": "Pluginal {{plugin}} on kontol {{accountName}} vägesid või tööriistu puudu",
+  "troops_short.body": "See pole vähemalt 30 minutit lossist {{castle}} rünnakut saatnud.",
+  "troops_short.missing": "Lossis on laineplaani jaoks liiga vähe järgmisi: {{list}}.",
+  "troops_short.advice": "See jätkab ise, kui lossis on neid piisavalt."
 }

@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Feldherren: {{list}}.",
   "commander_conflict.plugins": "Bot-Plugins, die Feldherren nutzen: {{list}}.",
   "commander_conflict.skipping": "Der Bot lässt jeden von ihnen eine Stunde lang in Ruhe, nachdem er ihn zuletzt im Einsatz gesehen hat. Um den Konflikt zu beenden, schaltet den Berater aus oder nehmt seine Feldherren aus den Feldherren-Listen des Bots.",
-  "commander_conflict.notSkipping": "Das Spiel wird die Angriffe des Bots mit ihnen weiter ablehnen, und 3 Ablehnungen in 10 Minuten pausieren jeden Angriff für 10 Minuten. Schaltet „Außerhalb des Bots genutzte Feldherren in Ruhe lassen“ in den Kontoeinstellungen ein oder schaltet den Berater aus."
+  "commander_conflict.notSkipping": "Das Spiel wird die Angriffe des Bots mit ihnen weiter ablehnen, und 3 Ablehnungen in 10 Minuten pausieren jeden Angriff für 10 Minuten. Schaltet „Außerhalb des Bots genutzte Feldherren in Ruhe lassen“ in den Kontoeinstellungen ein oder schaltet den Berater aus.",
+  "troops_short.title": "{{plugin}} auf {{accountName}} fehlen Truppen oder Werkzeuge",
+  "troops_short.body": "Seit mindestens 30 Minuten ging kein Angriff von {{castle}} aus.",
+  "troops_short.missing": "Für den Wellenplan hat die Burg zu wenig hiervon: {{list}}.",
+  "troops_short.advice": "Es geht von selbst weiter, sobald die Burg genug hat."
 }

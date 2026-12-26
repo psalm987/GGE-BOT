@@ -60,5 +60,9 @@
   "commander_conflict.commanders": "Velitelé: {{list}}.",
   "commander_conflict.plugins": "Pluginy bota, které používají velitele: {{list}}.",
   "commander_conflict.skipping": "Bot nechá každého z nich na pokoji hodinu po posledním zjištění, že byl použit. Abyste střetu zabránili, vypněte poradce nebo jeho velitele vyřaďte ze seznamů velitelů bota.",
-  "commander_conflict.notSkipping": "Hra bude útoky bota s nimi dál odmítat a 3 odmítnutí za 10 minut zastaví všechny útoky na 10 minut. Zapněte „Nechat velitele použité mimo bota na pokoji“ v Nastavení účtu, nebo poradce vypněte."
+  "commander_conflict.notSkipping": "Hra bude útoky bota s nimi dál odmítat a 3 odmítnutí za 10 minut zastaví všechny útoky na 10 minut. Zapněte „Nechat velitele použité mimo bota na pokoji“ v Nastavení účtu, nebo poradce vypněte.",
+  "troops_short.title": "{{plugin}} má na účtu {{accountName}} málo jednotek nebo nástrojů",
+  "troops_short.body": "Nejméně 30 minut neposlal žádný útok z {{castle}}.",
+  "troops_short.missing": "Na plán vln je v hradu málo těchto položek: {{list}}.",
+  "troops_short.advice": "Bude sám pokračovat, jakmile jich bude v hradu dost."
 }

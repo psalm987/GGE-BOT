@@ -56,5 +56,9 @@
   "commander_conflict.commanders": "Commandants : {{list}}.",
   "commander_conflict.plugins": "Plugins du bot qui utilisent des commandants : {{list}}.",
   "commander_conflict.skipping": "Le bot laisse chacun d'eux tranquille pendant une heure après la dernière fois qu'il le voit utilisé. Pour mettre fin au conflit, désactivez le conseiller ou retirez ses commandants des listes de commandants du bot.",
-  "commander_conflict.notSkipping": "Le jeu continuera de refuser les attaques du bot avec eux, et 3 refus en 10 minutes mettent toutes les attaques en pause pendant 10 minutes. Activez «Laisser tranquilles les commandants utilisés hors du bot» dans Réglages du compte ou désactivez le conseiller."
+  "commander_conflict.notSkipping": "Le jeu continuera de refuser les attaques du bot avec eux, et 3 refus en 10 minutes mettent toutes les attaques en pause pendant 10 minutes. Activez «Laisser tranquilles les commandants utilisés hors du bot» dans Réglages du compte ou désactivez le conseiller.",
+  "troops_short.title": "{{plugin}} manque de troupes ou d'outils sur {{accountName}}",
+  "troops_short.body": "Aucune attaque n'est partie de {{castle}} depuis au moins 30 minutes.",
+  "troops_short.missing": "Le château a trop peu de ceci pour le plan de vagues : {{list}}.",
+  "troops_short.advice": "Il reprendra tout seul dès que le château en aura assez."
 }

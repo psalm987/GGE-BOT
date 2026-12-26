@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Kommandører: {{list}}.",
   "commander_conflict.plugins": "Bot-plugins, der bruger kommandører: {{list}}.",
   "commander_conflict.skipping": "Botten lader hver af dem være i en time efter sidste gang, den ser dem brugt. For at stoppe sammenstødet skal du slå rådgiveren fra eller holde dens kommandører ude af bottens kommandørlister.",
-  "commander_conflict.notSkipping": "Spillet vil blive ved med at afvise bottens angreb med dem, og 3 afvisninger på 10 minutter sætter alle angreb på pause i 10 minutter. Slå »Lad kommandører, der bruges uden for botten, være« til under Kontoindstillinger, eller slå rådgiveren fra."
+  "commander_conflict.notSkipping": "Spillet vil blive ved med at afvise bottens angreb med dem, og 3 afvisninger på 10 minutter sætter alle angreb på pause i 10 minutter. Slå »Lad kommandører, der bruges uden for botten, være« til under Kontoindstillinger, eller slå rådgiveren fra.",
+  "troops_short.title": "{{plugin}} mangler tropper eller værktøj på {{accountName}}",
+  "troops_short.body": "Det har ikke sendt et angreb fra {{castle}} i mindst 30 minutter.",
+  "troops_short.missing": "Borgen har for få af disse til bølgeplanen: {{list}}.",
+  "troops_short.advice": "Det fortsætter af sig selv, når borgen har nok."
 }

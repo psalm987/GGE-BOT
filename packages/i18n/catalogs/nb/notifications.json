@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Kommandanter: {{list}}.",
   "commander_conflict.plugins": "Bot-plugins som bruker kommandanter: {{list}}.",
   "commander_conflict.skipping": "Boten lar hver av dem være i fred i en time etter forrige gang den ser dem brukt. For å stoppe sammenstøtet kan du slå av rådgiveren eller holde kommandantene hans ute av botens kommandantlister.",
-  "commander_conflict.notSkipping": "Spillet vil fortsette å avvise botens angrep med dem, og 3 avvisninger på 10 minutter setter alle angrep på pause i 10 minutter. Slå på «La kommandanter som brukes utenfor boten være i fred» i Kontoinnstillinger, eller slå av rådgiveren."
+  "commander_conflict.notSkipping": "Spillet vil fortsette å avvise botens angrep med dem, og 3 avvisninger på 10 minutter setter alle angrep på pause i 10 minutter. Slå på «La kommandanter som brukes utenfor boten være i fred» i Kontoinnstillinger, eller slå av rådgiveren.",
+  "troops_short.title": "{{plugin}} mangler tropper eller verktøy på {{accountName}}",
+  "troops_short.body": "Den har ikke sendt et angrep fra {{castle}} på minst 30 minutter.",
+  "troops_short.missing": "Slottet har for få av disse til bølgeplanen: {{list}}.",
+  "troops_short.advice": "Den fortsetter av seg selv når slottet har nok."
 }

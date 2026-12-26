@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Komutanlar: {{list}}.",
   "commander_conflict.plugins": "Komutan kullanan bot eklentileri: {{list}}.",
   "commander_conflict.skipping": "Bot, her birini en son kullanılırken gördüğünden sonra bir saat boyunca rahat bırakır. Çatışmayı durdurmak için danışmanı kapat ya da komutanlarını botun komutan listelerinden uzak tut.",
-  "commander_conflict.notSkipping": "Oyun, botun onlarla yaptığı saldırıları reddetmeye devam edecek ve 10 dakikada 3 ret her saldırıyı 10 dakika duraklatacak. Hesap ayarlarında “Bot dışında kullanılan komutanları rahat bırak” seçeneğini aç ya da danışmanı kapat."
+  "commander_conflict.notSkipping": "Oyun, botun onlarla yaptığı saldırıları reddetmeye devam edecek ve 10 dakikada 3 ret her saldırıyı 10 dakika duraklatacak. Hesap ayarlarında “Bot dışında kullanılan komutanları rahat bırak” seçeneğini aç ya da danışmanı kapat.",
+  "troops_short.title": "{{plugin}}: {{accountName}} hesabında asker veya araç yetersiz",
+  "troops_short.body": "En az 30 dakikadır {{castle}} kalesinden saldırı göndermedi.",
+  "troops_short.missing": "Kalede dalga planı için şunlardan çok az var: {{list}}.",
+  "troops_short.advice": "Kalede yeterince olunca kendiliğinden devam eder."
 }

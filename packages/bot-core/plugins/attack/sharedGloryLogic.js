@@ -55,7 +55,7 @@ const pretty = require("pretty-time")
 const err = require("../../err.json")
 const { castles, movements, movementEvents, AreaType, KingdomID, ClientCommands, resources } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, fillEventTools, sendAttack, getTotalAmountToolsFlank, getTotalAmountToolsFront,
-    getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, openAttackScreen, waitForTroops, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+    getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, openAttackScreen, waitForCastleTroops, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { areasAround, rectsAround } = require("../../mapScan.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
@@ -574,7 +574,7 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
                 switch (e) {
                     case "NO_MORE_TROOPS":
                         console.warn(e)
-                        await Promise.race([target.halted, waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)])
+                        await Promise.race([target.halted, waitForCastleTroops(castle, filename, army.waves)])
                         break
                     case "LORD_IS_USED":
                         break

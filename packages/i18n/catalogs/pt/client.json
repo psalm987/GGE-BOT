@@ -91,6 +91,7 @@
   "emailWhen.station_result": "a Auto Station tirar tropas ou abrir os portões",
   "emailWhen.plugin_finished": "um plugin de evento se desligar quando o evento dele acabar",
   "emailWhen.commander_conflict": "outra coisa, como um dos conselheiros do jogo, enviar comandantes que o bot usa",
+  "emailWhen.troops_short": "faltarem tropas ou ferramentas a um plugin de ataque por 30 minutos",
   "emailWhen.sentTo": "Os e-mails vão para {{email}}. Cada um destes também aparece no sino, qualquer que seja sua escolha aqui.",
   "emailWhen.unverified": "Confirme seu endereço de e-mail para recebê-los. Até lá, eles só aparecem no sino.",
   "discordStatus.title": "Canal de status no Discord",

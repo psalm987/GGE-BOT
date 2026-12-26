@@ -94,7 +94,7 @@ const {
     getAmountSoldiersFlank,
     getAmountSoldiersFront,
     courtyardRoom,
-    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForTroops, accountLimits } = require("./attack.js")
+    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForCastleTroops, accountLimits } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, mayUse, freeCommanderCount } = require("../commander")
 const { baronCoordinator: coordinator } = require("../../baronCoordinator.js")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
@@ -619,7 +619,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                     reportStatus("waiting", "statusTowersNoTroops", { castle: from })
                     waitingForTroops = true
                     try {
-                        await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id, TROOPS_RECHECK_MS)
+                        await waitForCastleTroops(castle, filename, army.waves, TROOPS_RECHECK_MS)
                     } finally {
                         waitingForTroops = false
                     }

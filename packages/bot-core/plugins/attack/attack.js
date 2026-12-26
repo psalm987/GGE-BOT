@@ -37,6 +37,8 @@ const { createAttackRoom, LEARNS_FROM } = require("../../attackRoom.js")
 const { pluginMemory } = require("../../pluginMemory.js")
 const { loadItem } = require("../../paths.js")
 const { reportAction } = require("../../pluginStatus.js")
+const { missingFor } = require("../../army.js")
+const { noteShortage, endShortage } = require("../../troopShortage.js")
 const stables = loadItem("horses")
 /** The items file's units, for the defence tools a spy report names. */
 const unitRows = loadItem("units")
@@ -553,8 +555,10 @@ async function runQueue() {
             await sleep(sampleGapMs())
             continue
         }
-        if (error === undefined && ret)
+        if (error === undefined && ret) {
             pluginErrors.delete(job.plugin)
+            endShortage(job.plugin)
+        }
         if (LOCAL_ERRORS.has(error) || (error === undefined && !ret && !turnRejected))
             continue
         if (error !== undefined)
@@ -596,6 +600,14 @@ function waitForTroops(isOurReturn, timeout = TROOPS_RECHECK_MS) {
     })
 }
 
+/**
+ * The plugin in `filename` found too few troops in `castle`: waits for an army of that castle to come home, or `timeout`.
+ * A shortage that lasts is told to the owner, with what `plan`, the wave plan sent, lacked.
+ */
+function waitForCastleTroops(castle, filename, plan, timeout) {
+    noteShortage(filename, castle, missingFor(plan))
+    return waitForTroops(movement => movement.kingdomID == castle.kingdomID && movement.targetAttack.extraData[0] == castle.id, timeout)
+}
 
 /** Fetches the castle list so local unit counts match the server's again. */
 async function resyncUnits() {
@@ -940,6 +952,7 @@ module.exports = {
     spyWave,
     NO_SPY_REPORT_WAIT_MS,
     waitForTroops,
+    waitForCastleTroops,
     resyncUnits,
     waitOutDailyLimit,
     getTotalAmountToolsFlank,

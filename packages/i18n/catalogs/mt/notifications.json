@@ -64,5 +64,9 @@
   "commander_conflict.commanders": "Kmandanti: {{list}}.",
   "commander_conflict.plugins": "Plugins tal-bot li jużaw kmandanti: {{list}}.",
   "commander_conflict.skipping": "Il-bot iħalli lil kull wieħed minnhom weħidu għal siegħa wara l-aħħar darba li jarah użat. Biex twaqqaf il-kunflitt, itfi l-konsulent jew żomm il-kmandanti tiegħu 'l barra mil-listi tal-kmandanti tal-bot.",
-  "commander_conflict.notSkipping": "Il-logħba se tibqa' tirrifjuta l-attakki tal-bot bihom, u 3 rifjuti f'10 minuti jwaqqfu kull attakk għal 10 minuti. Ixgħel “Ħalli l-kmandanti użati barra mill-bot weħidhom” fl-Issettjar tal-kont, jew itfi l-konsulent."
+  "commander_conflict.notSkipping": "Il-logħba se tibqa' tirrifjuta l-attakki tal-bot bihom, u 3 rifjuti f'10 minuti jwaqqfu kull attakk għal 10 minuti. Ixgħel “Ħalli l-kmandanti użati barra mill-bot weħidhom” fl-Issettjar tal-kont, jew itfi l-konsulent.",
+  "troops_short.title": "{{plugin}} għandu nuqqas ta' truppi jew għodod fuq {{accountName}}",
+  "troops_short.body": "Ilu mill-inqas 30 minuta ma jibgħat attakk minn {{castle}}.",
+  "troops_short.missing": "Il-kastell għandu ftit wisq minn dawn għall-pjan tal-mewġ: {{list}}.",
+  "troops_short.advice": "Ikompli waħdu hekk kif il-kastell ikollu biżżejjed."
 }

@@ -91,6 +91,7 @@
   "emailWhen.station_result": "Automatsko stacioniranje povuče trupe ili otvori vrata",
   "emailWhen.plugin_finished": "se dodatak za događaj sam isključi kad mu događaj završi",
   "emailWhen.commander_conflict": "nešto drugo, na primjer neki od savjetnika u igri, šalje zapovjednike koje bot koristi",
+  "emailWhen.troops_short": "dodatku za napad 30 minuta nedostaje trupa ili alata",
   "emailWhen.sentTo": "E-poruke idu na {{email}}. Svaka od ovih prikazuje se i pod zvonom, što god ovdje odabrao.",
   "emailWhen.unverified": "Potvrdi adresu e-pošte da ih primaš. Do tada se prikazuju samo pod zvonom.",
   "discordStatus.title": "Kanal statusa na Discordu",

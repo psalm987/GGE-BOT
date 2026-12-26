@@ -56,5 +56,9 @@
   "commander_conflict.commanders": "Comandanți: {{list}}.",
   "commander_conflict.plugins": "Pluginuri ale botului care folosesc comandanți: {{list}}.",
   "commander_conflict.skipping": "Botul îl lasă în pace pe fiecare o oră după ultima dată când îl vede folosit. Ca să oprești conflictul, oprește consilierul sau ține comandanții lui în afara listelor de comandanți ale botului.",
-  "commander_conflict.notSkipping": "Jocul va continua să refuze atacurile botului cu ei, iar 3 refuzuri în 10 minute pun pe pauză orice atac pentru 10 minute. Activează „Lasă în pace comandanții folosiți în afara botului” în Setările contului sau oprește consilierul."
+  "commander_conflict.notSkipping": "Jocul va continua să refuze atacurile botului cu ei, iar 3 refuzuri în 10 minute pun pe pauză orice atac pentru 10 minute. Activează „Lasă în pace comandanții folosiți în afara botului” în Setările contului sau oprește consilierul.",
+  "troops_short.title": "{{plugin}} nu are destule trupe sau unelte pe {{accountName}}",
+  "troops_short.body": "Nu a trimis niciun atac din {{castle}} de cel puțin 30 de minute.",
+  "troops_short.missing": "Castelul are prea puține dintre acestea pentru planul de valuri: {{list}}.",
+  "troops_short.advice": "Continuă singur când castelul are destule."
 }

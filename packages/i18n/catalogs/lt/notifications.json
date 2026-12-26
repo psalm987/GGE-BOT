@@ -60,5 +60,9 @@
   "commander_conflict.commanders": "Vadai: {{list}}.",
   "commander_conflict.plugins": "Boto papildiniai, naudojantys vadus: {{list}}.",
   "commander_conflict.skipping": "Botas palieka kiekvieną iš jų ramybėje valandai nuo paskutinio karto, kai pamato jį naudojamą. Norėdami sustabdyti susidūrimą, išjunkite patarėją arba laikykite jo vadus nuo boto vadų sąrašų atokiau.",
-  "commander_conflict.notSkipping": "Žaidimas ir toliau atmes boto puolimus jais, o 3 atmetimai per 10 minučių sustabdo visus puolimus 10 minučių. Įjunkite „Palikti ramybėje vadus, naudojamus ne boto“ skiltyje Paskyros nustatymai arba išjunkite patarėją."
+  "commander_conflict.notSkipping": "Žaidimas ir toliau atmes boto puolimus jais, o 3 atmetimai per 10 minučių sustabdo visus puolimus 10 minučių. Įjunkite „Palikti ramybėje vadus, naudojamus ne boto“ skiltyje Paskyros nustatymai arba išjunkite patarėją.",
+  "troops_short.title": "{{plugin}} trūksta karių arba įrankių paskyroje {{accountName}}",
+  "troops_short.body": "Bent 30 minučių iš {{castle}} neišsiųsta jokia ataka.",
+  "troops_short.missing": "Pilyje per mažai šių vienetų bangų planui: {{list}}.",
+  "troops_short.advice": "Jis pats tęs, kai pilyje jų pakaks."
 }

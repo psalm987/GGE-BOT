@@ -94,6 +94,7 @@
   "emailWhen.station_result": "Automatické umístění odvede jednotky nebo otevře brány",
   "emailWhen.plugin_finished": "se plugin události po jejím skončení sám vypne",
   "emailWhen.commander_conflict": "se něco jiného, například některý z poradců ve hře, pošle velitele, které bot používá",
+  "emailWhen.troops_short": "útočnému pluginu 30 minut chybí jednotky nebo nástroje",
   "emailWhen.sentTo": "E-maily chodí na {{email}}. Každé z těchto upozornění se zobrazí i pod zvonkem, ať zvolíte cokoli.",
   "emailWhen.unverified": "Pro jejich příjem potvrďte svou e-mailovou adresu. Do té doby se zobrazují jen pod zvonkem.",
   "discordStatus.title": "Stavový kanál na Discordu",

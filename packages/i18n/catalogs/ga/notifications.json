@@ -64,5 +64,9 @@
   "commander_conflict.commanders": "Ceannasaithe: {{list}}.",
   "commander_conflict.plugins": "Breiseáin an bhot a úsáideann ceannasaithe: {{list}}.",
   "commander_conflict.skipping": "Fágann an bot gach ceann acu ina n-aonar ar feadh uair an chloig tar éis an uair dheireanach a fheiceann sé in úsáid é. Chun an choimhlint a stopadh, cas as an gcomhairleoir nó coinnigh a cheannasaithe amach as liostaí ceannasaithe an bhot.",
-  "commander_conflict.notSkipping": "Leanfaidh an cluiche de dhiúltú d'ionsaithe an bhot leo, agus cuireann 3 dhiúltú laistigh de 10 nóiméad gach ionsaí ar sos ar feadh 10 nóiméad. Cas air “Fág ceannasaithe a úsáidtear lasmuigh den bhot ina n-aonar” i Socruithe an chuntais, nó cas as an gcomhairleoir."
+  "commander_conflict.notSkipping": "Leanfaidh an cluiche de dhiúltú d'ionsaithe an bhot leo, agus cuireann 3 dhiúltú laistigh de 10 nóiméad gach ionsaí ar sos ar feadh 10 nóiméad. Cas air “Fág ceannasaithe a úsáidtear lasmuigh den bhot ina n-aonar” i Socruithe an chuntais, nó cas as an gcomhairleoir.",
+  "troops_short.title": "Tá easpa trúpaí nó uirlisí ar {{plugin}} ar {{accountName}}",
+  "troops_short.body": "Níor sheol sé ionsaí ó {{castle}} le 30 nóiméad ar a laghad.",
+  "troops_short.missing": "Níl go leor díobh seo sa chaisleán don phlean tonnta: {{list}}.",
+  "troops_short.advice": "Leanfaidh sé ar aghaidh leis féin nuair a bheidh go leor sa chaisleán."
 }

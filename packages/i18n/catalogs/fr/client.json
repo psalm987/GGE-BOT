@@ -91,6 +91,7 @@
   "emailWhen.station_result": "le Stationnement auto retire des troupes ou ouvre les portes",
   "emailWhen.plugin_finished": "un plugin d'événement se désactive une fois son événement terminé",
   "emailWhen.commander_conflict": "autre chose, comme l'un des conseillers du jeu, envoie des commandants que le bot utilise",
+  "emailWhen.troops_short": "un plugin d'attaque manque de troupes ou d'outils depuis 30 minutes",
   "emailWhen.sentTo": "Les e-mails sont envoyés à {{email}}. Chacun de ces événements apparaît aussi sous la cloche, quel que soit votre choix ici.",
   "emailWhen.unverified": "Confirmez votre adresse e-mail pour les recevoir. D'ici là, ils n'apparaissent que sous la cloche.",
   "discordStatus.title": "Salon d'état sur Discord",

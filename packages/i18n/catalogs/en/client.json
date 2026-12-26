@@ -88,6 +88,7 @@
   "emailWhen.station_result": "Auto Station moves troops out or opens the gates",
   "emailWhen.plugin_finished": "an event plugin switches itself off once its event is over",
   "emailWhen.commander_conflict": "something else, such as one of the game's advisors, sends commanders the bot uses",
+  "emailWhen.troops_short": "an attack plugin has been short of troops or tools for 30 minutes",
   "emailWhen.sentTo": "Emails go to {{email}}. Each of these also shows under the bell, whatever you choose here.",
   "emailWhen.unverified": "Confirm your email address to get these. Until then they only show under the bell.",
   "discordStatus.title": "Discord status channel",

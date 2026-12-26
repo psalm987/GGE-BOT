@@ -94,6 +94,7 @@
   "emailWhen.station_result": "Automatinis dislokavimas išveda karius arba atidaro vartus",
   "emailWhen.plugin_finished": "įvykio papildinys pats išsijungia, kai jo įvykis baigiasi",
   "emailWhen.commander_conflict": "kažkas kita, pavyzdžiui, vienas iš žaidimo patarėjų, siunčia vadus, kuriuos naudoja botas",
+  "emailWhen.troops_short": "atakos papildiniui 30 minučių trūksta karių arba įrankių",
   "emailWhen.sentTo": "Laiškai siunčiami adresu {{email}}. Kiekvienas iš jų taip pat rodomas po varpeliu, ką čia bepasirinktumėte.",
   "emailWhen.unverified": "Patvirtinkite el. pašto adresą, kad juos gautumėte. Iki tol jie rodomi tik po varpeliu.",
   "discordStatus.title": "„Discord“ būsenos kanalas",

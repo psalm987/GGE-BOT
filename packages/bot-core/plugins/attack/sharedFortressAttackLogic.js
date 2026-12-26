@@ -10,7 +10,7 @@ if (require('node:worker_threads').isMainThread)
 const pretty = require('pretty-time')
 const { movements, castles, ClientCommands, AreaType, KingdomID } = require('../../protocols')
 const { areasAround } = require('../../mapScan.js')
-const { waitToAttack, waitForTroops, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
+const { waitToAttack, waitForCastleTroops, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
     courtyardRoom, sendAttack, openAttackScreen } = require("./attack")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander")
 const { parseAutofill, readArmy, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
@@ -186,7 +186,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
                 heldUntil.set(keyOf(target), Date.now() + NOT_READY_HOLD_MS)
             switch (e) {
                 case "NO_MORE_TROOPS":
-                    await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)
+                    await waitForCastleTroops(castle, filename, army.waves)
                     return true
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
