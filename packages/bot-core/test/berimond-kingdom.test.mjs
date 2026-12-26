@@ -280,7 +280,7 @@ describe("the Berimond Kingdom plugin", () => {
 
         test("goes on with the next tower when one falls, though a fallen tower stays on the map, and stops at the end of the lane", async () => {
             const live = map()
-            const { game, messages } = await started({ freeSpace: 0, map: live, camp: [[546, 50_000], [614, 1000], [649, 1000], [651, 1000]], options: { berimondLane: 2 } })
+            const { game, messages } = await started({ freeSpace: 0, map: live, fight: () => "won", camp: [[546, 50_000], [614, 1000], [649, 1000], [651, 1000]], options: { berimondLane: 2 } })
             const fall = key => { const t = live.find(r => `${r[1]}:${r[2]}` == key); t[4] = 1; for (const r of live) if (Array.isArray(r[5])) r[5] = r[5].filter(([x, y]) => `${x}:${y}` != key) }
             await runFor(2 * MINUTE)
             fall("1501:63")
@@ -341,6 +341,62 @@ describe("the Berimond Kingdom plugin", () => {
         const faster = await paceOf(true)
         expect(faster.least).toBeGreaterThanOrEqual(3400)
         expect(plain.mean - faster.mean, JSON.stringify({ plain, faster })).toBeGreaterThan(700)
+    })
+
+    describe("a tower that beats the army", () => {
+        const stocked = { freeSpace: 0, camp: [[546, 500_000], [614, 50_000], [649, 50_000], [651, 50_000]] }
+        const at = (game, tower) => game.attacks.filter(p => `${p.TX}:${p.TY}` == tower).length
+
+        test("is left after three losses in a row, and the next tower of the list is attacked", async () => {
+            const { game, messages } = await started({ ...stocked, fight: tower => tower == "1409:110" ? "lost" : "won" })
+            await runFor(10 * MINUTE)
+            const lost = at(game, "1409:110")
+            expect(statuses(messages)).toContainEqual(expect.objectContaining({ state: "waiting", reasonKey: "statusBerimondTowerTooStrong", params: { tower: "1409:110", losses: 3, minutes: 15 } }))
+            expect(at(game, "1420:123")).toBeGreaterThan(5)
+            await runFor(5 * MINUTE)
+            expect(at(game, "1409:110")).toBe(lost)
+        })
+
+        test("gets one attack after the wait, and no more while that one is lost too", async () => {
+            const { game, messages } = await started({ ...stocked, options: { berimondTower2: "" }, fight: () => "lost" })
+            await runFor(10 * MINUTE)
+            const before = game.attacks.length
+            await runFor(12 * MINUTE)
+            expect(game.attacks.length).toBe(before + 1)
+            expect(lastStatus(messages)).toMatchObject({ reasonKey: "statusBerimondTowerTooStrong" })
+        })
+
+        test("is attacked again as before once that attack is won", async () => {
+            let result = "lost"
+            const { game } = await started({ ...stocked, options: { berimondTower2: "" }, fight: () => result })
+            await runFor(10 * MINUTE)
+            const before = game.attacks.length
+            result = "won"
+            await runFor(20 * MINUTE)
+            expect(game.attacks.length).toBeGreaterThan(before + 10)
+        })
+
+        test("waits when the game's finder keeps naming it", async () => {
+            const { game } = await started({ ...stocked, options: { berimondTower1: "", berimondTower2: "" }, fight: () => "lost" })
+            await runFor(10 * MINUTE)
+            const before = game.attacks.length
+            await runFor(5 * MINUTE)
+            expect(game.attacks.length).toBe(before)
+        })
+    })
+
+    test("tools too few for an attack are sent for, though the camp still holds more than their mark", async () => {
+        const side = (tools, item, amount) => ({ tools, units: [{ item, amount }, ...Array(tools.length == 3 ? 5 : 1).fill(null)] })
+        const wave = { kind: "custom", left: side([null, null], 546, 10), front: side([{ item: 614, amount: 40 }, null, null], 546, 50), right: side([null, null], 546, 10) }
+        const nothing = { kind: "preset", preset: 0 }
+        const waves = { kind: "manual", waves: [wave, nothing, nothing, nothing], rw: Array(8).fill(null), ast: [null, null, null] }
+        const { bot, game } = await started({
+            freeSpace: 500, camp: [[546, 5000], [614, 30]], main: [[546, 5000], [614, 5000]],
+            options: { armyMode: "waves", waves, berimondResupplyAt: 600, toolRules: [{ tool: 614, below: 20, upTo: 500 }] },
+        })
+        await runFor(3 * MINUTE)
+        expect(sent(bot, "kut")[0]?.A).toContainEqual([614, 470])
+        expect(game.attacks.length).toBeGreaterThan(0)
     })
 
     test("does nothing before event 3 runs", async () => {

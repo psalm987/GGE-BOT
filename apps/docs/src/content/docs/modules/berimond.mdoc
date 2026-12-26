@@ -45,6 +45,12 @@ You need level 15. When your main castle is short of wood or stone, the bot look
 
 When the game refuses an attack on a tower, the bot takes that tower off the list for this event. When it refuses two attacks in a row, the bot stops for the rest of the event. When the list is empty, the bot stops too. Your tower boxes stay as you set them. The bot remembers which towers it took off until the event ends, also across a restart.
 
+### A tower that beats your army {% #too-strong %}
+
+When your attacks on one tower lose three times in a row, the bot leaves that tower alone for 15 minutes and says so in the status and the {% term id="log" %}log{% /term %}. It goes on with the next tower of your list that can be attacked. On a lane, or with the game's **Next tower**, it waits. Attacks already on their way still land.
+
+After the wait, one attack tries the tower again. If it wins, the bot goes on as before. If it loses, the bot waits another 15 minutes. To attack again sooner, give the attack a stronger army or pick an easier tower, then start the bot again: a restart forgets the losses.
+
 ## Attack with the advisor {% #advisor %}
 
 The game's Berimond advisor repeats one tower attack by itself. Turn on **Attack with the Berimond advisor** and the bot sends each attack as a run of **Attacks in each advisor run**. The game sends the same army and {% term id="commander-game" %}commander{% /term %} again each time the army comes home. The bot keeps that commander busy until the run's last army is home, and goes on with your other commanders.
@@ -94,7 +100,7 @@ The first wave must hold at least 32 soldiers. If the game says a wave has too m
 
 **Send troops once the camp has room for** is the least the bot sends at once. The default is 100. When no castle can send that many, or the game refuses the troops, the bot waits 2 minutes, then twice as long each time, up to 30 minutes.
 
-**Tools to keep stocked** has a row for each tool. When the camp holds fewer of it than the number in **When fewer than**, the bot sends enough to reach the number in **Fill up to**. The game takes tools only with a soldier, so tools go with the troops, or with one soldier when no more are due. A full camp gets its tools once it has room again.
+**Tools to keep stocked** has a row for each tool. When the camp holds fewer of it than the number in **When fewer than**, the bot sends enough to reach the number in **Fill up to**. It also does when your {% ui key="client:army.mode.waves" /%} need more of a listed tool than the camp holds. The game takes tools only with a soldier, so tools go with the troops, or with one soldier when no more are due. A full camp gets its tools once it has room again.
 
 **Most troops and tools to send in any hour** limits how much leaves your castles. 0 sets no limit. The game takes one transfer into the camp at a time. The count starts again when the bot restarts.
 
