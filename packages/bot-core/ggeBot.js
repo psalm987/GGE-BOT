@@ -565,17 +565,17 @@ async function retry() {
 }
 
 /**
- * The login form as a person fills it in: the client checks the name once it
- * is typed (`vln`) and logs in when the button is pressed. Nothing waits for
+ * The login form as a browser with a saved login fills it in: the client checks the name once it
+ * is entered (`vln`) and logs in when the button is pressed. Nothing waits for
  * the `vln` answer, which the 2026-11-13 capture does not hold.
  */
-async function typedLogin() {
-    await humanPause(6000, 12000)
+async function savedLogin() {
+    await humanPause(300, 900)
     await sendXT("vln", JSON.stringify({ NOM: botConfig.name }))
-    await humanPause(8000, 16000)
+    await humanPause(700, 1500)
     retry()
 }
-xtHandler.on("vck", humanize.login_sequence ? typedLogin : retry)
+xtHandler.on("vck", humanize.login_sequence ? savedLogin : retry)
 
 let pinging = false
 function startPinging() {
