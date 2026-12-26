@@ -4,6 +4,7 @@ if (require("node:worker_threads").isMainThread)
 const pretty = require('pretty-time')
 const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
+const { campLandings } = require("../../campLandings.js")
 const { movementEvents, movements, AreaType, castles, ClientCommands, resources } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, resyncUnits, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, commanderStationed } = require("../commander.js")
@@ -35,14 +36,6 @@ const COINS_WAIT_MS = 10 * 60_000
 const IDLE_MS = [5_000, 60_000]
 
 const RIDES = { none: HORSES[0], coin: HORSES[1], feather: HORSES[2] }
-
-/**
- * An attack ready while one of the plugin's own marches lands on its camp within this long waits for that landing: the
- * game would refuse a cra that comes between the landing and the skip of the wait it starts.
- */
-const LANDING_WINDOW_MS = 2000
-/** After a landing the plugin waits this long at most for the march home, which brings the camp's new wait. */
-const HOME_WAIT_MS = 5000
 
 /**
  * Attacks the camps of one event while it runs. `profile` is the event's entry in eventCamps.js' EVENT_PROFILES and
@@ -116,6 +109,7 @@ function eventCampAttacks(profile, filename) {
         }
         return spent
     })
+    const ownLandings = campLandings({ type, kingdomID, skipTarget })
     movementEvents.on("returning", keepOwner((/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
         if (movement.targetOwner.ownerID != playerInfo.playerID)
             return
@@ -127,66 +121,8 @@ function eventCampAttacks(profile, filename) {
         // The advisor spends skips of its own on the camp it repeats.
         if (!settings().options.dryRun && !runs?.on(movement.sourceAttack))
             skipTarget(movement.sourceAttack).catch(e => console.warn(e))
-        const key = keyOf(movement.sourceAttack)
-        homeAt.set(key, Date.now())
-        for (const done of homeWaiters.get(key) ?? [])
-            done()
+        ownLandings.cameHome(movement.sourceAttack)
     }))
-
-    const ownMarch = movement => movement.owner?.ownerID == playerInfo.playerID && movement.targetOwner?.ownerID != playerInfo.playerID
-        && movement.kingdomID == kingdomID && movement.targetAttack?.type == type
-    /**
-     * Camp -> when the last of the plugin's marches on it landed, and when the last march home from it came. "ended"
-     * comes up to 10 s after the landing, by when a train's next hit may have landed and turned home.
-     */
-    const landedAt = new Map(), homeAt = new Map()
-    /** Camp -> the waits for its next march home. */
-    const homeWaiters = new Map()
-    movementEvents.on("ended", movement => {
-        if (ownMarch(movement))
-            landedAt.set(keyOf(movement.targetAttack), Math.min(Date.now(), movement.arrivesAt))
-    })
-
-    /**
-     * Until when an attack on `camp` should wait for one of the plugin's landings on it: one due within
-     * LANDING_WINDOW_MS, or one that ended with no march home seen since, each given HOME_WAIT_MS for its march home.
-     * 0 when none is pending. A march home seen at most LANDING_WINDOW_MS before a march's arrival counts as its own.
-     */
-    function landingPendingUntil(camp, now = Date.now()) {
-        const key = keyOf(camp), home = homeAt.get(key) ?? -Infinity
-        const landings = movements.filter(march => ownMarch(march) && keyOf(march.targetAttack) == key)
-            .map(march => march.arrivesAt).filter(at => at <= now + LANDING_WINDOW_MS && at - LANDING_WINDOW_MS > home)
-        if ((landedAt.get(key) ?? -Infinity) > home)
-            landings.push(landedAt.get(key))
-        return landings.length ? Math.max(...landings) + HOME_WAIT_MS : 0
-    }
-
-    /** Resolves at the next march home from the camp `key`, or at `until`. */
-    const homeOr = (key, until) => new Promise(resolve => {
-        const done = () => {
-            clearTimeout(timer)
-            homeWaiters.get(key)?.delete(done)
-            resolve()
-        }
-        const timer = setTimeout(done, until - Date.now())
-        homeWaiters.set(key, (homeWaiters.get(key) ?? new Set()).add(done))
-    })
-
-    /**
-     * Whether an attack on `camp` may leave now. With one of the plugin's landings on it pending, or the skip of the
-     * last one's wait still under way, it waits, outside the attack queue so other plugins' attacks go on, for the march
-     * home and the skip of the wait it brings, and may leave only if the camp is ready then.
-     */
-    async function clearOfOwnLandings(camp, turn) {
-        if (landingPendingUntil(camp) <= Date.now() && !(camp.extraData[2] > 0))
-            return true
-        await turn.outsideQueue(async () => {
-            for (let until; (until = landingPendingUntil(camp)) > Date.now();)
-                await homeOr(keyOf(camp), until)
-            await skipTarget(camp)
-        }, { unsent: true })
-        return !(camp.extraData[2] > 0)
-    }
 
     const advisor = profile.advisor && eventAdvisor(ADVISORS[profile.advisor], eventID, { activated: "campAdvisorActivated", refused: "campAdvisorRefused", inactive: "campAdvisorInactive" })
     const runs = profile.advisor && advisorRuns(ADVISORS[profile.advisor], type, {
@@ -418,7 +354,7 @@ function eventCampAttacks(profile, filename) {
             // A run shares its camp with other runs, up to the player's number of commanders, but not with plain attacks.
             const runsPerCamp = sending.run > 1 ? Math.max(1, Math.floor(Number(options.campAdvisorCommanders)) || 2) : 1
             queue.busy = area => runs?.on(area) >= runsPerCamp ||
-                (sending.run > 1 && movements.some(march => ownMarch(march) && !march.advisor && keyOf(march.targetAttack) == keyOf(area)))
+                (sending.run > 1 && movements.some(march => ownLandings.ownMarch(march) && !march.advisor && keyOf(march.targetAttack) == keyOf(area)))
             for (let tries = 0; tries < 2; tries++) {
                 const areaInfo = queue.pick(movements.filter(march => march.kingdomID == kingdomID))
                 if (!areaInfo)
@@ -464,7 +400,7 @@ function eventCampAttacks(profile, filename) {
                     const { level } = read
                     const context = {
                         level, extraData: areaInfo.extraData, campID: read.campID, dryRun: options.dryRun, deleteReports: options.deleteReports,
-                        beforeSend: () => clearOfOwnLandings(areaInfo, turn),
+                        beforeSend: () => ownLandings.clear(areaInfo, turn),
                     }
                     const advise = attackInfo => sending.run > 1 && Object.assign(attackInfo, advisorFields(ADVISORS[profile.advisor].type, sending.run))
                     let lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
