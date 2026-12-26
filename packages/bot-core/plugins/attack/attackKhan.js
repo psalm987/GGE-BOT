@@ -76,6 +76,7 @@ if (require('node:worker_threads').isMainThread)
 
 const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
+const { campLandings } = require("../../campLandings.js")
 const { movementEvents, movements, castles, AreaType, KingdomID, ClientCommands, ClassTypes } = require("../../protocols.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, fillEventTools, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, resyncUnits, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
@@ -142,6 +143,7 @@ const skipTarget = oneSkipPerCamp(async areaInfo => {
         saidOutOfSkips = false
     }
 })
+const ownLandings = campLandings({ type, kingdomID, skipTarget })
 /** With no attack to send now, the plugin looks again after this long at least and at most, in milliseconds. */
 const IDLE_MS = [5_000, 60_000]
 /** While no Khan camp is found the wait before the next look doubles from the first to the second, in milliseconds. */
@@ -170,6 +172,7 @@ movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTyp
 
     learnCamp(movement.sourceAttack)
     skipTarget(movement.sourceAttack).catch(e => console.warn(e))
+    ownLandings.cameHome(movement.sourceAttack)
 })
 
 let nomadsPoints = 0
@@ -550,7 +553,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
 
                 const campInfo = campInfoOf(areaInfo)
                 const level = levelOf(campInfo)
-                const context = { level, extraData: areaInfo.extraData, campID: campInfo?.eventAutoScalingCampID ?? campInfo?.id, dryRun: options.dryRun }
+                const context = { level, extraData: areaInfo.extraData, campID: campInfo?.eventAutoScalingCampID ?? campInfo?.id, dryRun: options.dryRun, beforeSend: () => ownLandings.clear(areaInfo, turn) }
                 const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(type), ranged: options.spyWaveRanged !== false })
 
                 if (army.mode == "waves") {

@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 const ME = 7
-const AreaType = { mainCastle: 1, nomadCamp: 27, samCamp: 29, daimyoCastle: 37 }
+const AreaType = { mainCastle: 1, nomadCamp: 27, samCamp: 29, khanCamp: 35, daimyoCastle: 37 }
 const COOLING_DOWN = Number(Object.entries(require("../err.json")).find(([, name]) => name == "COOLING_DOWN")[0])
 /** protocols.js says a march ended this long after it arrived. */
 const MOVEMENT_DONE_AFTER_MS = 10_000
@@ -22,12 +22,12 @@ function repeatable(seed = 1) {
 }
 
 /**
- * The Nomad plugin in skip mode and the real attack queue against a game with one camp, whose every hit starts an hour's
+ * The Nomad or Khan `plugin` in skip mode and the real attack queue against a game with one camp, whose every hit starts an hour's
  * wait and which refuses a `cra` during it. Runs for `runMs` with `commanders` on a march of `travelMs` each way,
  * and the game answers after `replyMs`.
  * Returns when each accepted `cra` left, the most marches on their way to the camp at once, and how many were refused.
  */
-async function train({ commanders, travelMs, runMs, delay, replyMs = 150 }) {
+async function train({ plugin = "attackNomads", commanders, travelMs, runMs, delay, replyMs = 150 }) {
     vi.useFakeTimers()
     for (const level of ["log", "info", "warn", "debug"])
         vi.spyOn(console, level).mockImplementation(() => {})
@@ -35,7 +35,9 @@ async function train({ commanders, travelMs, runMs, delay, replyMs = 150 }) {
     bot.playerInfo.playerID = ME
     bot.botConfig.plugins.attack = { attackLimit: "", ...delay }
     bot.botConfig.plugins.attackNomads = { targetMode: 2, targetX: 110, targetY: 105, horse: 0, eventDifficulty: 12 }
-    const camp = { x: 110, y: 105, type: AreaType.nomadCamp, extraData: [0, 0, 0, 0, 0, 5], timeSinceRequest: 0 }
+    bot.botConfig.plugins.attackKhan = { commanderWhiteList: "1-99", eventDifficulty: 12 }
+    const khan = plugin == "attackKhan"
+    const camp = { x: 110, y: 105, type: khan ? AreaType.khanCamp : AreaType.nomadCamp, extraData: khan ? [0, 0, 0, 0, 0, 0, 5] : [0, 0, 0, 0, 0, 5], timeSinceRequest: 0 }
     const movementEvents = new EventEmitter(), movements = []
     const sentAt = []
     let mostOnTheWay = 0, marching = 0, refusals = 0
@@ -59,7 +61,7 @@ async function train({ commanders, travelMs, runMs, delay, replyMs = 150 }) {
             movements.splice(movements.indexOf(march), 1)
             movementEvents.emit("ended", march)
         }, MOVEMENT_DONE_AFTER_MS)
-        movementEvents.emit("returning", { targetOwner: { ownerID: ME }, sourceAttack: camp })
+        movementEvents.emit("returning", { owner: { ownerID: ME }, targetOwner: { ownerID: ME }, sourceAttack: camp })
         setTimeout(release, travelMs, march.lordID)
     }
     bot.sendXT = async (cmd, params) => {
@@ -86,10 +88,11 @@ async function train({ commanders, travelMs, runMs, delay, replyMs = 150 }) {
         reply(cmd, { AAM: { UM: { L: { ID: p.LID, VIS: p.LID } }, M: { KID: 0, TA: [0, camp.x, camp.y], TT: travelMs / 1000, PT: 0 } } })
     }
     const protocols = {
-        castles: [castle], movements, movementEvents, ClassTypes: {}, AreaType, resources: { pegasusTicket: 0, coins: 0 },
+        castles: [castle], movements, movementEvents, ClassTypes: {}, AreaType, KingdomID: { greatEmpire: 0 }, resources: { pegasusTicket: 0, coins: 0 },
         activeEvent: () => ({ EID: 72 }), lookTurn: task => task(),
         ClientCommands: {
             getAreaInfo: async () => ({ areaInfo: [camp] }),
+            getNextMapObject: async () => ({ areaInfo: camp, result: 0 }),
             skipTarget: async () => {
                 await new Promise(done => setTimeout(done, replyMs))
                 camp.extraData = camp.extraData.with(2, 0)
@@ -102,8 +105,8 @@ async function train({ commanders, travelMs, runMs, delay, replyMs = 150 }) {
         waitForCommanderAvailable: () => free.length ? Promise.resolve(free.shift()) : new Promise(resolve => wanting.push(resolve)),
         freeCommander: release, commanderRefused: release, commanderStationed() {},
     }
-    loadModule("plugins/attack/attackNomads.js", {
-        bot, items: { eventAutoScalingCamps: [{ eventAutoScalingCampID: 5, camplevel: "50", coolDown: "3600" }] },
+    loadModule(`plugins/attack/${plugin}.js`, {
+        bot, items: { eventAutoScalingCamps: [{ eventAutoScalingCampID: 5, camplevel: "50", playerRageCap: "1500", coolDown: "3600" }] },
         extra: { protocols, "protocols.js": protocols, "./attack.js": engine, "../commander.js": commander, "../skips.js": { spendSkip: () => "MS5" } },
     })
     bot.events.emit("eventStart", { EID: 72, EDID: 3, RS: 86400 })
@@ -140,4 +143,12 @@ test("a hit that lands while the attack screen loads holds the train up for seco
     expect(refusals).toBe(0)
     expect(gaps.length).toBeGreaterThan(5)
     expect(Math.max(...gaps)).toBeLessThan(20)
+})
+
+test("Khan attacks wait for their own landings instead of going into the wait they start", async () => {
+    const { sentAt, refusals } = await train({ plugin: "attackKhan", commanders: 25, travelMs: 96_000, runMs: 300_000, delay: EIGHT_SECONDS })
+    const gaps = gapsOnceLanding(sentAt, 96_000)
+    expect(refusals).toBe(0)
+    expect(gaps.length).toBeGreaterThan(12)
+    expect(Math.max(...gaps)).toBeLessThan(15)
 })
