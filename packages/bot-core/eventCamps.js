@@ -218,6 +218,8 @@ function campQueue(target, areas = [], room = () => 1) {
         },
         /** The earliest time a camp that isn't busy is ready, or Infinity with none. */
         nextReadyAt: () => Math.min(Infinity, ...areas.filter(area => !queue.busy(area)).map(readyFrom)),
+        /** The earliest time `pick` may hand out a camp that isn't busy, or Infinity with none: while skips may be spent, a camp's wait doesn't count. */
+        nextPickAt: (now = Date.now()) => Math.min(Infinity, ...areas.filter(area => !queue.busy(area)).map(queue.maySkip(now) ? heldUntil : readyFrom)),
     }
     return queue
 }
