@@ -30,7 +30,7 @@ You keep up to 30 presets across all your accounts. The page shows how many you 
 
 ## Presets on several accounts {% #accounts %}
 
-Each account sends a preset with its own army. The troops and {% term id="tool" %}tools{% /term %} a preset names must be in the castle of the account that sends it. As with waves you write in a module's settings, the bot waits while that castle holds less than a slot needs. A wave set to an in-game preset sends the preset saved in the game on the sending account, so the same slot can hold different troops on two accounts.
+Each account sends a preset with its own army. The troops and {% term id="tool" %}tools{% /term %} a preset names must be in the castle of the account that sends it. As with waves you write in a module's settings, the bot waits while that castle holds less than a slot needs, unless [similar troops may stand in](/modules/#stand-ins). A wave set to an in-game preset sends the preset saved in the game on the sending account, so the same slot can hold different troops on two accounts.
 
 Presets made before they were shared now show on all your accounts. If two of your accounts had a preset with the same name, the newer one now ends with its account's name in brackets, such as "Wall (Ravenmoor)". Removing an account keeps your presets.
 
@@ -48,7 +48,7 @@ The same editor appears in the settings of the attack modules when **Army** is s
 - {% ui key="client:waves.support.title" /%} has 3 slots for tools that go with the whole attack.
 - {% ui key="client:waves.courtyard.title" /%} has 8 rows for the {% term id="courtyard" %}courtyard{% /term %}.
 
-An amount above what a side can hold fills the side. The bot waits while the castle holds less than a slot needs.
+An amount above what a side can hold fills the side. The bot waits while the castle holds less than a slot needs, unless [similar troops may stand in](/modules/#stand-ins).
 
 {% status kind="beta" /%} Each wave can also come from an {% ui key="client:waves.kind.preset" /%}, one of the presets you saved in the game. The list always offers slots 1 to 30, so you can set up your waves before the bot's first run. Pick the slot by the number the game shows for it. The bot reads your presets from the game a few minutes after it starts, or with its first attack. After that, the list shows each saved preset by name and marks the slots the game didn't list.
 

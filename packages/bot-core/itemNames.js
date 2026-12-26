@@ -13,6 +13,9 @@ try {
     console.debug("unitsUnreadable", String(error?.message ?? error))
 }
 
+/** The items file's row of a unit or tool, or undefined. */
+const unitOf = wodID => units.find(unit => unit.wodID == wodID)
+
 /** The items' names in the game's English, with their level, as the logs name rewards. One the game data lacks reads `#` and its wodID. */
 function namesOf(wodIDs) {
     let english = {}
@@ -23,10 +26,10 @@ function namesOf(wodIDs) {
     }
     const nameKeyOf = nameKeyFinder(english)
     return wodIDs.map(wodID => {
-        const unit = units.find(unit => unit.wodID == wodID)
+        const unit = unitOf(wodID)
         const item = unit && itemOf(unit, english, nameKeyOf)
         return (item ? item.level ? `${item.name} (level ${item.level})` : item.name : `#${wodID}`).slice(0, 100)
     })
 }
 
-module.exports = { namesOf }
+module.exports = { namesOf, unitOf }

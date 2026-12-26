@@ -182,6 +182,64 @@ describe("a plan the castle can't fill", () => {
     })
 })
 
+describe("troops that stand in for one that ran out", () => {
+    const STRONG = 610, NEAR = 611, WEAK = 612, WOLF = 277
+    const role = (wodID, amount, meleeAttack, info) => melee(wodID, amount, { meleeAttack, ...info })
+    const wave = (...units) => ({ kind: "custom", left: { tools: [], units }, front: { tools: [], units: [] }, right: { tools: [], units: [] } })
+    const planOf = (units, rest) => ({ kind: "manual", waves: [wave(...units)], rw: [], ast: [null, null, null], standIns: true, ...rest })
+    /** What each slot of the left flank sends, and the stock left. */
+    function send(plan, stock) {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        vi.spyOn(console, "log").mockImplementation(() => {})
+        const empty = n => ({ T: [[-1, 0]], U: Array.from({ length: n }, () => [-1, 0]) })
+        const attack = { A: [{ L: empty(plan.waves[0].left.units.length), M: empty(0), R: empty(0) }], RW: [], AST: [-1, -1, -1] }
+        fillFromPlan(attack, plan, stock, { flankUnits: 100, frontUnits: 0, flankTools: 50, frontTools: 0, courtyard: 0 }, { kingdom: 0, areaType: 2 })
+        return attack.A[0].L.U
+    }
+
+    test("the weakest of the same role that is no weaker goes, for the whole slot", () => {
+        const stock = [role(MELEE, 5, 100), role(STRONG, 500, 300), role(NEAR, 500, 120), role(WEAK, 500, 90), ranged(RANGED, 500, { rangeAttack: 100 })]
+        expect(send(planOf([slot(MELEE, 30)]), stock)).toEqual([[NEAR, 30]])
+        expect(stock.map(unit => unit.amount)).toEqual([5, 500, 470, 500, 500])
+    })
+
+    test("with none as strong left, the strongest of the weaker ones goes", () => {
+        expect(send(planOf([slot(MELEE, 30)]), [role(MELEE, 0, 100), role(STRONG, 29, 300), role(WEAK, 500, 90), role(NEAR, 500, 20)])).toEqual([[WEAK, 30]])
+    })
+
+    test("a troop the plan names fills its own slots first", () => {
+        const stock = [role(MELEE, 0, 100), role(NEAR, 40, 120), role(STRONG, 500, 300)]
+        expect(send(planOf([slot(MELEE, 30), slot(NEAR, 40)]), stock)).toEqual([[STRONG, 30], [NEAR, 40]])
+    })
+
+    test("a side still holds no more than its room", () => {
+        expect(send(planOf([slot(MELEE, 80), slot(NEAR, 80)]), [role(MELEE, 0, 100), role(NEAR, 500, 120)])).toEqual([[NEAR, 80], [NEAR, 20]])
+    })
+
+    test.each([
+        ["wolves", role(WOLF, 500, 100)], ["troops that eat beef", role(NEAR, 500, 100, { beefSupply: "1" })], ["Berimond's auxiliaries", role(NEAR, 500, 100, { isAuxiliary: "1" })],
+        ["defenders", role(NEAR, 500, 100, { fightType: 1 })], ["the other role", ranged(RANGED, 500, { rangeAttack: 100 })],
+    ])("%s never stand in, so the attack waits", (_, other) => {
+        const stock = [role(MELEE, 5, 100), other]
+        expect(() => send(planOf([slot(MELEE, 30)]), stock)).toThrow("NO_MORE_TROOPS")
+        expect(stock.map(unit => unit.amount)).toEqual([5, 500])
+    })
+
+    test("no tool is swapped for another", () => {
+        const plan = planOf([slot(MELEE, 30)])
+        plan.waves[0].left.tools = [slot(LADDER, 20)]
+        expect(() => send(plan, [role(MELEE, 500, 100), tool(MANTLET, 400, { wallBonus: "10" })])).toThrow("NO_MORE_TROOPS")
+    })
+
+    test.each([[true, 1], [false, 0], [undefined, 0]])("the plugin's switch at %s decides", async (standInTroops, sent) => {
+        const stock = inventory().map(unit => unit.unitInfo.wodID == MELEE ? { ...unit, amount: 5 } : unit)
+        const { cra } = await barons({ ...waves(), standInTroops }, { inventory: [...stock, role(NEAR, 500, 120)] })
+        expect(Number(Boolean(cra))).toBe(sent)
+        if (sent)
+            expect(cra.A[0].M.U[0]).toEqual([NEAR, 100])
+    })
+})
+
 describe("a wave setting the bot can't send stops the plugin and says why", () => {
     const withPreset = () => ({ ...plan(), waves: [{ kind: "preset", preset: 3 }, ...plan().waves.slice(1)] })
     test.each([
