@@ -54,11 +54,22 @@ describe("a stored wave plan becomes the cra", () => {
         expect(held).toEqual({ [MELEE]: 900 - 180, [RANGED]: 800 - 95, [LADDER]: 390, [MANTLET]: 395, [RAM]: 392, [HORN]: 1 })
     })
 
-    test("wave 4 repeats for every wave a commander adds", async () => {
+    test("the waves a commander adds past the plan's own go out empty", async () => {
         const { cra } = await barons(waves(), { inventory: inventory(), effects: { additionalWaves: 2 } })
         expect(cra.A).toHaveLength(6)
-        expect(cra.A[4]).toEqual(cra.A[3])
-        expect(cra.A[5]).toEqual(cra.A[3])
+        expect(cra.A.slice(4)).toEqual([emptyCraWave, emptyCraWave])
+    })
+
+    test("a one-wave plan sends its troops and tools once, however many waves the commander has", async () => {
+        const only = emptyCustomWave()
+        only.left = { tools: [slot(LADDER, 5), slot(MANTLET, 9)], units: [slot(RANGED, 100), null] }
+        const { cra, castle } = await barons(waves({ ...emptyPlan(), waves: [only] }), { inventory: inventory() })
+        expect(cra.A).toEqual([
+            { ...emptyCraWave, L: { T: [[LADDER, 5], [MANTLET, 9]], U: [[RANGED, 100], EMPTY] } },
+            emptyCraWave, emptyCraWave, emptyCraWave,
+        ])
+        const held = Object.fromEntries(castle.unitInventory.map(unit => [unit.unitInfo.wodID, unit.amount]))
+        expect(held).toMatchObject({ [RANGED]: 700, [LADDER]: 395, [MANTLET]: 391 })
     })
 
     test("a six-wave plan sends all six waves while the commander adds two, each as written", async () => {
@@ -375,11 +386,11 @@ describe("what the game limits in a wave plan, as Lazy Lord's attackTemplates.js
         expect(console.warn).toHaveBeenCalledWith("armyToolNotAllowed", NPC_SHIELD)
     })
 
-    test("a support tool that adds waves (effect type 156) adds them to the attack, filled as the plan's last wave", () => {
+    test("a support tool that adds waves (effect type 156) adds them to the attack, empty past the plan's own", () => {
         const attack = army().fillFromPlan(cra(1), withTools([null, null], [WARWAGON, null, null]), units(), room, { kingdom: 0, areaType: 27 })
         expect(attack.AST).toEqual([WARWAGON, -1, -1])
         expect(attack.A).toHaveLength(3)
-        expect(attack.A.map(wave => wave.L.U[0])).toEqual([[MELEE, 10], [MELEE, 10], [MELEE, 10]])
+        expect(attack.A.map(wave => wave.L.U[0])).toEqual([[MELEE, 10], EMPTY, EMPTY])
     })
 })
 
