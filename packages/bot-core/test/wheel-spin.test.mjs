@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 import { PluginCatalogEntry } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
-const { loadModule, fakeBot } = require("./harness/load.cjs")
+const { loadModule, fakeBot, applyPluginOptions } = require("./harness/load.cjs")
 const { PluginStatus, StatusUser } = require("../actions.json")
 const en = require("../locales/en.json")
 const captured = require("./fixtures/protocol/daily-20261121.json").lws_1
@@ -75,14 +75,14 @@ describe("the catalog entry", () => {
         const entry = { key: "wheelSpin", force: Boolean(mod.force), hidden: Boolean(mod.hidden), options: mod.pluginOptions }
         expect(PluginCatalogEntry.safeParse(entry).error).toBeUndefined()
         expect(entry.force).toBe(false)
-        expect(Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))).toEqual({ wheelClassic: false, wheelAffluence: true, wheelKeepTickets: 0, wheelMaxPerDay: 0, fortuneTeller: false })
+        expect(Object.fromEntries(mod.pluginOptions.map(o => [o.key, o.default]))).toEqual({ wheelClassic: false, wheelAffluence: true, wheelMaxTickets: 0, wheelKeepTickets: 0, wheelMaxPerDay: 0, fortuneTeller: false })
     })
 
     test.each([
-        "wheelSpin", "wheelSpin.description", "wheelClassic", "wheelAffluence", "wheelKeepTickets", "wheelMaxPerDay",
-        "wheelSpin.wheelClassic.help", "wheelSpin.wheelAffluence.help", "wheelSpin.wheelKeepTickets.help", "wheelSpin.wheelMaxPerDay.help",
+        "wheelSpin", "wheelSpin.description", "wheelClassic", "wheelAffluence", "wheelMaxTickets", "wheelKeepTickets", "wheelMaxPerDay",
+        "wheelSpin.wheelClassic.help", "wheelSpin.wheelAffluence.help", "wheelSpin.wheelMaxTickets.help", "wheelSpin.wheelKeepTickets.help", "wheelSpin.wheelMaxPerDay.help",
         "fortuneTeller", "wheelSpin.fortuneTeller.help",
-        "statusWheelSpinStarting", "statusWheelSpinBothOff", "statusWheelSpinNoWheel", "statusWheelSpinNoTickets", "statusWheelSpinDayLimit",
+        "statusWheelSpinStarting", "statusWheelSpinBothOff", "statusWheelSpinNoWheel", "statusWheelSpinNoTickets", "statusWheelSpinTicketLimit", "statusWheelSpinDayLimit",
         "statusWheelSpinProMode", "statusWheelSpinRefused", "statusWheelSpinSpun", "wheelSpinPrize", "wheelSpinRefused", "wheelSpinNoReply",
     ])("en.json names %s", key => {
         expect(en[key]).toEqual(expect.any(String))
@@ -127,10 +127,12 @@ describe("the Fortune Teller", () => {
 })
 
 describe("a spin", () => {
-    test("is the captured request, sent a few minutes after login, and the prize is logged", async () => {
+    test("is the captured request, sent within a minute of login, and the prize is logged", async () => {
         const { spins, logs, held } = run({ options: { wheelMaxPerDay: 1 } })
-        await vi.advanceTimersByTimeAsync(2 * MINUTE)
+        await vi.advanceTimersByTimeAsync(15_000)
         expect(spins()).toEqual([])
+        await vi.advanceTimersByTimeAsync(MINUTE)
+        expect(spins().length).toBe(1)
 
         await vi.advanceTimersByTimeAsync(HOUR)
         expect(spins()).toEqual([captured.payload])
@@ -144,6 +146,97 @@ describe("a spin", () => {
         expect(spins().length).toBe(12)
         const gaps = sentAt.slice(1).map((at, i) => at - sentAt[i])
         expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
+    })
+})
+
+describe("a player who tries it out", () => {
+    test("sees it spin in a run of 139 seconds, with 836 tickets and 300 to keep", async () => {
+        const { spins } = run({ tickets: [836, 108], options: { wheelKeepTickets: 300 }, prize: ["STO", 1000] })
+        await vi.advanceTimersByTimeAsync(139_000)
+        expect(spins().length).toBeGreaterThan(3)
+    })
+})
+
+describe("settings saved while the bot runs", () => {
+    test("take effect within seconds, with no restart", async () => {
+        const { bot, spins, status } = run({ tickets: [20, 0], options: { wheelKeepTickets: 20 }, prize: ["STO", 1000] })
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
+        expect(spins()).toEqual([])
+        expect(status().reasonKey).toBe("statusWheelSpinNoTickets")
+
+        applyPluginOptions(bot.botConfig.plugins.wheelSpin, { state: true, wheelKeepTickets: 18 })
+        bot.events.emit("configModified")
+        await vi.advanceTimersByTimeAsync(MINUTE)
+        expect(spins().length).toBe(2)
+    })
+
+    test("stop a wheel that is switched off between two spins", async () => {
+        const { bot, spins } = run({ tickets: [500, 0], prize: ["STO", 1000] })
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
+        applyPluginOptions(bot.botConfig.plugins.wheelSpin, { state: true, wheelAffluence: false })
+        bot.events.emit("configModified")
+        const before = spins().length
+        expect(before).toBeGreaterThan(0)
+        await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(spins().length).toBe(before)
+    })
+})
+
+describe("the tickets to use in each wheel event", () => {
+    const options = { wheelMaxTickets: 3 }
+
+    test("stop the wheel at that many tickets and say so", async () => {
+        const { spins, held, status } = run({ tickets: [500, 0], options, prize: ["STO", 1000] })
+        await vi.advanceTimersByTimeAsync(5 * HOUR)
+        expect(spins().length).toBe(3)
+        expect(held.SLWT).toBe(497)
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusWheelSpinTicketLimit", params: { limit: 3 } })
+    })
+
+    test("are counted in tickets, 30 for a spin of the classic wheel, and per wheel", async () => {
+        const { spins } = run({ tickets: [500, 500], options: { wheelClassic: true, wheelMaxTickets: 70 }, prize: ["STO", 1000], events: [wheelEvent(CLASSIC), wheelEvent(AFFLUENCE)] })
+        await vi.advanceTimersByTimeAsync(5 * HOUR)
+        expect(spins().filter(p => p.LWET == 0).length).toBe(2)
+        expect(spins().filter(p => p.LWET == 1).length).toBe(70)
+    })
+
+    test("can be raised during the event, and the tickets already used still count", async () => {
+        const { bot, spins } = run({ tickets: [500, 0], options, prize: ["STO", 1000] })
+        await vi.advanceTimersByTimeAsync(HOUR)
+        applyPluginOptions(bot.botConfig.plugins.wheelSpin, { state: true, wheelMaxTickets: 5 })
+        bot.events.emit("configModified")
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(spins().length).toBe(5)
+    })
+
+    test("are not handed back by a restart or a new day in the same event", async () => {
+        const first = run({ tickets: [500, 0], options, prize: ["STO", 1000], events: [wheelEvent(AFFLUENCE, 40 * 3600)] })
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(first.spins().length).toBe(3)
+        first.bot.events.emit("unload")
+
+        const second = run({ tickets: [497, 0], options, prize: ["STO", 1000], at: "2026-11-22T10:00:00Z", events: [wheelEvent(AFFLUENCE, 16 * 3600)], carried: JSON.parse(JSON.stringify(first.lastReport())) })
+        await vi.advanceTimersByTimeAsync(5 * HOUR)
+        expect(second.spins()).toEqual([])
+    })
+
+    test("are not handed back when the game extends the event", async () => {
+        const { bot, spins } = run({ tickets: [500, 0], options, prize: ["STO", 1000], events: [wheelEvent(AFFLUENCE, 2 * 3600)] })
+        await vi.advanceTimersByTimeAsync(HOUR)
+        bot.xtHandler.emit("sei", { E: [wheelEvent(AFFLUENCE, 6 * 3600)] }, 0)
+        await vi.advanceTimersByTimeAsync(3 * HOUR)
+        bot.xtHandler.emit("sei", { E: [wheelEvent(AFFLUENCE, 3 * 3600)] }, 0)
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(spins().length).toBe(3)
+    })
+
+    test("start again when the next event starts", async () => {
+        const { bot, spins } = run({ tickets: [500, 0], options, prize: ["STO", 1000], events: [wheelEvent(AFFLUENCE, 2 * 3600)] })
+        await vi.advanceTimersByTimeAsync(5 * HOUR)
+        expect(spins().length).toBe(3)
+        bot.xtHandler.emit("sei", { E: [wheelEvent(AFFLUENCE)] }, 0)
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(spins().length).toBe(6)
     })
 })
 
