@@ -10,6 +10,7 @@ const { waitForCommanderAvailable, freeCommander, commanderRefused, commanderSta
 const { ADVISORS, advisorFields, eventAdvisor, advisorRuns } = require("../../advisor.js")
 const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { shortageIsNews } = require("../../troopShortage.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { parseTarget, campQueue, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
@@ -723,7 +724,8 @@ function eventCampAttacks(profile, filename) {
                     stopAtRunLimit()
             } catch (e) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
-                console.warn(e)
+                if (e != "NO_MORE_TROOPS" || shortageIsNews(filename, castle))
+                    console.warn(e)
                 if (sending.camp && ["ATTACK_SCREEN_REFUSED", "COOLING_DOWN"].includes(e))
                     queue.refused(sending.camp)
                 else if (sending.camp && e == "WONT_REACH_IN_TIME")
