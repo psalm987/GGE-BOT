@@ -144,6 +144,17 @@ Every attack module has an **Army** setting with two choices.
 
 A plan in Waves is never swapped for {% term id="autofill" %}Autofill{% /term %} behind your back. If the waves can't be sent as written, the module stops and the status says why.
 
+#### When a troop runs out {% #stand-ins %}
+
+An attack in Waves waits while the castle holds fewer of a troop than a slot needs. Turn on **When a troop runs out, send a similar one** and another troop takes the whole slot instead. It is off by default, because it can spend troops you save for something else.
+
+- Melee troops replace melee troops, and ranged troops replace ranged ones.
+- The bot takes the weakest troop that is at least as strong as the missing one. When it has none, it takes the strongest of the weaker ones.
+- The other troops in your waves fill their own slots first.
+- Wolves, troops that eat beef and Berimond's own auxiliary troops never stand in. Tools are never swapped.
+
+The {% term id="log" %}log{% /term %} names the swap. When no troop fits, the attack waits as before. A weaker army can lose, so check your first reports.
+
 ### Tools {% #tools %}
 
 Most attack modules put siege tools in the first wave, and event tools in later waves during events. Some modules can also buy tools from the armourer for their own castle when it runs low. The Armourer tab of [Shops](/modules/shops/#armourer) does the same for any castle you list.

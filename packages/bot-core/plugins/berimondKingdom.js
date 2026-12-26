@@ -60,7 +60,7 @@ const { statusReporter, finishPlugin } = require("../pluginStatus.js")
 const { pluginMemory } = require("../pluginMemory.js")
 const { MAIN_CASTLE } = require("../legacyOptions.js")
 const plan = require("../berimondKingdomPlan.js")
-const { newResults, resultCounter, advisorTotals } = require("../berimondResults.js")
+const { LOSSES_TO_LEAVE, newResults, resultCounter, towerLosses, advisorTotals } = require("../berimondResults.js")
 
 const { KINGDOM } = plan
 const options = botConfig.plugins[path.basename(__filename, ".js")] ?? {}
@@ -99,6 +99,8 @@ let points
 let freeSpace
 /** Counts how the attacks end, from the event's start. */
 let counter
+const losses = towerLosses()
+const keyOf = area => `${area.x}:${area.y}`
 
 const camp = () => castles.find(c => c.kingdomID == KINGDOM && c.areaInfo?.type == AreaType.beriCastle)
 const mainCastle = () => castles.find(c => c.kingdomID == 0 && c.areaInfo?.type == AreaType.mainCastle)
@@ -185,8 +187,16 @@ async function nextTower() {
             return undefined
         queue = plan.newQueue(towers, { ordered: true })
     }
-    if (queue.find)
-        return findTower()
+    counter?.judge()
+    if (queue.find) {
+        const found = await findTower()
+        const leftMs = found ? losses.leftFor(keyOf(found)) : 0
+        if (leftMs == 0)
+            return found
+        // The game's finder may name another tower before the wait is over.
+        await sleep(Math.min(leftMs, jitter(2 * MINUTE)))
+        return undefined
+    }
     while (!over && !queue.stop) {
         const free = plan.firstFree(queue, Date.now())
         queue = free.queue
@@ -195,6 +205,10 @@ async function nextTower() {
             return undefined
         }
         const tower = queue.towers[0]
+        if (losses.leftFor(tower.key) > 0) {
+            queue = plan.holdTower(queue, tower.key, Date.now())
+            continue
+        }
         const { areaInfo, result } = await ClientCommands.preSpyInfo(tower.x, tower.y, KINGDOM, false).catch(() => ({ result: -1 }))
         const look = result == 0 ? plan.readLook(areaInfo)
             : err[result] == "INVALID_POSITION" ? "empty" : "failed"
@@ -276,22 +290,35 @@ movementEvents.on("outgoing", movement => {
 
 // ---- How the attacks end ----
 const RESULTS_EVERY_MS = MINUTE
+/** The advisor's failure code for a run the camp could not fill (docs/protocol/advisors.md). */
+const OUT_OF_UNITS = 4
 const TOTALS_EVERY_MS = 15 * MINUTE
 /** Keeps the tally in the plugin's memory, where Grafana reads it (docs/protocol/berimond-kingdom.md). */
 function countResults() {
     const results = memory.get("results") ?? newResults(Date.now())
-    counter = resultCounter(results)
+    counter = resultCounter(results, {
+        onEnd(tower, lost) {
+            if (!losses.ended(tower, lost) || over)
+                return
+            const minutes = Math.ceil(losses.leftFor(tower) / MINUTE)
+            console.warn("berimondTowerTooStrong", tower)
+            reportStatus("waiting", "statusBerimondTowerTooStrong", { tower, losses: LOSSES_TO_LEAVE, minutes })
+        },
+    })
     const own = movement => !over && movement.owner.ownerID == playerInfo.playerID && movement.kingdomID == KINGDOM
     movementEvents.on("outgoing", movement => {
         const { lordID, lordPosition } = movement.lord
         if (!own(movement) || !Number.isFinite(lordID))
             return
         if (movement.targetAttack.type == AreaType.watchTower)
-            counter.sent({ id: movement.id, lordID, commander: lordPosition + 1, landsAt: movement.arrivesAt })
+            counter.sent({ id: movement.id, lordID, commander: lordPosition + 1, landsAt: movement.arrivesAt, tower: keyOf(movement.targetAttack) })
         else if (movement.sourceAttack.type == AreaType.watchTower)
             counter.home(lordID)
     })
-    xtHandler.on("sne", obj => Array.isArray(obj?.MSG) && obj.MSG.forEach(counter.message))
+    xtHandler.on("sne", obj => Array.isArray(obj?.MSG) && obj.MSG.forEach(message => {
+        if (counter.message(message) === OUT_OF_UNITS)
+            campIsShort()
+    }))
     let kept = JSON.stringify(results)
     chore("berimondKingdom", async () => {
         counter.judge()
@@ -317,10 +344,15 @@ function countResults() {
 /**
  * One attack on `towerInfo` from the camp, inside the account's attack queue: the attack screen (`aci`), which
  * reads the camp's troops and the commander's bonuses there, then the army and the `cra`. Undefined once the plugin
- * stopped. Throws the game's error, or "NO_MORE_TROOPS" while the camp can't fill it.
+ * stopped, or while the tower is left alone. Throws the game's error, or "NO_MORE_TROOPS" while the camp can't fill it.
  */
 async function attackOnce(beri, towerInfo, commander, army) {
-    if (over)
+    // The attack may have waited minutes for a commander or the attack limits, and the tower may have beaten others since.
+    const mayAttack = () => {
+        counter?.judge()
+        return !over && losses.leftFor(keyOf(towerInfo)) == 0
+    }
+    if (!mayAttack())
         return undefined
     const lord = await openAttackScreen(beri, towerInfo, KINGDOM, commander, { dryRun })
     const effects = lord.getEffects(towerInfo.type)
@@ -348,8 +380,12 @@ async function attackOnce(beri, towerInfo, commander, army) {
         Object.assign(attackInfo, advisorFields(ADVISORS.berimond.type, advisorAttacks))
     return sendAttack(attackInfo, KINGDOM, towerInfo.x, towerInfo.y, {
         dryRun, level, soonerMs,
-        // The attack dialog's own seconds count toward the army gap.
-        ...(soonerMs && { beforeSend: async () => (await armyGap(), !over) }),
+        async beforeSend() {
+            // The attack dialog's own seconds count toward the army gap.
+            if (soonerMs)
+                await armyGap()
+            return mayAttack()
+        },
     })
 }
 
@@ -386,7 +422,9 @@ async function afterError(error, towerInfo, beri, army) {
             return waitOutDailyLimit(reportStatus)
         case "troops":
             reportStatus("waiting", "statusBerimondWaitingTroops")
-            noteShortage(__filename, beri, missingFor(army.waves))
+            shortTools = missingFor(army.waves)
+            noteShortage(__filename, beri, shortTools)
+            campIsShort()
             return Promise.race([waitForTroops(movement => movement.kingdomID == KINGDOM), new Promise(resolve => transferLanded = resolve)])
         case "waveOneSmall":
             over = true
@@ -421,7 +459,9 @@ async function attackLoop() {
                 freeCommander(commander.lordID)
             if (!sent)
                 continue
-            queue = plan.afterAttack(queue, `${towerInfo.x}:${towerInfo.y}`, "sent").queue
+            queue = plan.afterAttack(queue, keyOf(towerInfo), "sent").queue
+            losses.sent(keyOf(towerInfo))
+            shortTools = []
             attacks++
             if (!sent.dryRun)
                 console.log("berimondAttacked", `${towerInfo.x}:${towerInfo.y}`)
@@ -481,8 +521,10 @@ function sendingCastles() {
 }
 
 const heldIn = (castle, wodID) => (castle.unitInventory ?? []).filter(u => Number(u.unitInfo?.wodID) == wodID).reduce((sum, u) => sum + u.amount, 0)
-/** What the camp lacks of the player's tools, `[wodID, amount]`. */
-const toolsNeeded = beri => toolRules.map(({ wodID, below, upTo }) => [wodID, heldIn(beri, wodID) < below ? upTo - heldIn(beri, wodID) : 0]).filter(([, n]) => n > 0)
+/** The wodIDs the last attack found too few of, empty once one left. */
+let shortTools = []
+/** What the camp lacks of the player's tools, `[wodID, amount]`: those under their mark, and those an attack waits for. */
+const toolsNeeded = beri => toolRules.map(({ wodID, below, upTo }) => [wodID, heldIn(beri, wodID) < below || shortTools.includes(wodID) ? upTo - heldIn(beri, wodID) : 0]).filter(([, n]) => n > 0)
 
 /** The transfers of the last hour, `{ at, units }`. */
 let recent = []
@@ -497,6 +539,13 @@ function backOff(...parts) {
     const ms = plan.resupplyBackoffMs(resupplyFailures)
     console.warn(...parts, Math.round(ms / MINUTE))
     return jitter(ms)
+}
+
+let wakeResupply = () => {}
+/** An attack waits for troops or tools: the camp is looked at now, unless refills fail or the listed troops must stay home. */
+function campIsShort() {
+    if (resupplyFailures == 0 && !meadLogged)
+        wakeResupply(boxMullerRandom(2 * SECOND, 5 * SECOND))
 }
 
 let transferOnWay = false
@@ -654,7 +703,7 @@ function start(info) {
     if (startingCamp && !camp())
         chore("berimondKingdom", openBerimond, boxMullerRandom(20 * SECOND, 60 * SECOND))
     if (resupplyTroops.length || toolRules.length)
-        chore("berimondKingdom", resupply, boxMullerRandom(20 * SECOND, 40 * SECOND))
+        wakeResupply = chore("berimondKingdom", resupply, boxMullerRandom(20 * SECOND, 40 * SECOND))
 }
 
 eventGate.onStop(EVENT, eventOver)
