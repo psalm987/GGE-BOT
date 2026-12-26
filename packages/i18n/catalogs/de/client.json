@@ -88,6 +88,7 @@
   "emailWhen.station_result": "Auto-Stationierung Truppen abzieht oder die Tore öffnet",
   "emailWhen.plugin_finished": "ein Event-Plugin sich ausschaltet, sobald sein Event vorbei ist",
   "emailWhen.commander_conflict": "etwas anderes, etwa einer der Berater des Spiels, Feldherren losschickt, die der Bot nutzt",
+  "emailWhen.troops_short": "einem Angriffs-Plugin seit 30 Minuten Truppen oder Werkzeuge fehlen",
   "emailWhen.sentTo": "E-Mails gehen an {{email}}. Jede davon erscheint auch unter der Glocke, egal was Ihr hier wählt.",
   "emailWhen.unverified": "Bestätigt Eure E-Mail-Adresse, um sie zu erhalten. Bis dahin erscheinen sie nur unter der Glocke.",
   "discordStatus.title": "Status-Kanal auf Discord",

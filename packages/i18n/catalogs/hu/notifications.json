@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Parancsnokok: {{list}}.",
   "commander_conflict.plugins": "Parancsnokokat használó botbővítmények: {{list}}.",
   "commander_conflict.skipping": "A bot minden parancsnokot békén hagy egy órán át azután, hogy utoljára használatban látta. Az ütközés megszüntetéséhez kapcsold ki a tanácsadót, vagy tartsd a parancsnokait a bot parancsnoklistáin kívül.",
-  "commander_conflict.notSkipping": "A játék továbbra is elutasítja a bot támadásait velük, és 10 percen belül 3 elutasítás minden támadást 10 percre szüneteltet. Kapcsold be a(z) „A boton kívül használt parancsnokok békén hagyása” beállítást a Fiókbeállításokban, vagy kapcsold ki a tanácsadót."
+  "commander_conflict.notSkipping": "A játék továbbra is elutasítja a bot támadásait velük, és 10 percen belül 3 elutasítás minden támadást 10 percre szüneteltet. Kapcsold be a(z) „A boton kívül használt parancsnokok békén hagyása” beállítást a Fiókbeállításokban, vagy kapcsold ki a tanácsadót.",
+  "troops_short.title": "{{plugin}}: kevés az egység vagy az eszköz ({{accountName}})",
+  "troops_short.body": "Legalább 30 perce nem indított támadást innen: {{castle}}.",
+  "troops_short.missing": "A kastélyban túl kevés van ezekből a hullámtervhez: {{list}}.",
+  "troops_short.advice": "Magától folytatja, amint elég lesz belőlük a kastélyban."
 }

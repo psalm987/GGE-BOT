@@ -32,6 +32,7 @@ test("the bell links a stopped bot to its errors, and an Auto Station notice to 
     expect(logsLinkFor({ kind: "incoming_attack", accountId: A1 })).toMatch(`/a/${A1}/logs?`)
     expect(at(logsLinkFor({ kind: "incoming_attack", accountId: A1 }))).toEqual({ ...NO_FILTERS, plugins: ["autoStation"] })
     expect(at(logsLinkFor({ kind: "station_result", accountId: A1 }))).toEqual({ ...NO_FILTERS, plugins: ["autoStation"] })
+    expect(at(logsLinkFor({ kind: "troops_short", accountId: A1 }))).toEqual({ ...NO_FILTERS, levels: [1] })
 })
 
 test("a notification about no account links to the logs of the last account", () => {

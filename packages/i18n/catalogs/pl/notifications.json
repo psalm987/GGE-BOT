@@ -60,5 +60,9 @@
   "commander_conflict.commanders": "Dowódcy: {{list}}.",
   "commander_conflict.plugins": "Wtyczki bota używające dowódców: {{list}}.",
   "commander_conflict.skipping": "Bot zostawia każdego z nich w spokoju na godzinę od ostatniego razu, gdy zobaczy go w użyciu. Aby zakończyć konflikt, wyłącz doradcę albo trzymaj jego dowódców poza listami dowódców bota.",
-  "commander_conflict.notSkipping": "Gra będzie dalej odrzucać ataki bota z ich udziałem, a 3 odmowy w 10 minut wstrzymują każdy atak na 10 minut. Włącz „Zostaw w spokoju dowódców używanych poza botem” w Ustawieniach konta albo wyłącz doradcę."
+  "commander_conflict.notSkipping": "Gra będzie dalej odrzucać ataki bota z ich udziałem, a 3 odmowy w 10 minut wstrzymują każdy atak na 10 minut. Włącz „Zostaw w spokoju dowódców używanych poza botem” w Ustawieniach konta albo wyłącz doradcę.",
+  "troops_short.title": "{{plugin}}: brakuje wojsk lub narzędzi na koncie {{accountName}}",
+  "troops_short.body": "Od co najmniej 30 minut nie wysłano ataku z {{castle}}.",
+  "troops_short.missing": "W zamku jest za mało tych jednostek lub narzędzi do planu fal: {{list}}.",
+  "troops_short.advice": "Wtyczka sama wznowi ataki, gdy w zamku będzie ich dość."
 }

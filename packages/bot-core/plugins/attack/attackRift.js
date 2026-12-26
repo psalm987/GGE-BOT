@@ -32,11 +32,11 @@ const pretty = require("pretty-time")
 const err = require("../../err.json")
 const ActionType = require("../../actions.json")
 const { castles, movements, movementEvents, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, waitForTroops, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront,
+const { waitToAttack, waitOutDailyLimit, waitForCastleTroops, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront,
     getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { botConfig, events, playerInfo, status, xtHandler } = require("../../ggeBot.js")
-const { parseAutofill, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { parseAutofill, fillFromPlan, planFrom, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { usableArmy } = require("../../gamePresets.js")
 const { statusReporter } = require("../../pluginStatus.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
@@ -300,7 +300,7 @@ async function attackLoop() {
                 }
                 const inventory = castle.unitInventory.filter(unit => rift.usableAgainstBoss(unit.unitInfo, boss.id, bossEffects))
                 if (army.mode == "waves")
-                    fillFromPlan(attackInfo, rift.withoutBlockedTools(army.waves, blockedByBoss), inventory, room, { kingdom: kingdomID, areaType: type })
+                    fillFromPlan(attackInfo, planFrom(rift.withoutBlockedTools(army.waves, blockedByBoss), army.waves), inventory, room, { kingdom: kingdomID, areaType: type })
                 else
                     fillSoldiersOnly(attackInfo, inventory, autofill, room)
                 await waitForClearLanding(travelByLord.get(commander.lordID), MAX_COMMANDER_HOLD_MS)
@@ -332,7 +332,7 @@ async function attackLoop() {
                     await nap(COINS_WAIT_MS)
                     break
                 case "NO_MORE_TROOPS":
-                    await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)
+                    await waitForCastleTroops(castle, __filename, army.waves)
                     break
                 case "ATTACK_LIMIT_REACHED":
                     await waitOutDailyLimit(reportStatus)

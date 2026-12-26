@@ -94,6 +94,7 @@
   "emailWhen.station_result": "Samodejna namestitev umakne čete ali odpre vrata",
   "emailWhen.plugin_finished": "se vtičnik dogodka sam izklopi, ko se njegov dogodek konča",
   "emailWhen.commander_conflict": "nekaj drugega, na primer eden od svetovalcev v igri, pošlje poveljnike, ki jih uporablja bot",
+  "emailWhen.troops_short": "vtičniku za napade 30 minut primanjkuje enot ali orodij",
   "emailWhen.sentTo": "E-pošta gre na {{email}}. Vsako od teh vidiš tudi pod zvončkom, ne glede na to, kaj izbereš tukaj.",
   "emailWhen.unverified": "Potrdi e-poštni naslov, da jih prejemaš. Do takrat so vidne samo pod zvončkom.",
   "discordStatus.title": "Kanal stanja na Discordu",

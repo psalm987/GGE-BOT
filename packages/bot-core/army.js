@@ -222,6 +222,15 @@ function tellToolsCut(item, planned, sent) {
     console.warn("armyToolsCut", cut)
 }
 
+/** Wave plan -> the wodIDs the castle held too few of when the plan last came up short. */
+const shortItems = new WeakMap()
+/** A plan made from another, such as one without its first wave -> the plan it was made from. */
+const madeFrom = new WeakMap()
+/** Marks `plan` as made from `source`, so what it lacks is read from `source`. */
+const planFrom = (plan, source) => (madeFrom.set(plan, source), plan)
+/** The wodIDs `plan` came up short of the last time fillFromPlan filled it; empty when it was filled. */
+const missingFor = plan => shortItems.get(plan) ?? []
+
 /**
  * Fills the empty `cra` that `getAttackInfo` built from a wave plan, taking what it sends out of `inventory`.
  * The plan's last wave repeats for every wave after it. A wave that names an in-game preset sends what the game
@@ -288,8 +297,10 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
     attackInfo.RW.forEach((slot, j) => courtyard -= pick(slot, plan.rw[j], courtyard, true))
 
     const soldiers = picks.filter(([, unit]) => isSoldier(unit.unitInfo)).length
+    const missing = [...new Set(short)]
+    shortItems.set(madeFrom.get(plan) ?? plan, missing)
     if (short.length || soldiers == 0) {
-        console.warn("armyPlanShort", [...new Set(short)].join(", "))
+        console.warn("armyPlanShort", missing.join(", "))
         throw "NO_MORE_TROOPS"
     }
 
@@ -316,7 +327,7 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
  * `plan` with its first wave sending nothing, for an attack whose wave 1 is filled from a spy report. Its last wave
  * still repeats for the waves after it.
  */
-const withoutFirstWave = plan => ({ ...plan, waves: [{ kind: "preset", preset: 0 }, ...plan.waves.length > 1 ? plan.waves.slice(1) : plan.waves] })
+const withoutFirstWave = plan => planFrom({ ...plan, waves: [{ kind: "preset", preset: 0 }, ...plan.waves.length > 1 ? plan.waves.slice(1) : plan.waves] }, plan)
 
 /**
  * The army options of a plugin: the Autofill or Waves switch and the wave plan. `source` says which of the plugin's
@@ -338,7 +349,7 @@ const fortressOptions = waves => [
 
 module.exports = {
     ARMY_MODES, UNIT_ORDERS, TROOP_SUPPLIES, HORSES, ArmyProblem,
-    orderUnits, eats, choice, parseAutofill, parseArmy, readArmy, isManualPlan, fillFromPlan, withoutFirstWave,
+    orderUnits, eats, choice, parseAutofill, parseArmy, readArmy, isManualPlan, fillFromPlan, withoutFirstWave, missingFor, planFrom,
     presetsNamed, presetsOf, rememberPresets, knownPresets,
     unitOrderOption, supplyOption, horseOption, SUPPLY_SWITCHES, armyOptions, fortressOptions,
 }

@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Commanders: {{list}}.",
   "commander_conflict.plugins": "Bot plugins that use commanders: {{list}}.",
   "commander_conflict.skipping": "The bot leaves each of them alone for an hour after it last sees it used. To stop the clash, turn the advisor off or keep its commanders out of the bot's commander lists.",
-  "commander_conflict.notSkipping": "The game will keep refusing the bot's attacks with them, and 3 refusals in 10 minutes pause every attack for 10 minutes. Turn on \"Leave commanders used outside the bot alone\" in Account settings, or turn the advisor off."
+  "commander_conflict.notSkipping": "The game will keep refusing the bot's attacks with them, and 3 refusals in 10 minutes pause every attack for 10 minutes. Turn on \"Leave commanders used outside the bot alone\" in Account settings, or turn the advisor off.",
+  "troops_short.title": "{{plugin}} is short of troops or tools on {{accountName}}",
+  "troops_short.body": "It hasn't sent an attack from {{castle}} for at least 30 minutes.",
+  "troops_short.missing": "The castle holds too few of these for the wave plan: {{list}}.",
+  "troops_short.advice": "It goes on by itself once the castle has enough."
 }

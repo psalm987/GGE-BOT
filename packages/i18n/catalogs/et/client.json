@@ -88,6 +88,7 @@
   "emailWhen.station_result": "Auto Station viib väed välja või avab väravad",
   "emailWhen.plugin_finished": "sündmuse plugin lülitub ise välja, kui selle sündmus on läbi",
   "emailWhen.commander_conflict": "miski muu, näiteks mõni mängu nõuandja, saadab komandöre, keda bot kasutab",
+  "emailWhen.troops_short": "ründepluginal on 30 minutit vägesid või tööriistu puudu",
   "emailWhen.sentTo": "E-kirjad lähevad aadressile {{email}}. Kõik need näitavad end ka kella all, olenemata sellest, mida siin valid.",
   "emailWhen.unverified": "Nende saamiseks kinnita oma e-posti aadress. Seni näed neid ainult kella all.",
   "discordStatus.title": "Discordi olekukanal",

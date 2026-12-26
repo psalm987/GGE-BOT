@@ -77,7 +77,7 @@ if (require('node:worker_threads').isMainThread)
 const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
 const { movementEvents, movements, castles, AreaType, KingdomID, ClientCommands, ClassTypes } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, fillEventTools, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, fillEventTools, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, resyncUnits, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 const { settleDifficulty } = require("../../eventDifficulty.js")
@@ -467,6 +467,41 @@ events.on("eventStart", async ({ EID, EDID }) => {
     }
     tryTaunt()
 
+    const campInfoOf = areaInfo => classic ? nomadCampsClassic.find(obj => areaInfo.extraData[1] == obj.id) :
+        eventAutoScalingCamps.find(obj => areaInfo.extraData[6] == obj.eventAutoScalingCampID)
+    const levelOf = campInfo => Number(classic ? (80 + campInfo.countVictory) : campInfo.camplevel)
+
+    /** The `cra` the wave plan makes for the camp, its troops and tools taken out of `inventory`. Throws "NO_MORE_TROOPS" when that holds too few. */
+    function planAttack(waves, inventory, { areaInfo, level, lord, ride }) {
+        const effects = lord.getEffects(type)
+        const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, ride, effects.additionalWaves)
+        return fillFromPlan(planned, waves, inventory, {
+            flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
+            flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
+            courtyard: courtyardRoom(level, effects),
+        }, { kingdom: kingdomID, areaType: type })
+    }
+
+    const isAttackTroop = (info, supply) => info.fightType == 0 && !info.beefSupply && info.ragePointBonus == undefined && info.khanTabletBooster == undefined &&
+        eats(supply, info) && !troopBlackList.includes(info.wodID) && ["melee", "ranged"].includes(info.role)
+
+    /** Whether the last attack found too few troops. */
+    let shortOfTroops = false
+    /**
+     * Throws "NO_MORE_TROOPS" while the castle still holds too few troops after an attack that found so, before a skip
+     * is spent on the camp. A first wave filled from a spy report can't be counted before the spies go.
+     */
+    async function checkTroops(army, commander, areaInfo) {
+        const { options, autofill } = settings()
+        if (!shortOfTroops || options.dryRun || options.spyWaveOne)
+            return
+        await resyncUnits()
+        if (army.mode == "waves")
+            planAttack(army.waves, castle.unitInventory.map(unit => ({ ...unit })), { areaInfo, level: levelOf(campInfoOf(areaInfo)), lord: commander, ride: options })
+        else if (castle.unitInventory.reduce((sum, unit) => sum + (isAttackTroop(unit.unitInfo, autofill.supply) ? unit.amount : 0), 0) < minTroopCount)
+            throw "NO_MORE_TROOPS"
+    }
+
     /** When the camp the plugin last saw is ready, for the wait when there is nothing to send. */
     let campReadyAt = 0
     /** The wait before the next look while no camp is found, or 0 while one is. */
@@ -496,6 +531,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
                 if (!areaInfo?.extraData)
                     return
                 noCampWait = 0
+                await checkTroops(army, commander, areaInfo)
                 if (!options.dryRun)
                     await skipTarget(areaInfo)
                 campReadyAt = (areaInfo.timeSinceRequest ?? Date.now()) + (Number(areaInfo.extraData[2]) || 0) * 1000
@@ -511,21 +547,13 @@ events.on("eventStart", async ({ EID, EDID }) => {
                         return
                 }
 
-                const campInfo = classic ? nomadCampsClassic.find(obj => areaInfo.extraData[1] == obj.id) :
-                    eventAutoScalingCamps.find(obj => areaInfo.extraData[6] == obj.eventAutoScalingCampID)
-
-                const level = Number(classic ? (80 + campInfo.countVictory) : campInfo.camplevel)
+                const campInfo = campInfoOf(areaInfo)
+                const level = levelOf(campInfo)
                 const context = { level, extraData: areaInfo.extraData, campID: campInfo?.eventAutoScalingCampID ?? campInfo?.id, dryRun: options.dryRun }
                 const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(type), ranged: options.spyWaveRanged !== false })
 
                 if (army.mode == "waves") {
-                    const effects = lord.getEffects(type)
-                    const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, options, effects.additionalWaves)
-                    fillFromPlan(planned, firstWave ? withoutFirstWave(army.waves) : army.waves, castle.unitInventory, {
-                        flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
-                        flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
-                        courtyard: courtyardRoom(level, effects),
-                    }, { kingdom: kingdomID, areaType: type })
+                    const planned = planAttack(firstWave ? withoutFirstWave(army.waves) : army.waves, castle.unitInventory, { areaInfo, level, lord, ride: options })
                     firstWave?.place(planned)
                     return await sendAttack(planned, kingdomID, areaInfo.x, areaInfo.y, context)
                 }
@@ -748,6 +776,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
                 await new Promise(resolve => setTimeout(resolve, noCamp ? noCampWait : idle).unref())
                 continue
             }
+            shortOfTroops = false
             if (attackInfo.dryRun) {
                 freeCommander(commander.lordID)
                 continue
@@ -761,7 +790,8 @@ events.on("eventStart", async ({ EID, EDID }) => {
                     await new Promise(resolve => setTimeout(resolve, COINS_WAIT_MS).unref())
                     break
                 case "NO_MORE_TROOPS":
-                    await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)
+                    shortOfTroops = true
+                    await waitForCastleTroops(castle, __filename, army.waves)
                     break
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":

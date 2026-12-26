@@ -103,6 +103,35 @@ describe("Khan skips", () => {
         expect(sent).toHaveLength(1)
     })
 
+    test.each(["autofill", "waves"])("%s: short of troops, no more skips go on the camp until the castle's counts say an attack fits", async armyMode => {
+        const troops = melee(601, 50, { meleeAttack: "90" }), area = waiting()
+        const none = { kind: "preset", preset: 0 }, slot = { item: 601, amount: 60 }
+        const wave = { kind: "custom", left: { tools: [null, null], units: [slot, null] }, front: { tools: [null, null, null], units: Array(6).fill(null) }, right: { tools: [null, null], units: [null, null] } }
+        const waves = { kind: "manual", waves: [wave, none, none, none], ast: [null, null, null], rw: Array(8).fill(null) }
+        const movementEvents = new EventEmitter()
+        let lists = 0
+        const homecomings = setInterval(() => {
+            area.extraData[2] = 300
+            movementEvents.emit("return", { kingdomID: 0, targetAttack: { extraData: [1] }, targetOwner: {} })
+        }, 40)
+        try {
+            const { sent, skipped } = await khan({ armyMode, waves }, {
+                inventory: [troops], areas: [area], movementEvents, sends: 3, wait: 250,
+                answer: cmd => {
+                    if (cmd == "dcl" && ++lists == 2)
+                        troops.amount = 100_000
+                    return cmd == "dcl" ? [{}, 0] : undefined
+                },
+            })
+            expect(sent).toHaveLength(1)
+            expect(lists).toBe(2)
+            // One before the shortage was known, and one for the attack that fits.
+            expect(skipped).toHaveLength(2)
+        } finally {
+            clearInterval(homecomings)
+        }
+    })
+
     test("running out of skips after a march home goes to the plugin's log", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
         const movementEvents = new EventEmitter()

@@ -56,5 +56,9 @@
   "commander_conflict.commanders": "Comandantes: {{list}}.",
   "commander_conflict.plugins": "Plugins del bot que usan comandantes: {{list}}.",
   "commander_conflict.skipping": "El bot deja en paz a cada uno durante una hora desde la última vez que lo ve usado. Para evitar el choque, desactiva el asesor o saca a sus comandantes de las listas de comandantes del bot.",
-  "commander_conflict.notSkipping": "El juego seguirá rechazando los ataques del bot con ellos, y 3 rechazos en 10 minutos pausan todos los ataques durante 10 minutos. Activa “Dejar en paz a los comandantes usados fuera del bot” en Ajustes de la cuenta o desactiva el asesor."
+  "commander_conflict.notSkipping": "El juego seguirá rechazando los ataques del bot con ellos, y 3 rechazos en 10 minutos pausan todos los ataques durante 10 minutos. Activa “Dejar en paz a los comandantes usados fuera del bot” en Ajustes de la cuenta o desactiva el asesor.",
+  "troops_short.title": "A {{plugin}} le faltan tropas o herramientas en {{accountName}}",
+  "troops_short.body": "No ha enviado ningún ataque desde {{castle}} en al menos 30 minutos.",
+  "troops_short.missing": "El castillo tiene muy pocas unidades de esto para el plan de oleadas: {{list}}.",
+  "troops_short.advice": "Seguirá por sí solo cuando el castillo tenga suficiente."
 }

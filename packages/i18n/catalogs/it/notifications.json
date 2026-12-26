@@ -56,5 +56,9 @@
   "commander_conflict.commanders": "Comandanti: {{list}}.",
   "commander_conflict.plugins": "Plugin del bot che usano comandanti: {{list}}.",
   "commander_conflict.skipping": "Il bot lascia in pace ciascuno di loro per un'ora dall'ultima volta che lo vede usato. Per evitare lo scontro, disattiva il consigliere o tieni i suoi comandanti fuori dalle liste di comandanti del bot.",
-  "commander_conflict.notSkipping": "Il gioco continuerà a rifiutare gli attacchi del bot con loro, e 3 rifiuti in 10 minuti mettono in pausa ogni attacco per 10 minuti. Attiva “Lascia in pace i comandanti usati fuori dal bot” in Impostazioni account o disattiva il consigliere."
+  "commander_conflict.notSkipping": "Il gioco continuerà a rifiutare gli attacchi del bot con loro, e 3 rifiuti in 10 minuti mettono in pausa ogni attacco per 10 minuti. Attiva “Lascia in pace i comandanti usati fuori dal bot” in Impostazioni account o disattiva il consigliere.",
+  "troops_short.title": "A {{plugin}} mancano truppe o strumenti su {{accountName}}",
+  "troops_short.body": "Non invia attacchi da {{castle}} da almeno 30 minuti.",
+  "troops_short.missing": "Il castello ha troppo pochi di questi per il piano delle ondate: {{list}}.",
+  "troops_short.advice": "Riprende da solo quando il castello ne ha abbastanza."
 }

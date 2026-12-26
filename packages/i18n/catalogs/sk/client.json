@@ -94,6 +94,7 @@
   "emailWhen.station_result": "Auto Station odsunie vojsko alebo otvorí brány",
   "emailWhen.plugin_finished": "sa plugin eventu sám vypne, keď jeho event skončí",
   "emailWhen.commander_conflict": "niečo iné, napríklad jeden z poradcov v hre, pošle veliteľov, ktorých bot používa",
+  "emailWhen.troops_short": "útočnému pluginu 30 minút chýbajú jednotky alebo nástroje",
   "emailWhen.sentTo": "E-maily chodia na {{email}}. Každé z týchto upozornení sa zobrazí aj pod zvončekom, nech si tu zvolíš čokoľvek.",
   "emailWhen.unverified": "Ak ich chceš dostávať, potvrď e-mailovú adresu. Dovtedy sa zobrazujú len pod zvončekom.",
   "discordStatus.title": "Stavový kanál na Discorde",

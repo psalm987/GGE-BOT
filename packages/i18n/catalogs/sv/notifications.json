@@ -52,5 +52,9 @@
   "commander_conflict.commanders": "Anförare: {{list}}.",
   "commander_conflict.plugins": "Bottens plugins som använder anförare: {{list}}.",
   "commander_conflict.skipping": "Botten lämnar var och en av dem ifred i en timme efter senaste gången den ser dem användas. För att stoppa kollisionen kan du stänga av rådgivaren eller hålla hans anförare utanför bottens anförarlistor.",
-  "commander_conflict.notSkipping": "Spelet fortsätter att neka bottens anfall med dem, och 3 nekanden på 10 minuter pausar alla anfall i 10 minuter. Slå på ”Lämna anförare som används utanför botten ifred” i Kontoinställningar, eller stäng av rådgivaren."
+  "commander_conflict.notSkipping": "Spelet fortsätter att neka bottens anfall med dem, och 3 nekanden på 10 minuter pausar alla anfall i 10 minuter. Slå på ”Lämna anförare som används utanför botten ifred” i Kontoinställningar, eller stäng av rådgivaren.",
+  "troops_short.title": "{{plugin}} har ont om trupper eller verktyg på {{accountName}}",
+  "troops_short.body": "Det har inte skickat någon attack från {{castle}} på minst 30 minuter.",
+  "troops_short.missing": "Slottet har för få av dessa för vågplanen: {{list}}.",
+  "troops_short.advice": "Det fortsätter av sig självt när slottet har tillräckligt."
 }

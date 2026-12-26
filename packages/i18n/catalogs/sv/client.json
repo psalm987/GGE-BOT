@@ -88,6 +88,7 @@
   "emailWhen.station_result": "Auto Station flyttar ut trupper eller öppnar portarna",
   "emailWhen.plugin_finished": "ett eventplugin stänger av sig självt när dess event är över",
   "emailWhen.commander_conflict": "något annat, till exempel en av spelets rådgivare, skickar anförare som botten använder",
+  "emailWhen.troops_short": "ett attackplugin har haft ont om trupper eller verktyg i 30 minuter",
   "emailWhen.sentTo": "Mejlen skickas till {{email}}. Alla dessa visas också under klockan, oavsett vad du väljer här.",
   "emailWhen.unverified": "Bekräfta din e-postadress för att få dem. Tills dess visas de bara under klockan.",
   "discordStatus.title": "Statuskanal på Discord",

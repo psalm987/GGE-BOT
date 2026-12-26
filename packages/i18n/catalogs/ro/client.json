@@ -91,6 +91,7 @@
   "emailWhen.station_result": "Auto Station scoate trupe sau deschide porțile",
   "emailWhen.plugin_finished": "un plugin de eveniment se oprește singur după ce evenimentul lui s-a încheiat",
   "emailWhen.commander_conflict": "altceva, de exemplu unul dintre consilierii jocului, trimite comandanți pe care îi folosește botul",
+  "emailWhen.troops_short": "unui plugin de atac îi lipsesc trupe sau unelte de 30 de minute",
   "emailWhen.sentTo": "E-mailurile merg la {{email}}. Fiecare dintre acestea apare și sub clopoțel, indiferent ce alegi aici.",
   "emailWhen.unverified": "Confirmă-ți adresa de e-mail ca să le primești. Până atunci apar doar sub clopoțel.",
   "discordStatus.title": "Canal de stare pe Discord",

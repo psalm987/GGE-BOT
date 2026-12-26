@@ -56,5 +56,9 @@
   "commander_conflict.commanders": "Zapovjednici: {{list}}.",
   "commander_conflict.plugins": "Botovi dodaci koji koriste zapovjednike: {{list}}.",
   "commander_conflict.skipping": "Bot ostavlja svakog od njih na miru sat vremena nakon što ga zadnji put vidi u upotrebi. Da zaustaviš sukob, isključi savjetnika ili drži njegove zapovjednike izvan botovih popisa zapovjednika.",
-  "commander_conflict.notSkipping": "Igra će i dalje odbijati botove napade s njima, a 3 odbijanja u 10 minuta pauziraju svaki napad na 10 minuta. Uključi „Ostavi na miru zapovjednike korištene izvan bota“ u Postavkama računa ili isključi savjetnika."
+  "commander_conflict.notSkipping": "Igra će i dalje odbijati botove napade s njima, a 3 odbijanja u 10 minuta pauziraju svaki napad na 10 minuta. Uključi „Ostavi na miru zapovjednike korištene izvan bota“ u Postavkama računa ili isključi savjetnika.",
+  "troops_short.title": "Dodatku {{plugin}} nedostaje trupa ili alata na računu {{accountName}}",
+  "troops_short.body": "Najmanje 30 minuta nije poslao napad iz {{castle}}.",
+  "troops_short.missing": "U dvorcu je premalo ovoga za plan valova: {{list}}.",
+  "troops_short.advice": "Sam nastavlja čim ih u dvorcu bude dovoljno."
 }

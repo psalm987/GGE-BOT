@@ -88,6 +88,7 @@
   "emailWhen.station_result": "Otomatik Konuşlandırma birlikleri çıkardığında ya da kapıları açtığında",
   "emailWhen.plugin_finished": "bir etkinlik eklentisi, etkinliği bitince kendini kapattığında",
   "emailWhen.commander_conflict": "başka bir şey, örneğin oyunun danışmanlarından biri, botun kullandığı komutanları gönderdiğinde",
+  "emailWhen.troops_short": "bir saldırı eklentisinin askeri veya aracı 30 dakikadır yetersiz olduğunda",
   "emailWhen.sentTo": "E-postalar {{email}} adresine gider. Burada ne seçersen seç, bunların her biri zil simgesinin altında da görünür.",
   "emailWhen.unverified": "Bunları almak için e-posta adresini onayla. O zamana kadar yalnızca zil simgesinin altında görünürler.",
   "discordStatus.title": "Discord durum kanalı",

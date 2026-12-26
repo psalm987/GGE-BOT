@@ -88,6 +88,7 @@
   "emailWhen.station_result": "az Auto Station kivonja a csapatokat vagy kinyitja a kapukat",
   "emailWhen.plugin_finished": "egy eseménybővítmény magától kikapcsol, amikor az eseménye véget ér",
   "emailWhen.commander_conflict": "valami más, például a játék egyik tanácsadója, olyan parancsnokokat küld, akiket a bot használ",
+  "emailWhen.troops_short": "egy támadóbővítménynek 30 perce nincs elég egysége vagy eszköze",
   "emailWhen.sentTo": "Az e-mailek ide érkeznek: {{email}}. Ezek mindegyike a harang alatt is megjelenik, bármit választasz itt.",
   "emailWhen.unverified": "Ezek fogadásához erősítsd meg az e-mail-címed. Addig csak a harang alatt jelennek meg.",
   "discordStatus.title": "Discord állapotcsatorna",

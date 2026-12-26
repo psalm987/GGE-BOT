@@ -56,5 +56,9 @@
   "commander_conflict.commanders": "Komandieri: {{list}}.",
   "commander_conflict.plugins": "Bota spraudņi, kas izmanto komandierus: {{list}}.",
   "commander_conflict.skipping": "Bots atstāj katru no viņiem mierā uz stundu pēc tam, kad pēdējoreiz redzējis viņu izmantojam. Lai apturētu sadursmi, izslēdz padomnieku vai notur viņa komandierus ārpus bota komandieru sarakstiem.",
-  "commander_conflict.notSkipping": "Spēle turpinās noraidīt bota uzbrukumus ar viņiem, un 3 noraidījumi 10 minūtēs aptur katru uzbrukumu uz 10 minūtēm. Ieslēdz „Atstāt mierā komandierus, ko izmanto ārpus bota“ sadaļā Konta iestatījumi vai izslēdz padomnieku."
+  "commander_conflict.notSkipping": "Spēle turpinās noraidīt bota uzbrukumus ar viņiem, un 3 noraidījumi 10 minūtēs aptur katru uzbrukumu uz 10 minūtēm. Ieslēdz „Atstāt mierā komandierus, ko izmanto ārpus bota“ sadaļā Konta iestatījumi vai izslēdz padomnieku.",
+  "troops_short.title": "{{plugin}} trūkst karaspēka vai rīku kontā {{accountName}}",
+  "troops_short.body": "Vismaz 30 minūtes no {{castle}} nav nosūtīts neviens uzbrukums.",
+  "troops_short.missing": "Pilī ir par maz šo vienību viļņu plānam: {{list}}.",
+  "troops_short.advice": "Tas turpinās pats, tiklīdz pilī to būs pietiekami."
 }

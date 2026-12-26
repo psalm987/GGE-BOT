@@ -49,7 +49,8 @@ const { castles, movementEvents, ClientCommands, ClassTypes, KingdomSkipType, Ar
 const { ADVISORS, advisorFields, eventAdvisor } = require("../advisor.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, courtyardRoom, getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForTroops } = require("./attack/attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("./commander.js")
-const { readArmy, fillFromPlan, choice, HORSES } = require("../army.js")
+const { readArmy, fillFromPlan, missingFor, choice, HORSES } = require("../army.js")
+const { noteShortage } = require("../troopShortage.js")
 const { presetsListed } = require("../gamePresets.js")
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, sleep, pause } = require("../pacing.js")
@@ -356,7 +357,7 @@ async function attackOnce(beri, towerInfo, commander, army) {
 let transferLanded = () => {}
 
 /** What the plugin does after `error` from an attack on `towerInfo`. */
-async function afterError(error, towerInfo) {
+async function afterError(error, towerInfo, beri, army) {
     const outcome = error == "WAVE_ONE_SMALL" ? "waveOneSmall" : plan.attackOutcome(error)
     console.debug("[berimond] attack", `${towerInfo.x}:${towerInfo.y}`, error, outcome)
     switch (outcome) {
@@ -385,6 +386,7 @@ async function afterError(error, towerInfo) {
             return waitOutDailyLimit(reportStatus)
         case "troops":
             reportStatus("waiting", "statusBerimondWaitingTroops")
+            noteShortage(__filename, beri, missingFor(army.waves))
             return Promise.race([waitForTroops(movement => movement.kingdomID == KINGDOM), new Promise(resolve => transferLanded = resolve)])
         case "waveOneSmall":
             over = true
@@ -433,7 +435,7 @@ async function attackLoop() {
                 await sleep(jitter(5 * MINUTE))
         } catch (error) {
             error == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
-            await afterError(error, towerInfo)
+            await afterError(error, towerInfo, beri, army)
         }
     }
 }
