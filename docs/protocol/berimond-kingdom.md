@@ -116,6 +116,8 @@ The landing is a push 88 s later (live, 88.6 s and 87.4 s). It brings `gie`, `gm
 
 So `berimondResults.js` counts a hit as won when the points rise within 2 s of it, and as home when a march home follows. A lost hit has not been recorded. That it brings neither push is an inference. The game's own wins and defeats come from `aao`, which the plugin asks for about every 15 minutes while the advisor is on, and they settle it.
 
+In the event of December 2026 one account's `aao` read 2,131 wins, 2,294 defeats and 25,632,084 attacks never sent, on runs of 9,999. The unsent ones make about 2,560 runs that ended early, so a defeat ends the run (inferred). The bot then started the next run with the same army on the same tower. Since then `towerLosses` in `berimondResults.js` leaves a tower alone for 15 minutes after three losses in a row, then tries it with one attack. An army that comes home without points did not lose: it found its tower fallen (inferred).
+
 The plugin keeps the tally of the event in its memory under `results`: `total` and `commanders` (by the number the player sees) with `landed`, `won` and `home`, `stops` with the runs that ended early by failure code ([advisors.md](advisors.md#failure-codes)), and `game` with the `aao` totals. In Grafana:
 
 ```sql
