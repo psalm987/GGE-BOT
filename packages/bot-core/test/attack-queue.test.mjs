@@ -182,6 +182,11 @@ describe("a castle that stays short of troops", () => {
             vi.spyOn(console, level).mockImplementation(() => {})
         const posted = []
         const { waitToAttack, waitForCastleTroops, ...rest } = engine({ units, posted })
+        /** `file` tries every 5 minutes, or every 10 as the tower plugins do. */
+        const shortOf = async (minutes, file, castle, every = 5) => {
+            for (let i = 0; i < minutes / every; i++)
+                await waitForCastleTroops(castle, file, null, every * MINUTE)
+        }
         const send = () => Promise.all([waitToAttack(async () => true, file), vi.advanceTimersByTimeAsync(MINUTE)])
         /** The plugin tries every 5 minutes, as it does with no army coming home. */
         const stayShort = async (minutes, waves) => {
@@ -189,7 +194,7 @@ describe("a castle that stays short of troops", () => {
                 await Promise.all([waitForCastleTroops(castle, file, waves), vi.advanceTimersByTimeAsync(5 * MINUTE)])
         }
         const notices = () => posted.map(([, notice]) => notice).filter(notice => notice?.kind == "troops_short")
-        return { ...rest, send, stayShort, notices }
+        return { ...rest, send, stayShort, shortOf, notices }
     }
 
     test("tells the owner once after 30 minutes, naming what the wave plan lacks", async () => {
@@ -204,7 +209,7 @@ describe("a castle that stays short of troops", () => {
         expect(notices()).toEqual([])
         await stayShort(120, waves)
         expect(notices()).toEqual([{
-            kind: "troops_short", key: "troops_short:attackSamurai:7:2026-12-26",
+            kind: "troops_short", key: expect.stringMatching(/^troops_short:2026-12-26:[0-9a-f]{16}$/),
             data: { plugin: "attackSamurai", castle: "Alpha Keep", missing: ["Veteran horror (level 3)"] },
         }])
         expect(BotNotice.safeParse(notices()[0]).success).toBe(true)
@@ -212,8 +217,37 @@ describe("a castle that stays short of troops", () => {
 
     test("a plugin that fills its own waves lists nothing", async () => {
         const { stayShort, notices } = shortPlugin()
-        await stayShort(35, null)
+        await stayShort(45, null)
         expect(notices()).toMatchObject([{ data: { missing: [] } }])
+    })
+
+    test("plugins short at the same time share one notice, and one short later gets its own", async () => {
+        const { shortOf, notices } = shortPlugin()
+        const other = { ...castle, id: 8, areaInfo: { x: 3, y: 4, extraData: [] } }
+        const later = async () => {
+            await new Promise(resolve => setTimeout(resolve, 60 * MINUTE))
+            await shortOf(60, "/plugins/attackKhan.js", castle)
+        }
+        await Promise.all([
+            shortOf(150, "/plugins/attackNomads.js", castle),
+            new Promise(resolve => setTimeout(resolve, 5 * MINUTE)).then(() => shortOf(140, "/plugins/attackBarronsFirePeaks.js", other, 10)),
+            later(),
+            vi.advanceTimersByTimeAsync(3 * 60 * MINUTE),
+        ])
+        expect(notices().map(({ data }) => data)).toEqual([
+            { plugin: "attackNomads", castle: "Alpha Keep", missing: [], more: [{ plugin: "attackBarronsFirePeaks", castle: "3:4", missing: [] }] },
+            { plugin: "attackKhan", castle: "Alpha Keep", missing: [] },
+        ])
+        expect(notices().every(notice => BotNotice.safeParse(notice).success)).toBe(true)
+        expect(new Set(notices().map(({ key }) => key)).size).toBe(2)
+    })
+
+    test("a plugin that sends an attack before the notice goes is left out of it", async () => {
+        const { stayShort, send, notices } = shortPlugin()
+        await stayShort(35)
+        await send()
+        await stayShort(20)
+        expect(notices()).toEqual([])
     })
 
     test("an attack that leaves starts the 30 minutes again", async () => {

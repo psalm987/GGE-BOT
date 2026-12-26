@@ -64,5 +64,8 @@
   "troops_short.title": "{{plugin}} бракує військ або знарядь на {{accountName}}",
   "troops_short.body": "Щонайменше 30 хвилин не було жодної атаки з {{castle}}.",
   "troops_short.missing": "У замку замало цього для плану хвиль: {{list}}.",
-  "troops_short.advice": "Він продовжить сам, щойно в замку буде достатньо."
+  "troops_short.advice": "Він продовжить сам, щойно в замку буде достатньо.",
+  "troops_short.several.title": "Кільком плагінам атаки бракує військ або знарядь на {{accountName}}",
+  "troops_short.several.body": "Вони не надсилали атак щонайменше 30 хвилин. Плагін, його замок і чого бракує: {{list}}.",
+  "troops_short.several.advice": "Вони продовжать самі, щойно в замках буде достатньо."
 }

@@ -60,5 +60,8 @@
   "troops_short.title": "Dodatku {{plugin}} nedostaje trupa ili alata na računu {{accountName}}",
   "troops_short.body": "Najmanje 30 minuta nije poslao napad iz {{castle}}.",
   "troops_short.missing": "U dvorcu je premalo ovoga za plan valova: {{list}}.",
-  "troops_short.advice": "Sam nastavlja čim ih u dvorcu bude dovoljno."
+  "troops_short.advice": "Sam nastavlja čim ih u dvorcu bude dovoljno.",
+  "troops_short.several.title": "Više dodataka za napad nema dovoljno trupa ili alata na računu {{accountName}}",
+  "troops_short.several.body": "Najmanje 30 minuta nisu poslali napad. Svaki dodatak, njegov dvorac i što nedostaje: {{list}}.",
+  "troops_short.several.advice": "Sami nastavljaju čim ih u dvorcima bude dovoljno."
 }

@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}} heeft te weinig troepen of gereedschap op {{accountName}}",
   "troops_short.body": "Er is al minstens 30 minuten geen aanval vertrokken uit {{castle}}.",
   "troops_short.missing": "Het kasteel heeft hier te weinig van voor het golvenplan: {{list}}.",
-  "troops_short.advice": "Hij gaat vanzelf verder zodra het kasteel genoeg heeft."
+  "troops_short.advice": "Hij gaat vanzelf verder zodra het kasteel genoeg heeft.",
+  "troops_short.several.title": "Meerdere aanvalsplugins hebben te weinig troepen of gereedschap op {{accountName}}",
+  "troops_short.several.body": "Ze hebben al minstens 30 minuten geen aanval verstuurd. Elke plugin, het kasteel en wat er ontbreekt: {{list}}.",
+  "troops_short.several.advice": "Ze gaan vanzelf verder zodra hun kastelen genoeg hebben."
 }

@@ -60,5 +60,8 @@
   "troops_short.title": "A {{plugin}} mancano truppe o strumenti su {{accountName}}",
   "troops_short.body": "Non invia attacchi da {{castle}} da almeno 30 minuti.",
   "troops_short.missing": "Il castello ha troppo pochi di questi per il piano delle ondate: {{list}}.",
-  "troops_short.advice": "Riprende da solo quando il castello ne ha abbastanza."
+  "troops_short.advice": "Riprende da solo quando il castello ne ha abbastanza.",
+  "troops_short.several.title": "A più plugin di attacco mancano truppe o strumenti su {{accountName}}",
+  "troops_short.several.body": "Non inviano attacchi da almeno 30 minuti. Ogni plugin, il suo castello e cosa manca: {{list}}.",
+  "troops_short.several.advice": "Riprendono da soli quando i loro castelli ne hanno abbastanza."
 }

@@ -64,5 +64,8 @@
   "troops_short.title": "{{plugin}} má na účte {{accountName}} málo jednotiek alebo nástrojov",
   "troops_short.body": "Najmenej 30 minút neposlal žiadny útok z {{castle}}.",
   "troops_short.missing": "Na plán vĺn je v hrade málo týchto položiek: {{list}}.",
-  "troops_short.advice": "Bude sám pokračovať, keď ich bude v hrade dosť."
+  "troops_short.advice": "Bude sám pokračovať, keď ich bude v hrade dosť.",
+  "troops_short.several.title": "Viacero útočných pluginov má na účte {{accountName}} málo jednotiek alebo nástrojov",
+  "troops_short.several.body": "Najmenej 30 minút neposlali žiadny útok. Plugin, jeho hrad a čo chýba: {{list}}.",
+  "troops_short.several.advice": "Budú samy pokračovať, keď ich bude v hradoch dosť."
 }

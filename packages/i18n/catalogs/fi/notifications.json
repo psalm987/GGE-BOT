@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}}: joukot tai työkalut eivät riitä tilillä {{accountName}}",
   "troops_short.body": "Se ei ole lähettänyt hyökkäystä linnasta {{castle}} vähintään 30 minuuttiin.",
   "troops_short.missing": "Linnassa on aaltosuunnitelmaan liian vähän näitä: {{list}}.",
-  "troops_short.advice": "Se jatkaa itsestään, kun linnassa on niitä tarpeeksi."
+  "troops_short.advice": "Se jatkaa itsestään, kun linnassa on niitä tarpeeksi.",
+  "troops_short.several.title": "Usealta hyökkäyslisäosalta puuttuu joukkoja tai työkaluja tilillä {{accountName}}",
+  "troops_short.several.body": "Ne eivät ole lähettäneet hyökkäystä vähintään 30 minuuttiin. Lisäosa, sen linna ja mitä puuttuu: {{list}}.",
+  "troops_short.several.advice": "Ne jatkavat itsestään, kun linnoissa on tarpeeksi."
 }

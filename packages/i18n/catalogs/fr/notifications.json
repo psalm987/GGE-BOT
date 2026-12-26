@@ -60,5 +60,8 @@
   "troops_short.title": "{{plugin}} manque de troupes ou d'outils sur {{accountName}}",
   "troops_short.body": "Aucune attaque n'est partie de {{castle}} depuis au moins 30 minutes.",
   "troops_short.missing": "Le château a trop peu de ceci pour le plan de vagues : {{list}}.",
-  "troops_short.advice": "Il reprendra tout seul dès que le château en aura assez."
+  "troops_short.advice": "Il reprendra tout seul dès que le château en aura assez.",
+  "troops_short.several.title": "Plusieurs plugins d'attaque manquent de troupes ou d'outils sur {{accountName}}",
+  "troops_short.several.body": "Ils n'ont envoyé aucune attaque depuis au moins 30 minutes. Chaque plugin, son château et ce qui manque : {{list}}.",
+  "troops_short.several.advice": "Ils reprendront tout seuls dès que leurs châteaux en auront assez."
 }

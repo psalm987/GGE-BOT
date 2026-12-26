@@ -68,5 +68,8 @@
   "troops_short.title": "Tá easpa trúpaí nó uirlisí ar {{plugin}} ar {{accountName}}",
   "troops_short.body": "Níor sheol sé ionsaí ó {{castle}} le 30 nóiméad ar a laghad.",
   "troops_short.missing": "Níl go leor díobh seo sa chaisleán don phlean tonnta: {{list}}.",
-  "troops_short.advice": "Leanfaidh sé ar aghaidh leis féin nuair a bheidh go leor sa chaisleán."
+  "troops_short.advice": "Leanfaidh sé ar aghaidh leis féin nuair a bheidh go leor sa chaisleán.",
+  "troops_short.several.title": "Tá easpa trúpaí nó uirlisí ar roinnt breiseán ionsaithe ar {{accountName}}",
+  "troops_short.several.body": "Níor sheol siad ionsaí le 30 nóiméad ar a laghad. Gach breiseán, a chaisleán agus a bhfuil in easnamh: {{list}}.",
+  "troops_short.several.advice": "Leanfaidh siad ar aghaidh leo féin nuair a bheidh go leor ina gcaisleáin."
 }

@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}} mangler tropper eller værktøj på {{accountName}}",
   "troops_short.body": "Det har ikke sendt et angreb fra {{castle}} i mindst 30 minutter.",
   "troops_short.missing": "Borgen har for få af disse til bølgeplanen: {{list}}.",
-  "troops_short.advice": "Det fortsætter af sig selv, når borgen har nok."
+  "troops_short.advice": "Det fortsætter af sig selv, når borgen har nok.",
+  "troops_short.several.title": "Flere angrebsplugins mangler tropper eller værktøj på {{accountName}}",
+  "troops_short.several.body": "De har ikke sendt et angreb i mindst 30 minutter. Hvert plugin, dets borg og hvad der mangler: {{list}}.",
+  "troops_short.several.advice": "De fortsætter af sig selv, når deres borge har nok."
 }

@@ -72,5 +72,8 @@
   "troops_short.title": "{{plugin}} تنقصها القوات أو الأدوات على {{accountName}}",
   "troops_short.body": "لم ترسل أي هجوم من {{castle}} منذ 30 دقيقة على الأقل.",
   "troops_short.missing": "لا يوجد في القلعة ما يكفي من هذه لخطة الموجات: {{list}}.",
-  "troops_short.advice": "ستتابع من تلقاء نفسها عندما يتوفر في القلعة ما يكفي."
+  "troops_short.advice": "ستتابع من تلقاء نفسها عندما يتوفر في القلعة ما يكفي.",
+  "troops_short.several.title": "عدة إضافات هجوم تنقصها القوات أو الأدوات على {{accountName}}",
+  "troops_short.several.body": "لم ترسل أي هجوم منذ 30 دقيقة على الأقل. كل إضافة وقلعتها وما ينقصها: {{list}}.",
+  "troops_short.several.advice": "ستتابع من تلقاء نفسها عندما يتوفر في قلاعها ما يكفي."
 }

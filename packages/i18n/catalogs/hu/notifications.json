@@ -56,5 +56,8 @@
   "troops_short.title": "{{plugin}}: kevés az egység vagy az eszköz ({{accountName}})",
   "troops_short.body": "Legalább 30 perce nem indított támadást innen: {{castle}}.",
   "troops_short.missing": "A kastélyban túl kevés van ezekből a hullámtervhez: {{list}}.",
-  "troops_short.advice": "Magától folytatja, amint elég lesz belőlük a kastélyban."
+  "troops_short.advice": "Magától folytatja, amint elég lesz belőlük a kastélyban.",
+  "troops_short.several.title": "Több támadóbővítménynek kevés az egysége vagy az eszköze ({{accountName}})",
+  "troops_short.several.body": "Legalább 30 perce nem indítottak támadást. A bővítmény, a kastélya és ami hiányzik: {{list}}.",
+  "troops_short.several.advice": "Maguktól folytatják, amint elég lesz belőlük a kastélyaikban."
 }
