@@ -38,6 +38,13 @@ const STORED = [
     [{ attackWaves: 2, supply: 0, foodTroopsOnly: true, useFeather: true }, { attackWaves: 2, supply: 1, horse: 2 }],
 ]
 
+test("the bot and the contracts round a stored fraction in a row down alike", () => {
+    const defs = loadModule("plugins/recruitTools.js", { mainThread: true }).mod.pluginOptions
+    const stored = { troopTargets: [{ castle: { kingdom: 0, id: 1 }, troop: 216, stock: 592.5, batch: 110 }] }
+    expect(readLegacy(defs, stored).troopTargets[0].stock).toBe(592)
+    expect(readLegacy(defs, stored)).toEqual(contractsRead(defs, stored))
+})
+
 describe("options stored before the horse, tool and wave Selects", () => {
     test.each(STORED)("%j reads as %j", (stored, read) => {
         expect(readLegacy(green, stored)).toEqual(read)
