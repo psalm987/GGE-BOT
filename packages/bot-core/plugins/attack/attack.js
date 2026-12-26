@@ -940,6 +940,7 @@ module.exports = {
     spyWave,
     NO_SPY_REPORT_WAIT_MS,
     waitForTroops,
+    resyncUnits,
     waitOutDailyLimit,
     getTotalAmountToolsFlank,
     getTotalAmountToolsFront,
