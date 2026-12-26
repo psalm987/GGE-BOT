@@ -328,11 +328,13 @@ let announced = false
 /**
  * Every attack plugin of an account shares these limits on cra sent, refused ones included: at most `most` in any
  * `windowMs`. The one account the game banned (2026-12-19) had sent 80 in its busiest 10 minutes and 296 in its busiest
- * hour, on the old 4-second delay and 900 an hour; no account that stayed under 44 and 193 was banned.
+ * hour, on the old 4-second delay and 900 an hour; no account that stayed under 44 and 193 was banned. The operator
+ * raised the limits from 30 and 180 on 2026-12-26, so a train of 37 commanders leaves without a rest. 240 an hour is
+ * more than any account is known to have sent unbanned.
  *
  * `most` per 10 minutes is a sixth of the hour's: at 50, the hour was used up in 33 minutes and the attacks then rested for 27.
  */
-const SHARED_HOURLY_ATTACKS = 180
+const SHARED_HOURLY_ATTACKS = 240
 const CRA_LIMITS = [{ most: SHARED_HOURLY_ATTACKS / 6, windowMs: 10 * 60_000 }, { most: SHARED_HOURLY_ATTACKS, windowMs: 60 * 60_000 }]
 const LONGEST_WINDOW_MS = Math.max(...CRA_LIMITS.map(l => l.windowMs))
 const memory = pluginMemory(__filename)

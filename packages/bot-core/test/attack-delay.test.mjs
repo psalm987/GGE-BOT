@@ -266,16 +266,16 @@ test("while beforeSend waits outside the queue another attack goes out, and the 
 /** The most cra in any `windowMs` of the sends at `craAt`. */
 const busiest = (craAt, windowMs) => Math.max(...craAt.map((t, i) => craAt.filter(u => u >= t && u < t + windowMs).length))
 
-test("every attack plugin together sends at most 30 attacks in any 10 minutes and 180 in any hour", async () => {
+test("every attack plugin together sends at most 40 attacks in any 10 minutes and 240 in any hour", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" })
-    for (let i = 0; i < 600; i++)
+    for (let i = 0; i < 800; i++)
         game.queue()
     await vi.advanceTimersByTimeAsync(3 * 60 * 60_000)
-    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(30)
-    expect(busiest(game.craAt, 10 * 60_000)).toBe(30)
-    expect(busiest(game.craAt, 60 * 60_000)).toBe(180)
+    expect(game.craAt.filter(t => t < game.craAt[0] + 10 * 60_000), "the first 10 minutes, at a 3-second delay").toHaveLength(40)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(40)
+    expect(busiest(game.craAt, 60 * 60_000)).toBe(240)
 }, 60_000)
 
 test("a rest at the shared limits is said once with its minutes, and a restart isn't needed to go on", async () => {
@@ -313,8 +313,8 @@ test("a bot started again counts the attacks of the run before it", async () => 
         craAt.push(...game.craAt)
         memory = JSON.parse(JSON.stringify(game.kept))
     }
-    expect(busiest(craAt, 10 * 60_000)).toBe(30)
-    expect(busiest(craAt, 60 * 60_000)).toBeLessThanOrEqual(180)
+    expect(busiest(craAt, 10 * 60_000)).toBe(40)
+    expect(busiest(craAt, 60 * 60_000)).toBeLessThanOrEqual(240)
     expect(craAt.length, "it still attacks after each start").toBeGreaterThan(200)
 }, 60_000)
 
@@ -322,7 +322,7 @@ test("kept attacks that are too old, in the future or unreadable hold nothing ba
     vi.useFakeTimers()
     vi.spyOn(console, "debug").mockImplementation(() => {})
     const now = Date.now()
-    for (const sentAt of [Array(180).fill(now - 61 * 60_000), Array(180).fill(now + 60 * 60_000), Array(180).fill("x"), "x"]) {
+    for (const sentAt of [Array(240).fill(now - 61 * 60_000), Array(240).fill(now + 60 * 60_000), Array(240).fill("x"), "x"]) {
         const game = craGame({ attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }, {}, { memory: { sentAt } })
         game.queue()
         await vi.advanceTimersByTimeAsync(1000)
@@ -341,7 +341,7 @@ test("a plugin's faster attacks take their seconds off the gap, and never pass t
     const gaps = game.gaps()
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
     expect(gaps[0]).toBeLessThan(4500)
-    expect(busiest(game.craAt, 10 * 60_000)).toBe(30)
+    expect(busiest(game.craAt, 10 * 60_000)).toBe(40)
 }, 60_000)
 
 test("by default attacks are 6 seconds apart plus up to 4 at random", () => {
