@@ -24,6 +24,8 @@ function campLandings({ type, kingdomID, skipTarget }) {
      * comes up to 10 s after the landing, by when a train's next hit may have landed and turned home.
      */
     const landedAt = new Map(), homeAt = new Map()
+    /** Camp -> the last march home and the last attack let go, with the wait the camp had then. For `sawAt` only. */
+    const lastHome = new Map(), lastCleared = new Map()
     /** Camp -> the waits for its next march home. */
     const homeWaiters = new Map()
     movementEvents.on("ended", movement => {
@@ -34,6 +36,7 @@ function campLandings({ type, kingdomID, skipTarget }) {
     function cameHome(camp) {
         const key = keyOf(camp)
         homeAt.set(key, Date.now())
+        lastHome.set(key, { at: Date.now(), wait: camp.extraData[2] })
         for (const done of homeWaiters.get(key) ?? [])
             done()
     }
@@ -69,17 +72,35 @@ function campLandings({ type, kingdomID, skipTarget }) {
      * home and the skip of the wait it brings, and may leave only if the camp is ready then.
      */
     async function clear(camp, turn) {
-        if (landingPendingUntil(camp) <= Date.now() && !(camp.extraData[2] > 0))
+        const letGo = steppedOut => {
+            if (camp.extraData[2] > 0)
+                return false
+            lastCleared.set(keyOf(camp), { at: Date.now(), wait: camp.extraData[2], steppedOut })
+            return true
+        }
+        if (landingPendingUntil(camp) <= Date.now() && letGo(false))
             return true
         await turn.outsideQueue(async () => {
             for (let until; (until = landingPendingUntil(camp)) > Date.now();)
                 await homeOr(keyOf(camp), until)
             await skipTarget(camp)
         }, { unsent: true })
-        return !(camp.extraData[2] > 0)
+        return letGo(true)
     }
 
-    return { ownMarch, cameHome, clear }
+    /**
+     * What this knew of `camp`, for the log of an attack the game refused although `clear` let it go: that decision, the
+     * last march home, and the arrival of each own march on the camp still listed. Times are ms from now, waits seconds.
+     */
+    function sawAt(camp, now = Date.now()) {
+        const key = keyOf(camp), fromNow = seen => seen && { ...seen, at: seen.at - now }
+        return {
+            cleared: fromNow(lastCleared.get(key)), home: fromNow(lastHome.get(key)), wait: camp.extraData[2],
+            marches: movements.filter(march => ownMarch(march) && keyOf(march.targetAttack) == key).map(march => march.arrivesAt - now),
+        }
+    }
+
+    return { ownMarch, cameHome, clear, sawAt }
 }
 
 module.exports = { campLandings }
