@@ -105,7 +105,7 @@ test("troops counted before anything is sent (NO_MORE_TROOPS) add no wait", asyn
     expect(ran.at(-1)[1] - ran[0][1]).toBeLessThan(5_000)
 })
 
-test("only CANT_START_NEW_ARMIES pauses every plugin, for 30 minutes", async () => {
+test("only CANT_START_NEW_ARMIES pauses every plugin, for 3 minutes", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "warn").mockImplementation(() => {})
     vi.spyOn(console, "log").mockImplementation(() => {})
@@ -119,7 +119,8 @@ test("only CANT_START_NEW_ARMIES pauses every plugin, for 30 minutes", async () 
     const second = waitToAttack(async () => (ran.push(["camps", Date.now()]), true), "camps")
     await vi.advanceTimersByTimeAsync(40 * 60_000)
     await Promise.all([first, second])
-    expect(ran[1][1] - ran[0][1]).toBeGreaterThanOrEqual(30 * 60_000)
+    expect(ran[1][1] - ran[0][1]).toBeGreaterThanOrEqual(3 * 60_000)
+    expect(ran[1][1] - ran[0][1]).toBeLessThan(4 * 60_000)
 })
 
 test("a refusal of another kind no longer pauses every plugin", async () => {
@@ -138,7 +139,7 @@ test("a refusal of another kind no longer pauses every plugin", async () => {
     expect(ran).toHaveLength(1)
 })
 
-test("waitForTroops ends when an army of the plugin comes home, or after 5 minutes at most", async () => {
+test("waitForTroops ends when an army of the plugin comes home, or after 3 minutes at most", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "log").mockImplementation(() => {})
     const { waitForTroops, movementEvents } = engine()
@@ -152,8 +153,8 @@ test("waitForTroops ends when an army of the plugin comes home, or after 5 minut
     expect(movementEvents.listenerCount("return")).toBe(0)
 
     const start = Date.now()
-    await Promise.all([waitForTroops(() => false), vi.advanceTimersByTimeAsync(5 * 60_000)])
-    expect(Date.now() - start).toBe(5 * 60_000)
+    await Promise.all([waitForTroops(() => false), vi.advanceTimersByTimeAsync(3 * 60_000)])
+    expect(Date.now() - start).toBe(3 * 60_000)
     expect(movementEvents.listenerCount("return")).toBe(0)
 })
 

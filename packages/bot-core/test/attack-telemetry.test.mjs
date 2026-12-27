@@ -73,8 +73,8 @@ test("a refusal counts by reason, and the pause CANT_START_NEW_ARMIES triggers i
     expect(counters['bot_attack_refusals_total{"reason":"ATTACK_TOO_MANY_UNITS"}']).toBe(1)
     expect(counters['bot_attack_pauses_total{"reason":"ATTACK_TOO_MANY_UNITS"}']).toBeUndefined()
     expect(counters['bot_attack_pauses_total{"reason":"CANT_START_NEW_ARMIES"}']).toBe(1)
-    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeGreaterThan(25 * 60)
-    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeLessThanOrEqual(30 * 60)
+    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeGreaterThan(2 * 60)
+    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeLessThanOrEqual(3 * 60)
 })
 
 test("a locked castle counts as castle_locked and sends nothing", async () => {

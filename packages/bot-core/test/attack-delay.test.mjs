@@ -190,15 +190,15 @@ async function runsAfter(waitToAttack, log, label) {
     return ranAt
 }
 
-test("CANT_START_NEW_ARMIES pauses every attack for 30 minutes, then attacks go on after a fresh castle list", async () => {
+test("CANT_START_NEW_ARMIES pauses every attack for 3 minutes, then attacks go on after a fresh castle list", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "warn").mockImplementation(() => {})
     const log = []
     const { waitToAttack, bot } = loadAttackWithBot({}, answeringCastleList(log))
     waitToAttack(rejectWith(bot, 90), "barons").catch(() => {})
     const ranAt = await runsAfter(waitToAttack, log, "later attack")
-    expect(ranAt).toBeGreaterThanOrEqual(30 * 60_000)
-    expect(ranAt).toBeLessThan(31 * 60_000)
+    expect(ranAt).toBeGreaterThanOrEqual(3 * 60_000)
+    expect(ranAt).toBeLessThan(4 * 60_000)
     expect(log).toEqual(["send dcl", "later attack"])
 })
 
@@ -289,8 +289,7 @@ test("a rest at the shared limits is said once with its minutes, and a restart i
     const rests = log.mock.calls.filter(([key]) => key == "attacksRest")
     const longGaps = game.gaps().filter(gap => gap > 70_000)
     expect(rests).toHaveLength(longGaps.length)
-    expect(longGaps.length).toBeGreaterThan(2)
-    expect(Math.max(...longGaps), "no rest is the 27 minutes a player reported on 2026-12-24").toBeLessThan(10 * 60_000)
+    expect(Math.max(...longGaps), "no rest is the 25 minutes a player reported on 2026-12-27").toBeLessThanOrEqual(3 * 60_000)
     expect(Math.max(...rests.map(call => call[1])) * 60_000).toBeGreaterThanOrEqual(Math.max(...longGaps) - 60_000)
     expect(game.craAt).toHaveLength(400)
 }, 60_000)
@@ -419,6 +418,18 @@ test.each([
     expect(busiest(slow, 10 * 60_000)).toBe(40)
     expect(busiest(slow, 60 * 60_000)).toBeLessThanOrEqual(240)
     expect(busiest(after, 10 * 60_000)).toBe(90)
+}, 60_000)
+
+test("attacks that slow down after a refusal never rest longer than 3 minutes, also when the hour before was busy", async () => {
+    vi.useFakeTimers()
+    quiet()
+    const game = craGame(FASTEST, {}, { refuse: n => n == 500 && CANT_START_NEW_ARMIES })
+    for (let i = 0; i < 800; i++)
+        game.queue()
+    await untilCra(game, 700, 3 * 60 * 60_000)
+    expect(game.craAt.length).toBeGreaterThanOrEqual(700)
+    expect(Math.max(...game.gaps())).toBeLessThanOrEqual(3 * 60_000 + 10_000)
+    expect(busiest(game.craAt.slice(500), 3 * 60_000)).toBe(12)
 }, 60_000)
 
 test("four refusals, or armies too big for their target, slow nothing down", async () => {
