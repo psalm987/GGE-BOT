@@ -7,7 +7,7 @@ fs.mkdirSync(path.join(OUT, "shots"), { recursive: true })
 const frames = fs.createWriteStream(path.join(OUT, "frames.jsonl"), { flags: "a" })
 const mask = text => text
     .replace(/("PW"\s*:\s*")[^"]*(")/g, "$1***$2")
-    .replace(/("(?:password|pass|token|TOKEN|LT)"\s*:\s*")[^"]*(")/gi, "$1***$2")
+    .replace(/("(?:password|pass|token|TOKEN|LT|RCT)"\s*:\s*")[^"]*(")/gi, "$1***$2")
 const t0 = Date.now()
 const log = (dir, url, payload) => {
     const text = typeof payload === "string" ? payload : Buffer.from(payload).toString("utf8")
