@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest"
-import { auditLog, banReports, botLogs, botProblems, botRuns, centrifugoOutbox, discordEventAlertsSent, discordVerifiedChannels, emailTokens, gameAccounts, insertNotification, pluginMemory, purchases, sessions, users } from "@gge/db"
+import { auditLog, banReports, botLogs, botProblems, botRuns, centrifugoOutbox, discordEventAlertsSent, discordVerifiedChannels, emailTokens, gameAccounts, insertNotification, pluginMemory, purchases, sessions, users, wheelPrizes } from "@gge/db"
 import { redeemCode } from "../src/services/codes.ts"
 import { adjustPoints } from "../src/services/points.ts"
 import { recordPurchase } from "../src/services/purchases.ts"
@@ -171,6 +171,7 @@ describe("downloading your data", () => {
         await api.db.insert(botLogs).values({ accountId: account.id, level: 1, message: `${accountName} logged in` })
         await api.db.insert(pluginMemory).values({ accountId: account.id, plugin: "bladeCoast", data: { closedMaps: [22] } })
         await api.db.insert(botProblems).values({ accountId: account.id, plugin: "attackNomads", command: "cra", error: "COOLING_DOWN", count: 3, firstAt: new Date(), lastAt: new Date() })
+        await api.db.insert(wheelPrizes).values({ accountId: account.id, wheel: "affluence", day: "2026-12-27", prize: "currency:SLWT", kind: "currency", name: "Affluence tickets", wins: 2, amount: 5, tickets: 2, lastAt: new Date() })
         await insertNotification(api.db, { userId, accountId: account.id, dedupKey: `ban-${account.id}`, kind: "banned", data: { accountName, serverLabel: "India 1", bannedUntil: null } })
         return { player, userId, account }
     }
@@ -195,6 +196,7 @@ describe("downloading your data", () => {
         expect(data.logs).toMatchObject([{ accountId: account.id, message: "LenaKeep logged in" }])
         expect(data.pluginMemory).toMatchObject([{ accountId: account.id, plugin: "bladeCoast", data: { closedMaps: [22] } }])
         expect(data.problems).toMatchObject([{ accountId: account.id, plugin: "attackNomads", command: "cra", error: "COOLING_DOWN", count: 3 }])
+        expect(data.wheelPrizes).toMatchObject([{ accountId: account.id, wheel: "affluence", day: "2026-12-27", prize: "currency:SLWT", wins: 2, amount: 5, tickets: 2 }])
         expect(data.notifications).toMatchObject([{ kind: "banned", accountId: account.id }])
         expect(data.audit.map(entry => entry.action)).toEqual(expect.arrayContaining(["auth.signup", "account.create"]))
 

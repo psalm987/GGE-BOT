@@ -5,6 +5,7 @@ const { namesOf } = require("./itemNames.js")
 const { loadRewardNames } = require("./khanRewards.js")
 const currencies = paths.loadItem("currencies")
 const constructionItems = paths.loadItem("constructionItems")
+const buildings = paths.loadItem("buildings")
 
 /** The words for a slot in the client's `relicequip_dialog_category_relic<Slot>` texts, by slotID. */
 const RELIC_SLOTS = { 1: "Armor", 2: "Weapon", 3: "Helmet", 4: "Artifact", 6: "Hero" }
@@ -44,41 +45,77 @@ function buildItemName(id, lang) {
 }
 
 /**
- * One prize, `[key, ...values]`, as `{ name, amount }`, by the client's reward keys (each CollectableItem's SERVER_KEY) or a
- * currency's JSONKey. A shape this doesn't know keeps its key and numbers as the name.
+ * What the client's reward keys for plain amounts are (each CollectableItem's SERVER_KEY), with the text that names it.
+ * They come before the currencies, whose JSONKeys are a list of their own.
  */
+const AMOUNTS = { C1: ["currency", "cash"], C2: ["currency", "gold"], VP: ["other", "dialog_VipScreen_premiumPoints_v2"], VT: ["other", "dialog_VipScreen_vipTime"], XP: ["other", "xp"] }
+
+/** The reward keys whose value is an id or a level, so it must never be read as an amount. */
+const NUMBERED = { GID: "gem", GLID: "random gem, level", GE: "random equipment, rarity", RE: "random hero, rarity" }
+
+function buildingName(id, lang) {
+    const building = buildings.find(({ wodID }) => wodID == id)
+    const name = building && (textOf(lang, `${building.name}_${building.type}_name`) ?? textOf(lang, `${building.name}_name`))
+    return name ?? `building ${id}`
+}
+
+/** A relic's type and tier, which between them settle its slot, its wearer and its picture. */
+function relicId({ EQ, GEM }) {
+    const [kind, type, tier] = Array.isArray(GEM) ? ["relicGem", GEM[1], GEM[2]] : ["relic", EQ?.[12]?.[0], EQ?.[12]?.[1]]
+    return `${kind}:${Number.isInteger(type) && Number.isInteger(tier) ? `${type}-${tier}` : "unknown"}`
+}
+
+/** One prize, `[key, ...values]`, as `{ id, kind, name, amount }`, with no amount when it names none. */
 function readPrize([key, ...values], lang) {
     const [value] = values
     if (key == "RI")
-        return { name: relicName(Object(value), lang), amount: 1 }
-    const [id, amount] = values.flat()
-    if (key == "U")
-        return { name: namesOf([id])[0], amount }
-    if (key == "CI")
-        return { name: buildItemName(id, lang), amount }
-    if (key == "LB")
-        return { name: loadRewardNames()(`box:${id}`), amount }
-    if (key == "UE")
-        return { name: textOf(lang, `equipment_unique_${id}`) ?? `equipment ${id}`, amount: 1 }
-    if (values.length == 1 && Number.isFinite(value)) {
-        const currency = currencies.find(({ JSONKey }) => JSONKey == key)
-        return { name: (currency && textOf(lang, `currency_name_${currency.assetName || currency.Name}`)) ?? key, amount: value }
+        return { id: relicId(Object(value)), kind: "relic", name: relicName(Object(value), lang) }
+    const [id, amount = 1] = values.flat()
+    switch (key) {
+        case "U":
+            return { id: `unit:${id}`, kind: "unit", name: namesOf([id])[0], amount }
+        case "CI":
+            return { id: `buildItem:${id}`, kind: "buildItem", name: buildItemName(id, lang), amount }
+        case "LB":
+            return { id: `box:${id}`, kind: "box", name: loadRewardNames()(`box:${id}`), amount }
+        case "D":
+            return { id: `building:${id}`, kind: "building", name: buildingName(id, lang), amount }
+        case "UE":
+        case "EUE":
+            return { id: `equipment:${id}`, kind: "equipment", name: textOf(lang, `equipment_unique_${id}`) ?? `equipment ${id}` }
     }
-    return { name: [key, ...values.flat().filter(part => part !== null && typeof part != "object")].join(" "), amount: 1 }
+    if (NUMBERED[key])
+        return { id: `other:${key}-${id}`, kind: "equipment", name: `${NUMBERED[key]} ${id}` }
+    if (values.length == 1 && Number.isFinite(value)) {
+        if (AMOUNTS[key])
+            return { id: `amount:${key}`, kind: AMOUNTS[key][0], name: textOf(lang, AMOUNTS[key][1]) ?? key, amount: value }
+        const currency = currencies.find(({ JSONKey }) => JSONKey == key)
+        const name = currency && textOf(lang, `currency_name_${currency.assetName || currency.Name}`)
+        return { id: `${currency ? "currency" : "other"}:${key}`, kind: currency ? "currency" : "other", name: name ?? key, amount: value }
+    }
+    const parts = [key, ...values.flat().filter(part => part !== null && typeof part != "object")]
+    return { id: `other:${parts.join("-")}`.slice(0, 100), kind: "other", name: parts.join(" ").slice(0, 200) }
 }
 
 /**
- * Prizes, [[key, ...values], ...] as a wheel's `R` lists them, as one text in the game's English names. The amounts of
- * prizes with the same name are added up.
+ * A prize list such as a wheel's `R`, [[key, ...values], ...], as `[{ id, kind, name, amount }]` with the game's English
+ * names. `id` is the same each time a prize is won, so wins of it add up. A key this doesn't know keeps its key and
+ * numbers.
  */
-function prizeText(prizes) {
+function readPrizes(prizes) {
     const lang = englishTexts()
+    return (Array.isArray(prizes) ? prizes : []).filter(Array.isArray).map(prize => {
+        const read = readPrize(prize, lang)
+        return { ...read, amount: Number.isInteger(read.amount) && read.amount >= 0 ? read.amount : 1 }
+    })
+}
+
+/** Prizes from readPrizes as one line of the log. The amounts of prizes with the same name are added up. */
+function prizeText(prizes) {
     const totals = new Map()
-    for (const prize of prizes.filter(Array.isArray)) {
-        const { name, amount } = readPrize(prize, lang)
-        totals.set(name, (totals.get(name) ?? 0) + (Number.isFinite(amount) ? amount : 1))
-    }
+    for (const { name, amount } of prizes)
+        totals.set(name, (totals.get(name) ?? 0) + amount)
     return [...totals].map(([name, amount]) => `${name} x${amount}`).join(", ")
 }
 
-module.exports = { prizeText }
+module.exports = { readPrizes, prizeText }

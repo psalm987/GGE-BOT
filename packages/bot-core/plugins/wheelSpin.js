@@ -19,7 +19,7 @@ const { count } = require("../metrics.js")
 const { lognormalDelay } = require("../timing.js")
 const { boxMullerRandom, pause, sleep } = require("../pacing.js")
 const { ask, chore } = require("../chores.js")
-const { prizeText } = require("../prizeNames.js")
+const { prizeText, readPrizes } = require("../prizeNames.js")
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
 
 /**
@@ -136,13 +136,24 @@ function tellKept(wheel) {
     console.log("wheelKeepsTickets", toldKeep)
 }
 
-/** The prizes won since the log last named them. */
+/** The spins since the log last named their prizes, as `{ wheel, prizes }`. */
 let untold = []
 let toldAt = 0
+/** Names the prizes of the untold spins in the log and hands them to the runner, which keeps what each wheel won. */
 function tellSpins() {
     if (untold.length == 0)
         return
-    console.log("wheelSpinPrize", prizeText(untold))
+    const named = prizeText(untold.flatMap(({ prizes }) => prizes))
+    if (named)
+        console.log("wheelSpinPrize", named)
+    for (const [wheel, spins] of Map.groupBy(untold, ({ wheel }) => wheel)) {
+        const won = new Map()
+        for (const prize of spins.flatMap(({ prizes }) => prizes)) {
+            const { wins = 0, amount = 0 } = won.get(prize.id) ?? {}
+            won.set(prize.id, { ...prize, wins: wins + 1, amount: amount + prize.amount })
+        }
+        parentPort?.postMessage([ActionType.WheelSpun, { wheel: wheel.name, tickets: spins.length * wheel.cost, at: Date.now(), prizes: [...won.values()] }])
+    }
     untold = []
     toldAt = Date.now()
     sendSpins()
@@ -164,7 +175,7 @@ async function spin(wheel) {
     }
     const used = { tickets: (currentRun(wheel.event)?.tickets ?? 0) + wheel.cost, endsAt: listed.get(wheel.event)?.endsAt ?? Date.now() }
     status.wheelSpins = { ...status.wheelSpins, day: today(), count: spinsToday() + 1, used: { ...status.wheelSpins?.used, [wheel.event]: used } }
-    untold.push(...(Array.isArray(reply.R) ? reply.R : []))
+    untold.push({ wheel, prizes: readPrizes(reply.R) })
     if (Date.now() - toldAt >= TELL_EVERY_MS)
         tellSpins()
     if (reply.PMA) {
