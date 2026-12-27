@@ -896,7 +896,18 @@ describe("wave 1 from a spy report", () => {
         const { sent } = await glory("attackForeign", { options: { spyWaveOne: true, armyMode: "waves", waves }, inventory, replies: spyReplies() })
         const [cra] = sent("cra")
         expect(cra.A[0].L.U[0]).toEqual([2, 52])
-        expect(cra.A.slice(1).map(wave => wave.L.U[0]), "the plan's last wave repeats").toEqual([[1, 30], [1, 30], [1, 30]])
+        expect(cra.A.slice(1).map(wave => wave.L.U[0]), "the plan's wave 2 goes out once").toEqual([[1, 30], empty, empty])
+    })
+
+    test("with a plan of one wave, the attack is the report's wave 1 alone", async () => {
+        const side = (tools, units) => ({ tools: Array(tools).fill(null), units: Array(units).fill(null) })
+        const only = { kind: "custom", left: side(2, 2), front: side(3, 6), right: side(2, 2) }
+        only.left.units[0] = { item: 1, amount: 30 }
+        const waves = { kind: "manual", waves: [only], ast: [null, null, null], rw: Array(8).fill(null) }
+        const { sent } = await glory("attackForeign", { options: { spyWaveOne: true, armyMode: "waves", waves }, replies: spyReplies() })
+        const [cra] = sent("cra")
+        expect(cra.A[0].L.U[0]).toEqual([2, 52])
+        expect(cra.A.slice(1).flatMap(wave => [wave.L.U[0], wave.M.U[0], wave.R.U[0]])).toEqual(Array(9).fill(empty))
     })
 
     test("no report waits 10 minutes, with a status saying so, and sends nothing", async () => {

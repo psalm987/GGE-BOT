@@ -26,6 +26,22 @@ test("after its own hit a fortress is left alone for the player's cooldown, thou
     expect(cras(bot)).toHaveLength(1)
 })
 
+test("the player's cooldown outlives a restart", async () => {
+    const items = { bossdungeons: [{ kID: "1", playerCooldownDelay: String(FIVE_DAYS) }] }
+    const first = fortressBot({ items })
+    await vi.advanceTimersByTimeAsync(60_000)
+    const [, cooldowns] = first.memoryWrites.findLast(([key]) => key == "cooldowns")
+    expect(cooldowns).toEqual([[620, 590, expect.any(Number)]])
+
+    const again = fortressBot({ items, memory: { cooldowns } })
+    await vi.advanceTimersByTimeAsync(6 * 3600_000)
+    expect(cras(again.bot)).toHaveLength(0)
+
+    const over = fortressBot({ items, memory: { cooldowns: [[620, 590, Date.now() - 1000]] } })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(cras(over.bot)).toHaveLength(1)
+})
+
 test("without the player's cooldown in the game data a fortress the map shows ready is hit again", async () => {
     const { bot, marchHome } = fortressBot()
     await vi.advanceTimersByTimeAsync(60_000)
@@ -137,7 +153,7 @@ test("after a first scan stops at an empty ring, the next refresh walks every bl
     marchHome(0)
     await vi.advanceTimersByTimeAsync(31 * 60_000)
     expect(log).toContain("full scan 1300")
-    expect(memoryWrites.at(-1)).toEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590]], fullAt: expect.any(Number) }])
+    expect(memoryWrites.findLast(([key]) => key == "fortresses")).toEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590]], fullAt: expect.any(Number) }])
 })
 
 test("a kept list a full scan found within the week is hit from with no scan at all", async () => {

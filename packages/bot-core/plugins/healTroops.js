@@ -88,20 +88,16 @@ function batchToHelp(castle) {
         hospital.at + (Number(slot[2]) || 0) * 1000 > Date.now() + HELP_TIME_LEFT_MS)
 }
 
-/**
- * How long a castle's learned "too many" amount is kept across restarts. Each restart used to learn it again from
- * refusals, a few for every castle; a day on, the castle may take more again.
- */
-const CAP_KEPT_MS = 24 * 60 * 60_000
 const memory = pluginMemory(__filename)
-/** Castle -> `{ cap, at }`, the amount the game last took and when it was learned. */
-const keptCaps = Object.fromEntries(Object.entries(memory.get("caps") ?? {}).filter(([, kept]) => Date.now() - Number(kept?.at) < CAP_KEPT_MS))
+/** Castle -> the amounts it took and refused, as refusals.js learns them. Kept, or each restart would learn them again from refusals. */
+const keptCaps = Object.fromEntries(Object.entries(memory.get("caps") ?? {}).filter(([, kept]) => Number(kept?.cap) > 0))
 /** Backoff by castle, a round apart at first. */
 const learned = refusalMemory({
     round: intervalMs(),
-    caps: Object.fromEntries(Object.entries(keptCaps).map(([key, kept]) => [key, Number(kept.cap)])),
-    onCap(key, cap) {
-        keptCaps[key] = { cap, at: Date.now() }
+    raise: true,
+    limits: keptCaps,
+    onLimit(key, limit) {
+        keptCaps[key] = limit
         memory.set("caps", keptCaps)
     },
 })
@@ -167,17 +163,19 @@ async function healInside(castle, amount, run, active) {
             return outcome ? { outcome } : { retry: true }
         if (result !== 0) {
             const refusal = result === undefined ? "noAnswer" : REFUSALS[result] ?? "refused"
+            // Trying a little more than the castle took is refused now and then, which is no news to the player.
+            const triedMore = learned.hasTaken(key)
             if (refusal == "noCoins")
                 coinsNeeded.set(key, Number(unit.unitInfo.healingCostC1) * heal)
             else
                 learned.refused(key, refusal, heal)
             if (refusal == "tooMany")
-                console.warn("healTooMany", String(unit.unitInfo.type), heal)
+                (triedMore ? console.debug : console.warn)("healTooMany", String(unit.unitInfo.type), heal)
             else if (refusal != "hospitalFull" && refusal != "noCoins")
                 console.warn("healRefused", String(unit.unitInfo.type), heal, castle.kingdomID, castle.id, result === undefined ? "TIMED_OUT" : err[result] ?? result)
             return { outcome: outcome ?? refusal }
         }
-        learned.accepted(key)
+        learned.accepted(key, heal)
         if (Array.isArray(reply.spl?.PIDL))
             healReplies.set(key, { slots: reply.spl.PIDL, at: Date.now() })
         // protocols.js refreshes the stock itself when the reply carries `gui`.

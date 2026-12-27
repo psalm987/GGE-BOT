@@ -73,6 +73,14 @@ describe("a camp plugin's target", () => {
             const onlyOne = campQueue(parseTarget({}), [{ ...first }], () => 2)
             expect(onlyOne.pick([march, march], 0)).toBeUndefined()
         })
+        test("the marches of an advisor run fill no camp, also before its first pick, and the landing gap still holds", () => {
+            const area = { x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 }
+            const queue = campQueue(parseTarget({}), [area])
+            const repeats = Array(3).fill({ targetAttack: { x: 1, y: 1 }, advisor: { type: 2, number: 20, count: 9999 } })
+            expect(queue.pick(repeats, 0)).toBe(area)
+            expect(queue.pick(repeats, LANDING_GAP_MS - 1)).toBeUndefined()
+            expect(queue.pick(repeats, LANDING_GAP_MS)).toBe(area)
+        })
         test("with skips a full camp takes one more march once the landing gap has passed since it was last handed out", () => {
             const area = { x: 1, y: 1, extraData: [0, 0, 0], timeSinceRequest: 0 }
             const queue = campQueue(parseTarget({}), [area])
@@ -304,6 +312,16 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(cra.RW[0]).toEqual([602, 50])
     })
 
+    test("Waves with one wave sends it once, and the commander's other waves empty", async () => {
+        const slot = (item, amount) => ({ item, amount })
+        const only = { kind: "custom", left: { tools: [null, null], units: [null, null] }, front: { tools: [slot(614, 10), null, null], units: [slot(601, 10), slot(603, 50), null, null, null, null] }, right: { tools: [null, null], units: [null, null] } }
+        const waves = { kind: "manual", waves: [only], ast: [null, null, null], rw: Array(8).fill(null) }
+        const { cra } = await run({ armyMode: "waves", waves }, { areas: [camp(110, 105, 0, type)] })
+        expect(cra.A.length).toBeGreaterThan(1)
+        const sent = cra.A.flatMap(wave => Object.values(wave).flatMap(({ T, U }) => [...T, ...U])).filter(([wodID]) => wodID != -1)
+        expect(sent).toEqual([[614, 10], [601, 10], [603, 50]])
+    })
+
     test("Waves with no plan stops with the reason and scans nothing", async () => {
         const { sent, statuses, requests } = await run({ armyMode: "waves" }, { areas: [camp(110, 105, 0, type)], wait: 10 })
         expect([sent, requests]).toEqual([[], []])
@@ -471,6 +489,33 @@ describe.each([["Nomads", nomads, 27, "attackNomads"], ["Samurai", samurai, 29, 
         expect(all.cra.A.slice(1).flatMap(toolsOf).map(([wodID]) => wodID)).toContain(162)
     })
 
+    test.each(["autofill", "waves"])("%s: short of troops, no more skips go on the camp until the castle's counts say an attack fits", async armyMode => {
+        const troops = melee(601, 50, { meleeAttack: "90" }), area = camp(110, 105, 5400, type)
+        const none = { kind: "preset", preset: 0 }, slot = { item: 601, amount: 60 }
+        const wave = { kind: "custom", left: { tools: [null, null], units: [slot, null] }, front: { tools: [null, null, null], units: Array(6).fill(null) }, right: { tools: [null, null], units: [null, null] } }
+        const waves = { kind: "manual", waves: [wave, none, none, none], ast: [null, null, null], rw: Array(8).fill(null) }
+        const movementEvents = new EventEmitter()
+        let lists = 0
+        const homecomings = setInterval(() => {
+            area.extraData[2] = 5400
+            movementEvents.emit("return", { kingdomID: 0, targetAttack: { extraData: [1] }, targetOwner: {} })
+        }, 40)
+        try {
+            const { sent, skipped } = await run({ armyMode, waves }, {
+                inventory: [troops], areas: [area], movementEvents, sends: 3, wait: 250,
+                answer: cmd => {
+                    if (cmd == "dcl" && ++lists == 2)
+                        troops.amount = 100_000
+                    return cmd == "dcl" ? [{}, 0] : undefined
+                },
+            })
+            expect(sent).toHaveLength(1)
+            expect(lists).toBe(2)
+            expect(skipped).toHaveLength(2)
+        } finally {
+            clearInterval(homecomings)
+        }
+    })
     test("minimum troops: below it the plugin waits and names the floor, and it never lowers the built-in floor", async () => {
         const high = await run({ minTroops: 5000 }, { areas: one(), wait: 10 })
         expect(high.sent).toEqual([])

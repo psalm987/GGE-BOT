@@ -4,12 +4,14 @@ if (require("node:worker_threads").isMainThread)
 const pretty = require('pretty-time')
 const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
+const { campLandings } = require("../../campLandings.js")
 const { movementEvents, movements, AreaType, castles, ClientCommands, resources } = require("../../protocols.js")
-const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, resyncUnits, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, commanderStationed } = require("../commander.js")
 const { ADVISORS, advisorFields, eventAdvisor, advisorRuns } = require("../../advisor.js")
 const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { shortageIsNews } = require("../../troopShortage.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { parseTarget, campQueue, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
@@ -34,14 +36,6 @@ const COINS_WAIT_MS = 10 * 60_000
 const IDLE_MS = [5_000, 60_000]
 
 const RIDES = { none: HORSES[0], coin: HORSES[1], feather: HORSES[2] }
-
-/**
- * An attack ready while one of the plugin's own marches lands on its camp within this long waits for that landing: the
- * game would refuse a cra that comes between the landing and the skip of the wait it starts.
- */
-const LANDING_WINDOW_MS = 2000
-/** After a landing the plugin waits this long at most for the march home, which brings the camp's new wait. */
-const HOME_WAIT_MS = 5000
 
 /**
  * Attacks the camps of one event while it runs. `profile` is the event's entry in eventCamps.js' EVENT_PROFILES and
@@ -115,6 +109,7 @@ function eventCampAttacks(profile, filename) {
         }
         return spent
     })
+    const ownLandings = campLandings({ type, kingdomID, skipTarget })
     movementEvents.on("returning", keepOwner((/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
         if (movement.targetOwner.ownerID != playerInfo.playerID)
             return
@@ -126,63 +121,8 @@ function eventCampAttacks(profile, filename) {
         // The advisor spends skips of its own on the camp it repeats.
         if (!settings().options.dryRun && !runs?.on(movement.sourceAttack))
             skipTarget(movement.sourceAttack).catch(e => console.warn(e))
-        const key = keyOf(movement.sourceAttack)
-        homeAt.set(key, Date.now())
-        for (const done of homeWaiters.get(key) ?? [])
-            done()
+        ownLandings.cameHome(movement.sourceAttack)
     }))
-
-    const ownMarch = movement => movement.owner?.ownerID == playerInfo.playerID && movement.targetOwner?.ownerID != playerInfo.playerID
-        && movement.kingdomID == kingdomID && movement.targetAttack?.type == type
-    /** Camp -> when the last of the plugin's marches on it ended, and when the last march home from it came. */
-    const landedAt = new Map(), homeAt = new Map()
-    /** Camp -> the waits for its next march home. */
-    const homeWaiters = new Map()
-    movementEvents.on("ended", movement => {
-        if (ownMarch(movement))
-            landedAt.set(keyOf(movement.targetAttack), Date.now())
-    })
-
-    /**
-     * Until when an attack on `camp` should wait for one of the plugin's landings on it: one due within
-     * LANDING_WINDOW_MS, or one that ended with no march home seen since, each given HOME_WAIT_MS for its march home.
-     * 0 when none is pending. A march home seen at most LANDING_WINDOW_MS before a march's arrival counts as its own.
-     */
-    function landingPendingUntil(camp, now = Date.now()) {
-        const key = keyOf(camp), home = homeAt.get(key) ?? -Infinity
-        const landings = movements.filter(march => ownMarch(march) && keyOf(march.targetAttack) == key)
-            .map(march => march.arrivesAt).filter(at => at <= now + LANDING_WINDOW_MS && at - LANDING_WINDOW_MS > home)
-        if ((landedAt.get(key) ?? -Infinity) > home)
-            landings.push(landedAt.get(key))
-        return landings.length ? Math.max(...landings) + HOME_WAIT_MS : 0
-    }
-
-    /** Resolves at the next march home from the camp `key`, or at `until`. */
-    const homeOr = (key, until) => new Promise(resolve => {
-        const done = () => {
-            clearTimeout(timer)
-            homeWaiters.get(key)?.delete(done)
-            resolve()
-        }
-        const timer = setTimeout(done, until - Date.now())
-        homeWaiters.set(key, (homeWaiters.get(key) ?? new Set()).add(done))
-    })
-
-    /**
-     * Whether an attack on `camp` may leave now. With one of the plugin's landings on it pending, it waits, outside the
-     * attack queue so other plugins' attacks go on, for the march home and the skip of the wait it brings, and may leave
-     * only if the camp is ready then.
-     */
-    async function clearOfOwnLandings(camp, turn) {
-        if (landingPendingUntil(camp) <= Date.now())
-            return true
-        await turn.outsideQueue(async () => {
-            for (let until; (until = landingPendingUntil(camp)) > Date.now();)
-                await homeOr(keyOf(camp), until)
-            await skipTarget(camp)
-        })
-        return !(camp.extraData[2] > 0)
-    }
 
     const advisor = profile.advisor && eventAdvisor(ADVISORS[profile.advisor], eventID, { activated: "campAdvisorActivated", refused: "campAdvisorRefused", inactive: "campAdvisorInactive" })
     const runs = profile.advisor && advisorRuns(ADVISORS[profile.advisor], type, {
@@ -370,18 +310,51 @@ function eventCampAttacks(profile, filename) {
             return Math.min(left, Math.max(2, Math.floor(Number(options.campAdvisorAttacks)) || 25))
         }
 
+        /** Whether the last attack found too few troops. */
+        let shortOfTroops = false
+
+        /** The `cra` the wave plan makes for a camp, its troops and tools taken out of `inventory`. Throws "NO_MORE_TROOPS" when that holds too few. */
+        function planAttack(waves, inventory, { areaInfo, level, lord, ride }) {
+            const effects = lord.getEffects(areaInfo.type)
+            const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, ride, effects.additionalWaves)
+            return fillFromPlan(planned, waves, inventory, {
+                flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
+                flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
+                courtyard: courtyardRoom(level, effects),
+            }, { kingdom: kingdomID, areaType: areaInfo.type })
+        }
+
+        const isAttackTroop = (info, supply) => info.wodID != 277 && !profile.isEventTool(info) && !info.toolCategory && profile.isTroop(info) &&
+            eats(supply, info) && ["melee", "ranged"].includes(info.role)
+
+        /**
+         * Throws "NO_MORE_TROOPS" while the castle still holds too few troops after an attack that found so, before a
+         * skip is spent on the camp. The castle's counts are read again first: the game takes the troops of an advisor's
+         * repeats without telling. A first wave filled from a spy report can't be counted before the spies go.
+         */
+        async function checkTroops(army, commander, areaInfo, level) {
+            const { options, autofill, troopFloor } = settings()
+            if (!shortOfTroops || options.dryRun || options.spyWaveOne)
+                return
+            await resyncUnits()
+            if (army.mode == "waves")
+                planAttack(army.waves, castle.unitInventory.map(unit => ({ ...unit })), { areaInfo, level, lord: commander, ride: RIDES.none })
+            else if (castle.unitInventory.reduce((sum, unit) => sum + (isAttackTroop(unit.unitInfo, autofill.supply) ? unit.amount : 0), 0) < troopFloor)
+                throw "NO_MORE_TROOPS"
+        }
+
         /**
          * The next camp to attack and what its map entry reads, with its wait skipped where the plugin skips, or
          * undefined. When the skips run out on the first camp it tries once more, now among camps ready on their own.
          */
-        async function readyCamp(sending, options) {
+        async function readyCamp(sending, options, army, commander) {
             sending.run = await runLength(options)
             if (sending.run === 0)
                 return
             // A run shares its camp with other runs, up to the player's number of commanders, but not with plain attacks.
             const runsPerCamp = sending.run > 1 ? Math.max(1, Math.floor(Number(options.campAdvisorCommanders)) || 2) : 1
             queue.busy = area => runs?.on(area) >= runsPerCamp ||
-                (sending.run > 1 && movements.some(march => ownMarch(march) && !march.advisor && keyOf(march.targetAttack) == keyOf(area)))
+                (sending.run > 1 && movements.some(march => ownLandings.ownMarch(march) && !march.advisor && keyOf(march.targetAttack) == keyOf(area)))
             for (let tries = 0; tries < 2; tries++) {
                 const areaInfo = queue.pick(movements.filter(march => march.kingdomID == kingdomID))
                 if (!areaInfo)
@@ -395,6 +368,7 @@ function eventCampAttacks(profile, filename) {
                 }
                 sending.camp = areaInfo
                 sending.joinsRun = runs?.on(areaInfo) > 0
+                await checkTroops(army, commander, areaInfo, read.level)
                 if (!options.dryRun)
                     await skipTarget(areaInfo)
                 if (areaInfo.extraData[2] <= 0 || (options.dryRun && queue.maySkip()))
@@ -417,7 +391,7 @@ function eventCampAttacks(profile, filename) {
                 const attackInfo = await waitToAttack(async turn => {
                     now = settings()
                     const { options, toolSet, troopFloor, sides, autofill } = now
-                    const { areaInfo, read } = await readyCamp(sending, options) ?? {}
+                    const { areaInfo, read } = await readyCamp(sending, options, army, commander) ?? {}
                     if (!areaInfo)
                         return
                     const horse = horseFor(areaInfo, now)
@@ -426,7 +400,7 @@ function eventCampAttacks(profile, filename) {
                     const { level } = read
                     const context = {
                         level, extraData: areaInfo.extraData, campID: read.campID, dryRun: options.dryRun, deleteReports: options.deleteReports,
-                        beforeSend: () => clearOfOwnLandings(areaInfo, turn),
+                        beforeSend: () => ownLandings.clear(areaInfo, turn),
                     }
                     const advise = attackInfo => sending.run > 1 && Object.assign(attackInfo, advisorFields(ADVISORS[profile.advisor].type, sending.run))
                     let lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
@@ -441,13 +415,7 @@ function eventCampAttacks(profile, filename) {
                     const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(areaInfo.type), ranged: options.spyWaveRanged !== false })
 
                     if (army.mode == "waves") {
-                        const effects = lord.getEffects(areaInfo.type)
-                        const planned = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, horse.ride, effects.additionalWaves)
-                        fillFromPlan(planned, firstWave ? withoutFirstWave(army.waves) : army.waves, castle.unitInventory, {
-                            flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
-                            flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
-                            courtyard: courtyardRoom(level, effects),
-                        }, { kingdom: kingdomID, areaType: areaInfo.type })
+                        const planned = planAttack(firstWave ? withoutFirstWave(army.waves) : army.waves, castle.unitInventory, { areaInfo, level, lord, ride: horse.ride })
                         firstWave?.place(planned)
                         advise(planned)
                         return await sendAttack(planned, kingdomID, areaInfo.x, areaInfo.y, context)
@@ -670,13 +638,14 @@ function eventCampAttacks(profile, filename) {
                 }, filename)
                 if (!attackInfo) {
                     freeCommander(commander.lordID)
-                    const wait = Math.min(Math.max(queue.nextReadyAt() - Date.now(), IDLE_MS[0]), IDLE_MS[1])
+                    const wait = Math.min(Math.max(queue.nextPickAt() - Date.now(), IDLE_MS[0]), IDLE_MS[1])
                     // While the advisor attacks, its own status stays.
                     if (!runs?.size()) reportStatus("waiting", said.cooling, { minutes: Math.max(1, Math.ceil((queue.nextReadyAt() - Date.now()) / 60_000)) })
                     await new Promise(resolve => setTimeout(resolve, wait).unref())
                     continue
                 }
                 sentThisRun++
+                shortOfTroops = false
                 if (attackInfo.dryRun)
                     freeCommander(commander.lordID)
                 else {
@@ -694,7 +663,10 @@ function eventCampAttacks(profile, filename) {
                     stopAtRunLimit()
             } catch (e) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
-                console.warn(e)
+                if (e != "NO_MORE_TROOPS" || shortageIsNews(filename, castle))
+                    console.warn(e)
+                if (sending.camp && e == "COOLING_DOWN")
+                    console.warn("attackRejectedDetails", JSON.stringify({ error: e, x: sending.camp.x, y: sending.camp.y, ...ownLandings.sawAt(sending.camp) }))
                 if (sending.camp && ["ATTACK_SCREEN_REFUSED", "COOLING_DOWN"].includes(e))
                     queue.refused(sending.camp)
                 else if (sending.camp && e == "WONT_REACH_IN_TIME")
@@ -715,8 +687,9 @@ function eventCampAttacks(profile, filename) {
                         quit = true
                         break
                     case "NO_MORE_TROOPS":
+                        shortOfTroops = true
                         reportStatus("waiting", army.mode == "waves" ? "statusCampPlanShort" : "statusCampNoTroops", { castle: from, floor: now.troopFloor })
-                        await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)
+                        await waitForCastleTroops(castle, filename, army.waves)
                         break
                     case "LORD_IS_USED":
                     case "ATTACK_SCREEN_REFUSED":

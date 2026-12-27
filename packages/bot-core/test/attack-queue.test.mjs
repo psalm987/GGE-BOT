@@ -1,6 +1,10 @@
+import fs from "node:fs"
 import { createRequire } from "node:module"
+import os from "node:os"
+import path from "node:path"
 import { EventEmitter } from "node:events"
-import { afterEach, expect, test, vi } from "vitest"
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest"
+import { BotNotice } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
@@ -15,7 +19,7 @@ const horses = [
     { wodID: 2, costFactorC1: "0", costFactorC2: "5", unitBoost: "20" },
 ]
 
-function engine({ attackLimit = "", pegasusTicket = 5 } = {}) {
+function engine({ attackLimit = "", pegasusTicket = 5, units = [], posted = [] } = {}) {
     const bot = fakeBot()
     bot.playerInfo.level = 70
     const record = bot.sendXT
@@ -27,7 +31,7 @@ function engine({ attackLimit = "", pegasusTicket = 5 } = {}) {
     bot.botConfig.plugins.attack = { attackLimit, attackDelaySeconds: "3", attackDelayRandomizationSeconds: "0" }
     const movementEvents = new EventEmitter()
     const resources = { pegasusTicket }
-    const { mod } = loadModule("plugins/attack/attack.js", { bot, items: { horses }, extra: { "protocols": { resources, movementEvents } } })
+    const { mod } = loadModule("plugins/attack/attack.js", { bot, items: { horses, units }, parentPort: { postMessage: message => posted.push(message), on() {} }, extra: { "protocols": { resources, movementEvents } } })
     return { ...mod, bot, movementEvents, resources }
 }
 
@@ -151,6 +155,127 @@ test("waitForTroops ends when an army of the plugin comes home, or after 5 minut
     await Promise.all([waitForTroops(() => false), vi.advanceTimersByTimeAsync(5 * 60_000)])
     expect(Date.now() - start).toBe(5 * 60_000)
     expect(movementEvents.listenerCount("return")).toBe(0)
+})
+
+describe("a castle that stays short of troops", () => {
+    const MINUTE = 60_000
+    const castle = { id: 7, kingdomID: 0, areaInfo: { x: 1, y: 2, extraData: [0, 0, 0, 0, 0, 0, 0, "Alpha Keep"] } }
+    const units = [{ wodID: 10, type: "EliteDemon", role: "ranged", level: "3" }]
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), "gge-shortage-"))
+    beforeAll(() => {
+        fs.mkdirSync(path.join(data, "lang"))
+        fs.writeFileSync(path.join(data, "lang", "en.json"), JSON.stringify({ elitedemon_name: "Veteran horror" }))
+        vi.stubEnv("GGE_DATA_DIR", data)
+    })
+    afterAll(() => {
+        vi.unstubAllEnvs()
+        fs.rmSync(data, { recursive: true })
+    })
+    const slot = { item: 10, amount: 5 }
+    const empty = { tools: [null, null], units: [null, null] }
+    const plan = () => ({ waves: [{ kind: "custom", left: { ...empty, units: [slot, null] }, front: empty, right: empty }], ast: [], rw: [] })
+
+    function shortPlugin(file = "/plugins/attackSamurai.js") {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date("2026-12-26T08:00:00Z"))
+        for (const level of ["log", "warn"])
+            vi.spyOn(console, level).mockImplementation(() => {})
+        const posted = []
+        const { waitToAttack, waitForCastleTroops, ...rest } = engine({ units, posted })
+        /** `file` tries every 5 minutes, or every 10 as the tower plugins do. */
+        const shortOf = async (minutes, file, castle, every = 5) => {
+            for (let i = 0; i < minutes / every; i++)
+                await waitForCastleTroops(castle, file, null, every * MINUTE)
+        }
+        const send = () => Promise.all([waitToAttack(async () => true, file), vi.advanceTimersByTimeAsync(MINUTE)])
+        /** The plugin tries every 5 minutes, as it does with no army coming home. */
+        const stayShort = async (minutes, waves) => {
+            for (let i = 0; i < minutes / 5; i++)
+                await Promise.all([waitForCastleTroops(castle, file, waves), vi.advanceTimersByTimeAsync(5 * MINUTE)])
+        }
+        const notices = () => posted.map(([, notice]) => notice).filter(notice => notice?.kind == "troops_short")
+        return { ...rest, send, stayShort, shortOf, notices }
+    }
+
+    test("tells the owner once after 30 minutes, naming what the wave plan lacks", async () => {
+        const { stayShort, notices } = shortPlugin()
+        const waves = plan()
+        // The instance the engine above loaded, which keeps what a plan lacked.
+        const { fillFromPlan } = require("../army.js")
+        const cra = { A: [{ L: { T: [], U: [[-1, 0]] }, M: { T: [], U: [] }, R: { T: [], U: [] } }], RW: [], AST: [] }
+        const room = { flankUnits: 50, frontUnits: 50, flankTools: 10, frontTools: 10, courtyard: 0 }
+        expect(() => fillFromPlan(cra, waves, [], room)).toThrow("NO_MORE_TROOPS")
+        await stayShort(30, waves)
+        expect(notices()).toEqual([])
+        await stayShort(120, waves)
+        expect(notices()).toEqual([{
+            kind: "troops_short", key: expect.stringMatching(/^troops_short:2026-12-26:[0-9a-f]{16}$/),
+            data: { plugin: "attackSamurai", castle: "Alpha Keep", missing: ["Veteran horror (level 3)"] },
+        }])
+        expect(BotNotice.safeParse(notices()[0]).success).toBe(true)
+    })
+
+    test("a plugin that fills its own waves lists nothing", async () => {
+        const { stayShort, notices } = shortPlugin()
+        await stayShort(45, null)
+        expect(notices()).toMatchObject([{ data: { missing: [] } }])
+    })
+
+    test("plugins short at the same time share one notice, and one short later gets its own", async () => {
+        const { shortOf, notices } = shortPlugin()
+        const other = { ...castle, id: 8, areaInfo: { x: 3, y: 4, extraData: [] } }
+        const later = async () => {
+            await new Promise(resolve => setTimeout(resolve, 60 * MINUTE))
+            await shortOf(60, "/plugins/attackKhan.js", castle)
+        }
+        await Promise.all([
+            shortOf(150, "/plugins/attackNomads.js", castle),
+            new Promise(resolve => setTimeout(resolve, 5 * MINUTE)).then(() => shortOf(140, "/plugins/attackBarronsFirePeaks.js", other, 10)),
+            later(),
+            vi.advanceTimersByTimeAsync(3 * 60 * MINUTE),
+        ])
+        expect(notices().map(({ data }) => data)).toEqual([
+            { plugin: "attackNomads", castle: "Alpha Keep", missing: [], more: [{ plugin: "attackBarronsFirePeaks", castle: "3:4", missing: [] }] },
+            { plugin: "attackKhan", castle: "Alpha Keep", missing: [] },
+        ])
+        expect(notices().every(notice => BotNotice.safeParse(notice).success)).toBe(true)
+        expect(new Set(notices().map(({ key }) => key)).size).toBe(2)
+    })
+
+    test("a plugin that sends an attack before the notice goes is left out of it", async () => {
+        const { stayShort, send, notices } = shortPlugin()
+        await stayShort(35)
+        await send()
+        await stayShort(20)
+        expect(notices()).toEqual([])
+    })
+
+    test("an attack that leaves starts the 30 minutes again", async () => {
+        const { stayShort, send, notices } = shortPlugin()
+        await stayShort(25)
+        await send()
+        await stayShort(25)
+        expect(notices()).toEqual([])
+    })
+
+    test("a shortage from before the plugin went quiet does not count", async () => {
+        const { stayShort, notices } = shortPlugin()
+        await stayShort(10)
+        await vi.advanceTimersByTimeAsync(3 * 60 * MINUTE)
+        await stayShort(10)
+        expect(notices()).toEqual([])
+    })
+
+    test("ends the wait when an army of that castle comes home, not another's", async () => {
+        const { waitForCastleTroops, movementEvents } = engine()
+        let woke = false
+        const wait = waitForCastleTroops(castle, "/plugins/attackKhan.js").then(() => { woke = true })
+        movementEvents.emit("return", { kingdomID: 0, targetAttack: { extraData: [8] } })
+        await new Promise(resolve => setImmediate(resolve))
+        expect(woke).toBe(false)
+        movementEvents.emit("return", { kingdomID: 0, targetAttack: { extraData: [7] } })
+        await wait
+    })
 })
 
 test("with no horse chosen and no feathers left nothing is warned, and the attack walks", () => {

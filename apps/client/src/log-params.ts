@@ -59,7 +59,8 @@ export function readFocusLine(params: URLSearchParams): number | undefined {
 const STATION_KINDS = new Set<NotificationKind>(["incoming_attack", "station_result"])
 
 export function logsLinkFor({ kind, accountId }: { kind: NotificationKind; accountId: string | null }) {
-    const filters: LogFilters = STATION_KINDS.has(kind) ? { ...NO_FILTERS, plugins: ["autoStation"] } : { ...NO_FILTERS, levels: [2] }
+    // A plugin short of troops says so in warnings; the other kinds follow an error.
+    const filters: LogFilters = STATION_KINDS.has(kind) ? { ...NO_FILTERS, plugins: ["autoStation"] } : { ...NO_FILTERS, levels: [kind === "troops_short" ? 1 : 2] }
     return `${accountId ? `/a/${accountId}` : ""}/logs?${writeLogParams(filters)}`
 }
 

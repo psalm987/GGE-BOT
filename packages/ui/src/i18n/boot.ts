@@ -79,10 +79,22 @@ export async function initI18n({ app, detect }: { app: "client" | "admin"; detec
     await applyLocale(locale, { preference: initial.preference, detected })
 }
 
-/** Bot log parts as text: strings are catalog keys in the bot's namespace, numbers print as they are. */
+/** A part that is one letter is a label for what follows, such as the C of commander C12. */
+const LABEL = /^\p{L}$/u
+const ENDS_IN_WORD = /[\p{L}\p{N}]$/u
+const STARTS_WITH_WORD = /^[\p{L}\p{N}]/u
+
+/**
+ * Bot log parts as text: strings are catalog keys in the bot's namespace, numbers print as they are. Two words or
+ * numbers that would run together get a space, as bot-core's logText.js joins them for the stored message.
+ */
 export function renderParts(
     t: (key: string, options: { ns: string; defaultValue: string }) => string,
     parts: readonly (string | number)[],
 ) {
-    return parts.map(part => typeof part === "string" ? t(part, { ns: "bot", defaultValue: part }) : String(part)).join("")
+    return parts.map(part => typeof part === "string" ? part && t(part, { ns: "bot", defaultValue: part }) : String(part)).filter(text => text !== "")
+        .reduce((line, text, i, all) => {
+            const before = all[i - 1] ?? ""
+            return line + (ENDS_IN_WORD.test(before) && STARTS_WITH_WORD.test(text) && !LABEL.test(before) ? " " : "") + text
+        }, "")
 }

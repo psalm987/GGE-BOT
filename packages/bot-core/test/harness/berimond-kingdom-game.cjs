@@ -37,12 +37,12 @@ const towerRecord = (x, y, level = 55) => {
  * The game, the camp, the main castle and the plugin loaded against them. `towers` maps "x:y" to the tower's level,
  * or to "gone" for an empty spot. `refuse(cmd, payload)` may name the error the game answers a request with.
  * `memory` is the plugin memory the runner hands this run. `stock` is the main castle's wood and stone, `others` more
- * castles as `{ id, units }`. `map` is the kingdom's records as `gaa` gives them, in place of `towers`. With `opened` false the account has no camp until it opens Berimond.
+ * castles as `{ id, units }`. `fight("x:y")` says whether each attack is "won" or "lost" when it lands; without it a test lands them itself. `map` is the kingdom's records as `gaa` gives them, in place of `towers`. With `opened` false the account has no camp until it opens Berimond.
  */
 function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 }, camp = [[546, 546], [216, 5], [614, 1000], [649, 1000], [651, 1000]],
-    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, campMead = 0, lords = Infinity, map } = {}) {
+    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, campMead = 0, lords = Infinity, map, fight } = {}) {
     const messages = []
-    const game = { towers: new Map(Object.entries(towers)), camp: new Map(camp), freeSpace, transfer: undefined, attacks: [] }
+    const game = { towers: new Map(Object.entries(towers)), camp: new Map(camp), freeSpace, transfer: undefined, attacks: [], points: 2446751 }
     const bot = fakeBot()
     bot.playerInfo.level = 70
     bot.playerInfo.playerLevel = 70
@@ -99,6 +99,8 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
                 answer.AAM.UM.L.ID = p.LID
                 if (p.AAC)
                     Object.assign(answer.AAM.UM, { AAT: p.AAT, AAC: p.AAC, AAN: 1, AAL: 0 })
+                if (fight)
+                    setTimeout(() => fight(key) == "won" && land({ total: game.points += 1000, left: true, x: p.TX, y: p.TY }), 5 + (answer.AAM.M.TT - answer.AAM.M.PT) * 1000 + 200)
                 return reply("cra", answer)
             }
             case "aa":
@@ -189,14 +191,14 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
      * What the game pushes when a hit lands: the event points `total`, when it won, and the march home of commander 3,
      * when troops are `left`. With `cmd` "mcm" the player cancelled it instead.
      */
-    const land = ({ total, left = false, cmd = "cat" }) => {
+    const land = ({ total, left = false, cmd = "cat", x = 1409, y = 110 }) => {
         if (total)
             bot.xtHandler.emit("pep", { OP: [total], OR: [17], EID: 3 }, 0)
         if (!left)
             return
         const { M, UM } = structuredClone(fixture.cra_1.reply.payload.AAM)
         UM.L.ID = 3
-        const home = { ...M, MID: M.MID + (cmd == "mcm" ? game.attacks.length : 1000), D: 1, T: 2, TT: 20, PT: 0, OID: bot.playerInfo.playerID, TID: bot.playerInfo.playerID, SID: M.TID, TA: M.SA, SA: towerRecord(1409, 110) }
+        const home = { ...M, MID: M.MID + (cmd == "mcm" ? game.attacks.length : 1000), D: 1, T: 2, TT: 20, PT: 0, OID: bot.playerInfo.playerID, TID: bot.playerInfo.playerID, SID: M.TID, TA: M.SA, SA: towerRecord(x, y) }
         bot.xtHandler.emit(cmd, { A: { M: home, UM, A: [[546, 30]] } }, 0)
     }
     const stopEvent = () => bot.xtHandler.emit("sei", { E: [] }, 0)

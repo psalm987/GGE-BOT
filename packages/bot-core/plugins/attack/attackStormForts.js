@@ -76,10 +76,11 @@ if (require('node:worker_threads').isMainThread) {
 const { movementEvents, ClientCommands, AreaType, KingdomID, movements, castles, shopTurn } = require("../../protocols.js")
 const { ask } = require("../../chores.js")
 const { mapGrid, scanGrid, wholeMapRects, pacedBlockRead } = require("../../mapScan.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler, playerInfo } = require("../../ggeBot.js")
 const { marchDistance } = require("../../towers.js")
+const { shortageIsNews } = require("../../troopShortage.js")
 const { fillFromPlan, parseAutofill, orderUnits, eats, choice } = require("../../army.js")
 const { usableArmy } = require("../../gamePresets.js")
 const { readLegacy } = require("../../legacyOptions.js")
@@ -386,8 +387,9 @@ events.once("load", async () => {
                 heldUntil.set(`${target.x}:${target.y}`, Date.now() + NOT_READY_HOLD_MS)
             switch (e) {
                 case "NO_MORE_TROOPS":
-                    console.log("waitingForMoreTroops")
-                    await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)
+                    if (shortageIsNews(__filename, castle))
+                        console.log("waitingForMoreTroops")
+                    await waitForCastleTroops(castle, __filename, army.waves)
                     return true
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":

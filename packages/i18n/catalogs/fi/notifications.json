@@ -52,5 +52,12 @@
   "commander_conflict.commanders": "Komentajat: {{list}}.",
   "commander_conflict.plugins": "Komentajia käyttävät botin laajennukset: {{list}}.",
   "commander_conflict.skipping": "Botti jättää jokaisen heistä rauhaan tunniksi sen jälkeen, kun se on viimeksi nähnyt hänet käytössä. Voit lopettaa törmäyksen sammuttamalla neuvojan tai pitämällä sen komentajat poissa botin komentajalistoista.",
-  "commander_conflict.notSkipping": "Peli hylkää botin hyökkäykset heillä edelleen, ja 3 hylkäystä 10 minuutissa keskeyttää kaikki hyökkäykset 10 minuutiksi. Kytke Tilin asetuksissa päälle ”Jätä botin ulkopuolella käytetyt komentajat rauhaan” tai sammuta neuvoja."
+  "commander_conflict.notSkipping": "Peli hylkää botin hyökkäykset heillä edelleen, ja 3 hylkäystä 10 minuutissa keskeyttää kaikki hyökkäykset 10 minuutiksi. Kytke Tilin asetuksissa päälle ”Jätä botin ulkopuolella käytetyt komentajat rauhaan” tai sammuta neuvoja.",
+  "troops_short.title": "{{plugin}}: joukot tai työkalut eivät riitä tilillä {{accountName}}",
+  "troops_short.body": "Se ei ole lähettänyt hyökkäystä linnasta {{castle}} vähintään 30 minuuttiin.",
+  "troops_short.missing": "Linnassa on aaltosuunnitelmaan liian vähän näitä: {{list}}.",
+  "troops_short.advice": "Se jatkaa itsestään, kun linnassa on niitä tarpeeksi.",
+  "troops_short.several.title": "Usealta hyökkäyslisäosalta puuttuu joukkoja tai työkaluja tilillä {{accountName}}",
+  "troops_short.several.body": "Ne eivät ole lähettäneet hyökkäystä vähintään 30 minuuttiin. Lisäosa, sen linna ja mitä puuttuu: {{list}}.",
+  "troops_short.several.advice": "Ne jatkavat itsestään, kun linnoissa on tarpeeksi."
 }

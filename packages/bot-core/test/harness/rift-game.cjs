@@ -45,7 +45,7 @@ function riftGame({
     const attack = {
         ...engine,
         waitToAttack: async job => job(),
-        waitForTroops: async () => {
+        waitForCastleTroops: async () => {
             game.troopsWaits++
             await new Promise(resolve => setTimeout(resolve, 5 * 60_000))
         },

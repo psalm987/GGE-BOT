@@ -282,21 +282,29 @@ export class PluginSettingsError extends Error {
     }
 }
 
+/** `row` with its `counts` columns rounded down. What isn't a row is left for the check that refuses it. */
+function wholeCounts(row: RowValue, counts: string[]): RowValue {
+    const parts = counts.filter(key => typeof row?.[key] === "number" && Number.isFinite(row[key]) && !Number.isInteger(row[key]))
+    return parts.length === 0 ? row : { ...row, ...Object.fromEntries(parts.map(key => [key, Math.floor(row[key] as number)])) }
+}
+
 /**
  * A plugin's stored options as its options are today: each Select with a `legacy` rule gets its choice from the
  * options it replaced, unless a choice is stored already, and the replaced options are left out. A Select that names
  * its own key in `from` reads its choice again while another option it replaced is stored. A Number that was a Text
- * reads its stored string as a number.
+ * reads its stored string as a number. A Rows number column counts whole things, so a stored fraction is rounded down.
  */
 export function readLegacy<T extends Record<string, OptionValue | undefined>>(defs: PluginOptionDef[], stored: T): T {
     const out: Record<string, OptionValue | undefined> = { ...stored }
     const current = new Set(defs.map(def => def.key))
     for (const def of defs) {
         if (def.type === "Rows" && Array.isArray(stored[def.key])) {
+            const counts = def.columns.filter(c => c.type === "number").map(c => c.key)
+            out[def.key] = (stored[def.key] as RowValue[]).map(row => wholeCounts(row, counts))
             const column = def.columns.find(c => c.type === "castle" && c.legacyKingdom)
             if (column?.type === "castle" && column.legacyKingdom) {
                 const old = column.legacyKingdom
-                out[def.key] = (stored[def.key] as RowValue[]).map(row => {
+                out[def.key] = (out[def.key] as RowValue[]).map(row => {
                     if (row[column.key] !== undefined || typeof row[old] !== "number")
                         return row
                     const { [old]: kingdom, ...rest } = row

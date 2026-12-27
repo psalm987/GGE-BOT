@@ -80,7 +80,7 @@ describe("notification events", () => {
 })
 
 describe("email preferences", () => {
-    const plan = { trial_started: true, plan_expiring: true, plan_expired: true, purchase_completed: true, incoming_attack: false, station_result: false, plugin_finished: false, commander_conflict: false }
+    const plan = { trial_started: true, plan_expiring: true, plan_expired: true, purchase_completed: true, incoming_attack: false, station_result: false, plugin_finished: false, commander_conflict: false, troops_short: false }
 
     test("a kind the player never chose takes its default: shutoff, Auto Station, finished-plugin and commander-clash emails start off, the rest on", () => {
         expect(notificationPrefs({})).toEqual({ banned: true, auth_failed: true, crash_loop: true, shutoff: false, ...plan })
@@ -94,7 +94,7 @@ describe("email preferences", () => {
 
     test("preferences stored before the Auto Station kinds existed get those kinds off, since attacks can come often", () => {
         const stored = { banned: false, auth_failed: true, crash_loop: true, shutoff: true, trial_started: false, plan_expiring: true, plan_expired: true, purchase_completed: true }
-        expect(notificationPrefs(stored)).toEqual({ ...stored, incoming_attack: false, station_result: false, plugin_finished: false, commander_conflict: false })
+        expect(notificationPrefs(stored)).toEqual({ ...stored, incoming_attack: false, station_result: false, plugin_finished: false, commander_conflict: false, troops_short: false })
     })
 
     test("a stored value that isn't preferences falls back to the defaults", () => {

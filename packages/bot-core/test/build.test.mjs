@@ -284,6 +284,13 @@ describe("skips", () => {
         expect(logged("buildSkipped")).toHaveLength(2)
     })
 
+    test("stop when the seconds that pass between them finish the build", async () => {
+        const b = bd(110, 0, 0, { state: 2, secondsDone: 600 - 62 })
+        const { sent } = run({ plan: [part([row("Farm", 1, 1)], { useSkips: true })], world: [castle(100, { BD: [b], slots: [b[1]] })], skips: { "1MinSkip": 50 } })
+        await vi.advanceTimersByTimeAsync(5 * MINUTE)
+        expect(sent("msb")).toHaveLength(1)
+    })
+
     test("are not spent where the player didn't tick them", async () => {
         const b = underWay()
         const { sent } = run({ plan: [part([row("Farm", 1, 2)])], world: [castle(100, { BD: [b], slots: [b[1], -1] })], skips: { "10MinSkip": 3 } })

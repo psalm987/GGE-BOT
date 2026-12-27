@@ -52,7 +52,7 @@ A unit costs `healingCostC1` coins a head (`items/units.json`). The plugin heals
 | Code | Name | What the plugin does |
 |---|---|---|
 | 10 | `NOT_ENOUGH_CURRENCY1` | Sends nothing to that castle until the coins cover the refused heal, `healingCostC1 × A` |
-| 88 | `TOO_MUCH_UNITS` | Halves the amount at the next check, and keeps the castle's lowered amount in the plugin's memory for a day, so a restart doesn't learn it again from refusals |
+| 88 | `TOO_MUCH_UNITS` | Halves the amount at the next check. Once a heal is taken, the next ones go halfway to the smallest refused amount until the two are within 20 %. A day after a refusal it tries 25 % more again. The amounts are kept in the plugin's memory, so a restart doesn't learn them again from refusals |
 | 63 | `NO_FREE_CONSTRUCTION_SLOT` | Backs off without a log line: the hospital has no free slot |
 | 53 | `NOT_IN_OWNED_CASTLE` | Joins the castle again and heals once more, once only |
 | Any other, or no answer | | Backs off 1, 2, then 4 checks, an hour at most |

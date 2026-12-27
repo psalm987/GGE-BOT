@@ -1,6 +1,7 @@
 const optionDefs = [
     { type: "Checkbox", key: "wheelClassic", default: false },
     { type: "Checkbox", key: "wheelAffluence", default: true },
+    { type: "Number", key: "wheelMaxTickets", min: 0, max: 1_000_000, step: 1, default: 0 },
     { type: "Number", key: "wheelKeepTickets", min: 0, max: 1_000_000, step: 1, default: 0 },
     { type: "Number", key: "wheelMaxPerDay", min: 0, max: 5000, step: 1, default: 0 },
     { type: "Checkbox", key: "fortuneTeller", default: false },
@@ -35,25 +36,28 @@ const DAY_MS = 24 * 60 * 60_000
 /** The client greys the spin button out under 10 seconds left. The list this reads can be minutes old, so keep well clear. */
 const END_MARGIN_MS = 60_000
 const MAX_SPINS_PER_RUN = 100
+/** The first spin comes this long after sign-in, in milliseconds: soon enough for a player who watches for it. */
+const FIRST_SPIN_MS = [20_000, 50_000]
+/** The same event read from two lists can end a little apart, so a run counts as over only this long after its end. */
+const EVENT_OVER_MS = 5 * 60_000
 /** What a run reports when its wheels stopped for different reasons: the first of these that applies. */
-const STOP_ORDER = ["refused", "proMode", "noTickets", "noWheel"]
+const STOP_ORDER = ["refused", "proMode", "ticketLimit", "noTickets", "noWheel"]
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 const number = (key, fallback) => pluginOptions[key] !== "" && pluginOptions[key] != null && Number.isFinite(Number(pluginOptions[key])) ? Math.max(0, Math.floor(Number(pluginOptions[key]))) : fallback
-const keep = number("wheelKeepTickets", 0)
-const maxPerDay = number("wheelMaxPerDay", 0)
-/** A wheel the player never set follows its default: the classic wheel stays off until a spin of it is captured. */
-const wanted = WHEELS.filter(wheel => pluginOptions[wheel.option] ?? optionDefs.find(def => def.key == wheel.option).default)
+const checked = key => pluginOptions[key] ?? optionDefs.find(def => def.key == key).default
+/** The settings are read at each use, as a save changes them while the bot runs. */
+const keep = () => number("wheelKeepTickets", 0)
+const maxPerDay = () => number("wheelMaxPerDay", 0)
+const maxTickets = () => number("wheelMaxTickets", 0)
 
 /** The Fortune Teller's fortune pays rubies for a chance at more, so it runs only when the player asks for it. */
-const fortuneTeller = pluginOptions.fortuneTeller ?? optionDefs.find(def => def.key == "fortuneTeller").default
-if (fortuneTeller)
-    events.on("eventStart", eventInfo => {
-        if (eventInfo.EID != 117 || eventInfo.FTDC != 1 || playerInfo.rubies < 100)
-            return
-        console.log("grabbedFortuneTellerFortune")
-        sendXT("ftl", JSON.stringify({}))
-    })
+events.on("eventStart", eventInfo => {
+    if (!checked("fortuneTeller") || eventInfo.EID != 117 || eventInfo.FTDC != 1 || playerInfo.rubies < 100)
+        return
+    console.log("grabbedFortuneTellerFortune")
+    sendXT("ftl", JSON.stringify({}))
+})
 
 reportStatus("waiting", "statusWheelSpinStarting")
 
@@ -68,20 +72,37 @@ function noteEvents(list) {
         endsAt: Number.isFinite(Number(e.RS)) ? now + Number(e.RS) * 1000 : Infinity,
         pro: Boolean(e.PMA),
     }]))
+    for (const [id, { endsAt }] of listed) {
+        const run = currentRun(id)
+        if (!run || Math.abs(endsAt - run.endsAt) < END_MARGIN_MS)
+            continue
+        // The game moved the end of the event: the tickets used so far still belong to it.
+        saveSpins({ used: { ...status.wheelSpins.used, [id]: { ...run, endsAt } } })
+    }
 }
 xtHandler.on("sei", (list, result) => result == 0 && noteEvents(list))
 xtHandler.on("fjf", (obj, result) => result == 0 && noteEvents(obj?.sei))
 
 const today = () => Math.floor(Date.now() / DAY_MS)
+/** What the wheel with this event id used in the event that runs now: `{ tickets, endsAt }`, or undefined before its first spin. */
+function currentRun(id) {
+    const run = status.wheelSpins?.used?.[id]
+    return run && run.endsAt + EVENT_OVER_MS > Date.now() ? run : undefined
+}
+function saveSpins(change) {
+    status.wheelSpins = { ...status.wheelSpins, ...change }
+    parentPort?.postMessage([ActionType.StatusUser, status])
+}
 /**
- * The spins of this UTC day, kept in the bot's status as `wheelSpins` ({ day, count }). The runner hands the last report's
- * value to the next run and ggeBot.js seeds the status with it, so a restart doesn't hand the daily limit back.
+ * The spins of this UTC day, kept in the bot's status as `wheelSpins` ({ day, count, used }, with `used` the tickets
+ * each wheel spent in its latest event, by event id). The runner hands the last report's value to the next run and
+ * ggeBot.js seeds the status with it, so a restart hands neither limit back.
  */
 const spinsToday = () => {
     const { day, count } = status.wheelSpins ?? {}
     return day === today() && Number.isInteger(count) && count > 0 ? count : 0
 }
-const spinsLeft = () => maxPerDay > 0 ? maxPerDay - spinsToday() : Infinity
+const spinsLeft = () => maxPerDay() > 0 ? maxPerDay() - spinsToday() : Infinity
 
 /** Why a wheel can't be spun right now, or undefined when it can. */
 function blocker(wheel) {
@@ -90,10 +111,12 @@ function blocker(wheel) {
         return "noWheel"
     if (event.pro)
         return "proMode"
+    if (maxTickets() > 0 && (currentRun(wheel.event)?.tickets ?? 0) + wheel.cost > maxTickets())
+        return "ticketLimit"
     const tickets = resources[wheel.ticket]
     if (!Number.isFinite(tickets))
         return "noTickets"
-    return tickets - wheel.cost < keep ? "noTickets" : undefined
+    return tickets - wheel.cost < keep() ? "noTickets" : undefined
 }
 
 const prizeText = prize => (Array.isArray(prize) ? prize : []).map(item =>
@@ -112,8 +135,8 @@ async function spin(wheel) {
         console.warn("wheelSpinRefused", err[result] ?? result)
         return "refused"
     }
-    status.wheelSpins = { day: today(), count: spinsToday() + 1 }
-    parentPort?.postMessage([ActionType.StatusUser, status])
+    const used = { tickets: (currentRun(wheel.event)?.tickets ?? 0) + wheel.cost, endsAt: listed.get(wheel.event)?.endsAt ?? Date.now() }
+    saveSpins({ day: today(), count: spinsToday() + 1, used: { ...status.wheelSpins?.used, [wheel.event]: used } })
     console.log("wheelSpinPrize", prizeText(reply.R))
     if (reply.PMA) {
         listed.set(wheel.event, { ...listed.get(wheel.event), pro: true })
@@ -123,6 +146,8 @@ async function spin(wheel) {
 }
 
 async function cycle(active) {
+    /** A wheel the player never set follows its default: the classic wheel stays off until a spin of it is captured. */
+    const wanted = WHEELS.filter(wheel => checked(wheel.option))
     if (wanted.length == 0) {
         reportStatus("waiting", "statusWheelSpinBothOff")
         return DAY_MS
@@ -130,9 +155,9 @@ async function cycle(active) {
     let spun = 0
     const stops = new Set()
     for (const wheel of wanted) {
-        while (active() && spun < MAX_SPINS_PER_RUN) {
+        while (active() && checked(wheel.option) && spun < MAX_SPINS_PER_RUN) {
             if (spinsLeft() <= 0) {
-                reportStatus("waiting", "statusWheelSpinDayLimit", { limit: maxPerDay })
+                reportStatus("waiting", "statusWheelSpinDayLimit", { limit: maxPerDay() })
                 return DAY_MS - Date.now() % DAY_MS + boxMullerRandom(10 * 60_000, 2 * 60 * 60_000)
             }
             const blocked = blocker(wheel)
@@ -156,14 +181,16 @@ async function cycle(active) {
     if (!active())
         return
     const stopped = STOP_ORDER.find(stop => stops.has(stop))
-    if (spun > 0)
+    if (stopped == "ticketLimit")
+        reportStatus("waiting", "statusWheelSpinTicketLimit", { limit: maxTickets() })
+    else if (spun > 0)
         reportStatus("running", "statusWheelSpinSpun", { spins: spinsToday() })
     else if (stopped == "proMode")
         reportStatus("waiting", "statusWheelSpinProMode")
     else if (stopped == "refused")
         reportStatus("waiting", "statusWheelSpinRefused")
     else if (stopped == "noTickets")
-        reportStatus("waiting", "statusWheelSpinNoTickets", { keep })
+        reportStatus("waiting", "statusWheelSpinNoTickets", { keep: keep() })
     else
         reportStatus("waiting", "statusWheelSpinNoWheel")
     if (spun >= MAX_SPINS_PER_RUN)
@@ -171,4 +198,7 @@ async function cycle(active) {
     return stopped == "refused" ? boxMullerRandom(60 * 60_000, 90 * 60_000) : boxMullerRandom(15 * 60_000, 25 * 60_000)
 }
 
-events.once("load", () => chore("wheelSpin", cycle, boxMullerRandom(3 * 60_000, 10 * 60_000)))
+events.once("load", () => {
+    const wake = chore("wheelSpin", cycle, boxMullerRandom(...FIRST_SPIN_MS))
+    events.on("configModified", () => wake(boxMullerRandom(5000, 10_000)))
+})

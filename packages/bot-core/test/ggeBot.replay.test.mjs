@@ -283,6 +283,22 @@ describe("reasons for stopping", () => {
         expect(bot.botStates()).toEqual([{ state: "error", reason: "MOVEMENT_HAS_NO_UNITS" }])
     }, 15000)
 
+    test("a refused attack for want of new armies keeps the bot running, as the attacks pause by themselves", async () => {
+        bot = startBot({ exitOnFatal: true })
+        await bot.login()
+        bot.xt("lli", 0)
+        const { done } = await bot.startWaitForResult("cra", 1000)
+        bot.xt("cra", code("CANT_START_NEW_ARMIES"))
+        await done
+        expect(bot.exited).toBeFalsy()
+        expect(bot.botStates()).toEqual([])
+
+        await bot.startWaitForResult("crm", 1000)
+        bot.xt("crm", code("CANT_START_NEW_ARMIES"))
+        await bot.until(() => bot.exited)
+        expect(bot.botStates()).toEqual([{ state: "error", reason: "CANT_START_NEW_ARMIES" }])
+    }, 15000)
+
     test("a refusal of an army with no troops doesn't stop the bot when the caller handles it", async () => {
         bot = startBot({ exitOnFatal: true })
         await bot.login()
@@ -603,14 +619,19 @@ describe("humanization flags", () => {
         expect(sent[5]).toBe(CAPTURED_LOGIN[5])
         expect(sent[6]).toBe('%xt%EmpireEx_1%lli%1%{"CONM":212,"RTM":25,"ID":0,"PL":1,"NOM":"tester","PW":"pw","LT":null,"LANG":"en","DID":"0","AID":"1745592024940879420","KID":"","REF":"https://empire.goodgamestudios.com","GCI":"","SID":9,"PLFID":1}%')
         expect(sent.slice(7)).toEqual([NCH, ...CAPTURED_BURST])
-        // The pin loop runs from the connection, so a login slower than one interval has a pin before its lli, as the capture has.
-        expect(bot.sent.indexOf(PIN)).toBeLessThan(bot.sent.findIndex(m => m.includes("%lli%")))
-
-        expect(sentAtOf("vln") - sentAtOf("vck")).toBeGreaterThanOrEqual(6000 * 0.05)
-        expect(sentAtOf("lli") - sentAtOf("vln")).toBeGreaterThanOrEqual(8000 * 0.05)
-        expect(sentAtOf("lli") - sentAtOf("vck")).toBeLessThan(90_000 * 0.05 / 2)
+        expect(sentAtOf("vln") - sentAtOf("vck")).toBeGreaterThanOrEqual(300 * 0.05)
+        expect(sentAtOf("lli") - sentAtOf("vln")).toBeGreaterThanOrEqual(700 * 0.05)
+        expect(sentAtOf("lli") - sentAtOf("vck")).toBeLessThan(6000 * 0.05)
         expect(sentAtOf("nch") - sentAtOf("lli")).toBeGreaterThanOrEqual(2000 * 0.05)
         expect(sentAtOf("gcs") - sentAtOf("kli")).toBeGreaterThanOrEqual(6000 * 0.05)
+    }, 15000)
+
+    test("with login_sequence the pin loop runs from the connection, so a slow login has a pin before its lli", async () => {
+        bot = startBot({ pinIntervalMs: 500, humanize: { login_sequence: true } })
+        await bot.until(() => bot.sent.length === 1)
+        await bot.until(() => bot.sent.includes(PIN))
+
+        expect(bot.sentXT("lli")).toEqual([])
     }, 15000)
 
     test("with login_sequence the login completes, and replies to the burst change nothing", async () => {

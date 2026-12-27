@@ -313,6 +313,15 @@ describe("options a Select replaced", () => {
     })
 })
 
+describe("a Rows number column", () => {
+    test("counts whole things: a stored fraction is rounded down when read, saved and handed to a worker", () => {
+        const catalog = [{ key: "recruit", force: false, hidden: false, options: [{ type: "Rows", key: "targets", default: [], columns: [{ key: "stock", type: "number", min: 1, max: 1000 }] }] }] as never
+        const stored = { recruit: { enabled: true, options: { targets: [{ stock: 592.5 }, { stock: 10 }] } } }
+        expect(normalizePluginSettings(catalog, stored).recruit!.options.targets).toEqual([{ stock: 592 }, { stock: 10 }])
+        expect(() => normalizePluginSettings(catalog, { recruit: { enabled: true, options: { targets: [{ stock: 0.5 }] } } })).toThrow("PLUGIN_OPTION_RANGE")
+    })
+})
+
 describe("a Rows castle column that replaced a kingdom column", () => {
     const options: PluginCatalogEntry["options"] = [{
         type: "Rows", key: "targets", default: [],

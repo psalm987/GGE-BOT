@@ -16,6 +16,7 @@ const ActionType = require("./actions.json")
 const err = require("./err.json")
 const { errorClass } = require("./errClass.js")
 const { refusalLine } = require("./refusalLog.js")
+const { joinParts } = require("./logText.js")
 const metrics = require("./metrics.js")
 const { jittered, loginTiming } = require("./timing.js")
 const { pause } = require("./pacing.js")
@@ -63,7 +64,7 @@ function mngLog(logLevel, msg) {
         return msg
     })
 
-    _console.log(`[${botConfig.name}] ${message.map(i18n.__).join("")}`)
+    _console.log(`[${botConfig.name}] ${joinParts(message.map(part => String(i18n.__(part))))}`)
     parentPort.postMessage([ActionType.GetLogs, logLevel, message])
 }
 
@@ -195,7 +196,7 @@ function logRefusal(key, msg) {
 /** Counts inbound game frames, so a reply that several waiting plugins hear is judged once. */
 let inboundFrame = 0
 let lastJudgedFrame
-function checkForIssues(result, quietErrors) {
+function checkForIssues(key, result, quietErrors) {
     if (lastJudgedFrame === inboundFrame)
         return
     lastJudgedFrame = inboundFrame
@@ -205,7 +206,8 @@ function checkForIssues(result, quietErrors) {
         return fatal("tooManyImportantErrors")
     if (err[result] == "MOVEMENT_HAS_NO_UNITS" && !quietErrors.includes("MOVEMENT_HAS_NO_UNITS"))
         return fatal("MOVEMENT_HAS_NO_UNITS")
-    if (err[result] == "CANT_START_NEW_ARMIES")
+    // An attack's refusal pauses every attack for half an hour (attack.js) while the rest of the bot goes on. Nothing holds back the other marches.
+    if (err[result] == "CANT_START_NEW_ARMIES" && key != "cra")
         return fatal("CANT_START_NEW_ARMIES")
 }
 
@@ -245,7 +247,7 @@ const waitForReply = (key, timeout, func, quietErrors = [], keepOnProblems = fal
 
         const msg = (_result == undefined || _result == 0) ? "TIMED_OUT" : !err[_result] ? _result : err[_result]
         if(result != 0)
-            checkForIssues(result, quietErrors)
+            checkForIssues(key, result, quietErrors)
         if (!func(Object(data), Number(_result)))
             return
         if (_result != 0 && quietErrors.includes(msg) && !keepOnProblems)
@@ -563,17 +565,17 @@ async function retry() {
 }
 
 /**
- * The login form as a person fills it in: the client checks the name once it
- * is typed (`vln`) and logs in when the button is pressed. Nothing waits for
+ * The login form as a browser with a saved login fills it in: the client checks the name once it
+ * is entered (`vln`) and logs in when the button is pressed. Nothing waits for
  * the `vln` answer, which the 2026-11-13 capture does not hold.
  */
-async function typedLogin() {
-    await humanPause(6000, 12000)
+async function savedLogin() {
+    await humanPause(300, 900)
     await sendXT("vln", JSON.stringify({ NOM: botConfig.name }))
-    await humanPause(8000, 16000)
+    await humanPause(700, 1500)
     retry()
 }
-xtHandler.on("vck", humanize.login_sequence ? typedLogin : retry)
+xtHandler.on("vck", humanize.login_sequence ? savedLogin : retry)
 
 let pinging = false
 function startPinging() {

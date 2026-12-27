@@ -276,7 +276,7 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
                                         {boxed && <span aria-hidden style={cellName}>{header(c)}</span>}
                                         {c.type === "castle" ? <CastleSelect castles={castles} aria-label={label} style={boxed ? { width: "100%" } : undefined} value={row[c.key] as CastleRef | undefined} onChange={v => set(index, c.key, v)} />
                                             : c.type === "kingdom" ? <KingdomSelect label={label} value={row[c.key] as number | undefined} exclude={c.exclude} onChange={v => set(index, c.key, v)} />
-                                            : c.type === "number" ? <InputNumber aria-label={label} min={c.min} max={c.max} value={row[c.key] as number | undefined} style={{ width: "100%" }}
+                                            : c.type === "number" ? <InputNumber aria-label={label} min={c.min} max={c.max} precision={0} value={row[c.key] as number | undefined} style={{ width: "100%" }}
                                                 onChange={v => set(index, c.key, v ?? undefined)} />
                                             : c.type === "choice" ? <Select aria-label={label} value={row[c.key] as number | undefined} style={{ width: "100%" }} onChange={v => set(index, c.key, v)}
                                                 options={c.selection.map((choice, value) => ({ value, label: tb(choice, { defaultValue: choice }) }))} />

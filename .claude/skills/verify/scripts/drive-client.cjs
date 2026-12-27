@@ -1357,6 +1357,54 @@ async function driveStationSettings(page) {
     await page.setViewportSize({ width: 1280, height: 860 })
 }
 
+/** A castle short of troops: the bell's words and its View logs link, and the email switch, off until the player asks, at 1440 and 390. */
+async function driveTroopsShort(page) {
+    for (const [viewport, width] of [[WIDE_VIEW, 1440], [PHONE_VIEW, 390]]) {
+        await page.setViewportSize(viewport)
+        await page.goto(CLIENT_URL)
+        const notice = await insertNotification({ accountName: "Ironhold", kind: "troops_short" })
+        await page.getByRole("button", { name: /^Notifications, [1-9]\d* unread$/ }).click()
+        await page.getByText("Attack Samurai is short of troops or tools on Ironhold").first().waitFor()
+        await page.getByText("The castle holds too few of these for the wave plan: Elite demon (level 10), Ladder.", { exact: false }).first().waitFor()
+        assert(true, `the bell names the plugin, the account and what the castle lacks at ${width}`)
+        const href = await page.getByRole("link", { name: "View logs for Ironhold" }).first().getAttribute("href")
+        assert(href === `/a/${notice.accountId}/logs?level=1`, `its View logs link opens Ironhold's warnings, where shortages are logged (${href})`)
+        await axe(page, `bell troops short ${width}`)
+        assert(await overflowOf(page) <= 0, `no horizontal overflow at ${width} with the bell open`)
+        await page.screenshot({ path: `${out}/bell-troops-short-${width}.png` })
+        await page.keyboard.press("Escape")
+        await page.goto(CLIENT_URL)
+        await insertNotification({ accountName: "Ironhold", kind: "troops_short_several" })
+        await page.getByRole("button", { name: /^Notifications, [1-9]\d* unread$/ }).click()
+        await page.getByText("Several attack plugins are short of troops or tools on Ironhold").first().waitFor()
+        const listed = await page.getByText("Each one, its castle and what it lacks:", { exact: false }).first().innerText()
+        assert(listed.includes("(Ironhold Keep): Crown of Khan chest;") && listed.split("(Ironhold Watch): Scaling ladder").length === 5 && !/attackBarrons|attackNomads/.test(listed), `one notice lists five plugins by name with their castles at ${width}: ${listed}`)
+        await axe(page, `bell several troops short ${width}`)
+        assert(await overflowOf(page) <= 0, `no horizontal overflow at ${width} with the combined notice open`)
+        await page.screenshot({ path: `${out}/bell-troops-short-several-${width}.png` })
+        await page.keyboard.press("Escape")
+    }
+    await page.setViewportSize(WIDE_VIEW)
+    const mailSwitch = page.getByRole("switch", { name: "Email me when an attack plugin has been short of troops or tools for 30 minutes" })
+    const openSettings = async () => {
+        await page.goto(`${CLIENT_URL}/settings`)
+        await mailSwitch.and(page.locator(":not([disabled])")).waitFor()
+    }
+    const flip = async on => {
+        const saved = page.waitForResponse(r => r.url().includes("setNotificationPrefs") && r.ok())
+        await mailSwitch.click()
+        await saved
+        await openSettings()
+        assert(await mailSwitch.getAttribute("aria-checked") === String(on), `the email switch is ${on ? "on" : "off"} after a reload`)
+    }
+    await openSettings()
+    assert(await mailSwitch.getAttribute("aria-checked") === "false", "the email for a shortage starts off")
+    await flip(true)
+    await axe(page, "settings troops short 1440")
+    await page.screenshot({ path: `${out}/settings-troops-short-1440.png` })
+    await flip(false)
+}
+
 /** The Daily chores page: the login bonus's reward choice, its help, a save read back through the API and after a reload, at 1440, 390 and in Arabic. */
 async function driveDailyChores(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
@@ -3607,9 +3655,12 @@ async function driveUxWheel(page) {
     assert(await page.getByText("Coming soon", { exact: true }).count() === 0, "the Wheel spin page is live, not coming soon")
     assert(!(await form.getByRole("checkbox", { name: "Spin the Wheel of Fortune" }).isChecked()) && await form.getByRole("checkbox", { name: "Spin the Wheel of Unimaginable Affluence" }).isChecked(), "only the captured wheel is on by default; the classic wheel waits for a capture")
     assert(await field("Tickets to keep").getByRole("spinbutton").inputValue() === "0" && await field("Most spins a day (0 for no limit)").getByRole("spinbutton").inputValue() === "0", "keeping tickets and the daily limit start at 0")
+    const useTickets = field("Tickets to use in each wheel event (0 for no limit)").getByRole("spinbutton")
+    assert(await useTickets.inputValue() === "0", "the tickets to use in each event start at 0, no limit")
     assert(await form.getByText("never buys a jackpot", { exact: false }).first().isVisible(), "the help says the bot never buys a jackpot")
     assert(await page.locator(DIRTY_FOOTER).count() === 0, "opening the page changes nothing by itself")
     await form.getByRole("checkbox", { name: "Spin the Wheel of Fortune" }).check()
+    await useTickets.fill("300")
     await field("Tickets to keep").getByRole("spinbutton").fill("5")
     await field("Most spins a day (0 for no limit)").getByRole("spinbutton").fill("40")
     await field("Most spins a day (0 for no limit)").getByRole("spinbutton").blur()
@@ -3618,9 +3669,9 @@ async function driveUxWheel(page) {
     await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
     await page.getByText("Ironhold saved").first().waitFor()
     const saved = (await account()).plugins.wheelSpin
-    assert(saved.enabled && saved.options.wheelClassic === true && saved.options.wheelKeepTickets === 5 && saved.options.wheelMaxPerDay === 40, `the API holds the classic wheel on, 5 kept and 40 a day: ${JSON.stringify(saved.options)}`)
+    assert(saved.enabled && saved.options.wheelClassic === true && saved.options.wheelMaxTickets === 300 && saved.options.wheelKeepTickets === 5 && saved.options.wheelMaxPerDay === 40, `the API holds the classic wheel on, 300 to use, 5 kept and 40 a day: ${JSON.stringify(saved.options)}`)
     await open()
-    assert(await form.getByRole("checkbox", { name: "Spin the Wheel of Fortune" }).isChecked() && await field("Tickets to keep").getByRole("spinbutton").inputValue() === "5", "after a reload the saved values show")
+    assert(await form.getByRole("checkbox", { name: "Spin the Wheel of Fortune" }).isChecked() && await useTickets.inputValue() === "300" && await field("Tickets to keep").getByRole("spinbutton").inputValue() === "5", "after a reload the saved values show")
 
     await page.setViewportSize(PHONE_VIEW)
     await page.waitForTimeout(400)
@@ -5466,6 +5517,17 @@ async function driveStore(page) {
             await driveBuildSupply(demo)
         }
         await driveBerimond(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "troops-short") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveTroopsShort(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

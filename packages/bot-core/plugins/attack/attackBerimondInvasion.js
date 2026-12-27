@@ -60,7 +60,7 @@ if (require('node:worker_threads').isMainThread)
 
     }
 const { castles, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForTroops } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require('../commander.js')
 const { areasAround } = require("../../mapScan.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
@@ -409,7 +409,7 @@ events.on("eventStart", async eventInfo => {
                     await new Promise(resolve => setTimeout(resolve, COINS_WAIT_MS).unref())
                     break
                 case "NO_MORE_TROOPS":
-                    await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id)
+                    await waitForCastleTroops(castle, __filename, army.waves)
                     break
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":

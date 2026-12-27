@@ -1,4 +1,5 @@
 const { armyOptions, unitOrderOption, supplyOption, SUPPLY_SWITCHES, parseAutofill, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
+const { shortageIsNews } = require("../../troopShortage.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { towerAttackLine } = require("../../attackLog.js")
 const { spendOptions } = require("../../stockOptions.js")
@@ -94,7 +95,7 @@ const {
     getAmountSoldiersFlank,
     getAmountSoldiersFront,
     courtyardRoom,
-    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForTroops, accountLimits } = require("./attack.js")
+    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForCastleTroops, accountLimits } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, mayUse, freeCommanderCount } = require("../commander")
 const { baronCoordinator: coordinator } = require("../../baronCoordinator.js")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
@@ -583,7 +584,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                 }
 
                 return await sendFrame(attackInfo)
-            })
+            }, filename)
 
             if (!attackInfo) {
                 freeCommander(commander.lordID)
@@ -615,11 +616,12 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                     catch (e) {
                         console.debug(e)
                     }
-                    console.log("[", KingdomID[kingdomID], "] ", "waitingForMoreTroops")
+                    if (shortageIsNews(filename, castle))
+                        console.log("[", KingdomID[kingdomID], "] ", "waitingForMoreTroops")
                     reportStatus("waiting", "statusTowersNoTroops", { castle: from })
                     waitingForTroops = true
                     try {
-                        await waitForTroops(movement => movement.kingdomID == kingdomID && movement.targetAttack.extraData[0] == castle.id, TROOPS_RECHECK_MS)
+                        await waitForCastleTroops(castle, filename, army.waves, TROOPS_RECHECK_MS)
                     } finally {
                         waitingForTroops = false
                     }

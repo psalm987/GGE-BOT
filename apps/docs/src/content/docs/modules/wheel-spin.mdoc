@@ -1,6 +1,6 @@
 ---
 title: Wheel spin
-description: Spin the event wheels with the tickets you already hold, keep a reserve of tickets, and set a daily spin limit.
+description: Spin the event wheels with the tickets you already hold, choose how many to use, and keep a reserve.
 appRoute: /a/:accountId/account
 plugin: wheelSpin
 sources:
@@ -8,7 +8,7 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="tarot-10-wheel-of-fortune" size=32 /%}Tickets piling up? The Wheel spin {% term id="plugin" %}plugin{% /term %} spins the event wheels with the tickets you already hold. It keeps the tickets you set aside, and it stops at your daily limit.
+{% icon id="tarot-10-wheel-of-fortune" size=32 /%}Tickets piling up? The Wheel spin {% term id="plugin" %}plugin{% /term %} spins the event wheels with the tickets you already hold. You choose how many tickets it may use, how many it keeps, and how many spins it makes in a day.
 
 {% terms_on_page /%}
 
@@ -16,11 +16,11 @@ Use it while a wheel event runs and you want your tickets spent without opening 
 
 ## How it works {% #how-it-works %}
 
-1. A few minutes after your bot signs in, it checks the game's event list for a running wheel.
+1. Within a minute after your bot signs in, it checks the game's event list for a running wheel.
 2. For each wheel you switched on, it checks that the event has more than one minute left and that {% term id="pro-mode" %}Pro mode{% /term %} is off.
 3. It spins one time, waits a moment, and spins again. It goes on while your tickets pay for a spin and still leave the number you keep.
 4. Each prize goes into your {% term id="log" %}log{% /term %} on a line that starts with **Wheel prize**.
-5. When nothing is left to spin, the bot waits and checks again later. A new wheel event or new tickets start it again.
+5. When nothing is left to spin, the bot waits and checks again later. A new wheel event or new tickets start it again. When you save new settings, it checks again within seconds.
 
 The bot spins only with tickets. It never buys a jackpot, which can cost {% term id="ruby" %}rubies{% /term %}. It never switches a wheel to Pro mode, and it does not claim free spins.
 
@@ -43,7 +43,9 @@ A wheel in Pro mode costs ten times the tickets per spin. The bot does not spin 
 
 When that happens, the {% term id="module" %}module{% /term %}'s card on [Live map](/modules/live-map/#modules) shows **The wheel is in Pro mode, which costs far more tickets per spin.** Turn Pro mode off in the game. The bot spins again on its next check.
 
-## Keep tickets and limit spins {% #keep-and-limit %}
+## Choose how many tickets to use {% #keep-and-limit %}
+
+**Tickets to use in each wheel event (0 for no limit)** is the most tickets the bot spends on a wheel while one event runs. For example, enter 300 to spend 300 affluence tickets and then stop. Each wheel has its own count, and the count starts again with the next event. To spend more in the same event, raise the number: the tickets already used still count. If you stop and start the bot, it remembers how many it used.
 
 **Tickets to keep** is the reserve. A wheel stops when one more spin would leave fewer tickets than this number. The bot counts each kind of ticket on its own, so the reserve applies to affluence tickets and to Wheel of Fortune tickets separately.
 
@@ -61,6 +63,7 @@ While the bot is running, the module's card on [Live map](/modules/live-map/#mod
 
 - **No wheel event is running.** The bot waits until one starts.
 - **There are not enough tickets to spin and still keep** your reserve. The bot waits for more tickets.
+- **The next spin would go over the** tickets **you set for this event.** The bot waits for the next event, or until you raise the number.
 - **Today's limit of** spins **is reached.** The bot spins again tomorrow.
 - **The game refused a spin.** The bot tries again later. The log line says why.
 - **Both wheels are switched off in the settings.** Turn one on and save.

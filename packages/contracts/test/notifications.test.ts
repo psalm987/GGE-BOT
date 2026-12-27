@@ -68,6 +68,7 @@ const everyKind: Record<NotificationContent["kind"], NotificationContent> = {
     station_result: { kind: "station_result", data: { ...snapshot, castle: "Alpha Keep", outcome: "stationed", destination: "Ally Keep (310:402)", rubies: null } },
     plugin_finished: { kind: "plugin_finished", data: { ...snapshot, plugin: "bladeCoast", reason: "done" } },
     commander_conflict: { kind: "commander_conflict", data: { ...snapshot, source: "baron", commanders: [2, 12], plugins: ["attackBarronsBurningSands"], skipping: true } },
+    troops_short: { kind: "troops_short", data: { ...snapshot, plugin: "attackSamurai", castle: "Alpha Keep", missing: ["Elite demon (level 10)", "Ladder"] } },
 }
 
 describe("notificationText", () => {
@@ -175,6 +176,25 @@ describe("notificationText", () => {
             "pause every attack for 10 minutes. Turn on \"Leave commanders used outside the bot alone\" in Account settings, or turn the advisor off.")
         for (const source of ["nomad", "samurai", "berimond", "other"] as const)
             expect(notificationText(en, { kind: "commander_conflict", data: { ...snapshot, source, commanders: [4], plugins: ["attackNomads"], skipping: true } }).body).not.toMatch(/\{\{|commander_conflict/)
+    })
+
+    test("a shortage says which plugin, which castle and what the wave plan lacks, or leaves the list out when there is no plan", () => {
+        expect(notificationText(en, everyKind.troops_short)).toEqual({
+            title: "attackSamurai is short of troops or tools on Alpha",
+            body: "It hasn't sent an attack from Alpha Keep for at least 30 minutes. The castle holds too few of these for the wave plan: " +
+                "Elite demon (level 10), Ladder. It goes on by itself once the castle has enough.",
+        })
+        expect(notificationText(en, { kind: "troops_short", data: { ...snapshot, plugin: "attackKhan", castle: "Alpha Keep", missing: [] } }).body)
+            .toBe("It hasn't sent an attack from Alpha Keep for at least 30 minutes. It goes on by itself once the castle has enough.")
+    })
+
+    test("several shortages at once read as one notice that lists each plugin, its castle and what it lacks", () => {
+        const several = { ...everyKind.troops_short, data: { ...everyKind.troops_short.data, more: [{ plugin: "attackKhan", castle: "Beta Keep", missing: [] }, { plugin: "attackNomads", castle: "Beta Keep", missing: ["Ladder"] }] } }
+        expect(notificationText(en, several as typeof everyKind.troops_short)).toEqual({
+            title: "Several attack plugins are short of troops or tools on Alpha",
+            body: "They haven't sent an attack for at least 30 minutes. Each one, its castle and what it lacks: attackSamurai (Alpha Keep): Elite demon (level 10), Ladder; " +
+                "attackKhan (Beta Keep); attackNomads (Beta Keep): Ladder. They go on by themselves once their castles have enough.",
+        })
     })
 
     test("reads in the player's language, with dates in its own format and English where a text is missing", () => {

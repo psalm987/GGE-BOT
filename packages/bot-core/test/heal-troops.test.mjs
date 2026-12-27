@@ -221,10 +221,30 @@ describe("refusals", () => {
         expect(again.sent("hru").map(p => p.A)).toEqual([50])
     })
 
-    test("a kept amount a day old is forgotten", async () => {
+    test("the amount climbs back to near what the hospital takes, then stays there without more refusals", async () => {
+        const { sent, warns } = run({ options: { healCastles: [row(150)] }, world: [castle(10, { wounded: { [SWORD]: 100_000 }, slots: Array(500).fill(FREE) })], refuse: p => p.A > 15 ? 88 : 0, batchSeconds: 60 })
+        await vi.advanceTimersByTimeAsync(6 * 60 * MINUTE)
+        const asked = sent("hru").map(p => p.A)
+        expect(asked.slice(0, 7)).toEqual([150, 75, 37, 18, 9, 13, 15])
+        expect(new Set(asked.slice(7))).toEqual(new Set([15]))
+        expect(warns.filter(key => key == "healTooMany")).toHaveLength(4)
+    })
+
+    test("a day after the last refusal a little more is tried again, and a refusal then is not logged", async () => {
+        const memory = { caps: { "0:10": { cap: 15, took: 15, tooMuch: 18, tooMuchAt: Date.now() - 25 * 60 * MINUTE } } }
+        const { sent, warns } = run({ options: { healCastles: [row(150)] }, world: [castle(10, { wounded: { [SWORD]: 100_000 }, slots: Array(500).fill(FREE) })], memory, refuse: p => p.A > 15 ? 88 : 0, batchSeconds: 60 })
+        await vi.advanceTimersByTimeAsync(3 * 60 * MINUTE)
+        const asked = sent("hru").map(p => p.A)
+        expect(asked.slice(0, 2)).toEqual([15, 19])
+        expect(asked.filter(amount => amount > 15).length).toBeLessThanOrEqual(3)
+        expect(asked.at(-1)).toBe(15)
+        expect(warns).toEqual([])
+    })
+
+    test("an amount kept before refusals were kept with it is started from", async () => {
         const { sent } = run({ options: { healCastles: [row(100)] }, memory: { caps: { "0:10": { cap: 5, at: Date.now() - 25 * 60 * MINUTE } } } })
         await settle()
-        expect(sent("hru").map(p => p.A)).toEqual([100])
+        expect(sent("hru").map(p => p.A)[0]).toBe(5)
     })
 
     test("a full queue is retried later without a word in the log", async () => {
