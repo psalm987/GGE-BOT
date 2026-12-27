@@ -773,9 +773,10 @@ describe("when a bot ends on its own", () => {
         await reconcile()
         await until(() => supervisor.running === 1)
 
-        worker.emit("message", [34, { eventId: 116, endsAt: Date.parse("2031-01-01T00:00:00Z"), entry: { PIDS: [3021, 3572] } }])
+        const endsAt = Date.now() + 3 * 24 * 60 * 60_000
+        worker.emit("message", [34, { eventId: 116, endsAt, entry: { PIDS: [3021, 3572] } }])
         await storeDesk.flush()
-        expect((await readSharedShopList(db, id, 116))?.listed).toMatchObject({ entry: { PIDS: [3021, 3572] }, endsAt: new Date("2031-01-01T00:00:00Z") })
+        expect((await readSharedShopList(db, id, 116))?.listed).toMatchObject({ entry: { PIDS: [3021, 3572] }, endsAt: new Date(endsAt) })
         await supervisor.stopAll("deploy")
     })
 

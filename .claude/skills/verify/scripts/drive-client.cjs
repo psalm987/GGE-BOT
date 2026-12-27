@@ -5,7 +5,7 @@ const pw = process.env.HOME + "/.cache/gge-bot-verify/pw/node_modules/"
 const { chromium } = require(pw + "playwright")
 const { isDeepStrictEqual } = require("node:util")
 const { adminSessionCookie } = require("./dev-totp.cjs")
-const { databaseUrl, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, storeShopList, withDatabase } = require("./dev-db.cjs")
+const { databaseUrl, insertLogLine, insertNotification, insertResources, storeActualState, storePluginSettings, storeProblems, storeSession, storeShopList, storeWheelPrizes, withDatabase } = require("./dev-db.cjs")
 const axeSource = require("fs").readFileSync(pw + "axe-core/axe.min.js", "utf8")
 const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5173"
 const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:5174"
@@ -3636,6 +3636,82 @@ async function recruitToolsLane(page, ironhold, account) {
  * start at 0, a change saves and reads back through the API and after a reload, and axe runs at 1440, 390 and in Arabic.
  * The runner is off, so nothing spins.
  */
+/** The Winnings tab of the Wheel spin page, on wins written as the runner writes them. */
+async function driveWheelWinnings(page) {
+    const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const openTab = async () => {
+        await page.goto(`${CLIENT_URL}/m/wheel-spin?account=${ironhold.id}`)
+        await page.getByRole("tab", { name: "Winnings" }).click()
+    }
+    await storeWheelPrizes({ accountName: "Ironhold", prizes: [] })
+    await page.setViewportSize(WIDE_VIEW)
+    await openTab()
+    await page.getByText("Nothing yet.", { exact: false }).waitFor()
+    assert(await page.locator(".gge-panel-foot").count() === 0, "the Winnings tab has no Save bar")
+
+    await storeWheelPrizes({ accountName: "Ironhold", prizes: [
+        { prize: "relic:102-7", kind: "relic", name: "Divine bastion (Relic weapon)", wins: 1, amount: 1 },
+        { prize: "relic:65-4", kind: "relic", name: "Battle-scarred immortal (Relic hero)", wins: 2, amount: 2 },
+        { prize: "relicGem:31-7", kind: "relic", name: "Relic gem", wins: 1, amount: 1 },
+        { prize: "equipment:2019", kind: "equipment", name: "Elephant idol", wins: 1, amount: 1 },
+        { prize: "buildItem:717", kind: "buildItem", name: "Food storage build item (level 32)", wins: 4, amount: 4 },
+        { prize: "buildItem:1008", kind: "buildItem", name: "Carnival mill (level 4)", wins: 2, amount: 2 },
+        { prize: "box:21", kind: "box", name: "Common granite mystery box", wins: 9, amount: 22 },
+        { prize: "box:24", kind: "box", name: "Legendary granite mystery box", wins: 1, amount: 1 },
+        { prize: "amount:C2", kind: "currency", name: "Rubies", wins: 3, amount: 1250000 },
+        { prize: "currency:STP", kind: "currency", name: "Sceat", wins: 12, amount: 640, daysAgo: 10 },
+        { prize: "currency:LT", kind: "currency", name: "Construction token", wins: 7, amount: 900 },
+        { prize: "building:3143", kind: "building", name: "Wrath of the nomads", wins: 1, amount: 1 },
+        { prize: "building:3144", kind: "building", name: "Wrath of the nomads", wins: 1, amount: 1 },
+        { prize: "other:ZZ", kind: "other", name: "ZZ", wins: 1, amount: 5 },
+        { prize: "unit:216", kind: "unit", name: "Deathly horror", wins: 2, amount: 3000, wheel: "classic", tickets: 60 },
+    ] })
+    await openTab()
+    const tile = name => page.locator(".gge-win", { hasText: name })
+    await tile("Rubies").waitFor()
+    assert((await tile("Rubies").textContent()).includes("×1,250,000"), "a prize shows its total")
+    assert(await tile("Wrath of the nomads").count() === 1 && (await tile("Wrath of the nomads").textContent()).includes("×2"), "two ids of one decoration are one tile")
+    await page.locator(".gge-win img").last().scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => [...document.querySelectorAll(".gge-win img")].every(img => img.complete))
+    const drawn = await page.locator(".gge-win img").evaluateAll(all => all.filter(img => img.naturalWidth > 0 && /store-art|item-icons/.test(img.src)).length)
+    assert(drawn === 13, `every known prize has the game's picture, and the unknown one a stand-in: ${drawn}`)
+    await axe(page, "wheel winnings 1440")
+    await page.screenshot({ path: `${out}/84-wheel-winnings-1440.png`, fullPage: true })
+
+    await page.getByText("7 days", { exact: true }).click()
+    await tile("Sceat").waitFor({ state: "detached" })
+    assert(await tile("Rubies").count() === 1, "7 days leaves out a win of 10 days ago")
+    await page.locator(".gge-win-filters").getByText("Wheel of Fortune", { exact: true }).click()
+    await tile("Rubies").waitFor({ state: "detached" })
+    assert(await page.locator(".gge-win").count() === 1 && (await page.locator(".gge-win-figures").textContent()).includes("60"), "one wheel shows its own prizes and tickets")
+
+    await page.setViewportSize(PHONE_VIEW)
+    await openTab()
+    await tile("Rubies").waitFor()
+    assert(await overflowOf(page) <= 0, "no horizontal overflow on the Winnings tab at 390")
+    const fortune = await page.locator(".gge-win-filters .ant-segmented-item", { hasText: "Wheel of Fortune" }).boundingBox()
+    assert(fortune.x >= 0 && fortune.x + fortune.width <= PHONE_VIEW.width - 16, "both wheels can be picked at 390 without scrolling sideways")
+    await axe(page, "wheel winnings 390")
+    await page.screenshot({ path: `${out}/84-wheel-winnings-390.png`, fullPage: true })
+    await rpc(page, "account/setLocale", { locale: "ar" })
+    await page.goto(`${CLIENT_URL}/m/wheel-spin?account=${ironhold.id}&view=winnings`)
+    await tile("Rubies").waitFor()
+    assert(await overflowOf(page) <= 0, "no horizontal overflow on the Winnings tab in Arabic at 390")
+    await page.screenshot({ path: `${out}/84-wheel-winnings-ar-390.png`, fullPage: true })
+    await rpc(page, "account/setLocale", { locale: null })
+
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}/m/wheel-spin?account=${ironhold.id}`)
+    const keep = page.locator(".ant-form-item", { has: page.getByText("Tickets to keep", { exact: true }) }).getByRole("spinbutton")
+    await keep.fill("7")
+    await keep.blur()
+    await page.getByRole("tab", { name: "Winnings" }).click()
+    assert(await page.locator(DIRTY_FOOTER).count() === 1, "unsaved settings keep their Save bar on the Winnings tab")
+    await page.getByRole("tab", { name: "Settings", exact: true }).last().click()
+    assert(await keep.inputValue() === "7", "an unsaved setting is still there after a look at the winnings")
+    await storeWheelPrizes({ accountName: "Ironhold", prizes: [] })
+}
+
 async function driveUxWheel(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
     const ironhold = await account()
@@ -5683,6 +5759,7 @@ async function driveStore(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveUxWheel(demo)
+        await driveWheelWinnings(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
