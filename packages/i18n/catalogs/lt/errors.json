@@ -130,5 +130,6 @@
   "DISCORD_BOT_SLOW": "Botas neatsakė laiku. Bandykite dar kartą po minutės.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Šis kanalas per paskutinę valandą gavo 5 kodus. Bandykite vėliau.",
   "DISCORD_NOT_CONFIGURED": "Šioje svetainėje Discord nesukonfigūruotas, todėl botas negali paskelbti kodo. Praneškite svetainės administratoriui.",
-  "PLUGIN_OPTION_CHANNEL": "{{where}}: kanalas {{channel}} dar nepatvirtintas. Patvirtinkite jį ten ir išsaugokite."
+  "PLUGIN_OPTION_CHANNEL": "{{where}}: kanalas {{channel}} dar nepatvirtintas. Patvirtinkite jį ten ir išsaugokite.",
+  "BAN_NOT_FOUND": "Tokios blokavimo ataskaitos nėra"
 }

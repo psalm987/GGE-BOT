@@ -120,5 +120,6 @@
   "DISCORD_BOT_SLOW": "Boten svarade inte i tid. Försök igen om en minut.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Den kanalen har fått 5 koder den senaste timmen. Försök igen senare.",
   "DISCORD_NOT_CONFIGURED": "Discord är inte konfigurerat på den här webbplatsen, så boten kan inte posta en kod. Säg till webbplatsens administratör.",
-  "PLUGIN_OPTION_CHANNEL": "Kanalen {{channel}} i {{where}} är inte verifierad än. Verifiera den där och spara sedan."
+  "PLUGIN_OPTION_CHANNEL": "Kanalen {{channel}} i {{where}} är inte verifierad än. Verifiera den där och spara sedan.",
+  "BAN_NOT_FOUND": "Det finns ingen sådan bannlysningsrapport"
 }

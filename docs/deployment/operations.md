@@ -80,6 +80,8 @@ A bot restarts when its proxy gets a new URL or when its account moves to anothe
 | A player's bot shows **Wrong password** | They update the game password in the account's settings and press Start. The runner does not retry on its own. |
 | A bot shows **Banned** | The ban end is stored with the status. The runner will not restart it; the player decides when to start it again. |
 | Many bots show **Error … retrying** | Check `dc logs runner` and the Game traffic dashboard. A game client update often shows as every login failing: set `GAME_CLIENT_VERSION`. |
+| The game refuses more requests than usual | Admin app, Problems: which plugin, request and refusal is rising, against the period before, and on which accounts. |
+| An account was banned | Admin app, Bans: the refusals, plugin options, runs and log from before the ban. With five or more bans it also shows what they share. |
 | Need to stop one player's bots now | Admin app, Users, Disable: it signs them out and stops all their bots. |
 | Need to stop everything | `dc stop runner`. Bots stop; their desired state is kept, so `dc start runner` brings them back. |
 

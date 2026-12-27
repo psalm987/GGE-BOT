@@ -47,7 +47,7 @@ export async function logFacets(db: Pick<Db, "select">, ownerId: string): Promis
 }
 
 /** The part of a worker's line that names what happened, after `[time] [plugin] `. The engine writes this key when it sends an attack. */
-const ATTACK_KEY = "hittingTargetAttack"
+export const ATTACK_KEY = "hittingTargetAttack"
 const HOUR_MS = 3600_000
 
 /** Attacks in the last 24 hours and errors in the last 7 days for each of the owner's accounts that has kept lines. */

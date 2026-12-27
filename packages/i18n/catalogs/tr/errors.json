@@ -120,5 +120,6 @@
   "DISCORD_BOT_SLOW": "Bot zamanında yanıt vermedi. Bir dakika sonra tekrar deneyin.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Bu kanal son bir saatte 5 kod aldı. Daha sonra tekrar deneyin.",
   "DISCORD_NOT_CONFIGURED": "Bu sitede Discord ayarlanmamış, bu yüzden bot kod gönderemiyor. Site yöneticisine haber verin.",
-  "PLUGIN_OPTION_CHANNEL": "{{where}}: {{channel}} kanalı henüz doğrulanmadı. Orada doğrulayın, sonra kaydedin."
+  "PLUGIN_OPTION_CHANNEL": "{{where}}: {{channel}} kanalı henüz doğrulanmadı. Orada doğrulayın, sonra kaydedin.",
+  "BAN_NOT_FOUND": "Böyle bir yasak raporu yok"
 }

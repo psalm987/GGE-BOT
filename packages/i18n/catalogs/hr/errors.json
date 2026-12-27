@@ -125,5 +125,6 @@
   "DISCORD_BOT_SLOW": "Bot nije odgovorio na vrijeme. Pokušajte ponovno za minutu.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Taj je kanal u posljednjih sat vremena dobio 5 kodova. Pokušajte ponovno kasnije.",
   "DISCORD_NOT_CONFIGURED": "Discord nije postavljen na ovoj stranici, pa bot ne može objaviti kod. Javite administratoru stranice.",
-  "PLUGIN_OPTION_CHANNEL": "Kanal {{channel}} u {{where}} još nije potvrđen. Potvrdite ga ondje, a zatim spremite."
+  "PLUGIN_OPTION_CHANNEL": "Kanal {{channel}} u {{where}} još nije potvrđen. Potvrdite ga ondje, a zatim spremite.",
+  "BAN_NOT_FOUND": "Nema takvog izvješća o blokadi"
 }

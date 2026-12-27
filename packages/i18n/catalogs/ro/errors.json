@@ -125,5 +125,6 @@
   "DISCORD_BOT_SLOW": "Botul nu a răspuns la timp. Încearcă din nou peste un minut.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Canalul acela a primit 5 coduri în ultima oră. Încearcă din nou mai târziu.",
   "DISCORD_NOT_CONFIGURED": "Discord nu este configurat pe acest site, așa că botul nu poate posta un cod. Anunță administratorul site-ului.",
-  "PLUGIN_OPTION_CHANNEL": "Canalul {{channel}} din {{where}} nu este încă verificat. Verifică-l acolo, apoi salvează."
+  "PLUGIN_OPTION_CHANNEL": "Canalul {{channel}} din {{where}} nu este încă verificat. Verifică-l acolo, apoi salvează.",
+  "BAN_NOT_FOUND": "Nu există acest raport de banare"
 }

@@ -37,6 +37,7 @@ export const ERRORS = {
     CANNOT_RESET_OWN_TWO_FACTOR: [],
     USER_NOT_FOUND: [],
     ACCOUNT_NOT_FOUND: [],
+    BAN_NOT_FOUND: [],
     PROXY_NOT_FOUND: [],
     PROXY_OFF: [],
     PROXY_TWIN_PIN: [],
