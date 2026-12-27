@@ -138,7 +138,7 @@ function eventCampAttacks(profile, filename) {
         // The advisor spends skips of its own on the camp it repeats.
         if (!settings().options.dryRun && !runs?.on(movement.sourceAttack))
             skipTarget(movement.sourceAttack).catch(e => console.warn(e))
-        ownLandings.cameHome(movement.sourceAttack)
+        ownLandings.cameHome(movement)
     }))
 
     const advisor = profile.advisor && eventAdvisor(ADVISORS[profile.advisor], eventID, { activated: "campAdvisorActivated", refused: "campAdvisorRefused", inactive: "campAdvisorInactive" })
@@ -682,7 +682,8 @@ function eventCampAttacks(profile, filename) {
                     stopAtRunLimit()
             } catch (e) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
-                if (e != "NO_MORE_TROOPS" || shortageIsNews(filename, castle))
+                // The engine and the status say when the day's limit is reached, and this comes round every 5 minutes.
+                if (e != "ATTACK_LIMIT_REACHED" && (e != "NO_MORE_TROOPS" || shortageIsNews(filename, castle)))
                     console.warn(...WHY_NO_ATTACK[e] ?? [e])
                 if (sending.camp && e == "COOLING_DOWN")
                     console.warn("attackRejectedDetails", JSON.stringify({ error: e, x: sending.camp.x, y: sending.camp.y, ...ownLandings.sawAt(sending.camp) }))

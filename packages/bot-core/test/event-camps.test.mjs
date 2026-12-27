@@ -588,6 +588,7 @@ describe.each([["Nomads", nomads, 27, "attackNomads"], ["Samurai", samurai, 29, 
         expect(sent).toEqual([])
         expect(waits.length).toBeGreaterThan(1)
         expect(waits[0]).toBe(5 * 60_000)
+        expect(console.warn).not.toHaveBeenCalledWith("ATTACK_LIMIT_REACHED")
         expect(statuses.at(-1)).toMatchObject({ state: "waiting", reasonKey: "statusTowersLimitAccount", params: { minutes: 5 } })
         expect(statuses.map(s => s.state)).not.toContain("stopped")
         full = false

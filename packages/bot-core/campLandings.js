@@ -12,30 +12,41 @@ const HOME_WAIT_MS = 5000
 const keyOf = area => `${area.x}:${area.y}`
 
 /**
- * Keeps a plugin's attacks out of the wait its own landings start on a camp of `type`. The plugin calls `cameHome(camp)`
- * for each march home, once it has begun to skip the camp's wait, and `clear(camp, turn)` just before a `cra` goes out.
+ * Keeps a plugin's attacks out of the wait its own landings start on a camp of `type`. The plugin calls
+ * `cameHome(march)` for each march home, once it has begun to skip the camp's wait, and `clear(camp, turn)` just before a `cra` goes out.
  * `skipTarget(camp)` skips the camp's wait, or joins the skip under way (`oneSkipPerCamp`).
  */
 function campLandings({ type, kingdomID, skipTarget }) {
     const ownMarch = movement => movement.owner?.ownerID == playerInfo.playerID && movement.targetOwner?.ownerID != playerInfo.playerID
         && movement.kingdomID == kingdomID && movement.targetAttack?.type == type
     /**
-     * Camp -> when the last of the plugin's marches on it landed, and when the last march home from it came. "ended"
-     * comes up to 10 s after the landing, by when a train's next hit may have landed and turned home.
+     * The marches whose army has turned home. Each landing waits for its own: two armies can land within a tenth of a
+     * second, and the first one's march home says nothing of the wait the second starts.
      */
-    const landedAt = new Map(), homeAt = new Map()
+    const turnedHome = new WeakSet()
+    /** Marches off the list with no march home seen yet, and when each landed. "ended" can come 10 s after that. */
+    let ended = []
     /** Camp -> the last march home and the last attack let go, with the wait the camp had then. For `sawAt` only. */
     const lastHome = new Map(), lastCleared = new Map()
     /** Camp -> the waits for its next march home. */
     const homeWaiters = new Map()
     movementEvents.on("ended", movement => {
         if (ownMarch(movement))
-            landedAt.set(keyOf(movement.targetAttack), Math.min(Date.now(), movement.arrivesAt))
+            ended = [...ended.filter(({ at }) => at + HOME_WAIT_MS > Date.now()), { march: movement, at: Math.min(Date.now(), movement.arrivesAt) }]
     })
 
-    function cameHome(camp) {
-        const key = keyOf(camp)
-        homeAt.set(key, Date.now())
+    /** The landings on the camp `key`, done or due within LANDING_WINDOW_MS, whose march home has not come, first to last. */
+    const landingsWithoutHome = (key, now) => [...ended, ...movements.filter(ownMarch).map(march => ({ march, at: march.arrivesAt }))]
+        .filter(({ march, at }) => keyOf(march.targetAttack) == key && at <= now + LANDING_WINDOW_MS && !turnedHome.has(march))
+        .sort((a, b) => a.at - b.at)
+
+    /** A march home belongs to the landing of its commander. One that names none counts for the first landing without one. */
+    function cameHome(home) {
+        const camp = home.sourceAttack, key = keyOf(camp), lordID = home.lord?.lordID
+        const landing = landingsWithoutHome(key, Date.now())
+            .find(({ march }) => march.lord?.lordID === lordID || !Number.isFinite(lordID) || !Number.isFinite(march.lord?.lordID))
+        if (landing)
+            turnedHome.add(landing.march)
         lastHome.set(key, { at: Date.now(), wait: camp.extraData[2] })
         for (const done of homeWaiters.get(key) ?? [])
             done()
@@ -43,16 +54,12 @@ function campLandings({ type, kingdomID, skipTarget }) {
 
     /**
      * Until when an attack on `camp` should wait for one of the plugin's landings on it: one due within
-     * LANDING_WINDOW_MS, or one that ended with no march home seen since, each given HOME_WAIT_MS for its march home.
-     * 0 when none is pending. A march home seen at most LANDING_WINDOW_MS before a march's arrival counts as its own.
+     * LANDING_WINDOW_MS, or one done with no march home seen, each given HOME_WAIT_MS for its march home. 0 when there
+     * is none.
      */
     function landingPendingUntil(camp, now = Date.now()) {
-        const key = keyOf(camp), home = homeAt.get(key) ?? -Infinity
-        const landings = movements.filter(march => ownMarch(march) && keyOf(march.targetAttack) == key)
-            .map(march => march.arrivesAt).filter(at => at <= now + LANDING_WINDOW_MS && at - LANDING_WINDOW_MS > home)
-        if ((landedAt.get(key) ?? -Infinity) > home)
-            landings.push(landedAt.get(key))
-        return landings.length ? Math.max(...landings) + HOME_WAIT_MS : 0
+        const last = landingsWithoutHome(keyOf(camp), now).at(-1)
+        return last ? last.at + HOME_WAIT_MS : 0
     }
 
     /** Resolves at the next march home from the camp `key`, or at `until`. */

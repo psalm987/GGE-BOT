@@ -48,6 +48,8 @@ test.each(Object.keys(EVENT_PLUGINS))("%s waits out the account's daily cap and 
     expect(cap.waits.filter(ms => ms == 5 * 60_000).length).toBeGreaterThan(1)
     expect(statuses).toContainEqual(expect.objectContaining(atCap))
     expect(statuses.map(s => s.state)).not.toContain("stopped")
+    // The engine has said once that the limit is reached, and the status shows it.
+    expect(console.warn).not.toHaveBeenCalledWith("ATTACK_LIMIT_REACHED")
     cap.full = false
     for (let i = 0; i < 200 && !sent.length; i++)
         await new Promise(resolve => setTimeout(resolve, 1))
