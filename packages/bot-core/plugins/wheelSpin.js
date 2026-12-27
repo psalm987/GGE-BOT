@@ -19,6 +19,7 @@ const { count } = require("../metrics.js")
 const { lognormalDelay } = require("../timing.js")
 const { boxMullerRandom, sleep } = require("../pacing.js")
 const { ask, chore } = require("../chores.js")
+const { prizeText } = require("../prizeNames.js")
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
 
 /**
@@ -129,9 +130,6 @@ function tellKept(wheel) {
     console.log("wheelKeepsTickets", toldKeep)
 }
 
-const prizeText = prize => (Array.isArray(prize) ? prize : []).map(item =>
-    Array.isArray(item) ? (item.length == 2 ? `${item[0]} x${item[1]}` : item.join(" ")) : String(item)).join(", ")
-
 /** One spin. Resolves to "spun", or to what stopped the wheel: "refused" (any error or silence) or "proMode". */
 async function spin(wheel) {
     const { reply, result } = await ask("lws", { LWET: wheel.lwet })
@@ -183,6 +181,7 @@ async function cycle(active) {
                 break
             }
             spun++
+            reportStatus("running", "statusWheelSpinSpun", { spins: spinsToday() })
             toldKeep = undefined
             if (outcome == "proMode") {
                 stops.add(outcome)

@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import { afterEach, describe, expect, test, vi } from "vitest"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest"
 import { PluginCatalogEntry } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
@@ -28,7 +31,7 @@ const wheelEvent = (EID, RS = 11 * 3600, extra = {}) => ({ EID, RS, OP: [0], OR:
  * `answer` replaces the reply's result code (or silences it with null). `carried` is the bot status a run starts with,
  * as ggeBot.js seeds it from what the runner hands over.
  */
-function run({ options = {}, tickets = [12, 0], events = [wheelEvent(AFFLUENCE)], prize = ["SLWT", 1], answer = 0, extra = {}, stopping = () => false, at = "2026-11-21T10:00:00Z", carried = {} } = {}) {
+function run({ options = {}, tickets = [12, 0], events = [wheelEvent(AFFLUENCE)], prize = ["SLWT", 1], answer = 0, extra = {}, units = [], constructionItems = [], stopping = () => false, at = "2026-11-21T10:00:00Z", carried = {} } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(at))
     const bot = fakeBot({ stopping, status: { ...carried } })
@@ -61,7 +64,7 @@ function run({ options = {}, tickets = [12, 0], events = [wheelEvent(AFFLUENCE)]
     }
     vi.spyOn(console, "log").mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "warn").mockImplementation((...args) => logs.push(args))
-    loadModule("plugins/wheelSpin.js", { bot, parentPort, items: { currencies }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
+    loadModule("plugins/wheelSpin.js", { bot, parentPort, items: { currencies, units, constructionItems }, extra: { "./castleListRead.js": { watchCastleList() {} } } })
     bot.events.emit("load")
     bot.xtHandler.emit("sce", [["SLWT", held.SLWT], ["LWT", held.LWT]], 0)
     bot.xtHandler.emit("sei", { E: events }, 0)
@@ -146,6 +149,61 @@ describe("a spin", () => {
         expect(spins().length).toBe(12)
         const gaps = sentAt.slice(1).map((at, i) => at - sentAt[i])
         expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
+    })
+})
+
+describe("a prize in the log", () => {
+    let data
+    beforeAll(() => {
+        data = mkdtempSync(join(tmpdir(), "wheel-prizes-"))
+        mkdirSync(join(data, "lang"))
+        writeFileSync(join(data, "lang", "en.json"), JSON.stringify({
+            currency_name_saleDaysLuckyWheelTicket: "Affluence tickets",
+            Horror_name: "Deathly horror",
+            relicequip_dialog_category_relicWeapon: "Relic weapon",
+            relicequip_dialog_category_relicGem: "Relic gem",
+            relicequip_tier7_slot2_name: "Divine courage",
+            ci_primary_bakeryStorage: "Food storage build item",
+            equipment_unique_2019: "Wolf helmet",
+        }))
+        vi.stubEnv("GGE_DATA_DIR", data)
+    })
+    afterAll(() => {
+        vi.unstubAllEnvs()
+        rmSync(data, { recursive: true })
+    })
+
+    const weapon = tier => ({ EQ: [901, 2, 2, 5, "", [], 0, 0, 0, 0, 0, 3, [2, tier, 100, []]] })
+
+    test.each([
+        ["a currency", ["SLWT", 1], "Affluence tickets x1"],
+        ["troops", ["U", [216, 1500]], "Deathly horror x1500"],
+        ["a relic", ["RI", weapon(7)], "Divine courage (Relic weapon)"],
+        ["a relic of a tier the game data lacks", ["RI", weapon(99)], "Relic weapon"],
+        ["a relic gem", ["RI", { GEM: [902, 31, 7, 100, [], 0] }], "Relic gem"],
+        ["an unreadable relic", ["RI", {}], "Relic"],
+        ["a build item", ["CI", 720, 1], "Food storage build item (level 35) x1"],
+        ["a build item the game data lacks", ["CI", 1009, 1], "construction item 1009 x1"],
+        ["a mystery box the game data lacks", ["LB", [22, 3]], "mystery box 22 x3"],
+        ["named equipment", ["UE", 2019], "Wolf helmet"],
+        ["an unknown amount", ["ZZ", 5], "ZZ x5"],
+        ["an unknown list", ["ZZ", [8, 2]], "ZZ 8 2"],
+        ["an unknown object", ["ZZ", { A: 1 }], "ZZ"],
+    ])("names %s", async (_name, prize, text) => {
+        const { logs } = run({ options: { wheelMaxPerDay: 1 }, prize, units: [{ wodID: 216, type: "Horror", role: "melee" }], constructionItems: [{ constructionItemID: "720", name: "bakeryStorage", level: "35", slotTypeID: "1" }] })
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
+        expect(logs).toContainEqual(["wheelSpinPrize", text])
+    })
+})
+
+describe("the status while the wheel spins", () => {
+    test("counts the spins from the first one, before the run ends", async () => {
+        const { spins, status } = run({ tickets: [500, 0], prize: ["STO", 1000] })
+        while (spins().length == 0)
+            await vi.advanceTimersByTimeAsync(1000)
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(spins().length).toBe(1)
+        expect(status()).toMatchObject({ state: "running", reasonKey: "statusWheelSpinSpun", params: { spins: 1 } })
     })
 })
 
