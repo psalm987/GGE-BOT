@@ -59,4 +59,13 @@ describe("what the worker logs when the game refuses", () => {
         await bot.until(() => logged(name).length > 0, 2000)
         expect(logged(name).map(m => m[1])).toEqual([level])
     }, 15000)
+
+    test("a line a shared helper writes for a plugin carries that plugin's name, and keeps its values for the reader's language", async () => {
+        bot = startBot()
+        const reason = { key: "statusTowersNoTroops", params: { castle: "Rock & Roll's" } }
+        bot.logFor("/plugins/attack/attackRift.js", reason)
+        const lines = () => bot.toParent.filter(m => m[0] === ActionType.GetLogs && m[2][2] === "attackRift")
+        await bot.until(() => lines().length > 0, 5000)
+        expect(lines()).toEqual([[ActionType.GetLogs, 1, [expect.any(String), "[", "attackRift", "] ", reason]]])
+    }, 15000)
 })

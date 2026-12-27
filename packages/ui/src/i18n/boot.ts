@@ -2,6 +2,7 @@ import i18n from "i18next"
 import resourcesToBackend from "i18next-resources-to-backend"
 import { initReactI18next } from "react-i18next"
 import { isLocale, registerFormats, resolveLocale, type Locale } from "@gge/i18n"
+import type { LogPart } from "../log-filter.ts"
 import { loadCatalog } from "./catalogs.ts"
 import { DETECTED_KEY, LEGACY_KEY, PREFERENCE_KEY, applyLocale, isPreference, readStorage, writeStorage, type Preference } from "./store.ts"
 
@@ -85,14 +86,16 @@ const ENDS_IN_WORD = /[\p{L}\p{N}]$/u
 const STARTS_WITH_WORD = /^[\p{L}\p{N}]/u
 
 /**
- * Bot log parts as text: strings are catalog keys in the bot's namespace, numbers print as they are. Two words or
+ * Bot log parts as text: strings are catalog keys in the bot's namespace, numbers print as they are, and a key with
+ * params is a sentence whose values are filled in. Two words or
  * numbers that would run together get a space, as bot-core's logText.js joins them for the stored message.
  */
 export function renderParts(
-    t: (key: string, options: { ns: string; defaultValue: string }) => string,
-    parts: readonly (string | number)[],
+    t: (key: string, options: { ns: string; defaultValue: string } & Record<string, string | number>) => string,
+    parts: readonly LogPart[],
 ) {
-    return parts.map(part => typeof part === "string" ? part && t(part, { ns: "bot", defaultValue: part }) : String(part)).filter(text => text !== "")
+    return parts.map(part => typeof part === "string" ? part && t(part, { ns: "bot", defaultValue: part })
+        : typeof part === "object" ? t(part.key, { ...part.params, ns: "bot", defaultValue: part.key }) : String(part)).filter(text => text !== "")
         .reduce((line, text, i, all) => {
             const before = all[i - 1] ?? ""
             return line + (ENDS_IN_WORD.test(before) && STARTS_WITH_WORD.test(text) && !LABEL.test(before) ? " " : "") + text

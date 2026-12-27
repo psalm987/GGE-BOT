@@ -139,7 +139,7 @@ describe("the last 24 hours across a restart", () => {
         const head = ["[12:00] ", "[", "sharedBarronAttackLogic", "] "]
         expect(readTowerAttack([...head, ...towerAttackLine("firePeaks", 3, 610, 600, "4m", 0)])).toEqual({ plugin: "attackBarronsFirePeaks", tools: 0 })
         expect(readTowerAttack([...head, "hittingTargetAttack", "burningSands", " ", "C", 3, " ", 610, ":", 600, " ", "4m", "tillImpactAttack"])).toEqual({ plugin: "attackBarronsBurningSands", tools: 0 })
-        expect(readTowerAttack([...head, "waitingForMoreTroops"])).toBeNull()
+        expect(readTowerAttack([...head, "campShortOfTroops"])).toBeNull()
         expect(readTowerAttack(["[12:00] ", "[", "sharedFortressAttackLogic", "] ", "hittingTargetAttack", "firePeaks"])).toBeNull()
         expect(readTowerAttack(null)).toBeNull()
     })

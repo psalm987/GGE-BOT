@@ -1,5 +1,4 @@
 const { armyOptions, unitOrderOption, supplyOption, SUPPLY_SWITCHES, parseAutofill, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
-const { shortageIsNews } = require("../../troopShortage.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { towerAttackLine } = require("../../attackLog.js")
 const { spendOptions } = require("../../stockOptions.js")
@@ -604,6 +603,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                 heldUntil.set(keyOf(target), Date.now() + NOT_READY_HOLD_MS)
             switch (e) {
                 case "NOT_ENOUGH_CURRENCY1":
+                    reportStatus("waiting", "statusAttackNoCoins", { minutes: COINS_WAIT_MS / 60_000 })
                     await sleep(COINS_WAIT_MS)
                     return true
                 case "NO_MORE_TROOPS":
@@ -616,9 +616,6 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                     catch (e) {
                         console.debug(e)
                     }
-                    if (shortageIsNews(filename, castle))
-                        console.log("[", KingdomID[kingdomID], "] ", "waitingForMoreTroops")
-                    reportStatus("waiting", "statusTowersNoTroops", { castle: from })
                     waitingForTroops = true
                     try {
                         await waitForCastleTroops(castle, filename, army.waves, TROOPS_RECHECK_MS)

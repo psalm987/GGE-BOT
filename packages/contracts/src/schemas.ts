@@ -186,13 +186,17 @@ export const AuditEntry = z.object({
     ts: z.date(),
 })
 
+/** One part of a log line: a translation key or plain text, a number, or a key whose {{placeholders}} take `params`. */
+export const LogPart = z.union([z.string(), z.number(), z.object({ key: z.string(), params: z.record(z.string(), z.union([z.string(), z.number()])) })])
+export type LogPart = z.infer<typeof LogPart>
+
 export const LogLine = z.object({
     id: z.number().int(),
     ts: z.date(),
     level: z.number().int(),
     message: z.string(),
     /** Raw translation keys and values, for rendering in the viewer's language. */
-    parts: z.array(z.union([z.string(), z.number()])).nullable(),
+    parts: z.array(LogPart).nullable(),
     /** The plugin key or core script name that wrote the line, when its parts say. Defaults to null so lines from a runner older than this field still parse. */
     plugin: z.string().nullable().default(null),
 })

@@ -2,14 +2,17 @@ import { createRequire } from "node:module"
 import { I18n } from "i18n"
 
 const require = createRequire(import.meta.url)
-const { joinParts } = require("@gge/bot-core/logText.js") as { joinParts(texts: string[]): string }
+const { joinParts, partText } = require("@gge/bot-core/logText.js") as {
+    joinParts(texts: string[]): string
+    partText(part: unknown, translate: (key: string) => string): string
+}
 const { locales } = require("@gge/bot-core/paths.js") as { locales: string }
 
 /** Renders a worker's log parts in English, the way ggeBot.js prints them. */
 export function createLogRenderer() {
-    const i18n = new I18n({ locales: ["en"], defaultLocale: "en", directory: locales, updateFiles: false })
+    const i18n = new I18n({ locales: ["en"], defaultLocale: "en", directory: locales, updateFiles: false, mustacheConfig: { disable: true } })
     return (parts: unknown) => Array.isArray(parts)
-        ? joinParts(parts.map(part => typeof part === "string" ? i18n.__(part) : String(part)))
+        ? joinParts(parts.map(part => partText(part, key => i18n.__(key))))
         : String(parts)
 }
 

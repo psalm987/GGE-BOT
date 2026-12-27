@@ -406,6 +406,7 @@ events.on("eventStart", async eventInfo => {
                 heldUntil.set(keyOf(target), Date.now() + NOT_READY_HOLD_MS)
             switch (e) {
                 case "NOT_ENOUGH_CURRENCY1":
+                    reportStatus("waiting", "statusAttackNoCoins", { minutes: COINS_WAIT_MS / 60_000 })
                     await new Promise(resolve => setTimeout(resolve, COINS_WAIT_MS).unref())
                     break
                 case "NO_MORE_TROOPS":

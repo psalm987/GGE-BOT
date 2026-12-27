@@ -16,7 +16,7 @@ const ActionType = require("./actions.json")
 const err = require("./err.json")
 const { errorClass } = require("./errClass.js")
 const { refusalLine } = require("./refusalLog.js")
-const { joinParts } = require("./logText.js")
+const { joinParts, partText } = require("./logText.js")
 const metrics = require("./metrics.js")
 const { jittered, loginTiming } = require("./timing.js")
 const { pause } = require("./pacing.js")
@@ -38,13 +38,12 @@ const xtHandler = new EventEmitter()
 const i18n = new I18n({
     locales: require("./paths.js").localeCodes(),
     directory: require("./paths.js").locales,
-    updateFiles: false
+    updateFiles: false,
+    mustacheConfig: { disable: true },
 })
 const _console = console
 
-function mngLog(logLevel, msg) {
-    let callSites = getCallSites(6)
-    let scriptName = path.basename(callSites[2]?.scriptName).slice(0, -3)
+function mngLog(logLevel, msg, scriptName = path.basename(getCallSites(6)[2]?.scriptName).slice(0, -3)) {
     
     let now = new Date()
     let hours = now.getHours()
@@ -64,7 +63,7 @@ function mngLog(logLevel, msg) {
         return msg
     })
 
-    _console.log(`[${botConfig.name}] ${joinParts(message.map(part => String(i18n.__(part))))}`)
+    _console.log(`[${botConfig.name}] ${joinParts(message.map(part => partText(part, key => i18n.__(key))))}`)
     parentPort.postMessage([ActionType.GetLogs, logLevel, message])
 }
 
@@ -705,6 +704,9 @@ xtHandler.on("lli", async (obj, r) => {
 // Keeps the in-game presets listed for the wave editor and the attack plugins.
 require("./gamePresets.js")
 require("./storeDesk.js")
+const logInNameOf = (plugin, level, parts) => mngLog(level, parts, plugin)
+require("./pluginStatus.js").statusReports.on("log", logInNameOf)
+require("./idleNotice.js").logIdleReasons(logInNameOf)
 
 try {
     require("./plugins/misc.js")

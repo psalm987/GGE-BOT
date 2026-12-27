@@ -136,6 +136,9 @@ function tellKept(wheel) {
     console.log("wheelKeepsTickets", toldKeep)
 }
 
+/** Whether a wheel that runs has tickets left for a spin that only the tickets to keep forbid. */
+const holdsBack = wheels => keep() > 0 && wheels.some(wheel => listed.has(wheel.event) && resources[wheel.ticket] >= wheel.cost)
+
 /** The spins since the log last named their prizes, as `{ wheel, prizes }`. */
 let untold = []
 let toldAt = 0
@@ -243,14 +246,16 @@ async function spinWheels(active) {
     const stopped = STOP_ORDER.find(stop => stops.has(stop))
     if (stopped == "ticketLimit")
         reportStatus("waiting", "statusWheelSpinTicketLimit", { limit: maxTickets() })
+    else if (stopped == "noTickets" && holdsBack(wanted))
+        reportStatus("waiting", "statusWheelSpinNoTickets", { keep: keep() })
+    else if (stopped == "noTickets")
+        reportStatus("waiting", "statusWheelSpinOutOfTickets")
     else if (spun > 0)
         reportStatus("running", "statusWheelSpinSpun", { spins: spinsToday() })
     else if (stopped == "proMode")
         reportStatus("waiting", "statusWheelSpinProMode")
     else if (stopped == "refused")
         reportStatus("waiting", "statusWheelSpinRefused")
-    else if (stopped == "noTickets")
-        reportStatus("waiting", "statusWheelSpinNoTickets", { keep: keep() })
     else
         reportStatus("waiting", "statusWheelSpinNoWheel")
     if (stopped == "refused")

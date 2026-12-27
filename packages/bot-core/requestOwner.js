@@ -39,4 +39,4 @@ function keepOwner(task) {
 /** `helper` for plugins to share: what it sends after a wait, when its caller has left the call stack, is still put down to that caller. */
 const asCaller = helper => (...args) => keepOwner(helper)(...args)
 
-module.exports = { runAs, currentOwner, keepOwner, asCaller, scriptsOnStack }
+module.exports = { SHARED_PLUGINS, runAs, currentOwner, keepOwner, asCaller, scriptsOnStack }

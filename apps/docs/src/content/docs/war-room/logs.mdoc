@@ -27,6 +27,12 @@ Each line has four parts, from left to right:
 
 A divider marks each new day: **Today**, **Yesterday** or the date. Select a tag in a line to show only the lines with that tag.
 
+## Why the bot is not doing anything {% #idle %}
+
+When a plugin stops or waits for more than two minutes, the log says why, once, with the plugin's tag. For example, it is short of troops, tools, coins or tickets, its event is not running, or a limit you set is reached. The same reason comes again after an hour at the earliest.
+
+When every plugin has been waiting for ten minutes, a line with the `[ggeBot]` tag says **The bot is on, but nothing is active right now.** It then names each plugin that waits and its reason.
+
 ## The four levels {% #levels %}
 
 - {% ui key="ui:level.info" /%}: normal work, such as an attack sent or taxes collected.

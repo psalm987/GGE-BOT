@@ -29,6 +29,13 @@ test("words and numbers of neighbouring parts don't run together", () => {
     expect(text("Refused: ", "TIMED_OUT", "", 30)).toBe("Refused: TIMED_OUT 30")
 })
 
+test("a part with values is its sentence with them filled in", () => {
+    const seen: unknown[] = []
+    const t = (key: string, options: Record<string, unknown>) => (seen.push([key, options]), `<${key}>`)
+    expect(renderParts(t, ["botIdle", " ", "toolsmith", ": ", { key: "statusToolsmithNoResources", params: { tool: "Ladder" } }])).toBe("<botIdle>< ><toolsmith><: ><statusToolsmithNoResources>")
+    expect(seen.at(-1)).toEqual(["statusToolsmithNoResources", { tool: "Ladder", ns: "bot", defaultValue: "statusToolsmithNoResources" }])
+})
+
 describe("time range", () => {
     const now = at(9, 0, 0)
 

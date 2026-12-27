@@ -54,6 +54,8 @@ control.on("message", m => {
         FakeWebSocket.instance.onerror?.({ message: m.message, error: Object.assign(new Error(m.message), { code: m.code }) })
     if (m.type === "send")
         bot.sendXT(m.cmd, JSON.stringify(m.params))
+    if (m.type === "logFor")
+        require(path.join(repo, "pluginStatus.js")).logFor(m.filename, ...m.parts)
     if (m.type === "wait") {
         bot.waitForResult(m.key, m.timeout, undefined, m.quietErrors, m.keepOnProblems).then(
             ([, result]) => control.postMessage({ type: "waited", id: m.id, result }),
