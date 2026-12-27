@@ -166,6 +166,12 @@ describe("the order, as the game was sent it", () => {
         expect(bups().map(p => [p.WID, p.AMT])).toEqual([[HALBERD, 100], [HALBERD, 100], [HALBERD, 30], [LADDER, 80], [LADDER, 80], [LADDER, 80]])
     })
 
+    test("orders whole units for a target or batch saved with a fraction, up to the whole target", async () => {
+        const { bups } = run({ options: { troopTargets: [unitRow(HALBERD, 592.5, 110)], toolStockTargets: [toolRow(LADDER, 30, 19.5)] }, world: [castle(10, { have: { [HALBERD]: 592 } })] })
+        await settle()
+        expect(bups().map(p => [p.WID, p.AMT])).toEqual([[HALBERD, 1], [LADDER, 20], [LADDER, 10]])
+    })
+
     test("stops at the target: the stock at home, in production and in a slot all count", async () => {
         const world = [castle(10, { have: { [HALBERD]: 50 }, queues: { 0: [[HALBERD, 30], [HALBERD, 20]] } })]
         const { bups, status } = run({ options: { troopTargets: [unitRow(HALBERD, 100)] }, world })
