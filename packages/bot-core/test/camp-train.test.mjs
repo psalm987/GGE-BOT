@@ -24,10 +24,11 @@ function repeatable(seed = 1) {
 /**
  * The Nomad or Khan `plugin` in skip mode and the real attack queue against a game with one camp, whose every hit starts an hour's
  * wait and which refuses a `cra` during it. Runs for `runMs` with `commanders` on a march of `travelMs` each way,
- * and the game answers after `replyMs`.
+ * and the game answers after `replyMs`. `slower` maps a commander to the ms its march out takes on top, and with
+ * `namesCommander` false the marches home don't say whose they are.
  * Returns when each accepted `cra` left, the most marches on their way to the camp at once, and how many were refused.
  */
-async function train({ plugin = "attackNomads", commanders, travelMs, runMs, delay, replyMs = 150, hiddenWaitAt }) {
+async function train({ plugin = "attackNomads", commanders, travelMs, runMs, delay, replyMs = 150, hiddenWaitAt, slower = {}, namesCommander = true }) {
     vi.useFakeTimers()
     const startedAt = Date.now()
     for (const level of ["log", "info", "warn", "debug"])
@@ -62,8 +63,8 @@ async function train({ plugin = "attackNomads", commanders, travelMs, runMs, del
             movements.splice(movements.indexOf(march), 1)
             movementEvents.emit("ended", march)
         }, MOVEMENT_DONE_AFTER_MS)
-        movementEvents.emit("returning", { owner: { ownerID: ME }, targetOwner: { ownerID: ME }, sourceAttack: camp })
-        setTimeout(release, travelMs, march.lordID)
+        movementEvents.emit("returning", { lord: { lordID: namesCommander ? march.lord.lordID : NaN }, owner: { ownerID: ME }, targetOwner: { ownerID: ME }, sourceAttack: camp })
+        setTimeout(release, travelMs, march.lord.lordID)
     }
     bot.sendXT = async (cmd, params) => {
         const p = JSON.parse(params)
@@ -77,16 +78,20 @@ async function train({ plugin = "attackNomads", commanders, travelMs, runMs, del
             }, replyMs / 2)
         if (cmd != "cra")
             return
+        const leftAt = Date.now()
+        // The game judges the attack when it reaches it, halfway to the reply.
+        await new Promise(done => setTimeout(done, replyMs / 2))
         if (camp.extraData[2] > 0 || Date.now() - startedAt > hiddenWaitAt && !refusals) {
             refusals++
             return void reply(cmd, {}, COOLING_DOWN)
         }
-        sentAt.push(Date.now())
-        const march = { lordID: p.LID, owner: { ownerID: ME }, targetOwner: { ownerID: -1 }, kingdomID: 0, targetAttack: camp, arrivesAt: Date.now() + travelMs }
+        sentAt.push(leftAt)
+        const outMs = travelMs + (slower[p.LID] ?? 0)
+        const march = { lord: { lordID: p.LID }, owner: { ownerID: ME }, targetOwner: { ownerID: -1 }, kingdomID: 0, targetAttack: camp, arrivesAt: Date.now() + outMs }
         movements.push(march)
         mostOnTheWay = Math.max(mostOnTheWay, ++marching)
-        setTimeout(land, travelMs, march)
-        reply(cmd, { AAM: { UM: { L: { ID: p.LID, VIS: p.LID } }, M: { KID: 0, TA: [0, camp.x, camp.y], TT: travelMs / 1000, PT: 0 } } })
+        setTimeout(land, outMs, march)
+        reply(cmd, { AAM: { UM: { L: { ID: p.LID, VIS: p.LID } }, M: { KID: 0, TA: [0, camp.x, camp.y], TT: outMs / 1000, PT: 0 } } })
     }
     const protocols = {
         castles: [castle], movements, movementEvents, ClassTypes: {}, AreaType, KingdomID: { greatEmpire: 0 }, resources: { pegasusTicket: 0, coins: 0 },
@@ -152,6 +157,19 @@ test("Khan attacks wait for their own landings instead of going into the wait th
     expect(refusals).toBe(0)
     expect(gaps.length).toBeGreaterThan(12)
     expect(Math.max(...gaps)).toBeLessThan(15)
+})
+
+test.each([true, false])("two hits that land almost together are two landings, and no attack goes between them (home names its commander: %s)", async namesCommander => {
+    // Every third commander is slower by about one attack delay, so its hit lands just before or after the next one's.
+    const refused = {}
+    for (const extra of [7_600, 7_700, 7_800, 7_900, 8_000, 8_100, 8_200, 8_300]) {
+        const slower = Object.fromEntries([2, 5, 8, 11, 14, 17, 20, 23].map(lordID => [lordID, extra]))
+        const { sentAt, refusals } = await train({ commanders: 25, travelMs: 80_500, runMs: 230_000, delay: EIGHT_SECONDS, slower, namesCommander })
+        refused[extra] = refusals
+        expect(sentAt.length).toBeGreaterThan(20)
+        vi.useRealTimers()
+    }
+    expect(Object.values(refused)).toEqual(Array(8).fill(0))
 })
 
 test("a camp attack refused as COOLING_DOWN logs what the wait for own landings saw", async () => {
