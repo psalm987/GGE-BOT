@@ -129,6 +129,23 @@ const noOverflowAt390 = async (page, what) => {
     assert(overflow === 0, `no horizontal overflow at 390 on ${what} (diff ${overflow})`)
 }
 
+/** Opens `path` in German and in Arabic at 1440 and 390: the title translated, the right direction, no overflow, axe. */
+async function inOtherLanguages(page, path, name, titles) {
+    for (const [lng, title] of Object.entries(titles)) {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await page.evaluate(locale => localStorage.setItem("gge.locale", locale), lng)
+        await page.goto(`${base}${path}`)
+        await page.getByText(title).first().waitFor({ timeout: 10_000 })
+        await page.waitForLoadState("networkidle")
+        assert(await page.evaluate(() => document.documentElement.dir || "ltr") === (lng === "ar" ? "rtl" : "ltr"), `${name} reads the right way in ${lng}`)
+        await axe(page, `${name} in ${lng}`)
+        await page.screenshot({ path: `${out}/admin-${name}-${lng}-1440.png`, fullPage: true })
+        await noOverflowAt390(page, `${name} in ${lng}`)
+        await page.screenshot({ path: `${out}/admin-${name}-${lng}-390.png` })
+    }
+    await page.evaluate(() => localStorage.setItem("gge.locale", "en"))
+}
+
 /** The Problems page: groups across accounts, what is new, the accounts behind one, and the filters in the URL. */
 async function driveProblems(browser) {
     const khan = { plugin: "attackKhan", command: "cra", error: "LORD_IS_USED" }
@@ -163,6 +180,7 @@ async function driveProblems(browser) {
     await noOverflowAt390(page, "problems")
     await axe(page, "problems at 390")
     await page.screenshot({ path: `${out}/admin-problems-390.png` })
+    await inOtherLanguages(page, "/problems", "problems", { de: "Ablehnungen durch das Spiel", ar: "رفض اللعبة" })
     await storeProblemHours([])
     await page.close()
 }
@@ -189,12 +207,12 @@ async function driveBans(browser) {
     await row.waitFor()
     assert(await page.getByRole("row").filter({ hasText: "Ashenfell" }).getByText("No evidence kept").count() === 1, "the seeded ban from before reports is listed as having no evidence")
     const text = await row.textContent()
-    assert(await row.count() === 1 && text.includes("Found 1 more time") && text.includes("Paris") && text.includes("3 days"), `a ban found twice is one row with its proxy and length (${text})`)
+    assert(await row.count() === 1 && text.includes("Found again: 1") && text.includes("Paris") && text.includes("3 days"), `a ban found twice is one row with its proxy and length (${text})`)
     await page.getByText("What these bans share").waitFor()
     assert(await page.getByRole("row").filter({ hasText: "attackKhan" }).getByText("100% (5)").count() === 1, "five bans show what they share, each beside the accounts running now")
     await axe(page, "bans")
     await page.screenshot({ path: `${out}/admin-bans-1440.png`, fullPage: true })
-    await page.getByLabel("Search bans").fill("iron")
+    await page.getByLabel("Search by account or owner").fill("iron")
     await page.waitForURL(/q=iron/)
     await row.waitFor({ state: "detached" })
     assert(await page.getByText("What these bans share").count() === 0, "one matching ban is too few to compare")
@@ -226,6 +244,8 @@ async function driveBans(browser) {
     await row.waitFor()
     await noOverflowAt390(page, "bans")
     await page.screenshot({ path: `${out}/admin-bans-390.png` })
+    await inOtherLanguages(page, "/bans", "bans", { de: "Was diese Sperren gemeinsam haben", ar: "ما المشترك بين حالات الحظر هذه" })
+    await inOtherLanguages(page, `/bans/${id}`, "ban", { de: "Sperre von Ashenfell", ar: "حظر Ashenfell" })
     await storeBanReports([])
     await page.close()
 }

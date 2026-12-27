@@ -120,5 +120,6 @@
   "DISCORD_BOT_SLOW": "A bot nem válaszolt időben. Próbáld újra egy perc múlva.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Ez a csatorna 5 kódot kapott az elmúlt órában. Próbáld újra később.",
   "DISCORD_NOT_CONFIGURED": "A Discord nincs beállítva ezen az oldalon, ezért a bot nem tud kódot küldeni. Szólj az oldal adminisztrátorának.",
-  "PLUGIN_OPTION_CHANNEL": "{{where}}: a(z) {{channel}} csatorna még nincs megerősítve. Erősítsd meg ott, aztán ments."
+  "PLUGIN_OPTION_CHANNEL": "{{where}}: a(z) {{channel}} csatorna még nincs megerősítve. Erősítsd meg ott, aztán ments.",
+  "BAN_NOT_FOUND": "Nincs ilyen kitiltási jelentés"
 }

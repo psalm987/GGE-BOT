@@ -120,5 +120,6 @@
   "DISCORD_BOT_SLOW": "Botti ei vastannut ajoissa. Yritä uudelleen minuutin kuluttua.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Tälle kanavalle on lähetetty 5 koodia viimeisen tunnin aikana. Yritä myöhemmin uudelleen.",
   "DISCORD_NOT_CONFIGURED": "Discordia ei ole määritetty tällä sivustolla, joten botti ei voi lähettää koodia. Kerro asiasta sivuston ylläpitäjälle.",
-  "PLUGIN_OPTION_CHANNEL": "Kanavaa {{channel}} kohdassa {{where}} ei ole vielä vahvistettu. Vahvista se siellä ja tallenna sitten."
+  "PLUGIN_OPTION_CHANNEL": "Kanavaa {{channel}} kohdassa {{where}} ei ole vielä vahvistettu. Vahvista se siellä ja tallenna sitten.",
+  "BAN_NOT_FOUND": "Tällaista porttikieltoraporttia ei ole"
 }

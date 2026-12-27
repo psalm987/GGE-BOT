@@ -130,5 +130,6 @@
   "DISCORD_BOT_SLOW": "Bot neodpověděl včas. Zkuste to znovu za minutu.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Tento kanál dostal za poslední hodinu 5 kódů. Zkuste to později.",
   "DISCORD_NOT_CONFIGURED": "Discord na tomto webu není nastavený, takže bot nemůže kód poslat. Dejte vědět správci webu.",
-  "PLUGIN_OPTION_CHANNEL": "Kanál {{channel}} v {{where}} ještě není ověřený. Ověřte ho tam a pak uložte."
+  "PLUGIN_OPTION_CHANNEL": "Kanál {{channel}} v {{where}} ještě není ověřený. Ověřte ho tam a pak uložte.",
+  "BAN_NOT_FOUND": "Takové hlášení o banu neexistuje"
 }

@@ -120,5 +120,6 @@
   "DISCORD_BOT_SLOW": "De bot antwoordde niet op tijd. Probeer het over een minuut opnieuw.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Dat kanaal heeft in het afgelopen uur 5 codes gekregen. Probeer het later opnieuw.",
   "DISCORD_NOT_CONFIGURED": "Discord is op deze site niet ingesteld, dus de bot kan geen code plaatsen. Laat het de beheerder van de site weten.",
-  "PLUGIN_OPTION_CHANNEL": "Kanaal {{channel}} in {{where}} is nog niet geverifieerd. Verifieer het daar en sla dan op."
+  "PLUGIN_OPTION_CHANNEL": "Kanaal {{channel}} in {{where}} is nog niet geverifieerd. Verifieer het daar en sla dan op.",
+  "BAN_NOT_FOUND": "Geen verbanningsrapport gevonden"
 }

@@ -45,7 +45,7 @@ function Evidence({ ban: { snapshot, accountId, detectedAt } }: { ban: BanReport
                 {/* Nothing in the rows takes focus, so the scrolling box does. */}
                 <div role="region" tabIndex={0} aria-label={t("bans.refusals")} style={{ overflowX: "auto" }}>
                     <Table size="small" style={{ minWidth: 640 }} rowKey={p => `${p.hour}|${p.plugin}|${p.command}|${p.error}`} dataSource={[...snapshot.problems].reverse()} pagination={{ pageSize: 20, hideOnSinglePage: true, showSizeChanger: false }}
-                        locale={{ emptyText: t("bans.noRefusals") }}
+                        locale={{ emptyText: t("problems.emptyHint") }}
                         columns={[
                             { title: t("bans.hour"), dataIndex: "hour", render: (hour: string) => dayjs(hour).format("D MMM HH:mm") },
                             { title: t("problems.plugin"), dataIndex: "plugin" },
@@ -74,14 +74,15 @@ function Evidence({ ban: { snapshot, accountId, detectedAt } }: { ban: BanReport
 }
 
 export function BanDetail() {
-    const { t } = useTranslation("admin")
+    const { t, i18n } = useTranslation("admin")
+    const { t: te } = useTranslation("errors")
     const { t: tc } = useTranslation("common")
     const { id = "" } = useParams()
     const ban = useQuery(orpc.bans.get.queryOptions({ input: { id }, retry: (count, error) => !unknownBan(error) && codeOf(error) !== "UNAUTHORIZED" && count < 2 }))
     const b = ban.data
     const back = <Link to="/bans">{t("bans.all")}</Link>
     if (ban.error && unknownBan(ban.error))
-        return <AdminPage title={t("nav.bans")}><ParchmentCard><CrestEmpty title={t("bans.noSuchTitle")} hint={t("bans.noSuchHint")} action={back} /></ParchmentCard></AdminPage>
+        return <AdminPage title={t("nav.bans")}><ParchmentCard><CrestEmpty title={te("BAN_NOT_FOUND")} hint={t("bans.noSuchHint")} action={back} /></ParchmentCard></AdminPage>
 
     const flags = Object.entries(b?.snapshot.humanize ?? {}).filter(([, on]) => on).map(([flag]) => flag)
     return (
@@ -99,11 +100,11 @@ export function BanDetail() {
                             { key: "reason", label: t("bans.reason"), children: <Typography.Text code>{b.snapshot.reason}</Typography.Text> },
                             { key: "played", label: t("bans.lastPlayed"), children: b.lastPlayedAt ? when(b.lastPlayedAt) : t("bans.unknown") },
                             { key: "found", label: t("bans.found"), children: when(b.detectedAt) },
-                            { key: "until", label: t("bans.until"), children: b.bannedUntil ? `${when(b.bannedUntil)} (${banLength(t, b.detectedAt, b.bannedUntil)})` : t("bans.unknown") },
+                            { key: "until", label: t("bans.until"), children: b.bannedUntil ? `${when(b.bannedUntil)} (${banLength(i18n.language, b.detectedAt, b.bannedUntil)})` : t("bans.unknown") },
                             { key: "attacks", label: t("bans.attacks"), children: <AttackCount attacks={b.attacks} /> },
-                            { key: "proxy", label: t("accounts.proxy"), children: b.snapshot.proxy ? `${b.snapshot.proxy.label} (${b.snapshot.proxy.hostHint})` : t("bans.noProxy") },
+                            { key: "proxy", label: t("accounts.proxy"), children: b.snapshot.proxy ? `${b.snapshot.proxy.label} (${b.snapshot.proxy.hostHint})` : tc("value.none") },
                             { key: "version", label: t("bans.version"), children: b.snapshot.runnerVersion },
-                            { key: "humanize", label: t("bans.humanize"), children: flags.length ? flags.join(", ") : t("bans.noFlags") },
+                            { key: "humanize", label: t("bans.humanize"), children: flags.length ? flags.join(", ") : tc("value.none") },
                             ...b.repeatedAt.length ? [{ key: "again", label: t("bans.foundAgain"), children: b.repeatedAt.map(when).join(", ") }] : [],
                         ]} />
                     </ParchmentCard>

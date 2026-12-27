@@ -15,7 +15,7 @@ const FILTERS = { plugin: /^.{1,100}$/, server: /^\d{1,9}$/, proxy: /^[0-9a-f-]{
 /** Each plugin's and proxy's share of the bans beside its share of the accounts running now, so a plugin everyone uses doesn't stand out. */
 function Shares({ shares }: { shares: BanShares }) {
     const { t } = useTranslation("admin")
-    const share = (n: number, of: number) => t("bans.share", { share: of ? n / of : 0, count: n })
+    const share = (n: number, of: number) => t("bans.share", { share: of ? n / of : 0, n })
     const table = (title: string, rows: { key: string; name: string; bans: number; running: number }[]) => (
         <Table size="small" pagination={false} dataSource={rows} style={{ flex: "1 1 360px" }} scroll={{ x: 340, y: 260 }}
             columns={[
@@ -26,7 +26,7 @@ function Shares({ shares }: { shares: BanShares }) {
     )
     return (
         <ParchmentCard title={t("bans.sharesTitle")}>
-            <Typography.Paragraph type="secondary">{t("bans.sharesIntro", { count: shares.bans })}</Typography.Paragraph>
+            <Typography.Paragraph type="secondary">{t("bans.sharesIntro", { n: shares.bans })}</Typography.Paragraph>
             <Flex wrap gap={16}>
                 {table(t("problems.plugin"), shares.plugins.map(p => ({ ...p, name: p.key })))}
                 {shares.proxies.length > 0 && table(t("accounts.proxy"), shares.proxies.map(p => ({ ...p, key: p.id, name: p.label })))}
@@ -36,7 +36,7 @@ function Shares({ shares }: { shares: BanShares }) {
 }
 
 export function Bans() {
-    const { t } = useTranslation("admin")
+    const { t, i18n } = useTranslation("admin")
     const { t: tc } = useTranslation("common")
     const list = useListParams(FILTERS)
     const { plugin, server, proxy } = list.values
@@ -57,14 +57,14 @@ export function Bans() {
         <AdminPage title={t("nav.bans")}>
             {bans.error && <QueryError error={bans.error} onRetry={() => void bans.refetch()} />}
             {bans.data?.shares && <div style={{ marginBottom: 16 }}><Shares shares={bans.data.shares} /></div>}
-            <ParchmentCard title={t("bans.title")} extra={
+            <ParchmentCard title={t("nav.bans")} extra={
                 <Flex wrap gap={8}>
-                    <Input allowClear placeholder={t("accounts.search")} aria-label={t("bans.searchLabel")} style={{ width: 220, maxWidth: "100%" }} value={list.draft} onChange={e => list.setDraft(e.target.value)} />
-                    <Select allowClear showSearch={{ optionFilterProp: "label" }} placeholder={tc("field.server")} aria-label={t("problems.filterServer")} style={{ width: 150 }} value={serverId}
+                    <Input allowClear placeholder={t("accounts.search")} aria-label={t("accounts.search")} style={{ width: 220, maxWidth: "100%" }} value={list.draft} onChange={e => list.setDraft(e.target.value)} />
+                    <Select allowClear showSearch={{ optionFilterProp: "label" }} placeholder={tc("field.server")} aria-label={tc("field.server")} style={{ width: 150 }} value={serverId}
                         options={servers.data?.map(({ id, label }) => ({ value: id, label }))} onChange={value => list.setFilter("server", value === undefined ? undefined : String(value))} />
-                    <Select allowClear showSearch placeholder={t("problems.plugin")} aria-label={t("problems.filterPlugin")} style={{ width: 180 }} value={plugin}
+                    <Select allowClear showSearch placeholder={t("problems.plugin")} aria-label={t("problems.plugin")} style={{ width: 180 }} value={plugin}
                         options={bans.data?.plugins.map(value => ({ value, label: value }))} onChange={value => list.setFilter("plugin", value)} />
-                    <Select allowClear placeholder={t("accounts.proxy")} aria-label={t("bans.filterProxy")} style={{ width: 150 }} value={proxy}
+                    <Select allowClear placeholder={t("accounts.proxy")} aria-label={t("accounts.proxy")} style={{ width: 150 }} value={proxy}
                         options={proxies.data?.map(({ id, label }) => ({ value: id, label }))} onChange={value => list.setFilter("proxy", value)} />
                 </Flex>
             }>
@@ -72,7 +72,7 @@ export function Bans() {
                     <CrestEmpty title={t("bans.emptyTitle")} hint={filtered ? t("list.tryDifferent") : t("bans.emptyHint")} />
                 ) : (
                     <Table<BanRow> rowKey="key" loading={bans.isPending || bans.isPlaceholderData} dataSource={bans.data?.items} scroll={{ x: 1080 }}
-                        pagination={{ current: list.page, pageSize: list.size, total, showSizeChanger: true, showTotal: n => t("bans.total", { count: n }), hideOnSinglePage: total <= Math.min(list.size, 10) }}
+                        pagination={{ current: list.page, pageSize: list.size, total, showSizeChanger: true, showTotal: n => t("bans.total", { n }), hideOnSinglePage: total <= Math.min(list.size, 10) }}
                         onChange={({ current, pageSize }) => list.setPage(current ?? 1, pageSize ?? list.size)}
                         columns={[
                             {
@@ -81,7 +81,7 @@ export function Bans() {
                                     <Flex gap={8} align="center" wrap>
                                         {b.reportId ? <Link to={`/bans/${b.reportId}`}>{when(at)}</Link> : when(at)}
                                         {!b.reportId && <Tag>{t("bans.noEvidence")}</Tag>}
-                                        {b.repeats > 0 && <Tag>{t("bans.repeats", { count: b.repeats })}</Tag>}
+                                        {b.repeats > 0 && <Tag>{`${t("bans.foundAgain")}: ${b.repeats}`}</Tag>}
                                     </Flex>
                                 ),
                             },
@@ -89,8 +89,8 @@ export function Bans() {
                             { title: t("bans.account"), dataIndex: "account", render: (name: string, b) => <Link to={`/users/${b.ownerId}?tab=accounts&account=${b.accountId}`}>{name}</Link> },
                             { title: t("accounts.owner"), dataIndex: "owner", render: (owner: string, b) => <Link to={`/users/${b.ownerId}`}>{owner}</Link> },
                             { title: tc("field.server"), dataIndex: "serverLabel", width: 120 },
-                            { title: t("bans.length"), key: "length", render: (_, b) => b.bannedUntil ? banLength(t, b.detectedAt, b.bannedUntil) : unknown },
-                            { title: t("accounts.proxy"), dataIndex: "proxyLabel", render: (label: string | null, b) => b.reportId ? label ?? t("bans.noProxy") : unknown },
+                            { title: t("bans.length"), key: "length", render: (_, b) => b.bannedUntil ? banLength(i18n.language, b.detectedAt, b.bannedUntil) : unknown },
+                            { title: t("accounts.proxy"), dataIndex: "proxyLabel", render: (label: string | null, b) => b.reportId ? label ?? tc("value.none") : unknown },
                             { title: t("bans.plugins"), dataIndex: "pluginCount", align: "right", render: (n: number | null) => n ?? unknown },
                             { title: t("bans.attacks"), dataIndex: "attacks", align: "right", width: 130, render: (_, b) => <AttackCount attacks={b.attacks} /> },
                         ]} />

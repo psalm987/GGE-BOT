@@ -130,5 +130,6 @@
   "DISCORD_BOT_SLOW": "Bot nie odpowiedział na czas. Spróbuj ponownie za minutę.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Ten kanał dostał 5 kodów w ostatniej godzinie. Spróbuj później.",
   "DISCORD_NOT_CONFIGURED": "Discord nie jest skonfigurowany na tej stronie, więc bot nie może opublikować kodu. Powiadom administratora strony.",
-  "PLUGIN_OPTION_CHANNEL": "Kanał {{channel}} w {{where}} nie jest jeszcze zweryfikowany. Zweryfikuj go tam, a potem zapisz."
+  "PLUGIN_OPTION_CHANNEL": "Kanał {{channel}} w {{where}} nie jest jeszcze zweryfikowany. Zweryfikuj go tam, a potem zapisz.",
+  "BAN_NOT_FOUND": "Nie ma takiego raportu o banie"
 }

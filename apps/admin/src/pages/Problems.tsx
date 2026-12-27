@@ -7,6 +7,7 @@ import { PROBLEM_ACCOUNTS_MAX, PROBLEM_RANGES, type ProblemGroup, type ProblemRa
 import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { client, orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { duration } from "../components/ban-text.tsx"
 import { useListParams } from "../components/useListParams.ts"
 
 type Affected = Awaited<ReturnType<typeof client.problems.accounts>>[number]
@@ -33,13 +34,13 @@ function AffectedAccounts({ group: { plugin, command, error }, range, serverId }
                     { title: t("problems.refusals"), dataIndex: "count", align: "right" },
                     { title: t("problems.lastSeen"), dataIndex: "lastHour", render: hourText },
                 ]} />
-            {accounts.data?.length === PROBLEM_ACCOUNTS_MAX && <Typography.Text type="secondary">{t("problems.moreAccounts", { count: PROBLEM_ACCOUNTS_MAX })}</Typography.Text>}
+            {accounts.data?.length === PROBLEM_ACCOUNTS_MAX && <Typography.Text type="secondary">{t("problems.moreAccounts", { max: PROBLEM_ACCOUNTS_MAX })}</Typography.Text>}
         </>
     )
 }
 
 export function Problems() {
-    const { t } = useTranslation("admin")
+    const { t, i18n } = useTranslation("admin")
     const { t: tc } = useTranslation("common")
     const list = useListParams(FILTERS)
     const { range = "24h", plugin, server } = list.values
@@ -56,10 +57,10 @@ export function Problems() {
             <ParchmentCard title={t("problems.title")} extra={
                 <Flex wrap gap={8}>
                     <Segmented<ProblemRange> aria-label={t("problems.range")} value={range} onChange={value => list.setFilter("range", value)}
-                        options={RANGES.map(value => ({ value, label: t(`problems.range.${value}`) }))} />
-                    <Select allowClear showSearch placeholder={t("problems.plugin")} aria-label={t("problems.filterPlugin")} style={{ width: 200 }} value={plugin}
+                        options={RANGES.map(value => ({ value, label: value === "7d" ? duration(i18n.language, 7, "day") : duration(i18n.language, PROBLEM_RANGES[value], "hour") }))} />
+                    <Select allowClear showSearch placeholder={t("problems.plugin")} aria-label={t("problems.plugin")} style={{ width: 200 }} value={plugin}
                         options={plugins.map(value => ({ value, label: value }))} onChange={value => list.setFilter("plugin", value)} />
-                    <Select allowClear showSearch={{ optionFilterProp: "label" }} placeholder={tc("field.server")} aria-label={t("problems.filterServer")} style={{ width: 160 }} value={serverId}
+                    <Select allowClear showSearch={{ optionFilterProp: "label" }} placeholder={tc("field.server")} aria-label={tc("field.server")} style={{ width: 160 }} value={serverId}
                         options={servers.data?.map(({ id, label }) => ({ value: id, label }))} onChange={value => list.setFilter("server", value === undefined ? undefined : String(value))} />
                 </Flex>
             }>
@@ -78,7 +79,7 @@ export function Problems() {
                             },
                             { title: t("problems.request"), dataIndex: "command", render: (command: string) => <Typography.Text code>{command}</Typography.Text> },
                             { title: t("problems.error"), dataIndex: "error", render: (error: string) => <Typography.Text code>{error}</Typography.Text> },
-                            { title: t("problems.accounts"), dataIndex: "accounts", align: "right" },
+                            { title: tc("nav.accounts"), dataIndex: "accounts", align: "right" },
                             { title: t("problems.refusals"), dataIndex: "count", align: "right" },
                             { title: t("problems.rate"), key: "rate", align: "right", render: (_, g) => perHour(g.count, data!.hours) },
                             {
@@ -88,7 +89,7 @@ export function Problems() {
                             { title: t("problems.lastSeen"), dataIndex: "lastHour", render: hourText },
                         ]} />
                 )}
-                {data && data.total > data.groups.length && <Typography.Text type="secondary">{t("problems.moreGroups", { shown: data.groups.length, count: data.total })}</Typography.Text>}
+                {data && data.total > data.groups.length && <Typography.Text type="secondary">{t("problems.moreGroups", { shown: data.groups.length, total: data.total })}</Typography.Text>}
             </ParchmentCard>
         </AdminPage>
     )

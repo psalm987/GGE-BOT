@@ -120,5 +120,6 @@
   "DISCORD_BOT_SLOW": "Boten svarte ikke i tide. Prøv igjen om et minutt.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Den kanalen har fått 5 koder den siste timen. Prøv igjen senere.",
   "DISCORD_NOT_CONFIGURED": "Discord er ikke satt opp på dette nettstedet, så boten kan ikke poste en kode. Si fra til administratoren av nettstedet.",
-  "PLUGIN_OPTION_CHANNEL": "Kanalen {{channel}} i {{where}} er ikke bekreftet ennå. Bekreft den der, og lagre så."
+  "PLUGIN_OPTION_CHANNEL": "Kanalen {{channel}} i {{where}} er ikke bekreftet ennå. Bekreft den der, og lagre så.",
+  "BAN_NOT_FOUND": "Ingen slik utestengelsesrapport"
 }

@@ -125,5 +125,6 @@
   "DISCORD_BOT_SLOW": "Bots laikus neatbildēja. Mēģiniet vēlreiz pēc minūtes.",
   "DISCORD_CHANNEL_CODE_LIMIT": "Šis kanāls pēdējā stundā saņēma 5 kodus. Mēģiniet vēlāk vēlreiz.",
   "DISCORD_NOT_CONFIGURED": "Discord šajā vietnē nav iestatīts, tāpēc bots nevar publicēt kodu. Pasakiet to vietnes administratoram.",
-  "PLUGIN_OPTION_CHANNEL": "Kanāls {{channel}} iestatījumā {{where}} vēl nav apstiprināts. Apstipriniet to tur un tad saglabājiet."
+  "PLUGIN_OPTION_CHANNEL": "Kanāls {{channel}} iestatījumā {{where}} vēl nav apstiprināts. Apstipriniet to tur un tad saglabājiet.",
+  "BAN_NOT_FOUND": "Šāda bloķējuma ziņojuma nav"
 }
