@@ -167,7 +167,7 @@ describe("a camp plugin's target", () => {
         expect(waiting.pick([], now)).toBeUndefined()
         expect(waiting.nextReadyAt()).toBe(now + 60_000)
     })
-    test("out of skips the queue falls back to camps that are ready on their own for 5 minutes, then may skip again", () => {
+    test("out of skips the queue falls back to camps that are ready on their own for 3 minutes, then may skip again", () => {
         const now = 1_000_000
         const cooling = { x: 1, y: 1, extraData: [0, 0, 600], timeSinceRequest: now }
         const ready = { x: 2, y: 2, extraData: [0, 0, 0], timeSinceRequest: now }
@@ -175,7 +175,7 @@ describe("a camp plugin's target", () => {
         queue.outOfSkips(now)
         expect(queue.maySkip(now)).toBe(false)
         expect(queue.pick([], now)).toBe(ready)
-        expect(queue.maySkip(now + 5 * 60_000)).toBe(true)
+        expect(queue.maySkip(now + 3 * 60_000)).toBe(true)
     })
     test("the skip budget counts skips over 24 hours", () => {
         const queue = campQueue(parseTarget({ skipBudgetPerDay: 2 }))
@@ -265,6 +265,20 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         const { sent, statuses } = await run({}, { areas: [camp(110, 105, 300, type), camp(120, 100, 0, type)], spendSkip: () => undefined, wait: 20 })
         expect(targets(sent)).toEqual([[120, 100]])
         expect(statuses.map(status => status.state)).not.toContain("stopped")
+    })
+
+    test("out of skips a camp is attacked once its wait has run out, though the game sent nothing new about it", async () => {
+        const cooling = { ...camp(110, 105, 300, type), timeSinceRequest: Date.now() - 301_000 }
+        const { sent } = await run({}, { areas: [cooling], spendSkip: () => undefined })
+        expect(targets(sent)).toEqual([[110, 105]])
+    })
+
+    test("the log says once how long a camp still waits", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const waitToAttack = async job => job()
+        await run({ targetMode: 1 }, { areas: [camp(110, 105, 300, type)], waitToAttack, wait: 20 })
+        expect(log.mock.calls.filter(([key]) => key == "campWaitLeft")).toEqual([["campWaitLeft", 5]])
+        log.mockRestore()
     })
 
     test("a refused skip sends no attack to the camp still cooling down", async () => {

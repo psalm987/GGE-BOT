@@ -325,13 +325,19 @@ xtHandler.on("cra", (_, result) => {
 })
 let announced = false
 
-const limits = (tenMinutes, hour) => [{ most: tenMinutes, windowMs: 10 * 60_000 }, { most: hour, windowMs: 60 * 60_000 }]
+/** The longest the attacks wait at a limit or after a refusal before they try again: the operator's rule of 2026-12-27. */
+const MAX_RETRY_MS = 3 * 60_000
+/** The hour's share of MAX_RETRY_MS is a limit too, so the hour is never used up early and no rest passes MAX_RETRY_MS. */
+const limits = (tenMinutes, hour) => [
+    { most: Math.floor(hour * MAX_RETRY_MS / (60 * 60_000)), windowMs: MAX_RETRY_MS },
+    { most: tenMinutes, windowMs: 10 * 60_000 },
+    { most: hour, windowMs: 60 * 60_000 },
+]
 /**
  * Every attack plugin of an account shares these limits on cra sent, refused ones included: at most `most` in any
  * `windowMs`. The one account the game banned (2026-12-19) had sent 80 in its busiest 10 minutes and 296 in its busiest
  * hour; no account that stayed under 44 and 193 was banned. The operator set 90 and 540 on 2026-12-26, more than the
- * banned account sent, on condition that refusals slow the attacks down (`slowDown`). The hour's limit is six times the
- * 10 minutes' one: with less, a train uses the hour up early and rests for the remainder, 28 minutes at 240.
+ * banned account sent, on condition that refusals slow the attacks down (`slowDown`).
  */
 const CRA_LIMITS = limits(90, 540)
 /**
@@ -373,12 +379,18 @@ function noteRefusal() {
     refusals.length = 0
     slowDown("REPEATED")
 }
-/** How long the next cra must wait so no window of the limits that hold now has more than its `most`. */
+/**
+ * How long the next cra must wait so no window of the limits that hold now has more than its `most`. The attacks sent
+ * before the last refusal that slowed the pace count only in the shortest window: the faster pace allowed them, and
+ * counted against the slower hour they made the bot rest for half an hour.
+ */
 function craLimitWaitMs(now = Date.now()) {
     while (recentCras.length > 0 && recentCras[0] <= now - LONGEST_WINDOW_MS)
         recentCras.shift()
+    const slowedAt = now < slowUntil ? slowUntil - SLOW_MS : 0
     return Math.max(0, ...craLimits(now).map(({ most, windowMs }) => {
-        const inWindow = recentCras.filter(t => t > now - windowMs)
+        const from = windowMs == MAX_RETRY_MS ? now - windowMs : Math.max(now - windowMs, slowedAt)
+        const inWindow = recentCras.filter(t => t > from)
         return inWindow.length < most ? 0 : inWindow[inWindow.length - most] + windowMs - now
     }))
 }
@@ -414,7 +426,7 @@ const err = require("../../err.json")
  * from then on, and a success clears it. The other plugins go on meanwhile. Before, any 3 refusals from any plugin
  * paused every plugin (Lazy Lord's attack.js REPEATED_ERROR_WAITS_MS).
  */
-const REPEATED_ERROR_WAITS_MS = [30, 60, 120, 300].map(seconds => seconds * 1000)
+const REPEATED_ERROR_WAITS_MS = [30, 60, 120, 180].map(seconds => seconds * 1000)
 /** Thrown before anything is sent to the game, so they need neither a gap nor a wait. */
 const LOCAL_ERRORS = new Set(["NO_MORE_TROOPS", "NOT_ENOUGH_TOOLS", "CASTLE_LOCKED", "LORD_TAKEN"])
 /** Plugin -> its last error, how often it came in a row, and when the plugin may attack again. */
@@ -431,9 +443,10 @@ function noteError(plugin, error) {
 
 /**
  * CANT_START_NEW_ARMIES is the game refusing the account any new army, so every plugin waits this long. Lazy Lord saw
- * it after attacks 1.5 s apart, and the game held the account about 30 minutes.
+ * it after attacks 1.5 s apart, and the game held the account about 30 minutes. A game that still refuses then gets one
+ * attack per pause, at the slower limits.
  */
-const NEW_ARMIES_PAUSE_MS = 30 * 60_000
+const NEW_ARMIES_PAUSE_MS = MAX_RETRY_MS
 let pausedUntil = 0
 /**
  * LORD_IS_USED is the game refusing a commander the bot had as home. The game's attack screen offers only free
@@ -617,7 +630,7 @@ async function runQueue() {
 }
 
 /** Out of troops: waits until `isOurReturn` picks a march coming home, or this long at most, so troops recruited meanwhile are used too. */
-const TROOPS_RECHECK_MS = 5 * 60_000
+const TROOPS_RECHECK_MS = MAX_RETRY_MS
 /**
  * Resolves when a march `isOurReturn` accepts comes home, or after `timeout`. Before, a plugin out of troops waited for
  * a return with no timeout, and with no army out it waited for ever (Lazy Lord's attack.js waitForTroops).

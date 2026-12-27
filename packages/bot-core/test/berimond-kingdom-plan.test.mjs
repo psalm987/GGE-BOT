@@ -262,7 +262,7 @@ describe("refilling the camp", () => {
     })
 
     test("its waits after a failure double from 2 minutes up to 30", () => {
-        expect([1, 2, 3, 4, 5, 6].map(plan.resupplyBackoffMs)).toEqual([2, 4, 8, 16, 30, 30].map(m => m * MINUTE))
+        expect([1, 2, 3, 4, 5, 6].map(plan.resupplyBackoffMs)).toEqual([2, 3, 3, 3, 3, 3].map(m => m * MINUTE))
     })
 
     test("sends only troops that eat food, or mead while the camp has some, never the camp's own auxiliaries nor beef eaters", () => {

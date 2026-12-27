@@ -73,8 +73,8 @@ test("a refusal counts by reason, and the pause CANT_START_NEW_ARMIES triggers i
     expect(counters['bot_attack_refusals_total{"reason":"ATTACK_TOO_MANY_UNITS"}']).toBe(1)
     expect(counters['bot_attack_pauses_total{"reason":"ATTACK_TOO_MANY_UNITS"}']).toBeUndefined()
     expect(counters['bot_attack_pauses_total{"reason":"CANT_START_NEW_ARMIES"}']).toBe(1)
-    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeGreaterThan(25 * 60)
-    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeLessThanOrEqual(30 * 60)
+    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeGreaterThan(2 * 60)
+    expect(counters['bot_attack_idle_seconds_total{"cause":"refusal_pause"}']).toBeLessThanOrEqual(3 * 60)
 })
 
 test("a locked castle counts as castle_locked and sends nothing", async () => {
@@ -115,8 +115,10 @@ test("a plugin waiting for a commander to come home is counted as no_free_comman
     bot.xtHandler.emit("gli", { C: [{ ID: 5, VIS: 0 }] }, 0)
     const lord = mod.takeFreeCommander()
     expect(lord).toBeTruthy()
+    const log = vi.spyOn(console, "log").mockImplementation(() => {})
     const next = mod.waitForCommanderAvailable()
     await vi.advanceTimersByTimeAsync(90_000)
+    expect(log.mock.calls, "the log explains the gap, once").toEqual([["commandersAllOut"]])
     mod.freeCommander(lord.lordID)
     await next
     let batch

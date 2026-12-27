@@ -13,7 +13,7 @@ const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { shortageIsNews } = require("../../troopShortage.js")
 const { readLegacy } = require("../../legacyOptions.js")
-const { parseTarget, campQueue, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
+const { parseTarget, campQueue, waitLeft, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
 const { campAttackLine } = require("../../attackLog.js")
 const { xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
@@ -34,6 +34,15 @@ const COINS_WAIT_MS = 10 * 60_000
 
 /** With no camp to attack now, the plugin looks again after this long at least and at most, in milliseconds. */
 const IDLE_MS = [5_000, 60_000]
+
+/** The next attack this far off is a gap the log explains. */
+const GAP_TO_TELL_MS = 60_000
+/** What the log says of an attack that did not go, in place of the bare code. */
+const WHY_NO_ATTACK = {
+    NO_MORE_TROOPS: ["campShortOfTroops"],
+    ATTACK_SCREEN_REFUSED: ["campRefusedNotReady", "ATTACK_SCREEN_REFUSED"],
+    COOLING_DOWN: ["campRefusedNotReady", "COOLING_DOWN"],
+}
 
 const RIDES = { none: HORSES[0], coin: HORSES[1], feather: HORSES[2] }
 
@@ -76,6 +85,14 @@ function eventCampAttacks(profile, filename) {
     const queue = campQueue(target)
 
     let saidOutOfSkips = false
+    /** The end of the camp wait the log last told of. */
+    let toldWaitEnd = 0
+    function tellWait(until) {
+        if (!Number.isFinite(until) || until - Date.now() < GAP_TO_TELL_MS || Math.abs(until - toldWaitEnd) < GAP_TO_TELL_MS)
+            return
+        toldWaitEnd = until
+        console.log("campWaitLeft", Math.ceil((until - Date.now()) / 60_000))
+    }
     /** Camp -> the skips spent on it since its last attack's log line, when a march turned home as well as before a send. */
     const unlogged = new Map()
     const keyOf = area => `${area.x}:${area.y}`
@@ -87,7 +104,7 @@ function eventCampAttacks(profile, filename) {
     const skipTarget = oneSkipPerCamp(async areaInfo => {
         const spent = []
         while (areaInfo.extraData[2] > 0 && queue.maySkip()) {
-            const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
+            const skip = spendSkip(waitLeft(areaInfo), settings().options.skipTypes)
             if (skip == undefined) {
                 queue.outOfSkips()
                 if (!saidOutOfSkips)
@@ -639,6 +656,8 @@ function eventCampAttacks(profile, filename) {
                 if (!attackInfo) {
                     freeCommander(commander.lordID)
                     const wait = Math.min(Math.max(queue.nextPickAt() - Date.now(), IDLE_MS[0]), IDLE_MS[1])
+                    if (!runs?.size())
+                        tellWait(queue.nextPickAt())
                     // While the advisor attacks, its own status stays.
                     if (!runs?.size()) reportStatus("waiting", said.cooling, { minutes: Math.max(1, Math.ceil((queue.nextReadyAt() - Date.now()) / 60_000)) })
                     await new Promise(resolve => setTimeout(resolve, wait).unref())
@@ -664,7 +683,7 @@ function eventCampAttacks(profile, filename) {
             } catch (e) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
                 if (e != "NO_MORE_TROOPS" || shortageIsNews(filename, castle))
-                    console.warn(e)
+                    console.warn(...WHY_NO_ATTACK[e] ?? [e])
                 if (sending.camp && e == "COOLING_DOWN")
                     console.warn("attackRejectedDetails", JSON.stringify({ error: e, x: sending.camp.x, y: sending.camp.y, ...ownLandings.sawAt(sending.camp) }))
                 if (sending.camp && ["ATTACK_SCREEN_REFUSED", "COOLING_DOWN"].includes(e))

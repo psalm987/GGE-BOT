@@ -33,7 +33,7 @@ With `humanize.attack_dialog` the client's other steps follow the screen: `gas`,
 
 The attack delay is the gap from one `cra` to the next. `sendAttack` waits for the time the last `cra` set and sets the next one right after it sends, so what an attack does before it sends (the attack screen, the dialog above, a target search) counts toward the gap and adds nothing to it. The gap is the plugin's delay plus a random part: 6 seconds plus up to 4 by default, so a `cra` goes out every 6 to 10 seconds. The default was 4 seconds plus up to 2 until 2026-12-20, and 10 plus up to 5 for a few hours after the ban below, which players found too slow. At 6 to 10 seconds a full attack queue reaches the 30-in-10-minutes limit after about 4 minutes and then rests for about 6, so over a long run that limit, not the delay, sets the pace. The delay is never below 3 seconds and its random part never below 1. A refused `cra` or an error after it doubles the next gap, counted from that `cra`. A dry run is paced the same way, at the point where it would send. An attack that sends nothing, such as one that finds no troops, leaves no gap.
 
-Every attack plugin of an account shares two limits, whatever the delay: at most 30 `cra` in any 10 minutes and at most 180 in any hour, refused ones included. Both windows slide. `sendAttack` waits before a `cra` that would be the 31st in 10 minutes or the 181st in an hour. The 10-minute limit was 50 from 2026-12-20 to 2026-12-24. At 50, a fast plugin used up the hour in 33 minutes, and all attacks then rested for 27. At 30, six full windows make the 180 of an hour, so no rest passes 10 minutes. `attack.js` keeps the send times in its plugin memory (`sentAt`), so a restart does not hand out the limits again. Until 2026-12-24 it did. Before 2026-12-20 the hourly limit used a fixed hour, which let 181 into some sliding hours. The game's own limits are 50 attacks out at once and 4,500 a day.
+Every attack plugin of an account shares limits on `cra`, refused ones included, whatever the delay: 27 in any 3 minutes, 90 in any 10 minutes and 540 in any hour. For 2 hours after the game shows it minds the pace, they are 12, 40 and 240. The windows slide. The 3-minute limit is the hour's share, so the hour is never used up early and no rest passes 3 minutes. The operator set that maximum on 2026-12-27, after a player saw rests of 25 and 30 minutes. When the slower limits start, attacks sent before count only in the 3-minute window. `attack.js` keeps the send times in its plugin memory (`sentAt`), so a restart does not hand out the limits again. Until 2026-12-24 it did. Before 2026-12-20 the hourly limit used a fixed hour, which let 181 into some sliding hours. The game's own limits are 50 attacks out at once and 4,500 a day.
 
 The limits come from the one account the game is known to have banned. Venom (server 22) was kicked mid-run on 2026-12-19 and refused `IS_BANNED` for 24 hours. In its last 70 minutes it attacked robber baron towers in two kingdoms at once on the old pace (4 seconds plus up to 2, 900 an hour). Its towers were 1 to 6 minutes away, and its commanders could attack again about a minute after landing, so the delay was the only brake. It sent 80 `cra` in its busiest 10 minutes and 296 in its busiest hour, and 100 of its `cra` were refused `LORD_IS_USED`. In the same three days no other account passed 44 in 10 minutes or 193 in an hour, and none had a `LORD_IS_USED`. Which of the two the game reacted to is unknown.
 
@@ -45,19 +45,19 @@ The game sends `gai {AC, ACTH}` at login. `AC` is the attacks counted today. The
 
 | Refusal | What the bot does |
 |---|---|
-| The same error again from one plugin | That plugin waits 30, 60, 120 and then 300 seconds before its next attack. A success clears it. The other plugins go on. |
-| `CANT_START_NEW_ARMIES` | Every plugin waits 30 minutes, then the castle list is read again. Lazy Lord saw it after attacks 1.5 seconds apart. |
+| The same error again from one plugin | That plugin waits 30, 60, 120 and then 180 seconds before its next attack. A success clears it. The other plugins go on. |
+| `CANT_START_NEW_ARMIES` | Every plugin waits 3 minutes (30 until 2026-12-27), then the castle list is read again. Lazy Lord saw it after attacks 1.5 seconds apart. |
 | `LORD_IS_USED` | The game refused a commander the bot had as home. The log names the commander, kingdom, target and plugin (`attackCommanderBusy`). The commander stays busy 3 minutes and the marches are read again. A third within 10 minutes, from any plugins, makes every plugin wait 10 minutes. |
 | `NO_MORE_TROOPS`, `NOT_ENOUGH_TOOLS`, `CASTLE_LOCKED` | No wait: nothing was sent. |
 | `NOT_ENOUGH_CURRENCY1` | The plugin waits 10 minutes, then tries again. |
-| `WONT_REACH_IN_TIME` | The target is held 5 minutes. |
-| `COOLING_DOWN`, a refused screen | The target is held 5 minutes (glory castles: see below). |
+| `WONT_REACH_IN_TIME` | The target is held 5 minutes, an event camp 3. |
+| `COOLING_DOWN`, a refused screen | The target is held 5 minutes, an event camp 3 (glory castles: see below). |
 | `NO_SPY_REPORT` (the bot's own, see [Spy-filled wave 1](#spy-filled-wave-1)) | The plugin waits 10 minutes, then tries again. |
 | `NOT_ENOUGH_TOOLS` from a spy-filled wave 1 | The plugin stops, with a status saying why. |
 
 Before, any 3 refusals from any plugin paused every plugin for 5 to 60 minutes.
 
-A plugin out of troops waits for a march of its castle to come home, or 5 minutes at most (`waitForTroops`). Before, with no army out, it waited for ever.
+A plugin out of troops waits for a march of its castle to come home, or 3 minutes at most (`waitForTroops`). Before, with no army out, it waited for ever.
 
 ## Targets
 
@@ -71,7 +71,7 @@ After the player's own hit, a fortress stays closed to them for `bossdungeons.pl
 
 ### Event camps and Berimond Invasion
 
-A camp whose skip is refused is held 5 minutes, and no `cra` goes to a camp still cooling down. With no skip left the plugin attacks only camps that are ready on their own for 5 minutes, then tries skips again. Before, it stopped.
+A camp whose skip is refused is held 3 minutes, and no `cra` goes to a camp still cooling down. With no skip left the plugin attacks only camps that are ready on their own for 3 minutes, then tries skips again. Before, it stopped.
 
 ### Foreign Lords and Bloodcrow castles
 
