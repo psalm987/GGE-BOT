@@ -2,10 +2,10 @@ import { createRequire } from "node:module"
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm"
 import {
     LOG_RETENTION, PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
-    type BanSnapshot, type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent,
+    type BanSnapshot, type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent, type WheelSpun,
 } from "@gge/contracts"
 import {
-    banReports, botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, type Db,
+    banReports, botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, wheelPrizes, type Db,
 } from "@gge/db"
 import type { QueuedLine } from "./action-feed.ts"
 import type { StoredSession } from "./farm-session.ts"
@@ -301,6 +301,30 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         async wheelSpins(accountId: string): Promise<unknown> {
             const [row] = await db.select({ resources: botStatus.resources }).from(botStatus).where(eq(botStatus.accountId, accountId))
             return (row?.resources as { wheelSpins?: unknown } | null | undefined)?.wheelSpins
+        },
+
+        /** Adds one spin's prizes to what the wheel won that day. A deleted account is left alone. */
+        async addWheelPrizes(accountId: string, { wheel, tickets, at, prizes }: WheelSpun) {
+            const lastAt = new Date(at)
+            const day = lastAt.toISOString().slice(0, 10)
+            const rows = new Map<string, typeof wheelPrizes.$inferInsert>()
+            for (const { id, kind, name, amount } of prizes) {
+                const row = rows.get(id) ?? { accountId, wheel, day, prize: id, kind, name, wins: 0, amount: 0, tickets: rows.size ? 0 : tickets, lastAt }
+                rows.set(id, { ...row, wins: row.wins + 1, amount: row.amount + amount })
+            }
+            if (!rows.size)
+                return
+            try {
+                await db.insert(wheelPrizes).values([...rows.values()]).onConflictDoUpdate({
+                    target: [wheelPrizes.accountId, wheelPrizes.wheel, wheelPrizes.day, wheelPrizes.prize],
+                    set: {
+                        kind: sql`excluded.kind`, name: sql`excluded.name`, lastAt: sql`greatest(${wheelPrizes.lastAt}, excluded.last_at)`,
+                        wins: sql`${wheelPrizes.wins} + excluded.wins`, amount: sql`${wheelPrizes.amount} + excluded.amount`, tickets: sql`${wheelPrizes.tickets} + excluded.tickets`,
+                    },
+                })
+            } catch (error) {
+                if (!isMissingParent(error)) throw error
+            }
         },
 
         /** What each plugin kept on the account in earlier runs, which a starting bot is handed. */

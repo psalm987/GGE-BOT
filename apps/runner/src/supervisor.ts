@@ -1,6 +1,6 @@
 import { createRequire } from "node:module"
 import {
-    BotActionReport, BotNotice, EventStarted, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, type FeedAction, type PluginFinishReason, type PluginMemory,
+    BotActionReport, BotNotice, EventStarted, GameRefusal, LoginCooldown, PluginFinished, PluginMemoryWrite, PluginState, WheelSpun, type FeedAction, type PluginFinishReason, type PluginMemory,
 } from "@gge/contracts"
 import type { ActionFeed, QueuedLine } from "./action-feed.ts"
 import type { BotSpec, Wanted } from "./specs.ts"
@@ -217,6 +217,7 @@ export type SupervisorDeps = {
         /** The account's stored session, which a starting bot carries on with while it is open. */
         session?(accountId: string): Promise<unknown>
         noteRefusal(accountId: string, refusal: GameRefusal): void
+        addWheelPrizes(accountId: string, spin: WheelSpun): Promise<void>
         /** Each tower plugin's attacks of the last 24 hours, which a starting bot counts against its daily limits. */
         recentAttacks?(accountId: string): Promise<Record<string, { at: number; tools: number }[]>>
         /** The day's wheel spins in the last status report, which a starting bot counts against its daily spin limit. */
@@ -733,6 +734,14 @@ export class Supervisor {
                     }))
                 else
                     this.log.warn("dropped an invalid plugin memory write", id)
+                break
+            }
+            case Action.WheelSpun: {
+                const spin = WheelSpun.safeParse(payload)
+                if (spin.success)
+                    this.track(store.addWheelPrizes(id, spin.data))
+                else
+                    this.log.warn("dropped an invalid wheel spin", id)
                 break
             }
             case Action.PluginFinished: {

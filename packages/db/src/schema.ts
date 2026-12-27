@@ -5,6 +5,7 @@ import {
     boolean,
     check,
     customType,
+    date,
     index,
     integer,
     jsonb,
@@ -18,7 +19,7 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type BanSnapshot, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest } from "@gge/contracts"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type BanSnapshot, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest, type Wheel, type WheelPrizeKind } from "@gge/contracts"
 import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
@@ -362,6 +363,26 @@ export const problemHours = pgTable("problem_hours", {
     error: text("error").notNull(),
     count: integer("count").notNull(),
 }, t => [uniqueIndex("problem_hours_refusal").on(t.accountId, t.plugin, t.command, t.error, t.hour), index("problem_hours_hour").on(t.hour)])
+
+/**
+ * What the wheels won on each account, one row per wheel, UTC day and prize. Kept as long as the account is, since the
+ * log lines that name each prize go after a few days. The rows' `tickets` add up to what the spins took: a spin that
+ * won several prizes counts its tickets on the first.
+ */
+export const wheelPrizes = pgTable("wheel_prizes", {
+    accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
+    wheel: text("wheel").$type<Wheel>().notNull(),
+    day: date("day").notNull(),
+    /** The prize's id (contracts `WheelSpun`). */
+    prize: text("prize").notNull(),
+    kind: text("kind").$type<WheelPrizeKind>().notNull(),
+    /** The game's English name for it, as last reported. */
+    name: text("name").notNull(),
+    wins: integer("wins").notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    tickets: integer("tickets").notNull(),
+    lastAt: timestamp("last_at", { withTimezone: true }).notNull(),
+}, t => [primaryKey({ columns: [t.accountId, t.wheel, t.day, t.prize] })])
 
 export const botLogs = pgTable("bot_logs", {
     id: bigserial("id", { mode: "number" }).primaryKey(),
