@@ -665,6 +665,8 @@ function eventCampAttacks(profile, filename) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
                 if (e != "NO_MORE_TROOPS" || shortageIsNews(filename, castle))
                     console.warn(e)
+                if (sending.camp && e == "COOLING_DOWN")
+                    console.warn("attackRejectedDetails", JSON.stringify({ error: e, x: sending.camp.x, y: sending.camp.y, ...ownLandings.sawAt(sending.camp) }))
                 if (sending.camp && ["ATTACK_SCREEN_REFUSED", "COOLING_DOWN"].includes(e))
                     queue.refused(sending.camp)
                 else if (sending.camp && e == "WONT_REACH_IN_TIME")
