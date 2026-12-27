@@ -82,8 +82,19 @@ A bot restarts when its proxy gets a new URL or when its account moves to anothe
 | Many bots show **Error … retrying** | Check `dc logs runner` and the Game traffic dashboard. A game client update often shows as every login failing: set `GAME_CLIENT_VERSION`. |
 | The game refuses more requests than usual | Admin app, Problems: which plugin, request and refusal is rising, against the period before, and on which accounts. |
 | An account was banned | Admin app, Bans: the refusals, plugin options, runs and log from before the ban. With five or more bans it also shows what they share. |
+| One plugin gets accounts refused or banned | Admin app, Control: turn the plugin off for everyone and give a reason, which players see. See [Turn a plugin off](#turn-a-plugin-off). |
 | Need to stop one player's bots now | Admin app, Users, Disable: it signs them out and stops all their bots. |
 | Need to stop everything | `dc stop runner`. Bots stop; their desired state is kept, so `dc start runner` brings them back. |
+
+## Turn a plugin off
+
+In the admin app, open **Control** and select **Turn off plugin**. The plugin stops for every account until you select **Turn on again**. Players keep their settings and see your reason.
+
+- Every running bot with the plugin on logs out and in again, about 2 seconds apart. 50 bots take about 100 seconds. The same happens when you turn it on again.
+- A bot that waits because its player is in the game keeps waiting. It does not log in over the player. A restart of the runner, such as a deploy, forgets these waits.
+- The change needs a running runner. If the runner is down, the change takes effect when it is back.
+- **Refinery and Toolsmith components** also stops **Recruit and tools**, which uses it.
+- A bar on every admin page names the plugins that are off.
 
 ## Disk
 
