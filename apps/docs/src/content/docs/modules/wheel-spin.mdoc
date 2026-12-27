@@ -18,8 +18,8 @@ Use it while a wheel event runs and you want your tickets spent without opening 
 
 1. Within a minute after your bot signs in, it checks the game's event list for a running wheel.
 2. For each wheel you switched on, it checks that the event has more than one minute left and that {% term id="pro-mode" %}Pro mode{% /term %} is off.
-3. It spins one time, waits a moment, and spins again. It goes on while your tickets pay for a spin and still leave the number you keep.
-4. Each prize goes into your {% term id="log" %}log{% /term %} on a line that starts with **Wheel prize**.
+3. It spins one time, waits until the game confirms the spin, and spins again. 1,000 tickets take about 10 minutes. It goes on while your tickets pay for a spin and still leave the number you keep.
+4. Every 10 seconds or so, the prizes go into your {% term id="log" %}log{% /term %}, added up, on a line that starts with **Wheel prize**.
 5. When nothing is left to spin, the bot waits and checks again later. A new wheel event or new tickets start it again. When you save new settings, it checks again within seconds.
 
 The bot spins only with tickets. It never buys a jackpot, which can cost {% term id="ruby" %}rubies{% /term %}. It never switches a wheel to Pro mode, and it does not claim free spins.
@@ -65,7 +65,7 @@ While the bot is running, the module's card on [Live map](/modules/live-map/#mod
 - **There are not enough tickets to spin and still keep** your reserve. The bot waits for more tickets.
 - **The next spin would go over the** tickets **you set for this event.** The bot waits for the next event, or until you raise the number.
 - **Today's limit of** spins **is reached.** The bot spins again tomorrow.
-- **The game refused a spin.** The bot tries again later. The log line says why.
+- **The game refused a spin.** The bot tries again in 2 to 3 minutes, and spins more slowly until it restarts. If the game refuses again, the bot waits an hour or more. The log line says why.
 - **Both wheels are switched off in the settings.** Turn one on and save.
 
 ## Tips and limits {% #tips %}

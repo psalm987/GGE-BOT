@@ -43,34 +43,42 @@ function buildItemName(id, lang) {
     return name ? `${name} (level ${item.level})` : `construction item ${id}`
 }
 
-/** One prize, `[key, ...values]`, by the client's reward keys (each CollectableItem's SERVER_KEY) or a currency's JSONKey. */
-function prizeName([key, ...values], lang) {
+/**
+ * One prize, `[key, ...values]`, as `{ name, amount }`, by the client's reward keys (each CollectableItem's SERVER_KEY) or a
+ * currency's JSONKey. A shape this doesn't know keeps its key and numbers as the name.
+ */
+function readPrize([key, ...values], lang) {
     const [value] = values
     if (key == "RI")
-        return relicName(Object(value), lang)
+        return { name: relicName(Object(value), lang), amount: 1 }
     const [id, amount] = values.flat()
     if (key == "U")
-        return `${namesOf([id])[0]} x${amount}`
+        return { name: namesOf([id])[0], amount }
     if (key == "CI")
-        return `${buildItemName(id, lang)} x${amount}`
+        return { name: buildItemName(id, lang), amount }
     if (key == "LB")
-        return `${loadRewardNames()(`box:${id}`)} x${amount}`
+        return { name: loadRewardNames()(`box:${id}`), amount }
     if (key == "UE")
-        return textOf(lang, `equipment_unique_${id}`) ?? `equipment ${id}`
-    const currency = currencies.find(({ JSONKey }) => JSONKey == key)
-    const name = currency && textOf(lang, `currency_name_${currency.assetName || currency.Name}`)
-    if (values.length == 1 && Number.isFinite(value))
-        return `${name ?? key} x${value}`
-    return [key, ...values.flat().filter(part => part !== null && typeof part != "object")].join(" ")
+        return { name: textOf(lang, `equipment_unique_${id}`) ?? `equipment ${id}`, amount: 1 }
+    if (values.length == 1 && Number.isFinite(value)) {
+        const currency = currencies.find(({ JSONKey }) => JSONKey == key)
+        return { name: (currency && textOf(lang, `currency_name_${currency.assetName || currency.Name}`)) ?? key, amount: value }
+    }
+    return { name: [key, ...values.flat().filter(part => part !== null && typeof part != "object")].join(" "), amount: 1 }
 }
 
 /**
- * A prize list such as a wheel's `R`, [[key, ...values], ...], as one text in the game's English names. A key this
- * doesn't know keeps its key and numbers.
+ * Prizes, [[key, ...values], ...] as a wheel's `R` lists them, as one text in the game's English names. The amounts of
+ * prizes with the same name are added up.
  */
 function prizeText(prizes) {
     const lang = englishTexts()
-    return (Array.isArray(prizes) ? prizes : []).map(prize => Array.isArray(prize) ? prizeName(prize, lang) : String(prize)).join(", ")
+    const totals = new Map()
+    for (const prize of prizes.filter(Array.isArray)) {
+        const { name, amount } = readPrize(prize, lang)
+        totals.set(name, (totals.get(name) ?? 0) + (Number.isFinite(amount) ? amount : 1))
+    }
+    return [...totals].map(([name, amount]) => `${name} x${amount}`).join(", ")
 }
 
 module.exports = { prizeText }

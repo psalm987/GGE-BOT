@@ -17,7 +17,7 @@ const err = require("../err.json")
 const { resources } = require("../protocols.js")
 const { count } = require("../metrics.js")
 const { lognormalDelay } = require("../timing.js")
-const { boxMullerRandom, sleep } = require("../pacing.js")
+const { boxMullerRandom, pause, sleep } = require("../pacing.js")
 const { ask, chore } = require("../chores.js")
 const { prizeText } = require("../prizeNames.js")
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
@@ -36,7 +36,12 @@ const WHEELS = [
 const DAY_MS = 24 * 60 * 60_000
 /** The client greys the spin button out under 10 seconds left. The list this reads can be minutes old, so keep well clear. */
 const END_MARGIN_MS = 60_000
-const MAX_SPINS_PER_RUN = 100
+/** The wait after the game confirms a spin, in milliseconds. The confirmation itself takes about 0.4 s. */
+const SPIN_GAP_MS = [50, 150]
+/** The wait after each spin once the game has refused one, until the bot restarts. */
+const SLOW_SPIN_GAP_MS = [4000, 15_000]
+/** The runner keeps an account's last 500 log lines, so a wheel at full speed logs its prizes this often, not at each spin. */
+const TELL_EVERY_MS = 10_000
 /** The first spin comes this long after sign-in, in milliseconds: soon enough for a player who watches for it. */
 const FIRST_SPIN_MS = [20_000, 50_000]
 /** The same event read from two lists can end a little apart, so a run counts as over only this long after its end. */
@@ -92,8 +97,9 @@ function currentRun(id) {
 }
 function saveSpins(change) {
     status.wheelSpins = { ...status.wheelSpins, ...change }
-    parentPort?.postMessage([ActionType.StatusUser, status])
+    sendSpins()
 }
+const sendSpins = () => parentPort?.postMessage([ActionType.StatusUser, status])
 /**
  * The spins of this UTC day, kept in the bot's status as `wheelSpins` ({ day, count, used }, with `used` the tickets
  * each wheel spent in its latest event, by event id). The runner hands the last report's value to the next run and
@@ -130,6 +136,19 @@ function tellKept(wheel) {
     console.log("wheelKeepsTickets", toldKeep)
 }
 
+/** The prizes won since the log last named them. */
+let untold = []
+let toldAt = 0
+function tellSpins() {
+    if (untold.length == 0)
+        return
+    console.log("wheelSpinPrize", prizeText(untold))
+    untold = []
+    toldAt = Date.now()
+    sendSpins()
+    reportStatus("running", "statusWheelSpinSpun", { spins: spinsToday() })
+}
+
 /** One spin. Resolves to "spun", or to what stopped the wheel: "refused" (any error or silence) or "proMode". */
 async function spin(wheel) {
     const { reply, result } = await ask("lws", { LWET: wheel.lwet })
@@ -144,8 +163,10 @@ async function spin(wheel) {
         return "refused"
     }
     const used = { tickets: (currentRun(wheel.event)?.tickets ?? 0) + wheel.cost, endsAt: listed.get(wheel.event)?.endsAt ?? Date.now() }
-    saveSpins({ day: today(), count: spinsToday() + 1, used: { ...status.wheelSpins?.used, [wheel.event]: used } })
-    console.log("wheelSpinPrize", prizeText(reply.R))
+    status.wheelSpins = { ...status.wheelSpins, day: today(), count: spinsToday() + 1, used: { ...status.wheelSpins?.used, [wheel.event]: used } }
+    untold.push(...(Array.isArray(reply.R) ? reply.R : []))
+    if (Date.now() - toldAt >= TELL_EVERY_MS)
+        tellSpins()
     if (reply.PMA) {
         listed.set(wheel.event, { ...listed.get(wheel.event), pro: true })
         return "proMode"
@@ -153,7 +174,19 @@ async function spin(wheel) {
     return "spun"
 }
 
+/** Refusals with no spin between them. */
+let refusals = 0
+let slowed = false
+
 async function cycle(active) {
+    try {
+        return await spinWheels(active)
+    } finally {
+        tellSpins()
+    }
+}
+
+async function spinWheels(active) {
     /** A wheel the player never set follows its default: the classic wheel stays off until a spin of it is captured. */
     const wanted = WHEELS.filter(wheel => checked(wheel.option))
     if (wanted.length == 0) {
@@ -163,8 +196,9 @@ async function cycle(active) {
     let spun = 0
     const stops = new Set()
     for (const wheel of wanted) {
-        while (active() && checked(wheel.option) && spun < MAX_SPINS_PER_RUN) {
+        while (active() && checked(wheel.option)) {
             if (spinsLeft() <= 0) {
+                tellSpins()
                 reportStatus("waiting", "statusWheelSpinDayLimit", { limit: maxPerDay() })
                 return DAY_MS - Date.now() % DAY_MS + boxMullerRandom(10 * 60_000, 2 * 60 * 60_000)
             }
@@ -177,21 +211,24 @@ async function cycle(active) {
             }
             const outcome = await spin(wheel)
             if (outcome == "refused") {
+                refusals++
+                slowed = true
                 stops.add(outcome)
                 break
             }
             spun++
-            reportStatus("running", "statusWheelSpinSpun", { spins: spinsToday() })
+            refusals = 0
             toldKeep = undefined
             if (outcome == "proMode") {
                 stops.add(outcome)
                 break
             }
-            await sleep(lognormalDelay(4000, 15_000))
+            await (slowed ? sleep(lognormalDelay(...SLOW_SPIN_GAP_MS)) : pause(...SPIN_GAP_MS))
         }
     }
     if (!active())
         return
+    tellSpins()
     const stopped = STOP_ORDER.find(stop => stops.has(stop))
     if (stopped == "ticketLimit")
         reportStatus("waiting", "statusWheelSpinTicketLimit", { limit: maxTickets() })
@@ -205,12 +242,13 @@ async function cycle(active) {
         reportStatus("waiting", "statusWheelSpinNoTickets", { keep: keep() })
     else
         reportStatus("waiting", "statusWheelSpinNoWheel")
-    if (spun >= MAX_SPINS_PER_RUN)
-        return boxMullerRandom(20 * 60_000, 40 * 60_000)
-    return stopped == "refused" ? boxMullerRandom(60 * 60_000, 90 * 60_000) : boxMullerRandom(15 * 60_000, 25 * 60_000)
+    if (stopped == "refused")
+        return refusals > 1 ? boxMullerRandom(60 * 60_000, 90 * 60_000) : boxMullerRandom(2 * 60_000, 3 * 60_000)
+    return boxMullerRandom(15 * 60_000, 25 * 60_000)
 }
 
 events.once("load", () => {
     const wake = chore("wheelSpin", cycle, boxMullerRandom(...FIRST_SPIN_MS))
+    events.once("unload", tellSpins)
     events.on("configModified", () => wake(boxMullerRandom(5000, 10_000)))
 })

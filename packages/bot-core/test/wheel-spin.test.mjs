@@ -28,7 +28,7 @@ const wheelEvent = (EID, RS = 11 * 3600, extra = {}) => ({ EID, RS, OP: [0], OR:
 /**
  * The plugin, logged in at `at` (10:00 UTC by default), against a game that holds `tickets` ([SLWT, LWT]) and answers each `lws` the way
  * the capture did: the ticket count drops, comes back by the prize, then the reply. `prize` is what a spin wins,
- * `answer` replaces the reply's result code (or silences it with null). `carried` is the bot status a run starts with,
+ * `answer` replaces the reply's result code (null silences it, a function gives one for each spin). `carried` is the bot status a run starts with,
  * as ggeBot.js seeds it from what the runner hands over.
  */
 function run({ options = {}, tickets = [12, 0], events = [wheelEvent(AFFLUENCE)], prize = ["SLWT", 1], answer = 0, extra = {}, units = [], constructionItems = [], stopping = () => false, at = "2026-11-21T10:00:00Z", carried = {} } = {}) {
@@ -46,8 +46,9 @@ function run({ options = {}, tickets = [12, 0], events = [wheelEvent(AFFLUENCE)]
         if (cmd != "lws" || answer === null)
             return
         const [key, price] = cost[p.LWET]
+        const code = typeof answer == "function" ? answer() : answer
         setTimeout(() => {
-            if (answer == 0) {
+            if (code == 0) {
                 held[key] -= price
                 bot.xtHandler.emit("sce", [[key, held[key]]], 0)
                 if (prize[0] == key) {
@@ -55,7 +56,7 @@ function run({ options = {}, tickets = [12, 0], events = [wheelEvent(AFFLUENCE)]
                     bot.xtHandler.emit("sce", [[key, held[key]]], 0)
                 }
             }
-            bot.xtHandler.emit("lws", answer == 0 ? { ...captured.reply.payload, LWET: p.LWET, R: [prize], ...extra } : {}, answer)
+            bot.xtHandler.emit("lws", code == 0 ? { ...captured.reply.payload, LWET: p.LWET, R: [prize], ...extra } : {}, code)
         }, 300)
     }
     const parentPort = {
@@ -143,12 +144,34 @@ describe("a spin", () => {
         expect(held.SLWT).toBe(12)
     })
 
-    test("is one ticket at a time, with a pause between spins", async () => {
+    test("is sent only once the game has confirmed the one before", async () => {
         const { spins, sentAt } = run({ options: { wheelClassic: false }, prize: ["STO", 1000] })
         await vi.advanceTimersByTimeAsync(20 * MINUTE)
         expect(spins().length).toBe(12)
         const gaps = sentAt.slice(1).map((at, i) => at - sentAt[i])
-        expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000)
+        expect(Math.min(...gaps), "the game confirms after 300 ms here").toBeGreaterThan(300)
+    })
+
+    test("comes fast enough to use 1000 tickets in 10 minutes, in few enough log lines to keep the rest of the log", async () => {
+        const { spins, held, logs, lastReport, status } = run({ tickets: [1000, 0], prize: ["STO", 5] })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(spins().length).toBe(1000)
+        expect(held.SLWT).toBe(0)
+        const amounts = logs.filter(([key]) => key == "wheelSpinPrize").map(([, text]) => Number(text.replace("STO x", "")))
+        expect(amounts.length).toBeLessThan(60)
+        expect(amounts.reduce((sum, amount) => sum + amount), "every prize is in the log once").toBe(5000)
+        expect(lastReport().wheelSpins).toMatchObject({ count: 1000, used: { [AFFLUENCE]: { tickets: 1000 } } })
+        expect(status()).toMatchObject({ reasonKey: "statusWheelSpinSpun", params: { spins: 1000 } })
+    })
+
+    test("is logged and counted when the bot stops before the next log line", async () => {
+        const { bot, spins, logs, lastReport } = run({ tickets: [1000, 0], prize: ["STO", 5] })
+        while (spins().length < 4)
+            await vi.advanceTimersByTimeAsync(100)
+        await vi.advanceTimersByTimeAsync(310)
+        bot.events.emit("unload")
+        expect(logs.map(([, text]) => text)).toEqual(["STO x5", "STO x15"])
+        expect(lastReport().wheelSpins.count).toBe(4)
     })
 })
 
@@ -178,17 +201,17 @@ describe("a prize in the log", () => {
     test.each([
         ["a currency", ["SLWT", 1], "Affluence tickets x1"],
         ["troops", ["U", [216, 1500]], "Deathly horror x1500"],
-        ["a relic", ["RI", weapon(7)], "Divine courage (Relic weapon)"],
-        ["a relic of a tier the game data lacks", ["RI", weapon(99)], "Relic weapon"],
-        ["a relic gem", ["RI", { GEM: [902, 31, 7, 100, [], 0] }], "Relic gem"],
-        ["an unreadable relic", ["RI", {}], "Relic"],
+        ["a relic", ["RI", weapon(7)], "Divine courage (Relic weapon) x1"],
+        ["a relic of a tier the game data lacks", ["RI", weapon(99)], "Relic weapon x1"],
+        ["a relic gem", ["RI", { GEM: [902, 31, 7, 100, [], 0] }], "Relic gem x1"],
+        ["an unreadable relic", ["RI", {}], "Relic x1"],
         ["a build item", ["CI", 720, 1], "Food storage build item (level 35) x1"],
         ["a build item the game data lacks", ["CI", 1009, 1], "construction item 1009 x1"],
         ["a mystery box the game data lacks", ["LB", [22, 3]], "mystery box 22 x3"],
-        ["named equipment", ["UE", 2019], "Wolf helmet"],
+        ["named equipment", ["UE", 2019], "Wolf helmet x1"],
         ["an unknown amount", ["ZZ", 5], "ZZ x5"],
-        ["an unknown list", ["ZZ", [8, 2]], "ZZ 8 2"],
-        ["an unknown object", ["ZZ", { A: 1 }], "ZZ"],
+        ["an unknown list", ["ZZ", [8, 2]], "ZZ 8 2 x1"],
+        ["an unknown object", ["ZZ", { A: 1 }], "ZZ x1"],
     ])("names %s", async (_name, prize, text) => {
         const { logs } = run({ options: { wheelMaxPerDay: 1 }, prize, units: [{ wodID: 216, type: "Horror", role: "melee" }], constructionItems: [{ constructionItemID: "720", name: "bakeryStorage", level: "35", slotTypeID: "1" }] })
         await vi.advanceTimersByTimeAsync(2 * MINUTE)
@@ -202,7 +225,6 @@ describe("the status while the wheel spins", () => {
         while (spins().length == 0)
             await vi.advanceTimersByTimeAsync(1000)
         await vi.advanceTimersByTimeAsync(1000)
-        expect(spins().length).toBe(1)
         expect(status()).toMatchObject({ state: "running", reasonKey: "statusWheelSpinSpun", params: { spins: 1 } })
     })
 })
@@ -426,11 +448,23 @@ describe("the daily limit", () => {
 })
 
 describe("a refusal or silence", () => {
-    test.each([["an error reply", 95], ["no reply", null]])("%s ends the run after one spin", async (_name, answer) => {
+    test.each([["an error reply", 95], ["no reply", null]])("%s is tried again within 4 minutes, and then not for an hour", async (_name, answer) => {
         const { spins, status } = run({ answer, tickets: [500, 0] })
-        await vi.advanceTimersByTimeAsync(40 * MINUTE)
-        expect(spins().length).toBe(1)
+        await vi.advanceTimersByTimeAsync(5 * MINUTE)
+        expect(spins().length).toBe(2)
         expect(status().reasonKey).toBe("statusWheelSpinRefused")
+        await vi.advanceTimersByTimeAsync(50 * MINUTE)
+        expect(spins().length).toBe(2)
+    })
+
+    test("slows the spins down for the rest of the run", async () => {
+        const answers = [0, 0, 95]
+        const { spins, sentAt } = run({ answer: () => answers.shift() ?? 0, tickets: [500, 0], prize: ["STO", 1000] })
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(spins().length).toBeGreaterThan(5)
+        const gaps = sentAt.slice(1).map((at, i) => at - sentAt[i])
+        expect(gaps[0]).toBeLessThan(1000)
+        expect(Math.min(...gaps.slice(2))).toBeGreaterThanOrEqual(4000)
     })
 })
 
