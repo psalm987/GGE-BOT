@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url"
 import { Worker } from "node:worker_threads"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest"
 import type { PluginCatalogEntry } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
@@ -114,6 +114,20 @@ test("a block and its removal don't log a bot in over a player on another device
     await db.update(pluginSettings).set({ enabled: false }).where(eq(pluginSettings.accountId, id))
     await reconcile()
     await until(() => spawned.length === 2)
+})
+
+test("a change to a blocked plugin restarts nothing, so the wait for the player outlives it", async () => {
+    const id = await account("kicked-blocked-change", ["feast", "recruitTools"])
+    await reconcile()
+    await until(() => waiting(id))
+    await block("feast")
+    await reconcile()
+    await db.update(pluginSettings).set({ enabled: false }).where(and(eq(pluginSettings.accountId, id), eq(pluginSettings.pluginKey, "feast")))
+    await reconcile()
+    await block("recruitTools")
+    await reconcile()
+    await settle()
+    expect(waiting(id)).toBe(true)
 })
 
 test("an event twin's block doesn't log its main account in over a player on another device", async () => {
