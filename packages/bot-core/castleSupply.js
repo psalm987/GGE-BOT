@@ -14,6 +14,7 @@ const { armyGap } = require("./armyGap.js")
 const { marketInfo, cartCapacity } = require("./carts.js")
 const { loadItem } = require("./paths.js")
 const { asCaller } = require("./requestOwner.js")
+const { secondsLeft } = require("./transferSkips.js")
 
 /** The resources a transfer brings: the game's code, the storehouse size, whether carts take it, and whether only Legend players may send it between kingdoms. */
 const GOODS = {
@@ -54,10 +55,12 @@ function roomFor(castle, name) {
 }
 
 /** Whether a goods transfer into the kingdom is still on its way: the game takes one at a time. */
-function transferOnItsWay(kingdomID) {
-    const t = landingOf(kingdomID)?.resourceTransfer
-    return t?.remainingTime > 0 && t.remainingTime * 1000 - (Date.now() - (t.seenAt ?? 0)) > 0
-}
+const transferOnItsWay = kingdomID => secondsLeft(landingOf(kingdomID)?.resourceTransfer) > 0
+
+/** Until when each kingdom's next goods transfer is kept for food, by kingdom. */
+const keptForFood = new Map()
+/** Keeps the kingdom's next goods transfer for a castle whose food runs out, for `ms`; 0 gives it back. */
+const keepForFood = (kingdomID, ms) => keptForFood.set(kingdomID, Date.now() + ms)
 
 /** Everything the plugins lack now, `{ castle, goods }` for each castle: the plugins' amounts add up, less what carts are bringing. */
 function lackingNow() {
@@ -177,7 +180,7 @@ function transferFor(landing, lacking, keep) {
 async function sendByTransfer(lacking, keep, dryRun) {
     for (const kingdomID of new Set(lacking.map(l => l.castle.kingdomID))) {
         const landing = landingOf(kingdomID)
-        if (!landing || transferOnItsWay(kingdomID))
+        if (!landing || transferOnItsWay(kingdomID) || (keptForFood.get(kingdomID) ?? 0) > Date.now())
             continue
         const wanted = transferFor(landing, lacking, keep).filter(([, n]) => n >= MIN_SEND)
         if (wanted.length == 0)
@@ -211,6 +214,7 @@ async function sendByTransfer(lacking, keep, dryRun) {
 
 /** One round of sending at a time: two plugins' rounds may overlap, and both read the same stock. */
 let turn = Promise.resolve()
+const inTurn = round => turn = turn.then(round, round)
 
 /**
  * Says what `source`'s castles lack now, `Map<castle, { wood: n, … }>`, in place of what it said before, and sends what
@@ -237,7 +241,7 @@ function supply(source, lacking, { keep = 0, dryRun = false } = {}) {
             }
         }
     }
-    return turn = turn.then(round, round)
+    return inTurn(round)
 }
 
-module.exports = { supply: asCaller(supply), GOODS, NEVER_SENDS }
+module.exports = { supply: asCaller(supply), inTurn: asCaller(inTurn), keepForFood, arriving, LANDING, GOODS, NEVER_SENDS }
