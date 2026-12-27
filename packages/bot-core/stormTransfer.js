@@ -12,8 +12,7 @@
 const { ClientCommands, KingdomID, KingdomSkipType, AreaType, castles, unlockInfoList } = require("./protocols.js")
 const { events, xtHandler } = require("./ggeBot.js")
 const { ask, chore } = require("./chores.js")
-const { spendSkip, skipRefused, MinuteSkipType } = require("./plugins/skips.js")
-const { pause } = require("./pacing.js")
+const { secondsLeft, skipTransfer } = require("./transferSkips.js")
 
 /**
  * The goods a kingdom transfer brings to Storm: the game's code, the storehouse size field, and the share lost on the
@@ -111,50 +110,11 @@ function firstSource(rows, goods) {
 
 const stormCastle = () => castles.find(castle => castle.kingdomID == STORM && castle.areaInfo.type == AreaType.externalKingdom)
 
-/**
- * When each transfer timer was read. The game's RS is the seconds left at that moment and is never updated in
- * between, so a timer read an hour ago has an hour less left.
- */
-const timerReadAt = new WeakMap()
-function secondsLeft(transfer) {
-    if (!(transfer?.remainingTime > 0))
-        return 0
-    if (!timerReadAt.has(transfer))
-        timerReadAt.set(transfer, Date.now())
-    return Math.max(0, transfer.remainingTime - (Date.now() - timerReadAt.get(transfer)) / 1000)
-}
 for (const cmd of ["kpi", "fjf", "kgt", "msk", "kut"])
     xtHandler.on(cmd, () => secondsLeft(stormCastle()?.resourceTransfer))
 
 /** Seconds until the transfer on its way to Storm lands, 0 for none. */
 const slotSecondsLeft = () => secondsLeft(stormCastle()?.resourceTransfer)
-
-/**
- * Skips the transfer in flight, waiting a few seconds after each skip that went through, as a player clicks them. An
- * msk reply with the kingdom info replaces the timer; one without it leaves the old timer, so the skip is counted down
- * on it here, or the next look would skip the same time again.
- */
-async function skipTransfer(storm) {
-    let used = false
-    while (secondsLeft(storm.resourceTransfer) > 0) {
-        const before = storm.resourceTransfer
-        const skip = spendSkip(secondsLeft(before))
-        if (skip == undefined)
-            return
-        if (used)
-            await pause(1000, 3000)
-
-        const result = await ClientCommands.skipResourceTransfer(skip, STORM, KingdomSkipType.sendResource)
-        if (result != 0) {
-            if (skipRefused(skip, result))
-                continue
-            return
-        }
-        used = true
-        if (storm.resourceTransfer === before)
-            before.remainingTime -= MinuteSkipType[skip] * 60
-    }
-}
 
 /** Skips the transfer in flight and, if it lands, counts its goods in the Storm castle. */
 async function skipToLanding(storm) {
