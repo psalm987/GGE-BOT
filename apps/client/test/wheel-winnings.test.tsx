@@ -38,6 +38,11 @@ test("a prize is drawn with the game's picture: rubies, a relic by type and tier
     ])
 })
 
+test("the wheels' own tickets have a picture, though no reward set lists them", () => {
+    expect(art.prizeArt("currency:SLWT")).toBe("/store-art/Collectable_Currency_SaleDaysLuckyWheelTicket.webp")
+    expect(art.prizeArt("currency:LWT")).toBe("/store-art/Collectable_Currency_LuckyWheelTicket.webp")
+})
+
 test("ids that share a name and picture are one tile, and others stay apart, the most won first", () => {
     const [group] = prizeGroups([
         win("building:3143", "building", "Wrath of the nomads", 1, 1), win("building:3144", "building", "Wrath of the nomads", 2, 2), win("building:1", "building", "Fountain", 5, 5),

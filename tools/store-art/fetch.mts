@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url"
  * (`packages`, by file) and the file of each currency key (`currencies`), and `_names.csv` lists every file with what
  * it shows (file, kind, English name of one package or currency, game assets).
  *
- * It does the same for every prize the two wheels can win, and for every relic: `prizes` in the map gives the file of
+ * It does the same for every prize the two wheels list, and for every currency and relic: `prizes` in the map gives the file of
  * each prize id (packages/bot-core/prizeNames.js). A wheel's troops and tools are left to tools/item-icons.
  *
  * To swap a picture, replace its file with another webp of the same name. A file already in the folder is kept, so a
@@ -103,8 +103,10 @@ for (const currency of new Set(priced.flatMap(pack => costsOf(pack).map(cost => 
 }
 
 const textKeyOf = textKeyFinder(english)
+/** A photo of a person the game left as a placeholder, not art. */
+const NOT_ART = "Collectable_Currency_DailyDutyPoints"
 const addPrize = (id: string, layers: string[], name: string | undefined) => {
-    if (layers.length && layers.every(layer => assets.has(layer) || layer in SHEET_ICONS))
+    if (layers.length && !layers.includes(NOT_ART) && layers.every(layer => assets.has(layer) || layer in SHEET_ICONS))
         map.prizes[id] = add(layers, "prize", name ?? id)
 }
 /** A prize that is a row of `table`, by the id it has there. */
@@ -113,7 +115,6 @@ const addRow = (id: string, type: string, field: string, table: Map<string, Row>
     const nameId = rewardNameId(reward, tables, nameKeyFinder(english))?.id
     addPrize(id, rewardLayers(reward), nameId && english[textKeyOf(nameId) ?? ""])
 }
-const currencyKeys = new Map((items.currencies as Row[]).map(row => [String(row.Name).toLowerCase(), row]))
 const listOf = (value: unknown) => value === undefined ? [] : String(value).split(",").map(part => part.split("+")[0]!)
 const wheelRewards = new Set([...items.luckywheelrewardsets as Row[], ...items.saleDaysLuckyWheelRewardSets as Row[]].flatMap(set => listOf(set.rewardIDs)))
 for (const reward of (items.rewards as Row[]).filter(row => wheelRewards.has(String(row.rewardID)))) {
@@ -121,11 +122,10 @@ for (const reward of (items.rewards as Row[]).filter(row => wheelRewards.has(Str
     for (const key of listOf(reward.lootBox)) addRow(`box:${key}`, "lootBox", "lootBox", tables.lootBoxes, key)
     for (const key of listOf(reward.equipmentIDs)) addRow(`equipment:${key}`, "equipment", "equipment", tables.equipments, key)
     for (const key of listOf(reward.decoWodID)) addRow(`building:${key}`, "building", "building", tables.buildings, key)
-    for (const field of Object.keys(reward).filter(key => key.startsWith("add"))) {
-        const row = currencyKeys.get(field.slice("add".length).toLowerCase())
-        if (row?.JSONKey) addPrize(`currency:${String(row.JSONKey)}`, [currencyAsset(row)], english[textKeyOf(`currency_name_${String(row.assetName || row.Name)}`) ?? ""])
-    }
 }
+// Every currency, as a wheel pays some its reward sets don't list, its own ticket among them.
+for (const row of items.currencies as Row[])
+    if (row.JSONKey) addPrize(`currency:${String(row.JSONKey)}`, [currencyAsset(row)], english[textKeyOf(`currency_name_${String(row.assetName || row.Name)}`) ?? ""])
 // The client picks a relic gem's look by its id, 7 to 10; one look stands for all four here.
 const RELIC_TIERS = [1, 2, 3, 4, 5, 6, 7]
 for (const { id, wearerID, slotID, isGem } of items.relicTypes as Row[])
