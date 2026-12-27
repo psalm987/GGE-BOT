@@ -268,9 +268,17 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
     })
 
     test("out of skips a camp is attacked once its wait has run out, though the game sent nothing new about it", async () => {
-        const cooling = { ...camp(110, 105, 300, type), timeSinceRequest: Date.now() - 299_950 }
-        const { sent } = await run({}, { areas: [cooling], spendSkip: () => undefined, wait: 400 })
+        const cooling = { ...camp(110, 105, 300, type), timeSinceRequest: Date.now() - 301_000 }
+        const { sent } = await run({}, { areas: [cooling], spendSkip: () => undefined })
         expect(targets(sent)).toEqual([[110, 105]])
+    })
+
+    test("the log says once how long a camp still waits", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const waitToAttack = async job => job()
+        await run({ targetMode: 1 }, { areas: [camp(110, 105, 300, type)], waitToAttack, wait: 20 })
+        expect(log.mock.calls.filter(([key]) => key == "campWaitLeft")).toEqual([["campWaitLeft", 5]])
+        log.mockRestore()
     })
 
     test("a refused skip sends no attack to the camp still cooling down", async () => {

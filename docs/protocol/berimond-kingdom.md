@@ -222,7 +222,7 @@ Lazy Lord's plugin attacks these towers from a list the player types, and refill
 | A refill is `kut` from the main castle, then `msk` with `TT` 1 to skip its trip (see "Moving troops in") | Live, and Lazy Lord | high |
 | Two army starts (`cra`, `kut`) too close together can get the connection closed with `CANT_START_NEW_ARMIES`. Lazy Lord keeps 3.5 to 6 seconds between them | Lazy Lord | medium |
 | The bot's count of the main castle lags behind attacks that left it, and a `kut` built on it was refused with `MISSING_UNITS` (Lazy Lord, 26 Nov 2026). Lazy Lord asks for `dcl` right before a `kut`, and after troops come home to the camp | Lazy Lord | medium |
-| A refill that fails, or finds too few troops at home, waits 2 minutes, then twice as long each time, at most 30 | Lazy Lord's own choice | not a game fact |
+| A refill that fails, or finds too few troops at home, waits 2 minutes, then 3 minutes each time (up to 30 until 2026-12-27) | Lazy Lord's own choice | not a game fact |
 | Each event has a new camp and new towers. Lazy Lord forgets everything at each event's start and switches the plugin off when the event ends | Lazy Lord | medium |
 
 ## What a towers plugin needs

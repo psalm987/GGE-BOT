@@ -20,7 +20,7 @@ const TYPED_ROOM = Object.freeze({ flank: 52, front: 156 })
 const MINUTE = 60_000
 /** After a failed look the tower is looked at again after these waits; one failure more drops it. */
 const LOOK_WAITS_MS = Object.freeze([2 * MINUTE, 4 * MINUTE])
-const RESUPPLY_FIRST_WAIT_MS = 2 * MINUTE, RESUPPLY_MAX_WAIT_MS = 30 * MINUTE
+const RESUPPLY_FIRST_WAIT_MS = 2 * MINUTE, RESUPPLY_MAX_WAIT_MS = 3 * MINUTE
 
 const num = value => Number(value) || 0
 
@@ -335,7 +335,7 @@ const MIN_LEVEL = 15
 /** Opens Berimond with a camp: `PWR 0` and `OC2 0` never pay with rubies. */
 const openRequest = start => ["fsc", { ID: start.id, PWR: 0, OC2: 0, SID: KINGDOM }]
 
-/** The wait after `failures` refills in a row went wrong: 2 minutes, doubling, at most 30. */
+/** The wait after `failures` refills in a row went wrong: 2 minutes, then 3. */
 const resupplyBackoffMs = failures => Math.min(RESUPPLY_MAX_WAIT_MS, RESUPPLY_FIRST_WAIT_MS * 2 ** (failures - 1))
 
 module.exports = {

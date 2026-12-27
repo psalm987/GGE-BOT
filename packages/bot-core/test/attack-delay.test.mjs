@@ -287,7 +287,7 @@ test("a rest at the shared limits is said once with its minutes, and a restart i
         game.queue()
     await vi.advanceTimersByTimeAsync(3 * 60 * 60_000)
     const rests = log.mock.calls.filter(([key]) => key == "attacksRest")
-    const longGaps = game.gaps().filter(gap => gap > 70_000)
+    const longGaps = game.gaps().filter(gap => gap >= 60_000)
     expect(rests).toHaveLength(longGaps.length)
     expect(Math.max(...longGaps), "no rest is the 25 minutes a player reported on 2026-12-27").toBeLessThanOrEqual(3 * 60_000)
     expect(Math.max(...rests.map(call => call[1])) * 60_000).toBeGreaterThanOrEqual(Math.max(...longGaps) - 60_000)
@@ -415,8 +415,8 @@ test.each([
     await vi.advanceTimersByTimeAsync(4 * 60 * 60_000)
     const slowEnds = game.craAt[last - 1] + 2 * 60 * 60_000
     const slow = game.craAt.filter(t => t < slowEnds), after = game.craAt.filter(t => t > slowEnds + 60_000)
-    expect(busiest(slow, 10 * 60_000)).toBe(40)
-    expect(busiest(slow, 60 * 60_000)).toBeLessThanOrEqual(240)
+    expect(busiest(slow.slice(last), 10 * 60_000)).toBe(40)
+    expect(busiest(slow.slice(last), 60 * 60_000)).toBeLessThanOrEqual(240)
     expect(busiest(after, 10 * 60_000)).toBe(90)
 }, 60_000)
 

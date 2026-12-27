@@ -115,8 +115,10 @@ test("a plugin waiting for a commander to come home is counted as no_free_comman
     bot.xtHandler.emit("gli", { C: [{ ID: 5, VIS: 0 }] }, 0)
     const lord = mod.takeFreeCommander()
     expect(lord).toBeTruthy()
+    const log = vi.spyOn(console, "log").mockImplementation(() => {})
     const next = mod.waitForCommanderAvailable()
     await vi.advanceTimersByTimeAsync(90_000)
+    expect(log.mock.calls, "the log explains the gap, once").toEqual([["commandersAllOut"]])
     mod.freeCommander(lord.lordID)
     await next
     let batch

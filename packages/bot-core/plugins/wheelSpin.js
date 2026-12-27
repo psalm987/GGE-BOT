@@ -119,6 +119,16 @@ function blocker(wheel) {
     return tickets - wheel.cost < keep() ? "noTickets" : undefined
 }
 
+/** The tickets to keep that the log last gave as the reason no wheel spins, or undefined once one spins. */
+let toldKeep
+/** The status alone says why a wheel stands still, and players who read the log took it for a fault. */
+function tellKept(wheel) {
+    if (keep() == 0 || resources[wheel.ticket] < wheel.cost || toldKeep === keep())
+        return
+    toldKeep = keep()
+    console.log("wheelKeepsTickets", toldKeep)
+}
+
 const prizeText = prize => (Array.isArray(prize) ? prize : []).map(item =>
     Array.isArray(item) ? (item.length == 2 ? `${item[0]} x${item[1]}` : item.join(" ")) : String(item)).join(", ")
 
@@ -162,6 +172,8 @@ async function cycle(active) {
             }
             const blocked = blocker(wheel)
             if (blocked) {
+                if (blocked == "noTickets")
+                    tellKept(wheel)
                 stops.add(blocked)
                 break
             }
@@ -171,6 +183,7 @@ async function cycle(active) {
                 break
             }
             spun++
+            toldKeep = undefined
             if (outcome == "proMode") {
                 stops.add(outcome)
                 break

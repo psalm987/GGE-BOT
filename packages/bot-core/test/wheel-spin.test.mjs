@@ -249,8 +249,9 @@ describe("the tickets to keep", () => {
     })
 
     test("keep every ticket when the count is not above the cost of a spin", async () => {
-        const { spins, status } = run({ tickets: [5, 0], options: { wheelKeepTickets: 5 }, prize: ["STO", 1000] })
+        const { spins, status, logs } = run({ tickets: [5, 0], options: { wheelKeepTickets: 5 }, prize: ["STO", 1000] })
         await vi.advanceTimersByTimeAsync(2 * HOUR)
+        expect(logs, "the log says why, once").toEqual([["wheelKeepsTickets", 5]])
         expect(spins()).toEqual([])
         expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusWheelSpinNoTickets", params: { keep: 5 } })
     })
