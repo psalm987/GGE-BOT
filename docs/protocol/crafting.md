@@ -142,6 +142,8 @@ Sent live on 2026-12-20 on the test account (India 1), from the Great Empire mai
 
 `packages/bot-core/castleSupply.js` sends for two plugins, Refinery and Toolsmith (`feedCrafting`) and Recruit and tools (`supplyTools`), so that they share the one transfer each kingdom takes. What both lack adds up, and the higher of the two reserves counts. For Recruit and tools it also sends wood (`W`) and stone (`S`): by market cart ([carts.md](carts.md)) from a castle of the same kingdom, with no horse, else by `kgt`. An outpost can't receive a `kgt`, so its wood and stone land in the main castle and go on by cart. What an outpost lacks of the other four is left out, since carts are only known to take wood, stone and food. Nothing in this supply chain has run against the live game yet; `kgt` and `crm` themselves have.
 
+Food manager (`plugins/foodManager.js`) sends food through the same turn (`inTurn`). While a castle runs out of food and a transfer is on its way there, `keepForFood` holds the kingdom's next transfer, so this chain sends nothing into that kingdom until the food has gone.
+
 What happens at the end of each round:
 
 1. **What a castle lacks.** When no product of a building is affordable, the plugin notes what the castle lacks of the four to make the product whose turn it is in each free slot. The Refinery and Toolsmith of one castle add up.
