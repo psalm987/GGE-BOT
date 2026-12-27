@@ -81,6 +81,7 @@
   "STORE_BUSY": "Pre tento účet ešte prebieha iný nákup. Počkajte, kým sa skončí.",
   "STORE_SLOW": "Bot neodpovedal včas. Skúste to o chvíľu znova.",
   "STORE_REQUEST_REUSED": "Tento nákup už bol odoslaný s inými údajmi. Začnite ho znova.",
+  "PLUGIN_NOT_BLOCKABLE": "Tento plugin sa nedá vypnúť, pretože ho potrebujú všetky boty alebo iné pluginy.",
   "PLUGIN_UNKNOWN": "neznámy plugin {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "neznáma voľba {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} musí byť od {{min}} do {{max}}",

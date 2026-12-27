@@ -85,6 +85,7 @@
   "STORE_BUSY": "Xiri ieħor għal dan il-kont għadu għaddej. Stenna sakemm jispiċċa.",
   "STORE_SLOW": "Il-bot ma weġibx fil-ħin. Erġa' pprova wara ftit.",
   "STORE_REQUEST_REUSED": "Dan ix-xiri diġà ntbagħat b'dettalji differenti. Erġa' ibdieh.",
+  "PLUGIN_NOT_BLOCKABLE": "Dan il-plugin ma jistax jintefa, għax il-bots kollha jew plugins oħra għandhom bżonnu.",
   "PLUGIN_UNKNOWN": "plugin mhux magħruf {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "għażla mhux magħrufa {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} irid ikun bejn {{min}} u {{max}}",

@@ -1655,5 +1655,8 @@
   "wheelWins.kind.currency": "العملات والرموز",
   "wheelWins.kind.unit": "القوات والأدوات",
   "wheelWins.kind.building": "الزينات",
-  "wheelWins.kind.other": "أخرى"
+  "wheelWins.kind.other": "أخرى",
+  "alerts.blockedPlugin": "أوقف GGE Command إضافة {{plugin}}",
+  "plugins.blocked": "أوقفها GGE Command",
+  "plugins.blockedBody": "إعداداتك محفوظة، وستعمل الإضافة مجددًا عند تشغيلها."
 }

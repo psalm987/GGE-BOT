@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Valutor och polletter",
   "wheelWins.kind.unit": "Trupper och verktyg",
   "wheelWins.kind.building": "Dekorationer",
-  "wheelWins.kind.other": "Övrigt"
+  "wheelWins.kind.other": "Övrigt",
+  "alerts.blockedPlugin": "{{plugin}} har stängts av av GGE Command",
+  "plugins.blocked": "Avstängt av GGE Command",
+  "plugins.blockedBody": "Dina inställningar är sparade och det körs igen när det slås på."
 }

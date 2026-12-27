@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Valuutat ja poletit",
   "wheelWins.kind.unit": "Joukot ja työkalut",
   "wheelWins.kind.building": "Koristeet",
-  "wheelWins.kind.other": "Muut"
+  "wheelWins.kind.other": "Muut",
+  "alerts.blockedPlugin": "GGE Command on laittanut pois päältä: {{plugin}}",
+  "plugins.blocked": "GGE Command on laittanut tämän pois päältä",
+  "plugins.blockedBody": "Asetuksesi säilyvät, ja se toimii taas, kun se laitetaan takaisin päälle."
 }

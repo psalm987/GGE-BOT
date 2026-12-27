@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Währungen und Marken",
   "wheelWins.kind.unit": "Truppen und Werkzeuge",
   "wheelWins.kind.building": "Dekorationen",
-  "wheelWins.kind.other": "Sonstiges"
+  "wheelWins.kind.other": "Sonstiges",
+  "alerts.blockedPlugin": "{{plugin}} wurde von GGE Command ausgeschaltet",
+  "plugins.blocked": "Von GGE Command ausgeschaltet",
+  "plugins.blockedBody": "Eure Einstellungen bleiben erhalten, und es läuft weiter, sobald es wieder eingeschaltet ist."
 }

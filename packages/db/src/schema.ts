@@ -228,6 +228,18 @@ export const pluginCatalog = pgTable("plugin_catalog", {
     updatedAt: updatedAt(),
 })
 
+/**
+ * The plugins an admin turned off for every account. No foreign key to plugin_catalog: the runner rewrites the catalog
+ * at boot, and a block must survive that. Writing here wakes the runner (plugin_blocks_notify_desired).
+ */
+export const pluginBlocks = pgTable("plugin_blocks", {
+    pluginKey: text("plugin_key").primaryKey(),
+    /** Shown to players. */
+    reason: text("reason").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+}, t => [check("plugin_blocks_reason_valid", sql`char_length(${t.reason}) between 1 and 300`)])
+
 export const gameItems = pgTable("game_items", {
     /** The item's wodID. */
     id: integer("id").primaryKey(),

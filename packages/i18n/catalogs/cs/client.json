@@ -1595,5 +1595,8 @@
   "wheelWins.kind.currency": "Měny a žetony",
   "wheelWins.kind.unit": "Jednotky a nástroje",
   "wheelWins.kind.building": "Dekorace",
-  "wheelWins.kind.other": "Ostatní"
+  "wheelWins.kind.other": "Ostatní",
+  "alerts.blockedPlugin": "GGE Command vypnul plugin {{plugin}}",
+  "plugins.blocked": "Vypnuto službou GGE Command",
+  "plugins.blockedBody": "Vaše nastavení zůstává zachováno a plugin znovu poběží, jakmile bude zapnut."
 }

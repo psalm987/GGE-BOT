@@ -47,7 +47,7 @@ describe("while billing is off", () => {
         const p = await player()
         await period(p.id, 2 * DAY, "trial")
         await admin.api.billing.adjustPoints({ userId: p.id, delta: 20, note: "test grant" })
-        expect(await p.api.alerts.list()).toEqual({ plan: null, noPlan: false, overLimit: null, points: null, announcements: [] })
+        expect(await p.api.alerts.list()).toEqual({ plan: null, noPlan: false, overLimit: null, points: null, blockedPlugins: [], announcements: [] })
     })
 
     test("announcements and over-limit still show, against users.max_bots", async () => {

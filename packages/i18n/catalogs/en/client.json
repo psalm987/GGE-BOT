@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Currency and tokens",
   "wheelWins.kind.unit": "Troops and tools",
   "wheelWins.kind.building": "Decorations",
-  "wheelWins.kind.other": "Other"
+  "wheelWins.kind.other": "Other",
+  "alerts.blockedPlugin": "{{plugin}} is turned off by GGE Command",
+  "plugins.blocked": "Turned off by GGE Command",
+  "plugins.blockedBody": "Your settings are kept, and it runs again once it is turned back on."
 }

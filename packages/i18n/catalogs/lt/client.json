@@ -1595,5 +1595,8 @@
   "wheelWins.kind.currency": "Valiutos ir žetonai",
   "wheelWins.kind.unit": "Kariai ir įrankiai",
   "wheelWins.kind.building": "Papuošimai",
-  "wheelWins.kind.other": "Kita"
+  "wheelWins.kind.other": "Kita",
+  "alerts.blockedPlugin": "GGE Command išjungė papildinį {{plugin}}",
+  "plugins.blocked": "Išjungė GGE Command",
+  "plugins.blockedBody": "Jūsų nustatymai išsaugoti, o papildinys vėl veiks, kai bus įjungtas."
 }

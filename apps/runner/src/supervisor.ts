@@ -141,6 +141,8 @@ class LoginNotSaved extends Error {
     }
 }
 
+const pluginKeys = (plugins: BotSpec["plugins"]) => JSON.stringify(Object.keys(plugins).sort())
+
 /**
  * Whether the account's plugins changed in a way only a new worker can follow: one was turned on, or one was turned off
  * that is still at work in the current worker. An event plugin that finished sits idle, so turning it off is not.
@@ -166,9 +168,16 @@ export const LIVENESS = { intervalMs: 30_000, staleMs: 90_000, maxLagMs: 15_000 
  */
 export const GIVE_UP = { failures: 8, minAgeMs: 30 * 60_000, outageWindowMs: 10 * 60_000, outageMinBots: 5, outageShare: 0.5 }
 
+const TWIN_RECHECK_MS = 3 * 60_000
+
+/** `login` is the game account's loginKey. */
+type Hold = { until: number; blame: "player" | "inGame"; why: string; playerKey: string; login: string }
+
 type Bot = {
     spec: BotSpec
     worker?: WorkerLike
+    /** The playerKey the current worker started with. */
+    startedFor?: string
     /** The plugins the current worker loaded when it started. */
     loaded?: Set<string>
     /** The event plugins of the current worker that said they are done. They sit idle, so switching them off needs no new login. */
@@ -314,6 +323,11 @@ export class Supervisor {
      * no longer wanted, or the runner gives up.
      */
     private readonly streaks = new Map<string, { count: number; since: number; restartKey: string }>()
+    /**
+     * Waits that protect a player: they are playing on another device, or something in the game needs them. One outlives
+     * the bot's restarts, so an admin's block can't log a bot in over them, and ends when the player changes something.
+     */
+    private readonly holds = new Map<string, Hold>()
     /** Sleeping accounts whose stale error is being cleared right now. */
     private readonly clearing = new Set<string>()
     /** Set by stopAll: a reconcile still in flight must not start bots during shutdown. */
@@ -405,6 +419,10 @@ export class Supervisor {
         for (const id of this.streaks.keys())
             if (!specs.has(id) && !sleeping.has(id))
                 this.streaks.delete(id)
+        for (const [id, hold] of this.holds)
+            // A bot that is still here settles its hold below, as not every change restarts it.
+            if (!sleeping.has(id) && !this.bots.has(id) && specs.get(id)?.playerKey !== hold.playerKey)
+                this.holds.delete(id)
         for (const id of this.atCapacity)
             if (!specs.has(id))
                 this.atCapacity.delete(id)
@@ -436,16 +454,31 @@ export class Supervisor {
                 this.bots.set(spec.accountId, { spec, reconnects: [] })
                 this.enqueue(spec.accountId)
             } else if (bot.spec.restartKey !== spec.restartKey || reloads(bot, spec)) {
+                // Earlier kicks still lengthen the next wait, unless the player changed something.
+                const sameChoice = bot.spec.playerKey === spec.playerKey
+                bot.reconnects = sameChoice ? bot.reconnects.filter(r => r.blame === "player") : []
+                if (!sameChoice)
+                    this.holds.delete(spec.accountId)
                 bot.spec = spec
-                bot.reconnects = []
                 this.track(this.restart(bot))
             } else if (bot.spec.optionsKey !== spec.optionsKey) {
+                this.keepWaiting(bot, spec)
                 bot.spec = spec
                 bot.worker?.postMessage([Action.SetPluginOptions, { plugins: spec.plugins }])
             } else {
+                this.keepWaiting(bot, spec)
                 bot.spec = spec
             }
         }
+    }
+
+    /** The player changed something that restarts nothing, such as a blocked plugin, so a wait for them goes on. */
+    private keepWaiting(bot: Bot, { accountId, playerKey }: BotSpec) {
+        const hold = this.holds.get(accountId)
+        if (hold)
+            hold.playerKey = playerKey
+        if (bot.startedFor === bot.spec.playerKey)
+            bot.startedFor = playerKey
     }
 
     /** A sleeping account's status still says error, which is about a window that has closed. */
@@ -639,19 +672,25 @@ export class Supervisor {
         if (actions)
             this.deps.actionFeed?.seed(id, actions)
         const { plugins } = bot.spec
+        const replugged = () => pluginKeys(bot.spec.plugins) !== pluginKeys(plugins)
         workerData = { ...workerData, plugins, ...(attackHistory && { attackHistory }), ...(wheelSpins !== undefined && { wheelSpins }), ...(pluginMemory && { pluginMemory }) }
 
         let worker: WorkerLike | undefined
         try {
-            worker = await this.logIn(spec, workerData, superseded)
+            worker = await this.logIn(spec, workerData, () => superseded() || replugged())
         } catch (error) {
             if (!(error instanceof LoginNotSaved))
                 throw error
             return superseded() ? undefined : this.notSaved(bot, error)
         }
-        if (!worker)
+        if (!worker) {
+            // The new plugins may have come without a restart of their own, so this start asks for the next one.
+            if (!superseded())
+                this.enqueue(id)
             return
+        }
         bot.worker = worker
+        bot.startedFor = bot.spec.playerKey
         bot.loaded = new Set(Object.keys(plugins))
         bot.finished = new Set()
         bot.startedAt = bot.lastBeat = this.now()
@@ -868,6 +907,13 @@ export class Supervisor {
         if (intended) {
             if (intended !== "restart" && !bot.terminal)
                 await this.deps.store.setStatus(bot.spec.accountId, stoppedBy(intended))
+            // Kicked just before a restart that isn't the player's: the next start waits for them all the same.
+            if (intended === "restart" && failure && bot.startedFor === bot.spec.playerKey) {
+                const now = this.now()
+                bot.reconnects = bot.reconnects.filter(r => now - r.at < this.waits.reconnectWindowMs)
+                if (this.holdFor(bot, failure.message))
+                    bot.reconnects.push({ at: now, blame: blameFor(failure.message) })
+            }
             return
         }
         if (bot.terminal || this.bots.get(bot.spec.accountId) !== bot)
@@ -914,9 +960,26 @@ export class Supervisor {
         if (policy.counts && counted >= this.waits.reconnectsPerWindow && !this.fleetOutage(now))
             return this.giveUpOn(bot, counted + 1, why, `${counted + 1} failures within an hour`)
         const delayMs = Math.max(policy.delayMs(recent), this.untilNextLogin(bot.spec))
+        this.holdFor(bot, why, delayMs)
         recent.push({ at: now, blame })
         this.say(bot, policy.line(recent.length, delayMs))
         await this.retryIn(bot, delayMs, policy.status(why, delayMs))
+    }
+
+    /** Keeps the wait after `why`, if it is one that protects the player, and says whether it is. */
+    private holdFor(bot: Bot, why: string, delayMs?: number) {
+        const blame = blameFor(why)
+        if (blame !== "player" && blame !== "inGame")
+            return false
+        const { accountId, playerKey } = bot.spec
+        this.holds.set(accountId, { until: this.now() + (delayMs ?? this.policies[blame].delayMs(bot.reconnects)), blame, why, playerKey, login: loginKey(bot.spec) })
+        return true
+    }
+
+    /** The wait a start has to keep. An event twin also keeps its main account's, as its probe may log in to the main server. */
+    private holdOn({ accountId, externalEvent, ...login }: BotSpec) {
+        const mains = externalEvent ? [...this.holds.values()].filter(h => h.blame === "player" && h.login === loginKey(login)) : []
+        return [this.holds.get(accountId), ...mains].filter(h => h !== undefined).toSorted((a, b) => b.until - a.until)[0]
     }
 
     /** When the maintenance on this account's game server ends, or undefined when there is none or it can't be told. */
@@ -954,6 +1017,12 @@ export class Supervisor {
                 return { ms: loginAt - now, status: { actualState: "starting", lastError: "Game maintenance is over; logging in in a few minutes" } }
             bot.maintenance = undefined
         }
+        const hold = this.holdOn(bot.spec)
+        // A timer may fire a moment early, so a wait with under a second left is over.
+        if (hold && hold.until - now > 1000)
+            // A twin looks again now and then, as its main account's wait may end early.
+            return { ms: hold === this.holds.get(bot.spec.accountId) ? hold.until - now : Math.min(hold.until - now, TWIN_RECHECK_MS), status: this.policies[hold.blame].status(hold.why, hold.until - now) }
+        this.holds.delete(bot.spec.accountId)
         await this.readLogins()
         const gap = (ms: number): { ms: number; status: StatusPatch } => ({ ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } })
         if (this.unread)

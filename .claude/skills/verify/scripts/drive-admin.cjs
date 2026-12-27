@@ -4,7 +4,7 @@ const path = require("node:path")
 const pw = process.env.HOME + "/.cache/gge-bot-verify/pw/node_modules/"
 const { chromium } = require(pw + "playwright")
 const { adminSessionCookie, nextCode } = require("./dev-totp.cjs")
-const { insertLogLine, storeBanReports, storeProblemHours } = require("./dev-db.cjs")
+const { insertLogLine, storeBanReports, storePluginSettings, storeProblemHours, withDatabase } = require("./dev-db.cjs")
 const axeSource = require("fs").readFileSync(pw + "axe-core/axe.min.js", "utf8")
 const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5173"
 const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:5174"
@@ -185,6 +185,142 @@ async function driveProblems(browser) {
     await page.close()
 }
 
+/** The Control page: turning a plugin off for everyone, what players see, a changed reason, and turning it on again. */
+async function driveControl(browser) {
+    const clearBlocks = () => withDatabase(db => db.query("delete from plugin_blocks"))
+    const before = (await ironhold(await asDemo())).plugins
+    const FIRST = "Its orders get accounts refused", SECOND = "Fixed in the next update"
+    await clearBlocks()
+    for (const plugin of ["refineryToolsmith", "recruitTools"])
+        await storePluginSettings({ accountName: "Ironhold", plugin, enabled: true, options: before[plugin]?.options ?? {} })
+    const player = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    player.on("pageerror", error => { throw error })
+    try {
+        const { id } = await ironhold(await asDemo())
+        await player.goto(`${CLIENT_URL}/login`)
+        await player.getByLabel("Username or email").fill("demo")
+        await player.getByLabel("Password", { exact: true }).fill("demo-password")
+        await player.getByRole("button", { name: "Sign in", exact: true }).click()
+        await player.waitForURL(url => !url.pathname.startsWith("/login"))
+        const recruitPage = `${CLIENT_URL}/m/recruit-tools-heal?account=${id}`
+        const offTitle = player.getByText("Recruit and tools is turned off by GGE Command")
+
+        const page = await adminPage(browser)
+        await nav(page, "Control")
+        const row = page.locator(".ant-table-tbody > tr.ant-table-row").filter({ hasText: "refineryToolsmith" })
+        await row.waitFor()
+        const keys = await page.locator(".ant-table-tbody code").allTextContents()
+        assert(keys.length > 20 && !keys.includes("skips") && !keys.includes("stock"), `Control lists ${keys.length} plugins, without the ones every bot needs`)
+        assert(await page.getByText("The runner isn't reporting").count() === 1, "Control warns that the runner is down")
+        assert(await page.getByText("Turned off for everyone").count() === 0, "no bar while every plugin is on")
+        await axe(page, "control")
+        await page.screenshot({ path: `${out}/admin-control-1440.png` })
+
+        await row.getByRole("button", { name: /^Turn off/ }).click()
+        const dialog = page.getByRole("dialog")
+        await dialog.getByLabel("Reason").waitFor()
+        const body = await dialog.textContent()
+        assert(/Accounts with it on: \d+\./.test(body) && /This also stops Recruit and tools/.test(body) && /up to \d+/.test(body), "the dialog says how many accounts, which other plugin and how many bots")
+        await dialog.getByRole("button", { name: "Turn off plugin" }).click()
+        await dialog.getByText("Enter a reason.").waitFor()
+        assert((await call("plugins/catalog", {}, await asDemo())).json.every(p => !p.blocked), "an empty reason is refused and changes nothing")
+        await page.waitForTimeout(400)
+        await axe(page, "turn off dialog")
+        await page.screenshot({ path: `${out}/admin-control-dialog-1440.png` })
+        await dialog.getByLabel("Reason").fill(FIRST)
+        await dialog.getByRole("button", { name: "Turn off plugin" }).click()
+        await row.getByText("Turned off", { exact: true }).waitFor()
+        assert((await row.textContent()).includes(FIRST) && (await row.textContent()).includes("admin"), "the row says it is off, why and by whom")
+        await dialog.waitFor({ state: "detached" })
+        await axe(page, "control with a plugin off")
+        await page.screenshot({ path: `${out}/admin-control-off-1440.png` })
+        for (const other of ["Overview", "Users"]) {
+            await nav(page, other)
+            await page.getByRole("heading", { name: other, exact: true }).waitFor()
+            await page.getByText(/^Turned off for everyone: Refinery/).waitFor()
+        }
+        assert(true, "every admin page has a bar naming it")
+
+        await player.goto(recruitPage)
+        await offTitle.first().waitFor()
+        assert(await offTitle.count() === 2 && await player.getByText("Your settings are kept").count() === 1, "the player sees the banner, and a notice on the page of the plugin it stops")
+        assert(await player.getByText(FIRST).count() >= 2, "both give the admin's reason")
+        await axe(player, "player with a plugin off")
+        await player.screenshot({ path: `${out}/client-plugin-off-1440.png` })
+        await noOverflowAt390(player, "the player's page")
+        await player.screenshot({ path: `${out}/client-plugin-off-390.png` })
+        await player.setViewportSize({ width: 1440, height: 900 })
+        const saved = (await ironhold(await asDemo())).plugins
+        assert(saved.recruitTools.enabled && saved.refineryToolsmith.enabled, "the player's own switches stay on")
+        const own = player.getByRole("switch").first()
+        assert(await own.isEnabled(), "and can still be changed")
+
+        await nav(page, "Control")
+        await row.getByRole("button", { name: /^Change/ }).click()
+        assert(await dialog.getByLabel("Reason").inputValue() === FIRST, "changing the reason starts from the one given")
+        await dialog.getByLabel("Reason").fill(SECOND)
+        await dialog.getByRole("button", { name: "Save" }).click()
+        await row.getByText(SECOND).waitFor()
+        await player.reload()
+        await player.getByText(SECOND).first().waitFor()
+        assert(await player.getByText(FIRST).count() === 0, "a changed reason reaches the player")
+
+        await inOtherLanguages(page, "/control", "control", { de: "Ausgeschaltet", ar: "متوقفة" })
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await page.goto(`${base}/control`)
+        await row.waitFor()
+        await noOverflowAt390(page, "control")
+        await axe(page, "control at 390")
+        await page.screenshot({ path: `${out}/admin-control-390.png` })
+        await row.getByRole("button", { name: /^Change/ }).click()
+        await dialog.getByLabel("Reason").waitFor()
+        await noOverflowAt390(page, "the dialog")
+        await axe(page, "dialog at 390")
+        await page.screenshot({ path: `${out}/admin-control-dialog-390.png` })
+        await dialog.getByRole("button", { name: "Cancel" }).click()
+        await page.setViewportSize({ width: 1440, height: 900 })
+
+        await row.getByRole("button", { name: "Turn on again" }).click()
+        await confirm(page, "Turn on again")
+        await row.getByText("Turned off", { exact: true }).waitFor({ state: "detached" })
+        await page.getByText(/^Turned off for everyone/).waitFor({ state: "detached" })
+        await player.reload()
+        await player.getByRole("switch").first().waitFor()
+        await player.waitForLoadState("networkidle")
+        assert(await offTitle.count() === 0, "turning it on again takes the bar, the banner and the notice away")
+
+        await withDatabase(db => db.query("insert into plugin_blocks (plugin_key, reason) values ('oldPlugin', 'Left behind')"))
+        await page.reload()
+        const old = page.locator(".ant-table-tbody > tr.ant-table-row").filter({ hasText: "oldPlugin" })
+        await old.getByText("No longer in this version").waitFor()
+        await old.getByRole("button", { name: "Remove" }).click()
+        await confirm(page, "Remove")
+        await old.waitFor({ state: "detached" })
+        assert(true, "a block on a plugin that left the catalog can be removed")
+
+        await storeProblemHours([
+            { accountName: "Ironhold", plugin: "attackKhan", command: "cra", error: "LORD_IS_USED", count: 40, hoursAgo: 1 },
+            { accountName: "Ironhold", plugin: "ggeBot", command: "gaa", error: "TIMED_OUT", count: 4, hoursAgo: 1 },
+        ])
+        await nav(page, "Problems")
+        const problem = plugin => page.locator(".ant-table-tbody > tr.ant-table-row").filter({ hasText: plugin })
+        const khanOff = problem("attackKhan").getByRole("button", { name: /^Turn off/ })
+        await khanOff.waitFor()
+        assert(await problem("ggeBot").getByRole("button", { name: /^Turn off/ }).count() === 0, "Problems offers the button for a plugin, not for a core script")
+        await khanOff.click()
+        await dialog.getByLabel("Reason").waitFor()
+        await dialog.getByRole("button", { name: "Cancel" }).click()
+        assert(true, "it opens the same dialog")
+        await page.close()
+    } finally {
+        await player.close()
+        await clearBlocks()
+        await storeProblemHours([])
+        for (const plugin of ["refineryToolsmith", "recruitTools"])
+            await storePluginSettings({ accountName: "Ironhold", plugin, enabled: before[plugin]?.enabled ?? false, options: before[plugin]?.options ?? {} })
+    }
+}
+
 /** The Bans page and one ban: repeats, what bans share, the evidence, and the admin's note. */
 async function driveBans(browser) {
     const HOUR = 3600_000, now = Date.now(), at = hours => new Date(now - hours * HOUR).toISOString()
@@ -263,7 +399,7 @@ async function driveBans(browser) {
 }
 
 ;(async () => {
-    const only = { problems: driveProblems, bans: driveBans }[process.env.DRIVE_ONLY]
+    const only = { problems: driveProblems, bans: driveBans, control: driveControl }[process.env.DRIVE_ONLY]
     if (only) {
         const browser = await chromium.launch()
         await only(browser)

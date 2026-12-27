@@ -351,6 +351,13 @@
       "when": 1798373381258,
       "tag": "0049_wheel_prizes",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798394666932,
+      "tag": "0050_plugin_blocks",
+      "breakpoints": true
     }
   ]
 }

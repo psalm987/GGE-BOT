@@ -14,6 +14,7 @@ import { Audit } from "./pages/Audit.tsx"
 import { BanDetail } from "./pages/BanDetail.tsx"
 import { Bans } from "./pages/Bans.tsx"
 import { Billing } from "./pages/Billing.tsx"
+import { Control } from "./pages/Control.tsx"
 import { Login } from "./pages/Login.tsx"
 import { Overview } from "./pages/Overview.tsx"
 import { Problems } from "./pages/Problems.tsx"
@@ -45,6 +46,7 @@ createRoot(document.getElementById("root")!, {
                             <Route path="/problems" element={guarded(<Problems />)} />
                             <Route path="/bans" element={guarded(<Bans />)} />
                             <Route path="/bans/:id" element={guarded(<BanDetail />)} />
+                            <Route path="/control" element={guarded(<Control />)} />
                             <Route path="/proxies" element={guarded(<Proxies />)} />
                             <Route path="/billing" element={guarded(<Billing />)} />
                             <Route path="/announcements" element={guarded(<Announcements />)} />

@@ -1565,5 +1565,8 @@
   "wheelWins.kind.currency": "Monedas y fichas",
   "wheelWins.kind.unit": "Tropas y herramientas",
   "wheelWins.kind.building": "Decoraciones",
-  "wheelWins.kind.other": "Otros"
+  "wheelWins.kind.other": "Otros",
+  "alerts.blockedPlugin": "GGE Command ha desactivado {{plugin}}",
+  "plugins.blocked": "Desactivado por GGE Command",
+  "plugins.blockedBody": "Tus ajustes se conservan y volverá a funcionar cuando se active de nuevo."
 }

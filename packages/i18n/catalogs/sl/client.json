@@ -1595,5 +1595,8 @@
   "wheelWins.kind.currency": "Valute in žetoni",
   "wheelWins.kind.unit": "Enote in orodja",
   "wheelWins.kind.building": "Okraski",
-  "wheelWins.kind.other": "Drugo"
+  "wheelWins.kind.other": "Drugo",
+  "alerts.blockedPlugin": "GGE Command je izklopil vtičnik {{plugin}}",
+  "plugins.blocked": "Izklopil GGE Command",
+  "plugins.blockedBody": "Vaše nastavitve so ohranjene in vtičnik bo spet deloval, ko bo znova vklopljen."
 }

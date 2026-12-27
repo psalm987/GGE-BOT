@@ -8,6 +8,7 @@ import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { client, orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
 import { duration } from "../components/ban-text.tsx"
+import { BlockPluginButton, pluginsQuery } from "../components/PluginBlock.tsx"
 import { PLUGIN, SERVER, useListParams } from "../components/useListParams.ts"
 
 type Affected = Awaited<ReturnType<typeof client.problems.accounts>>[number]
@@ -47,6 +48,8 @@ export function Problems() {
     const serverId = server ? Number(server) : undefined
     const problems = useQuery(orpc.problems.list.queryOptions({ input: { range, plugin, serverId }, placeholderData: keepPreviousData, refetchInterval: REFRESH_MS }))
     const servers = useQuery(orpc.servers.list.queryOptions({ staleTime: Infinity }))
+    const pluginList = useQuery(pluginsQuery())
+    const blockable = new Map(pluginList.data?.filter(p => p.blockable).map(p => [p.key, p]))
     const data = problems.data
     const perHour = (count: number, hours: number) => t("problems.perHour", { rate: count / hours })
     const plugins = [...new Set([...data?.plugins ?? [], ...plugin ? [plugin] : []])]
@@ -87,6 +90,15 @@ export function Problems() {
                                 render: (_, g) => data?.previousHours ? perHour(g.previous, data.previousHours) : <Typography.Text type="secondary">{t("problems.noEarlier")}</Typography.Text>,
                             },
                             { title: t("problems.lastSeen"), dataIndex: "lastHour", render: hourText },
+                            {
+                                title: "", key: "actions", align: "right",
+                                render: (_, g) => {
+                                    const entry = blockable.get(g.plugin)
+                                    if (!entry)
+                                        return null
+                                    return entry.block ? <Tag color="red">{t("control.off")}</Tag> : <BlockPluginButton small plugin={entry} />
+                                },
+                            },
                         ]} />
                 )}
                 {data && data.total > data.groups.length && <Typography.Text type="secondary">{t("problems.moreGroups", { shown: data.groups.length, total: data.total })}</Typography.Text>}

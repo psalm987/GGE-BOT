@@ -77,6 +77,7 @@
   "STORE_BUSY": "Šim kontam vēl notiek cits pirkums. Uzgaidiet, līdz tas beidzas.",
   "STORE_SLOW": "Bots laikus neatbildēja. Pēc brīža mēģiniet vēlreiz.",
   "STORE_REQUEST_REUSED": "Šis pirkums jau ir nosūtīts ar citiem datiem. Sāciet to no jauna.",
+  "PLUGIN_NOT_BLOCKABLE": "Šo spraudni nevar izslēgt, jo tas ir vajadzīgs visiem botiem vai citiem spraudņiem.",
   "PLUGIN_UNKNOWN": "nezināms spraudnis {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "nezināma opcija {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} jābūt starp {{min}} un {{max}}",

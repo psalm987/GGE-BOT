@@ -85,6 +85,7 @@
   "STORE_BUSY": "Tá ceannach eile don chuntas seo fós ar siúl. Fan go dtí go gcríochnóidh sé.",
   "STORE_SLOW": "Níor fhreagair an bot in am. Bain triail eile as i gceann nóiméid.",
   "STORE_REQUEST_REUSED": "Seoladh an ceannach seo cheana le sonraí difriúla. Tosaigh arís é.",
+  "PLUGIN_NOT_BLOCKABLE": "Ní féidir an breiseán seo a mhúchadh, mar go bhfuil sé de dhíth ar gach bot nó ar bhreiseáin eile.",
   "PLUGIN_UNKNOWN": "breiseán anaithnid {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "rogha anaithnid {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "Ní mór do {{where}} a bheith idir {{min}} agus {{max}}",

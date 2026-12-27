@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Valuutad ja žetoonid",
   "wheelWins.kind.unit": "Väed ja tööriistad",
   "wheelWins.kind.building": "Kaunistused",
-  "wheelWins.kind.other": "Muu"
+  "wheelWins.kind.other": "Muu",
+  "alerts.blockedPlugin": "GGE Command lülitas välja plugina {{plugin}}",
+  "plugins.blocked": "GGE Command lülitas selle välja",
+  "plugins.blockedBody": "Sinu seaded jäävad alles ja plugin töötab jälle, kui see uuesti sisse lülitatakse."
 }

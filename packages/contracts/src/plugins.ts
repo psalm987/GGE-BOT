@@ -1,4 +1,5 @@
 import * as z from "zod"
+import { PluginBlock } from "./plugin-blocks.ts"
 import { ArmyMode, AutofillSource, SkipTypes, WavePlan } from "./army.ts"
 import { MAX_COMMANDERS, PluginCheckDef } from "./plugin-checks.ts"
 
@@ -227,6 +228,8 @@ export const PluginCatalogEntry = z.object({
      * isn't running, and it may switch itself off once it is done (PluginFinished).
      */
     eventOnly: z.number().int().min(0).optional(),
+    /** An admin turned it off for every account. Only the player app's catalog says so. */
+    blocked: PluginBlock.optional(),
 })
 
 /** How many attack plugins one account may run at once. Set by an admin: a global default and a per-user override. */

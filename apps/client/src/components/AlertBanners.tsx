@@ -20,6 +20,7 @@ export function AlertBanners({ scope }: { scope: BannerScope }) {
     const { message } = App.useApp()
     const { t, i18n } = useTranslation("client")
     const { t: tc } = useTranslation("common")
+    const { t: tb } = useTranslation("bot")
     const navigate = useNavigate()
     const { pathname, search } = useLocation()
     const verified = !!useMe().data?.emailVerified
@@ -88,6 +89,8 @@ export function AlertBanners({ scope }: { scope: BannerScope }) {
                     ? { ...base, message: <Trans t={t} i18nKey="alerts.attentionOne" values={{ name: first!.name }} components={bold} />, actions: go(t("alerts.action.openAccount"), `/a/${first!.id}`) }
                     : { ...base, message: <Trans t={t} i18nKey="alerts.attention" count={model.accounts.length} components={bold} />, actions: go(t("alerts.action.showAccounts"), "/") }
             }
+            case "blockedPlugin":
+                return { ...base, title: t("alerts.blockedPlugin", { plugin: tb(model.plugin, { defaultValue: model.plugin }) }), message: model.reason, actions: [] }
             case "points":
                 return {
                     ...base,

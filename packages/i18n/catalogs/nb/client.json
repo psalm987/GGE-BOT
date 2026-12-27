@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Valuta og sjetonger",
   "wheelWins.kind.unit": "Tropper og verktøy",
   "wheelWins.kind.building": "Dekorasjoner",
-  "wheelWins.kind.other": "Annet"
+  "wheelWins.kind.other": "Annet",
+  "alerts.blockedPlugin": "{{plugin}} er slått av av GGE Command",
+  "plugins.blocked": "Slått av av GGE Command",
+  "plugins.blockedBody": "Innstillingene dine er beholdt, og det kjører igjen når det blir slått på."
 }

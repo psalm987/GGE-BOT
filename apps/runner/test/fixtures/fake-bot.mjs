@@ -3,7 +3,9 @@ import { parentPort, workerData } from "node:worker_threads"
 
 const post = message => parentPort.postMessage(message)
 const later = (ms, fn) => setTimeout(fn, ms)
-const mode = workerData.name.split("-")[0]
+const prefix = workerData.name.split("-")[0]
+// Kicked on the main server only: its event twin and that twin's probe, which has no plugins, run.
+const mode = prefix === "mainkicked" ? workerData.externalEvent || !Object.keys(workerData.plugins).length ? "ok" : "kicked" : prefix
 const SLOW_LOGIN_MS = 300
 
 post([5, 0, ["spawned", " ", workerData.gameURL, " ", workerData.gameServer, " plugins=", Object.keys(workerData.plugins).sort().join(",")]])
@@ -159,6 +161,11 @@ switch (mode) {
     case "fatal":
         later(10, () => post([20, { state: "error", reason: "tooManyImportantErrors" }]))
         later(20, () => process.exit(0))
+        break
+    case "kickedslow":
+        // Says it was kicked, and closes its socket a while before it exits.
+        later(10, () => post([20, { state: "error", reason: "KICKED" }]))
+        later(400, () => process.exit(0))
         break
     case "kicked":
         later(10, () => post([14]))
