@@ -27,8 +27,9 @@ function repeatable(seed = 1) {
  * and the game answers after `replyMs`.
  * Returns when each accepted `cra` left, the most marches on their way to the camp at once, and how many were refused.
  */
-async function train({ plugin = "attackNomads", commanders, travelMs, runMs, delay, replyMs = 150 }) {
+async function train({ plugin = "attackNomads", commanders, travelMs, runMs, delay, replyMs = 150, hiddenWaitAt }) {
     vi.useFakeTimers()
+    const startedAt = Date.now()
     for (const level of ["log", "info", "warn", "debug"])
         vi.spyOn(console, level).mockImplementation(() => {})
     const bot = fakeBot()
@@ -76,7 +77,7 @@ async function train({ plugin = "attackNomads", commanders, travelMs, runMs, del
             }, replyMs / 2)
         if (cmd != "cra")
             return
-        if (camp.extraData[2] > 0) {
+        if (camp.extraData[2] > 0 || Date.now() - startedAt > hiddenWaitAt && !refusals) {
             refusals++
             return void reply(cmd, {}, COOLING_DOWN)
         }
@@ -151,4 +152,19 @@ test("Khan attacks wait for their own landings instead of going into the wait th
     expect(refusals).toBe(0)
     expect(gaps.length).toBeGreaterThan(12)
     expect(Math.max(...gaps)).toBeLessThan(15)
+})
+
+test("a camp attack refused as COOLING_DOWN logs what the wait for own landings saw", async () => {
+    const travelMs = 80_500
+    await train({ commanders: 25, travelMs, runMs: 130_000, delay: EIGHT_SECONDS, hiddenWaitAt: 100_000 })
+    const seen = console.warn.mock.calls.filter(([key]) => key == "attackRejectedDetails").map(([, details]) => JSON.parse(details))
+    expect(seen).toHaveLength(1)
+    const [{ error, x, y, cleared, home, marches }] = seen
+    expect({ error, x, y }).toEqual({ error: "COOLING_DOWN", x: 110, y: 105 })
+    expect(cleared).toMatchObject({ wait: 0 })
+    expect(cleared.at).toBeLessThanOrEqual(0)
+    expect(home.at).toBeLessThan(0)
+    expect(home.wait).toBe(3600)
+    expect(marches.length).toBeGreaterThan(5)
+    expect(marches.every(at => Math.abs(at) <= travelMs + 10_000)).toBe(true)
 })
