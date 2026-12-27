@@ -16,6 +16,7 @@ export type BannerModel = { id: string; severity: AlertSeverity } & (
     | { kind: "noPlan" }
     | { kind: "overLimit"; stopped: number; limit: number }
     | { kind: "attention"; accounts: { id: string; name: string }[] }
+    | { kind: "blockedPlugin"; plugin: string; reason: string }
     | { kind: "points"; balance: number; days: number; planId: PlanId }
     | { kind: "announcement"; announcement: PlayerAnnouncement }
 )
@@ -64,6 +65,8 @@ export function bannerModels(alerts: Alerts | undefined, attention: { id: string
         banners.push({ id: "over-limit", severity: "warning", kind: "overLimit", stopped: alerts.overLimit.counted - alerts.overLimit.limit, limit: alerts.overLimit.limit })
     if (attention.length && scope === "accounts")
         banners.push({ id: "attention", severity: "warning", kind: "attention", accounts: attention })
+    for (const { key, reason } of alerts?.blockedPlugins ?? [])
+        banners.push({ id: `blocked-${key}`, severity: "warning", kind: "blockedPlugin", plugin: key, reason })
     for (const announcement of alerts?.announcements ?? [])
         banners.push({ id: announcement.id, severity: announcement.severity, kind: "announcement", announcement })
     if (alerts?.points)

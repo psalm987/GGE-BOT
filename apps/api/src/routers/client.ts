@@ -4,6 +4,7 @@ import { gameAccounts, servers } from "@gge/db"
 import { clientContract } from "@gge/contracts"
 import type { Ctx } from "../context.ts"
 import { alertsFor, dismissAlert } from "../services/alerts.ts"
+import { playerCatalog } from "../services/plugin-blocks.ts"
 import { audit } from "../services/audit.ts"
 import { requireBillingLive } from "../services/billing.ts"
 import { myCodes, redeemCode } from "../services/codes.ts"
@@ -12,7 +13,7 @@ import { myPlan } from "../services/plans.ts"
 import { myPurchases } from "../services/purchases.ts"
 import { pointsSummary, redeemPoints } from "../services/points.ts"
 import {
-    accountProblems, accountRuns, createAccount, getOwnedAccount, listOwnedAccounts, attackLimitFor, loadCatalog, loadGameItems, ownedBy, removeAccounts, setDesiredState, startAccounts, updateAccount,
+    accountProblems, accountRuns, createAccount, getOwnedAccount, listOwnedAccounts, attackLimitFor, loadGameItems, ownedBy, removeAccounts, setDesiredState, startAccounts, updateAccount,
 } from "../services/accounts.ts"
 import { confirmChannelCode, requestChannelCode, verifiedDiscordChannels } from "../services/discord-channels.ts"
 import { getDiscordEventAlerts, getDiscordStatusChannel, getNotificationPrefs, listNotifications, markNotificationsRead, setDiscordEventAlerts, setDiscordStatusChannel, setNotificationPrefs } from "../services/notifications.ts"
@@ -179,8 +180,7 @@ export const clientRouter = os.router({
         myPlan: os.billing.myPlan.use(billing).handler(({ context: { db, user } }) => myPlan(db, user.id)),
     },
     plugins: {
-        catalog: os.plugins.catalog.use(verified).handler(async ({ context }) =>
-            (await loadCatalog(context.db)).filter(entry => !entry.hidden)),
+        catalog: os.plugins.catalog.use(verified).handler(({ context }) => playerCatalog(context.db)),
         attackLimit: os.plugins.attackLimit.use(verified).handler(({ context }) => attackLimitFor(context.db, context.user.id)),
     },
     catalog: {

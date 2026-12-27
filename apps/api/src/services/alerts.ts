@@ -6,10 +6,11 @@ import {
 import { announcementDismissals, announcements, isBillingLive, loadPlanOwners, planOwnerColumns, planPeriods, pointsLedger, users, type Db } from "@gge/db"
 import { ownerAccounts } from "./accounts.ts"
 import { audit } from "./audit.ts"
+import { blockedPluginsOf } from "./plugin-blocks.ts"
 import { billingSettings, pointsBalance } from "./points.ts"
 import { fail } from "../errors.ts"
 
-type Reader = Pick<Db, "select">
+type Reader = Pick<Db, "select" | "selectDistinct">
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** The plan banner shows from this many days before the end. */
@@ -44,17 +45,18 @@ async function pointsNudge(db: Reader, userId: string, dismissedAt: Date | null)
 }
 
 export async function alertsFor(db: Reader, userId: string, now = new Date()): Promise<Alerts> {
-    const [[row], accounts, billingLive, live] = await Promise.all([
+    const [[row], accounts, billingLive, live, blockedPlugins] = await Promise.all([
         db.select({ ...planOwnerColumns, pointsNudgeDismissedAt: users.pointsNudgeDismissedAt }).from(users).where(eq(users.id, userId)),
         ownerAccounts(db, userId),
         isBillingLive(db),
         liveAnnouncements(db, userId, now),
+        blockedPluginsOf(db, userId),
     ])
     const owner = (await loadPlanOwners(db, [row!], now)).get(userId)!
     const counted = countedAccounts(accounts)
     const overLimit = owner.role !== "admin" && !owner.noPlan && counted > owner.maxBots ? { limit: owner.maxBots, counted } : null
     if (!billingLive || owner.role === "admin")
-        return { plan: null, noPlan: false, overLimit, points: null, announcements: live }
+        return { plan: null, noPlan: false, overLimit, points: null, blockedPlugins, announcements: live }
 
     // Periods queue without gaps, so the latest one ends the player's cover, whether that is still to come or has passed.
     const [[last], points] = await Promise.all([
@@ -64,7 +66,7 @@ export async function alertsFor(db: Reader, userId: string, now = new Date()): P
     ])
     const daysLeft = last && !owner.noPlan ? Math.ceil((last.endsAt.getTime() - now.getTime()) / DAY_MS) : 0
     const plan = last && daysLeft <= PLAN_BANNER_DAYS ? { planId: last.planId, isTrial: last.source === "trial", endsAt: last.endsAt, daysLeft } : null
-    return { plan, noPlan: owner.noPlan, overLimit, points, announcements: live }
+    return { plan, noPlan: owner.noPlan, overLimit, points, blockedPlugins, announcements: live }
 }
 
 /** Closes a banner for the player. The points banner comes back when they earn more; an announcement never does. */

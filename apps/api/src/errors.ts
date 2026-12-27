@@ -89,6 +89,7 @@ export const ERRORS = {
     STORE_BUSY: [],
     STORE_SLOW: [],
     STORE_REQUEST_REUSED: [],
+    PLUGIN_NOT_BLOCKABLE: [],
     PLUGIN_UNKNOWN: ["plugin"],
     PLUGIN_OPTION_UNKNOWN: ["plugin", "option"],
     PLUGIN_OPTION_RANGE: ["where", "min", "max"],

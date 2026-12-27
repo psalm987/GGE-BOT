@@ -18,6 +18,7 @@ import { alertsChanged } from "../services/realtime.ts"
 import { accountRuns, listAccounts, loadGameItems, setDesiredState, stopUnentitled } from "../services/accounts.ts"
 import { contains } from "../services/search.ts"
 import { getBan, listBans, setBanNote } from "../services/bans.ts"
+import { blockPlugin, listPlugins, unblockPlugin } from "../services/plugin-blocks.ts"
 import { problemAccounts, problemsOverview } from "../services/problems.ts"
 import { createProxy, listProxies, proxiesOfAccounts, removeProxy, setAccountProxy, updateProxy } from "../services/proxies.ts"
 import { adminLogin, enrollConfirm, enrollStart, regenerateRecoveryCodes, verifyTotp } from "./admin-auth.ts"
@@ -281,6 +282,11 @@ export const adminRouter = os.router({
             const accountId = await setBanNote(db, input.id, input.note)
             await audit(db, { actorId: user.id, action: "admin.ban.note", targetType: "account", targetId: accountId, meta: { banReportId: input.id } })
         }),
+    },
+    plugins: {
+        list: os.plugins.list.use(admin).handler(({ context: { db } }) => listPlugins(db)),
+        block: os.plugins.block.use(admin).handler(({ context: { db, user }, input }) => blockPlugin(db, user.id, input)),
+        unblock: os.plugins.unblock.use(admin).handler(({ context: { db, user }, input }) => unblockPlugin(db, user.id, input.key)),
     },
     servers: {
         list: os.servers.list.use(admin).handler(({ context: { db } }) =>

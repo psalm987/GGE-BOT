@@ -36,6 +36,8 @@ export const Alerts = z.object({
     overLimit: z.object({ limit: z.number().int(), counted: z.number().int() }).nullable(),
     /** Enough points to redeem `days` days of `planId`, until the player closes it; it shows again when they earn more. */
     points: z.object({ balance: z.number().int(), cost: z.number().int(), days: z.number().int(), planId: z.enum(PLAN_IDS) }).nullable(),
+    /** Plugins an admin turned off that this player has on for any account. */
+    blockedPlugins: z.array(z.object({ key: z.string(), reason: z.string() })),
     /** Live now, not closed by this player; critical first, then newest. */
     announcements: z.array(PlayerAnnouncement),
 })

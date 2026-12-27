@@ -1,45 +1,30 @@
 import { LineChartOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
-import { Alert, Button, Col, Row, Skeleton, Statistic } from "antd"
+import { Button, Col, Row, Skeleton, Statistic } from "antd"
 import dayjs from "dayjs"
-import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ParchmentCard, SigilStatus, type BotState, palette } from "@gge/ui"
-import { orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { overviewQuery, RunnerWarning, STALE_AFTER_S, useRunnerAge } from "../components/RunnerWarning.tsx"
 
 const STATES: BotState[] = ["running", "starting", "error", "crash_loop", "banned", "auth_failed", "stopped"]
-const STALE_AFTER_S = 60
 const GRAFANA_URL = import.meta.env.VITE_GRAFANA_URL as string | undefined
-
-function useNow() {
-    const [now, setNow] = useState(() => Date.now())
-    useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 1000)
-        return () => clearInterval(timer)
-    }, [])
-    return now
-}
 
 export function Overview() {
     const { t } = useTranslation("admin")
     const { t: tc } = useTranslation("common")
-    const overview = useQuery({ ...orpc.overview.queryOptions(), refetchInterval: 10_000 })
-    const now = useNow()
+    const overview = useQuery(overviewQuery())
     const data = overview.data
     const runner = data?.runner
-    const age = runner ? Math.max(0, Math.round((now - runner.beatAt.getTime()) / 1000)) : null
-    const stale = !runner || (age ?? 0) > STALE_AFTER_S
+    const age = useRunnerAge(runner?.beatAt)
+    const stale = age === null || age > STALE_AFTER_S
 
     return (
         <AdminPage title={t("nav.overview")} extra={GRAFANA_URL && (
             <Button href={GRAFANA_URL} target="_blank" rel="noreferrer" icon={<LineChartOutlined />}>{t("overview.openGrafana")}</Button>
         )}>
             {overview.error && <QueryError error={overview.error} onRetry={() => void overview.refetch()} />}
-            {data && stale && (
-                <Alert type="warning" showIcon role="alert" style={{ marginBottom: 16 }} title={t("overview.stale")}
-                    description={runner ? t("overview.lastBeat", { count: age ?? 0 }) : t("overview.noBeat")} />
-            )}
+            <RunnerWarning />
             {overview.isPending ? <ParchmentCard><Skeleton active /></ParchmentCard> : data && (
                 <Row gutter={[16, 16]}>
                     <Col xs={12} md={6}><ParchmentCard><Statistic title={t("overview.users")} value={data.users} /></ParchmentCard></Col>

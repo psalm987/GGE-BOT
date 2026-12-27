@@ -5,7 +5,7 @@ import { bannerModels, endingSeverity, formatWhen, timeLeft } from "../src/alert
 const now = new Date("2026-11-17T12:00:00Z")
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
-const none: Alerts = { plan: null, noPlan: false, overLimit: null, points: null, announcements: [] }
+const none: Alerts = { plan: null, noPlan: false, overLimit: null, points: null, blockedPlugins: [], announcements: [] }
 const announcement = (id: string, severity: "info" | "warning" | "critical") =>
     ({ id, severity, title: id, body: "", linkUrl: null, dismissible: true, startsAt: now })
 
@@ -26,6 +26,15 @@ test("the last day counts down in hours, never zero", () => {
 })
 
 describe("which banners show", () => {
+    test("each plugin an admin turned off shows with its reason, inside an account too", () => {
+        const alerts: Alerts = { ...none, blockedPlugins: [{ key: "feast", reason: "Being fixed" }, { key: "tax", reason: "Later" }] }
+        for (const scope of ["accounts", "account"] as const)
+            expect(bannerModels(alerts, [], now, scope)).toEqual([
+                { id: "blocked-feast", severity: "warning", kind: "blockedPlugin", plugin: "feast", reason: "Being fixed" },
+                { id: "blocked-tax", severity: "warning", kind: "blockedPlugin", plugin: "tax", reason: "Later" },
+            ])
+    })
+
     test("nothing to say, nothing shown", () => {
         expect(bannerModels(none, [], now)).toEqual([])
         expect(bannerModels(undefined, [], now)).toEqual([])
@@ -55,7 +64,7 @@ describe("which banners show", () => {
             plan: { planId: "basic", isTrial: false, endsAt: new Date(now.getTime() + 20 * DAY), daysLeft: 12 },
             noPlan: false,
             overLimit: { limit: 1, counted: 2 },
-            points: { balance: 9, cost: 8, days: 28, planId: "basic" },
+            points: { balance: 9, cost: 8, days: 28, planId: "basic" }, blockedPlugins: [],
             announcements: [announcement("down", "critical"), announcement("news", "info")],
         }
         expect(bannerModels(alerts, [{ id: "a1", name: "Ironhold" }], now).map(b => b.id))

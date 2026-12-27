@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { App, Card, Progress, Skeleton, Tabs, Tag, Typography, type FormInstance } from "antd"
+import { Alert, App, Card, Progress, Skeleton, Tabs, Tag, Typography, type FormInstance } from "antd"
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Navigate, useSearchParams } from "react-router"
@@ -81,7 +81,9 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
         onSuccess: () => {
             dispatch({ type: "saved" })
             setMixed(false)
-            void queryClient.invalidateQueries({ queryKey: orpc.accounts.list.key() })
+            // The banner about blocked plugins follows which ones are on.
+            for (const queryKey of [orpc.accounts.list.key(), orpc.alerts.key()])
+                void queryClient.invalidateQueries({ queryKey })
             message.success(t("module.saved", { name: account.name }))
         },
         onError: error => message.error(messageOf(error)),
@@ -152,6 +154,11 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
         <div className="gge-panel" data-inline="">
             <PanelHeader module={module} enable={enable || undefined} />
             <div className="gge-panel-body">
+                {entries.map(entry => entry.blocked && (
+                    <Alert key={entry.key} type="warning" showIcon style={{ marginBottom: 16 }}
+                        title={entries.length > 1 ? t("alerts.blockedPlugin", { plugin: tb(entry.key, { defaultValue: entry.key }) }) : t("plugins.blocked")}
+                        description={<>{entry.blocked.reason}<br />{t("plugins.blockedBody")}</>} />
+                ))}
                 {showStatus && (
                     <ParchmentCard title={t("module.status")}>
                         {attackEntries.length > 0 && (

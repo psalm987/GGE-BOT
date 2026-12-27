@@ -12,6 +12,7 @@ import { DataExport } from "./data-export.ts"
 import { DiscordEventAlerts } from "./discord-events.ts"
 import { DiscordChannelId, DiscordChannelVerification, DiscordStatusChannel, VerifiedDiscordChannels } from "./discord-status.ts"
 import { GameItem, GameItemKind } from "./game-items.ts"
+import { AdminPlugin, BlockPlugin } from "./plugin-blocks.ts"
 import { AttackPluginCap, PluginCatalogEntry } from "./plugins.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
 import { AdminProxy, CreateProxy, UpdateProxy } from "./proxies.ts"
@@ -45,6 +46,7 @@ export * from "./plans.ts"
 export * from "./plugin-checks.ts"
 export * from "./rift.ts"
 export * from "./worker-messages.ts"
+export * from "./plugin-blocks.ts"
 export * from "./plugins.ts"
 export * from "./proxies.ts"
 export * from "./read-back.ts"
@@ -329,6 +331,14 @@ export const adminContract = {
         list: oc.input(ProblemsInput).output(ProblemsOverview),
         /** The accounts one kind of refusal came from, most refusals first, at most PROBLEM_ACCOUNTS_MAX. */
         accounts: oc.input(ProblemAccountsInput).output(z.array(ProblemAccount)),
+    },
+    /** Turning a plugin off for every account, and on again. Each player's own setting is kept. */
+    plugins: {
+        list: oc.output(z.array(AdminPlugin)),
+        /** Blocking a blocked plugin changes its reason. Refused with PLUGIN_NOT_BLOCKABLE for one that can't be. */
+        block: oc.input(BlockPlugin).output(z.void()),
+        /** Removing a block that isn't there changes nothing. */
+        unblock: oc.input(BlockPlugin.pick({ key: true })).output(z.void()),
     },
     /** Every ban the runner met. One it saved no report for is listed with what its run says. */
     bans: {

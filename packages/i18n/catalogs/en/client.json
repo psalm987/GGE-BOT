@@ -1518,5 +1518,8 @@
   "rift.ladder.reached": "Reached",
   "rift.ladder.current": "This level",
   "rift.ladder.notYet": "Not yet",
-  "rift.ladder.yes": "Yes"
+  "rift.ladder.yes": "Yes",
+  "alerts.blockedPlugin": "{{plugin}} is turned off by GGE Command",
+  "plugins.blocked": "Turned off by GGE Command",
+  "plugins.blockedBody": "Your settings are kept, and it runs again once it is turned back on."
 }

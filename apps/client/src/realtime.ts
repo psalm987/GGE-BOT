@@ -129,8 +129,8 @@ export function useRealtime(userId: string | undefined, onNotification: (notific
                 return
             }
             if (event.kind === "alerts") {
-                // An admin changed the plan or limit: the banners, the plan page and which accounts may run all follow from it.
-                for (const queryKey of [orpc.alerts.key(), orpc.billing.key(), listKey, orpc.auth.me.queryKey()])
+                // An admin changed the plan or limit, or turned a plugin off: the banners, the plan page, the modules and which accounts may run follow from it.
+                for (const queryKey of [orpc.alerts.key(), orpc.billing.key(), listKey, orpc.auth.me.queryKey(), orpc.plugins.catalog.queryKey()])
                     void queryClient.invalidateQueries({ queryKey })
                 return
             }

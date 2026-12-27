@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto"
 import { and, eq, inArray } from "drizzle-orm"
 import {
-    NO_PROXY_FREE, ManualPlan, TOO_MANY_ATTACK_PLUGINS, attackPluginLimit, effectivePluginConfig, enabledAttackPlugins, scheduleState, storedSchedule, withLatestItems,
+    NO_PROXY_FREE, ManualPlan, blocksInForce, TOO_MANY_ATTACK_PLUGINS, attackPluginLimit, effectivePluginConfig, enabledAttackPlugins, scheduleState, storedSchedule, withLatestItems,
     type OptionValue, type PluginCatalogEntry, type PluginSettings,
 } from "@gge/contracts"
-import { appSettings, botStatus, gameAccounts, latestItemVersions, loadPlanOwners, planOwnerColumns, pluginSettings, servers, users, virtualPresets, type Db } from "@gge/db"
+import { appSettings, botStatus, gameAccounts, latestItemVersions, loadPlanOwners, planOwnerColumns, pluginBlocks, pluginSettings, servers, users, virtualPresets, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { planStanding } from "./plan.ts"
 import { enabledProxiesOf, type SpecProxy } from "./proxies.ts"
@@ -31,6 +31,11 @@ export type BotSpec = {
      * too, which the supervisor tells from `plugins`, since an event plugin that finished may be dropped without one.
      */
     restartKey: string
+    /**
+     * What the player chose: the login, and the plugins they turned on, also ones an admin blocked. Only a change here
+     * ends a wait that protects the player, so a block or a proxy move doesn't log a bot in over them.
+     */
+    playerKey: string
     /** Changes here are pushed into the running worker. */
     optionsKey: string
     statusChannel: string | null
@@ -88,6 +93,8 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
     const settings = ids.length ? await db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)) : []
     const latest = ids.length ? await latestItemVersions(db) : new Map<number, number>()
 
+    const blocked = blocksInForce(await db.select().from(pluginBlocks))
+
     const ownerIds = [...new Set(rows.map(r => r.account.ownerId))]
     const presets = ownerIds.length ? await db.select().from(virtualPresets).where(inArray(virtualPresets.ownerId, ownerIds)) : []
 
@@ -102,7 +109,10 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
             .map(s => [s.pluginKey, { enabled: s.enabled, options: s.options as Record<string, OptionValue> }])), latest)
         const plugins: WorkerPlugins = {}
         const plans = new Map(presets.filter(p => p.ownerId === account.ownerId).map(p => [p.id, p.plan]))
-        for (const [key, config] of Object.entries(effectivePluginConfig(registry.catalog, saved))) {
+        const chosen = effectivePluginConfig(registry.catalog, saved)
+        for (const [key, config] of Object.entries(chosen)) {
+            if (blocked.has(key))
+                continue
             const filename = registry.filenames.get(key)
             const eventOnly = registry.catalog.find(entry => entry.key === key)?.eventOnly
             if (filename)
@@ -125,6 +135,7 @@ export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date
                 account.name, server.id, server.wsHost, server.zone, account.externalEvent, sha256(account.passwordSealed),
                 proxy && [proxy.id, sha256(proxy.urlSealed)],
             ]),
+            playerKey: JSON.stringify([account.name, server.id, account.externalEvent, sha256(account.passwordSealed), Object.keys(chosen).sort()]),
             optionsKey: JSON.stringify(plugins),
             statusChannel,
             ...(proxyRequired && !proxy && { refusal: NO_PROXY_FREE }),
