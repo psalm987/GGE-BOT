@@ -52,9 +52,10 @@ const units = new Map(loadItem("units").map(unit => [Number(unit.wodID), unit]))
 const asRows = value => Array.isArray(value) ? value : []
 const asNumber = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Number(value) : fallback
 
+/** The rows the player set. A count saved with a fraction is rounded up: the game refuses to make half a unit (INVALID_PARAMETER_VALUE). */
 function targetRows() {
     const read = (list, key, item) => asRows(pluginOptions[key]).map(row => ({
-        list, wodID: Number(row[item]), ref: row.castle, stock: Number(row.stock), batch: Number(row.batch),
+        list, wodID: Number(row[item]), ref: row.castle, stock: Math.ceil(Number(row.stock)), batch: Math.ceil(Number(row.batch)),
     }))
     return [...read(UNITS_LIST, "troopTargets", "troop"), ...read(TOOLS_LIST, "toolStockTargets", "tool")]
         .filter(row => units.has(row.wodID) && row.stock > 0 && row.batch > 0 && Number.isInteger(row.ref?.kingdom) && Number.isInteger(row.ref?.id))
