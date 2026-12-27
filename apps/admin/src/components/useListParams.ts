@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router"
 
+/** Filter values the API accepts: a plugin key, a server id, a row id. */
+export const PLUGIN = /^\S(.{0,98}\S)?$/, SERVER = /^[1-9]\d{0,8}$/, ROW_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 const DEFAULT_SIZE = 50
 const MAX_SIZE = 200
 const SEARCH_DELAY_MS = 300

@@ -19,19 +19,25 @@ export async function problemsOverview(db: Reader, { range, plugin, serverId }: 
     const { from, before } = periods(range, now)
     const onServer = serverId === undefined ? undefined : eq(gameAccounts.serverId, serverId)
     const inRange = gte(problemHours.hour, from)
-    const counted = sum(inRange)
-    const accounts = sql<number>`count(distinct ${problemHours.accountId}) filter (where ${inRange})`.mapWith(Number)
+    // One row per account first, so the accounts are counted without sorting every hour's row.
+    const perAccount = db.select({
+        plugin: problemHours.plugin, command: problemHours.command, error: problemHours.error,
+        n: sum(inRange).as("n"), before: sum(lt(problemHours.hour, from)).as("before"), last: sql<Date>`max(${problemHours.hour})`.as("last"),
+    }).from(problemHours).innerJoin(gameAccounts, eq(gameAccounts.id, problemHours.accountId))
+        .where(and(gte(problemHours.hour, before), onServer, plugin ? eq(problemHours.plugin, plugin) : undefined))
+        .groupBy(problemHours.plugin, problemHours.command, problemHours.error, problemHours.accountId).as("per_account")
+    const counted = sql<number>`sum(${perAccount.n})`.mapWith(Number)
+    const accounts = sql<number>`count(*) filter (where ${perAccount.n} > 0)`.mapWith(Number)
     const [[first], groups, plugins] = await Promise.all([
         db.select({ since: min(problemHours.hour) }).from(problemHours),
         db.select({
-            plugin: problemHours.plugin, command: problemHours.command, error: problemHours.error,
-            accounts, count: counted, previous: sum(lt(problemHours.hour, from)), lastHour: sql<Date>`max(${problemHours.hour})`.mapWith(problemHours.hour),
+            plugin: perAccount.plugin, command: perAccount.command, error: perAccount.error,
+            accounts, count: counted, previous: sql<number>`sum(${perAccount.before})`.mapWith(Number), lastHour: sql<Date>`max(${perAccount.last})`.mapWith(problemHours.hour),
             total: sql<number>`count(*) over ()`.mapWith(Number),
-        }).from(problemHours).innerJoin(gameAccounts, eq(gameAccounts.id, problemHours.accountId))
-            .where(and(gte(problemHours.hour, before), onServer, plugin ? eq(problemHours.plugin, plugin) : undefined))
-            .groupBy(problemHours.plugin, problemHours.command, problemHours.error)
+        }).from(perAccount)
+            .groupBy(perAccount.plugin, perAccount.command, perAccount.error)
             .having(sql`${counted} > 0`)
-            .orderBy(desc(accounts), desc(counted), problemHours.plugin, problemHours.command, problemHours.error)
+            .orderBy(desc(accounts), desc(counted), perAccount.plugin, perAccount.command, perAccount.error)
             .limit(PROBLEM_GROUPS_MAX),
         db.selectDistinct({ plugin: problemHours.plugin }).from(problemHours).innerJoin(gameAccounts, eq(gameAccounts.id, problemHours.accountId))
             .where(and(inRange, onServer)).orderBy(problemHours.plugin),

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
+import { and, count, desc, eq, gt, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm"
 import { auditLog, banReports, gameAccounts, pluginCatalog, pluginSettings, servers, users, type Db } from "@gge/db"
 import { BAN_SHARE_MIN, LOG_RETENTION, type BanAttacks, type BanReport, type BansInput, type BansPage, type BanShares } from "@gge/contracts"
 import { fail } from "../errors.ts"
@@ -9,14 +9,27 @@ const HOUR_MS = 3600_000
 const DAY_MS = 24 * HOUR_MS
 
 /**
- * Every ban, once. A login refused by a ban the bot already met saves another report; as no login succeeded in
- * between, it has the same last_played_at. The first report stands for them all, being nearest to the play. A run
- * that ended as banned and has no report, such as one from before reports were kept, is a ban of its own.
+ * Every report with the number of the ban it is of, counted per account. A login refused by a ban the bot already met
+ * saves another report, so a report is of a new ban only when the bot played after the one before it. Comparing
+ * last_played_at between reports wouldn't do: it can change once the log lines or runs it came from are deleted. The
+ * minute allows for a run that was playing when it met the ban and closed just after.
+ */
+const reports = (of?: SQL) => sql`(
+    select *, sum(fresh::int) over (partition by account_id order by detected_at, id) as ban from (
+        select id, account_id, detected_at, banned_until, last_played_at,
+            coalesce(last_played_at > lag(detected_at) over w + interval '1 minute', lag(detected_at) over w is null) as fresh
+        from ban_reports ${of ? sql`where ${of}` : sql``} window w as (partition by account_id order by detected_at, id)
+    ) marked
+)`
+
+/**
+ * Every ban, once. Its first report stands for them all, being nearest to the play. A run that ended as banned and
+ * has no report, such as one from before reports were kept, is a ban of its own.
  */
 const bans = sql`(
-    select distinct on (account_id, last_played_at) id::text as key, id as report_id, account_id, detected_at, banned_until, last_played_at,
-        (count(*) over (partition by account_id, last_played_at) - 1)::int as repeats
-    from ban_reports order by account_id, last_played_at, detected_at, id
+    select distinct on (account_id, ban) id::text as key, id as report_id, account_id, detected_at, banned_until, last_played_at,
+        (count(*) over (partition by account_id, ban) - 1)::int as repeats
+    from ${reports()} numbered order by account_id, ban, detected_at, id
 )`
 const unreported = sql`(
     select 'run-' || id as key, null::uuid as report_id, account_id, coalesce(ended_at, started_at) as detected_at,
@@ -152,18 +165,21 @@ export async function getBan(db: Db, id: string): Promise<BanReport> {
         throw fail("NOT_FOUND", "BAN_NOT_FOUND")
     const { runId: _, ...report } = row.report
     const { accountId, lastPlayedAt, detectedAt } = report
-    const [repeated, edits] = await Promise.all([
-        db.select({ at: banReports.detectedAt }).from(banReports)
-            .where(and(eq(banReports.accountId, accountId), lastPlayedAt ? eq(banReports.lastPlayedAt, lastPlayedAt) : isNull(banReports.lastPlayedAt), gt(banReports.detectedAt, detectedAt)))
-            .orderBy(asc(banReports.detectedAt)),
+    const ofAccount = reports(sql`account_id = ${accountId}`)
+    const [{ rows: repeated }, edits] = await Promise.all([
+        db.execute<{ at: string }>(sql`
+            select later.detected_at as at from ${ofAccount} later join ${ofAccount} this on this.ban = later.ban
+            where this.id = ${id} and later.detected_at > this.detected_at order by later.detected_at`),
         lastPlayedAt ? db.select({ at: auditLog.ts }).from(auditLog)
-            .where(and(eq(auditLog.targetId, accountId), eq(auditLog.action, "account.update"), gt(auditLog.ts, lastPlayedAt), lte(auditLog.ts, detectedAt)))
+            .where(and(eq(auditLog.targetId, accountId), eq(auditLog.action, "account.update"), gt(auditLog.ts, lastPlayedAt), lte(auditLog.ts, detectedAt),
+                // A new password or schedule leaves the settings shown as they were.
+                sql`coalesce(${auditLog.meta}->'fields' ? 'plugins', true)`))
             .orderBy(desc(auditLog.ts)) : [],
     ])
     return {
         ...report, account: row.account, ownerId: row.ownerId, owner: row.owner, serverLabel: row.serverLabel,
         attacks: attacksBefore(report.snapshot.logs, lastPlayedAt, detectedAt),
-        repeatedAt: repeated.map(r => r.at), editedAt: edits.map(e => e.at),
+        repeatedAt: repeated.map(r => new Date(r.at)), editedAt: edits.map(e => e.at),
     }
 }
 

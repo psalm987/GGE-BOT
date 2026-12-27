@@ -18,7 +18,15 @@ function Note({ ban }: { ban: BanReport }) {
     const { t: tc } = useTranslation("common")
     const { message } = App.useApp()
     const queryClient = useQueryClient()
-    const [note, setNote] = useState(ban.note ?? "")
+    const saved = ban.note ?? ""
+    const [note, setNote] = useState(saved)
+    // Another admin's note replaces a draft nobody has changed, so an old one isn't saved over it.
+    const [seen, setSeen] = useState(saved)
+    if (seen !== saved) {
+        setSeen(saved)
+        if (note === seen)
+            setNote(saved)
+    }
     const save = useMutation(orpc.bans.setNote.mutationOptions({
         onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: orpc.bans.key() }); void message.success(t("bans.noteSaved")) },
         onError: error => void message.error(messageOf(error)),
@@ -26,7 +34,7 @@ function Note({ ban }: { ban: BanReport }) {
     return (
         <ParchmentCard title={t("bans.note")}>
             <Input.TextArea aria-label={t("bans.note")} placeholder={t("bans.notePlaceholder")} rows={3} maxLength={BAN_NOTE_MAX} showCount value={note} onChange={e => setNote(e.target.value)} />
-            <Button type="primary" style={{ marginTop: 24 }} loading={save.isPending} disabled={note.trim() === (ban.note ?? "")} onClick={() => save.mutate({ id: ban.id, note })}>{tc("action.save")}</Button>
+            <Button type="primary" style={{ marginTop: 24 }} loading={save.isPending} disabled={note.trim() === saved} onClick={() => save.mutate({ id: ban.id, note })}>{tc("action.save")}</Button>
         </ParchmentCard>
     )
 }

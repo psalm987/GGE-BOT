@@ -12,12 +12,13 @@
 
 | Question | Decision |
 |---|---|
-| Restarting a banned account saves another report | Reports of one account with the same `last_played_at` are one ban, because no login succeeded between them. The first report stands for it, as it is nearest to the play. The row says how often the ban was found again. |
+| Restarting a banned account saves another report | A report is of a new ban only when the bot played after the account's report before it. Otherwise no login succeeded between them, and they are one ban. The first report stands for it, as it is nearest to the play. The row says how often the ban was found again. |
 | Counting began inside the range, or too late for the period before | The rate covers only the hours counted, the earlier rate says "No earlier data", and nothing is marked New. |
 | How a refusal is worded | Plugin key, command and error code, as on the Audit page. The plain sentences live in the player app. |
 | Plugins every bot runs (`force` or `hidden`) | Left out of the plugin count and of what bans share: they are in every ban. |
 | When an attack count is a floor | The kept lines don't reach back the full hour, and either the 500-line cap was met or the hour is past the 7 days lines are kept. |
 | Settings the player changed since the last play | A warning with the times of the `account.update` audit entries between the last play and the ban being found. |
+| The proxy on a ban | It is the one the refused login used. If the proxy changed between the last play and that login, the page doesn't say so. |
 | The note's audit entry | It is filed under the account, with the report's id and without the text. |
 | Pull requests | One for both pages. They share the server list, the URL filters and the navigation. |
 
@@ -58,7 +59,7 @@
 ### Task 3: Review and full checks
 
 - [x] Say in the skill that both steps run alone. They clear `problem_hours` and `ban_reports` in the dev database.
-- [ ] Have an independent reviewer read the branch, above all the SQL in `bans.ts`.
-- [ ] Run the API, UI and i18n suites one at a time, then typecheck and lint.
-- [ ] Before each commit that changes code, run the project's `verify` skill.
+- [x] Have an independent reviewer read the branch, above all the SQL in `bans.ts`.
+- [x] Run the API, UI and i18n suites one at a time, then typecheck and lint.
+- [x] Before each commit that changes code, run the project's `verify` skill.
 - [ ] Ask the user before pushing. The pull request goes to `refactor/monorepo`, never `main`.

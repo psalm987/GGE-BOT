@@ -1,5 +1,5 @@
 import * as z from "zod"
-import { PluginName } from "./admin-problems.ts"
+import { PluginName, ServerId } from "./admin-problems.ts"
 import { BanSnapshot } from "./ban-reports.ts"
 import { Page, Search } from "./schemas.ts"
 
@@ -8,7 +8,7 @@ export const BAN_SHARE_MIN = 5
 
 export const BansInput = Page.extend({
     /** Matches an account name or its owner's username. */
-    search: Search, serverId: z.number().int().positive().optional(), accountId: z.uuid().optional(),
+    search: Search, serverId: ServerId.optional(), accountId: z.uuid().optional(),
     /** These two match only bans that have a report. */
     plugin: PluginName.optional(), proxyId: z.uuid().optional(),
 })

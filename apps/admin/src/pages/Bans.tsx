@@ -8,9 +8,9 @@ import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
 import { AttackCount, banLength, when } from "../components/ban-text.tsx"
-import { useListParams } from "../components/useListParams.ts"
+import { PLUGIN, ROW_ID, SERVER, useListParams } from "../components/useListParams.ts"
 
-const FILTERS = { plugin: /^.{1,100}$/, server: /^\d{1,9}$/, proxy: /^[0-9a-f-]{36}$/ }
+const FILTERS = { plugin: PLUGIN, server: SERVER, proxy: ROW_ID }
 
 /** Each plugin's and proxy's share of the bans beside its share of the accounts running now, so a plugin everyone uses doesn't stand out. */
 function Shares({ shares }: { shares: BanShares }) {

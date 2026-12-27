@@ -67,6 +67,19 @@ describe("bans.list", () => {
         expect((await admin.api.bans.list({})).items).toMatchObject([{ reportId: first, repeats: 1, lastPlayedAt: null, attacks: null }])
     })
 
+    test("a repeat whose last play is worked out differently later is still the same ban, and a ban after more play is a new one", async () => {
+        const id = await account("Ironhold")
+        const first = await ban(id, { detectedAt: ago(20 * DAY), lastPlayedAt: ago(20 * DAY + 5 * HOUR) })
+        await ban(id, { detectedAt: ago(12 * DAY), lastPlayedAt: ago(20 * DAY + HOUR) })
+        await ban(id, { detectedAt: ago(11 * DAY), lastPlayedAt: new Date(now - 20 * DAY + 2000) })
+        await ban(id, { detectedAt: ago(10 * DAY), lastPlayedAt: null })
+        const next = await ban(id, { detectedAt: ago(DAY), lastPlayedAt: ago(2 * DAY) })
+
+        expect((await admin.api.bans.list({})).items.map(b => [b.reportId, b.repeats])).toEqual([[next, 0], [first, 3]])
+        expect((await admin.api.bans.get({ id: first })).repeatedAt).toEqual([ago(12 * DAY), ago(11 * DAY), ago(10 * DAY)])
+        expect((await admin.api.bans.get({ id: next })).repeatedAt).toEqual([])
+    })
+
     test("a banned run without a report is listed, and one with a report isn't listed twice", async () => {
         const id = await account("Oldban")
         const [bare, reported] = await api.db.insert(botRuns).values([
@@ -143,7 +156,8 @@ describe("one ban", () => {
         const id = await account("Ironhold")
         const report = await ban(id, { detectedAt: ago(4 * HOUR) })
         await ban(id, { detectedAt: ago(2 * HOUR) })
-        await api.db.insert(auditLog).values([10, 4.5, 3].map(hours => ({ action: "account.update", targetType: "account", targetId: id, ts: ago(hours * HOUR) })))
+        await api.db.insert(auditLog).values([10, 4.5, 3].map(hours => ({ action: "account.update", targetType: "account", targetId: id, ts: ago(hours * HOUR), meta: { fields: ["plugins"] } })))
+        await api.db.insert(auditLog).values({ action: "account.update", targetType: "account", targetId: id, ts: ago(4.2 * HOUR), meta: { fields: ["password"] } })
 
         expect(await admin.api.bans.get({ id: report })).toMatchObject({
             id: report, account: "Ironhold", owner: "warlord", note: null, snapshot: snapshot(), repeatedAt: [ago(2 * HOUR)], editedAt: [ago(4.5 * HOUR)],

@@ -10,7 +10,7 @@ export const PROBLEM_ACCOUNTS_MAX = 200
 
 /** A plugin key, or the core script a refusal was filed under. */
 export const PluginName = z.string().trim().min(1).max(100)
-const ServerId = z.number().int().positive()
+export const ServerId = z.number().int().positive().max(2 ** 31 - 1)
 
 export const ProblemsInput = z.object({ range: ProblemRange, plugin: PluginName.optional(), serverId: ServerId.optional() })
 

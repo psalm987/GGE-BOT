@@ -8,12 +8,12 @@ import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { client, orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
 import { duration } from "../components/ban-text.tsx"
-import { useListParams } from "../components/useListParams.ts"
+import { PLUGIN, SERVER, useListParams } from "../components/useListParams.ts"
 
 type Affected = Awaited<ReturnType<typeof client.problems.accounts>>[number]
 
 const RANGES = Object.keys(PROBLEM_RANGES) as ProblemRange[]
-const FILTERS = { range: RANGES, plugin: /^.{1,100}$/, server: /^\d{1,9}$/ }
+const FILTERS = { range: RANGES, plugin: PLUGIN, server: SERVER }
 const REFRESH_MS = 60_000
 const hourText = (hour: Date) => dayjs(hour).format("D MMM HH:mm")
 
@@ -21,7 +21,7 @@ const hourText = (hour: Date) => dayjs(hour).format("D MMM HH:mm")
 function AffectedAccounts({ group: { plugin, command, error }, range, serverId }: { group: ProblemGroup; range: ProblemRange; serverId: number | undefined }) {
     const { t } = useTranslation("admin")
     const { t: tc } = useTranslation("common")
-    const accounts = useQuery(orpc.problems.accounts.queryOptions({ input: { range, plugin, command, error, serverId } }))
+    const accounts = useQuery(orpc.problems.accounts.queryOptions({ input: { range, plugin, command, error, serverId }, refetchInterval: REFRESH_MS }))
     if (accounts.error)
         return <QueryError error={accounts.error} onRetry={() => void accounts.refetch()} />
     return (
