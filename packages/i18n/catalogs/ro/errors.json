@@ -77,6 +77,7 @@
   "STORE_BUSY": "O altă achiziție pentru acest cont este încă în curs. Așteaptă să se termine.",
   "STORE_SLOW": "Botul nu a răspuns la timp. Încearcă din nou peste o clipă.",
   "STORE_REQUEST_REUSED": "Această achiziție a fost deja trimisă cu alte detalii. Începe-o din nou.",
+  "PLUGIN_NOT_BLOCKABLE": "Acest plugin nu poate fi oprit, deoarece toți boții sau alte pluginuri au nevoie de el.",
   "PLUGIN_UNKNOWN": "plugin necunoscut {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "opțiune necunoscută {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} trebuie să fie între {{min}} și {{max}}",

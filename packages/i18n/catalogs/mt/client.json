@@ -1625,5 +1625,8 @@
   "wheelWins.kind.currency": "Muniti u tokens",
   "wheelWins.kind.unit": "Truppi u għodod",
   "wheelWins.kind.building": "Dekorazzjonijiet",
-  "wheelWins.kind.other": "Oħrajn"
+  "wheelWins.kind.other": "Oħrajn",
+  "alerts.blockedPlugin": "GGE Command tefa l-plugin {{plugin}}",
+  "plugins.blocked": "Mitfi minn GGE Command",
+  "plugins.blockedBody": "Is-settings tiegħek jinżammu, u jerġa’ jaħdem meta jinxtegħel mill-ġdid."
 }

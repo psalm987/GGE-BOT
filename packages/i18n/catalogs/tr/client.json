@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Para birimleri ve jetonlar",
   "wheelWins.kind.unit": "Birlikler ve aletler",
   "wheelWins.kind.building": "Dekorlar",
-  "wheelWins.kind.other": "Diğer"
+  "wheelWins.kind.other": "Diğer",
+  "alerts.blockedPlugin": "{{plugin}}, GGE Command tarafından kapatıldı",
+  "plugins.blocked": "GGE Command tarafından kapatıldı",
+  "plugins.blockedBody": "Ayarlarınız korunur ve eklenti yeniden açıldığında çalışmaya devam eder."
 }

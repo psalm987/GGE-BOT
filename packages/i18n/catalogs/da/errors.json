@@ -73,6 +73,7 @@
   "STORE_BUSY": "Et andet køb for denne konto er stadig i gang. Vent, til det er færdigt.",
   "STORE_SLOW": "Botten svarede ikke i tide. Prøv igen om et øjeblik.",
   "STORE_REQUEST_REUSED": "Dette køb er allerede sendt med andre oplysninger. Start forfra.",
+  "PLUGIN_NOT_BLOCKABLE": "Dette plugin kan ikke slås fra, fordi alle bots eller andre plugins har brug for det.",
   "PLUGIN_UNKNOWN": "ukendt plugin {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "ukendt indstilling {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} skal ligge mellem {{min}} og {{max}}",

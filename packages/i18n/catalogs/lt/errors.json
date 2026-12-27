@@ -81,6 +81,7 @@
   "STORE_BUSY": "Šiai paskyrai dar vykdomas kitas pirkimas. Palaukite, kol jis baigsis.",
   "STORE_SLOW": "Botas neatsakė laiku. Po akimirkos bandykite dar kartą.",
   "STORE_REQUEST_REUSED": "Šis pirkimas jau išsiųstas su kitais duomenimis. Pradėkite iš naujo.",
+  "PLUGIN_NOT_BLOCKABLE": "Šio papildinio išjungti negalima, nes jo reikia visiems botams arba kitiems papildiniams.",
   "PLUGIN_UNKNOWN": "nežinomas papildinys {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "nežinoma parinktis {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} turi būti nuo {{min}} iki {{max}}",

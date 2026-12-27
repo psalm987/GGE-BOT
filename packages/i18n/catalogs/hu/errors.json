@@ -73,6 +73,7 @@
   "STORE_BUSY": "Ennél a fióknál még folyamatban van egy másik vásárlás. Várd meg, amíg befejeződik.",
   "STORE_SLOW": "A bot nem válaszolt időben. Próbáld újra egy pillanat múlva.",
   "STORE_REQUEST_REUSED": "Ezt a vásárlást már más adatokkal elküldték. Kezdd újra.",
+  "PLUGIN_NOT_BLOCKABLE": "Ez a bővítmény nem kapcsolható ki, mert minden botnak vagy más bővítményeknek szükségük van rá.",
   "PLUGIN_UNKNOWN": "ismeretlen bővítmény: {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "ismeretlen beállítás: {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} értéke {{min}} és {{max}} között legyen",

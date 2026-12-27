@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Valuta en munten",
   "wheelWins.kind.unit": "Troepen en gereedschap",
   "wheelWins.kind.building": "Decoraties",
-  "wheelWins.kind.other": "Overig"
+  "wheelWins.kind.other": "Overig",
+  "alerts.blockedPlugin": "{{plugin}} is uitgeschakeld door GGE Command",
+  "plugins.blocked": "Uitgeschakeld door GGE Command",
+  "plugins.blockedBody": "Je instellingen blijven bewaard en hij gaat verder zodra hij weer is ingeschakeld."
 }

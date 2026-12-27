@@ -73,6 +73,7 @@
   "STORE_BUSY": "Für dieses Konto läuft noch ein anderer Kauf. Wartet, bis er abgeschlossen ist.",
   "STORE_SLOW": "Der Bot hat nicht rechtzeitig geantwortet. Versucht es gleich noch einmal.",
   "STORE_REQUEST_REUSED": "Dieser Kauf wurde bereits mit anderen Angaben gesendet. Beginnt ihn noch einmal.",
+  "PLUGIN_NOT_BLOCKABLE": "Dieses Plugin kann nicht ausgeschaltet werden, weil alle Bots oder andere Plugins es brauchen.",
   "PLUGIN_UNKNOWN": "unbekanntes Plugin {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "unbekannte Option {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} muss zwischen {{min}} und {{max}} liegen",

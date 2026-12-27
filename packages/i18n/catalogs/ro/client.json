@@ -1565,5 +1565,8 @@
   "wheelWins.kind.currency": "Monede și jetoane",
   "wheelWins.kind.unit": "Trupe și unelte",
   "wheelWins.kind.building": "Decorațiuni",
-  "wheelWins.kind.other": "Altele"
+  "wheelWins.kind.other": "Altele",
+  "alerts.blockedPlugin": "{{plugin}} a fost oprit de GGE Command",
+  "plugins.blocked": "Oprit de GGE Command",
+  "plugins.blockedBody": "Setările tale se păstrează, iar pluginul va rula din nou după ce este repornit."
 }

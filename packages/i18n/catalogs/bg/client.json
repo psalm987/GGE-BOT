@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Валути и жетони",
   "wheelWins.kind.unit": "Войски и инструменти",
   "wheelWins.kind.building": "Декорации",
-  "wheelWins.kind.other": "Други"
+  "wheelWins.kind.other": "Други",
+  "alerts.blockedPlugin": "GGE Command изключи плъгина {{plugin}}",
+  "plugins.blocked": "Изключен от GGE Command",
+  "plugins.blockedBody": "Настройките ви се запазват и плъгинът ще работи отново, когато бъде включен."
 }

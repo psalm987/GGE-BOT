@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Valuta og poletter",
   "wheelWins.kind.unit": "Tropper og værktøj",
   "wheelWins.kind.building": "Dekorationer",
-  "wheelWins.kind.other": "Andet"
+  "wheelWins.kind.other": "Andet",
+  "alerts.blockedPlugin": "{{plugin}} er slået fra af GGE Command",
+  "plugins.blocked": "Slået fra af GGE Command",
+  "plugins.blockedBody": "Dine indstillinger er bevaret, og det kører igen, når det bliver slået til."
 }

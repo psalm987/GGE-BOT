@@ -73,6 +73,7 @@
   "STORE_BUSY": "Bu hesap için başka bir satın alma hâlâ sürüyor. Bitmesini bekleyin.",
   "STORE_SLOW": "Bot zamanında yanıt vermedi. Birazdan tekrar deneyin.",
   "STORE_REQUEST_REUSED": "Bu satın alma zaten farklı bilgilerle gönderildi. Yeniden başlatın.",
+  "PLUGIN_NOT_BLOCKABLE": "Bu eklenti kapatılamaz, çünkü tüm botlar veya başka eklentiler ona ihtiyaç duyuyor.",
   "PLUGIN_UNKNOWN": "bilinmeyen eklenti {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "bilinmeyen seçenek {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} {{min}} ile {{max}} arasında olmalı",

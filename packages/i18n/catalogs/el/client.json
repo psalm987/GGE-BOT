@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Νομίσματα και μάρκες",
   "wheelWins.kind.unit": "Στρατεύματα και εργαλεία",
   "wheelWins.kind.building": "Διακοσμήσεις",
-  "wheelWins.kind.other": "Άλλα"
+  "wheelWins.kind.other": "Άλλα",
+  "alerts.blockedPlugin": "Το GGE Command απενεργοποίησε το πρόσθετο {{plugin}}",
+  "plugins.blocked": "Απενεργοποιήθηκε από το GGE Command",
+  "plugins.blockedBody": "Οι ρυθμίσεις σας διατηρούνται και θα λειτουργήσει ξανά μόλις ενεργοποιηθεί."
 }

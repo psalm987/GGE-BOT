@@ -1535,5 +1535,8 @@
   "wheelWins.kind.currency": "Pénznemek és zsetonok",
   "wheelWins.kind.unit": "Csapatok és eszközök",
   "wheelWins.kind.building": "Dísztárgyak",
-  "wheelWins.kind.other": "Egyéb"
+  "wheelWins.kind.other": "Egyéb",
+  "alerts.blockedPlugin": "A GGE Command kikapcsolta: {{plugin}}",
+  "plugins.blocked": "A GGE Command kikapcsolta",
+  "plugins.blockedBody": "A beállításaid megmaradnak, és újra működni fog, amint visszakapcsoljuk."
 }

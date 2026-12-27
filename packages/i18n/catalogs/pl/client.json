@@ -1595,5 +1595,8 @@
   "wheelWins.kind.currency": "Waluty i żetony",
   "wheelWins.kind.unit": "Wojska i narzędzia",
   "wheelWins.kind.building": "Dekoracje",
-  "wheelWins.kind.other": "Inne"
+  "wheelWins.kind.other": "Inne",
+  "alerts.blockedPlugin": "GGE Command wyłączyło wtyczkę {{plugin}}",
+  "plugins.blocked": "Wyłączone przez GGE Command",
+  "plugins.blockedBody": "Twoje ustawienia są zachowane, a wtyczka ruszy, gdy zostanie ponownie włączona."
 }

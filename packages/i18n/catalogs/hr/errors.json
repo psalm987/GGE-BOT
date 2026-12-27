@@ -77,6 +77,7 @@
   "STORE_BUSY": "Za ovaj račun još traje druga kupnja. Pričekajte da završi.",
   "STORE_SLOW": "Bot nije odgovorio na vrijeme. Pokušajte ponovno za trenutak.",
   "STORE_REQUEST_REUSED": "Ova kupnja već je poslana s drugim podacima. Započnite je ponovno.",
+  "PLUGIN_NOT_BLOCKABLE": "Ovaj se dodatak ne može isključiti jer ga trebaju svi botovi ili drugi dodaci.",
   "PLUGIN_UNKNOWN": "nepoznat dodatak {{plugin}}",
   "PLUGIN_OPTION_UNKNOWN": "nepoznata opcija {{plugin}}.{{option}}",
   "PLUGIN_OPTION_RANGE": "{{where}} mora biti između {{min}} i {{max}}",

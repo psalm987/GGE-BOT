@@ -1565,5 +1565,8 @@
   "wheelWins.kind.currency": "Valūtas un žetoni",
   "wheelWins.kind.unit": "Karaspēks un rīki",
   "wheelWins.kind.building": "Dekorācijas",
-  "wheelWins.kind.other": "Cits"
+  "wheelWins.kind.other": "Cits",
+  "alerts.blockedPlugin": "GGE Command izslēdza spraudni {{plugin}}",
+  "plugins.blocked": "Izslēdza GGE Command",
+  "plugins.blockedBody": "Jūsu iestatījumi ir saglabāti, un spraudnis atsāks darbu, kad to atkal ieslēgs."
 }

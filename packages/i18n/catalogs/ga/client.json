@@ -1625,5 +1625,8 @@
   "wheelWins.kind.currency": "Airgeadra agus dearbháin",
   "wheelWins.kind.unit": "Trúpaí agus uirlisí",
   "wheelWins.kind.building": "Maisiúcháin",
-  "wheelWins.kind.other": "Eile"
+  "wheelWins.kind.other": "Eile",
+  "alerts.blockedPlugin": "Mhúch GGE Command an breiseán {{plugin}}",
+  "plugins.blocked": "Múchta ag GGE Command",
+  "plugins.blockedBody": "Coimeádtar do shocruithe, agus rithfidh sé arís nuair a chuirfear ar siúl é."
 }

@@ -1565,5 +1565,8 @@
   "wheelWins.kind.currency": "Valute i žetoni",
   "wheelWins.kind.unit": "Postrojbe i alati",
   "wheelWins.kind.building": "Ukrasi",
-  "wheelWins.kind.other": "Ostalo"
+  "wheelWins.kind.other": "Ostalo",
+  "alerts.blockedPlugin": "GGE Command isključio je dodatak {{plugin}}",
+  "plugins.blocked": "Isključio GGE Command",
+  "plugins.blockedBody": "Vaše postavke ostaju sačuvane, a dodatak će raditi kad se ponovno uključi."
 }

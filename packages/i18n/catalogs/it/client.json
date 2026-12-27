@@ -1565,5 +1565,8 @@
   "wheelWins.kind.currency": "Valute e gettoni",
   "wheelWins.kind.unit": "Truppe e strumenti",
   "wheelWins.kind.building": "Decorazioni",
-  "wheelWins.kind.other": "Altro"
+  "wheelWins.kind.other": "Altro",
+  "alerts.blockedPlugin": "{{plugin}} è stato disattivato da GGE Command",
+  "plugins.blocked": "Disattivato da GGE Command",
+  "plugins.blockedBody": "Le tue impostazioni sono conservate e riprenderà quando verrà riattivato."
 }
