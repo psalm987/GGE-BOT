@@ -19,7 +19,7 @@
 - Branch `feat/plugin-off-switch` from `refactor/monorepo`, which is also the PR target. Never target `main`.
 - The machine has four cores. Run at most two test commands at once, and only one that uses Postgres heavily.
 - Before each commit that changes code, run the project's `verify` skill. Docs and tests alone don't need it.
-- One runner test fails without these changes: `supervisor.test.ts`, "a worker's shop list is kept under its account's server". On a loaded machine others in that file time out now and then, a different one each time: the two kick tests and "an event bot that drops right after it logs in" did once each. Run the file again on its own before you look for a cause.
+- On a loaded machine tests in `supervisor.test.ts` time out now and then, a different one each time: the two kick tests and "an event bot that drops right after it logs in" did once each. Run the file again on its own before you look for a cause.
 - A known fault, not from this work: the status `KICKED` is written without waiting, so it can land after "Paused: you're playing on another device" and hide it. The wait itself holds. The new tests check the timer, not the text.
 - `pnpm dev` keeps the runner off. Never test this against the live game.
 
@@ -47,7 +47,7 @@
 
 | File | Change |
 |---|---|
-| `packages/db/src/schema.ts`, `packages/db/drizzle/0049_plugin_blocks.sql` | Table and trigger |
+| `packages/db/src/schema.ts`, `packages/db/drizzle/0050_plugin_blocks.sql` | Table and trigger |
 | `packages/contracts/src/plugin-blocks.ts` | New. The map, which plugins the blocks stop, and the admin types |
 | `packages/contracts/src/index.ts`, `plugins.ts`, `alerts.ts` | Procedures, `blocked` and `blockedPlugins` |
 | `apps/runner/src/specs.ts`, `supervisor.ts` | Leaves plugins out; keeps the waits |
@@ -89,11 +89,11 @@
 - [ ] **Generate the migration**
 
 Run: `cd packages/db && npx drizzle-kit generate --name plugin_blocks`
-Expected: `drizzle/0049_plugin_blocks.sql`. If another migration took 0049, keep the number it gives.
+Expected: `drizzle/0050_plugin_blocks.sql`. If another migration took 0050, keep the number it gives.
 
 - [ ] **Append the trigger by hand**, so the file reads:
 
-`packages/db/drizzle/0049_plugin_blocks.sql`:
+`packages/db/drizzle/0050_plugin_blocks.sql`:
 
 ```sql
 CREATE TABLE "plugin_blocks" (
@@ -584,7 +584,7 @@ Today a restart clears the timer of a bot that is waiting for its player, so any
          const gap = (ms: number): { ms: number; status: StatusPatch } => ({ ms, status: { actualState: "starting", lastError: `Logging in in ${seconds(ms)}s; logins of one account are at least a minute apart` } })
 ```
 
-- [ ] **Run:** `cd apps/runner && npx vitest run test/plugin-blocks.test.ts test/supervisor.test.ts`. Expected: only the shop-list test fails.
+- [ ] **Run:** `cd apps/runner && npx vitest run test/plugin-blocks.test.ts test/supervisor.test.ts`. Expected: PASS.
 
 ### Task 4: The API
 
@@ -1415,5 +1415,5 @@ git commit -m "feat(i18n): the plugin off switch in every language" -m "Co-Autho
 - [ ] `docs/deployment/operations.md`: when a plugin gets accounts refused or banned, turn it off under Control. Say that every bot with it logs out and in again, about 2 seconds apart (50 bots take about 100 seconds), and that a bot waiting for its player keeps waiting.
 - [ ] Run `pnpm build` in `apps/docs`. CI isn't running, and a new error code can break it.
 - [ ] One independent review of the branch, then fix what it finds. Ask it to look hardest at `holds`: every way a start can happen, and every way a hold can stay too long.
-- [ ] Run the runner, API, contracts, i18n, UI and client suites, then `pnpm typecheck` and `pnpm lint`. Expected: only the shop-list test fails.
+- [ ] Run the runner, API, contracts, i18n, UI and client suites, then `pnpm typecheck` and `pnpm lint`. Expected: PASS.
 - [ ] Push and open a pull request only when the user asks.
