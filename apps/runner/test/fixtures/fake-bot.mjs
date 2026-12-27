@@ -78,7 +78,7 @@ switch (mode) {
     // falls through
     case "wheel":
         if (mode === "wheel") {
-            const prizes = [{ id: "currency:SLWT", kind: "currency", name: "Affluence tickets", amount: 2 }]
+            const prizes = [{ id: "currency:SLWT", kind: "currency", name: "Affluence tickets", wins: 1, amount: 2 }]
             post([35, { wheel: "affluence", tickets: 1, at: 1_800_000_000_000, prizes }])
             post([35, { wheel: "roulette", tickets: 1, at: 1_800_000_000_000, prizes }])
         }

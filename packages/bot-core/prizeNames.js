@@ -65,7 +65,7 @@ function relicId({ EQ, GEM }) {
     return `${kind}:${Number.isInteger(type) && Number.isInteger(tier) ? `${type}-${tier}` : "unknown"}`
 }
 
-/** One prize, `[key, ...values]`, as `{ id, kind, name, amount }`, with no amount for a single thing. */
+/** One prize, `[key, ...values]`, as `{ id, kind, name, amount }`, with no amount when it names none. */
 function readPrize([key, ...values], lang) {
     const [value] = values
     if (key == "RI")
@@ -104,10 +104,18 @@ function readPrize([key, ...values], lang) {
  */
 function readPrizes(prizes) {
     const lang = englishTexts()
-    return (Array.isArray(prizes) ? prizes : []).map(prize => readPrize(Array.isArray(prize) ? prize : [String(prize)], lang))
+    return (Array.isArray(prizes) ? prizes : []).filter(Array.isArray).map(prize => {
+        const read = readPrize(prize, lang)
+        return { ...read, amount: Number.isInteger(read.amount) && read.amount >= 0 ? read.amount : 1 }
+    })
 }
 
-/** Prizes from readPrizes as one line of the log. */
-const prizeText = prizes => prizes.map(({ name, amount }) => amount === undefined ? name : `${name} x${amount}`).join(", ")
+/** Prizes from readPrizes as one line of the log. The amounts of prizes with the same name are added up. */
+function prizeText(prizes) {
+    const totals = new Map()
+    for (const { name, amount } of prizes)
+        totals.set(name, (totals.get(name) ?? 0) + amount)
+    return [...totals].map(([name, amount]) => `${name} x${amount}`).join(", ")
+}
 
 module.exports = { readPrizes, prizeText }

@@ -303,19 +303,15 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             return (row?.resources as { wheelSpins?: unknown } | null | undefined)?.wheelSpins
         },
 
-        /** Adds one spin's prizes to what the wheel won that day. A deleted account is left alone. */
+        /** Adds what some spins won to the wheel's day. A deleted account is left alone. */
         async addWheelPrizes(accountId: string, { wheel, tickets, at, prizes }: WheelSpun) {
+            if (!prizes.length)
+                return
             const lastAt = new Date(at)
             const day = lastAt.toISOString().slice(0, 10)
-            const rows = new Map<string, typeof wheelPrizes.$inferInsert>()
-            for (const { id, kind, name, amount } of prizes) {
-                const row = rows.get(id) ?? { accountId, wheel, day, prize: id, kind, name, wins: 0, amount: 0, tickets: rows.size ? 0 : tickets, lastAt }
-                rows.set(id, { ...row, wins: row.wins + 1, amount: row.amount + amount })
-            }
-            if (!rows.size)
-                return
+            const rows = prizes.map(({ id, ...prize }, i) => ({ accountId, wheel, day, prize: id, ...prize, tickets: i === 0 ? tickets : 0, lastAt }))
             try {
-                await db.insert(wheelPrizes).values([...rows.values()]).onConflictDoUpdate({
+                await db.insert(wheelPrizes).values(rows).onConflictDoUpdate({
                     target: [wheelPrizes.accountId, wheelPrizes.wheel, wheelPrizes.day, wheelPrizes.prize],
                     set: {
                         kind: sql`excluded.kind`, name: sql`excluded.name`, lastAt: sql`greatest(${wheelPrizes.lastAt}, excluded.last_at)`,

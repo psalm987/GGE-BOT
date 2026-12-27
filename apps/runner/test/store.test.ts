@@ -480,8 +480,8 @@ test("a feed for an account with no status yet, or one deleted meanwhile, is dro
 })
 
 describe("what the wheels won", () => {
-    const spin = (at: string, prizes: { id: string; amount: number; name?: string }[], tickets = 1) =>
-        ({ wheel: "affluence" as const, tickets, at: Date.parse(at), prizes: prizes.map(prize => ({ kind: "currency" as const, name: prize.id, ...prize })) })
+    const spin = (at: string, prizes: { id: string; amount: number; name?: string; wins?: number }[], tickets = 1) =>
+        ({ wheel: "affluence" as const, tickets, at: Date.parse(at), prizes: prizes.map(prize => ({ kind: "currency" as const, name: prize.id, wins: 1, ...prize })) })
     const wonBy = async (id: string) => (await db.select().from(wheelPrizes).where(eq(wheelPrizes.accountId, id)).orderBy(asc(wheelPrizes.day), asc(wheelPrizes.prize)))
         .map(({ day, prize, name, wins, amount, tickets }) => ({ day, prize, name, wins, amount, tickets }))
 
@@ -499,8 +499,8 @@ describe("what the wheels won", () => {
         ])
     })
 
-    test("counts a spin's tickets once, whatever number of prizes it won", async () => {
-        await store.addWheelPrizes(accountId, spin("2026-12-27T10:00:00Z", [{ id: "a", amount: 1 }, { id: "a", amount: 2 }, { id: "b", amount: 1 }], 30))
+    test("counts the tickets of the spins once, whatever number of prizes they won", async () => {
+        await store.addWheelPrizes(accountId, spin("2026-12-27T10:00:00Z", [{ id: "a", amount: 3, wins: 2 }, { id: "b", amount: 1 }], 30))
         expect(await wonBy(accountId)).toMatchObject([{ prize: "a", wins: 2, amount: 3, tickets: 30 }, { prize: "b", wins: 1, amount: 1, tickets: 0 }])
     })
 

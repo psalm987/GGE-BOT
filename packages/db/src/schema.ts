@@ -366,8 +366,8 @@ export const problemHours = pgTable("problem_hours", {
 
 /**
  * What the wheels won on each account, one row per wheel, UTC day and prize. Kept as long as the account is, since the
- * log lines that name each prize go after a few days. The rows' `tickets` add up to what the spins took: a spin that
- * won several prizes counts its tickets on the first.
+ * log lines that name each prize go after a few days. The rows' `tickets` add up to what the spins took; one row
+ * alone doesn't say what its own prize took.
  */
 export const wheelPrizes = pgTable("wheel_prizes", {
     accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),

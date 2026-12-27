@@ -114,13 +114,14 @@ export const WheelPrizeKind = z.enum(["relic", "equipment", "buildItem", "box", 
 export type WheelPrizeKind = z.infer<typeof WheelPrizeKind>
 
 /**
- * A worker's WheelSpun message: one spin of a wheel, the tickets it took and what it won. A prize's `id` is the same
- * each time it is won (`unit:216`, `relic:2-7`), and `name` is the game's English name for it.
+ * A worker's WheelSpun message: some spins of one wheel, the tickets they took and what they won, each prize once with
+ * the `wins` that paid it and the `amount` they came to. A prize's `id` is the same each time it is won (`unit:216`,
+ * `relic:2-7`), and `name` is the game's English name for it.
  */
 export const WheelSpun = z.object({
     wheel: Wheel,
     tickets: z.number().int().min(0),
     at: z.number().int(),
-    prizes: z.array(z.object({ id: z.string().min(1).max(100), kind: WheelPrizeKind, name: z.string().min(1).max(200), amount: z.number().int().min(0) })).max(20),
+    prizes: z.array(z.object({ id: z.string().min(1).max(100), kind: WheelPrizeKind, name: z.string().min(1).max(200), wins: z.number().int().min(1), amount: z.number().int().min(0) })).max(1000),
 })
 export type WheelSpun = z.infer<typeof WheelSpun>
