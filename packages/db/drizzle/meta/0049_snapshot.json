@@ -1,5 +1,5 @@
 {
-  "id": "1c07d081-acc2-4310-9f61-2adbba19e7ad",
+  "id": "84dc617e-77e1-4ff7-9def-02672e713ec2",
   "prevId": "2c48b74b-4ec3-448f-abf8-9bffdbc6b524",
   "version": "7",
   "dialect": "postgresql",
@@ -2511,63 +2511,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.plugin_blocks": {
-      "name": "plugin_blocks",
-      "schema": "",
-      "columns": {
-        "plugin_key": {
-          "name": "plugin_key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "plugin_blocks_created_by_users_id_fk": {
-          "name": "plugin_blocks_created_by_users_id_fk",
-          "tableFrom": "plugin_blocks",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "plugin_blocks_reason_valid": {
-          "name": "plugin_blocks_reason_valid",
-          "value": "char_length(\"plugin_blocks\".\"reason\") between 1 and 300"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.plugin_catalog": {
       "name": "plugin_catalog",
       "schema": "",
@@ -4279,6 +4222,103 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.wheel_prizes": {
+      "name": "wheel_prizes",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wheel": {
+          "name": "wheel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prize": {
+          "name": "prize",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wins": {
+          "name": "wins",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tickets": {
+          "name": "tickets",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_at": {
+          "name": "last_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wheel_prizes_account_id_game_accounts_id_fk": {
+          "name": "wheel_prizes_account_id_game_accounts_id_fk",
+          "tableFrom": "wheel_prizes",
+          "tableTo": "game_accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "wheel_prizes_account_id_wheel_day_prize_pk": {
+          "name": "wheel_prizes_account_id_wheel_day_prize_pk",
+          "columns": [
+            "account_id",
+            "wheel",
+            "day",
+            "prize"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

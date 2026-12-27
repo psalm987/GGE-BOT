@@ -26,6 +26,7 @@ import { detectLocale, setLocale } from "../services/i18n.ts"
 import { addEmail, changeEmail, changePassword, confirmEmailChange, deleteMe, resendVerification } from "./account.ts"
 import { currentUser, login, logout, requestPasswordReset, resetPassword, signup, tooMany, verifyEmail } from "./auth.ts"
 import { fail } from "../errors.ts"
+import { wheelWinnings } from "../services/wheel-winnings.ts"
 
 const os = implement(clientContract).$context<Ctx>()
 
@@ -128,6 +129,10 @@ export const clientRouter = os.router({
         problems: os.accounts.problems.use(verified).handler(async ({ context: { db, user }, input }) => {
             await getOwnedAccount(db, user.id, input.id)
             return accountProblems(db, input.id)
+        }),
+        wheelWinnings: os.accounts.wheelWinnings.use(verified).handler(async ({ context: { db, user }, input }) => {
+            await getOwnedAccount(db, user.id, input.id)
+            return wheelWinnings(db, input.id, input.period, input.wheel)
         }),
     },
     virtualPresets: {

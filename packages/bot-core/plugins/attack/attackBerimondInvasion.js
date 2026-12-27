@@ -94,7 +94,7 @@ const minTroopCount = 100
 const eventID = 85
 
 /** A camp the game refused as not ready (a refused screen, COOLING_DOWN, WONT_REACH_IN_TIME) is left alone this long. */
-const NOT_READY_HOLD_MS = 5 * 60_000
+const NOT_READY_HOLD_MS = 3 * 60_000
 /** Short of coins, the plugin waits this long before it tries again. */
 const COINS_WAIT_MS = 10 * 60_000
 /** With no camp to attack now, the plugin looks again after this long at least and at most, in milliseconds. */

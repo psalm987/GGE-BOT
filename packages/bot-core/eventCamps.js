@@ -109,7 +109,7 @@ function parseTarget(options) {
 }
 
 /** How long a plugin out of skips attacks only camps that are ready on their own before it tries a skip again. */
-const OUT_OF_SKIPS_MS = 5 * 60_000
+const OUT_OF_SKIPS_MS = 3 * 60_000
 /**
  * With skips, a camp whose hits before its wait are all on the way takes one more march this long after the last one
  * it was handed out for. Marches from one castle on one horse land in the order they left and as far apart, so each
@@ -123,9 +123,11 @@ const LANDING_GAP_MS = 4_000
  */
 const LANDED_HOLD_MS = 15_000
 /** A camp the game refused as not ready (a refused skip or screen, COOLING_DOWN, WONT_REACH_IN_TIME) is left alone this long. */
-const NOT_READY_HOLD_MS = 5 * 60_000
+const NOT_READY_HOLD_MS = 3 * 60_000
 /** When a camp can be attacked again, in epoch milliseconds: its wait counts from when the game last described it. */
 const readyAt = area => (area.timeSinceRequest ?? 0) + (Number(area.extraData[2]) || 0) * 1000
+/** The seconds left of a camp's wait, at least 1 while the game last said it waits. */
+const waitLeft = (area, now = Date.now()) => Math.max(1, Math.ceil((readyAt(area) - now) / 1000))
 
 /**
  * How many attacks a camp takes before one of them starts a wait: one for each camp with none from this camp on, and
@@ -205,6 +207,9 @@ function campQueue(target, areas = [], room = () => 1) {
             if (index < 0)
                 return undefined
             const [area] = areas.splice(index, 1)
+            // The game sends nothing when a wait runs out, so the camp would read as cooling for ever.
+            if (area.timeSinceRequest !== undefined && area.extraData[2] > 0 && readyAt(area) <= now)
+                area.extraData[2] = 0
             areas.push(area)
             lastPick.set(keyOf(area), now)
             return area
@@ -365,5 +370,5 @@ const eventCampTargets = profile => [{ kingdom: profile.kingdom, areaType: AreaT
 
 module.exports = {
     eventCampTargets, EVENT_PROFILES, TARGET_MODES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY, HIGHEST_DIFFICULTY, DAIMYO_RANKS, eventCampOptions, eventCampChecks, parseTarget, readyAt,
-    campQueue, LANDING_GAP_MS, LANDED_HOLD_MS, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, readDaimyoCastle, daimyoRanks,
+    campQueue, waitLeft, LANDING_GAP_MS, LANDED_HOLD_MS, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, readDaimyoCastle, daimyoRanks,
 }

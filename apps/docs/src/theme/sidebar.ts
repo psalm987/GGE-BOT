@@ -32,7 +32,7 @@ export const sidebar: Group[] = [
             { slug: "modules/troop-transfer" }, { slug: "modules/alliance-donations" }, { slug: "modules/native-village" },
             { slug: "modules/send-resources" }, { slug: "modules/castle-builder" }, { slug: "modules/feast-equipment" }],
     },
-    { label: "Account", translations: { de: "Konto", ar: "الحساب" }, items: [{ slug: "modules/wheel-spin" }, { slug: "modules/overseers" }, { slug: "modules/messages" }] },
+    { label: "Account", translations: { de: "Konto", ar: "الحساب" }, items: [{ slug: "modules/wheel-spin" }, { slug: "modules/overseers" }, { slug: "modules/food-manager" }, { slug: "modules/messages" }] },
     { label: "Discord", translations: { de: "Discord", ar: "Discord" }, items: [{ slug: "modules/discord-attacks" }, { slug: "modules/discord-events" }] },
     { label: "Plans", translations: { de: "Plans", ar: "Plans" }, items: [{ slug: "plans" }] },
     { label: "Help", translations: { de: "Hilfe", ar: "مساعدة" }, items: [{ slug: "troubleshooting" }, { slug: "faq" }, { slug: "errors" }, { slug: "alerts" }, { slug: "contact" }] },

@@ -475,6 +475,9 @@ function releaseClaim(lordID) {
         release(lordID)
 }
 
+/** A wait for a free commander this long is a gap in the attacks that the log explains. */
+const WAIT_TO_TELL_MS = 60_000
+
 /**
  * A free commander `plugin` may send, marked used, waiting for one to come home when none is free.
  *
@@ -517,7 +520,12 @@ const waitForCommanderAvailable = async (commanderWhitelist, filterCallback, sor
     let lordID = usableCommanders[0]?.lordID
 
     const waitStarted = Date.now()
-    lordID ??= await new Promise(resolve => claimNextFreed(draw, filterCallback, resolve))
+    if (lordID === undefined) {
+        const tell = setTimeout(() => console.log("commandersAllOut"), WAIT_TO_TELL_MS)
+        tell.unref?.()
+        lordID = await new Promise(resolve => claimNextFreed(draw, filterCallback, resolve))
+        clearTimeout(tell)
+    }
 
     if (Date.now() > waitStarted)
         metrics.count("bot_attack_idle_seconds_total", { cause: "no_free_commander" }, (Date.now() - waitStarted) / 1000)

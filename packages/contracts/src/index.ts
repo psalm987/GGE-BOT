@@ -2,6 +2,7 @@ import { oc, type ContractRouterClient } from "@orpc/contract"
 import * as z from "zod"
 import { BanNote, BanReport, BansInput, BansPage } from "./admin-bans.ts"
 import { ProblemAccount, ProblemAccountsInput, ProblemsInput, ProblemsOverview } from "./admin-problems.ts"
+import { WheelWinnings, WheelWinningsInput } from "./wheel-winnings.ts"
 import { AdminAnnouncement, Alerts, CreateAnnouncement, POINTS_NUDGE, UpdateAnnouncement } from "./alerts.ts"
 import {
     AdminPeriod, AdminPurchase, BillingConfig, BillingSettings, BillingStatus, Checkout, GrantDays, LicenseCode, MyPlan, Package, PaymentOutcome, Period, PlanRow, PointsRedemption,
@@ -45,6 +46,7 @@ export * from "./overseers.ts"
 export * from "./plans.ts"
 export * from "./plugin-checks.ts"
 export * from "./rift.ts"
+export * from "./wheel-winnings.ts"
 export * from "./worker-messages.ts"
 export * from "./plugin-blocks.ts"
 export * from "./plugins.ts"
@@ -143,6 +145,8 @@ export const clientContract = {
         runs: oc.input(RunsInput).output(z.array(Run)),
         /** The game's refusals of the account's requests, the latest first, at most PROBLEMS_KEPT of them. */
         problems: oc.input(Id).output(z.array(AccountProblem)),
+        /** What the account's wheels won in a period, added up per prize. */
+        wheelWinnings: oc.input(WheelWinningsInput).output(WheelWinnings),
     },
     /**
      * Named wave plans the attack plugins of all the caller's accounts can pick. Every call is scoped to the caller: another

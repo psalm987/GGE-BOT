@@ -226,7 +226,17 @@ function storeShopList({ accountName, eventId, entry, endsAt, seenAt }) {
             [account.id, eventId, JSON.stringify(entry), new Date(endsAt), new Date(seenAt)]))
 }
 
-module.exports = { databaseUrl, withDatabase, insertLogLine, insertNotification, insertResources, storeActualState, storeBanReports, storePluginSettings, storeProblemHours, storeProblems, storeSession, storeShopList }
+/** Replaces what the wheels won on an account. Each win is { prize, kind, name, wins, amount } with optional wheel, tickets and daysAgo. */
+const storeWheelPrizes = ({ accountName, prizes }) => withAccount(accountName, async (db, account) => {
+    await db.query("delete from wheel_prizes where account_id = $1", [account.id])
+    for (const { wheel = "affluence", daysAgo = 0, prize, kind, name, wins, amount, tickets = wins } of prizes) {
+        const at = new Date(Date.now() - daysAgo * 24 * 60 * 60_000)
+        await db.query("insert into wheel_prizes (account_id, wheel, day, prize, kind, name, wins, amount, tickets, last_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            [account.id, wheel, at.toISOString().slice(0, 10), prize, kind, name, wins, amount, tickets, at])
+    }
+})
+
+module.exports = { databaseUrl, withDatabase, insertLogLine, insertNotification, insertResources, storeActualState, storeBanReports, storePluginSettings, storeProblemHours, storeProblems, storeSession, storeShopList, storeWheelPrizes }
 
 if (require.main === module) {
     const [command, accountName, level, plugin, ...parts] = process.argv.slice(2)

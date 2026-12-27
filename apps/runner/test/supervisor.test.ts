@@ -7,7 +7,7 @@ import { and, asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
 import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule, type StoreRequest } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
-import { appSettings, banReports, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readSharedShopList, readStoreRequest, servers, users, type Db } from "@gge/db"
+import { appSettings, banReports, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readSharedShopList, readStoreRequest, servers, users, wheelPrizes, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { createActionFeed } from "../src/action-feed.ts"
 import { DiscordHub } from "../src/discord-hub.ts"
@@ -175,6 +175,20 @@ describe("game refusals", () => {
         expect(await db.select({ plugin: botProblems.plugin, command: botProblems.command, error: botProblems.error }).from(botProblems).where(eq(botProblems.accountId, id)))
             .toEqual([{ plugin: "attackKhan", command: "cra", error: "LORD_IS_USED" }])
         expect(warnings).toEqual([["dropped an invalid game refusal", id]])
+    })
+})
+
+describe("wheel spins", () => {
+    test("each one's prizes are kept for the account, and a malformed one is dropped with a warning", async () => {
+        const warnings: unknown[][] = []
+        supervisor = makeSupervisor({ logger: { warn: (...args) => void warnings.push(args), error() {} } })
+        const id = await addAccount("wheel-a")
+        await reconcile()
+
+        const won = () => db.select().from(wheelPrizes).where(eq(wheelPrizes.accountId, id))
+        await until(async () => (await won()).length === 1 && warnings.length === 1)
+        expect(await won()).toMatchObject([{ wheel: "affluence", day: "2027-01-15", prize: "currency:SLWT", wins: 1, amount: 2, tickets: 1 }])
+        expect(warnings).toEqual([["dropped an invalid wheel spin", id]])
     })
 })
 
@@ -759,9 +773,10 @@ describe("when a bot ends on its own", () => {
         await reconcile()
         await until(() => supervisor.running === 1)
 
-        worker.emit("message", [34, { eventId: 116, endsAt: Date.parse("2031-01-01T00:00:00Z"), entry: { PIDS: [3021, 3572] } }])
+        const endsAt = Date.now() + 3 * 24 * 60 * 60_000
+        worker.emit("message", [34, { eventId: 116, endsAt, entry: { PIDS: [3021, 3572] } }])
         await storeDesk.flush()
-        expect((await readSharedShopList(db, id, 116))?.listed).toMatchObject({ entry: { PIDS: [3021, 3572] }, endsAt: new Date("2031-01-01T00:00:00Z") })
+        expect((await readSharedShopList(db, id, 116))?.listed).toMatchObject({ entry: { PIDS: [3021, 3572] }, endsAt: new Date(endsAt) })
         await supervisor.stopAll("deploy")
     })
 

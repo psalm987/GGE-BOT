@@ -1,0 +1,84 @@
+---
+title: Food manager
+description: Send food to a castle that is about to run out, from your castle that can spare the most, by market cart or kingdom transfer.
+appRoute: /a/:accountId/account/food-manager
+plugin: foodManager
+sources:
+  - packages/bot-core/plugins/foodManager.js
+  - packages/bot-core/foodPlan.js
+  - packages/bot-core/castleSupply.js
+  - packages/bot-core/transferSkips.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="bread" size=32 /%}Keep your troops fed. The Food manager {% term id="module" %}module{% /term %} watches the food in your castles. When a castle is about to run out, it sends food from the castle that can spare the most.
+
+{% terms_on_page /%}
+
+It is not an attack {% term id="plugin" %}plugin{% /term %}, so it does not count toward your {% term id="attack-cap" %}attack cap{% /term %}. It starts in {% term id="log-only" %}Log only{% /term %}.
+
+## How it works {% #how-it-works %}
+
+1. A few minutes after your bot signs in, it reads the food of all your castles. It looks again every 20 to 30 minutes, and every 10 to 15 minutes while a castle runs low.
+2. For each castle, it works out how many hours the food lasts: the food in store, divided by what the castle eats each hour beyond what it grows. Food that lands before the castle runs out counts too.
+3. The castle that runs out first is helped first.
+4. A castle or {% term id="outpost" %}outpost{% /term %} in the same {% term id="kingdom" %}kingdom{% /term %} sends by market cart.
+5. If the castle is still low, a castle in another kingdom sends by kingdom transfer. A part of each transfer is lost on the way: 25% into the {% term id="great-empire" %}Great Empire{% /term %} and 20% into the other kingdoms. The bot sends that much more, so enough arrives.
+
+The {% term id="main-castle" %}main castle{% /term %} of each kingdom can receive food. Outposts only give. Your {% term id="storm-islands" %}Storm Islands{% /term %} castle has its own food sender in [Storms](/modules/storms/), and {% term id="berimond" %}Berimond{% /term %} is left alone.
+
+## What a castle keeps {% #keep %}
+
+A castle that gives food always keeps the larger of two amounts:
+
+- the fixed amount you set, 100,000 by default
+- enough food for itself for the hours you set, 24 by default
+
+It never keeps fewer hours than the hours below which a castle is sent food. Otherwise it would be the next castle to run out.
+
+The kingdoms you tick are the kingdoms that receive food. A castle in a kingdom you don't tick can still give some.
+
+## One transfer at a time {% #one-transfer %}
+
+The game takes one transfer of goods into a kingdom at a time. [Recruit, tools and heal](/modules/recruit-tools-heal/) and [Refinery and Toolsmith](/modules/refinery-toolsmith/) use the same transfer for wood, stone and other goods. When one is already on its way to a hungry castle, food waits until it lands. The next transfer is then kept for food.
+
+## Time skips {% #skips %}
+
+A kingdom transfer takes 2 hours. With **Skip a transfer that would land after the food runs out** on, the bot spends {% term id="time-skip" %}time skips{% /term %} only when the food would land too late, and only as many as it needs. Carts can't be skipped.
+
+## Test with Log only {% #log-only %}
+
+**Log only: write the transfer to the log instead of sending it** is on when you start. The bot writes each send to the {% term id="log" %}log{% /term %}, but sends nothing and spends no skips. Read the log for a day, then turn the setting off.
+
+## What it never does {% #never %}
+
+- It never spends {% term id="ruby" %}rubies{% /term %}.
+- It never takes a castle below what it keeps.
+- It never sends less than the smallest amount you set.
+- It never sends when the game doesn't answer with your castles' current food.
+
+## Read the status {% #status %}
+
+While the bot is running, the module's card on [Live map](/modules/live-map/#modules) tells you what the plugin did last:
+
+- **No castle is running out of food.**
+- **Sent** an amount of food to a castle.
+- **Food is on its way** to a castle that is low.
+- **No other castle can spare enough.** Lower what a castle keeps, or the smallest amount to send.
+- **Food goes there once the transfer already on its way lands.**
+- **The game refused to send food.** For the next hour the bot doesn't send that way from the castle that was refused.
+- **No castle to look after.** Tick a kingdom where you have a castle.
+
+## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.account" /%} in its sidebar, then the {% ui key="client:modules.food-manager.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
+
+{% settings plugin="foodManager" /%}
+
+## Not yet checked in the game {% #live-check %}
+
+This bot has not yet sent food by cart, or by transfer into a kingdom other than the Storm Islands, in the game. Watch the first sends after you turn Log only off.
+
+## Related errors {% #errors %}
+
+- [PLUGIN_OPTION_RANGE](/errors/#plugin-option-range): a number is out of range.

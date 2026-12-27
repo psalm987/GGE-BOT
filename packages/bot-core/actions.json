@@ -33,5 +33,6 @@
     "EventStarted": 31,
     "BotAction": 32,
     "Store": 33,
-    "ShopListed": 34
+    "ShopListed": 34,
+    "WheelSpun": 35
 }

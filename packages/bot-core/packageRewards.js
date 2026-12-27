@@ -269,4 +269,4 @@ function currencyRowFinder(tables) {
     return key => byLowerCase.get(key.toLowerCase())
 }
 
-module.exports = { gameTables, rewardsOf, usesPackageIcon, textKeyFinder, packageNameFinder, packageLayers, currencyAsset, currencyRowFinder }
+module.exports = { gameTables, rewardsOf, usesPackageIcon, textKeyFinder, packageNameFinder, packageLayers, rewardLayers, rewardNameId, currencyAsset, currencyRowFinder }
