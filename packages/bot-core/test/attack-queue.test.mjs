@@ -8,6 +8,7 @@ import { BotNotice } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
+const { PluginStatus } = require("../actions.json")
 
 afterEach(() => {
     vi.useRealTimers()
@@ -195,7 +196,8 @@ describe("a castle that stays short of troops", () => {
                 await Promise.all([waitForCastleTroops(castle, file, waves), vi.advanceTimersByTimeAsync(5 * MINUTE)])
         }
         const notices = () => posted.map(([, notice]) => notice).filter(notice => notice?.kind == "troops_short")
-        return { ...rest, send, stayShort, shortOf, notices }
+        const statuses = () => posted.filter(([type]) => type == PluginStatus).map(([, report]) => report)
+        return { ...rest, send, stayShort, shortOf, notices, statuses }
     }
 
     test("tells the owner once after 30 minutes, naming what the wave plan lacks", async () => {
@@ -265,6 +267,17 @@ describe("a castle that stays short of troops", () => {
         await vi.advanceTimersByTimeAsync(3 * 60 * MINUTE)
         await stayShort(10)
         expect(notices()).toEqual([])
+    })
+
+    test("says so in the log in the plugin's name once an hour, and in its status at once", async () => {
+        const { stayShort, statuses } = shortPlugin("/plugins/attackRift.js")
+        const lines = []
+        require("../pluginStatus.js").statusReports.on("log", (...line) => lines.push(line))
+        await stayShort(30)
+        expect(lines).toEqual([["attackRift", 1, ["campShortOfTroops"]]])
+        expect(statuses().filter(({ plugin }) => plugin == "attackRift")).toEqual([{ plugin: "attackRift", state: "waiting", reasonKey: "statusTowersNoTroops", params: { castle: "Alpha Keep" } }])
+        await stayShort(60)
+        expect(lines).toHaveLength(2)
     })
 
     test("ends the wait when an army of that castle comes home, not another's", async () => {

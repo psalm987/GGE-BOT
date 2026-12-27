@@ -1,5 +1,6 @@
 const { EventEmitter } = require("node:events")
 const { loadModule, fakeBot } = require("./load.cjs")
+const { PluginStatus } = require("../../actions.json")
 
 const BARON = 2, FORTRESS = 11, MAIN = 1, OUTPOST = 12
 
@@ -12,6 +13,9 @@ const horses = [
     { wodID: 1, costFactorC1: "1", costFactorC2: "0", unitBoost: "10" },
     { wodID: 2, costFactorC1: "1", costFactorC2: "0", unitBoost: "5" },
 ]
+
+/** The engine's end of the port: what it reports for the plugins that wait through it goes to `statuses`, its own status doesn't. */
+const pluginStatuses = statuses => ({ postMessage: ([type, report]) => type == PluginStatus && report.plugin != "attack" && statuses.push(report), on() {} })
 
 /**
  * The real commander pool with `count` commanders at positions 1 to `count` (lord ids 101 on), each with `effects`. A
@@ -60,9 +64,9 @@ async function firstCra(relPath, start, {
     }
     const skipped = []
     const scans = []
-    const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses }, extra: { protocols, ...extra } }).mod
-    const sent = []
     const statuses = []
+    const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses }, extra: { protocols, ...extra }, parentPort: pluginStatuses(statuses) }).mod
+    const sent = []
     let handedOut = 0
     const attack = {
         ...engine,
@@ -213,9 +217,9 @@ function startTowers(options, {
         }
     }
     const items = { horses: stable, units: armourer?.units, packages: armourer?.packages }
-    const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses: stable }, extra: { protocols } }).mod
-    const sent = []
     const statuses = []
+    const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses: stable }, extra: { protocols }, parentPort: pluginStatuses(statuses) }).mod
+    const sent = []
     const standIn = sharedCommanders ?? standInCommanders(commanders, effects)
     const attack = {
         ...engine,

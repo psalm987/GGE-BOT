@@ -164,7 +164,7 @@ describe("a spin", () => {
         const sum = pick => won.reduce((total, report) => total + pick(report), 0)
         expect([sum(report => report.tickets), sum(report => report.prizes[0].wins), sum(report => report.prizes[0].amount)]).toEqual([1000, 1000, 5000])
         expect(lastReport().wheelSpins).toMatchObject({ count: 1000, used: { [AFFLUENCE]: { tickets: 1000 } } })
-        expect(status()).toMatchObject({ reasonKey: "statusWheelSpinSpun", params: { spins: 1000 } })
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusWheelSpinOutOfTickets" })
     })
 
     test("is logged and counted when the bot stops before the next log line", async () => {
@@ -349,6 +349,24 @@ describe("the tickets to keep", () => {
         expect(logs, "the log says why, once").toEqual([["wheelKeepsTickets", 5]])
         expect(spins()).toEqual([])
         expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusWheelSpinNoTickets", params: { keep: 5 } })
+    })
+
+    test("used up show in the status at once, and new ones start the wheel again", async () => {
+        const { spins, status, held, bot } = run({ tickets: [3, 108], prize: ["STO", 1000] })
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
+        expect(spins()).toHaveLength(3)
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusWheelSpinOutOfTickets" })
+        held.SLWT = 2
+        bot.xtHandler.emit("sce", [["SLWT", 2]], 0)
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(spins()).toHaveLength(5)
+    })
+
+    test("the game leaves out of its list are none", async () => {
+        const { status } = run({ tickets: [NaN, 108] })
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
+        expect(status()).toMatchObject({ state: "waiting", reasonKey: "statusWheelSpinOutOfTickets" })
+        expect(en.statusWheelSpinOutOfTickets).toEqual(expect.any(String))
     })
 
     test("wait until the game has said how many tickets there are", async () => {

@@ -11,7 +11,6 @@ const { waitForCommanderAvailable, freeCommander, commanderRefused, commanderSta
 const { ADVISORS, advisorFields, eventAdvisor, advisorRuns } = require("../../advisor.js")
 const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
-const { shortageIsNews } = require("../../troopShortage.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { parseTarget, campQueue, waitLeft, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
@@ -39,7 +38,6 @@ const IDLE_MS = [5_000, 60_000]
 const GAP_TO_TELL_MS = 60_000
 /** What the log says of an attack that did not go, in place of the bare code. */
 const WHY_NO_ATTACK = {
-    NO_MORE_TROOPS: ["campShortOfTroops"],
     ATTACK_SCREEN_REFUSED: ["campRefusedNotReady", "ATTACK_SCREEN_REFUSED"],
     COOLING_DOWN: ["campRefusedNotReady", "COOLING_DOWN"],
 }
@@ -682,8 +680,8 @@ function eventCampAttacks(profile, filename) {
                     stopAtRunLimit()
             } catch (e) {
                 e == "LORD_IS_USED" ? commanderRefused(commander.lordID) : freeCommander(commander.lordID)
-                // The engine and the status say when the day's limit is reached, and this comes round every 5 minutes.
-                if (e != "ATTACK_LIMIT_REACHED" && (e != "NO_MORE_TROOPS" || shortageIsNews(filename, castle)))
+                // The status and the log already give the reason for these in plain words.
+                if (!["ATTACK_LIMIT_REACHED", "NO_MORE_TROOPS", "NOT_ENOUGH_CURRENCY1"].includes(e))
                     console.warn(...WHY_NO_ATTACK[e] ?? [e])
                 if (sending.camp && e == "COOLING_DOWN")
                     console.warn("attackRejectedDetails", JSON.stringify({ error: e, x: sending.camp.x, y: sending.camp.y, ...ownLandings.sawAt(sending.camp) }))
@@ -693,6 +691,7 @@ function eventCampAttacks(profile, filename) {
                     queue.hold(sending.camp, NOT_READY_HOLD_MS)
                 switch (e) {
                     case "NOT_ENOUGH_CURRENCY1":
+                        reportStatus("waiting", "statusAttackNoCoins", { minutes: COINS_WAIT_MS / 60_000 })
                         await sleep(COINS_WAIT_MS)
                         break
                     case "ATTACK_LIMIT_REACHED":
@@ -706,11 +705,13 @@ function eventCampAttacks(profile, filename) {
                         reportStatus("error", "statusSpyToolsShort")
                         quit = true
                         break
-                    case "NO_MORE_TROOPS":
+                    case "NO_MORE_TROOPS": {
                         shortOfTroops = true
+                        const troops = waitForCastleTroops(castle, filename, army.waves)
                         reportStatus("waiting", army.mode == "waves" ? "statusCampPlanShort" : "statusCampNoTroops", { castle: from, floor: now.troopFloor })
-                        await waitForCastleTroops(castle, filename, army.waves)
+                        await troops
                         break
+                    }
                     case "LORD_IS_USED":
                     case "ATTACK_SCREEN_REFUSED":
                     case "COOLING_DOWN":

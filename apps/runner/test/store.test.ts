@@ -286,7 +286,7 @@ test("a starting bot gets each tower plugin's attacks of the last 24 hours, with
         { accountId, ts: ago(25 * 60), level: 0, message: "", parts: line("greatEmpire", " ", 30, "toolsInAttack"), plugin: "sharedBarronAttackLogic" },
         { accountId, ts: ago(23 * 60), level: 0, message: "", parts: line("greatEmpire", " ", 30, "toolsInAttack"), plugin: "sharedBarronAttackLogic" },
         { accountId, ts: ago(60), level: 0, message: "", parts: line("firePeaks", " ", 0, "toolsInAttack"), plugin: "sharedBarronAttackLogic" },
-        { accountId, ts: ago(30), level: 0, message: "", parts: ["[12:00] ", "[", "sharedBarronAttackLogic", "] ", "waitingForMoreTroops"], plugin: "sharedBarronAttackLogic" },
+        { accountId, ts: ago(30), level: 0, message: "", parts: ["[12:00] ", "[", "sharedBarronAttackLogic", "] ", "campShortOfTroops"], plugin: "sharedBarronAttackLogic" },
         { accountId, ts: ago(20), level: 0, message: "", parts: ["[12:00] ", "[", "sharedFortressAttackLogic", "] ", "hittingTargetAttack", "firePeaks"], plugin: "sharedFortressAttackLogic" },
     ])
     // A line the bot has only just logged is still in the store's buffer, and counts.

@@ -14,7 +14,6 @@ const KEEP_DIFFICULTY = DIFFICULTIES.indexOf("Keep the game's current difficulty
 
 const { toolAllowedAt } = require("../../attackTargets.js")
 const { armyOptions, unitOrderOption, parseAutofill, readArmy, fillFromPlan, withoutFirstWave, orderUnits, HORSES } = require("../../army.js")
-const { shortageIsNews } = require("../../troopShortage.js")
 
 const gloryOptions = [
     { type: "Select", key: "gloryDifficulty", selection: DIFFICULTIES, default: 0 },
@@ -574,8 +573,6 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
                 }
                 switch (e) {
                     case "NO_MORE_TROOPS":
-                        if (shortageIsNews(filename, castle))
-                            console.warn(e)
                         await Promise.race([target.halted, waitForCastleTroops(castle, filename, army.waves)])
                         break
                     case "LORD_IS_USED":

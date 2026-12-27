@@ -9,13 +9,16 @@ export const LEVELS = [
 export const levelOf = (level: number) => LEVELS[level] ?? LEVELS[0]
 export const isLevel = (value: unknown): value is Level => value === 0 || value === 1 || value === 2 || value === 3
 
+/** One part of a log line: a translation key or plain text, a number, or a key whose {{placeholders}} take `params`. */
+export type LogPart = string | number | { key: string; params: Record<string, string | number> }
+
 /** A log line as the terminal shows it. The feed API and the live channel both send this shape. */
 export type TerminalLine = {
     id: number
     ts: Date
     level: number
     message: string
-    parts: readonly (string | number)[] | null
+    parts: readonly LogPart[] | null
     plugin: string | null
     accountId: string
 }
@@ -54,7 +57,7 @@ export const activeFilters = (filters: LogFilters) =>
     (filters.q.trim() ? 1 : 0) + filters.levels.length + filters.plugins.length + filters.accountIds.length + (filters.range ? 1 : 0)
 
 /** What a line says, without the time and the tag that the bot writes first: the terminal shows those in their own columns. */
-export function messageParts(line: Pick<TerminalLine, "parts" | "message">): readonly (string | number)[] {
+export function messageParts(line: Pick<TerminalLine, "parts" | "message">): readonly LogPart[] {
     if (!line.parts)
         return [line.message]
     return line.parts[1] === "[" ? line.parts.slice(4) : line.parts

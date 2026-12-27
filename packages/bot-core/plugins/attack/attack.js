@@ -38,7 +38,8 @@ const { pluginMemory } = require("../../pluginMemory.js")
 const { loadItem } = require("../../paths.js")
 const { reportAction } = require("../../pluginStatus.js")
 const { missingFor } = require("../../army.js")
-const { noteShortage, endShortage } = require("../../troopShortage.js")
+const { noteShortage, endShortage, shortageIsNews } = require("../../troopShortage.js")
+const { castleName } = require("../../towers.js")
 const stables = loadItem("horses")
 /** The items file's units, for the defence tools a spy report names. */
 const unitRows = loadItem("units")
@@ -295,7 +296,8 @@ function startNewDayIfDue(now = Date.now()) {
         attackCount = 0
 }
 
-const reportStatus = require("../../pluginStatus.js").statusReporter(__filename)
+const { statusReporter, logFor } = require("../../pluginStatus.js")
+const reportStatus = statusReporter(__filename)
 /** Attacks used today are reported in steps of this many, so the status isn't rewritten after every attack. */
 const USAGE_STEP = 50
 function reportUsage() {
@@ -654,10 +656,13 @@ function waitForTroops(isOurReturn, timeout = TROOPS_RECHECK_MS) {
 
 /**
  * The plugin in `filename` found too few troops in `castle`: waits for an army of that castle to come home, or `timeout`.
- * A shortage that lasts is told to the owner, with what `plan`, the wave plan sent, lacked.
+ * The log and the plugin's status say so. A shortage that lasts is told to the owner, with what `plan`, the wave plan sent, lacked.
  */
 function waitForCastleTroops(castle, filename, plan, timeout) {
     noteShortage(filename, castle, missingFor(plan))
+    if (shortageIsNews(filename, castle))
+        logFor(filename, "campShortOfTroops")
+    statusReporter(filename)("waiting", "statusTowersNoTroops", { castle: castleName(castle) })
     return waitForTroops(movement => movement.kingdomID == castle.kingdomID && movement.targetAttack.extraData[0] == castle.id, timeout)
 }
 

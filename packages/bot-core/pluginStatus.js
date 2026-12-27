@@ -1,9 +1,12 @@
 const { parentPort } = require("node:worker_threads")
+const { EventEmitter } = require("node:events")
 const path = require("node:path")
 const ActionType = require("./actions.json")
 
 /** The last report sent for each plugin. The commander pool reports for a plugin too, so every reporter of a plugin shares it. */
 const lastSent = new Map()
+/** Emits "report" with each status report sent, for idleNotice.js, and "log" with a line of logFor, for ggeBot.js. */
+const statusReports = new EventEmitter()
 
 /**
  * The status reporter for the plugin in `filename`, for the status pill in its settings dialog:
@@ -19,8 +22,12 @@ function statusReporter(filename) {
             return
         lastSent.set(plugin, sent)
         parentPort.postMessage([ActionType.PluginStatus, report])
+        statusReports.emit("report", report)
     }
 }
+
+/** Logs a warning in the name of the plugin in `filename`, from a helper it shares with others: console names the script that calls it. */
+const logFor = (filename, ...parts) => statusReports.emit("log", path.basename(filename, ".js"), 1, parts)
 
 /**
  * Asks the runner to tell the account's owner, in the bell and by email if they chose it: a BotNotice from
@@ -53,4 +60,4 @@ function reportAction(filename, kind, details) {
     parentPort.postMessage([ActionType.BotAction, { kind, tag: path.basename(filename, ".js"), at: Date.now(), dryRun: false, ...details }])
 }
 
-module.exports = { statusReporter, notifyOwner, finishPlugin, reportAction }
+module.exports = { statusReports, logFor, statusReporter, notifyOwner, finishPlugin, reportAction }

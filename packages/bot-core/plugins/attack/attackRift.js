@@ -329,6 +329,7 @@ async function attackLoop() {
                 continue
             switch (e) {
                 case "NOT_ENOUGH_CURRENCY1":
+                    reportStatus("waiting", "statusAttackNoCoins", { minutes: COINS_WAIT_MS / 60_000 })
                     await nap(COINS_WAIT_MS)
                     break
                 case "NO_MORE_TROOPS":

@@ -312,6 +312,13 @@ describe("what the game refuses", () => {
         expect(game.game.commandersHeld).toBe(0)
     })
 
+    test("too few coins shows in the status while it waits", async () => {
+        const game = riftGame({ refuse: () => "NOT_ENOUGH_CURRENCY1" })
+        game.start()
+        await run(MINUTE)
+        expect(game.pills().at(-1)).toMatchObject({ state: "waiting", reasonKey: "statusAttackNoCoins", params: { minutes: 10 } })
+    })
+
     test("a refusal it does not know stops the plugin and shows what it was", async () => {
         const game = riftGame({ refuse: () => "SOMETHING_NEW" })
         game.start()
