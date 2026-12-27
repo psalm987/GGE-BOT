@@ -407,7 +407,7 @@ test.each([
     ["one CANT_START_NEW_ARMIES", n => n == 1 && CANT_START_NEW_ARMIES, 1],
     ["three LORD_IS_USED", n => n <= 3 && LORD_IS_USED, 3],
     ["five refusals of any kind", n => n <= 5 && COOLING_DOWN, 5],
-])("%s hold the attacks to 30 in 10 minutes and 180 an hour for 2 hours, then the limits go back up", async (_, refuse, last) => {
+])("%s hold the attacks to 40 in 10 minutes and 240 an hour for 2 hours, then the limits go back up", async (_, refuse, last) => {
     vi.useFakeTimers()
     quiet()
     const game = craGame(FASTEST, {}, { refuse })
@@ -416,8 +416,8 @@ test.each([
     await vi.advanceTimersByTimeAsync(4 * 60 * 60_000)
     const slowEnds = game.craAt[last - 1] + 2 * 60 * 60_000
     const slow = game.craAt.filter(t => t < slowEnds), after = game.craAt.filter(t => t > slowEnds + 60_000)
-    expect(busiest(slow, 10 * 60_000)).toBe(30)
-    expect(busiest(slow, 60 * 60_000)).toBeLessThanOrEqual(180)
+    expect(busiest(slow, 10 * 60_000)).toBe(40)
+    expect(busiest(slow, 60 * 60_000)).toBeLessThanOrEqual(240)
     expect(busiest(after, 10 * 60_000)).toBe(90)
 }, 60_000)
 
@@ -445,7 +445,7 @@ test("a restart doesn't end the slower limits, and an unreadable or far-off kept
         vi.clearAllTimers()
         return busiest(game.craAt, 10 * 60_000)
     }
-    expect(await mostAfterStart(Date.now() + 60 * 60_000)).toBe(30)
+    expect(await mostAfterStart(Date.now() + 60 * 60_000)).toBe(40)
     for (const kept of ["x", Date.now() + 1000 * 60 * 60_000, Date.now() - 1])
         expect(await mostAfterStart(kept)).toBe(90)
 }, 60_000)
