@@ -33,7 +33,7 @@ The castles' mead and food do not drop locally as troops eat. Each look sends `d
 {"MST": "MS5", "KID": "4", "TT": "2"}
 ```
 
-`TT` `"2"` is a goods transfer (`KingdomSkipType.sendResource`). `protocols.js` sends it through `ClientCommands.skipResourceTransfer`, in the `kingdomSkipTurn` line. The skip comes from the skip items the player holds and allows in the Skips settings (`plugins/skips.js`). The arbiter never spends rubies. After each skip that goes through, it waits 1 to 3 seconds before the next.
+`TT` `"2"` is a goods transfer (`KingdomSkipType.sendResource`). `protocols.js` sends it through `ClientCommands.skipResourceTransfer`, in the `kingdomSkipTurn` line. The skip comes from the skip items the player holds and allows in the Skips settings (`plugins/skips.js`). The arbiter never spends rubies. Food manager skips its transfers the same way, through `transferSkips.js`. After each skip that goes through, it waits 1 to 3 seconds before the next.
 
 ## What the arbiter relies on
 

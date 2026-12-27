@@ -64,7 +64,7 @@ test("each module group is a page whose tabs are its modules in list order, the 
     expect(tabs("offense").slice(-2)).toEqual(["blade-coast", "leveller"])
     expect(tabs("defense")).toEqual(["alert-autostation", "asset-monitor"])
     expect(tabs("pvp")).toEqual(["attack-castle-lords"])
-    expect(tabs("account")).toEqual(["wheel-spin", "overseers", "messages", "castle-manager", "food-manager"])
+    expect(tabs("account")).toEqual(["wheel-spin", "overseers", "food-manager", "messages", "castle-manager"])
     expect(tabs("production")).not.toContain("dev-preview")
     expect(labelsOf(["offense", "defense", "pvp", "production", "account"])).toEqual([
         "automation.group.attacks", "automation.group.defense", "automation.group.pvp", "automation.group.utility", "automation.group.account",
