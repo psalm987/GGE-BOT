@@ -334,8 +334,11 @@ const limits = (tenMinutes, hour) => [{ most: tenMinutes, windowMs: 10 * 60_000 
  * 10 minutes' one: with less, a train uses the hour up early and rests for the remainder, 28 minutes at 240.
  */
 const CRA_LIMITS = limits(90, 540)
-/** The limits for SLOW_MS after the game showed it minds the pace. No account that kept to them was banned. */
-const SLOW_CRA_LIMITS = limits(30, 180)
+/**
+ * The limits for SLOW_MS after the game showed it minds the pace. The operator set 40 and 240 on 2026-12-27 for shorter
+ * rests. No account that stayed under 44 in 10 minutes was banned, but 240 an hour is above the 193 known to be safe.
+ */
+const SLOW_CRA_LIMITS = limits(40, 240)
 const SLOW_MS = 2 * 60 * 60_000
 const LONGEST_WINDOW_MS = Math.max(...CRA_LIMITS.map(l => l.windowMs))
 const memory = pluginMemory(__filename)
