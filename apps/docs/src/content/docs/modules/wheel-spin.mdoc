@@ -51,6 +51,16 @@ When that happens, the {% term id="module" %}module{% /term %}'s card on [Live m
 
 **Most spins a day (0 for no limit)** counts the spins of both wheels together. The count starts again at midnight {% term id="utc" %}UTC{% /term %}. When the limit is reached, the bot waits until the next day. If you stop and start the bot, it keeps counting the spins it made earlier that day.
 
+## See what you won {% #winnings %}
+
+Open the {% ui key="client:wheelWins.tab.winnings" /%} tab at the top of the Wheel spin page. It shows every prize the bot won on this account, with the game's own picture, the total amount and how many times it won.
+
+- Choose **Today**, **7 days**, **30 days** or **All time**. Days are counted in {% term id="utc" %}UTC{% /term %}.
+- When both wheels have won something, you can look at one wheel at a time.
+- While the bot is on, the tab updates by itself. A new prize can take up to half a minute to show.
+
+The tab counts only the spins the bot makes, from the day this feature arrived. It cannot show earlier prizes or spins you make in the game yourself. Prize names are in English.
+
 ## Settings {% #settings %}
 
 To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.account" /%} in its sidebar, then the {% ui key="client:modules.wheel-spin.name" /%} tab. See [how a module's settings work](/modules/#open-settings).

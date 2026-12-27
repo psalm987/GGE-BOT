@@ -15,6 +15,7 @@ import { GateCosts } from "../components/GateCosts.tsx"
 import { CopyToAll } from "../components/PluginOptionField.tsx"
 import { OverseersCard } from "../components/OverseersCard.tsx"
 import { RiftCard } from "../components/RiftCard.tsx"
+import { WheelWinnings } from "../components/WheelWinnings.tsx"
 import { PluginSection } from "../components/PluginSection.tsx"
 import { PanelFooter, PanelHeader } from "../components/PanelChrome.tsx"
 import { AttackAwareSwitch, BreaksPeaceTag, PluginStatusPill, usePluginPill } from "../components/PluginPanels.tsx"
@@ -148,66 +149,80 @@ function ModuleBody({ module, entries, catalog, account, attackLimit }: {
             onEnabled={enabled => dispatch({ type: "enabled", plugin: single.key, enabled })} />
     )
 
+    const settings = (
+        <>
+            {showStatus && (
+                <ParchmentCard title={t("module.status")}>
+                    {attackEntries.length > 0 && (
+                        <div className="gge-module-cap">
+                            <Typography.Text type={attackLimit !== null && on > attackLimit ? "danger" : "secondary"}>
+                                {attackLimit !== null ? t("plugins.attackCountLimited", { count: on, limit: attackLimit }) : t("plugins.attackCount", { count: on })}
+                            </Typography.Text>
+                            {attackLimit !== null && <Progress percent={Math.min(100, Math.round(on / attackLimit * 100))} showInfo={false} size="small" status={on > attackLimit ? "exception" : atLimit ? "active" : "normal"}
+                                aria-label={t("plugins.attackCountLimited", { count: on, limit: attackLimit })} />}
+                        </div>
+                    )}
+                    {!byKingdom && entries.length > 1 && entries.map(entry => <StatusRow key={entry.key} entry={entry} account={account} state={state} blocked={entry.category === "attack" && atLimit}
+                        onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })} readOnly={save.isPending} />)}
+                    {account && autoStation && <GateCosts status={account.status} options={optionValues(autoStation, optionsToSave(autoStation, state.values[autoStation.key]?.options))} />}
+                </ParchmentCard>
+            )}
+            {cards}
+            {module.id === "rift-raid" && <RiftCard status={account?.status?.rift ?? null} />}
+            {module.id === "overseers" && (
+                <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />
+            )}
+            <GlobalCard module={module} account={account} asked={dailyAsked(entries, state, module.global?.dailyCapOption)}
+                attackLimit={(account?.plugins.attack?.options.attackLimit as string | undefined) || catalog.find(e => e.key === "attack")?.options.flatMap(def => def.key === "attackLimit" && def.type === "Text" ? def.default ?? [] : [])[0]} />
+
+            {byKingdom
+                ? <CopyToAll value={{ copy: copyToAll, each }}>
+                    <div className="gge-kingdoms">
+                        {entries.map((entry, i) => {
+                            const kingdom = module.kingdoms![module.plugins.indexOf(entry.key)]!
+                            return (
+                                <KingdomSection key={entry.key} entry={entry} kingdom={kingdom} module={module} account={account} state={state} changed={changed.has(entry.key)}
+                                    blocked={entry.category === "attack" && atLimit} readOnly={save.isPending} locked={castles.length > 0 && !castles.some(c => c.kingdom === kingdom)}
+                                    onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })}>
+                                    {sections[i]}
+                                </KingdomSection>
+                            )
+                        })}
+                    </div>
+                </CopyToAll>
+                : tabbed
+                ? module.global ? <CopyToAll value={{ copy: copyToAll, each }}>{tabbed}</CopyToAll> : tabbed
+                : entries.map((entry, i) => entries.length > 1
+                    ? <Card key={entry.key} title={<span className="gge-display">{tb(entry.key, { defaultValue: entry.key })}</span>} className="gge-gilded">{sections[i]}</Card>
+                    : <ParchmentCard key={entry.key}>{sections[i]}</ParchmentCard>)}
+
+            <SoonCard module={module} />
+
+            {commanders && (
+                <CommanderPicker list={commanders.list} vip={commanders.vip} vipMax={vipDef?.type === "Number" ? vipDef.max : 0} commanders={account?.status?.commanders ?? null}
+                    disabled={save.isPending} shared={pickerPlugins.length > 1} mixed={mixed}
+                    mapLink={account && mapDecides(CommanderMap.catch([]).parse(account.plugins.commander?.options.commanderMap), mapDef?.buckets ?? [], mapDef?.keepsOwnList ?? [], pickerPlugins.map(entry => entry.plugin)) ? `/a/${account.id}/settings` : undefined}
+                    onChange={set => dispatch({ type: "commanders", plugins: pickerPlugins, set })} />
+            )}
+        </>
+    )
+    const onWinnings = module.id === "wheel-spin" && params.get("view") === "winnings"
+
     return (
         <div className="gge-panel" data-inline="">
             <PanelHeader module={module} enable={enable || undefined} />
             <div className="gge-panel-body">
-                {showStatus && (
-                    <ParchmentCard title={t("module.status")}>
-                        {attackEntries.length > 0 && (
-                            <div className="gge-module-cap">
-                                <Typography.Text type={attackLimit !== null && on > attackLimit ? "danger" : "secondary"}>
-                                    {attackLimit !== null ? t("plugins.attackCountLimited", { count: on, limit: attackLimit }) : t("plugins.attackCount", { count: on })}
-                                </Typography.Text>
-                                {attackLimit !== null && <Progress percent={Math.min(100, Math.round(on / attackLimit * 100))} showInfo={false} size="small" status={on > attackLimit ? "exception" : atLimit ? "active" : "normal"}
-                                    aria-label={t("plugins.attackCountLimited", { count: on, limit: attackLimit })} />}
-                            </div>
-                        )}
-                        {!byKingdom && entries.length > 1 && entries.map(entry => <StatusRow key={entry.key} entry={entry} account={account} state={state} blocked={entry.category === "attack" && atLimit}
-                            onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })} readOnly={save.isPending} />)}
-                        {account && autoStation && <GateCosts status={account.status} options={optionValues(autoStation, optionsToSave(autoStation, state.values[autoStation.key]?.options))} />}
-                    </ParchmentCard>
-                )}
-                {cards}
-                {module.id === "rift-raid" && <RiftCard status={account?.status?.rift ?? null} />}
-                {module.id === "overseers" && (
-                    <OverseersCard status={account?.status?.overseers ?? null} savedOn={id => account?.plugins.overseers?.options?.[`${id}Auto`] === true} />
-                )}
-                <GlobalCard module={module} account={account} asked={dailyAsked(entries, state, module.global?.dailyCapOption)}
-                    attackLimit={(account?.plugins.attack?.options.attackLimit as string | undefined) || catalog.find(e => e.key === "attack")?.options.flatMap(def => def.key === "attackLimit" && def.type === "Text" ? def.default ?? [] : [])[0]} />
-
-                {byKingdom
-                    ? <CopyToAll value={{ copy: copyToAll, each }}>
-                        <div className="gge-kingdoms">
-                            {entries.map((entry, i) => {
-                                const kingdom = module.kingdoms![module.plugins.indexOf(entry.key)]!
-                                return (
-                                    <KingdomSection key={entry.key} entry={entry} kingdom={kingdom} module={module} account={account} state={state} changed={changed.has(entry.key)}
-                                        blocked={entry.category === "attack" && atLimit} readOnly={save.isPending} locked={castles.length > 0 && !castles.some(c => c.kingdom === kingdom)}
-                                        onEnabled={enabled => dispatch({ type: "enabled", plugin: entry.key, enabled })}>
-                                        {sections[i]}
-                                    </KingdomSection>
-                                )
-                            })}
-                        </div>
-                    </CopyToAll>
-                    : tabbed
-                    ? module.global ? <CopyToAll value={{ copy: copyToAll, each }}>{tabbed}</CopyToAll> : tabbed
-                    : entries.map((entry, i) => entries.length > 1
-                        ? <Card key={entry.key} title={<span className="gge-display">{tb(entry.key, { defaultValue: entry.key })}</span>} className="gge-gilded">{sections[i]}</Card>
-                        : <ParchmentCard key={entry.key}>{sections[i]}</ParchmentCard>)}
-
-                <SoonCard module={module} />
-
-                {commanders && (
-                    <CommanderPicker list={commanders.list} vip={commanders.vip} vipMax={vipDef?.type === "Number" ? vipDef.max : 0} commanders={account?.status?.commanders ?? null}
-                        disabled={save.isPending} shared={pickerPlugins.length > 1} mixed={mixed}
-                        mapLink={account && mapDecides(CommanderMap.catch([]).parse(account.plugins.commander?.options.commanderMap), mapDef?.buckets ?? [], mapDef?.keepsOwnList ?? [], pickerPlugins.map(entry => entry.plugin)) ? `/a/${account.id}/settings` : undefined}
-                        onChange={set => dispatch({ type: "commanders", plugins: pickerPlugins, set })} />
-                )}
+                {module.id === "wheel-spin"
+                    ? <Tabs activeKey={onWinnings ? "winnings" : "settings"}
+                        onChange={view => setParams(current => { current.set("view", view); return current }, { replace: true })}
+                        items={[
+                            { key: "settings", label: t("wheelWins.tab.settings"), forceRender: true, children: <div className="gge-module-view">{settings}</div> },
+                            { key: "winnings", label: t("wheelWins.tab.winnings"), children: <WheelWinnings accountId={account.id} running={account.status?.actualState === "running"} /> },
+                        ]} />
+                    : settings}
             </div>
-            <PanelFooter state={footerState(changeCount(entries, state), invalid)} saving={save.isPending} cancelDisabled={!dirty}
-                onCancel={cancel} onSave={() => void onSave()} />
+            {(!onWinnings || dirty) && <PanelFooter state={footerState(changeCount(entries, state), invalid)} saving={save.isPending} cancelDisabled={!dirty}
+                onCancel={cancel} onSave={() => void onSave()} />}
         </div>
     )
 }

@@ -11,6 +11,9 @@ import { fileURLToPath } from "node:url"
  * (`packages`, by file) and the file of each currency key (`currencies`), and `_names.csv` lists every file with what
  * it shows (file, kind, English name of one package or currency, game assets).
  *
+ * It does the same for every prize the two wheels can win, and for every relic: `prizes` in the map gives the file of
+ * each prize id (packages/bot-core/prizeNames.js). A wheel's troops and tools are left to tools/item-icons.
+ *
  * To swap a picture, replace its file with another webp of the same name. A file already in the folder is kept, so a
  * swapped picture survives a rerun; delete a file to fetch the game's own again. A package or currency the game draws
  * from parts (relics, material sacks, VIP, coins, rubies) has no file, and the Store shows its own glyph for it.
@@ -23,11 +26,14 @@ const BASE = "https://empire-html5.goodgamestudios.com"
 const SIZE = 64
 const require = createRequire(import.meta.url)
 type Row = Record<string, unknown>
-type Tables = { packages: Map<string, Row> }
-const { gameTables, packageLayers, packageNameFinder, currencyAsset, currencyRowFinder } = require(join(root, "packages", "bot-core", "packageRewards.js")) as {
+type Tables = Record<"packages" | "buildings" | "constructionItems" | "equipments" | "lootBoxes", Map<string, Row>>
+const { gameTables, packageLayers, packageNameFinder, rewardLayers, rewardNameId, textKeyFinder, currencyAsset, currencyRowFinder } = require(join(root, "packages", "bot-core", "packageRewards.js")) as {
     gameTables: (items: Record<string, unknown>) => Tables
     packageLayers: (pack: Row, tables: Tables, hasAsset: (asset: string) => boolean) => string[]
     packageNameFinder: (tables: Tables, english: Record<string, string>, unitNameKey: (type: string) => string) => (pack: Row) => { nameKey: string } | undefined
+    rewardLayers: (reward: Row) => string[]
+    rewardNameId: (reward: Row, tables: Tables, unitNameKey: (type: string) => string) => { id: string } | undefined
+    textKeyFinder: (english: Record<string, string>) => (id: string) => string | undefined
     currencyAsset: (currency: Row) => string
     currencyRowFinder: (tables: Tables) => (key: string) => Row | undefined
 }
@@ -70,11 +76,13 @@ const assets = await liveAssets()
 const tables = gameTables(items)
 const nameOf = packageNameFinder(tables, english, nameKeyFinder(english))
 const currencyRowOf = currencyRowFinder(tables)
+/** Icons the game keeps as pieces of one shared sheet, by the sheet's asset name. */
+const SHEET_ICONS: Record<string, string> = Object.fromEntries(["Icon_Currency_Big", "Icon_C2_Big", "Icon_XP_Big", "Icon_VipTime", "Icon_VipPoints"].map(icon => [icon, "CastleInterfaceElements_Icons"]))
 const priced = (items.packages as Row[]).filter(pack => costsOf(pack).length > 0)
 
 type Picture = { file: string; kind: string; name: string; layers: string[] }
 const pictures = new Map<string, Picture>()
-const map = { packages: {} as Record<string, string>, currencies: {} as Record<string, string> }
+const map = { packages: {} as Record<string, string>, currencies: {} as Record<string, string>, prizes: {} as Record<string, string> }
 const add = (layers: string[], kind: string, name: string) => {
     const file = layers.join("__")
     if (!pictures.has(file))
@@ -93,6 +101,39 @@ for (const currency of new Set(priced.flatMap(pack => costsOf(pack).map(cost => 
     if (asset && assets.has(asset))
         map.currencies[currency] = add([asset], "currency", english[`currency_name_${String(row.assetName || row.Name)}`] ?? currency)
 }
+
+const textKeyOf = textKeyFinder(english)
+const addPrize = (id: string, layers: string[], name: string | undefined) => {
+    if (layers.length && layers.every(layer => assets.has(layer) || layer in SHEET_ICONS))
+        map.prizes[id] = add(layers, "prize", name ?? id)
+}
+/** A prize that is a row of `table`, by the id it has there. */
+const addRow = (id: string, type: string, field: string, table: Map<string, Row>, key: string) => {
+    const reward = { type, [field]: table.get(key) }
+    const nameId = rewardNameId(reward, tables, nameKeyFinder(english))?.id
+    addPrize(id, rewardLayers(reward), nameId && english[textKeyOf(nameId) ?? ""])
+}
+const currencyKeys = new Map((items.currencies as Row[]).map(row => [String(row.Name).toLowerCase(), row]))
+const listOf = (value: unknown) => value === undefined ? [] : String(value).split(",").map(part => part.split("+")[0]!)
+const wheelRewards = new Set([...items.luckywheelrewardsets as Row[], ...items.saleDaysLuckyWheelRewardSets as Row[]].flatMap(set => listOf(set.rewardIDs)))
+for (const reward of (items.rewards as Row[]).filter(row => wheelRewards.has(String(row.rewardID)))) {
+    for (const key of listOf(reward.constructionItemIDs)) addRow(`buildItem:${key}`, "constructionItem", "item", tables.constructionItems, key)
+    for (const key of listOf(reward.lootBox)) addRow(`box:${key}`, "lootBox", "lootBox", tables.lootBoxes, key)
+    for (const key of listOf(reward.equipmentIDs)) addRow(`equipment:${key}`, "equipment", "equipment", tables.equipments, key)
+    for (const key of listOf(reward.decoWodID)) addRow(`building:${key}`, "building", "building", tables.buildings, key)
+    for (const field of Object.keys(reward).filter(key => key.startsWith("add"))) {
+        const row = currencyKeys.get(field.slice("add".length).toLowerCase())
+        if (row?.JSONKey) addPrize(`currency:${String(row.JSONKey)}`, [currencyAsset(row)], english[textKeyOf(`currency_name_${String(row.assetName || row.Name)}`) ?? ""])
+    }
+}
+// The client picks a relic gem's look by its id, 7 to 10; one look stands for all four here.
+const RELIC_TIERS = [1, 2, 3, 4, 5, 6, 7]
+for (const { id, wearerID, slotID, isGem } of items.relicTypes as Row[])
+    for (const tier of RELIC_TIERS)
+        if (isGem === "1") addPrize(`relicGem:${String(id)}-${tier}`, [`Relic_Gem_${String(wearerID)}_7_${tier}`], english.relicequip_dialog_category_relicGem)
+        else addPrize(`relic:${String(id)}-${tier}`, [`Relic_Equipment_${String(wearerID)}_${String(slotID)}_${tier}`], english[`relicequip_tier${tier}_slot${String(slotID)}_name`])
+for (const [id, icon, name] of [["C1", "Icon_Currency_Big", "Coins"], ["C2", "Icon_C2_Big", "Rubies"], ["XP", "Icon_XP_Big", "Experience points"], ["VT", "Icon_VipTime", "VIP time"], ["VP", "Icon_VipPoints", "VIP points"]] as const)
+    addPrize(`amount:${id}`, [icon], name)
 
 /** `front` laid over `back`, centred and shrunk to fit it. */
 async function stack(back: Buffer, front: Buffer[]) {
@@ -125,8 +166,24 @@ async function layerImage(asset: string) {
     return cut(largest)
 }
 
+/** An icon cut from the sheet it shares with others: the first piece the sheet's own script draws for it. */
+async function sheetIcon(icon: string) {
+    const url = `${BASE}/default/assets/${assets.get(SHEET_ICONS[icon]!)!}`
+    const [script, sheet, image] = await Promise.all([
+        fetchOk(`${url}.js`).then(response => response.text()),
+        fetchOk(`${url}.json`).then(response => response.json() as Promise<{ frames: number[][]; animations: Record<string, { frames: number[] }> }>),
+        fetchOk(`${url}.webp`).then(response => response.arrayBuffer()),
+    ])
+    const piece = script.split(`__fname="${icon}"`)[1]?.match(/__fname="(BMP_\w+)"/)?.[1]
+    const frame = piece && sheet.frames[sheet.animations[piece]?.frames[0] ?? -1]
+    if (!frame)
+        throw new Error("not in its sheet")
+    const [left, top, width, height] = frame
+    return sharp(Buffer.from(image)).extract({ left: left!, top: top!, width: width!, height: height! }).png().toBuffer()
+}
+
 async function picture(layers: string[]) {
-    const [back, ...front] = await Promise.all(layers.map(layerImage))
+    const [back, ...front] = await Promise.all(layers.map(layer => layer in SHEET_ICONS ? sheetIcon(layer) : layerImage(layer)))
     const flat = await stack(back!, front)
     return sharp(flat).resize(SIZE, SIZE, { fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer()
 }
@@ -153,7 +210,8 @@ for (const [pid, file] of Object.entries(map.packages))
     if (onDisk.has(file))
         (packagesByFile[file] ??= []).push(Number(pid))
 const currencies = Object.fromEntries(Object.entries(map.currencies).filter(([, file]) => onDisk.has(file)))
-writeFileSync(join(OUT, "_map.json"), JSON.stringify({ packages: packagesByFile, currencies }) + "\n")
+const prizes = Object.fromEntries(Object.entries(map.prizes).filter(([, file]) => onDisk.has(file)))
+writeFileSync(join(OUT, "_map.json"), JSON.stringify({ packages: packagesByFile, currencies, prizes }) + "\n")
 const csv = (value: string) => /[",\n]/.test(value) ? `"${value.replaceAll("\"", "\"\"")}"` : value
 const listed = [...pictures.values()].filter(({ file }) => onDisk.has(file)).sort((a, b) => a.file.localeCompare(b.file))
 writeFileSync(join(OUT, "_names.csv"), ["file,kind,name,assets", ...listed.map(p => [`${p.file}.webp`, p.kind, p.name, p.layers.join(" ")].map(csv).join(","))].join("\n") + "\n")
