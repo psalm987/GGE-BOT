@@ -14,12 +14,12 @@ if (require("node:worker_threads").isMainThread)
             { type: "Checkbox", key: "fillReceiver", default: true },
             { type: "Checkbox", key: "foodUseSkips", default: true },
             { type: "SkipTypes", key: "skipTypes" },
+            { type: "Checkbox", key: "foodDryRun", default: true },
             { type: "Label", key: "feedKingdoms" },
             { type: "Checkbox", key: "feedGreatEmpire", default: true },
             { type: "Checkbox", key: "feedBurningSands", default: true },
             { type: "Checkbox", key: "feedEverwinter", default: true },
             { type: "Checkbox", key: "feedFirePeaks", default: true },
-            { type: "Checkbox", key: "foodDryRun", default: true },
         ],
     }
 
