@@ -6,6 +6,7 @@ import { DiscordEventAlerts } from "./discord-events.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
 import { PLAN_IDS } from "./plans.ts"
 import { AccountProblem, BotStatus, DesiredState, LocaleCode, Role, Run } from "./schemas.ts"
+import { Wheel, WheelPrizeKind } from "./worker-messages.ts"
 
 /**
  * Everything the app holds about one player, for them to download. Game passwords, the panel password hash,
@@ -49,6 +50,11 @@ export const DataExport = z.object({
     pluginMemory: z.array(z.object({ accountId: z.uuid(), plugin: z.string(), data: z.unknown(), updatedAt: z.date() })),
     /** The game's refusals the runner keeps per account. */
     problems: z.array(AccountProblem.extend({ accountId: z.uuid() })),
+    /** What the wheels won, per account, wheel, UTC day (`YYYY-MM-DD`) and prize. */
+    wheelPrizes: z.array(z.object({
+        accountId: z.uuid(), wheel: Wheel, day: z.string(), prize: z.string(), kind: WheelPrizeKind, name: z.string(),
+        wins: z.number().int(), amount: z.number().int(), tickets: z.number().int(), lastAt: z.date(),
+    })),
     /** What each account's bot was doing before a ban. The proxy and the runner's own settings are left out. */
     banReports: z.array(BanSnapshot.pick({ reason: true, plugins: true, runs: true, problems: true }).extend({
         accountId: z.uuid(),

@@ -104,3 +104,23 @@ export type StoreReply = z.infer<typeof StoreReply>
  */
 export const ShopListed = z.object({ eventId: z.number().int().positive(), endsAt: z.number().int(), entry: ShopEntry })
 export type ShopListed = z.infer<typeof ShopListed>
+
+/** The wheels the bot spins: the classic Wheel of Fortune and the Wheel of Unimaginable Affluence. */
+export const Wheel = z.enum(["classic", "affluence"])
+export type Wheel = z.infer<typeof Wheel>
+
+/** What a wheel's prize is, which is how the app groups them. */
+export const WheelPrizeKind = z.enum(["relic", "equipment", "buildItem", "box", "currency", "unit", "building", "other"])
+export type WheelPrizeKind = z.infer<typeof WheelPrizeKind>
+
+/**
+ * A worker's WheelSpun message: one spin of a wheel, the tickets it took and what it won. A prize's `id` is the same
+ * each time it is won (`unit:216`, `relic:2-7`), and `name` is the game's English name for it.
+ */
+export const WheelSpun = z.object({
+    wheel: Wheel,
+    tickets: z.number().int().min(0),
+    at: z.number().int(),
+    prizes: z.array(z.object({ id: z.string().min(1).max(100), kind: WheelPrizeKind, name: z.string().min(1).max(200), amount: z.number().int().min(0) })).max(20),
+})
+export type WheelSpun = z.infer<typeof WheelSpun>

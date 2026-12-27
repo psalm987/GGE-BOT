@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { asc, desc, eq, sql } from "drizzle-orm"
-import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
 import { BotChannelEvent, Notification, PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, UserEvent, botChannel, userChannel } from "@gge/contracts"
-import { botLogs, botProblems, botStatus, centrifugoOutbox, createDb, gameAccounts, notifications, problemHours, servers, users, type Db } from "@gge/db"
+import { botLogs, botProblems, botStatus, centrifugoOutbox, createDb, gameAccounts, notifications, problemHours, servers, users, wheelPrizes, type Db } from "@gge/db"
 import { countReport, startSession } from "../src/farm-session.ts"
 import { createStore, type Store } from "../src/store.ts"
 
@@ -477,4 +477,38 @@ test("a feed for an account with no status yet, or one deleted meanwhile, is dro
     await store.setActions(randomUUID(), [])
     expect(await published(userChannel(ownerId))).toEqual([])
     expect(await store.recentActions(accountId)).toEqual([])
+})
+
+describe("what the wheels won", () => {
+    const spin = (at: string, prizes: { id: string; amount: number; name?: string }[], tickets = 1) =>
+        ({ wheel: "affluence" as const, tickets, at: Date.parse(at), prizes: prizes.map(prize => ({ kind: "currency" as const, name: prize.id, ...prize })) })
+    const wonBy = async (id: string) => (await db.select().from(wheelPrizes).where(eq(wheelPrizes.accountId, id)).orderBy(asc(wheelPrizes.day), asc(wheelPrizes.prize)))
+        .map(({ day, prize, name, wins, amount, tickets }) => ({ day, prize, name, wins, amount, tickets }))
+
+    test("adds up per UTC day and prize, under the latest name", async () => {
+        await Promise.all([
+            store.addWheelPrizes(accountId, spin("2026-12-27T10:00:00Z", [{ id: "a", amount: 5 }])),
+            store.addWheelPrizes(accountId, spin("2026-12-27T10:00:05Z", [{ id: "b", amount: 3_000_000_000 }])),
+        ])
+        await store.addWheelPrizes(accountId, spin("2026-12-27T23:59:59Z", [{ id: "a", amount: 7, name: "Renamed" }]))
+        await store.addWheelPrizes(accountId, spin("2026-12-28T00:00:00Z", [{ id: "a", amount: 1 }]))
+        expect(await wonBy(accountId)).toEqual([
+            { day: "2026-12-27", prize: "a", name: "Renamed", wins: 2, amount: 12, tickets: 2 },
+            { day: "2026-12-27", prize: "b", name: "b", wins: 1, amount: 3_000_000_000, tickets: 1 },
+            { day: "2026-12-28", prize: "a", name: "a", wins: 1, amount: 1, tickets: 1 },
+        ])
+    })
+
+    test("counts a spin's tickets once, whatever number of prizes it won", async () => {
+        await store.addWheelPrizes(accountId, spin("2026-12-27T10:00:00Z", [{ id: "a", amount: 1 }, { id: "a", amount: 2 }, { id: "b", amount: 1 }], 30))
+        expect(await wonBy(accountId)).toMatchObject([{ prize: "a", wins: 2, amount: 3, tickets: 30 }, { prize: "b", wins: 1, amount: 1, tickets: 0 }])
+    })
+
+    test("is dropped for an account that is gone, and goes with a deleted one", async () => {
+        const [gone] = await db.insert(gameAccounts).values({ ownerId, name: `gone-${randomUUID()}`, serverId: 26, passwordSealed: Buffer.from("x") }).returning()
+        await store.addWheelPrizes(gone!.id, spin("2026-12-27T10:00:00Z", [{ id: "a", amount: 1 }]))
+        await db.delete(gameAccounts).where(eq(gameAccounts.id, gone!.id))
+        expect(await wonBy(gone!.id)).toEqual([])
+        await expect(store.addWheelPrizes(gone!.id, spin("2026-12-27T10:00:00Z", [{ id: "a", amount: 1 }]))).resolves.toBeUndefined()
+    })
 })

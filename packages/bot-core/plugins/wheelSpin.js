@@ -19,7 +19,7 @@ const { count } = require("../metrics.js")
 const { lognormalDelay } = require("../timing.js")
 const { boxMullerRandom, sleep } = require("../pacing.js")
 const { ask, chore } = require("../chores.js")
-const { prizeText } = require("../prizeNames.js")
+const { prizeText, readPrizes } = require("../prizeNames.js")
 const reportStatus = require("../pluginStatus.js").statusReporter(__filename)
 
 /**
@@ -145,7 +145,9 @@ async function spin(wheel) {
     }
     const used = { tickets: (currentRun(wheel.event)?.tickets ?? 0) + wheel.cost, endsAt: listed.get(wheel.event)?.endsAt ?? Date.now() }
     saveSpins({ day: today(), count: spinsToday() + 1, used: { ...status.wheelSpins?.used, [wheel.event]: used } })
-    console.log("wheelSpinPrize", prizeText(reply.R))
+    const prizes = readPrizes(reply.R)
+    console.log("wheelSpinPrize", prizeText(prizes))
+    parentPort?.postMessage([ActionType.WheelSpun, { wheel: wheel.name, tickets: wheel.cost, at: Date.now(), prizes: prizes.map(prize => ({ ...prize, amount: prize.amount ?? 1 })) }])
     if (reply.PMA) {
         listed.set(wheel.event, { ...listed.get(wheel.event), pro: true })
         return "proMode"

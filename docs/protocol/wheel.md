@@ -23,7 +23,7 @@ The `wheelSpin` plugin spins the two lucky wheels with tickets the player holds.
 
 | Field | Meaning | Certainty |
 |---|---|---|
-| `R` | The prize, a list of `[key, ...values]`: a currency with its amount, `["U", [wodID, amount]]`, `["CI", constructionItemID, amount]`, `["LB", [lootBoxID, amount]]`, `["UE", equipmentID]`, or `["RI", relic]` with `{"EQ": [...]}` for equipment or `{"GEM": [...]}` for a gem. | Seen live on 2026-12-27. The key meanings and the relic's fields come from the client's `SERVER_KEY`s and `CollectableItemRelicVO`. |
+| `R` | The prize, a list of `[key, ...values]`: a currency with its amount, `["U", [wodID, amount]]`, `["CI", constructionItemID, amount]`, `["LB", [lootBoxID, amount]]`, `["UE", equipmentID]`, `["D", [wodID, amount]]` for a decoration, `C1` coins, `C2` rubies, or `["RI", relic]` with `{"EQ": [...]}` for equipment or `{"GEM": [...]}` for a gem. | Seen live on 2026-12-27. The key meanings and the relic's fields come from the client's `SERVER_KEY`s and `CollectableItemRelicVO`. |
 | `WC` | The winning category | Read by the client (`parseLWS`), meaning inferred |
 | `CWC`, `WCP` | Current prize level and progress inside it | Read by the client |
 | `HFS` | Has a free spin | Read by the client |
@@ -55,7 +55,7 @@ The event's own `sei` entry carries the wheel's state, so no extra call is neede
 
 - The classic wheel's `lws` and its reply were never captured. `LWET` 0, 30 tickets a spin and the event id 15 come from client code and game data (`items` event 15 and the currency table).
 - Whether the classic wheel's `sei` entry carries `PMA` and `HFS` as the affluence one does.
-- Prize keys other than those listed for `R`.
+- How `D`, `C1`, `C2` and the gem and random equipment keys (`GID`, `GLID`, `GE`, `RE`) look on the wire: the keys are the client's, their values are inferred.
 - How a free spin (`HFS` 1) is requested, and whether it needs `LWET` 0.
 - Whether the daily day is UTC. The plugin counts its daily limit by UTC day.
 - The affluence event ran 17 minutes in the `sei` sample above and the trace notes put it near 11 hours at the spin. The plugin trusts the `RS` of the latest list.
