@@ -112,6 +112,30 @@ describe("spying a target for wave 1", () => {
         expect(engine.sent("csm")).toHaveLength(3)
     })
 
+    describe("with reuseReport", () => {
+        test("a report the screen already shows is used, and no spies go", async () => {
+            vi.useFakeTimers()
+            quiet()
+            const engine = spyGame()
+            const spying = spyOn(engine, { reuseReport: true })
+            await vi.advanceTimersByTimeAsync(60_000)
+            const spied = await spying
+            expect(engine.bot.sent.map(([cmd]) => cmd)).toEqual(["adi"])
+            expect(spied.report).toEqual({ spy: REPORT, targetEffects: BONUSES, structure: { wall: 40, gate: 50, moat: 60 }, target: { kingdom: 0, areaType: KHAN_CAMP } })
+            expect(spied.lord).toMatchObject({ lordID: 3, fromScreen: true })
+        })
+
+        test("with no report on the screen the spies go once, and the fresh report is used", async () => {
+            vi.useFakeTimers()
+            quiet()
+            const engine = spyGame({ reports: [[[], [], [], []], REPORT] })
+            const spying = spyOn(engine, { reuseReport: true })
+            await vi.advanceTimersByTimeAsync(2 * 60_000)
+            expect((await spying).report.spy).toEqual(REPORT)
+            expect(engine.bot.sent.map(([cmd]) => cmd)).toEqual(["adi", "ssi", "csm", "adi"])
+        })
+    })
+
     test("with no spies in the castle nothing is sent, and it is NO_SPY_REPORT", async () => {
         vi.useFakeTimers()
         quiet()
@@ -208,6 +232,33 @@ describe("putting the planned wave 1 into the attack", () => {
         expect(thrown(() => spyWave(report, { inventory: units, level: LEVEL, effects: {} }))).toBe("NOT_ENOUGH_TOOLS")
         expect(units.map(u => u.amount)).toEqual([1000, 1000, 100])
         expect(console.warn.mock.calls.map(([key]) => key)).toContain("spyWaveToolsShort")
+    })
+
+    describe("with a tool order that puts the weakest ladder first", () => {
+        const STRONG = 649
+        const weakestFirst = (a, b, bonus) => Number(a[bonus]) - Number(b[bonus])
+        const units = () => [...inventory(), unit(STRONG, 100, { typ: "Attack", slotTypes: "1,2", wallBonus: "50" })]
+        const flank = (wall, order) => {
+            const { spyWave, getAttackInfo } = spyGame()
+            const attackInfo = getAttackInfo(0, castle(), target(), known, LEVEL, 2, {}, 0)
+            spyWave({ ...report, structure: { wall, gate: 0, moat: 0 } }, { inventory: units(), level: LEVEL, effects: {}, order }).place(attackInfo)
+            return attackInfo.A[0].L.T[0]
+        }
+
+        test("the order picks the tool", () => {
+            expect(flank(100)).toEqual([STRONG, 2])
+            expect(flank(100, weakestFirst)).toEqual([614, 10])
+        })
+
+        test("it gives way to the strongest tools where it would leave more of the defence standing", () => {
+            const { spyWave, getAttackInfo } = spyGame()
+            const mantlet = unit(615, 500, { typ: "Attack", slotTypes: "1,2", defRangeBonus: "10" })
+            const attackInfo = getAttackInfo(0, castle(), target(), known, LEVEL, 2, {}, 0)
+            // 330 of wall takes 33 weak ladders, which leave too little of the flank's 40 for the 10 mantlets.
+            const stock = [...units().map(u => u.unitInfo.wodID == 614 ? { ...u, amount: 500 } : u), mantlet]
+            spyWave({ ...report, structure: { wall: 330, gate: 0, moat: 0 } }, { inventory: stock, level: LEVEL, effects: {}, order: weakestFirst }).place(attackInfo)
+            expect(attackInfo.A[0].L.T).toEqual([[STRONG, 7], [615, 10]])
+        })
     })
 
     test("with no ranged troop it is NO_MORE_TROOPS", () => {

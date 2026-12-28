@@ -63,6 +63,10 @@ describe("Khan waves", () => {
         const { cra } = await khan({ rageWaves: 1, boosterWaves: 1, eventWallToolsFirst: true })
         expect(cra.A.slice(1).map(toolsOf)).toEqual([[], [164], []])
     })
+    test("Tablets only sends tablet chests in the rage waves too", async () => {
+        const { cra } = await khan({ rageWaves: 6, tabletsOnly: true, rageTools: [106], tabletChests: [162] })
+        expect(cra.A.slice(1).map(toolsOf)).toEqual([[162], [162], [162]])
+    })
     test("picked rage tools are the only ones used, in the order picked", async () => {
         const { cra } = await khan({ rageWaves: 1, boosterWaves: 0, rageTools: [106] })
         expect(cra.A.slice(1).map(toolsOf)).toEqual([[106], [], []])
