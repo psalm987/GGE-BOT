@@ -35,3 +35,4 @@ Whether the server sends a new `bie` after `agb` is not known. The bot counts a 
 ## Live reads
 
 - 2026-12-13, India 1, read-only, test account: the event list had neither 610 nor 612, and the login `bie` was `{"GE": []}`. Nothing was sent.
+- 2026-12-28, India 1, read-only, test account: again neither 610 nor 612 in the event list, and `bie` was `{"GE": []}`. No boost was on sale, so the plugin had nothing to buy. Since then it gives the reason `eventOff` while 612 is not in the list, and `offerMissing` only when 612 runs without the boost.

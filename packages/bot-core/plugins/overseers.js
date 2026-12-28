@@ -262,8 +262,9 @@ async function check(active) {
         }
         const verdict = decide({ setting, settings, state, offer: offers.get(setting.id), rubies, spent: spentToday(ledger, Date.now()) + written })
         if (verdict.action == "skip") {
+            const eventOff = verdict.reason == "offerMissing" && globalEffects.serves(setting.id) && !globalEffects.onSale()
             if (verdict.reason != "notDue")
-                skipped(setting, verdict.reason, verdict.price)
+                skipped(setting, eventOff ? "eventOff" : verdict.reason, verdict.price)
             continue
         }
         const request = settings.logOnly ? undefined : protocol.hire(setting, offers.get(setting.id))

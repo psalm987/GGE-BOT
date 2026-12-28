@@ -44,17 +44,20 @@ reportStatus("waiting", "statusBuildStarting")
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE
 /** A castle waiting for resources, blocked or done is looked at this often: each look is a request. Resources that come in bring the look forward (`lookWhenPayable`). */
 const SLOW_WAIT = HOUR
-const NO_DATA_WAIT = 10 * MINUTE
-/** A step the game refused is left alone this long. */
-const REFUSED_HOLD = HOUR
+const NO_DATA_WAIT = 3 * MINUTE
+/** A step the game refused is left alone this long, and twice as long after each refusal in a row, up to REFUSED_HOLD_MAX. */
+const REFUSED_HOLD = 3 * MINUTE, REFUSED_HOLD_MAX = HOUR
 const SKIPS_OUT_HOLD = 30 * MINUTE
 /** The castle is read again unless the bot read it this recently. */
 const FRESH_MS = 5 * SECOND
 const REPLY_TIMEOUT_MS = 10 * SECOND
 const INVALID_OBJECT_ID = 5
-const nextStepWait = () => boxMullerRandom(5 * SECOND, 10 * SECOND)
+/** A player works through a building list a few seconds a click, and none of these requests starts an army. */
+const nextStepWait = () => boxMullerRandom(2 * SECOND, 4 * SECOND)
+const afterSkipWait = () => boxMullerRandom(1 * SECOND, 2 * SECOND)
+const clickPause = () => pause(700, 1500)
 const afterRefusalWait = () => boxMullerRandom(30 * SECOND, 60 * SECOND)
-const afterBuildEnds = seconds => seconds * SECOND + boxMullerRandom(10 * SECOND, 12 * SECOND)
+const afterBuildEnds = seconds => seconds * SECOND + boxMullerRandom(3 * SECOND, 5 * SECOND)
 
 const asNumber = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Number(value) : fallback
 const dryRun = () => Boolean(options.dryRunBuilds)
@@ -65,7 +68,7 @@ const completed = new Set()
 const nextLook = new Map()
 /** What the last look at each castle came to: "acted", "dry", "resources", "queue", "blocked", "noData", "missing" or "noCamp". */
 const outcomes = new Map()
-const held = refusalMemory({ round: REFUSED_HOLD, max: REFUSED_HOLD })
+const held = refusalMemory({ round: REFUSED_HOLD, max: REFUSED_HOLD_MAX })
 /** Chests the game refused, by castle key: not asked for again. */
 const leftChests = new Map()
 let skipsOutUntil = 0
@@ -158,7 +161,7 @@ async function skipBuild(building, seconds) {
             break
         }
         if (used)
-            await pause(1500, 3000)
+            await clickPause()
         const { result } = await send(...requests.skip(building, skip))
         if (result === 0) {
             used = true
@@ -215,7 +218,7 @@ async function lookInside(castle, castlePlan, key) {
         case "noData":
             return { waitMs: NO_DATA_WAIT, outcome: "noData" }
         case "chest": {
-            await pause(1500, 3000)
+            await clickPause()
             const sent = await send(...requests.chest(step.building))
             if (sent.dry)
                 return dry
@@ -226,17 +229,17 @@ async function lookInside(castle, castlePlan, key) {
                 leftChests.set(key, (leftChests.get(key) ?? new Set()).add(step.building.objectID))
                 console.debug("[build] etc refused", problemOf(sent.result))
             }
-            return { waitMs: boxMullerRandom(3 * SECOND, 6 * SECOND), outcome: "acted" }
+            return { waitMs: afterSkipWait(), outcome: "acted" }
         }
         case "skip": {
             const used = await skipBuild(step.building, step.seconds)
             stale()
             if (used)
                 console.log("buildSkipped", plan.nameOf(step.building), "buildIn", label)
-            return { waitMs: boxMullerRandom(3 * SECOND, 6 * SECOND), outcome: "acted" }
+            return { waitMs: afterSkipWait(), outcome: "acted" }
         }
         case "expansion": {
-            await pause(1500, 3000)
+            await clickPause()
             const sent = await send(...requests.expansion(step.spot))
             if (sent.dry)
                 return dry
@@ -251,7 +254,7 @@ async function lookInside(castle, castlePlan, key) {
             return { waitMs: nextStepWait(), outcome: "acted" }
         }
         case "demolish": {
-            await pause(1500, 3000)
+            await clickPause()
             const name = plan.nameOf(step.building)
             const sent = await send(...requests.demolish(step.building))
             if (sent.dry)
@@ -293,8 +296,9 @@ async function lookInside(castle, castlePlan, key) {
             if (step.done)
                 return { outcome: "done", rest: step }
             const busy = step.busySeconds === undefined ? undefined : afterBuildEnds(step.busySeconds)
+            const retry = held.nextRetryAt(`${key}:`) - Date.now()
             return {
-                waitMs: busy === undefined ? SLOW_WAIT : step.waiting ? Math.min(busy, SLOW_WAIT) : busy,
+                waitMs: Math.min(retry, busy === undefined ? SLOW_WAIT : step.waiting ? Math.min(busy, SLOW_WAIT) : busy),
                 outcome: step.waiting ? "resources" : busy === undefined ? "blocked" : "queue",
                 rest: step,
             }
@@ -432,9 +436,9 @@ function lookWhenPayable(wake) {
 }
 
 events.once("load", () => {
-    const wake = chore("build", cycle, boxMullerRandom(30 * SECOND, 2 * MINUTE))
+    const wake = chore("build", cycle, boxMullerRandom(8 * SECOND, 15 * SECOND))
     // A saved plan is worked from the next look on, not after the hour a finished or waiting plan sleeps.
-    const onSave = () => { if (JSON.stringify(options.plan ?? []) !== planText) wake(boxMullerRandom(5 * SECOND, 15 * SECOND)) }
+    const onSave = () => { if (JSON.stringify(options.plan ?? []) !== planText) wake(nextStepWait()) }
     events.on("configModified", onSave)
     // protocols.js listens first, so the castles hold the list's figures here.
     const onCastleList = (_, result) => {

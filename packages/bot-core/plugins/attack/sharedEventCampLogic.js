@@ -36,6 +36,8 @@ const IDLE_MS = [5_000, 60_000]
 
 /** The next attack this far off is a gap the log explains. */
 const GAP_TO_TELL_MS = 60_000
+/** What the player's faster attacks take off the gap the account's attack delay sets, as in Berimond. The shared limits still hold. */
+const FASTER_MS = 2000
 /** What the log says of an attack that did not go, in place of the bare code. */
 const WHY_NO_ATTACK = {
     ATTACK_SCREEN_REFUSED: ["campRefusedNotReady", "ATTACK_SCREEN_REFUSED"],
@@ -415,6 +417,7 @@ function eventCampAttacks(profile, filename) {
                     const { level } = read
                     const context = {
                         level, extraData: areaInfo.extraData, campID: read.campID, dryRun: options.dryRun, deleteReports: options.deleteReports,
+                        soonerMs: options.campFaster ? FASTER_MS : 0,
                         beforeSend: () => ownLandings.clear(areaInfo, turn),
                     }
                     const advise = attackInfo => sending.run > 1 && Object.assign(attackInfo, advisorFields(ADVISORS[profile.advisor].type, sending.run))

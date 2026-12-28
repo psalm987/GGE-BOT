@@ -57,6 +57,7 @@ const eventCampOptions = profile => [
     { type: "Number", key: "attacksPerRun", min: 0, max: 4500, unit: "attacks", default: 0 },
     { type: "Number", key: "scoreShutoff", min: 0, max: 999_999_999, default: 0, legacy: "text" },
     { type: "Number", key: "skipBudgetPerDay", min: 0, max: 5000, default: 0, showWhen: { key: "targetMode", in: SKIPPING } },
+    { type: "Checkbox", key: "campFaster", default: false },
     ...profile.advisor ? [
         { type: "Label", key: "advisorSettings" },
         { type: "Checkbox", key: "campAdvisor", default: false },
@@ -354,7 +355,7 @@ const EVENT_PROFILES = {
         plainToolCount: 20, splitToolRoom: false,
         targetOptions: DAIMYO_RANKS.map(rank => ({ type: "Checkbox", key: `daimyoRank${rank}`, default: rank == 1 })),
         ownOptions: [{ type: "Checkbox", key: "spyWaveOne", default: false }, { type: "Checkbox", key: "spyWaveRanged", default: true }],
-        omitOptions: ["eventDifficulty", "scoreShutoff", "lowValueChests"],
+        omitOptions: ["campFaster", "eventDifficulty", "scoreShutoff", "lowValueChests"],
         isEventTool: () => false,
         isTroop: info => info.fightType == 0,
         readCamp: readDaimyoCastle,

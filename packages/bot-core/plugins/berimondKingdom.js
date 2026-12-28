@@ -231,6 +231,8 @@ async function nextTower() {
     return undefined
 }
 
+/** How long the plugin waits when the game's finder names no tower. */
+const FINDER_WAIT_MS = 2 * MINUTE
 /** The tower the game's finder (`fnt`) picks, as the client's own "next tower" button asks for it. */
 async function findTower() {
     const { reply, result } = await ask("fnt", {})
@@ -238,8 +240,8 @@ async function findTower() {
     if (result === 0 && Number(record?.[0]) == AreaType.watchTower)
         return new ClassTypes.ServerGetAreaInfo(reply.gaa).areaInfo[0]
     console.debug("[berimond] fnt", err[result] ?? result)
-    reportStatus("waiting", "statusBerimondNoTowerFound", { minutes: 10 })
-    await sleep(jitter(10 * MINUTE))
+    reportStatus("waiting", "statusBerimondNoTowerFound", { minutes: FINDER_WAIT_MS / MINUTE })
+    await sleep(jitter(FINDER_WAIT_MS))
     return undefined
 }
 
@@ -372,8 +374,6 @@ async function attackOnce(beri, towerInfo, commander, army) {
     // Asked once the army is known to fill, so no token goes on an attack that can't leave.
     const advised = useAdvisor && await advisor.ready({ mayActivate: activateAdvisor, leftMs: Number(memory.get("eventEndsAt")) - Date.now(), dryRun })
     await pause(500, 1200)
-    if (!soonerMs)
-        await armyGap()
     if (over)
         return undefined
     if (advised)
@@ -382,8 +382,7 @@ async function attackOnce(beri, towerInfo, commander, army) {
         dryRun, level, soonerMs,
         async beforeSend() {
             // The attack dialog's own seconds count toward the army gap.
-            if (soonerMs)
-                await armyGap()
+            await armyGap()
             return mayAttack()
         },
     })
@@ -412,7 +411,8 @@ async function afterError(error, towerInfo, beri, army) {
             if (!queue.find)
                 queue = plan.holdTower(queue, `${towerInfo.x}:${towerInfo.y}`, Date.now())
             console.debug("[berimond] not ready, held", `${towerInfo.x}:${towerInfo.y}`)
-            return pause(10 * SECOND, 20 * SECOND)
+            // A held tower leaves the turn to the next one. The game's finder may name the same tower again.
+            return queue.find ? pause(10 * SECOND, 20 * SECOND) : pause(1 * SECOND, 3 * SECOND)
         case "eventOver":
             return eventOver()
         case "coins":
@@ -548,6 +548,11 @@ function campIsShort() {
         wakeResupply(boxMullerRandom(2 * SECOND, 5 * SECOND))
 }
 
+/** From a transfer's start, or the skip that ends it, to the next look at the camp. */
+const soon = () => boxMullerRandom(2 * SECOND, 4 * SECOND)
+/** Between two looks at a camp that needs nothing: each asks its free space (`fuc`). */
+const campLookWait = () => boxMullerRandom(30 * SECOND, 60 * SECOND)
+
 let transferOnWay = false
 let meadLogged = false
 /** The most one transfer takes to the camp, learned: half of one the game refused for lack of tents, doubled by each that goes. */
@@ -569,7 +574,7 @@ async function resupply() {
         if (useSkips)
             await skipTransfer(beri)
         const left = transferLeftMs(beri)
-        return left > 0 ? Math.min(left + 15 * SECOND, 30 * MINUTE) : 15 * SECOND
+        return left > 0 ? Math.min(left + soon(), 30 * MINUTE) : soon()
     }
     const { reply, result } = await ask("fuc", { CID: beri.id })
     if (err[result] == "INVALID_AREA") {
@@ -589,7 +594,7 @@ async function resupply() {
     const hasRoom = resupplyTroops.length > 0 && freeSpace >= threshold
     // Tools need a soldier with them, so a full camp waits for both.
     if (!hasRoom && (freeSpace < 1 || toolsNeeded(beri).length == 0))
-        return boxMullerRandom(MINUTE, 2 * MINUTE)
+        return campLookWait()
     const sending = sendingCastles()
     if (sending.length == 0)
         return backOff("berimondNoMainCastle")
@@ -634,7 +639,7 @@ async function resupply() {
     resupplyFailures = 0
     recent.push({ at: Date.now(), units: amount })
     console.log("berimondResupplySent", JSON.stringify(units))
-    return 15 * SECOND
+    return soon()
 }
 
 // ---- Opening Berimond ----
@@ -654,7 +659,7 @@ async function openBerimond() {
         if (!openShortLogged)
             console.warn("berimondOpenWaiting", startingCamp.wood)
         openShortLogged = true
-        return jitter(10 * MINUTE)
+        return jitter(2 * MINUTE)
     }
     const [cmd, payload] = plan.openRequest(startingCamp)
     if (dryRun) {
@@ -703,7 +708,7 @@ function start(info) {
     if (startingCamp && !camp())
         chore("berimondKingdom", openBerimond, boxMullerRandom(20 * SECOND, 60 * SECOND))
     if (resupplyTroops.length || toolRules.length)
-        wakeResupply = chore("berimondKingdom", resupply, boxMullerRandom(20 * SECOND, 40 * SECOND))
+        wakeResupply = chore("berimondKingdom", resupply, boxMullerRandom(5 * SECOND, 10 * SECOND))
 }
 
 eventGate.onStop(EVENT, eventOver)

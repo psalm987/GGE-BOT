@@ -205,7 +205,7 @@ describe("the plugin's settings", () => {
     test("name every service and every message the plugin uses in en.json", () => {
         for (const { id } of OVERSEER_SERVICES)
             expect(en[domain.nameKey(id)], id).toBeTruthy()
-        for (const reason of ["notDue", "stateUnknown", "offerMissing", "overCap", "belowFloor", "unknownBalance", "overDaily", "priceChanged", "cooldown", "logOnly", "unconfirmed", "refused", "noReply", "notVerified"])
+        for (const reason of ["notDue", "stateUnknown", "offerMissing", "eventOff", "overCap", "belowFloor", "unknownBalance", "overDaily", "priceChanged", "cooldown", "logOnly", "unconfirmed", "refused", "noReply", "notVerified"])
             expect(en[`overseerReason${reason[0].toUpperCase()}${reason.slice(1)}`], reason).toBeTruthy()
         for (const key of ["overseersBought", "overseersWouldBuyLogOnly", "overseersWouldBuyUnconfirmed", "overseersSkipped", "overseersRefused", "overseersNotVerified",
             "statusOverseersStarting", "statusOverseersOff", "statusOverseersLogOnly", "statusOverseersChecked", "statusOverseersBought", "statusOverseersNoServices", "overseers", "overseers.description"])
@@ -561,12 +561,19 @@ describe("Accelerated movement, a boost of the Global Effect Buff event", () => 
         expect(logs.filter(line => line[0] == "warn")).toEqual([])
     })
 
-    test("without the event, nothing is sent and the history says there is no offer", async () => {
+    test("without the event, nothing is sent and the history says the event isn't running", async () => {
         const { bot, game, start, card } = speed()
         login(bot, { list: { E: [{ EID: 4, RS: DAY_S }] } })
         await start(240)
         expect(game.boosts).toEqual([])
         expect(bot.sent.filter(([cmd]) => cmd == "agb")).toEqual([])
+        expect(card().history.at(-1)).toMatchObject({ id: "speedBoost", outcome: "skipped", reason: "eventOff" })
+    })
+
+    test("while the event runs without this boost, the history says there is no offer", async () => {
+        const { bot, start, card } = speed()
+        login(bot, { list: { E: [{ EID: 612, RS: DAY_S, GEB: [] }] } })
+        await start(240)
         expect(card().history.at(-1)).toMatchObject({ id: "speedBoost", outcome: "skipped", reason: "offerMissing" })
     })
 

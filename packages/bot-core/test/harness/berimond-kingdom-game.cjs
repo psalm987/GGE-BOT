@@ -37,17 +37,17 @@ const towerRecord = (x, y, level = 55) => {
  * The game, the camp, the main castle and the plugin loaded against them. `towers` maps "x:y" to the tower's level,
  * or to "gone" for an empty spot. `refuse(cmd, payload)` may name the error the game answers a request with.
  * `memory` is the plugin memory the runner hands this run. `stock` is the main castle's wood and stone, `others` more
- * castles as `{ id, units }`. `fight("x:y")` says whether each attack is "won" or "lost" when it lands; without it a test lands them itself. `map` is the kingdom's records as `gaa` gives them, in place of `towers`. With `opened` false the account has no camp until it opens Berimond.
+ * castles as `{ id, units }`. `fight("x:y")` says whether each attack is "won" or "lost" when it lands; without it a test lands them itself. `map` is the kingdom's records as `gaa` gives them, in place of `towers`. `attackDelay` is the account's attack delay settings, and `dialog` opens the attack dialog before each `cra`, as production does. With `opened` false the account has no camp until it opens Berimond.
  */
 function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 }, camp = [[546, 546], [216, 5], [614, 1000], [649, 1000], [651, 1000]],
-    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, campMead = 0, lords = Infinity, map, fight } = {}) {
+    main = [[546, 5000], [507, 5000]], stock = {}, others = [], opened = true, freeSpace = 185, refuse = () => undefined, memory, effects = {}, tokens = 0, campMead = 0, lords = Infinity, map, fight, attackDelay, dialog = false } = {}) {
     const messages = []
     const game = { towers: new Map(Object.entries(towers)), camp: new Map(camp), freeSpace, transfer: undefined, attacks: [], points: 2446751 }
     const bot = fakeBot()
     bot.playerInfo.level = 70
     bot.playerInfo.playerLevel = 70
     bot.botConfig.plugins = {
-        attack: { attackDelaySeconds: "4.5", attackDelayRandomizationSeconds: "2.5", attackLimit: "3500" },
+        attack: { attackDelaySeconds: "4.5", attackDelayRandomizationSeconds: "2.5", attackLimit: "3500", ...attackDelay },
         berimondKingdom: {
             state: true, filename: "plugins/berimondKingdom", eventOnly: 3,
             berimondTower1: "1409:110", berimondTower2: "1420:123",
@@ -100,7 +100,7 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
                 if (p.AAC)
                     Object.assign(answer.AAM.UM, { AAT: p.AAT, AAC: p.AAC, AAN: 1, AAL: 0 })
                 if (fight)
-                    setTimeout(() => fight(key) == "won" && land({ total: game.points += 1000, left: true, x: p.TX, y: p.TY }), 5 + (answer.AAM.M.TT - answer.AAM.M.PT) * 1000 + 200)
+                    setTimeout(() => fight(key) == "won" && land({ total: game.points += 1000, left: true, x: p.TX, y: p.TY, lordID: p.LID }), 5 + (answer.AAM.M.TT - answer.AAM.M.PT) * 1000 + 200)
                 return reply("cra", answer)
             }
             case "aa":
@@ -143,7 +143,8 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
         waitForCommanderAvailable: async () => {
             if (pool.handedOut.length >= lords)
                 return new Promise(() => {})
-            const lord = { lordID: 3, getEffects: () => effects }
+            // Two marches out never share a commander, which is how the plugin tells whose army came home.
+            const lord = { lordID: fight ? 3 + pool.handedOut.length : 3, getEffects: () => effects }
             pool.handedOut.push(lord.lordID)
             return lord
         },
@@ -160,7 +161,7 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
     const { mod } = loadModule("plugins/berimondKingdom.js", {
         bot, items,
         parentPort: { postMessage: message => messages.push(structuredClone(message)), on() {} },
-        extra: { "./commander.js": commander, "./skips.js": skipsModule },
+        extra: { "./commander.js": commander, "./skips.js": skipsModule, ...dialog && { "config.js": { humanize: { attack_dialog: true } } } },
     })
     const protocols = require("../../protocols.js")
     const unitsOf = list => list.map(([wodID, amount]) => ({ unitInfo: items.units.find(u => u.wodID == wodID), amount }))
@@ -188,16 +189,16 @@ function berimondGame({ options = {}, towers = { "1409:110": 55, "1420:123": 55 
         bot.xtHandler.emit("cra", answer, 0)
     }
     /**
-     * What the game pushes when a hit lands: the event points `total`, when it won, and the march home of commander 3,
+     * What the game pushes when a hit lands: the event points `total`, when it won, and the march home of `lordID`,
      * when troops are `left`. With `cmd` "mcm" the player cancelled it instead.
      */
-    const land = ({ total, left = false, cmd = "cat", x = 1409, y = 110 }) => {
+    const land = ({ total, left = false, cmd = "cat", x = 1409, y = 110, lordID = 3 }) => {
         if (total)
             bot.xtHandler.emit("pep", { OP: [total], OR: [17], EID: 3 }, 0)
         if (!left)
             return
         const { M, UM } = structuredClone(fixture.cra_1.reply.payload.AAM)
-        UM.L.ID = 3
+        UM.L.ID = lordID
         const home = { ...M, MID: M.MID + (cmd == "mcm" ? game.attacks.length : 1000), D: 1, T: 2, TT: 20, PT: 0, OID: bot.playerInfo.playerID, TID: bot.playerInfo.playerID, SID: M.TID, TA: M.SA, SA: towerRecord(x, y) }
         bot.xtHandler.emit(cmd, { A: { M: home, UM, A: [[546, 30]] } }, 0)
     }

@@ -117,8 +117,8 @@ The next expansion is the `expansions.json` row whose `expansionLevel` is one mo
 
 | Result | On | The plugin |
 |---|---|---|
-| any | `ebu`, `eup`, `eud` | Leaves that row alone for an hour and looks again in 30 to 60 seconds for the other rows |
-| any | `ebe` | Buys no expansion in that castle for an hour |
+| any | `ebu`, `eup`, `eud` | Leaves that row alone for 3 minutes, twice as long after each refusal in a row, up to an hour. Looks again in 30 to 60 seconds for the other rows |
+| any | `ebe` | Buys no expansion in that castle for as long |
 | any | `etc` | Never asks for that chest again |
 | 335 `NO_TIME_SKIP_LEFT` | `msb` | Counts that skip type as empty and picks another |
 | 311 `NOT_COOLING_DOWN` | `msb` | Gives the skip back to its count |
@@ -128,14 +128,15 @@ The next expansion is the `expansions.json` row whose `expansionLevel` is one mo
 
 | Wait | Length |
 |---|---|
-| After a build, an upgrade or an expansion | 5 to 10 seconds |
-| After a chest or a skip | 3 to 6 seconds |
-| Between two skips on one building | 1.5 to 3 seconds |
+| From sign-in to the first look | 8 to 15 seconds |
+| After a build, an upgrade or an expansion | 2 to 4 seconds |
+| After a chest or a skip | 1 to 2 seconds |
+| Between two skips on one building, and before a chest, an expansion or a demolition | 0.7 to 1.5 seconds |
 | After a refusal | 30 to 60 seconds |
-| A full queue, or a row waiting for a building under way | Until that build ends, plus 10 to 12 seconds |
-| Waiting for resources | 1 hour, or 5 to 10 seconds after a castle list (`dcl`) shows the castle can pay for a step |
-| Blocked, or a dry run | 1 hour |
-| A castle the bot couldn't read | 10 minutes |
+| A full queue, or a row waiting for a building under way | Until that build ends, plus 3 to 5 seconds |
+| Waiting for resources | 1 hour, or 2 to 4 seconds after a castle list (`dcl`) shows the castle can pay for a step |
+| Blocked, or a dry run | 1 hour, or sooner when a refused step may be tried again |
+| A castle the bot couldn't read | 3 minutes |
 
 A castle whose plan is done is not looked at again until the player saves a changed plan. The saved plan is never rewritten.
 

@@ -343,6 +343,32 @@ describe("the Berimond Kingdom plugin", () => {
         expect(plain.mean - faster.mean, JSON.stringify({ plain, faster })).toBeGreaterThan(700)
     })
 
+    test("the attack dialog and the army gap count toward the account's attack delay instead of adding to it", async () => {
+        const { game } = await started({ freeSpace: 0, dialog: true, camp: [[546, 500_000]], options: { berimondTower2: "" }, attackDelay: { attackDelaySeconds: "6", attackDelayRandomizationSeconds: "0" } })
+        vi.spyOn(console, "log").mockImplementation(() => {})
+        const at = []
+        for (let t = 0; t < 5 * MINUTE && at.length < 21; t += 100) {
+            await vi.advanceTimersByTimeAsync(100)
+            if (game.attacks.length > at.length)
+                at.push(Date.now())
+        }
+        const gaps = at.slice(1).map((t, i) => t - at[i])
+        expect(Math.min(...gaps)).toBeGreaterThanOrEqual(5900)
+        expect(gaps.reduce((a, b) => a + b, 0) / gaps.length, JSON.stringify(gaps)).toBeLessThan(6600)
+    })
+
+    test("an empty camp attacks within seconds of the troops the bot sent, their trip skipped", async () => {
+        const { bot, game } = await started({ camp: [[614, 1000]], main: [[546, 50_000]] })
+        vi.spyOn(console, "log").mockImplementation(() => {})
+        let sentAt
+        for (let t = 0; t < 3 * MINUTE && !game.attacks.length; t += 100) {
+            await vi.advanceTimersByTimeAsync(100)
+            sentAt ??= sent(bot, "kut").length ? Date.now() : undefined
+        }
+        expect(game.attacks.length).toBeGreaterThan(0)
+        expect(Date.now() - sentAt).toBeLessThan(18 * SECOND)
+    })
+
     describe("a tower that beats the army", () => {
         const stocked = { freeSpace: 0, camp: [[546, 500_000], [614, 50_000], [649, 50_000], [651, 50_000]] }
         const at = (game, tower) => game.attacks.filter(p => `${p.TX}:${p.TY}` == tower).length

@@ -44,6 +44,8 @@ function refusalMemory({ round = 15 * 60_000, max = 60 * 60_000, raise = false, 
             const state = learned.get(key)
             return state && (state.locked || state.retryAt > Date.now()) ? state.outcome : undefined
         },
+        /** When the first held key that starts with `prefix` may be tried again, or Infinity when none is held. */
+        nextRetryAt: prefix => Math.min(Infinity, ...[...learned].flatMap(([key, { retryAt }]) => key.startsWith(prefix) && retryAt > Date.now() ? [retryAt] : [])),
         /** The most `key` may order at once after "too many", Infinity before. */
         cap: key => learned.get(key)?.cap ?? Infinity,
         refused(key, outcome, amount) {
