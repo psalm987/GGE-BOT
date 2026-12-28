@@ -93,7 +93,7 @@ const nomadCampsClassic = require("../../paths.js").loadItem("nomadCamps")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, supplyOption, SUPPLY_SWITCHES } = require("../../army.js")
 const { usableArmy } = require("../../gamePresets.js")
 const { readLegacy } = require("../../legacyOptions.js")
-const { khanWaveOptions, parseKhan, waveKind, isTaunt, incomingTaunts, tauntHold, defenceGate, defendersIn, defenceResult, tauntLandings, DEFENCE_TOOLS } = require("../../khan.js")
+const { khanWaveOptions, parseKhan, waveKind, spyToolOrder, isTaunt, incomingTaunts, tauntHold, defenceGate, defendersIn, defenceResult, tauntLandings, DEFENCE_TOOLS } = require("../../khan.js")
 const { holdingsOf, gained, loadRewardNames, rewardLine } = require("../../khanRewards.js")
 const NAME = require("path").basename(__filename, ".js")
 /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
@@ -540,20 +540,17 @@ events.on("eventStart", async ({ EID, EDID }) => {
                 campReadyAt = (areaInfo.timeSinceRequest ?? Date.now()) + (Number(areaInfo.extraData[2]) || 0) * 1000
                 if (areaInfo.extraData[2] > 0 && !options.dryRun)
                     return
-                let lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
+                // Players see the spy report stay on the Khan from attack to attack, so one trip is enough.
+                const { lord, report } = options.spyWaveOne
+                    ? await spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse: options, dryRun: options.dryRun, reuseReport: true })
+                    : { lord: await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun }) }
                 if (areaInfo.extraData[2] > 0 && !options.dryRun)
                     return
-                let report
-                if (options.spyWaveOne) {
-                    ({ lord, report } = await spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse: options, dryRun: options.dryRun }))
-                    if (areaInfo.extraData[2] > 0 && !options.dryRun)
-                        return
-                }
 
                 const campInfo = campInfoOf(areaInfo)
                 const level = levelOf(campInfo)
                 const context = { level, extraData: areaInfo.extraData, campID: campInfo?.eventAutoScalingCampID ?? campInfo?.id, dryRun: options.dryRun, beforeSend: () => ownLandings.clear(areaInfo, turn) }
-                const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(type), ranged: options.spyWaveRanged !== false })
+                const firstWave = report && spyWave(report, { inventory: castle.unitInventory, level, effects: lord.getEffects(type), ranged: options.spyWaveRanged !== false, order: spyToolOrder(army.mode == "waves" ? {} : options) })
 
                 if (army.mode == "waves") {
                     const planned = planAttack(firstWave ? withoutFirstWave(army.waves) : army.waves, castle.unitInventory, { areaInfo, level, lord, ride: options })

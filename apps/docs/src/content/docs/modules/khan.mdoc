@@ -36,7 +36,7 @@ Khan camps and [Nomad camps](/modules/nom-sam-daimyo/) are part of the same even
 
 Rage {% term id="tool" %}tools{% /term %} in your attacks fill the Khan's rage bar. When the bar is full, the bot taunts the Khan, which sends a Khan attack at your castle. In the Khan chain, most points come from Khan attacks your castle defends.
 
-- **Tablets only: never taunt the Khan** keeps attacking the camp for tablets, but never taunts.
+- **Tablets only: never taunt the Khan** keeps attacking the camp for tablets, but never taunts. The rage {% term id="wave" %}waves{% /term %} then carry tablet chests instead of rage tools.
 - **Pause hits at this many incoming Khan attacks** stops new hits while that many Khan attacks are on their way to you. Hits already marching still land. 0 turns it off.
 
 The bot also stops taunting in these cases:
@@ -63,7 +63,7 @@ To keep storage full, set the tools under **Defence tools to keep in stock**: **
 
 1. The first wave carries wall, gate and shield tools, with event tools ahead of ordinary ones.
 2. The next waves, as many as **Rage waves** says, carry rage tools. The default is 3. With **Wall tools before event tools** on, these waves go without rage tools.
-3. The waves after those, as many as **Tablet chest waves** says, carry tablet chests, which multiply the tablets you loot.
+3. The waves after those, as many as **Tablet chest waves** says, carry tablet chests, which multiply the tablets you loot. With **Rage waves** set to **Every later wave**, no wave is left for them, and the settings page warns you.
 4. Any waves left carry troops only.
 
 **Rage tools, in order** and **Tablet chests, in order** let you pick the tools and their order. Left empty, the bot takes the strongest first. **Use the weakest event tools first** turns that order around. **Don't use event tools** sends troops only after the first wave.
@@ -74,13 +74,15 @@ For the horse, **Use a coin horse** is on by default and needs a stable. **Use f
 
 ## Wave 1 from a spy report {% #spy-wave %}
 
-**Fill wave 1 from a spy report** spies the camp before each attack and builds the first {% term id="wave" %}wave{% /term %} from what the spies saw. It works with {% ui key="client:army.mode.autofill" /%} and with {% ui key="client:army.mode.waves" /%}. The other waves stay as those build them.
+**Fill wave 1 from a spy report** spies the camp and builds the first {% term id="wave" %}wave{% /term %} from what the spies saw. It works with {% ui key="client:army.mode.autofill" /%} and with {% ui key="client:army.mode.waves" /%}. The other waves stay as those build them.
 
-1. The bot sends every spy in the castle. Your other attacks go on while the spies travel.
-2. When they land, it opens the attack screen again and reads the report.
-3. Wave 1 gets one ranged troop on every side: the strongest one the castle has enough of.
-4. Each side gets just enough {% term id="tool" %}tools{% /term %} to break its wall, the front's gate and the defenders' ranged defence. A tool kind already in wave 1 is used again before a new one, so the wave holds a few kinds. Otherwise event and elite tools go first. Wave 1 takes them before the other waves.
-5. Turn off **Cancel the ranged defence too** and wave 1 gets tools only for the wall and the gate.
+1. The bot opens the attack screen. If it already shows a spy report, the bot uses that one and skips to step 4.
+2. The bot sends every spy in the castle. Your other attacks go on while the spies travel.
+3. When they land, it opens the attack screen again and reads the report.
+4. Wave 1 gets one ranged troop on every side: the strongest one the castle has enough of.
+5. Each side gets just enough {% term id="tool" %}tools{% /term %} to break its wall, the front's gate and the defenders' ranged defence. A tool kind already in wave 1 is used again before a new one, so the wave holds a few kinds. Wave 1 takes them before the other waves.
+6. Event tools go first, those with the most tablets ahead. With Autofill, **Use the weakest event tools first** turns that around, and **Wall tools before event tools** puts ordinary tools ahead of event tools. Workshop tools with a limit per wave go only when nothing else does the job. If this order would leave more of the defence standing, the bot takes the strongest tools instead.
+7. Turn off **Cancel the ranged defence too** and wave 1 gets tools only for the wall and the gate.
 
 A feather goes only when **Use fast horse feathers** is on and you have one. Otherwise the spies ride the {% term id="coin-horse" %}coin horse{% /term %} with the best spy speed when either horse option is on.
 

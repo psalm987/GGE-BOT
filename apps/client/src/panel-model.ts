@@ -11,6 +11,10 @@ export function hiddenBy(def: PluginOptionDef, { armyMode, values }: ShowContext
     return undefined
 }
 
+/** Whether an option's warning shows: every condition of its `warnWhen` holds in the form's values. */
+export const warned = (def: PluginOptionDef, { values }: ShowContext) =>
+    def.type === "Select" && def.warnWhen !== undefined && def.warnWhen.every(({ key, in: choices }) => choices.includes(Number(values[key])))
+
 /** The options a plugin's own form draws: a check's options, such as the commander list, are drawn once for the whole module. */
 export const formOptions = (entry: PluginCatalogEntry) =>
     entry.options.filter(def => !(entry.checks ?? []).some(check => check.option === def.key || check.vip === def.key))

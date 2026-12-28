@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import type { PluginCatalogEntry, PluginOptionDef } from "@gge/contracts"
-import { footerState, formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, summaryOf, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
+import { footerState, formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, summaryOf, warned, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
 
 const def = (value: unknown) => value as PluginOptionDef
 const fortress = [
@@ -109,5 +109,15 @@ describe("a closed card's summary", () => {
     test("is empty when nothing is set, and skips options out of sight", () => {
         expect(summaryOf(group, { maxPerDay: 0 }, ctx(), words)).toBe("L:maxPerDay: 0")
         expect(summaryOf(optionGroups(towers).find(g => g.title === "horseSettings")!, { horse: 1 }, ctx(), words)).toBe("L:horse: C1")
+    })
+})
+
+describe("an option's warning", () => {
+    const def: PluginOptionDef = { type: "Select", key: "boosterWaves", selection: ["None", "Every later wave"], warnWhen: [{ key: "rageWaves", in: [6] }, { key: "tabletsOnly", in: [0] }] }
+    const shows = (values: Record<string, unknown>) => warned(def, { armyMode: "autofill", values })
+    test("shows only while every condition holds, with a switch read as 0 or 1", () => {
+        expect(shows({ rageWaves: 6, tabletsOnly: false })).toBe(true)
+        expect(shows({ rageWaves: 3, tabletsOnly: false })).toBe(false)
+        expect(shows({ rageWaves: 6, tabletsOnly: true })).toBe(false)
     })
 })

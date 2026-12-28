@@ -20,7 +20,11 @@ const khanWaveOptions = () => [
         type: "Select", key: "rageWaves", selection: WAVE_COUNT_CHOICES, default: 3, army: "autofill",
         legacy: { from: { wavesTillChests: "4" }, cases: [["", 0], ["0", 0], ["1", 0], ["2", 1], ["3", 2], ["4", 3], ["5", 4], ["6", 5]].map(([text, waves]) => [{ wavesTillChests: text }, waves]), otherwise: EVERY },
     },
-    { type: "Select", key: "boosterWaves", selection: WAVE_COUNT_CHOICES, default: EVERY, army: "autofill" },
+    {
+        type: "Select", key: "boosterWaves", selection: WAVE_COUNT_CHOICES, default: EVERY, army: "autofill",
+        // Rage waves come first, so "Every later wave" of them leaves no wave for the chests picked here.
+        warnWhen: [{ key: "rageWaves", in: [EVERY] }, { key: "boosterWaves", in: [1, 2, 3, 4, 5, EVERY] }, { key: "tabletsOnly", in: [0] }],
+    },
     { type: "OrderedList", key: "rageTools", catalog: "tools", default: [], army: "autofill" },
     { type: "OrderedList", key: "tabletChests", catalog: "tools", default: [], army: "autofill" },
 ]
@@ -52,9 +56,24 @@ const parseKhan = options => ({
     keepDefence: Boolean(options.keepDefence),
 })
 
-/** What wave `index` carries besides troops, for a wave after the first: rage waves come first, then booster waves. */
-const waveKind = ({ rageWaves, boosterWaves }, index) =>
-    index <= rageWaves ? "rage" : index <= rageWaves + boosterWaves ? "booster" : "troops"
+/**
+ * What wave `index` carries besides troops, for a wave after the first: rage waves come first, then booster waves.
+ * With `tabletsOnly` the bot never taunts, so the rage waves carry tablet chests too.
+ */
+const waveKind = ({ rageWaves, boosterWaves, tabletsOnly }, index) =>
+    index <= rageWaves ? tabletsOnly ? "booster" : "rage" : index <= rageWaves + boosterWaves ? "booster" : "troops"
+
+/**
+ * The order a spy-filled wave 1 takes its tools in, for planSpyWave, as autofill orders them: the event's own tools, most
+ * tablets first, then ordinary ones, weakest first. Workshop tools with a limit per wave (`amountPerWave`), which
+ * autofill never spends, come last.
+ */
+const spyToolOrder = ({ lowValueChests, eventWallToolsFirst }) => {
+    const isEvent = info => info.khanTabletBooster != undefined
+    const tier = info => info.amountPerWave != undefined ? 2 : isEvent(info) == !eventWallToolsFirst ? 0 : 1
+    const tablets = info => Number(info.khanTabletBooster ?? 0) * (lowValueChests ? 1 : -1)
+    return (a, b, bonus) => tier(a) - tier(b) || tablets(a) - tablets(b) || (tier(a) == 2 ? 0 : Number(a[bonus]) - Number(b[bonus]))
+}
 
 /** The alliance Khan camp's owner, `BASIC_ALLIANCE_NOMAD_CAMP_PLAYER_ID` in the client. */
 const KHAN_OWNER = -801
@@ -161,4 +180,4 @@ function defenceGate(layout, defenders, minDefenders, armies = 0) {
 /** The first reason taunts are held, or undefined when the bar may be spent. */
 const tauntHold = state => TAUNT_HOLDS.find(([, held]) => held(state))?.[0]
 
-module.exports = { defenceGate, defendersIn, tauntHold, TAUNT_HOLDS, defenceResult, tauntLandings, khanWaveOptions, khanChainOptions, parseKhan, waveKind, isTaunt, incomingTaunts, DEFENCE_TOOLS }
+module.exports = { defenceGate, defendersIn, tauntHold, TAUNT_HOLDS, defenceResult, tauntLandings, khanWaveOptions, khanChainOptions, parseKhan, waveKind, spyToolOrder, isTaunt, incomingTaunts, DEFENCE_TOOLS }

@@ -6,8 +6,10 @@ import { MAX_COMMANDERS, PluginCheckDef } from "./plugin-checks.ts"
 const key = z.string().min(1)
 /** Shows the option only while the plugin's ArmyMode option is in this mode. */
 const army = ArmyMode.optional()
-/** Shows the option only while the Select option it names holds one of the listed choices. */
-const showWhen = z.object({ key, in: z.array(z.number().int()).min(1) }).optional()
+/** Holds while the Select option it names is on one of the listed choices. */
+const condition = z.object({ key, in: z.array(z.number().int()).min(1) })
+/** Shows the option only while the condition holds. */
+const showWhen = condition.optional()
 /** Draws the option in its own card under the module's Status card, titled by the plugin's `<plugin>.<card>.title` text, instead of among the plugin's other options. */
 const card = key.optional()
 
@@ -172,8 +174,8 @@ export const PluginOptionDef = z.discriminatedUnion("type", [
     /** `min` and `max` make it a number field; an empty value means "use the default". */
     z.looseObject({ type: z.literal("Text"), key, default: z.string().optional(), min: z.number().optional(), max: z.number().optional(), showWhen, army }),
     z.looseObject({ type: z.literal("Checkbox"), key, default: z.boolean().optional(), showWhen, army, card }),
-    /** `copyToAll` offers to copy the choice to the other plugins of the module's page: its other kingdoms, or its other events. */
-    z.looseObject({ type: z.literal("Select"), key, selection: z.array(z.string()), default: z.union([z.string(), z.number()]).optional(), legacy: LegacyChoice.optional(), copyToAll: z.literal(true).optional(), showWhen, army }),
+    /** `copyToAll` offers to copy the choice to the other plugins of the module's page: its other kingdoms, or its other events. `warnWhen` shows the option's `.warning` text while every condition holds; a switch counts as 0 or 1. */
+    z.looseObject({ type: z.literal("Select"), key, selection: z.array(z.string()), default: z.union([z.string(), z.number()]).optional(), legacy: LegacyChoice.optional(), copyToAll: z.literal(true).optional(), warnWhen: z.array(condition).min(1).optional(), showWhen, army }),
     z.looseObject({ type: z.literal("Channel"), key, default: z.string().optional(), showWhen }),
     /**
      * `display` "slider" draws a slider beside the number field. `legacy` "text" says the option was a Text once: a

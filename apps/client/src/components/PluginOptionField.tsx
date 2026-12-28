@@ -476,8 +476,10 @@ export function useOptionWords(plugin: string): SummaryWords {
 }
 
 /** One option of a plugin in its settings dialog, bound to the dialog form's `options.<key>`. The commander list and VIP cap are left to the module's commander picker. */
-export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
+export function PluginOptionField({ entry, def, castles, hidden, warned, accountId }: {
     entry: PluginCatalogEntry; def: PluginOptionDef; castles: AccountCastle[]; hidden: boolean; accountId?: string
+    /** Shows the option's own warning under it. */
+    warned?: boolean
 }) {
     const plugin = entry.key
     const { t, i18n } = useTranslation("bot")
@@ -504,7 +506,7 @@ export function PluginOptionField({ entry, def, castles, hidden, accountId }: {
         case "Select":
             return (
                 <Col {...half}>
-                    <Form.Item name={name} label={label} extra={extraOf(help, def.copyToAll && <CopyToAllButton optionKey={def.key} label={label} />)}>
+                    <Form.Item name={name} label={label} extra={extraOf(warned && <Typography.Text type="warning" role="status">{t(`${plugin}.${def.key}.warning`)}</Typography.Text>, help, def.copyToAll && <CopyToAllButton optionKey={def.key} label={label} />)}>
                         <Select options={def.selection.map((option, value) => ({ label: t(option, { defaultValue: tc(`${previewKey}.${option}`, { defaultValue: option }) }), value }))} />
                     </Form.Item>
                 </Col>

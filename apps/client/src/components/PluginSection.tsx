@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import type { AccountCastle, ArmyMode, PluginCatalogEntry, PluginOptionDef } from "@gge/contracts"
 import { CollapsiblePanel, ParchmentCard } from "@gge/ui"
 import type { ModuleState } from "../module-values.ts"
-import { formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, summaryOf, type ShowContext } from "../panel-model.ts"
+import { formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, summaryOf, warned, type ShowContext } from "../panel-model.ts"
 import { cardOf, type OptionValues } from "../plugin-values.ts"
 import { PluginOptionField, useOptionWords } from "./PluginOptionField.tsx"
 
@@ -54,7 +54,7 @@ function PluginFields({ entry, card, castles, accountId, grouped, options }: {
     const defs = formOptions(entry).filter(def => cardOf(def) === card)
     const fields = (list: PluginOptionDef[]) => (
         <Row gutter={[24, 0]}>
-            {list.map((def, i) => <PluginOptionField key={def.key ?? `gap-${i}`} entry={entry} def={def} castles={castles} accountId={accountId} hidden={Boolean(hiddenBy(def, context))} />)}
+            {list.map((def, i) => <PluginOptionField key={def.key ?? `gap-${i}`} entry={entry} def={def} castles={castles} accountId={accountId} hidden={Boolean(hiddenBy(def, context))} warned={warned(def, context)} />)}
         </Row>
     )
     if (!grouped || card !== undefined) return fields(defs)

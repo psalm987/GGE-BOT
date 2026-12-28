@@ -96,6 +96,10 @@ describe("plugin descriptions and option help", () => {
         const real = new Set(plugins.flatMap(p => p.options.filter(d => d.type == "Rows").flatMap(d => d.columns.map(c => `${p.key}.${d.key}.${c.key}.column`))))
         expect(Object.keys(en).filter(key => key.endsWith(".column") && !real.has(key))).toEqual([])
     })
+    test("an option that warns has its warning text, and a warning belongs to such an option", () => {
+        const warning = plugins.flatMap(p => p.options.filter(d => d.warnWhen).map(d => `${p.key}.${d.key}.warning`))
+        expect(Object.keys(en).filter(key => key.endsWith(".warning")).sort()).toEqual(warning.sort())
+    })
     test("a description belongs to a visible plugin", () => {
         const real = new Set(visible.map(p => `${p.key}.description`))
         expect(Object.keys(en).filter(key => key.endsWith(".description") && !real.has(key))).toEqual([])
@@ -120,7 +124,7 @@ describe("en.json holds nothing nobody uses", () => {
         ])
         const unused = Object.keys(en).filter(key => {
             const stem = key.replace(/_(zero|one|two|few|many|other)$/, "")
-            if (key.endsWith(".description") || key.endsWith(".help") || key.endsWith(".column"))
+            if (key.endsWith(".description") || key.endsWith(".help") || key.endsWith(".column") || key.endsWith(".warning"))
                 return false
             return !named.has(stem) && !(key in UNUSED_ALLOWED)
         })
