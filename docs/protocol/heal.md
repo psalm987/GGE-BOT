@@ -47,12 +47,23 @@ The client sends `hfl` when the player opens a castle's hospital. The game echoe
 
 A unit costs `healingCostC1` coins a head (`items/units.json`). The plugin heals only units with `healingCostC1` above 0 and no `healingCostC2` (rubies).
 
+## The most troops in one batch
+
+The client limits `A` to 5, plus every effect 103 (`hospitalSlotBonus`) the account has (`CastleRecruitDialogHospital.openSelectUnitComponent`, read 2026-12-28):
+
+- Each of the five levels of the Ambulance Coach research (271 to 275) adds 1. `rei` lists the bought research as `BR`.
+- The player's own subscription (type 1) adds 5. `sie` lists the active ones as `SP: [{STID, RS, RSGP}]`: the type, the seconds left, and the seconds left with the grace period. The client counts a subscription as active until `RSGP` runs out.
+
+So a batch takes 5 to 15 troops, the same in every castle. A hospital's level doesn't change it: `hospitalCapacity` is how many wounded the hospital holds. The amounts four accounts had learned from refusals by 2026-12-28 fit the rule: 5 taken and 6 refused, or 10 taken and 11 refused.
+
+`healLimit.js` works the limit out once the game has sent both lists, which it does at sign-in. Without both lists, or after the game refuses the amount worked out, the plugin learns the amount from refusals.
+
 ## Refusals
 
 | Code | Name | What the plugin does |
 |---|---|---|
 | 10 | `NOT_ENOUGH_CURRENCY1` | Sends nothing to that castle until the coins cover the refused heal, `healingCostC1 × A` |
-| 88 | `TOO_MUCH_UNITS` | Halves the amount at the next check. Once a heal is taken, the next ones go halfway to the smallest refused amount until the two are within 20 %. A day after a refusal it tries 25 % more again. The amounts are kept in the plugin's memory, so a restart doesn't learn them again from refusals |
+| 88 | `TOO_MUCH_UNITS` | Only when the limit above isn't known or was refused. Halves the amount at the next check. Once a heal is taken, the next ones go halfway to the smallest refused amount until the two are within 20 %. A day after a refusal it tries 25 % more again. The amounts are kept in the plugin's memory, so a restart doesn't learn them again from refusals |
 | 63 | `NO_FREE_CONSTRUCTION_SLOT` | Backs off without a log line: the hospital has no free slot |
 | 53 | `NOT_IN_OWNED_CASTLE` | Joins the castle again and heals once more, once only |
 | Any other, or no answer | | Backs off 1, 2, then 4 checks, an hour at most |

@@ -14,7 +14,9 @@ if (require('node:worker_threads').isMainThread)
     return module.exports = { pluginOptions: optionDefs }
 
 const err = require("../err.json")
-const { events, botConfig } = require("../ggeBot.js")
+const { events, botConfig, xtHandler } = require("../ggeBot.js")
+const { loadItem } = require("../paths.js")
+const { healLimitRules } = require("../healLimit.js")
 const { setCastle, forgetCurrentCastle, castleQueue, castles, resources } = require("../protocols.js")
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
@@ -101,6 +103,20 @@ const learned = refusalMemory({
         memory.set("caps", keptCaps)
     },
 })
+const healLimit = healLimitRules({ researches: loadItem("researches"), subscriptionsBuffs: loadItem("subscriptionsBuffs") })
+/** The account's research (`rei` BR) and its subscriptions with the time each ends (`sie` SP), as the game last listed them. */
+const account = { bought: undefined, subscriptions: undefined }
+/** The batch size the game refused although the client's rule allows it. That size isn't trusted again, and `learned` finds one. */
+let refusedLimit
+xtHandler.on("rei", reply => Array.isArray(reply?.BR) && (account.bought = reply.BR.map(Number)))
+xtHandler.on("sie", reply => Array.isArray(reply?.SP) &&
+    (account.subscriptions = reply.SP.map(({ STID, RSGP }) => ({ type: Number(STID), endsAt: Date.now() + (Number(RSGP) || 0) * 1000 }))))
+/** The most troops for one batch in the castle of `key`: the client's own rule when the bot can work it out, else what refusals taught. */
+function batchLimit(key) {
+    const active = account.subscriptions?.filter(({ endsAt }) => endsAt > Date.now()).map(({ type }) => type)
+    const limit = healLimit({ bought: account.bought, active })
+    return limit === undefined || limit === refusedLimit ? { size: learned.cap(key) } : { size: limit, known: true }
+}
 /** The coins each castle waits for after NOT_ENOUGH_CURRENCY1: the price of the heal the game refused. */
 const coinsNeeded = new Map()
 /** Looks in a row that showed a castle with no hospital, by castle. */
@@ -132,7 +148,8 @@ function runState() {
 }
 
 /**
- * Heals in `castle` from inside it, up to `amount` troops, a stack at a time while the hospital has a free slot.
+ * Heals in `castle` from inside it, up to `amount` troops, a batch at a time while the hospital has a free slot. A
+ * batch holds 5 to 15 troops, so one stack can fill several slots.
  * Resolves to `{ outcome }`, or `{ retry: true }` after NOT_IN_OWNED_CASTLE.
  */
 async function healInside(castle, amount, run, active) {
@@ -145,11 +162,14 @@ async function healInside(castle, amount, run, active) {
     if (opened.result !== 0)
         return { outcome: opened.result === undefined ? "noAnswer" : "refused" }
     let left = amount, outcome
-    for (const unit of woundedOf(castle)) {
-        if (left <= 0 || Date.now() < fullUntil(castle) || !active())
+    while (left > 0 && Date.now() >= fullUntil(castle) && active()) {
+        // Read again for each batch: a reply can bring the castle's new stock.
+        const [unit] = woundedOf(castle)
+        if (!unit)
             break
         const { count, blocker } = run.afford(unit.unitInfo)
-        const heal = Math.min(left, unit.amount, learned.cap(key), count)
+        const limit = batchLimit(key)
+        const heal = Math.min(left, unit.amount, limit.size, count)
         if (!(heal > 0)) {
             outcome ??= blocker
             break
@@ -165,6 +185,8 @@ async function healInside(castle, amount, run, active) {
             const refusal = result === undefined ? "noAnswer" : REFUSALS[result] ?? "refused"
             // Trying a little more than the castle took is refused now and then, which is no news to the player.
             const triedMore = learned.hasTaken(key)
+            if (refusal == "tooMany" && limit.known)
+                refusedLimit = limit.size
             if (refusal == "noCoins")
                 coinsNeeded.set(key, Number(unit.unitInfo.healingCostC1) * heal)
             else
