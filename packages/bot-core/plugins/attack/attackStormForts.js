@@ -18,6 +18,7 @@ if (require('node:worker_threads').isMainThread) {
         checks: require("../../commanderOptions.js").commanderChecks,
         pluginOptions: [
             { type: "Select", key: "fortOrder", selection: ["Highest level first", "Nearest first"], default: 0 },
+            { type: "Number", key: "minHitsLeft", min: 1, max: 10, unit: "attacks", default: 1 },
             { type: "Label", key: "easyForts", md: 2 },
             { type: "Checkbox", key: "allowLvl60Easy", default: true },
             { type: "Checkbox", key: "allowLvl70Easy", default: true },
@@ -34,6 +35,8 @@ if (require('node:worker_threads').isMainThread) {
             ...armyOptions({ sides: { left: true, right: true }, waves: 3, tools: [], unitOrder: "unitOrder", supply: "supply" }),
             unitOrderOption(),
             supplyOption(),
+            { type: "Checkbox", key: "hardArmy", default: false },
+            { type: "Waves", key: "hardWaves", showWhen: { key: "hardArmy", in: [1] } },
 
             { type: "Label", key: "aquaShop" },
             { type: "Checkbox", key: "buyCoins", default: true },
@@ -92,6 +95,14 @@ const pretty = require('pretty-time')
 const minTroopCount = 100
 /** A fort the game refused as not ready (a refused screen, COOLING_DOWN) is left alone this long. */
 const NOT_READY_HOLD_MS = 5 * 60_000
+/** The attacks a fort takes before it sinks. Its extraData[4] counts those it took (docs/protocol/gge-tracker.md, `attacks_left`). */
+const FORT_HITS = 10
+/** A fort with too few attacks left is looked at again after this: other players may have sunk it, and the next one starts afresh. */
+const FEW_HITS_HOLD_MS = 10 * 60_000
+/** With an army of their own for the hard forts, forts whose army can't be filled wait this long while the others are attacked. */
+const SHORT_ARMY_HOLD_MS = 60_000
+/** The longest the plugin sleeps before it goes through the forts again. */
+const LONGEST_WAIT_MS = 60 * 60_000
 /** Fort -> when a refusal's hold on it ends. */
 const heldUntil = new Map()
 /** With the gge-tracker timetable, the runner is asked again once no ticked fort comes free later than this from now... */
@@ -102,6 +113,8 @@ const TIMETABLE_ASK_GAP_MS = 15 * 60_000
 /** The isle id each level box ticks. With none ticked the plugin hits DEFAULT_LEVELS. */
 const LEVEL_BOXES = { allowLvl40Hard: 10, allowLvl50Hard: 11, allowLvl60Hard: 12, allowLvl70Hard: 13, allowLvl80Hard: 14, allowLvl60Easy: 7, allowLvl70Easy: 8, allowLvl80Easy: 9 }
 const DEFAULT_LEVELS = [7, 8, 9, 13, 14]
+const isHard = areaInfo => areaInfo.extraData[2] >= 10
+const hitsLeft = areaInfo => FORT_HITS - areaInfo.extraData[4]
 const NAME = require("path").basename(__filename, ".js")
 /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
 function settings() {
@@ -113,9 +126,19 @@ function settings() {
         fortOrder: choice(FORT_ORDERS, options.fortOrder, "level"),
         decoration: choice(DECORATIONS, options.decoration, undefined),
         allowedLevels: ticked.length > 0 ? ticked : DEFAULT_LEVELS,
+        minHitsLeft: Number(options.minHitsLeft) || 1,
     }
 }
 const reportStatus = require("../../pluginStatus.js").statusReporter(__filename)
+
+/** The army for easy and for hard forts, the same one unless the player gave the hard forts waves of their own. Undefined once the status says why one can't be sent. */
+async function usableArmies(options) {
+    const easy = await usableArmy(options, reportStatus)
+    if (!easy || !options.hardArmy)
+        return easy && { easy, hard: easy }
+    const hard = await usableArmy({ ...options, armyMode: "waves", waves: options.hardWaves }, reportStatus)
+    return hard && { easy, hard }
+}
 
 // The extra plugins are required once, with the settings the bot started with.
 const atStart = settings().options
@@ -204,25 +227,30 @@ events.once("load", async () => {
     await onResourceUpdate()
     castle.on("resourceUpdate", onResourceUpdate)
 
-    if (!await usableArmy(settings().options, reportStatus))
+    if (!await usableArmies(settings().options))
         return
 
     let areas = []
+    /** Until when the easy and the hard forts wait for troops, while each has an army of its own. */
+    const shortUntil = { easy: 0, hard: 0 }
+    /** The sides whose shortage is in the log, until an army leaves for one again. */
+    const shortSaid = new Set()
+    const sideOf = areaInfo => isHard(areaInfo) ? "hard" : "easy"
 
     const sendHit = async () => {
         if (closing)
             return false
-        const army = await usableArmy(settings().options, reportStatus)
-        if (!army) {
+        const armies = await usableArmies(settings().options)
+        if (!armies) {
             await new Promise(resolve => setTimeout(resolve, 60_000).unref())
             return true
         }
         const commander = await waitForCommanderAvailable(settings().options.commanderWhiteList, undefined,
             (a, b) => b.getEffects(type).lootBonus - a.getEffects(type).lootBonus, __filename)
-        let target
+        let target, army
         try {
             const attackInfo = await waitToAttack(async () => {
-                const { options, autofill, allowedLevels } = settings()
+                const { options, autofill, allowedLevels, minHitsLeft } = settings()
                 let index = -1
                 let tooLate = 0
                 const timeSinceEpoch = Date.now()
@@ -236,7 +264,7 @@ events.once("load", async () => {
 
                     if ((areaInfo.timeSinceRequest + areaInfo.extraData[3] * 1000) - timeSinceEpoch > 0)
                         continue
-                    if ((heldUntil.get(`${areaInfo.x}:${areaInfo.y}`) ?? 0) > timeSinceEpoch)
+                    if ((heldUntil.get(`${areaInfo.x}:${areaInfo.y}`) ?? 0) > timeSinceEpoch || shortUntil[sideOf(areaInfo)] > timeSinceEpoch)
                         continue
 
                     const look = await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
@@ -259,6 +287,14 @@ events.once("load", async () => {
                         continue
                     }
 
+                    if (hitsLeft(areaInfo) < minHitsLeft) {
+                        heldUntil.set(`${areaInfo.x}:${areaInfo.y}`, timeSinceEpoch + FEW_HITS_HOLD_MS)
+                        console.info("stormFortFewHits", `${areaInfo.x}:${areaInfo.y}`, " - ", hitsLeft(areaInfo))
+                        // Many forts can be low at once, and each look is a request to the game.
+                        await pause(300, 900)
+                        continue
+                    }
+
                     if (!stormWatch.lands(marchDistance(castle.areaInfo, areaInfo))) {
                         tooLate++
                         continue
@@ -277,6 +313,7 @@ events.once("load", async () => {
                 }
 
                 const areaInfo = target = areas[index]
+                army = armies[sideOf(areaInfo)]
                 const lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
                 if (areaInfo.extraData[3] > 0 && !options.dryRun)
                     return
@@ -377,6 +414,7 @@ events.once("load", async () => {
             }
 
             reportStatus("running")
+            shortSaid.delete(sideOf(target))
             stormWatch.learn(attackInfo.AAM.M.TT - attackInfo.AAM.M.PT, marchDistance(castle.areaInfo, { x: attackInfo.AAM.M.TA[1], y: attackInfo.AAM.M.TA[2] }))
             console.info("hittingTargetAttack", 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', attackInfo.AAM.M.TA[1], ':', attackInfo.AAM.M.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), "tillImpactAttack")
             return true
@@ -385,9 +423,20 @@ events.once("load", async () => {
             if (target && (e == "ATTACK_SCREEN_REFUSED" || e == "COOLING_DOWN"))
                 heldUntil.set(`${target.x}:${target.y}`, Date.now() + NOT_READY_HOLD_MS)
             switch (e) {
-                case "NO_MORE_TROOPS":
-                    await waitForCastleTroops(castle, __filename, army.waves)
+                case "NO_MORE_TROOPS": {
+                    const side = sideOf(target), other = side == "hard" ? "easy" : "hard"
+                    if (armies.easy == armies.hard || shortUntil[other] > Date.now()) {
+                        shortUntil.easy = shortUntil.hard = 0
+                        await waitForCastleTroops(castle, __filename, army.waves)
+                    }
+                    else {
+                        shortUntil[side] = Date.now() + SHORT_ARMY_HOLD_MS
+                        if (!shortSaid.has(side))
+                            console.info("stormSideShort", side == "hard" ? "hardForts" : "easyForts")
+                        shortSaid.add(side)
+                    }
                     return true
+                }
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "COOLING_DOWN":
@@ -408,14 +457,14 @@ events.once("load", async () => {
     const byDistance = (a, b) =>
         (Math.pow(castle.areaInfo.x - a.x, 2) + Math.pow(castle.areaInfo.y - a.y, 2)) -
         (Math.pow(castle.areaInfo.x - b.x, 2) + Math.pow(castle.areaInfo.y - b.y, 2))
-    /** Puts the forts in the order they are tried: nearest first, or by level and hits left with the nearest first among equals. */
+    /** Puts the forts in the order they are tried: nearest first, or by level and then the most hits left, the nearest first among equals. */
     const queueForts = () => settings().fortOrder == "nearest" ? areas.sort(byDistance) : areas.sort(byLevelThenHitsLeft)
     const byLevelThenHitsLeft = (a, b) => {
         if ((a.extraData[2] % 10) > (b.extraData[2] % 10))
             return -1
         if ((a.extraData[2] % 10) < (b.extraData[2] % 10))
             return 1
-        //hits left
+        // [4] counts the hits taken, so the fort with the most left goes first.
         if (a.extraData[4] < b.extraData[4])
             return -1
         if (a.extraData[4] > b.extraData[4])
@@ -427,7 +476,7 @@ events.once("load", async () => {
     const keyOf = areaInfo => `${areaInfo.x}:${areaInfo.y}`
     const underAttack = areaInfo => movements.some(movement =>
         movement.kingdomID == kingdomID && movement.targetAttack.x == areaInfo.x && movement.targetAttack.y == areaInfo.y)
-    const readyAt = areaInfo => Math.max(areaInfo.timeSinceRequest + areaInfo.extraData[3] * 1000, heldUntil.get(keyOf(areaInfo)) ?? 0)
+    const readyAt = areaInfo => Math.max(areaInfo.timeSinceRequest + areaInfo.extraData[3] * 1000, heldUntil.get(keyOf(areaInfo)) ?? 0, shortUntil[sideOf(areaInfo)])
 
     async function scanMap() {
         areas = []
@@ -514,7 +563,8 @@ events.once("load", async () => {
             minimumTimeTillHit = Math.min(minimumTimeTillHit, readyAt(areaInfo))
         }
 
-        let time = (Math.max(0, minimumTimeTillHit - Date.now()))
+        // With every fort out of the running there is no next one to wait for, and a timer can't take Infinity.
+        const time = Math.min(Math.max(0, minimumTimeTillHit - Date.now()), LONGEST_WAIT_MS)
         console.info("waitingForNextPossibleHit", Math.round(time / 1000), "waitingForNextPossibleHit2")
         await new Promise(r => setTimeout(r, time).unref())
 

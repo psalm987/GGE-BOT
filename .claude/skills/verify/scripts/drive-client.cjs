@@ -4769,6 +4769,52 @@ async function driveCampAdvisors(page) {
     }
 }
 
+/** Storms takes a minimum of attacks left and a second army for hard fortresses, and Nomads and Samurai can attack faster. */
+async function driveStormArmies(page) {
+    const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const ironhold = await account()
+    const options = async plugin => (await account()).plugins[plugin]?.options ?? {}
+    const save = async (plugin, saved) => {
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
+        for (let i = 0; i < 40 && !saved(await options(plugin)); i++) await page.waitForTimeout(250)
+        assert(saved(await options(plugin)), `${plugin} is stored`)
+    }
+    const field = text => page.getByLabel(text, { exact: true }).filter({ visible: true })
+    const hardWaves = () => page.getByText("Waves for hard fortresses", { exact: true }).filter({ visible: true })
+    await rpc(page, "account/setLocale", { locale: null })
+    try {
+        await page.setViewportSize(WIDE_VIEW)
+        await openModule(page, "Storms")
+        const least = field("Skip fortresses with fewer attacks left than"), apart = field("Separate army for hard fortresses")
+        assert(await least.inputValue() === "1" && !await apart.isChecked() && await hardWaves().count() === 0, "Storms starts with every fortress attacked and one army")
+        await least.fill("3")
+        await apart.check()
+        await hardWaves().first().waitFor()
+        await save("attackStormForts", o => o.minHitsLeft === 3 && o.hardArmy === true)
+        await openModule(page, "Storms")
+        assert(await least.inputValue() === "3" && await apart.isChecked() && await hardWaves().count() > 0, "both come back after a reload, with the second wave editor")
+        await apart.scrollIntoViewIfNeeded()
+        await page.screenshot({ path: `${out}/storm-armies-1440.png`, fullPage: true })
+        await axe(page, "storm armies 1440")
+        await page.setViewportSize({ width: 390, height: 844 })
+        assert(await overflowOf(page) <= 0, "no horizontal overflow on Storms at 390")
+        await page.screenshot({ path: `${out}/storm-armies-390.png`, fullPage: true })
+        await page.setViewportSize(WIDE_VIEW)
+        await page.goto(`${CLIENT_URL}/a/${ironhold.id}/offense/nom-sam-daimyo`)
+        for (const [name, plugin] of [["Nomads", "attackNomads"], ["Samurai", "attackSamurai"]]) {
+            await page.getByRole("tab", { name: new RegExp(`Attack ${name}`) }).click()
+            const faster = page.getByRole("tabpanel", { name: new RegExp(`Attack ${name}`) }).getByLabel("Attack about 2 seconds faster", { exact: true })
+            await faster.waitFor()
+            assert(!await faster.isChecked(), `${name}: faster attacks are off by default`)
+            await faster.check()
+            await save(plugin, o => o.campFaster === true)
+        }
+        await page.screenshot({ path: `${out}/camp-faster-1440.png`, fullPage: true })
+    } finally {
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: ironhold.plugins })
+    }
+}
+
 /** The log scrolls inside its own box at any height, and Account settings saves the module settings to a file that loads into another account. */
 async function driveLogScrollAndSettingsFile(page) {
     const accounts = await rpc(page, "accounts/list")
@@ -5615,6 +5661,17 @@ async function driveStore(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveCampAdvisors(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "storm-armies") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveStormArmies(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

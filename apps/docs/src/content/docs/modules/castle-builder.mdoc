@@ -20,7 +20,7 @@ It is not an attack {% term id="plugin" %}plugin{% /term %}, so it does not coun
 
 ## How it works {% #how-it-works %}
 
-A minute or two after your bot signs in, the bot looks at each castle in your plan. It enters the castle and reads its buildings, its ground, its build queue and its resources. Then it takes the first step that applies:
+A few seconds after your bot signs in, the bot looks at each castle in your plan. It enters the castle and reads its buildings, its ground, its build queue and its resources. Then it takes the first step that applies:
 
 1. It collects the treasure chest an expansion leaves.
 2. It finishes a build with {% term id="time-skip" %}time skips{% /term %}, if you ticked **Finish builds with time skips** for the castle.
@@ -84,7 +84,7 @@ With **Finish builds with time skips** ticked, the bot spends skips on each buil
 
 ## When the game refuses a step {% #refusals %}
 
-The bot leaves that building alone for an hour and goes on with the rest of the castle's plan. The {% term id="log" %}log{% /term %} names the building, the castle and the game's reason.
+The bot leaves that building alone for 3 minutes, then twice as long after each refusal in a row, up to an hour. Meanwhile it goes on with the rest of the castle's plan. The {% term id="log" %}log{% /term %} names the building, the castle and the game's reason.
 
 ## Test with Log only {% #log-only %}
 

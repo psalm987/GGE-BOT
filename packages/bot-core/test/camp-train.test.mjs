@@ -28,7 +28,7 @@ function repeatable(seed = 1) {
  * `namesCommander` false the marches home don't say whose they are.
  * Returns when each accepted `cra` left, the most marches on their way to the camp at once, and how many were refused.
  */
-async function train({ plugin = "attackNomads", commanders, travelMs, runMs, delay, replyMs = 150, hiddenWaitAt, slower = {}, namesCommander = true }) {
+async function train({ plugin = "attackNomads", commanders, travelMs, runMs, delay, replyMs = 150, hiddenWaitAt, slower = {}, namesCommander = true, options = {} }) {
     vi.useFakeTimers()
     const startedAt = Date.now()
     for (const level of ["log", "info", "warn", "debug"])
@@ -36,7 +36,7 @@ async function train({ plugin = "attackNomads", commanders, travelMs, runMs, del
     const bot = fakeBot()
     bot.playerInfo.playerID = ME
     bot.botConfig.plugins.attack = { attackLimit: "", ...delay }
-    bot.botConfig.plugins.attackNomads = { targetMode: 2, targetX: 110, targetY: 105, horse: 0, eventDifficulty: 12 }
+    bot.botConfig.plugins.attackNomads = { targetMode: 2, targetX: 110, targetY: 105, horse: 0, eventDifficulty: 12, ...options }
     bot.botConfig.plugins.attackKhan = { commanderWhiteList: "1-99", eventDifficulty: 12 }
     const khan = plugin == "attackKhan"
     const camp = { x: 110, y: 105, type: khan ? AreaType.khanCamp : AreaType.nomadCamp, extraData: khan ? [0, 0, 0, 0, 0, 0, 5] : [0, 0, 0, 0, 0, 5], timeSinceRequest: 0 }
@@ -185,4 +185,18 @@ test("a camp attack refused as COOLING_DOWN logs what the wait for own landings 
     expect(home.wait).toBe(3600)
     expect(marches.length).toBeGreaterThan(5)
     expect(marches.every(at => Math.abs(at) <= travelMs + 10_000)).toBe(true)
+})
+
+test("faster attacks leave a Nomad camp 2 seconds sooner, up to the limit every attack shares", async () => {
+    const pace = async campFaster => {
+        const { sentAt, refusals } = await train({ commanders: 60, travelMs: 80_500, runMs: 230_000, delay: EIGHT_SECONDS, options: { campFaster } })
+        const gaps = gapsOnceLanding(sentAt, 80_500)
+        expect(refusals).toBe(0)
+        expect(sentAt.filter(at => at < sentAt[0] + 180_000).length).toBeLessThanOrEqual(27)
+        return { mean: gaps.reduce((a, b) => a + b, 0) / gaps.length, least: Math.min(...gaps) }
+    }
+    const plain = await pace(false), faster = await pace(true)
+    expect(plain.least).toBeGreaterThanOrEqual(8)
+    expect(faster.least).toBeGreaterThanOrEqual(6)
+    expect(plain.mean - faster.mean).toBeGreaterThan(1)
 })

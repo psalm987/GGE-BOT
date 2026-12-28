@@ -8,10 +8,14 @@ const { runEvent } = require("./harness/event-bots.cjs")
 const { loadModule, fakeBot } = require("./harness/load.cjs")
 const { readLegacy } = require("../legacyOptions.js")
 
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+})
 
 const options = loadModule("plugins/attack/attackStormForts.js", { mainThread: true }).mod.pluginOptions
-const fort = (x, y, levelCode, hitsLeft = 3) => ({ type: 25, x, y, extraData: [0, 0, levelCode, 0, hitsLeft, 0], timeSinceRequest: 0 })
+/** `hits` are those the fort took, of the 10 that sink it. */
+const fort = (x, y, levelCode, hits = 3) => ({ type: 25, x, y, extraData: [0, 0, levelCode, 0, hits, 0], timeSinceRequest: 0 })
 const inventory = () => [melee(601, 5000, { meleeAttack: "90" }), ranged(603, 5000, { rangeAttack: "80" }), tool(614, 400, { wallBonus: "10" })]
 const storm = (stored, game = {}) => runEvent("attackStormForts", { commanderWhiteList: "1-99", allowLvl70Easy: true, allowLvl80Easy: true, ...stored }, {
     inventory: inventory(), areas: [fort(160, 160, 9), fort(105, 100, 8)], castle: { aqua: 0, getProductionData: { maxAmountAqua: 1_000_000 } }, ...game,
@@ -50,6 +54,74 @@ describe("Storm forts", () => {
 
     test("log only sends no attack", async () => {
         expect((await storm({ dryRun: true }, { wait: 10 })).sent).toEqual([])
+    })
+})
+
+describe("forts with few attacks left", () => {
+    const EASY_70 = 8
+    const near = fort => [fort.TX, fort.TY]
+
+    test("are passed over below the player's minimum, for one farther away", async () => {
+        const areas = [fort(105, 100, EASY_70, 8), fort(160, 160, EASY_70, 7)]
+        const { sent } = await storm({ fortOrder: 1, minHitsLeft: 3 }, { areas, wait: 30 })
+        expect(sent.map(near)).toEqual([[160, 160]])
+    })
+
+    test("are attacked down to the last one by default", async () => {
+        const { sent } = await storm({ fortOrder: 1 }, { areas: [fort(105, 100, EASY_70, 9)], wait: 30 })
+        expect(sent.map(near)).toEqual([[105, 100]])
+    })
+
+    test("are looked at once and then left alone for a while, not on every pass", async () => {
+        const info = vi.spyOn(console, "info")
+        let looks = 0
+        const { sent } = await storm({ minHitsLeft: 5 }, { areas: [fort(105, 100, EASY_70, 9)], sends: 5, wait: 30, lookAt: () => void looks++ })
+        expect(sent).toEqual([])
+        expect(looks).toBe(1)
+        expect(info).toHaveBeenCalledWith("stormFortFewHits", "105:100", " - ", 1)
+    })
+})
+
+describe("an army of their own for the hard forts", () => {
+    const EASY_80 = 9, HARD_80 = 14
+    const slot = (item, amount) => ({ item, amount })
+    const none = { kind: "preset", preset: 0 }
+    const planOf = (item, amount) => ({
+        kind: "manual", ast: [null, null, null], rw: Array(8).fill(null),
+        waves: [{ kind: "custom", left: { tools: [null, null], units: [null, null] }, front: { tools: [null, null, null], units: [slot(item, amount), null, null, null, null, null] }, right: { tools: [null, null], units: [null, null] } }, none, none, none],
+    })
+    const both = { fortOrder: 1, allowLvl80Hard: true, armyMode: "waves", waves: planOf(601, 100), hardArmy: true, hardWaves: planOf(603, 60) }
+    const areas = () => [fort(105, 100, EASY_80), fort(110, 100, HARD_80)]
+    /** The units on the front of the first attack on a fort of `levelCode`. */
+    const frontAgainst = async (levelCode, options) => (await storm(options, { areas: [fort(105, 100, levelCode)] })).cra.A[0].M.U[0]
+
+    test("goes to hard forts, and the other army to easy ones", async () => {
+        expect(await frontAgainst(HARD_80, both)).toEqual([603, 60])
+        expect(await frontAgainst(EASY_80, both)).toEqual([601, 100])
+    })
+
+    test("while the box is off every fort gets the one army", async () => {
+        expect(await frontAgainst(HARD_80, { ...both, hardArmy: false })).toEqual([601, 100])
+    })
+
+    test("goes beside autofill on the easy forts", async () => {
+        const autofill = { ...both, armyMode: "autofill" }
+        expect(await frontAgainst(HARD_80, autofill)).toEqual([603, 60])
+        const { cra } = await storm(autofill, { areas: [fort(105, 100, EASY_80)] })
+        expect(cra.A[0].L.U[0][0], "autofill puts its troops on the flanks").toBe(601)
+    })
+
+    test("short of one army, the forts of the other are still attacked", async () => {
+        const info = vi.spyOn(console, "info")
+        const { sent } = await storm(both, { areas: [fort(105, 100, HARD_80), fort(110, 100, EASY_80)], inventory: [melee(601, 5000, { meleeAttack: "90" })], sends: 2, wait: 50 })
+        expect(sent.map(cra => cra.TX)).toEqual([110])
+        expect(info.mock.calls.filter(([key]) => key == "stormSideShort")).toEqual([["stormSideShort", "hardForts"]])
+    })
+
+    test("without waves written for it nothing is sent, and the status says so", async () => {
+        const { sent, statuses } = await storm({ ...both, hardWaves: undefined }, { areas: areas(), wait: 10 })
+        expect(sent).toEqual([])
+        expect(statuses.at(-1)).toMatchObject({ state: "error", reasonKey: "statusArmyNoPlan" })
     })
 })
 

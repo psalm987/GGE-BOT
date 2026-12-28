@@ -26,7 +26,7 @@ export type OverseerOutcome = z.infer<typeof OverseerOutcome>
 
 /** Why a service was skipped, or why a purchase was only written down. Each is `overseerReason<Reason>` in the bot's catalog. */
 export const OverseerReason = z.enum([
-    "notDue", "stateUnknown", "offerMissing", "overCap", "belowFloor", "unknownBalance", "overDaily", "priceChanged", "cooldown",
+    "notDue", "stateUnknown", "offerMissing", "eventOff", "overCap", "belowFloor", "unknownBalance", "overDaily", "priceChanged", "cooldown",
     "logOnly", "unconfirmed", "refused", "noReply", "notVerified",
 ])
 export type OverseerReason = z.infer<typeof OverseerReason>

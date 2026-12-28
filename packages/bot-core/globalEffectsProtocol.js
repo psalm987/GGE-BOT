@@ -56,6 +56,8 @@ const sold = service => secondsLeft(BOOSTER) && listed.get(BOOSTER).entry.GEB?.f
 
 module.exports = {
     serves: service => Object.hasOwn(EFFECT_NAMES, service),
+    /** Whether the event that sells the boosts runs, as the game's last event list has it. */
+    onSale: () => secondsLeft(BOOSTER) !== undefined,
     async readState() {
         if (!boosted)
             return undefined

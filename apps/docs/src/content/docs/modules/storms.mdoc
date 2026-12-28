@@ -24,12 +24,16 @@ You need the Storm Islands unlocked in the game and a castle there.
 This tab attacks the fortresses around your Storm Islands castle.
 
 1. The bot reads the map around your Storm Islands castle and lists the fortresses. If you allowed [gge-tracker.com timetables](/war-room/dashboard/#gge-tracker), it takes the fortresses and their times from the site instead, also the ones the map does not show yet, and still checks each one in the game before it attacks.
-2. It puts them in **Fort order**. **Highest level first** tries the highest level and the fewest hits left first, nearest first among equals. **Nearest first** goes by distance alone.
-3. It skips fortresses whose level you did not tick, fortresses that are still waiting, and fortresses one of your armies is marching to.
+2. It puts them in **Fort order**. **Highest level first** tries the highest level first, and within a level the fortress with the most attacks left. Equals go nearest first. **Nearest first** goes by distance alone.
+3. It skips fortresses whose level you did not tick, fortresses that are still waiting, fortresses one of your armies is marching to, and fortresses with [too few attacks left](#attacks-left).
 4. It takes a free {% term id="commander-game" %}commander{% /term %}. If you picked an order on the {% ui key="client:plugins.commanderPicker.title" /%} card, it follows it. Otherwise it takes the free commander with the best loot bonus.
 5. When every fortress is waiting, the bot waits for the next one, then goes on.
 
 The fortress levels are two groups of switches. Under **Easy fortresses**, levels 60, 70 and 80 are on by default. Under **Hard fortresses**, levels 40 to 80 are off by default. If you turn every level off, the bot uses easy 60, 70 and 80 and hard 70 and 80.
+
+### Attacks left on a fortress {% #attacks-left %}
+
+A fortress sinks after 10 attacks, and other players' attacks count too. **Skip fortresses with fewer attacks left than** keeps your army from sailing far to a fortress that is about to sink. With 3, the bot attacks only fortresses with 3 or more attacks left. The default, 1, attacks every fortress. The bot opens the attack screen to read the number, so it is up to date when the army leaves. It looks at a fortress it skipped again after 10 minutes. Another player can still sink the fortress while your army is on its way.
 
 This tab is an attack {% term id="plugin" %}plugin{% /term %}, so it counts toward your {% term id="attack-cap" %}attack cap{% /term %}. **Mead replace** and **Send food** do not.
 
@@ -38,6 +42,10 @@ This tab is an attack {% term id="plugin" %}plugin{% /term %}, so it counts towa
 {% ui key="client:army.mode.autofill" /%} sends 3 {% term id="wave" %}waves{% /term %}. It puts troops on the left and right {% term id="flank" %}flanks{% /term %} of each wave, and wall {% term id="tool" %}tools{% /term %} on the left flank of the first wave. It waits until the castle holds at least 100 troops.
 
 {% ui key="client:army.mode.waves" /%} sends exactly the waves you write, or a [virtual preset](/modules/virtual-presets/).
+
+### Separate army for hard fortresses {% #hard-army %}
+
+Turn on **Separate army for hard fortresses** to write a second set of waves. Hard fortresses then get **Waves for hard fortresses**, and easy ones keep the army above, {% ui key="client:army.mode.autofill" /%} or {% ui key="client:army.mode.waves" /%}. When the castle is short of troops for one of the two armies, the bot goes on with the other fortresses and tries again after a minute. The bot sends nothing until the second set has waves in it.
 
 For the horse, **Use fast horse feathers** spends one {% term id="horse-feather" %}feather{% /term %} on each attack, and the troops go without one when you have none. **Use a coin horse** needs a stable in the castle.
 

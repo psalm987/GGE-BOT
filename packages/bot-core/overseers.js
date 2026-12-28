@@ -14,7 +14,7 @@ const SERVICES = [
 
 const nameKey = id => SERVICES.find(service => service.id == id).name
 const REASONS = {
-    notDue: "overseerReasonNotDue", stateUnknown: "overseerReasonStateUnknown", offerMissing: "overseerReasonOfferMissing", overCap: "overseerReasonOverCap",
+    notDue: "overseerReasonNotDue", stateUnknown: "overseerReasonStateUnknown", offerMissing: "overseerReasonOfferMissing", eventOff: "overseerReasonEventOff", overCap: "overseerReasonOverCap",
     belowFloor: "overseerReasonBelowFloor", unknownBalance: "overseerReasonUnknownBalance", overDaily: "overseerReasonOverDaily",
     priceChanged: "overseerReasonPriceChanged", cooldown: "overseerReasonCooldown", logOnly: "overseerReasonLogOnly",
     unconfirmed: "overseerReasonUnconfirmed", refused: "overseerReasonRefused", noReply: "overseerReasonNoReply", notVerified: "overseerReasonNotVerified",

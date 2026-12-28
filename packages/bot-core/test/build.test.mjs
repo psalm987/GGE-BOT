@@ -328,23 +328,36 @@ describe("skips", () => {
     })
 })
 
+test("ten buildings with skips are up within two minutes of the first", async () => {
+    const { sent, logged } = run({ plan: [part([row("Dwelling", 1, 10)], { useSkips: true })], world: [castle(100, { slots: [-1] })], skips: { "10MinSkip": 50 } })
+    const from = Date.now()
+    let first
+    while (logged("buildSkipped").length < 10 && Date.now() - from < 15 * MINUTE) {
+        await vi.advanceTimersByTimeAsync(SECOND)
+        first ??= sent("ebu").length ? Date.now() : undefined
+    }
+    expect(logged("buildSkipped")).toHaveLength(10)
+    expect(first - from, "the first look").toBeLessThan(20 * SECOND)
+    expect(Date.now() - first).toBeLessThan(2 * MINUTE)
+})
+
 describe("what the bot holds back", () => {
-    test("a row the game refused is left alone for an hour, and the other rows go on", async () => {
+    test("a row the game refused is tried again after 3 minutes, then ever later, and the other rows go on", async () => {
         const { writes, warned, status } = run({ plan: [part([row("Farm"), row("Dwelling")])], refuse: (cmd, p) => cmd == "ebu" && p.WID == 110 ? 55 : 0 })
-        await settle()
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
         expect(writes()).toEqual(["ebu", "ebu"])
         expect(warned("buildRefused")).toHaveLength(1)
         expect(warned("buildRefused")[0]).toEqual(expect.arrayContaining(["Farm", "NOT_ENOUGH_RESOURCES"]))
         expect(status()).toMatchObject({ state: "waiting" })
-        await vi.advanceTimersByTimeAsync(50 * MINUTE)
-        expect(writes()).toEqual(["ebu", "ebu"])
-        await vi.advanceTimersByTimeAsync(30 * MINUTE)
+        await vi.advanceTimersByTimeAsync(3 * MINUTE)
         expect(writes()).toEqual(["ebu", "ebu", "ebu"])
+        await vi.advanceTimersByTimeAsync(4 * HOUR)
+        expect(writes().length).toBeLessThan(12)
     })
 
-    test("a refused expansion is left for an hour and the buildings go on", async () => {
+    test("a refused expansion is left for a while and the buildings go on", async () => {
         const { writes, warned } = run({ plan: [part([row("Farm")], { buyExpansions: true })], refuse: cmd => cmd == "ebe" ? 99 : 0 })
-        await settle()
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
         expect(writes()).toEqual(["ebe", "ebu"])
         expect(warned("buildExpansionRefused")).toHaveLength(1)
     })
@@ -390,7 +403,7 @@ describe("what the bot holds back", () => {
 
     test("a castle list doesn't shorten the wait after a refusal", async () => {
         const { bot, world, sent } = run({ plan: [part([row("Farm")])], refuse: cmd => cmd == "ebu" ? 1 : 0 })
-        await settle()
+        await vi.advanceTimersByTimeAsync(90 * SECOND)
         const looks = sent("jca").length
         castleList(bot, world)
         await vi.advanceTimersByTimeAsync(MINUTE)
@@ -571,7 +584,7 @@ describe("a finished plan", () => {
     test("a refused demolition is said and the plan's buildings go on", async () => {
         const camp = castle(7, { kingdom: 10, type: 15, BD: [bd(627), bd(249)] })
         const { sent, warned } = run({ plan: [part([row("FactionBarracks", 2)], { kingdom: 10, id: -1, demolishMarket: true })], world: [camp], berimondRuns: true, refuse: cmd => cmd == "edo" ? 5 : 0 })
-        await vi.advanceTimersByTimeAsync(HOUR)
+        await vi.advanceTimersByTimeAsync(2 * MINUTE)
         expect(warned("buildDemolishRefused")).toHaveLength(1)
         expect(sent("eup")).toHaveLength(1)
     })
