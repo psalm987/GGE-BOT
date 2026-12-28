@@ -133,7 +133,7 @@ A tier counts as unlocked when it is not locked (`isLocked`), or when the achiev
 
 ## Spy-filled wave 1
 
-Foreign Lords (21), Bloodcrow (34), Khan camp (35) and Daimyo (37) plugins have the option "Fill wave 1 from a spy report". The bot spies the target before each attack and fills wave 1 from the report, as the game's own "Fill waves" does. Everything in this section is from Lazy Lord's source (`be/waveOneAutofill.js` and `be/plugins/attack/attack.js`, MIT) unless it names our own evidence. The bot code is `spyTarget` and `spyWave` in `plugins/attack/attack.js` and the planner in `spyFill.js`.
+Foreign Lords (21), Bloodcrow (34), Khan camp (35) and Daimyo (37) plugins have the option "Fill wave 1 from a spy report". The bot spies the target before each attack and fills wave 1 from the report. The Khan plugin first opens the attack screen and spies only when `S` shows no report: a player reports that the report stays on the Khan, which no capture of ours shows yet. It fills wave 1 as the game's own "Fill waves" does. Everything in this section is from Lazy Lord's source (`be/waveOneAutofill.js` and `be/plugins/attack/attack.js`, MIT) unless it names our own evidence. The bot code is `spyTarget` and `spyWave` in `plugins/attack/attack.js` and the planner in `spyFill.js`.
 
 ### Spying
 
@@ -160,7 +160,8 @@ The other attacks in the queue go on while the spies travel. The attack steps ou
    - Ranged defence: 100, plus 10004 and 10007, plus the spied tools' `defRangeBonus`, the same on every side.
 3. For each, the tool kind with the highest bonus that cancels it alone goes first, event and elite tools ahead at the same bonus. When none can, the one kind that cancels the most fills the room. A tool that lowers two defences counts for both.
 4. A side never takes more tool kinds than it has tool slots (2 on a flank, 3 on the front at level 37 and up), more tools than its room, or more of a tool than its `amountPerWave` across the wave. A tool `allowedToAttack` or `canBeUsedToAttackNPC` bars from the target is left out.
-5. A wall or gate left standing is `NOT_ENOUGH_TOOLS`. Ranged defence left over is allowed.
+5. The Khan plugin orders the tools its own way (`spyToolOrder` in `khan.js`): event tools by `khanTabletBooster`, then ordinary tools, then tools with an `amountPerWave`. The order above is used instead when the plugin's own would leave more of any defence standing.
+6. A wall or gate left standing is `NOT_ENOUGH_TOOLS`. Ranged defence left over is allowed.
 
 Wave 1 takes its troops and tools before the plugin builds its other waves, so they go to wave 1 first. The plugin's own wave 1 goes back to the castle, and the plan takes its place. With Waves, the plan's first wave is not filled at all.
 

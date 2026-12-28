@@ -71,13 +71,14 @@ describe("Attack Khan with wave 1 from a spy report", () => {
             ladder(WEAK, 400, { khanTabletBooster: "3", name: "Eventtool" }), ladder(BEST, 400, { khanTabletBooster: "7", name: "Eventtool" }),
             ladder(WORKSHOP, 400, { wallBonus: "30", amountPerWave: "25", name: "Workshop" }),
         ].filter(unit => ids.includes(unit.unitInfo.wodID))]
+        const written = { kind: "custom", left: { tools: [null, null], units: [{ item: ARCHER, amount: 40 }, null] }, front: { tools: [null, null, null], units: Array(6).fill(null) }, right: { tools: [null, null], units: [null, null] } }
         const wallTool = async (options, ...ids) => (await khan({ inventory: stock(...ids) }, options)).cra.A[0].L.T[0][0]
 
         test.each([
             ["the event tools with the most tablets first", {}, BEST],
             ["Use the weakest event tools first", { lowValueChests: true }, WEAK],
             ["Wall tools before event tools", { eventWallToolsFirst: true }, LADDER],
-            ["Waves ignores the switches it hides", { armyMode: "waves", lowValueChests: true, eventWallToolsFirst: true, waves: { kind: "manual", waves: Array(4).fill({ kind: "preset", preset: 0 }), ast: [null, null, null], rw: Array(8).fill(null) } }, BEST],
+            ["Waves ignores the switches it hides", { armyMode: "waves", lowValueChests: true, eventWallToolsFirst: true, waves: { kind: "manual", waves: [written], ast: [null, null, null], rw: Array(8).fill(null) } }, BEST],
         ])("%s", async (_, options, wodID) => {
             expect(await wallTool(options, WEAK, BEST, WORKSHOP)).toBe(wodID)
         })

@@ -43,7 +43,7 @@ const { castleName } = require("../../towers.js")
 const stables = loadItem("horses")
 /** The items file's units, for the defence tools a spy report names. */
 const unitRows = loadItem("units")
-const { planSpyWave, structureOf, wallOrGateLeft } = require("../../spyFill.js")
+const { planSpyWave, structureOf, wallOrGateLeft, leavesMore } = require("../../spyFill.js")
 
 const getTotalAmountTools = (e, t, n) =>
     1 === e ? t < 11 ? 10 :
@@ -809,25 +809,35 @@ const hasSpyReport = spy => Array.isArray(spy) && spy.slice(0, 3).some(side => s
  * Spies `areaInfo` from `castle` for an attack whose wave 1 is filled from the report, as Lazy Lord's attack.js does:
  * every spy goes, the queue goes on while they travel (`turn.outsideQueue`), and once they land the attack screen is
  * opened again to read the report (`S`) and the target's bonuses (`B.AIE`). Spies go again while the screen shows no
- * report. `horse` is the plugin's `{ useFeather, useCoin }`.
+ * report. `horse` is the plugin's `{ useFeather, useCoin }`. With `reuseReport` the screen is opened first, and a report
+ * it already shows is used with no spies sent.
  *
  * Returns `{ lord, report }`: the commander as the reopened screen gives it, and what `spyWave` plans from. Throws
  * NO_SPY_REPORT with no spies or after SPY_TRIES trips without a report, NOT_ENOUGH_CURRENCY1 when the horse can't be
  * paid, and what the attack screen throws. A dry run sends nothing and plans against the target's map entry alone.
  */
-async function spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse, dryRun }) {
+async function spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse, dryRun, reuseReport }) {
     const target = { kingdom: kingdomID, areaType: Number(areaInfo.type) }
     const reportOf = (spy, targetEffects) => ({ spy, targetEffects, structure: structureOf(areaInfo.type, areaInfo.extraData), target })
     if (dryRun) {
         console.log("dryRunSpy", JSON.stringify({ SID: castle.id, TX: areaInfo.x, TY: areaInfo.y, SE: SPY_ACCURACY, ...spyHorse(castle, horse), KID: kingdomID }))
         return { lord: commander, report: reportOf([], []) }
     }
+    const readReport = async () => {
+        const screen = await readAttackScreen(castle, areaInfo, kingdomID)
+        return hasSpyReport(screen?.S)
+            ? { lord: commanderOnScreen(screen, commander), report: reportOf(screen.S, screen.B?.AIE ?? []) }
+            : undefined
+    }
+    const standing = reuseReport && await readReport()
+    if (standing)
+        return standing
     for (let tries = 1; tries <= SPY_TRIES; tries++) {
         const trip = await sendSpies(castle, areaInfo, kingdomID, horse)
         await turn.outsideQueue(() => sleep(Math.min(MAX_SPY_TRIP_MS, trip + 5000 + Math.random() * 5000)))
-        const screen = await readAttackScreen(castle, areaInfo, kingdomID)
-        if (hasSpyReport(screen?.S))
-            return { lord: commanderOnScreen(screen, commander), report: reportOf(screen.S, screen.B?.AIE ?? []) }
+        const spied = await readReport()
+        if (spied)
+            return spied
         console.debug("spyWaveRetry", `${areaInfo.x}:${areaInfo.y}`)
     }
     console.warn("spyWaveGaveUp", `${areaInfo.x}:${areaInfo.y}`)
@@ -841,14 +851,15 @@ const slotsAt = (levels, level) => levels.filter(needed => needed <= level).leng
  * Plans wave 1 from a spy `report` (spyTarget) and takes its troops and tools out of `inventory` at once, so they go
  * to wave 1 before the plugin builds its other waves. `level` is the target's and `effects` the commander's bonuses
  * against it. Call `place(attackInfo)` once the plugin has built the attack: the plugin's own wave 1 goes back to
- * `inventory` and the plan takes its place.
+ * `inventory` and the plan takes its place. `order` is the plugin's own order for the tools (planSpyWave). It gives way
+ * to the game's order where it would leave more of any defence standing.
  *
  * Throws NOT_ENOUGH_TOOLS, taking nothing, when the castle's tools leave a wall or gate standing, and NO_MORE_TROOPS
  * with no ranged troop.
  */
-function spyWave(report, { inventory, level, effects = {}, ranged = true }) {
-    const wave = planSpyWave({
-        ...report, effects, inventory, ranged,
+function spyWave(report, { inventory, level, effects = {}, ranged = true, order }) {
+    const planWith = order => planSpyWave({
+        ...report, effects, inventory, ranged, order,
         room: {
             flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
             flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
@@ -856,6 +867,9 @@ function spyWave(report, { inventory, level, effects = {}, ranged = true }) {
         slots: { flankTools: slotsAt(WAVE_SLOT_LEVELS.flankTools, level), frontTools: slotsAt(WAVE_SLOT_LEVELS.frontTools, level) },
         unitInfo: id => unitRows.find(row => row.wodID == id),
     })
+    const strongest = planWith()
+    const ordered = order && planWith(order)
+    const wave = ordered && !leavesMore(ordered, strongest) ? ordered : strongest
     const sides = Object.entries(wave)
     if (wallOrGateLeft(wave)) {
         console.warn("spyWaveToolsShort", JSON.stringify(Object.fromEntries(sides.map(([side, { uncancelled }]) => [side, uncancelled]))))

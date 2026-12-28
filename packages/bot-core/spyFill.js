@@ -55,12 +55,13 @@ function bestTroop(inventory, effects, needed) {
  * the target, `inventory` the castle's units, `room` the attack's `{ flankUnits, frontUnits, flankTools, frontTools }`,
  * `slots` wave 1's `{ flankTools, frontTools }` slot counts, `target` the `{ kingdom, areaType }` attacked, and
  * `unitInfo` looks a spied defence tool up by wodID. With `ranged` false no tool is spent on the ranged defence.
+ * `order(a, b, bonus)` compares two tools' item rows for the defence `bonus` lowers and goes before the game's order.
  * Nothing is taken out of `inventory`.
  *
  * Returns each side's `{ troop, tools, uncancelled }`: `troop` and each tool as `{ unit, amount }` (`troop` undefined
  * when there is none left), and what is left of each defence after the tools.
  */
-function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, room, slots, target, unitInfo, ranged = true }) {
+function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, room, slots, target, unitInfo, ranged = true, order = () => 0 }) {
     const troop = bestTroop(inventory, effects, 2 * room.flankUnits + room.frontUnits)
     let troopsLeft = troop?.amount ?? 0
     const stock = inventory
@@ -89,7 +90,7 @@ function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, r
             const cancels = entry => usable(entry) * bonus(entry)
             const options = stock
                 .filter(entry => bonus(entry) > 0 && fitsSide(entry.unit.unitInfo, side) && usable(entry) > 0 && (picked.has(entry) || picked.size < kinds))
-                .sort((a, b) => bonus(b) - bonus(a) || groupRank(a.unit.unitInfo) - groupRank(b.unit.unitInfo))
+                .sort((a, b) => order(a.unit.unitInfo, b.unit.unitInfo, BONUS[kind]) || bonus(b) - bonus(a) || groupRank(a.unit.unitInfo) - groupRank(b.unit.unitInfo))
             const alone = options.filter(option => cancels(option) >= needs[kind])
             const entry = alone.find(option => inWave.has(option)) ?? alone[0] ?? [...options].sort((a, b) => cancels(b) - cancels(a))[0]
             if (!entry)
@@ -118,4 +119,8 @@ function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, r
 /** Whether a side of the plan leaves the wall or the gate standing. Ranged defence left over is allowed. */
 const wallOrGateLeft = wave => SIDES.some(([side]) => wave[side].uncancelled.wall > 0 || wave[side].uncancelled.gate > 0)
 
-module.exports = { planSpyWave, structureOf, wallOrGateLeft }
+/** Whether `plan` leaves more of any defence standing on some side than `other` does. */
+const leavesMore = (plan, other) => SIDES.some(([side]) =>
+    Object.entries(plan[side].uncancelled).some(([kind, left]) => left > other[side].uncancelled[kind]))
+
+module.exports = { planSpyWave, structureOf, wallOrGateLeft, leavesMore }
