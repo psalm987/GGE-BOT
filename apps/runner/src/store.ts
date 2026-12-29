@@ -1,4 +1,3 @@
-import { createRequire } from "node:module"
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm"
 import {
     LOG_RETENTION, PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
@@ -11,13 +10,6 @@ import type { QueuedLine } from "./action-feed.ts"
 import type { StoredSession } from "./farm-session.ts"
 import { logTag } from "./log-render.ts"
 
-const { TOWER_LOG_TAG, readTowerAttack } = createRequire(import.meta.url)("@gge/bot-core/attackLog.js") as {
-    TOWER_LOG_TAG: string
-    readTowerAttack(parts: unknown): { plugin: string; tools: number } | null
-}
-
-/** The attacks a tower plugin sent lately, each with the time it was logged (ms) and the tools it carried. By plugin key. */
-export type AttackHistory = Record<string, { at: number; tools: number }[]>
 const HISTORY_MS = 24 * 60 * 60_000
 const HOUR_MS = 60 * 60_000
 const hourOf = (at: Date) => new Date(Math.floor(at.getTime() / HOUR_MS) * HOUR_MS)
@@ -155,7 +147,7 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             await write("problem", problems, upsertProblems)
     }
 
-    // Flushes run one after another, so a caller that awaits flush (recentAttacks, shutdown) also waits for a
+    // Flushes run one after another, so a caller that awaits flush (shutdown) also waits for a
     // flush the timer already started, instead of reading the tables before those rows are committed.
     let flushing: Promise<void> = Promise.resolve()
     function flush() {
@@ -250,25 +242,6 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             } catch (error) {
                 if (!isMissingParent(error)) throw error
             }
-        },
-
-        /**
-         * Each tower plugin's attacks of the last 24 hours, oldest first, read from the log lines kept for the account.
-         * A starting bot counts them against its daily limits, so a restart doesn't hand the limits back. Lines the
-         * log's retention has dropped are not counted.
-         */
-        async recentAttacks(accountId: string, now = Date.now()): Promise<AttackHistory> {
-            await flush()
-            const rows = await db.select({ ts: botLogs.ts, parts: botLogs.parts }).from(botLogs)
-                .where(and(eq(botLogs.accountId, accountId), eq(botLogs.plugin, TOWER_LOG_TAG), gte(botLogs.ts, new Date(now - HISTORY_MS))))
-                .orderBy(asc(botLogs.id))
-            const history: AttackHistory = {}
-            for (const row of rows) {
-                const attack = readTowerAttack(row.parts)
-                if (attack)
-                    (history[attack.plugin] ??= []).push({ at: row.ts.getTime(), tools: attack.tools })
-            }
-            return history
         },
 
         /** Saves the live map's feed and publishes it with the status; does nothing for an account without a status row. */

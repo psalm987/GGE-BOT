@@ -72,6 +72,19 @@ class RollingWindow {
     }
 }
 
+/** Attacks this close together share one entry of a kept history, so a day of 4,500 fits the plugin memory's cap. */
+const HISTORY_STEP_MS = 5 * 60_000
+/** What a plugin's memory holds as its attacks, `[time of the last, how many]` oldest first, without what is no such entry. */
+const readHistory = kept => (Array.isArray(kept) ? kept : []).filter(entry => Number.isFinite(entry?.[0]) && entry[1] > 0)
+/** `history` with one more attack at `now`, without those over a day old. */
+function addToHistory(history, now) {
+    const recent = history.filter(([at]) => at > now - DAY)
+    const last = recent.at(-1)
+    if (last && Math.floor(last[0] / HISTORY_STEP_MS) == Math.floor(now / HISTORY_STEP_MS))
+        return [...recent.slice(0, -1), [now, last[1] + 1]]
+    return [...recent, [now, 1]]
+}
+
 const DAY = 24 * 60 * 60_000
 const HOUR = 60 * 60_000
 /** The game lets an account send this many attacks in any 24 hours, whatever its own limit says. */
@@ -92,4 +105,4 @@ function horseByDistance(distance, threshold, feathers) {
 }
 
 module.exports = {
-    RollingWindow, DAY, HOUR, GAME_DAILY_ATTACKS, toolsIn, horseByDistance, TOP_LEVELS, BASE_LEVELS, TOWER_FILTERS, towerLevel, matchesFilter, tilesApart, marchDistance, pickSourceCastle, castleName }
+    RollingWindow, readHistory, addToHistory, DAY, HOUR, GAME_DAILY_ATTACKS, toolsIn, horseByDistance, TOP_LEVELS, BASE_LEVELS, TOWER_FILTERS, towerLevel, matchesFilter, tilesApart, marchDistance, pickSourceCastle, castleName }

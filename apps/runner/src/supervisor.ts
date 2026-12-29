@@ -61,8 +61,11 @@ export type Blame = "account" | "outside" | "player" | "inGame" | "cooldown"
 /** A worker's reason for failing to reach or sign in to its proxy starts with this. */
 const PROXY_FAILURE = "PROXY_"
 
+/** The game no longer lets in the client build the bot announced. */
+const VERSION_REFUSED = "CLIENT_VERSION_REJECTED"
+
 const BLAME = new Map<string, Blame>([
-    ["CLIENT_VERSION_REJECTED", "outside"], [EVENT_SERVER_NOT_FOUND, "outside"], [LOGIN_NOT_SAVED, "outside"], ["CONNECTION_STALE", "outside"], ["LOGIN_TIMEOUT", "outside"], ["TOO_MANY_TIMEOUTS", "outside"],
+    [VERSION_REFUSED, "outside"], [EVENT_SERVER_NOT_FOUND, "outside"], [LOGIN_NOT_SAVED, "outside"], ["CONNECTION_STALE", "outside"], ["LOGIN_TIMEOUT", "outside"], ["TOO_MANY_TIMEOUTS", "outside"],
     ["KICKED", "player"],
     [LOGIN_COOLDOWN, "cooldown"],
     ["tooManyImportantErrors", "inGame"], ["MOVEMENT_HAS_NO_UNITS", "inGame"], ["CANT_START_NEW_ARMIES", "inGame"],
@@ -227,8 +230,6 @@ export type SupervisorDeps = {
         session?(accountId: string): Promise<unknown>
         noteRefusal(accountId: string, refusal: GameRefusal): void
         addWheelPrizes(accountId: string, spin: WheelSpun): Promise<void>
-        /** Each tower plugin's attacks of the last 24 hours, which a starting bot counts against its daily limits. */
-        recentAttacks?(accountId: string): Promise<Record<string, { at: number; tools: number }[]>>
         /** The day's wheel spins in the last status report, which a starting bot counts against its daily spin limit. */
         wheelSpins?(accountId: string): Promise<unknown>
         /** What each plugin kept on the account in earlier runs, which a starting bot is handed. */
@@ -244,6 +245,8 @@ export type SupervisorDeps = {
     openSealed: (sealed: Buffer) => string
     renderLog: (parts: unknown) => string
     ggeConfig: Record<string, unknown>
+    /** The game refused a bot's client build. The next login reads ggeConfig again. */
+    versionRefused?: () => void
     /** The humanize flags an account's worker gets as ggeConfig.humanize. */
     humanizeFor?: (accountId: string) => Record<string, boolean>
     /** This runner's version, which a ban report names. */
@@ -649,11 +652,7 @@ export class Supervisor {
         await this.deps.store.setStatus(id, { actualState: "starting", lastError: null, bannedUntil: null, pluginStates: {}, session: bot.session })
         if (superseded())
             return
-        const [attackHistory, wheelSpins, pluginMemory, actions] = await Promise.all([
-            this.deps.store.recentAttacks?.(id).catch(error => {
-                this.log.warn("reading the last 24 hours of attacks failed; the daily limits start from nothing", error)
-                return undefined
-            }),
+        const [wheelSpins, pluginMemory, actions] = await Promise.all([
             this.deps.store.wheelSpins?.(id).catch(error => {
                 this.log.warn("reading the day's wheel spins failed; the daily spin limit starts from nothing", error)
                 return undefined
@@ -673,7 +672,7 @@ export class Supervisor {
             this.deps.actionFeed?.seed(id, actions)
         const { plugins } = bot.spec
         const replugged = () => pluginKeys(bot.spec.plugins) !== pluginKeys(plugins)
-        workerData = { ...workerData, plugins, ...(attackHistory && { attackHistory }), ...(wheelSpins !== undefined && { wheelSpins }), ...(pluginMemory && { pluginMemory }) }
+        workerData = { ...workerData, plugins, ...(wheelSpins !== undefined && { wheelSpins }), ...(pluginMemory && { pluginMemory }) }
 
         let worker: WorkerLike | undefined
         try {
@@ -935,6 +934,8 @@ export class Supervisor {
         const { accountId } = bot.spec
         const restartKey = bot.spec.restartKey + JSON.stringify(Object.keys(bot.spec.plugins).sort())
         bot.failure = undefined
+        if (why === VERSION_REFUSED)
+            this.deps.versionRefused?.()
         // While most of the fleet is failing, the cause is more likely the game or the network than every proxy at once.
         if (bot.proxyId && why.startsWith(PROXY_FAILURE))
             this.track(this.deps.store.proxyFailed(bot.proxyId, why, { counts: !this.fleetOutage(now) }))

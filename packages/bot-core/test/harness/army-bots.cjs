@@ -1,6 +1,6 @@
 const { EventEmitter } = require("node:events")
 const { loadModule, fakeBot } = require("./load.cjs")
-const { PluginStatus } = require("../../actions.json")
+const { PluginMemory, PluginStatus } = require("../../actions.json")
 
 const BARON = 2, FORTRESS = 11, MAIN = 1, OUTPOST = 12
 
@@ -56,7 +56,7 @@ async function firstCra(relPath, start, {
     const protocols = {
         castles: [castle, ...castles], movements, movementEvents, resources: allResources, ClassTypes: {},
         AreaType: { barron: BARON, fortress: FORTRESS, mainCastle: MAIN, externalKingdom: OUTPOST },
-        KingdomID: { greatEmpire: 0, burningSands: 1, everWinterGlacier: 2, firePeaks: 3, 0: "greatEmpire", 1: "burningSands", 2: "everWinterGlacier", 3: "firePeaks" },
+        KingdomID: { greatEmpire: 0, burningSands: 1, everWinterGlacier: 2, firePeaks: 3, 0: "Great Empire", 1: "Burning Sands", 2: "EverWinter Glacier", 3: "Fire Peaks" },
         ClientCommands: {
             preSpyInfo: async () => {},
             skipTarget: async (...args) => { skipped.push(args.at(-1)); await skipLands(); area.extraData[2] = 0; return { result: 0 } },
@@ -151,13 +151,13 @@ function standInCommanders(count, effects = {}) {
  * `screenRefusal(area)` refuses the attack screen on a tower, and `looks` and `screens` hold each tower looked at with
  * `ssi` and each attack screen opened. `armourer` stands in for the armourer: `{ units, packages, live }` are the game items and the package ids on offer, and
  * the coins come from `resources.coins`. Every `sbp` is kept in `orders` and delivers its tools to the castle the bot joined for it,
- * which `joins` lists by id. `history` is the kingdom's attacks of the last 24 hours as the runner hands them to a starting bot, and
- * `attackOptions` are the account's attack settings. Kingdoms started with the same `coordinator` (a createBaronCoordinator())
+ * which `joins` lists by id. `history` is what the kingdom's plugin kept of its attacks in earlier runs, `kept()` what it keeps now, `sentAt` when the account's last
+ * attacks went, `lines` what the engine logged in the plugin's name, and `attackOptions` are the account's attack settings. Kingdoms started with the same `coordinator` (a createBaronCoordinator())
  * and the same `sharedCommanders` (a standInCommanders()) run as one account's kingdoms do.
  */
 function startTowers(options, {
     kingdomID = 0, castles, map = [], mapGrid = false, commanders = 1, attackOptions = {}, travelSeconds = 60, cooldown = 3600, effects = {}, playerLevel = 70,
-    resources = {}, horses: stable = horses, history, sendResult = () => undefined, scanFails = () => false, armourer, pool = false,
+    resources = {}, horses: stable = horses, history, sentAt, sendResult = () => undefined, scanFails = () => false, armourer, pool = false,
     screenRefusal = () => false, realQueue = false, coordinator, sharedCommanders,
 }) {
     const bot = fakeBot()
@@ -166,8 +166,7 @@ function startTowers(options, {
     bot.botConfig.plugins.skips = {}
     bot.botConfig.plugins.attack = { attackLimit: "3500", ...attackOptions }
     bot.botConfig.plugins[TOWER_PLUGINS[kingdomID]] = options
-    if (history)
-        bot.botConfig.attackHistory = { [TOWER_PLUGINS[kingdomID]]: history }
+    bot.botConfig.pluginMemory = { [TOWER_PLUGINS[kingdomID]]: { sent: history }, attack: { sentAt } }
     const movementEvents = new EventEmitter()
     const requests = []
     const looks = []
@@ -178,7 +177,7 @@ function startTowers(options, {
     const protocols = {
         castles, movements: [], movementEvents, resources: { pegasusTicket: 5, coins: 0, ...resources }, ClassTypes: {},
         AreaType: { barron: BARON, fortress: FORTRESS, mainCastle: MAIN, externalKingdom: OUTPOST },
-        KingdomID: { greatEmpire: 0, burningSands: 1, everWinterGlacier: 2, firePeaks: 3, 0: "greatEmpire", 1: "burningSands", 2: "everWinterGlacier", 3: "firePeaks" },
+        KingdomID: { greatEmpire: 0, burningSands: 1, everWinterGlacier: 2, firePeaks: 3, 0: "Great Empire", 1: "Burning Sands", 2: "EverWinter Glacier", 3: "Fire Peaks" },
         ClientCommands: {
             preSpyInfo: async (x, y) => {
                 looks.push([x, y])
@@ -219,6 +218,10 @@ function startTowers(options, {
     const items = { horses: stable, units: armourer?.units, packages: armourer?.packages }
     const statuses = []
     const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses: stable }, extra: { protocols }, parentPort: pluginStatuses(statuses) }).mod
+    // One bot has one army.js, which tells the engine what a wave plan lacked.
+    const army = require("../../army.js")
+    const lines = []
+    require("../../pluginStatus.js").statusReports.on("log", (...line) => lines.push(line))
     const sent = []
     const standIn = sharedCommanders ?? standInCommanders(commanders, effects)
     const attack = {
@@ -259,24 +262,21 @@ function startTowers(options, {
         },
     }
     const file = `/plugins/${TOWER_PLUGINS[kingdomID]}.js`
+    let kept
     const { mod } = loadModule("plugins/attack/sharedBarronAttackLogic.js", {
         bot, items,
-        parentPort: { postMessage: ([, report]) => statuses.push(report), on() {} },
+        parentPort: { postMessage: ([type, payload]) => type == PluginMemory ? kept = payload.value : statuses.push(payload), on() {} },
         extra: {
             protocols, "protocols.js": protocols,
-            "./attack.js": attack, "./attack": attack,
+            "./attack.js": attack, "./attack": attack, "army.js": army,
             "../commander": pool ? commanderPool(bot, movementEvents, commanders, effects) : standIn,
             "../skips.js": { spendSkip() {}, haveEnoughSkips: () => false },
             ...coordinator && { "baronCoordinator.js": { baronCoordinator: coordinator } },
         },
     })
     const stopped = []
-    const logged = []
-    const info = console.info
-    // The plugin's attack lines, as the runner would store them, for a test to feed back as a restart's history.
-    console.info = (...parts) => { logged.push(["[12:00] ", "[", "sharedBarronAttackLogic", "] ", ...parts]); info(...parts) }
     Promise.resolve(mod(BARON, kingdomID, TOP_LEVELS[kingdomID], file)).catch(error => stopped.push(error))
-    return { sent, statuses, requests, looks, screens, map, stopped, protocols, bot, logged, orders, joins }
+    return { sent, statuses, requests, looks, screens, map, stopped, protocols, bot, lines, kept: () => kept, orders, joins }
 }
 
 module.exports = { firstCra, barons, fortress, startTowers, standInCommanders, tower, castleAt, unit, melee, ranged, tool, BARON, FORTRESS }

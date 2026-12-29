@@ -1,4 +1,5 @@
 import { createRequire } from "node:module"
+import path from "node:path"
 import { Worker } from "node:worker_threads"
 import { sql } from "drizzle-orm"
 import { CHANNELS, createDb, servers } from "@gge/db"
@@ -6,11 +7,12 @@ import { openSealed } from "@gge/crypto"
 import { readPluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { publishCatalog } from "./catalog.ts"
 import { ChannelCodePoster } from "./channel-codes.ts"
+import { ClientBuild } from "./client-build.ts"
 import { createDiscordClient, DiscordHub } from "./discord-hub.ts"
 import { StatusPoster } from "./discord-status.ts"
 import { claimEventStart, EventAlerts, loadEventAlertPrefs, releaseEventStart } from "./event-alerts.ts"
 import { humanizeFor, parseEnv, workerConfig } from "./env.ts"
-import { fetchClientBuild, readServers, refreshGameData } from "./game-data.ts"
+import { readServers, refreshGameData } from "./game-data.ts"
 import { gameMaintenance } from "./gameMaintenance.ts"
 import { GgeTracker, type ServerNames } from "./gge-tracker.ts"
 import { publishGameItems, readGameItems } from "./game-items.ts"
@@ -38,6 +40,7 @@ const db = createDb(env.DATABASE_URL)
 const store = createStore(db)
 const actionFeed = createActionFeed({ write: (accountId, actions) => store.setActions(accountId, actions), beforeWrite: () => store.flush() })
 const ggeConfig = workerConfig(env)
+const clientBuild = new ClientBuild({ config: ggeConfig, file: path.join(paths.data, "client-build") })
 
 const verifiedChannels = new VerifiedChannels(loadVerifiedChannels(db))
 const discord = new DiscordHub({ token: env.DISCORD_TOKEN, createClient: createDiscordClient, ownership: verifiedChannels })
@@ -79,6 +82,7 @@ const supervisor: Supervisor = new Supervisor({
     openSealed: sealed => openSealed(env.SEAL_PRIVATE_KEY, sealed),
     renderLog: createLogRenderer(),
     ggeConfig,
+    versionRefused: () => env.GAME_CLIENT_BUILD || clientBuild.refused(),
     humanizeFor: humanizeFor(env),
     runnerVersion: VERSION,
     startGapMs: env.START_GAP_MS,
@@ -106,17 +110,8 @@ await store.recoverFromLastRun()
 
 if (env.REFRESH_GAME_DATA)
     await refreshGameData(paths.data)
-/** Follows the game's client releases, unless GAME_CLIENT_BUILD pins a build. Each bot reads it when it starts. */
-async function followClientBuild() {
-    if (env.GAME_CLIENT_BUILD)
-        return
-    const build = await fetchClientBuild()
-    if (build && build !== ggeConfig.gameClientBuild) {
-        console.log(`game client build ${build}`)
-        ggeConfig.gameClientBuild = build
-    }
-}
-await followClientBuild()
+if (!env.GAME_CLIENT_BUILD)
+    await clientBuild.start()
 for (const { zoneId, names, ...server } of await readServers(paths.data)) {
     zoneIds.set(server.id, zoneId)
     if (names)
@@ -183,7 +178,6 @@ const timers = [
     setInterval(() => void channelCodes.tick().catch(error => console.error("posting channel codes failed", error)), 2000),
     setInterval(() => void store.beat(startedAt, VERSION, supervisor.running).catch(e => console.error("heartbeat failed", e)), 10_000),
     setInterval(() => void runPrunes(prunes(db, { auditDays: env.AUDIT_RETENTION_DAYS })), 3600_000),
-    setInterval(() => void followClientBuild(), 600_000),
     ...env.REFRESH_GAME_DATA ? [setInterval(() => void followGameData(), 3600_000)] : [],
 ]
 await store.beat(startedAt, VERSION, 0)
@@ -193,6 +187,7 @@ console.log(`runner ${VERSION} started`)
 for (const signal of ["SIGTERM", "SIGINT"] as const)
     process.once(signal, async () => {
         timers.forEach(clearInterval)
+        clientBuild.stop()
         clearTimeout(edgeTimer)
         metricsServer.close()
         await supervisor.stopAll("deploy")
