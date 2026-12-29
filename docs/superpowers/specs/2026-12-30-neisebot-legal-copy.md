@@ -140,15 +140,15 @@ The short version: we store what the bot needs to run and what keeps your accoun
 |---|---|---|
 | Username, email address, language, notification choices | To run your account and email you about it | Until you delete your account |
 | Your NeiseBot password, as a one-way hash | To sign you in. We cannot read it. | Until you delete your account |
-| Game account name, server and password | To sign the bot in to the game. The password is encrypted, and only the part of our system that runs bots can open it. | Until you remove the game account. If the game asked the bot to wait before signing in again, we keep the name, server and waiting time until 1 day after the wait ends. |
+| Game account name, server and password | To sign the bot in to the game. The password is encrypted, and only the part of our system that runs bots can open it. | Until you remove the game account. After each sign-in we also keep the name, server and earliest next sign-in time, until about 1 day after that time. |
 | Bot settings, schedule and status | To do the jobs you chose | Until you remove the game account |
 | Saved attack presets | So you can use them on any of your game accounts | Until you delete them or your NeiseBot account |
-| Discord channels you connect, and which event alerts we sent there | To post what you asked for, once | Until you disconnect them or delete your account |
+| Discord channels you connect, and which event alerts we sent there | To post what you asked for, once | Until you delete your account |
 | Bot activity logs. These can include names of other players and alliances. | To show you what the bot did and to fix faults | 7 days, up to 500 lines per game account |
 | Record of bot runs | To show your history and fix faults | 90 days |
 | Ban reports, with up to 500 log lines from before the ban | To learn why a ban happened | 1 year |
 | Sign-in sessions, with IP address and browser type | To keep you signed in and spot misuse | Until you sign out, or 30 days after you last used it |
-| Technical server logs, with IP address and the address of the page or action requested | To fix faults and spot misuse | Until newer entries replace them. We cap their size, so this is usually a matter of weeks. |
+| Technical server logs, with IP address and the address of the page or action requested | To fix faults and spot misuse | Until newer entries replace them. We cap their size, so old entries are always being removed. |
 | Security record of important actions, with the IP address and email used at sign-up | To prevent abuse and look into problems | 1 year |
 | Notifications, which can name a game account | To show you alerts | 30 days after you read them, 180 days at most |
 | Purchases, plan time, codes and points | To deliver what you bought and keep business records | Purchase records stay after you delete your account, without your name on them |

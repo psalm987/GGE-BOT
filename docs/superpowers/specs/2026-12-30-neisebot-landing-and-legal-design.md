@@ -111,7 +111,7 @@ Each page has its own title, description, canonical link and share image. The si
 - Both Caddyfiles get a `{$DOMAIN}` block modelled on the docs block, and a `www.{$DOMAIN}` block that redirects permanently and keeps the path. The bare domain sends `Strict-Transport-Security` without `includeSubDomains`, so it sets no rule for other subdomains.
 - `infra/Dockerfile` also copies `apps/site/package.json` before the install step, as it does for the other apps.
 - Both compose files pass the site's `PUBLIC_` values to the build. `docs/deployment` covers the new addresses.
-- The owner adds `neisesolutions.com` and `www.neisesolutions.com` to the `web` service in Dokploy, and fixes the `www` DNS record. Until then the pages are built but not reachable.
+- The owner adds `neisesolutions.com` and `www.neisesolutions.com` to the `web` service in Dokploy, and fixes the `www` DNS record. This happens before the merge, so the pages are reachable as soon as it deploys.
 
 ## 3. Consent
 
@@ -132,7 +132,7 @@ A table rather than a column on `users`, so accepting a new version doesn't eras
 
 ### API
 
-- `auth.signup` takes `termsVersion`, the version the form showed. It refuses a missing or old one with `TERMS_VERSION_OLD`, and writes the acceptance in the same transaction as the user.
+- `auth.signup` takes `termsVersion`, the version the form showed. The field is optional in the schema and checked in the handler, so a missing or old one gets `TERMS_VERSION_OLD` with a plain English message, which an app opened before the deploy can still show. It writes the acceptance in the same transaction as the user.
 - `PublicUser` gains `termsAccepted`: whether the user has a row for `LEGAL_VERSION`.
 - `account.acceptTerms` takes the `version` the player saw. A version other than the current one gets `TERMS_VERSION_OLD`, and the app reloads. Accepting twice changes nothing.
 - The other procedures don't check consent. The gate is in the app, so running bots, schedules and saved settings carry on. An app that was open during the deploy can't sign up until it reloads, and the error says so.
