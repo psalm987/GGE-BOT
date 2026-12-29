@@ -38,6 +38,7 @@ const { pluginMemory } = require("../../pluginMemory.js")
 const { loadItem } = require("../../paths.js")
 const { reportAction } = require("../../pluginStatus.js")
 const { missingFor } = require("../../army.js")
+const { namesOf } = require("../../itemNames.js")
 const { noteShortage, endShortage, shortageIsNews } = require("../../troopShortage.js")
 const { castleName } = require("../../towers.js")
 const stables = loadItem("horses")
@@ -399,7 +400,7 @@ function craLimitWaitMs(now = Date.now()) {
 
 /**
  * What the account's own limits leave: the attacks counted today against the daily limit (`used` is undefined until
- * the game has said), and whether the hourly limit every attack plugin shares has an attack left.
+ * the game has said), and whether the limits every attack plugin shares hold the next attack back.
  */
 function accountLimits() {
     const now = Date.now()
@@ -407,8 +408,7 @@ function accountLimits() {
     return {
         used: botConfig.externalEvent ? undefined : attackCount,
         limit: dailyLimit(),
-        hourly: craLimits(now).at(-1).most,
-        hourlyLeft: craLimitWaitMs(now) == 0,
+        resting: craLimitWaitMs(now) > 0,
     }
 }
 
@@ -656,13 +656,19 @@ function waitForTroops(isOurReturn, timeout = TROOPS_RECHECK_MS) {
 
 /**
  * The plugin in `filename` found too few troops in `castle`: waits for an army of that castle to come home, or `timeout`.
- * The log and the plugin's status say so. A shortage that lasts is told to the owner, with what `plan`, the wave plan sent, lacked.
+ * The log and the plugin's status say so, and what `plan`, the wave plan sent, lacked: fillFromPlan has logged that already.
+ * A shortage that lasts is told to the owner.
  */
 function waitForCastleTroops(castle, filename, plan, timeout) {
-    noteShortage(filename, castle, missingFor(plan))
-    if (shortageIsNews(filename, castle))
-        logFor(filename, "campShortOfTroops")
-    statusReporter(filename)("waiting", "statusTowersNoTroops", { castle: castleName(castle) })
+    const missing = missingFor(plan)
+    noteShortage(filename, castle, missing)
+    if (missing.length > 0)
+        statusReporter(filename)("waiting", "statusCampPlanShort", { castle: castleName(castle), items: namesOf(missing).join(", ") })
+    else {
+        if (shortageIsNews(filename, castle))
+            logFor(filename, "campShortOfTroops")
+        statusReporter(filename)("waiting", "statusTowersNoTroops", { castle: castleName(castle) })
+    }
     return waitForTroops(movement => movement.kingdomID == castle.kingdomID && movement.targetAttack.extraData[0] == castle.id, timeout)
 }
 

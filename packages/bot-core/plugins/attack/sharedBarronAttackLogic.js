@@ -100,10 +100,11 @@ const { baronCoordinator: coordinator } = require("../../baronCoordinator.js")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
 const { usableArmy } = require("../../gamePresets.js")
 const { areasAround, MAX_RADIUS } = require("../../mapScan.js")
-const { TOWER_FILTERS, towerLevel, matchesFilter, marchDistance, tilesApart, pickSourceCastle, castleName, RollingWindow, DAY, HOUR, toolsIn, horseByDistance } = require("../../towers.js")
+const { TOWER_FILTERS, towerLevel, matchesFilter, marchDistance, tilesApart, pickSourceCastle, castleName, RollingWindow, readHistory, addToHistory, DAY, HOUR, toolsIn, horseByDistance } = require("../../towers.js")
 
 const { boxMullerRandom, sleep } = require("../../pacing.js")
 const { topUp } = require("../../armourer.js")
+const { pluginMemory } = require("../../pluginMemory.js")
 const err = require("../../err.json")
 const minTroopCount = 80
 const troopBlackList = [277]
@@ -172,10 +173,12 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
         return RIDES[ride.horse]
     }
     const sentInDay = new RollingWindow(DAY), sentInHour = new RollingWindow(HOUR)
-    // What the runner kept of this kingdom's last 24 hours, so a restart doesn't hand the limits back.
-    for (const { at } of botConfig.attackHistory?.[pluginKey] ?? []) {
-        sentInDay.add(at)
-        sentInHour.add(at)
+    const memory = pluginMemory(filename)
+    /** This kingdom's last 24 hours, kept across runs, or a restart would hand the limits back. */
+    let history = readHistory(memory.get("sent"))
+    for (const [at, count] of history) {
+        sentInDay.add(at, count)
+        sentInHour.add(at, count)
     }
     /** The minutes until `time`, rounded up to 5 above ten minutes and to 30 above an hour, so a long wait's status is rewritten seldom. */
     const minutesTo = time => {
@@ -194,7 +197,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
         const blocks = [
             caps.day > 0 && { until: sentInDay.roomAt(now, caps.day), key: "statusTowersLimitDay", params: { cap: caps.day } },
             caps.hour > 0 && { until: sentInHour.roomAt(now, caps.hour), key: "statusTowersLimitHour", params: { cap: caps.hour } },
-            !account.hourlyLeft && { until: now + IDLE_MS[1], key: "statusTowersLimitShared", params: { cap: account.hourly } },
+            account.resting && { until: now + IDLE_MS[1], key: "statusTowersLimitShared", params: {} },
             account.used >= account.limit && { until: now + DAILY_LIMIT_RECHECK_MS, key: "statusTowersLimitAccount", params: { cap: account.limit } },
         ].filter(block => block && block.until > now)
         return blocks.sort((a, b) => b.until - a.until)[0]
@@ -427,6 +430,8 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                     const now = Date.now()
                     sentInDay.add(now)
                     sentInHour.add(now)
+                    history = addToHistory(history, now)
+                    memory.set("sent", history)
                     return { ...sent, tools: toolsIn(attackInfo) }
                 }
 

@@ -711,7 +711,8 @@ function eventCampAttacks(profile, filename) {
                     case "NO_MORE_TROOPS": {
                         shortOfTroops = true
                         const troops = waitForCastleTroops(castle, filename, army.waves)
-                        reportStatus("waiting", army.mode == "waves" ? "statusCampPlanShort" : "statusCampNoTroops", { castle: from, floor: now.troopFloor })
+                        if (army.mode != "waves")
+                            reportStatus("waiting", "statusCampNoTroops", { castle: from, floor: now.troopFloor })
                         await troops
                         break
                     }

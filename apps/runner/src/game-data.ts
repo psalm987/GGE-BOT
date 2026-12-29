@@ -102,6 +102,8 @@ async function refreshItems(dataDir: string, fetch: typeof globalThis.fetch, log
     }
 }
 
+const CLIENT_BUILD_TIMEOUT_MS = 15_000
+
 /**
  * The build number the live HTML5 client sends in `login` and `vck`, read from
  * its CacheBreaker bundle. The server drops the socket after `vck` when the
@@ -110,12 +112,13 @@ async function refreshItems(dataDir: string, fetch: typeof globalThis.fetch, log
  * the page or the bundle can't be read.
  */
 export async function fetchClientBuild({ fetch = globalThis.fetch } = {}) {
+    const signal = AbortSignal.timeout(CLIENT_BUILD_TIMEOUT_MS)
     try {
-        const page = await (await fetch(`${BASE}/default/index.html`)).text()
+        const page = await (await fetch(`${BASE}/default/index.html`, { signal })).text()
         const bundle = page.match(/CacheBreaker\.bundle\.\w+\.js/)?.[0]
         if (!bundle)
             return undefined
-        const source = await (await fetch(`${BASE}/default/${bundle}`)).text()
+        const source = await (await fetch(`${BASE}/default/${bundle}`, { signal })).text()
         const [, major, minor, patch] = source.match(/name:"TranspilationEmpire",version:"(\d+)\.(\d+)\.(\d+)/) ?? []
         if (!major || !minor || !patch)
             return undefined
