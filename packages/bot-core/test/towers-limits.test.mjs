@@ -1,10 +1,12 @@
 import { createRequire } from "node:module"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { PLUGIN_MEMORY_MAX_BYTES, emptyCustomWave, emptyPlan } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { startTowers, tower, castleAt, melee, ranged, tool } = require("./harness/army-bots.cjs")
-const { RollingWindow, DAY, HOUR, toolsIn, horseByDistance } = require("../towers.js")
-const { readTowerAttack, towerAttackLine } = require("../attackLog.js")
+const { RollingWindow, addToHistory, DAY, HOUR, toolsIn, horseByDistance } = require("../towers.js")
+
+const EN = require("../locales/en.json")
 
 const LADDER = 614, MANTLET = 615, RAM = 611
 const inventory = (extra = []) => [melee(601, 500_000), ranged(603, 500_000), tool(LADDER, 500_000, { wallBonus: "10" }), ...extra]
@@ -127,25 +129,60 @@ describe("the account's limits", () => {
     })
 })
 
-describe("the last 24 hours across a restart", () => {
-    test("the line a kingdom logs for an attack reads back as that kingdom's attack and its tools", async () => {
-        const game = startTowers({}, { castles: castles(), map: row().slice(0, 1), commanders: 1 })
+describe("what a waiting kingdom says", () => {
+    test("a rest at the account's short limits is the bot's safety limit, not a used-up hour", async () => {
+        const sentAt = Array.from({ length: 27 }, (_, i) => START - (27 - i) * 1000)
+        const game = startTowers({}, { castles: castles(), map: row(), commanders: 20, travelSeconds: 3000, sentAt })
         await run(MINUTE)
-        const lines = game.logged.map(readTowerAttack).filter(Boolean)
-        expect(lines).toEqual([{ plugin: "attackBarronsGreatEmpire", tools: 30 }])
+        const { reasonKey, params } = game.statuses.find(status => status.reasonKey?.startsWith("statusTowersLimit"))
+        expect(reasonKey).toBe("statusTowersLimitShared")
+        expect(params).toEqual({ minutes: 1 })
+        expect(EN[reasonKey]).toMatch(/safety limit/)
     })
 
-    test("other lines, and other scripts' attack lines, are not tower attacks", () => {
-        const head = ["[12:00] ", "[", "sharedBarronAttackLogic", "] "]
-        expect(readTowerAttack([...head, ...towerAttackLine("firePeaks", 3, 610, 600, "4m", 0)])).toEqual({ plugin: "attackBarronsFirePeaks", tools: 0 })
-        expect(readTowerAttack([...head, "hittingTargetAttack", "burningSands", " ", "C", 3, " ", 610, ":", 600, " ", "4m", "tillImpactAttack"])).toEqual({ plugin: "attackBarronsBurningSands", tools: 0 })
-        expect(readTowerAttack([...head, "campShortOfTroops"])).toBeNull()
-        expect(readTowerAttack(["[12:00] ", "[", "sharedFortressAttackLogic", "] ", "hittingTargetAttack", "firePeaks"])).toBeNull()
-        expect(readTowerAttack(null)).toBeNull()
+    test("a castle without the tools of its wave plan is said to lack them, not to wait for troops", async () => {
+        const first = emptyCustomWave()
+        first.left = { units: [{ item: 601, amount: 100 }, null], tools: [{ item: LADDER, amount: 10 }, null] }
+        const waves = { ...emptyPlan(), waves: [first, ...emptyPlan().waves.slice(1)] }
+        const stock = [melee(601, 500), tool(LADDER, 5, { wallBonus: "10" })]
+        const game = startTowers({ armyMode: "waves", waves }, { castles: castles(stock), map: row(), commanders: 1 })
+        await run(MINUTE)
+        expect(game.sent).toEqual([])
+        expect(last(game)).toMatchObject({ state: "waiting", reasonKey: "statusCampPlanShort", params: { castle: "Ironhold", items: `#${LADDER}` } })
+        expect(console.warn).toHaveBeenCalledWith("armyPlanShort", `#${LADDER}`)
+        expect(game.lines).toEqual([])
+    })
+})
+
+describe("the last 24 hours across a restart", () => {
+    test.each([0, 1, 2, 3])("kingdom %i takes up its count where the run before left it", async kingdomID => {
+        const world = () => ({ kingdomID, castles: [castleAt(kingdomID, kingdomID ? 12 : 1, 600, 600, { inventory: inventory() })], map: row(), commanders: 9, travelSeconds: 30, cooldown: 60 })
+        const before = startTowers({ maxPerDay: 3 }, world())
+        await run(30 * MINUTE)
+        expect(before.sent).toHaveLength(3)
+
+        const after = startTowers({ maxPerDay: 3 }, { ...world(), history: before.kept() })
+        await run(30 * MINUTE)
+        expect(after.sent).toEqual([])
+        expect(last(after)).toMatchObject({ reasonKey: "statusTowersLimitDay", params: { cap: 3 } })
+    })
+
+    test("a full day of attacks fits the plugin's memory", () => {
+        let history = []
+        for (let at = START; at < START + 2 * DAY; at += 19_000)
+            history = addToHistory(history, at)
+        expect(history.reduce((sum, [, n]) => sum + n, 0)).toBeGreaterThanOrEqual(4500)
+        expect(Buffer.byteLength(JSON.stringify({ sent: history }))).toBeLessThan(PLUGIN_MEMORY_MAX_BYTES)
+    })
+
+    test("a kept value that is no history counts nothing", async () => {
+        const game = startTowers({ maxPerDay: 3 }, { castles: castles(), map: row(), commanders: 9, history: [null, 7, ["x", 1], [START, -2]] })
+        await run(MINUTE)
+        expect(game.sent.length).toBeGreaterThan(0)
     })
 
     test("a bot that starts with its cap already used in the last 24 hours sends nothing until an attack rolls off", async () => {
-        const history = [{ at: START - 23 * 60 * MINUTE, tools: 30 }, { at: START - 2 * 60 * MINUTE, tools: 30 }, { at: START - 10 * MINUTE, tools: 30 }]
+        const history = [[START - 23 * 60 * MINUTE, 1], [START - 10 * MINUTE, 2]]
         const game = startTowers({ maxPerDay: 3 }, { castles: castles(), map: row(), commanders: 9, travelSeconds: 30, cooldown: 60, history })
         await run(50 * MINUTE)
         expect(game.sent).toEqual([])
@@ -154,7 +191,7 @@ describe("the last 24 hours across a restart", () => {
         expect(game.sent).toHaveLength(1)
     })
 
-    const history = () => [{ at: START - 5 * 60 * MINUTE, tools: 60 }, { at: START - 20 * MINUTE, tools: 0 }]
+    const history = () => [[START - 5 * 60 * MINUTE, 1], [START - 20 * MINUTE, 1]]
     test("and the last hour against the hourly limit", async () => {
         const hourly = startTowers({ attacksPerHour: 1 }, { castles: castles(), map: row(), commanders: 9, history: history() })
         await run(30 * MINUTE)

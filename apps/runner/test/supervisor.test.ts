@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { Worker } from "node:worker_threads"
 import { and, asc, eq, sql } from "drizzle-orm"
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test, vi } from "vitest"
 import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule, type StoreRequest } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
 import { appSettings, banReports, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readSharedShopList, readStoreRequest, servers, users, wheelPrizes, type Db } from "@gge/db"
@@ -296,18 +296,6 @@ describe("event plugins that finish", () => {
 })
 
 describe("starting and stopping", () => {
-    test("a bot starts with its tower attacks of the last 24 hours, so its daily limits carry on", async () => {
-        const a = await addAccount("ok-history")
-        const b = await addAccount("ok-fresh")
-        store.log(a, 0, ["[12:00] ", "[", "sharedBarronAttackLogic", "] ", "hittingTargetAttack", "greatEmpire", " ", "C", 3, " ", 610, ":", 600, " ", "4m", "tillImpactAttack", " ", 30, "toolsInAttack"], "")
-        await reconcile()
-
-        await until(async () => (await status(a))?.actualState === "running" && (await status(b))?.actualState === "running")
-        const data = (name: string) => spawned.find(d => d.name === name)!
-        expect(data("ok-history").attackHistory).toEqual({ attackBarronsGreatEmpire: [{ at: expect.any(Number), tools: 30 }] })
-        expect(data("ok-fresh").attackHistory).toEqual({})
-    })
-
     test("a bot starts with the wheel spins its last status report counted, so the day's spin limit carries on", async () => {
         const a = await addAccount("ok-wheel")
         const b = await addAccount("ok-nowheel")
@@ -942,6 +930,20 @@ describe("giving up on an account that can't start", () => {
         await until(async () => (await runs(id)).filter(r => r.error === reason).length >= 6)
         expect(await desired(id)).toBe("running")
         expect((await status(id))?.actualState).not.toBe("crash_loop")
+    })
+
+    test("a refused client version asks for the current build, and the next login carries it", async () => {
+        const ggeConfig: Record<string, unknown> = { exitOnFatal: true, gameClientBuild: 1 }
+        const versionRefused = vi.fn(() => { ggeConfig.gameClientBuild = 2 })
+        supervisor = makeSupervisor({ ...quick, ggeConfig, versionRefused })
+        await addAccount("sysfail-build")
+        await addAccount("netfail-build")
+        await reconcile()
+
+        await until(() => spawned.filter(d => d.name === "sysfail-build").length >= 2)
+        const builds = spawned.filter(d => d.name === "sysfail-build").map(d => (d.ggeConfig as typeof ggeConfig).gameClientBuild)
+        expect(builds.slice(0, 2)).toEqual([1, 2])
+        expect(versionRefused.mock.calls.length).toBeLessThanOrEqual(builds.length)
     })
 
     test("a run that lasts long enough clears the failures before it", async () => {

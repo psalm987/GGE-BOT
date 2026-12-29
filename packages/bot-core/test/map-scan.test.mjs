@@ -345,8 +345,8 @@ describe("the attack plugins", () => {
             bot,
             extra: {
                 "protocols": protocols,
-                "./attack": { waitToAttack: job => job(), getAttackInfo() {}, accountLimits: () => ({ used: 0, limit: 4000, hourly: 120, hourlyLeft: true }) },
-                "./attack.js": { waitToAttack: job => job(), getAttackInfo() {}, accountLimits: () => ({ used: 0, limit: 4000, hourly: 120, hourlyLeft: true }) },
+                "./attack": { waitToAttack: job => job(), getAttackInfo() {}, accountLimits: () => ({ used: 0, limit: 4000, resting: false }) },
+                "./attack.js": { waitToAttack: job => job(), getAttackInfo() {}, accountLimits: () => ({ used: 0, limit: 4000, resting: false }) },
                 "../commander": { waitForCommanderAvailable: async () => ({ lordID: 1, getEffects: () => ({}) }), freeCommander() {}, commanderRefused() {} },
                 "../skips.js": { spendSkip() {}, haveEnoughSkips: () => false },
                 // The whole-map walk's gaps between reads would hold it past settle().
