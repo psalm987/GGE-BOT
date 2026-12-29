@@ -27,7 +27,7 @@ function json(body: unknown): unknown {
 
 const subjectOf = (topic: string, message: string) => {
     const gist = message.replace(/\s+/g, " ").trim()
-    return `[GGE Command] ${topic}: ${gist.length > 60 ? `${gist.slice(0, 60).trimEnd()}...` : gist}`
+    return `[NeiseBot] ${topic}: ${gist.length > 60 ? `${gist.slice(0, 60).trimEnd()}...` : gist}`
 }
 
 const userAgentOf = (req: FastifyRequest) => String(req.headers["user-agent"] ?? "unknown").replace(/\s+/g, " ").slice(0, 300)

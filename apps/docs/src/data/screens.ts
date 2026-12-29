@@ -1,4 +1,4 @@
-// The committed captures of GGE Command's own screens (scripts/capture.ts) and the hotspot positions written over them.
+// The committed captures of NeiseBot's own screens (scripts/capture.ts) and the hotspot positions written over them.
 import { existsSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { DOCS_ROOT } from "./registry-files.ts"

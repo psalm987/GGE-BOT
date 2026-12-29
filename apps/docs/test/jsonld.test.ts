@@ -7,7 +7,7 @@ const base = {
     lang: "en",
     url: `${SITE_URL}/quick-start/`,
     crumbs: [
-        { name: "GGE Command", url: `${SITE_URL}/` },
+        { name: "NeiseBot", url: `${SITE_URL}/` },
         { name: "Start here", url: `${SITE_URL}/quick-start/` },
         { name: "Quick start", url: `${SITE_URL}/quick-start/` },
     ],

@@ -2187,7 +2187,7 @@ async function driveOverviewShell(page, ironhold, other) {
     const header = page.locator(".gge-center-header")
     assert(await header.count() === 1 && await page.locator("header.ant-layout-header").count() === 1, "the account center has one header row")
     const brand = await header.innerText()
-    assert(/GGE Command/.test(brand) && /Account center/.test(brand) && await header.getByRole("tablist").getByRole("tab", { name: /Accounts$/ }).count() === 1, "the header holds the brand, Account center and the tabs")
+    assert(/NeiseBot/.test(brand) && /Account center/.test(brand) && await header.getByRole("tablist").getByRole("tab", { name: /Accounts$/ }).count() === 1, "the header holds the brand, Account center and the tabs")
     assert(await page.locator(".ant-layout-sider").count() === 0 && await page.getByRole("navigation", { name: "Modules" }).count() === 0, "the account center has no sidebar")
     assert(await page.getByRole("heading", { level: 1, name: "Accounts" }).isVisible() && await page.getByText("Open an account to manage its tasks").isVisible(), "the page head has the title and its line")
     assert(await page.locator(".gge-page-head").getByRole("button", { name: "Add account" }).isVisible(), "the page head has Add account")

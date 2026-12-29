@@ -7,7 +7,7 @@ import { uiLabel } from "../data/ui-labels.ts"
 import { sidebar } from "../theme/sidebar.ts"
 import { APP_NAME, SITE_URL } from "./jsonld.ts"
 
-export const SUMMARY = "Player guides for GGE Command, the bot that plays Goodgame Empire for you while you are away."
+export const SUMMARY = "Player guides for NeiseBot, the bot that plays Goodgame Empire for you while you are away."
 
 const ASIDE_LABEL = { tip: "Pro tip", caution: "Heads up", danger: "Danger zone", note: "Lore" } as const
 

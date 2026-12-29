@@ -55,7 +55,7 @@ describe("the Trackers page", () => {
         expect(tag).toContain('src="https://gge.sa1.top/"')
         expect(tag).toContain('sandbox="allow-scripts allow-same-origin allow-popups"')
         expect(tag).toContain('referrerPolicy="no-referrer"')
-        expect(tag).toContain('title="GGE SA1, shown inside GGE Command"')
+        expect(tag).toContain('title="GGE SA1, shown inside NeiseBot"')
         expect(html).not.toContain("does not allow other sites to show it")
     })
 

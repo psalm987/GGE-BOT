@@ -78,7 +78,7 @@ export function AccountCenterShell({ children }: { children: ReactNode }) {
                     <Link to="/" className="gge-center-brand">
                         <Crest size={28} />
                         <span className="gge-center-brand-text">
-                            <span className="gge-display gge-center-brand-name">GGE Command</span>
+                            <span className="gge-display gge-center-brand-name">NeiseBot</span>
                             <span className="gge-center-brand-sub">{t("accountCenter.title")}</span>
                         </span>
                     </Link>

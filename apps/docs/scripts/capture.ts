@@ -1,4 +1,4 @@
-// Captures GGE Command's own screens for the docs, against `pnpm dev`'s seeded stack (runner off).
+// Captures NeiseBot's own screens for the docs, against `pnpm dev`'s seeded stack (runner off).
 // Usage: GGE_DEV_PORT_SHIFT=80 DEV_LOG=<dev stack output> node scripts/capture.ts [id ...]   (CAPTURE_OUT=<dir> writes elsewhere)
 // Writes src/assets/screens/en/<id>-{1440,390}.webp. Two runs write identical files: the clock is frozen, the seeded
 // timestamps are moved to one fixed instant, the page is in UTC with its animations stopped, and emails are masked.

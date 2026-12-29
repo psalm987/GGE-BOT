@@ -103,7 +103,7 @@ export function Shell({ scope, nav, activeKey, pathOf, title, context, extra, su
     return (
         <GuardedNavigate.Provider value={navigate}>
             <CampaignLayout
-                product="GGE Command"
+                product="NeiseBot"
                 tagline={t("accountCenter.commandCenter")}
                 nav={nav}
                 activeKey={activeKey}

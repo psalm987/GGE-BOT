@@ -1,6 +1,6 @@
 # Architecture
 
-GGE Command runs Goodgame Empire bots for many players from one server. Players manage their game accounts in a web app; a separate runner keeps one bot worker alive for each account a player has started.
+NeiseBot runs Goodgame Empire bots for many players from one server. Players manage their game accounts in a web app; a separate runner keeps one bot worker alive for each account a player has started.
 
 ```
  app.<domain>  ──┐         ┌─ /rpc, /admin/rpc ──────► api ──┐

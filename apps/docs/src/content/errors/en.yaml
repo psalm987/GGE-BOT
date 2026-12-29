@@ -7,7 +7,7 @@ EMAIL_REQUIRED:
 EMAIL_DISPOSABLE:
   fix: "Use an address you keep, such as your main inbox. Throwaway addresses from temporary-mail sites are not accepted."
 EMAIL_IN_USE:
-  fix: "Another GGE Command account already uses that address. Use a different one, or sign in to the account that owns it."
+  fix: "Another NeiseBot account already uses that address. Use a different one, or sign in to the account that owns it."
 EMAIL_ALREADY_CONFIRMED:
   fix: "Nothing to do. Your address is already confirmed. To use a different one, change it in Settings."
 EMAIL_UNVERIFIED_CHANGE:
@@ -25,7 +25,7 @@ USERNAME_TAKEN:
 CAPTCHA_FAILED:
   fix: "Complete the check again. If it keeps failing, reload the page or turn off any extension that blocks scripts on this site."
 WRONG_CREDENTIALS:
-  fix: "Check your username and password. This is your GGE Command login, not your game login. Use Forgot password if you are not sure."
+  fix: "Check your username and password. This is your NeiseBot login, not your game login. Use Forgot password if you are not sure."
 ACCOUNT_DISABLED:
   fix: "An admin turned this account off. Contact support and tell us your username."
 TOO_MANY_ATTEMPTS:
@@ -45,7 +45,7 @@ STORE_REQUEST_REUSED:
 SERVER_UNKNOWN:
   fix: "Pick the server from the list. If yours is missing, the game may have renamed or retired it, so check the game and tell support."
 ACCOUNT_DUPLICATE:
-  fix: "This game account is already on GGE Command. Look for it on your Dashboard. If someone else added it, contact support."
+  fix: "This game account is already on NeiseBot. Look for it on your Dashboard. If someone else added it, contact support."
 PACKAGE_NOT_SOLD:
   fix: "This package cannot be bought online. Choose another one, or contact support to buy it."
 PAYMENT_NOT_FOUND:
@@ -109,7 +109,7 @@ PLUGIN_OPTION_ITEM:
 PLUGIN_OPTION_BLOCKED_ITEM:
   fix: "Pick another item. The list greys out each item the plugin can't order and says why, such as an item that costs rubies. An item you saved before it was greyed out stays in its row until you change it."
 PLUGIN_ATTACK_CAP:
-  fix: "Turn some attack plugins off, then save. The Plugins list shows your limit. It does not come from your plan. GGE Command sets it for your user, so yours may differ from a friend's."
+  fix: "Turn some attack plugins off, then save. The Plugins list shows your limit. It does not come from your plan. NeiseBot sets it for your user, so yours may differ from a friend's."
 TOO_MANY_ATTACK_PLUGINS:
   fix: "Open the account's plugins and turn some attack plugins off, then start the bot again. Your limit is shown in the settings."
 CASTLE_LOCKED:
@@ -145,7 +145,7 @@ DISCORD_CODE_LIMIT:
 DISCORD_CHANNEL_CODE_LIMIT:
   fix: "Players already asked for 5 codes in this channel this hour. Try again later, or verify a channel of your own."
 DISCORD_POST_FAILED:
-  fix: "The bot could not post in the channel. Check that the ID is right, that the GGE Command Discord bot is a member of your Discord, and that it can see and post in the channel. Then choose Verify again."
+  fix: "The bot could not post in the channel. Check that the ID is right, that the NeiseBot Discord bot is a member of your Discord, and that it can see and post in the channel. Then choose Verify again."
 DISCORD_POST_FAIL_LIMIT:
   fix: "The bot could not post 10 of your codes this hour. Fix the channel ID and the bot's access to the channel, then try again after the hour is up."
 DISCORD_NOT_CONFIGURED:

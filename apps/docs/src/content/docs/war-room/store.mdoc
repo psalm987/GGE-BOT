@@ -1,6 +1,6 @@
 ---
 title: The Store page
-description: Buy from the game's shops yourself, inside GGE Command. One tab per shop, your balances as the bot reads them, Buy and Hire. The bot must be running to buy.
+description: Buy from the game's shops yourself, inside NeiseBot. One tab per shop, your balances as the bot reads them, Buy and Hire. The bot must be running to buy.
 appRoute: /a/:accountId/store
 sources:
   - apps/client/src/store/StoreShopPage.tsx
@@ -20,7 +20,7 @@ The bot must be running to buy, because it makes the purchase in the game. While
 
 ## While the bot is stopped {% #stopped %}
 
-A shop sells the same items to every player on a game {% term id="server" %}server{% /term %}. When any bot on your server sees a shop's lists in the game, GGE Command keeps them. So while your bot is stopped, the shop tabs still show what each shop sells, from the newest lists a bot on your server saw.
+A shop sells the same items to every player on a game {% term id="server" %}server{% /term %}. When any bot on your server sees a shop's lists in the game, NeiseBot keeps them. So while your bot is stopped, the shop tabs still show what each shop sells, from the newest lists a bot on your server saw.
 
 - The banner says when those lists were read, for example "Lists from 2 hours ago, read by a bot on this server. Start the bot to buy."
 - The items show for your level when your bot has read your level before. Otherwise the tab shows the items for every level.
@@ -46,7 +46,7 @@ Each item is a card with the game's own picture and name for it, and its price. 
 - **Only 5 left**: the shop has that many left.
 - {% ui key="client:store.card.soldOut" /%}: none are left.
 - **Needs 1,200 more**: your balance is that much short.
-- {% ui key="client:store.block.unconfirmed" /%}: you can see what the tab sells, but GGE Command can't buy there yet.
+- {% ui key="client:store.block.unconfirmed" /%}: you can see what the tab sells, but NeiseBot can't buy there yet.
 - {% ui key="client:store.block.priceUnknown" /%}: the bot hasn't read the price yet.
 
 ## Buy an item {% #buy %}

@@ -1,6 +1,6 @@
 # Text that stays the same in every language: brand names, symbols, units.
 # `"text"` is allowed anywhere, `path: "text"` only in that file.
-"GGE Command"
+"NeiseBot"
 "you@example.com"
 "xxxxx-xxxxx"
 apps/client/src/components/plan/RedeemCodeCard.tsx: "GGE-XXXX-XXXX-XXXX"

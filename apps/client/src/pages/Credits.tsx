@@ -6,7 +6,7 @@ import "./credits.css"
 
 const glyphName = (id: string) => id.replaceAll("-", " ").replace(/^./, first => first.toUpperCase())
 
-/** Who drew the icons, under what licence, and that GGE Command is not the game's publisher. Public, so the sign-in page can link it. */
+/** Who drew the icons, under what licence, and that NeiseBot is not the game's publisher. Public, so the sign-in page can link it. */
 export function Credits() {
     const { t, i18n } = useTranslation("client")
     const authors = [...new Set(iconCredits.icons.map(icon => icon.author))]
@@ -14,7 +14,7 @@ export function Credits() {
     return (
         <main className="gge-credits">
             <header className="gge-credits-head">
-                <Link to="/" className="gge-credits-home"><Crest size={36} /><span className="gge-display">GGE Command</span></Link>
+                <Link to="/" className="gge-credits-home"><Crest size={36} /><span className="gge-display">NeiseBot</span></Link>
                 <LanguagePicker />
             </header>
             <Typography.Title level={2} className="gge-display">{t("credits.title")}</Typography.Title>
