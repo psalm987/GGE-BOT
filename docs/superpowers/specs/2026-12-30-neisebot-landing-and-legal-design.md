@@ -1,6 +1,6 @@
 # NeiseBot landing page, legal pages and sign-up consent
 
-Status: draft for review. The text to publish is in [the legal copy](2026-12-30-neisebot-legal-copy.md). The approved mockup is [mockup.html](../mockups/neisebot-home/mockup.html).
+Status: approved by the owner on 30 December 2026. The text to publish is in [the legal copy](2026-12-30-neisebot-legal-copy.md). The approved mockup is [mockup.html](../mockups/neisebot-home/mockup.html).
 
 ![Day theme](../mockups/neisebot-home/day.jpg)
 ![Night theme](../mockups/neisebot-home/night.jpg)
@@ -167,5 +167,5 @@ A table rather than a column on `users`, so accepting a new version doesn't eras
 
 ## Before going live
 
-1. The owner confirms the points at the end of the legal copy file, including the hosting provider's name.
+1. The owner confirms the points at the end of the legal copy file.
 2. A lawyer reads the terms, refunds and privacy text. The pages should not go live before that, and paid plans must not open before it.

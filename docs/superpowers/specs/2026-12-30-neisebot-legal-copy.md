@@ -172,7 +172,7 @@ We use these companies to run the service. They receive only what their job need
 
 | Who | What for |
 |---|---|
-| Our hosting provider | Servers and database |
+| Contabo | Our servers and database, in Lauterbourg, France |
 | Cloudflare | Protects our websites and checks that sign-ups are not automated. It sees your IP address. |
 | Resend | Sends our emails, and passes on messages from the contact form |
 | Google | Google Drive holds the encrypted backups. Gmail receives the messages you send us. |
@@ -242,8 +242,7 @@ We will email you about important changes and ask you to accept the new version 
 
 ## For the owner to confirm
 
-1. The hosting provider's name and country, to replace "Our hosting provider".
-2. Only Basic renews automatically. Team packages stay single payments.
-3. A refund for unused Team codes within 14 days.
-4. Two promises only you can keep, since no code enforces them: deleting support emails after 2 years, and sending the emails the terms promise: before paid plans open, 30 days before a price rise, and on important changes. The app has no way to email all players, so these are sent by hand from Resend until it does.
-5. The privacy text describes the settings in the code. Check that production uses the same backup periods, and that Sentry's own retention and IP settings are what you want.
+1. Only Basic renews automatically. Team packages stay single payments.
+2. A refund for unused Team codes within 14 days.
+3. Two promises only you can keep, since no code enforces them: deleting support emails after 2 years, and sending the emails the terms promise: before paid plans open, 30 days before a price rise, and on important changes. The app has no way to email all players, so these are sent by hand from Resend until it does.
+4. The privacy text describes the settings in the code. Check that production uses the same backup periods, and that Sentry's own retention and IP settings are what you want.
