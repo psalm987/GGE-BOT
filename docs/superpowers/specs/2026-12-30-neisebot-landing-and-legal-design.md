@@ -18,18 +18,17 @@ Done when:
 
 Not included:
 
-- **Automatic monthly renewal at US$8.49.** A separate project with its own spec. It has to come before paid plans open, because the terms describe it. It also makes checkout refuse a buyer who hasn't accepted the current terms.
+- **Automatic monthly renewal at US$8.49.** A separate project with its own spec. The Basic package is 28 days today, so that project also moves it to calendar months. It has to come before paid plans open, because the terms describe it. It also makes checkout refuse a buyer who hasn't accepted the current terms.
 - Translating the site or the legal text. English only.
 - Analytics, a blog, a newsletter or a contact form. The site links to the docs contact page.
 - Restyling the player app. It keeps its own theme and fonts.
 
 ## Order of work
 
-Three pull requests into `refactor/monorepo`, in this order. Each one can ship alone. Merging deploys to production and restarts every running bot, so the owner approves each merge.
+Two pull requests into `refactor/monorepo`, in this order. Merging deploys to production and restarts every running bot, so the owner approves each merge.
 
 1. **Rename.** Visitors must not go from a NeiseBot page to a GGE Command app.
-2. **Site.** The home page and legal pages.
-3. **Consent.** It links to the legal pages, so they must be live first.
+2. **Site and consent.** They ship together: the terms say that players accept them at sign-up, and the sign-up form links to the terms. The owner connects the domain in Dokploy before this merge, so the links work from the first minute.
 
 The uncommitted work on `feat/account-help` edits the same catalogs. It lands before the rename, or the rename is rebased onto it.
 
@@ -63,7 +62,7 @@ A new workspace app, `apps/site` (`@gge/site`): Astro, static output, no Starlig
 | `src/art/*.svg` | Generated scenes and characters | `tools/site-art` |
 | `src/content/legal/*.md` | Terms, refunds and privacy, with `title`, `description` and `version` | none |
 
-**Links out** come from `PUBLIC_CLIENT_URL` and `PUBLIC_DOCS_URL`: `/signup`, `/login`, the docs home and the docs contact page. The build fails when either is missing.
+**Links out** come from `PUBLIC_CLIENT_URL` and `PUBLIC_DOCS_URL`: `/signup`, `/login`, the docs home and the docs contact page. The site's own origin, for canonical links and the sitemap, comes from `PUBLIC_SITE_URL`. The build fails when any of the three is missing. The player app gets the site's address as `VITE_SITE_URL` and the docs as `PUBLIC_SITE_URL`, both set in the compose files, for their legal links.
 
 ### Home page
 
@@ -94,7 +93,13 @@ The mockup's Python generator moves to `tools/site-art`. It is run by hand and i
 
 The text comes from the legal copy file, without its notes. A plain parchment column keeps it easy to read: body text at 19 px, lines of 70 characters or fewer, no animation, and a print style with no scenery. On phones, tables scroll inside their own box.
 
-The Sentry replay setting in the player app changes to match the policy: `replaysSessionSampleRate` goes from 0.1 to 0, so a replay is kept only when an error happens. This ships with the site.
+The Sentry replay setting in the player app changes to match the policy: `replaysSessionSampleRate` goes from 0.1 to 0, so a replay is kept only when an error happens.
+
+Three more changes make the policy true:
+
+- The runner deletes `login_holds` rows a day past their time with its hourly prunes, not only at start.
+- Both compose files cap the container logs of every service that logs an IP address, with Docker's `max-size` and `max-file`.
+- `docs/deployment/security.md` points to the published policy, and says that a change to what is stored must update it.
 
 ### Search and sharing
 
@@ -104,7 +109,8 @@ Each page has its own title, description, canonical link and share image. The si
 
 - `infra/Dockerfile` builds `@gge/site` with the docs and copies it to `/srv/site`.
 - Both Caddyfiles get a `{$DOMAIN}` block modelled on the docs block, and a `www.{$DOMAIN}` block that redirects permanently and keeps the path. The bare domain sends `Strict-Transport-Security` without `includeSubDomains`, so it sets no rule for other subdomains.
-- Both compose files pass the two `PUBLIC_` values to the build. `docs/deployment` covers the new addresses.
+- `infra/Dockerfile` also copies `apps/site/package.json` before the install step, as it does for the other apps.
+- Both compose files pass the site's `PUBLIC_` values to the build. `docs/deployment` covers the new addresses.
 - The owner adds `neisesolutions.com` and `www.neisesolutions.com` to the `web` service in Dokploy, and fixes the `www` DNS record. Until then the pages are built but not reachable.
 
 ## 3. Consent
@@ -126,15 +132,15 @@ A table rather than a column on `users`, so accepting a new version doesn't eras
 
 ### API
 
-- `auth.signup` takes `acceptTerms: true` and rejects anything else. It writes the acceptance in the same transaction as the user.
+- `auth.signup` takes `termsVersion`, the version the form showed. It refuses a missing or old one with `TERMS_VERSION_OLD`, and writes the acceptance in the same transaction as the user.
 - `PublicUser` gains `termsAccepted`: whether the user has a row for `LEGAL_VERSION`.
 - `account.acceptTerms` takes the `version` the player saw. A version other than the current one gets `TERMS_VERSION_OLD`, and the app reloads. Accepting twice changes nothing.
-- The other procedures don't check consent. The gate is in the app, so running bots, schedules and saved settings carry on. An app that was open during the deploy can't sign up until it reloads.
+- The other procedures don't check consent. The gate is in the app, so running bots, schedules and saved settings carry on. An app that was open during the deploy can't sign up until it reloads, and the error says so.
 
 ### App
 
 - **Sign-up** gets a required checkbox, off by default: "I'm 18 or older, and I agree to the Terms and the Privacy Policy." The links open in a new tab. Submitting without it shows an error next to the box.
-- **Existing players** see one card with the same words, links and an Accept button, the next time they open the app. It says their bots are still running. It appears after sign-in and before the email check.
+- **Existing players** see one card with the same words, links and an Accept button, the next time they open the app. It says their bots are still running. It appears after sign-in and before the email check, in the two places that already hold back an unconfirmed player: `RequireVerified` (`/`, `/plan`, `/plan/return` and `/redeem`) shows the card, and `SendUnverifiedToCenter` (`/a/:accountId`) sends the player to `/`, where the card is. A shared code link redeems only after the player accepts; the code is already kept in the browser until then.
 - **Settings stays reachable** without accepting, so a player who disagrees can download their data or delete their account.
 - **Links** to Terms, Refunds and Privacy appear under the sign-in and sign-up forms, in the account center and in the docs footer.
 - New text goes into the English catalog and the other 27 languages through the existing i18n tools. The card and checkbox say that the documents are in English.
@@ -143,7 +149,7 @@ A table rather than a column on `users`, so accepting a new version doesn't eras
 
 | Case | Result |
 |---|---|
-| Site build without `PUBLIC_CLIENT_URL` or `PUBLIC_DOCS_URL` | The build stops and names the missing value |
+| Site build without one of its three `PUBLIC_` addresses | The build stops and names the missing value |
 | Unknown address on the site | The 404 page, with status 404 |
 | Scripts blocked | The page works in the day theme. The toggle is hidden. Questions still open. |
 | Accepting fails | The card stays, shows the error and lets the player try again |
@@ -154,8 +160,9 @@ A table rather than a column on `users`, so accepting a new version doesn't eras
 - **Rename:** a test that no catalog or docs page contains "GGE Command".
 - **Site:** every internal link resolves; each legal page's version matches `LEGAL_VERSION`; clip path count; no request to another host on load.
 - **Site in a browser**, in both themes at 390, 820, 1440 and 1920 px: no sideways scroll, no axe violations, the theme survives a reload, and nothing moves with reduced motion. Checked by hand in Safari and Firefox, because the mockup was only tested in Chromium.
-- **API:** sign-up without consent is refused and creates no user; sign-up with it stores the version; accepting an old version is refused; accepting twice keeps one row; deleting the account deletes the rows; the export contains them.
-- **App:** the checkbox blocks submit; the card shows only when needed; Settings opens without accepting.
+- **Runner:** a hold more than a day past is pruned, and a current one stays.
+- **API:** sign-up without a version, or with an old one, is refused and creates no user; sign-up with it stores the version; accepting an old version is refused; accepting twice keeps one row; deleting the account deletes the rows; the export contains them.
+- **App:** the checkbox blocks submit; the card shows only when needed; Settings opens without accepting; a shared code is redeemed only after accepting.
 - **End to end:** the project's `verify` drivers cover sign-up with the checkbox and the card for an existing player.
 
 ## Before going live
