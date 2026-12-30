@@ -88,7 +88,7 @@ If another player adds the same game login, they need their own licence.
 
 ### Go-live
 
-In the transaction that turns billing on:
+In the transaction that turns billing on. It does nothing if billing is already live, and works out which accounts each player may run before it sets the switch:
 
 1. Each active, verified player who has had no trial gets a trial licence.
 2. For every active player, go through the accounts they may run at that moment, oldest first. Skip an account that already has time or a waiting licence.
@@ -116,7 +116,8 @@ A new table, `licences`, holds one row per licence for its whole life. It replac
 | `source` | `purchase`, `points`, `trial` or `admin` |
 | `purchase_id` | Set for `purchase`. The buyer sees the licences of their purchases through it. |
 | `days` | Length, copied when the licence is made |
-| `code` | `GGE-XXXX-XXXX-XXXX`; null when it can't be given away. It works while the licence is unused and its holder is still the buyer, or the buyer is deleted. |
+| `code` | `GGE-XXXX-XXXX-XXXX`; null when it can't be given away |
+| `code_used_at` | When someone entered the code. Never cleared, so a code works once, even if the licence goes back to unused. |
 | `used_by`, `used_at` | Who used it and when |
 | `account_hash` | The game login: `trialAccountHash`, renamed `gameLoginHash` |
 | `starts_at`, `ends_at` | Both null until time starts, then both set |
@@ -137,7 +138,7 @@ The state is worked out from these columns and never stored:
 
 The database enforces: `starts_at` and `ends_at` are set together and in order; a licence with a start has been used (`used_at` is set, though `used_by` may be empty); one trial per holder; and one waiting licence per `used_by` and `account_hash`, not counting cancelled ones.
 
-When a player deletes their login, a trigger on `users` clears `account_hash` on the licences they used and cancels those still waiting. A foreign key can only clear `used_by`. Codes they bought and gave away keep working.
+When a player deletes their login, a `BEFORE DELETE` trigger on `users` clears `account_hash` on the licences they used and cancels those still waiting. A foreign key can only clear `used_by`. Codes they bought and gave away keep working.
 
 Other changes:
 
@@ -156,8 +157,9 @@ Two pull requests, because migrations run while the old containers still serve.
    - Cover left in `plan_periods` becomes one unused `admin` licence per player, with the days rounded up and a note.
    - A trial that is over or converted is kept as an ended trial licence with no game login, so nobody gets a second one.
    - An unredeemed code becomes an unused purchase licence with the same code. A redeemed or cancelled one becomes a cancelled licence, because any time left is already converted.
-   - From here no query reads the old tables and columns. Whole-row selects on `purchases`, `users`, `app_settings` and `points_ledger` name their columns instead.
-2. **Drop, once the first is live:** `points_ledger.period_id`, `plan_periods`, `license_codes`, `purchases.package_id`, `packages`, `users.max_bots_override` with its part of the notify trigger, `app_settings.points_redeem_plan` and `points_redeem_days`, then `plans`.
+   - `schema.ts` drops the old tables and columns now, though the database keeps them. Drizzle names every column in `schema.ts` when it inserts, so leaving them in would break sign-up and checkout while the second pull request deploys. Take the generated `DROP` statements out of this migration by hand.
+   - `purchases.package_id` loses `NOT NULL`.
+2. **Drop, once the first is live,** in hand-written SQL: `points_ledger.period_id`, `plan_periods`, `license_codes`, `purchases.package_id`, `packages`, `users.max_bots_override` with its part of the notify trigger, `app_settings.points_redeem_plan` and `points_redeem_days`, then `plans`.
 
 Billing has never been live, so few or no rows are expected. The plan's first step counts them in production, read-only.
 
@@ -171,7 +173,7 @@ Billing has never been live, so few or no rows are expected. The plan's first st
 | `apps/api/src/services/licences.ts` | Mint, use, use by code, cancel, end, and the go-live grants. Replaces `plans.ts` and `codes.ts`. |
 | `apps/api/src/services/purchases.ts` | Delivers a paid purchase by minting licences |
 | `apps/api/src/services/licence-expiry.ts` | Reminders. Replaces `plan-expiry.ts`. |
-| `apps/runner/src/store.ts` | On sign-in, writes `bot_runs.logged_in_at` and `game_sign_ins` and starts a waiting licence, in one transaction. It uses the server and name the bot signed in with, not the account's current ones. A failed write is tried again at each heartbeat until it succeeds. |
+| `apps/runner/src/store.ts` | On sign-in, writes `bot_runs.logged_in_at` and `game_sign_ins` and starts a waiting licence, in one transaction. It uses the server and name the bot signed in with, not the account's current ones. A failed write is tried again at each heartbeat, and when the run closes. |
 | `apps/runner/src/plan.ts`, `specs.ts`, `proxies.ts` | Use the new entitlement, and wake at the next start or end |
 
 Locks are always taken in one order: the purchase, then the players in id order, then the licences. A refund finds the players who used its licences, locks them, then reads the licences again. Two people entering one code take turns on the licence row, and the second gets `CODE_USED`.
@@ -182,8 +184,8 @@ Locks are always taken in one order: the purchase, then the players in id order,
 |---|---|
 | `billing.config` | Returns price, currency, days, points per licence and points cost. No packages. |
 | `billing.checkout` | Takes `quantity`, 1 to 50. The amount is quantity × price, saved on the purchase. |
-| `billing.licences` | New. Licences the caller holds or used. Replaces `myCodes` and `myPlan`. |
-| `billing.useLicence` | New. Takes `licenceId` and `accountId`. |
+| `billing.licences` | New. Licences the caller holds, used or bought. Replaces `myCodes` and `myPlan`. One they bought and gave away shows who used it, with no Use or Copy code. |
+| `billing.useLicence` | New. Takes `licenceId` and `accountId`. Only the holder may use a licence. |
 | `billing.redeemCode` | Also takes `accountId` |
 | `billing.redeemPoints` | Gives an unused licence |
 | `accounts.*` | Each account gains `licence`: `waiting`, or its end and whether it is a trial; null without one |
@@ -223,6 +225,7 @@ These replace `NO_PLAN` and `PLAN_LIMIT`, except that `PLAN_LIMIT` stays while b
 - **My licences:** grouped as unused, on an account, and ended or cancelled. An unused one has Use and, if it has a code, Copy code.
 - **Enter a code:** the code and the game account.
 - **Points:** as today, giving a licence.
+- **Use examples** next to the total, as CitadelOps does: "3 licences: three accounts for 28 days, or one account for 84 days."
 - **After paying:** the return page offers to use the new licences on accounts with no time.
 - **Account cards:** the time left, "Starts at first sign-in", or "No licence" with a button to use or buy one.
 
@@ -239,7 +242,7 @@ These replace `NO_PLAN` and `PLAN_LIMIT`, except that `PLAN_LIMIT` stays while b
 
 **Notifications.** A reminder goes out 7 days and 1 day before an account's time ends, and a notice once it has ended. An account with more time queued gets none. A reminder is skipped if the account's unbroken time was never longer than that many days, as today, so 7-day trials and go-live gifts aren't reminded on day one.
 
-Each sweep puts all of a player's due accounts into one message that names them, and marks each licence as told. Reminders also take in accounts due within the next hour, because licences bought together usually start minutes apart. "Has ended" names only accounts that have ended.
+Each sweep puts all of a player's due accounts into one message that names them, and marks each licence as told. Reminders also take in accounts due within the next hour, because licences bought together usually start minutes apart. "Has ended" names only accounts whose unbroken time ended in the last 7 days, as today. A game login the player no longer has an account for gets no message.
 
 | Kind | Change |
 |---|---|
