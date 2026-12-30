@@ -1,6 +1,6 @@
 # Licences and account slots
 
-Status: draft for the owner's review, 30 December 2026.
+Status: approved by the owner on 30 December 2026, with the website release added at their request.
 
 ## Goal
 
@@ -32,8 +32,18 @@ The 28-day decision replaces the line in the [landing page spec](2026-12-30-neis
 
 - **Automatic renewal.** Project 2. This design gives it an end date per game account to renew.
 - **Credits and referrals.** Project 3. Points keep today's rules, except that they now buy a licence.
-- **The "Try free for 7 days" button.** It goes live when billing does, because the bot is free without a time limit until then.
 - Bulk discounts, moving a used licence, and using several licences in one step.
+
+## Website release, first
+
+The owner wants two things live before payments work, so they ship on their own, ahead of everything else here:
+
+- Every sign-up button on the home page says "Try free for 7 days". No card is asked for.
+- The home page has a pricing section: US$8.49 for 28 days, per game account, with the total for several accounts. The menu links to it.
+
+The page must stay true until licences are on sale, so the pricing section and the cost question both say that licences aren't on sale yet and one bot runs free until they are. A player who signs up now still gets the 7 days at go-live.
+
+The legal text below ships with this release, because the published terms say "a month" and would contradict the page.
 
 ## Rules
 
@@ -254,7 +264,7 @@ Each sweep puts all of a player's due accounts into one message that names them,
 
 ## Legal text
 
-The terms, refund policy and privacy policy change in the same pull request, with a new version, so existing players are asked to accept them once. The new text includes renewal as project 2 will build it, to avoid asking twice.
+The terms, refund policy and privacy policy change in the website release, with a new version, so existing players are asked to accept them once. The new text includes renewal as project 2 will build it, to avoid asking twice.
 
 - A licence costs US$8.49 and runs one game account for 28 days. The price is per 28 days, which is 13 payments a year for an account that renews all year.
 - Time starts at the first successful sign-in and can't be paused or moved.
