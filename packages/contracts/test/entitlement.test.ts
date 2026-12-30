@@ -8,6 +8,15 @@ const account = (id: string, over: Partial<PlanAccount> = {}): PlanAccount =>
 const ids = (set: Set<string>) => [...set].sort()
 
 describe("entitledAccountIds", () => {
+    test("with billing live exactly the accounts with time run, whatever maxBots and their age say", () => {
+        expect(ids(entitledAccountIds({ ...player(1), covered: new Set(["b", "c"]) }, [account("a"), account("b"), account("c")]))).toEqual(["b", "c"])
+        expect(ids(entitledAccountIds({ ...player(5), covered: new Set() }, [account("a")]))).toEqual([])
+    })
+
+    test("an admin needs no time", () => {
+        expect(ids(entitledAccountIds({ role: "admin", maxBots: 0, covered: new Set() }, [account("a")]))).toEqual(["a"])
+    })
+
     test("the oldest maxBots accounts run, whatever order they arrive in", () => {
         const [a, b, c] = [account("a"), account("b"), account("c")]
         expect(ids(entitledAccountIds(player(2), [c, a, b]))).toEqual(["a", "b"])
