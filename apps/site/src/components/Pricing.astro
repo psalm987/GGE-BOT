@@ -1,0 +1,33 @@
+---
+import coins from "../art/coins.svg?raw"
+import { LINKS } from "../links.ts"
+
+const CENTS = 849
+const dollars = (accounts: number) => `$${(accounts * CENTS / 100).toFixed(2)}`
+---
+
+<section class="price" id="pricing" aria-labelledby="pricing-title">
+    <h2 class="ribbon" id="pricing-title"><i></i>One price, every job<i></i></h2>
+    <div class="deed">
+        <div>
+            <p class="sum"><b>{dollars(1)}</b> for 28 days</p>
+            <p class="each">One licence runs one game account.</p>
+            <ul>
+                <li>Every job is included.</li>
+                <li>Your 28 days start when the bot first signs in.</li>
+                <li>Nothing renews unless you switch it on.</li>
+            </ul>
+            <a class="btn" href={LINKS.signup}>Try free for 7 days</a>
+            <p class="risk">No card needed.</p>
+        </div>
+        <div class="ledger">
+            <Fragment set:html={coins} />
+            <table>
+                <caption>Running more than one?</caption>
+                <thead><tr><th scope="col">Game accounts</th><th scope="col">28 days (US$)</th></tr></thead>
+                <tbody>{[1, 3, 5, 10].map(accounts => <tr><th scope="row">{accounts}</th><td>{dollars(accounts)}</td></tr>)}</tbody>
+            </table>
+        </div>
+        <p class="soon">Licences aren't on sale yet. Until they are, you can run one bot for free.</p>
+    </div>
+</section>

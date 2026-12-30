@@ -1,7 +1,7 @@
 ---
 title: Terms of Service
 description: "The agreement between you and Neise Solution when you use NeiseBot: what it does, the risk to your game account, payment and cancelling."
-version: "2026-12-30"
+version: "2026-12-31"
 ---
 
 ## 1. About these terms
@@ -34,28 +34,30 @@ We do not control the publisher's decisions, we cannot lift a ban, and we do not
 - Check your settings. The bot follows them, and it can send an attack or an order you did not expect.
 - Do not try to break, overload or copy the service, or use it to harm other people.
 
-## 6. Plans, prices and payment
+## 6. Licences, prices and payment
 
-**Paid plans are not on sale yet.** Until they are, NeiseBot is free with a limit of one running bot, and sections 6 and 7 and the Refund Policy do not apply to you. We will email you before that changes. You will never be charged without choosing a plan and paying for it.
+**Licences are not on sale yet.** Until they are, NeiseBot is free with a limit of one running bot, and sections 6 and 7 and the Refund Policy do not apply to you. We will email you before that changes. You will never be charged without choosing to buy.
 
-When paid plans open:
+When licences go on sale:
 
-- The Basic plan costs US$8.49 a month. The checkout page always shows the full price before you pay.
+- One licence runs one game account for 28 days and costs US$8.49. To run several game accounts, you need one licence for each. The checkout page always shows the full price before you pay.
+- The 28 days start the first time the bot signs in to that game account. If it has signed in there before, they start when you use the licence. If the game account still has time left, they start when that time ends.
+- The 28 days do not pause while the bot is stopped. An unused licence does not expire.
+- Once its time has started, a licence stays on that game account and cannot be moved to another.
 - Paystack processes payments. We never see or store your card details.
-- **The Basic plan renews automatically** each month, at the price shown when you subscribed, until you cancel. We will tell you by email at least 30 days before a price rise, so you can cancel first.
+- **Renewal is off until you switch it on for a game account.** Then we charge the price shown when you switched it on every 28 days, which is about 13 payments a year, until you switch it off. We will tell you by email at least 30 days before a price rise, so you can switch it off first.
 - We charge in US dollars. Your bank may convert the amount and add its own fees.
-- If a renewal payment fails, your plan ends when the time you paid for runs out, and your bots stop.
-- A Team package is a single payment for a set of codes. It does not renew.
+- If a renewal payment fails, the bot stops on that game account when the time you paid for runs out.
 
-**Free trial.** Each person gets one free trial, and each game account can be used in only one. A trial needs no card and does not turn into a paid plan.
+**Free trial.** Each person gets one free trial of 7 days on one game account, and each game account can be used in only one. The 7 days start the first time the bot signs in. A trial needs no card and does not turn into a paid licence. If you join before licences go on sale, you get your trial when they do.
 
-**Codes.** A code works once, for one person. You may give codes away, but not resell them.
+**Giving a licence away.** A licence you buy has a code. You may give the code to someone else, but not resell it. A code works once, for one person, and that person pays for their own renewals.
 
-**Points.** Points can be swapped only for plan time. They have no cash value and cannot be transferred.
+**Points.** Points can be swapped only for licences. They have no cash value and cannot be transferred.
 
 ## 7. Cancelling
 
-You can cancel at any time on the Plan page, or by emailing neisesolutions@gmail.com. Your plan then stays active until the end of the month you have paid for, and you are not charged again.
+You can switch off renewal for a game account at any time on the Licences page, or by emailing neisesolutions@gmail.com. The bot can then run on that game account until the time you have paid for ends, and you are not charged again.
 
 ## 8. Refunds
 
@@ -63,7 +65,7 @@ Our [Refund Policy](/refunds/) is part of these terms.
 
 ## 9. Availability
 
-We work to keep NeiseBot running, but we cannot promise it will never stop. Game updates, maintenance or changes by the publisher can pause it. If it is down for more than 48 hours in a row, we add the same amount of time to every paid plan that was active.
+We work to keep NeiseBot running, but we cannot promise it will never stop. Game updates, maintenance or changes by the publisher can pause it. If it is down for more than 48 hours in a row, we add the same amount of time to every licence that was running.
 
 ## 10. Our liability
 
@@ -77,11 +79,11 @@ Our [Privacy Policy](/privacy/) explains what we store, why, and how to download
 
 ## 12. Suspension and ending
 
-You can delete your account at any time in Settings. We may suspend or close an account that breaks these terms. If we do, we refund full months you paid for that have not started, unless the breach was serious, such as fraud or an attack on the service. If we stop offering NeiseBot, we refund the paid time you have left.
+You can delete your account at any time in Settings. We may suspend or close an account that breaks these terms. If we do, we refund licences you paid for whose time has not started, unless the breach was serious, such as fraud or an attack on the service. If we stop offering NeiseBot, we refund the paid time you have left.
 
 ## 13. Changes to these terms
 
-We may update these terms. We tell you about an important change by email and ask you to accept the new version in the app. A change that affects a paid plan applies from your next renewal.
+We may update these terms. We tell you about an important change by email and ask you to accept the new version in the app. A change that affects a licence applies from your next purchase or renewal.
 
 ## 14. Law
 
