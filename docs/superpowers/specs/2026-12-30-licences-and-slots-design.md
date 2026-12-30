@@ -105,6 +105,8 @@ In the transaction that turns billing on. It does nothing if billing is already 
 3. The first account whose game login no other trial has claimed uses the player's trial, if they have an unused one.
 4. Every other account gets 7 days from the "admin" source.
 
+A licence that waited while billing was off starts now if the bot has signed in to its game login since.
+
 So nobody's bot stops that day, whether they have more than one bot, have a game login another trial claimed, or go through a second go-live after billing was turned off. This replaces `max_bots_override`. Time starts at go-live or waits, by the usual rules.
 
 ### Refunds and corrections
@@ -152,7 +154,7 @@ When a player deletes their login, a `BEFORE DELETE` trigger on `users` clears `
 
 Other changes:
 
-- A new table, `game_sign_ins` (`user_id`, `account_hash`, `first_at`), records that the bot has signed in to a game login for a player. The runner writes it. It is deleted with the player. The migration fills it from `bot_runs.logged_in_at`.
+- A new table, `game_sign_ins` (`user_id`, `account_hash`, `first_at`), records that the bot has signed in to a game login for a player. The runner writes it, also while billing is off, when no licence starts. It is deleted with the player. The migration fills it from `bot_runs.logged_in_at`.
 - `points_ledger` gains `licence_id`, which replaces `period_id`. A repeated redemption finds its first answer through it.
 - `app_settings` gains `licence_price_minor`, `licence_currency` and `licence_points`. A null price means licences aren't sold online, as with packages today. `LICENCE_DAYS = 28` is a constant in `@gge/contracts`.
 - `purchases.seats` keeps its meaning, the number bought. `package_id` becomes nullable and new purchases leave it empty.
@@ -186,7 +188,7 @@ Billing has never been live, so few or no rows are expected. The plan's first st
 | `apps/runner/src/store.ts` | On sign-in, writes `bot_runs.logged_in_at` and `game_sign_ins` and starts a waiting licence, in one transaction. It uses the server and name the bot signed in with, not the account's current ones. A failed write is tried again at each heartbeat, and when the run closes. |
 | `apps/runner/src/plan.ts`, `specs.ts`, `proxies.ts` | Use the new entitlement, and wake at the next start or end |
 
-Locks are always taken in one order: the purchase, then the players in id order, then the licences. A refund finds the players who used its licences, locks them, then reads the licences again. Two people entering one code take turns on the licence row, and the second gets `CODE_USED`.
+Locks are always taken in one order: the purchase, then the players in id order, then the licences. A refund locks the buyer and the players who used its licences together, then reads the licences again. Two people entering one code take turns on the licence row, and the second gets `CODE_USED`.
 
 ### API
 
@@ -241,13 +243,13 @@ These replace `NO_PLAN` and `PLAN_LIMIT`, except that `PLAN_LIMIT` stays while b
 
 **Admin app.** The Billing page sets the price and points in place of packages and plans. The user page lists licences with give, cancel and end. The user filter keeps trial, ending within 7 days, and none.
 
-**Banners.** They show only while billing is live:
+**Banners.** Except for the over-limit one, they show only while billing is live:
 
 | Today | Becomes |
 |---|---|
 | Plan ending within 14 days | Accounts whose time ends within 3 days, with nothing queued |
 | No plan | None of the player's accounts has time or a waiting licence |
-| Over the limit | Removed. Each account card says whether it has a licence. |
+| Over the limit | Stays while billing is off, as today. While live there is none: each account card says whether it has a licence. |
 | Enough points to redeem | Stays, without the plan name |
 
 **Notifications.** A reminder goes out 7 days and 1 day before an account's time ends, and a notice once it has ended. An account with more time queued gets none. A reminder is skipped if the account's unbroken time was never longer than that many days, as today, so 7-day trials and go-live gifts aren't reminded on day one.
