@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm"
 import { discordEventAlerts, notificationPrefs, type DataExport } from "@gge/contracts"
 import {
-    auditLog, banReports, botLogs, botProblems, botRuns, botStatus, discordEventAlertsSent, discordVerifiedChannels, gameAccounts, licenseCodes, notifications, packages, planPeriods, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
+    auditLog, banReports, botLogs, botProblems, botRuns, botStatus, discordEventAlertsSent, discordVerifiedChannels, gameAccounts, legalAcceptances, licenseCodes, notifications, packages, planPeriods, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
     toNotification, users, virtualPresets, wheelPrizes,
 } from "@gge/db"
 import type { Ctx } from "../context.ts"
@@ -36,7 +36,7 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
     const ids = accounts.map(account => account.id)
     const ofAccounts = <T>(query: () => Promise<T[]>) => ids.length ? query() : Promise.resolve([])
 
-    const [settings, memory, problems, presets, runs, logs, notified, audit, periods, bought, codesBought, codesRedeemed, points, channels, eventAlertsSent, bans, wheel] = await Promise.all([
+    const [settings, memory, problems, presets, runs, logs, notified, audit, periods, bought, codesBought, codesRedeemed, points, channels, eventAlertsSent, bans, wheel, termsAccepted] = await Promise.all([
         ofAccounts(() => db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)).orderBy(asc(pluginSettings.accountId), asc(pluginSettings.pluginKey))),
         ofAccounts(() => db.select().from(pluginMemory).where(inArray(pluginMemory.accountId, ids)).orderBy(asc(pluginMemory.accountId), asc(pluginMemory.plugin))),
         ofAccounts(() => db.select({ accountId: botProblems.accountId, plugin: botProblems.plugin, command: botProblems.command, error: botProblems.error, count: botProblems.count, firstAt: botProblems.firstAt, lastAt: botProblems.lastAt })
@@ -66,10 +66,13 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
             .from(banReports).where(inArray(banReports.accountId, ids)).orderBy(asc(banReports.detectedAt))),
         ofAccounts(() => db.select().from(wheelPrizes).where(inArray(wheelPrizes.accountId, ids))
             .orderBy(asc(wheelPrizes.accountId), asc(wheelPrizes.day), asc(wheelPrizes.wheel), asc(wheelPrizes.prize))),
+        db.select({ version: legalAcceptances.version, acceptedAt: legalAcceptances.acceptedAt })
+            .from(legalAcceptances).where(eq(legalAcceptances.userId, userId)).orderBy(asc(legalAcceptances.acceptedAt)),
     ])
     return {
         exportedAt: new Date(),
         profile: { ...profile, emailVerified: profile.emailVerifiedAt !== null, notificationPrefs: notificationPrefs(profile.notificationPrefs), discordEventAlerts: discordEventAlerts(profile.discordEventAlerts) },
+        termsAccepted,
         accounts: accounts.map(({ status, ...account }) => ({ ...account, status: status ? publicStatus(status) : null })),
         pluginSettings: settings,
         verifiedDiscordChannels: channels,

@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Ihr seid der einzige Admin. Macht jemand anderen zum Admin, bevor Ihr dieses Konto löscht.",
   "USERNAME_TAKEN": "Dieser Benutzername ist vergeben",
   "CAPTCHA_FAILED": "Captcha fehlgeschlagen, bitte versucht es erneut",
+  "TERMS_VERSION_OLD": "Die Nutzungsbedingungen haben sich geändert, seit diese Seite geöffnet wurde. Ladet die Seite neu und versucht es noch einmal.",
   "WRONG_CREDENTIALS": "Falscher Benutzername oder falsches Passwort",
   "ACCOUNT_DISABLED": "Dieses Konto ist deaktiviert",
   "NOT_AN_ADMIN": "Dieses Konto ist kein Admin",

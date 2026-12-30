@@ -8,18 +8,22 @@ import type { PublicUser } from "@gge/contracts"
 import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { useMe } from "../auth.tsx"
+import { TermsGate } from "./TermsGate.tsx"
 
-/** Renders children once the player's email is confirmed; until then, the page asks them to confirm it. */
+/** Renders children once the player has accepted the terms and confirmed their email; until then, the page asks for the first one missing. */
 export function RequireVerified({ children }: { children: ReactNode }) {
     const me = useMe()
+    if (me.data && !me.data.termsAccepted)
+        return <TermsGate />
     if (!me.data || me.data.emailVerified)
         return children
     return <EmailGate user={me.data} />
 }
 
+/** The account pages have no room for the questions RequireVerified asks, so a player who owes an answer goes to the center. */
 export function SendUnverifiedToCenter({ children }: { children: ReactNode }) {
     const me = useMe()
-    if (me.data && !me.data.emailVerified)
+    if (me.data && !(me.data.termsAccepted && me.data.emailVerified))
         return <Navigate to="/" replace />
     return children
 }

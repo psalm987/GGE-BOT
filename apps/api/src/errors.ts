@@ -21,6 +21,7 @@ export const ERRORS = {
     LAST_ADMIN: [],
     USERNAME_TAKEN: [],
     CAPTCHA_FAILED: [],
+    TERMS_VERSION_OLD: [],
     WRONG_CREDENTIALS: [],
     ACCOUNT_DISABLED: [],
     NOT_AN_ADMIN: [],

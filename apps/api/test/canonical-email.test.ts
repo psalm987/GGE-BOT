@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
 
 let api: Api
@@ -44,13 +45,13 @@ describe("canonical_email()", () => {
 describe("one mailbox, one account", () => {
     test("a Gmail variant of an existing address is a conflict", async () => {
         await api.signup("gmail1", "ab@gmail.com")
-        expect(await codeOf(api.client().api.auth.signup({ username: "gmail2", email: "a.b+x@googlemail.com", password: PASSWORD }))).toBe("CONFLICT")
+        expect(await codeOf(api.client().api.auth.signup({ username: "gmail2", email: "a.b+x@googlemail.com", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("CONFLICT")
     })
 
     test("unknown domains keep + and . as part of the address", async () => {
         const client = api.client().api.auth
-        expect(await codeOf(client.signup({ username: "plus1", email: "a+1@example.org", password: PASSWORD }))).toBe("ok")
-        expect(await codeOf(client.signup({ username: "plus0", email: "a@example.org", password: PASSWORD }))).toBe("ok")
+        expect(await codeOf(client.signup({ username: "plus1", email: "a+1@example.org", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("ok")
+        expect(await codeOf(client.signup({ username: "plus0", email: "a@example.org", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("ok")
     })
 
     test("adding an email that is a variant of another account's is a conflict", async () => {

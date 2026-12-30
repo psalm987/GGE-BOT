@@ -12,6 +12,7 @@ import { lastAccountId } from "../current-account.tsx"
 import { CENTER_TABS, centerTabOf, centerTabs, labelText } from "../nav.ts"
 import { usePlanVisible } from "../use-billing.ts"
 import { AlertBanners } from "./AlertBanners.tsx"
+import { LegalLinks } from "./Legal.tsx"
 import { NotificationBell } from "./NotificationBell.tsx"
 import { ConnectionStatus, GuardedNavigate, useShellCommands, useShellNavigate, useSignOut, type ShellPage } from "./Shell.tsx"
 import "./command-center.css"
@@ -97,6 +98,7 @@ export function AccountCenterShell({ children }: { children: ReactNode }) {
                 <AlertBanners scope="accounts" />
                 <Layout.Content className="gge-content" style={{ padding: phone ? 12 : 24, paddingBottom: 96, maxWidth: 1400, width: "100%", margin: "0 auto" }}>
                     <ErrorBoundary resetKey={locationKey}>{children}</ErrorBoundary>
+                    <footer style={{ marginTop: 40 }}><LegalLinks /></footer>
                 </Layout.Content>
                 {tools.palette}
             </Layout>

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { users } from "@gge/db"
 import { verifyTurnstile } from "../src/services/turnstile.ts"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
@@ -27,7 +28,7 @@ describe("with a Turnstile secret", () => {
     afterAll(async () => { vi.unstubAllGlobals(); await api.close() })
 
     const signup = (name: string, turnstileToken?: string) =>
-        codeOf(api.client().api.auth.signup({ username: name, email: `${name}@example.test`, password: PASSWORD, turnstileToken }))
+        codeOf(api.client().api.auth.signup({ username: name, email: `${name}@example.test`, password: PASSWORD, termsVersion: LEGAL_VERSION, turnstileToken }))
 
     test("a token Cloudflare rejects refuses the signup and creates no user", async () => {
         verdict = false

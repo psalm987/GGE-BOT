@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Du er den eneste administrator. Gør en anden til administrator, før du sletter denne konto.",
   "USERNAME_TAKEN": "Det brugernavn er optaget",
   "CAPTCHA_FAILED": "Captcha mislykkedes, prøv igen",
+  "TERMS_VERSION_OLD": "Vilkårene er ændret, siden siden blev åbnet. Genindlæs siden, og prøv igen.",
   "WRONG_CREDENTIALS": "Forkert brugernavn eller adgangskode",
   "ACCOUNT_DISABLED": "Denne konto er deaktiveret",
   "NOT_AN_ADMIN": "Denne konto er ikke administrator",

@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Vous êtes le seul administrateur. Nommez un autre administrateur avant de supprimer ce compte.",
   "USERNAME_TAKEN": "Ce nom d'utilisateur est déjà pris",
   "CAPTCHA_FAILED": "Échec du captcha, veuillez réessayer",
+  "TERMS_VERSION_OLD": "Les conditions ont changé depuis l'ouverture de cette page. Rechargez la page et réessayez.",
   "WRONG_CREDENTIALS": "Nom d'utilisateur ou mot de passe incorrect",
   "ACCOUNT_DISABLED": "Ce compte est désactivé",
   "NOT_AN_ADMIN": "Ce compte n'est pas administrateur",

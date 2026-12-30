@@ -554,6 +554,9 @@ importers:
       '@gge/bot-core':
         specifier: workspace:*
         version: link:../../packages/bot-core
+      '@gge/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@gge/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto

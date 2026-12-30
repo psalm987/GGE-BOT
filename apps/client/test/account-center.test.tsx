@@ -29,7 +29,7 @@ const bea = account("b2", "Bea", { status: { actualState: "stopped", heartbeatAt
 
 const render = (node: React.ReactNode, accounts: PublicAccount[] = [ash, bea]) => {
     const queries = new QueryClient()
-    queries.setQueryData(orpc.auth.me.queryKey(), { id: "u1", username: "demo", role: "user", email: "d@x.test", emailVerified: true, accountLimit: 8, locale: null } as never)
+    queries.setQueryData(orpc.auth.me.queryKey(), { id: "u1", username: "demo", role: "user", email: "d@x.test", emailVerified: true, accountLimit: 8, locale: null, termsAccepted: true } as never)
     queries.setQueryData(orpc.accounts.list.queryKey(), accounts)
     queries.setQueryData(orpc.servers.list.queryKey(), [{ id: 7, label: "India 1" }])
     queries.setQueryData(orpc.billing.config.queryKey(), { billingLive: false, onlinePayments: false, packages: [], pointsCost: 0, pointsDays: 0 })

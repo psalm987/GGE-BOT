@@ -10,7 +10,8 @@ Sentry.init({
     // The API is same-origin (/rpc), so only relative URLs carry trace headers.
     tracePropagationTargets: [/^\//],
     // Replay masks all text and inputs by default; game passwords never leave the page.
-    replaysSessionSampleRate: 0.1,
+    // Only when something breaks. The privacy policy says so.
+    replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 1,
     initialScope: { tags: { app: "client" } },
 })

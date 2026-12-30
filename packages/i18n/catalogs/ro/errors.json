@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Ești singurul administrator. Fă pe altcineva administrator înainte să ștergi acest cont.",
   "USERNAME_TAKEN": "Acest nume de utilizator este luat",
   "CAPTCHA_FAILED": "Captcha a eșuat, încearcă din nou",
+  "TERMS_VERSION_OLD": "Termenii s-au schimbat de când a fost deschisă pagina. Reîncarcă pagina și încearcă din nou.",
   "WRONG_CREDENTIALS": "Nume de utilizator sau parolă greșite",
   "ACCOUNT_DISABLED": "Acest cont este dezactivat",
   "NOT_AN_ADMIN": "Acest cont nu este de administrator",

@@ -11,6 +11,7 @@ import { audit } from "../services/audit.ts"
 import { billingLiveForTrial } from "../services/billing.ts"
 import { clientLink, sendEmail } from "../services/email.ts"
 import { isDisposable } from "../services/email-policy.ts"
+import { hasAcceptedTerms, recordAcceptance, requireCurrentTerms } from "../services/legal.ts"
 import { grantTrial } from "../services/plans.ts"
 import { verifyTurnstile } from "../services/turnstile.ts"
 import { fail } from "../errors.ts"
@@ -27,7 +28,7 @@ function setSessionCookie(ctx: Ctx, audience: Audience, token: string) {
 }
 
 export const publicUser = async (db: Pick<Db, "select">, user: typeof users.$inferSelect): Promise<PublicUser> =>
-    ({ id: user.id, username: user.username, role: user.role, email: user.email, emailVerified: user.emailVerifiedAt !== null, accountLimit: await loadAccountLimit(db, user), locale: user.locale })
+    ({ id: user.id, username: user.username, role: user.role, email: user.email, emailVerified: user.emailVerifiedAt !== null, accountLimit: await loadAccountLimit(db, user), locale: user.locale, termsAccepted: await hasAcceptedTerms(db, user.id) })
 
 export async function startSession(ctx: Ctx, audience: Audience, user: PublicUser) {
     const token = await createSession(ctx.db, { userId: user.id, audience, ip: ctx.req.ip, userAgent: ctx.req.headers["user-agent"] })
@@ -111,7 +112,8 @@ function headerLocale(ctx: Ctx) {
     return typeof value === "string" && isLocale(value) ? value : null
 }
 
-export async function signup(ctx: Ctx, input: { username: string; email: string; password: string; turnstileToken?: string }) {
+export async function signup(ctx: Ctx, input: { username: string; email: string; password: string; turnstileToken?: string; termsVersion?: string }) {
+    requireCurrentTerms(input.termsVersion)
     if (!ctx.limits.ip.hit(ctx.req.ip) || !ctx.limits.signup.hit(ctx.req.ip))
         throw fail("TOO_MANY_REQUESTS", "TOO_MANY_ATTEMPTS")
     if (!await verifyTurnstile(ctx.env.TURNSTILE_SECRET_KEY, input.turnstileToken, ctx.req.ip))
@@ -134,6 +136,7 @@ export async function signup(ctx: Ctx, input: { username: string; email: string;
                     throw fail("CONFLICT", "EMAIL_IN_USE")
                 throw error
             })
+        await recordAcceptance(tx, user.id)
         await audit(tx, { actorId: user.id, action: "auth.signup", meta: { ip: ctx.req.ip, emailCanonical: user.emailCanonical } })
         const token = await issueToken(tx, { userId: user.id, purpose: "verify_email", email: input.email })
         return { user, token }

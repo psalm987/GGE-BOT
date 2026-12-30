@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto"
-import { asc, eq, inArray, like, sql } from "drizzle-orm"
+import { asc, eq, inArray, like, sql, type SQL } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test, vi } from "vitest"
 import {
-    auditLog, banReports, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, notifications, problemHours, publish, servers, sessions, users, type Db,
+    auditLog, banReports, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, loginHolds, notifications, problemHours, publish, servers, sessions, users, type Db,
 } from "@gge/db"
 import type { BanSnapshot } from "@gge/contracts"
 import { prunes, runPrunes } from "../src/maintenance.ts"
@@ -42,6 +42,14 @@ test("sessions are removed once expired", async () => {
     ])
     await run()
     expect((await db.select().from(sessions).where(eq(sessions.userId, ownerId))).map(s => s.id)).toEqual([`${tag}-live`])
+})
+
+test("a game login's wait is removed a day after it ends, even while the runner stays up", async () => {
+    const hold = (name: string, nextLoginAt: SQL) => ({ serverId: 26, accountName: `${tag}-${name}`, nextLoginAt, setBy: "gap" as const })
+    await db.insert(loginHolds).values([hold("23h", ago("hours", 23)), hold("25h", ago("hours", 25)), hold("ahead", ahead("mins", 5))])
+    await run()
+    const left = await db.delete(loginHolds).where(like(loginHolds.accountName, `${tag}%`)).returning({ name: loginHolds.accountName })
+    expect(left.map(row => row.name).sort()).toEqual([`${tag}-23h`, `${tag}-ahead`])
 })
 
 test("email tokens are kept for a day after they expire", async () => {
