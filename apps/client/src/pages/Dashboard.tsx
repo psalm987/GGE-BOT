@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
 import { CrestEmpty, messageOf } from "@gge/ui"
-import { usePlanHint, useSetDesiredState } from "../account-state.ts"
+import { useCantRunHint, useSetDesiredState } from "../account-state.ts"
 import { orpc, queryClient } from "../api.ts"
 import { useMe } from "../auth.tsx"
 import { AccountDrawer } from "../components/AccountDrawer.tsx"
@@ -16,6 +16,8 @@ import { FiguresPill } from "../components/FiguresPill.tsx"
 import { needsAttention } from "../attention.ts"
 import { accountCardModel, figuresOf, twinKey } from "../dashboard-model.ts"
 import { pollInterval, useRealtimeState } from "../realtime.ts"
+import { UseLicenceDialog, type LicenceUse } from "../components/licences/UseLicence.tsx"
+import { refreshLicences, useNeedsLicences } from "../use-billing.ts"
 
 const MOVED_KEY = "gge.commandCenterNoticeSeen"
 const movedNoticeSeen = () => { try { return localStorage.getItem(MOVED_KEY) === "1" } catch { return false } }
@@ -47,10 +49,10 @@ export function Dashboard() {
 
     const setState = useSetDesiredState()
     const remove = useMutation(orpc.accounts.remove.mutationOptions({
-        onSuccess: (_, { ids }) => {
-            message.success(t("dashboard.removed", { count: ids.length }))
+        onSuccess: ({ licenceReturned }, { ids }) => {
+            message.success([t("dashboard.removed", { count: ids.length }), licenceReturned && t("licences.returned")].filter(Boolean).join(". "))
             setSelected([])
-            void queryClient.invalidateQueries({ queryKey: listKey })
+            refreshLicences()
         },
         onError: error => message.error(messageOf(error)),
     }))
@@ -61,10 +63,12 @@ export function Dashboard() {
     const limit = me?.role === "admin" ? undefined : me?.accountLimit
     const atLimit = limit !== undefined && counted >= limit
     const overLimit = list.filter(a => !a.entitled).length
-    const planHint = usePlanHint()
-    const limitHint = overLimit
-        ? t("dashboard.overLimit", { count: overLimit, hint: planHint })
-        : atLimit ? t("dashboard.planAllows", { count: limit }) : undefined
+    const cantRunHint = useCantRunHint()
+    const needsLicences = useNeedsLicences()
+    const [use, setUse] = useState<LicenceUse | null>(null)
+    const limitHint = overLimit && !needsLicences
+        ? t("dashboard.overLimit", { count: overLimit, hint: cantRunHint })
+        : atLimit ? needsLicences ? t("ACCOUNT_LIMIT", { ns: "errors", count: limit }) : t("dashboard.planAllows", { count: limit }) : undefined
     const twinned = new Set(list.filter(a => a.isTwin).map(twinKey))
     const selectedOverLimit = list.some(a => selected.includes(a.id) && !a.entitled)
     const attention = list.filter(needsAttention).length
@@ -83,7 +87,7 @@ export function Dashboard() {
                 {selected.length > 0 ? (
                     <Space wrap>
                         <Typography.Text type="secondary">{t("dashboard.selected", { count: selected.length })}</Typography.Text>
-                        <Tooltip title={selectedOverLimit ? t("dashboard.selectionOverLimit", { hint: planHint }) : undefined}>
+                        <Tooltip title={selectedOverLimit ? needsLicences ? t("licences.selectionWithout") : t("dashboard.selectionOverLimit", { hint: cantRunHint }) : undefined}>
                             <Button icon={<CaretRightFilled />} disabled={selectedOverLimit} onClick={() => setState.mutate({ ids: selected, state: "running" })}>{tc("action.start")}</Button>
                         </Tooltip>
                         <Button icon={<PauseOutlined />} onClick={() => setState.mutate({ ids: selected, state: "stopped" })}>{tc("action.stop")}</Button>
@@ -99,14 +103,14 @@ export function Dashboard() {
                 )}
             </header>
             {/* Being over the limit has its own banner above the page. */}
-            {atLimit && !overLimit && <Typography.Paragraph type="secondary" role="status">{limitHint}</Typography.Paragraph>}
+            {atLimit && (!overLimit || needsLicences) && <Typography.Paragraph type="secondary" role="status">{limitHint}</Typography.Paragraph>}
             {!accounts.isPending && list.length === 0 ? (
                 <CrestEmpty title={t("dashboard.emptyTitle")} hint={t("dashboard.emptyHint")}
                     action={<Button type="primary" icon={<PlusOutlined />} disabled={atLimit} onClick={() => setDrawer({ open: true })}>{t("dashboard.addFirst")}</Button>} />
             ) : accounts.isPending ? <Skeleton active /> : (
                 <div className="gge-account-grid">
                     {list.map(a => (
-                        <AccountCard key={a.id} account={a} model={accountCardModel(a, twinned)} planHint={planHint}
+                        <AccountCard key={a.id} account={a} model={accountCardModel(a, twinned)} cantRunHint={cantRunHint} needsLicences={needsLicences}
                             serverLabel={serverLabel.get(a.serverId) ?? t("dashboard.server", { id: a.serverId })}
                             selected={selected.includes(a.id)} removing={remove.isPending}
                             actions={{
@@ -116,6 +120,7 @@ export function Dashboard() {
                                 onEdit: () => setDrawer({ open: true, account: a }),
                                 onTwin: () => setDrawer({ open: true, twinOf: a }),
                                 onRemove: () => remove.mutate({ ids: [a.id] }),
+                                onLicence: () => setUse({ accountId: a.id, start: !a.entitled }),
                             }} />
                     ))}
                     <Tooltip title={limitHint}>
@@ -131,12 +136,13 @@ export function Dashboard() {
             {list.length > 0 && (
                 <FiguresPill figures={figuresOf(list)}>
                     {close => (
-                        <DashboardOverview accounts={list} counted={counted} limit={limit} online={running} attention={attention}
+                        <DashboardOverview accounts={list} counted={counted} limit={needsLicences ? undefined : limit} online={running} attention={attention}
                             onOpen={account => { close(); void navigate(`/a/${account.id}`) }} />
                     )}
                 </FiguresPill>
             )}
 
+            <UseLicenceDialog use={use} onClose={() => setUse(null)} />
             <AccountDrawer open={drawer.open} account={drawer.account} twinOf={drawer.twinOf} onClose={() => setDrawer({ open: false })} />
         </>
     )

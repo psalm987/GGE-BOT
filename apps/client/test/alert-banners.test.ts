@@ -1,23 +1,13 @@
 import { describe, expect, test } from "vitest"
 import type { Alerts } from "@gge/contracts"
-import { bannerModels, endingSeverity, formatWhen, timeLeft } from "../src/alert-banners.ts"
+import { bannerModels, formatWhen, timeLeft } from "../src/alert-banners.ts"
 
 const now = new Date("2026-11-17T12:00:00Z")
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
-const none: Alerts = { plan: null, noPlan: false, overLimit: null, points: null, blockedPlugins: [], announcements: [] }
+const none: Alerts = { ending: null, noLicence: null, overLimit: null, points: null, blockedPlugins: [], announcements: [] }
 const announcement = (id: string, severity: "info" | "warning" | "critical") =>
     ({ id, severity, title: id, body: "", linkUrl: null, dismissible: true, startsAt: now })
-
-describe("how urgent an ending plan is", () => {
-    test.each([[22, "info"], [8, "info"], [7, "warning"], [2, "warning"], [1, "critical"], [0, "critical"]] as const)("paid, %i days left: %s", (days, severity) => {
-        expect(endingSeverity(days, false)).toBe(severity)
-    })
-
-    test.each([[6, "warning"], [2, "warning"], [1, "critical"]] as const)("trial, %i days left: %s", (days, severity) => {
-        expect(endingSeverity(days, true)).toBe(severity)
-    })
-})
 
 test("the last day counts down in hours, never zero", () => {
     expect(timeLeft(new Date(now.getTime() + 3 * DAY), 3, now)).toEqual({ unit: "days", count: 3 })
@@ -40,40 +30,37 @@ describe("which banners show", () => {
         expect(bannerModels(undefined, [], now)).toEqual([])
     })
 
-    test("a trial three days from its end is a warning about the trial", () => {
-        const [banner] = bannerModels({ ...none, plan: { planId: "basic", isTrial: true, endsAt: new Date(now.getTime() + 3 * DAY), daysLeft: 3 } }, [], now)
-        expect(banner).toMatchObject({ kind: "trialEnding", severity: "warning", left: { unit: "days", count: 3 } })
+    const ending = (daysLeft: number, isTrial = false): Alerts => ({
+        ...none, ending: { daysLeft, accounts: [{ id: "a", name: "Knight", endsAt: new Date(now.getTime() + daysLeft * DAY), isTrial }, { id: "b", name: "Rook", endsAt: new Date(now.getTime() + 3 * DAY), isTrial: false }] },
     })
 
-    test("an ended plan is critical and says which plan it was", () => {
-        const endsAt = new Date(now.getTime() - DAY)
-        expect(bannerModels({ ...none, noPlan: true, plan: { planId: "team", isTrial: false, endsAt, daysLeft: 0 } }, [], now))
-            .toEqual([{ id: "plan", severity: "critical", kind: "planEnded", planId: "team", isTrial: false, endedAt: endsAt }])
+    test("time that ends soon is a warning, and critical on its last day, about the account that ends first", () => {
+        expect(bannerModels(ending(2, true), [], now)).toMatchObject([{ kind: "ending", severity: "warning", isTrial: true, accounts: [{ name: "Knight" }, { name: "Rook" }], left: { unit: "days", count: 2 } }])
+        expect(bannerModels(ending(1), [], now)).toMatchObject([{ kind: "ending", severity: "critical", isTrial: false, left: { unit: "hours", count: 24 } }])
     })
 
-    test("no plan ever is its own critical banner", () => {
-        expect(bannerModels({ ...none, noPlan: true }, [], now)).toMatchObject([{ kind: "noPlan", severity: "critical" }])
+    test("no licence on any account is critical and says how many are unused", () => {
+        expect(bannerModels({ ...none, noLicence: { unused: 2 } }, [], now)).toEqual([{ id: "licence", severity: "critical", kind: "noLicence", unused: 2 }])
     })
 
     test("over the limit counts the accounts stopped", () => {
         expect(bannerModels({ ...none, overLimit: { limit: 1, counted: 3 } }, [], now)).toMatchObject([{ kind: "overLimit", stopped: 2, limit: 1 }])
     })
 
-    test("most urgent first, then plan, accounts, announcements and points in that order", () => {
+    test("most urgent first, then licences, accounts, announcements and points in that order", () => {
         const alerts: Alerts = {
-            plan: { planId: "basic", isTrial: false, endsAt: new Date(now.getTime() + 20 * DAY), daysLeft: 12 },
-            noPlan: false,
+            ...ending(3),
             overLimit: { limit: 1, counted: 2 },
-            points: { balance: 9, cost: 8, days: 28, planId: "basic" }, blockedPlugins: [],
+            points: { balance: 9, cost: 8 }, blockedPlugins: [],
             announcements: [announcement("down", "critical"), announcement("news", "info")],
         }
         expect(bannerModels(alerts, [{ id: "a1", name: "Ironhold" }], now).map(b => b.id))
-            .toEqual(["down", "over-limit", "attention", "plan", "news", "points"])
+            .toEqual(["down", "licence", "over-limit", "attention", "news", "points"])
     })
 
     test("inside one account's Command Center the banners about the whole account list stay out", () => {
-        const alerts: Alerts = { ...none, overLimit: { limit: 1, counted: 2 }, noPlan: true }
-        expect(bannerModels(alerts, [{ id: "a1", name: "Ironhold" }], now, "account").map(b => b.kind)).toEqual(["noPlan"])
+        const alerts: Alerts = { ...none, overLimit: { limit: 1, counted: 2 }, noLicence: { unused: 0 } }
+        expect(bannerModels(alerts, [{ id: "a1", name: "Ironhold" }], now, "account").map(b => b.kind)).toEqual(["noLicence"])
     })
 })
 
@@ -86,7 +73,7 @@ describe("dates in the viewer's language and time zone", () => {
         expect(formatWhen(new Date("2027-01-08T00:00:00Z"), "en-GB", now, { timeZone: "Europe/Berlin" })).toBe("8 Jan 2027, 01:00")
     })
 
-    test("a date alone, for a plan that ended", () => {
+    test("a date alone, with no time", () => {
         expect(formatWhen(new Date("2026-11-08T00:00:00Z"), "en-GB", now, { time: false, timeZone: "UTC" })).toBe("8 Nov")
     })
 

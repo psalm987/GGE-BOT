@@ -32,7 +32,7 @@ const render = (node: React.ReactNode, accounts: PublicAccount[] = [ash, bea]) =
     queries.setQueryData(orpc.auth.me.queryKey(), { id: "u1", username: "demo", role: "user", email: "d@x.test", emailVerified: true, accountLimit: 8, locale: null, termsAccepted: true } as never)
     queries.setQueryData(orpc.accounts.list.queryKey(), accounts)
     queries.setQueryData(orpc.servers.list.queryKey(), [{ id: 7, label: "India 1" }])
-    queries.setQueryData(orpc.billing.config.queryKey(), { billingLive: false, onlinePayments: false, packages: [], pointsCost: 0, pointsDays: 0 })
+    queries.setQueryData(orpc.billing.config.queryKey(), { billingLive: false, onlinePayments: false, priceMinor: null, currency: null, points: 1, pointsCost: 0 })
     return renderToStaticMarkup(
         <I18nextProvider i18n={i18n}><QueryClientProvider client={queries}><App><StaticRouter location="/">{node}</StaticRouter></App></QueryClientProvider></I18nextProvider>,
     )
@@ -56,7 +56,7 @@ describe("the account center shell on a desktop", () => {
         expect(header).toContain('role="tablist"')
         expect(header).toMatch(/role="tab"[^>]*>.*Accounts/)
         expect(header).toMatch(/Settings/)
-        expect(header).not.toContain(">Plan<")
+        expect(header).not.toContain(">Licences<")
         expect(html).not.toContain("ant-layout-sider")
         expect(html).not.toContain("Modules")
         expect(html).toContain("the cards")

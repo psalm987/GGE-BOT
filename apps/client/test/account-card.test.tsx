@@ -15,18 +15,18 @@ vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "ht
 const i18n = createServerI18n({ en: { client, common, ui } })
 
 const account = (over: Record<string, unknown> = {}) => ({
-    id: "a1", name: "Ash", serverId: 7, desiredState: "running", entitled: true, externalEvent: false, isTwin: false, sleepingUntil: null,
+    id: "a1", name: "Ash", serverId: 7, desiredState: "running", entitled: true, licence: null, externalEvent: false, isTwin: false, sleepingUntil: null,
     plugins: { attackCastleLords: { enabled: true }, feast: { enabled: true } },
     status: { actualState: "running", heartbeatAt: new Date("2026-12-08T10:00:00Z"), lastError: null, resources: { attackDailyCount: 1234 } },
     ...over,
 }) as unknown as PublicAccount
 
-const html = (a: PublicAccount, { selected = false, twinned = new Set<string>() } = {}) => renderToStaticMarkup(
+const html = (a: PublicAccount, { selected = false, needsLicences = false, twinned = new Set<string>() } = {}) => renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={new QueryClient()}>
             <MemoryRouter>
-                <AccountCard account={a} model={accountCardModel(a, twinned)} serverLabel="India 1" planHint="Upgrade your plan" selected={selected}
-                    actions={{ onSelect() {}, onStart() {}, onStop() {}, onEdit() {}, onTwin() {}, onRemove() {} }} />
+                <AccountCard account={a} model={accountCardModel(a, twinned)} serverLabel="India 1" cantRunHint="Upgrade your plan" needsLicences={needsLicences} selected={selected}
+                    actions={{ onSelect() {}, onStart() {}, onStop() {}, onEdit() {}, onTwin() {}, onRemove() {}, onLicence() {} }} />
             </MemoryRouter>
         </QueryClientProvider>
     </I18nextProvider>,
@@ -55,6 +55,22 @@ describe("an account card", () => {
         expect(markup).toContain("Over plan limit")
         expect(markup).not.toContain("Stopped")
         expect(markup).toMatch(/<button aria-label="Start Ash"[^>]*disabled=""/)
+    })
+
+    test("while billing is off, an account says nothing of licences, even when it holds one", () => {
+        for (const over of [{}, { entitled: false }, { licence: { waiting: true } }, { licence: { waiting: false, endsAt: new Date("2027-01-20T12:00:00Z"), isTrial: false } }])
+            expect(html(account(over))).not.toMatch(/licence|trial|Runs until/i)
+    })
+
+    test("with licences needed, it says how long the account runs, and what to do when it can't", () => {
+        const card = (over: Record<string, unknown>) => html(account(over), { needsLicences: true })
+        expect(card({ licence: { waiting: true } })).toContain("Starts at the first sign-in")
+        expect(card({ licence: { waiting: false, endsAt: new Date("2027-01-20T12:00:00Z"), isTrial: false } })).toMatch(/Runs until [^<]*Jan/)
+        expect(card({ licence: { waiting: false, endsAt: new Date("2027-01-20T12:00:00Z"), isTrial: true } })).toMatch(/Free trial until [^<]*Jan/)
+        const without = card({ entitled: false, desiredState: "stopped" })
+        expect(without).toContain("No licence")
+        expect(without).toContain('aria-label="Use a licence on Ash"')
+        expect(without).not.toContain('aria-label="Start Ash"')
     })
 
     test("an account that needs attention gets the amber edge, and one that doesn't does not", () => {

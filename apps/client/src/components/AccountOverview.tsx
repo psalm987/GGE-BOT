@@ -12,6 +12,7 @@ import { CrestEmpty } from "@gge/ui"
 import { useSetDesiredState } from "../account-state.ts"
 import { orpc } from "../api.ts"
 import { problemRows, type ErrorClass } from "../game-errors.ts"
+import { useNeedsLicences } from "../use-billing.ts"
 
 dayjs.extend(relativeTime)
 
@@ -96,6 +97,7 @@ export function AccountOverview({ account }: { account: PublicAccount }) {
     const { t, i18n } = useTranslation("client")
     const number = new Intl.NumberFormat(i18n.language)
     const start = useSetDesiredState()
+    const needsLicences = useNeedsLicences()
     const resources = account.status?.resources ?? null
 
     if (!resources) {
@@ -103,7 +105,7 @@ export function AccountOverview({ account }: { account: PublicAccount }) {
         return (
             <CrestEmpty
                 title={t("overview.emptyTitle")}
-                hint={wanted ? t("overview.emptyStarting") : account.entitled ? t("overview.emptyStopped") : t("overview.emptyLimit")}
+                hint={wanted ? t("overview.emptyStarting") : account.entitled ? t("overview.emptyStopped") : needsLicences ? t("licences.overviewEmpty") : t("overview.emptyLimit")}
                 action={!wanted && account.entitled && (
                     <Button type="primary" icon={<CaretRightFilled />} loading={start.isPending} onClick={() => start.mutate({ ids: [account.id], state: "running" })}>{t("overview.start")}</Button>
                 )} />

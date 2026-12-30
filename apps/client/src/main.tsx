@@ -20,7 +20,7 @@ import { ConfirmEmailChange } from "./pages/ConfirmEmailChange.tsx"
 import { Dashboard } from "./pages/Dashboard.tsx"
 import { ForgotPassword } from "./pages/ForgotPassword.tsx"
 import { Login } from "./pages/Login.tsx"
-import { Plan } from "./pages/Plan.tsx"
+import { Licences } from "./pages/Licences.tsx"
 import { PlanReturn } from "./pages/PlanReturn.tsx"
 import { Redeem } from "./pages/Redeem.tsx"
 import { ResetPassword } from "./pages/ResetPassword.tsx"
@@ -51,7 +51,7 @@ function Root() {
                             <Route element={<AccountCenterLayout />}>
                                 <Route path="/" element={<RequireAuth><RequireVerified><LegacyRedirect><Dashboard /></LegacyRedirect></RequireVerified></RequireAuth>} />
                                 <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
-                                <Route path="/plan" element={<RequireAuth><RequireVerified><Plan /></RequireVerified></RequireAuth>} />
+                                <Route path="/plan" element={<RequireAuth><RequireVerified><Licences /></RequireVerified></RequireAuth>} />
                                 <Route path="/plan/return" element={<RequireAuth><RequireVerified><PlanReturn /></RequireVerified></RequireAuth>} />
                                 <Route path="/redeem" element={<Redeem />} />
                             </Route>

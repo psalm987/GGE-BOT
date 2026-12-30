@@ -9,17 +9,16 @@ import { orpc, queryClient } from "../api.ts"
 import { needsAttention } from "../attention.ts"
 import { useMe } from "../auth.tsx"
 
-/** Live events refresh the banners when an admin changes the plan; this catches everything else, such as a period running out. */
+/** Live events refresh the banners when an admin changes something; this catches everything else, such as time running out. */
 const REFRESH_MS = 5 * 60_000
 const bold = { b: <strong /> }
 
 export const alertsQuery = () => ({ ...orpc.alerts.list.queryOptions(), refetchInterval: REFRESH_MS, refetchOnWindowFocus: true })
 
-/** The banners under the header of every signed-in page: the player's plan, their accounts, and announcements. */
+/** The banners under the header of every signed-in page: the player's licences, their accounts, and announcements. */
 export function AlertBanners({ scope }: { scope: BannerScope }) {
     const { message } = App.useApp()
     const { t, i18n } = useTranslation("client")
-    const { t: tc } = useTranslation("common")
     const { t: tb } = useTranslation("bot")
     const navigate = useNavigate()
     const { pathname, search } = useLocation()
@@ -47,7 +46,6 @@ export function AlertBanners({ scope }: { scope: BannerScope }) {
 
     const now = new Date()
     const when = (date: Date, time = true) => formatWhen(date, i18n.language, now, { time })
-    const planName = (planId: string) => tc(`plan.${planId}`)
     /** A link to somewhere else in the app; none when the player is already there. */
     const go = (label: string, to: string) => pathname + search === to ? [] : [{ label, onClick: () => navigate(to) }]
     const attention = (accounts.data ?? []).filter(needsAttention).map(({ id, name }) => ({ id, name }))
@@ -55,28 +53,20 @@ export function AlertBanners({ scope }: { scope: BannerScope }) {
     function render(model: BannerModel): AlertBanner {
         const base = { id: model.id, severity: model.severity }
         switch (model.kind) {
-            case "trialEnding":
+            case "ending":
                 return {
                     ...base,
-                    message: <Trans t={t} i18nKey={`alerts.trialEnding.${model.left.unit}`} count={model.left.count} values={{ date: when(model.endsAt) }} components={bold} />,
-                    actions: go(t("alerts.action.seePlans"), "/plan"),
+                    message: model.accounts.length > 1
+                        ? <Trans t={t} i18nKey="licences.alert.endingMany" count={model.accounts.length} values={{ name: model.accounts[0]!.name, date: when(model.endsAt) }} components={bold} />
+                        : <Trans t={t} i18nKey={`licences.alert.${model.isTrial ? "trial" : "ending"}.${model.left.unit}`} count={model.left.count} values={{ name: model.accounts[0]!.name, date: when(model.endsAt) }} components={bold} />,
+                    actions: go(t("licences.alert.add"), "/plan"),
                 }
-            case "planEnding":
+            case "noLicence":
                 return {
                     ...base,
-                    message: <Trans t={t} i18nKey={`alerts.planEnding.${model.left.unit}`} count={model.left.count} values={{ plan: planName(model.planId), date: when(model.endsAt) }} components={bold} />,
-                    actions: go(t("alerts.action.renew"), "/plan"),
+                    message: model.unused ? t("licences.alert.noneUnused", { count: model.unused }) : t("licences.alert.none"),
+                    actions: [...go(t(model.unused ? "licences.alert.use" : "licences.alert.get"), "/plan"), ...(model.unused ? [] : go(t("alerts.action.redeemCode"), "/plan?focus=redeem"))],
                 }
-            case "planEnded":
-                return {
-                    ...base,
-                    message: model.isTrial
-                        ? t("alerts.trialEnded", { date: when(model.endedAt, false) })
-                        : t("alerts.planEnded", { plan: planName(model.planId), date: when(model.endedAt, false) }),
-                    actions: [...go(t("alerts.action.renew"), "/plan"), ...go(t("alerts.action.redeemCode"), "/plan?focus=redeem")],
-                }
-            case "noPlan":
-                return { ...base, message: t("alerts.noPlan"), actions: [...go(t("alerts.action.seePlans"), "/plan"), ...go(t("alerts.action.redeemCode"), "/plan?focus=redeem")] }
             case "overLimit":
                 return {
                     ...base,
@@ -94,7 +84,7 @@ export function AlertBanners({ scope }: { scope: BannerScope }) {
             case "points":
                 return {
                     ...base,
-                    message: <Trans t={t} i18nKey="alerts.points" count={model.balance} values={{ days: model.days, plan: planName(model.planId) }} components={bold} />,
+                    message: <Trans t={t} i18nKey="licences.alert.points" count={model.balance} components={bold} />,
                     actions: go(t("alerts.action.redeem"), "/plan?focus=points"),
                     onDismiss: () => dismiss.mutate({ id: "points" }),
                 }

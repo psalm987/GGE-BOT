@@ -1,34 +1,26 @@
 import type { AlertSeverity } from "@gge/ui"
-import type { Alerts, PlanId, PlayerAnnouncement } from "@gge/contracts"
+import type { Alerts, PlayerAnnouncement } from "@gge/contracts"
 
 const HOUR_MS = 60 * 60 * 1000
 
-/** What is left of a plan, in the unit a person would say it in: hours on its last day, else days. */
+/** What is left of an account's time, in the unit a person would say it in: hours on its last day, else days. */
 export type TimeLeft = { unit: "days" | "hours"; count: number }
 
 export type BannerScope = "accounts" | "account"
 
 /** One banner's meaning, before it is put into words. */
 export type BannerModel = { id: string; severity: AlertSeverity } & (
-    | { kind: "trialEnding"; endsAt: Date; left: TimeLeft }
-    | { kind: "planEnding"; planId: PlanId; endsAt: Date; left: TimeLeft }
-    | { kind: "planEnded"; planId: PlanId; isTrial: boolean; endedAt: Date }
-    | { kind: "noPlan" }
+    /** Accounts whose time ends soon, the first to end first. */
+    | { kind: "ending"; accounts: { id: string; name: string }[]; isTrial: boolean; endsAt: Date; left: TimeLeft }
+    | { kind: "noLicence"; unused: number }
     | { kind: "overLimit"; stopped: number; limit: number }
     | { kind: "attention"; accounts: { id: string; name: string }[] }
     | { kind: "blockedPlugin"; plugin: string; reason: string }
-    | { kind: "points"; balance: number; days: number; planId: PlanId }
+    | { kind: "points"; balance: number }
     | { kind: "announcement"; announcement: PlayerAnnouncement }
 )
 
 const RANK: Record<AlertSeverity, number> = { critical: 0, warning: 1, info: 2 }
-
-/** Paid time: info, then warning in its last week and critical on its last day. A trial is already a warning. */
-export function endingSeverity(daysLeft: number, isTrial: boolean): AlertSeverity {
-    if (daysLeft <= 1)
-        return "critical"
-    return isTrial || daysLeft <= 7 ? "warning" : "info"
-}
 
 export function timeLeft(endsAt: Date, daysLeft: number, now: Date): TimeLeft {
     if (daysLeft > 1)
@@ -36,31 +28,28 @@ export function timeLeft(endsAt: Date, daysLeft: number, now: Date): TimeLeft {
     return { unit: "hours", count: Math.max(1, Math.ceil((endsAt.getTime() - now.getTime()) / HOUR_MS)) }
 }
 
-function planBanner(alerts: Alerts, now: Date): BannerModel | undefined {
-    const { plan, noPlan } = alerts
-    if (plan && noPlan)
-        return { id: "plan", severity: "critical", kind: "planEnded", planId: plan.planId, isTrial: plan.isTrial, endedAt: plan.endsAt }
-    if (noPlan)
-        return { id: "plan", severity: "critical", kind: "noPlan" }
-    if (!plan)
+function licenceBanner({ ending, noLicence }: Alerts, now: Date): BannerModel | undefined {
+    if (noLicence)
+        return { id: "licence", severity: "critical", kind: "noLicence", unused: noLicence.unused }
+    const first = ending?.accounts[0]
+    if (!ending || !first)
         return undefined
-    const severity = endingSeverity(plan.daysLeft, plan.isTrial)
-    const left = timeLeft(plan.endsAt, plan.daysLeft, now)
-    return plan.isTrial
-        ? { id: "plan", severity, kind: "trialEnding", endsAt: plan.endsAt, left }
-        : { id: "plan", severity, kind: "planEnding", planId: plan.planId, endsAt: plan.endsAt, left }
+    return {
+        id: "licence", severity: ending.daysLeft <= 1 ? "critical" : "warning", kind: "ending",
+        accounts: ending.accounts, isTrial: first.isTrial, endsAt: first.endsAt, left: timeLeft(first.endsAt, ending.daysLeft, now),
+    }
 }
 
 /**
- * The banners to show, most urgent first. Within one severity the player's own plan leads, then their accounts,
+ * The banners to show, most urgent first. Within one severity the player's licences lead, then their accounts,
  * then announcements, and the points nudge comes last. `attention` is the accounts that need their owner now.
  * Inside one account's Command Center (`scope` "account") the banners about the whole account list are left out.
  */
 export function bannerModels(alerts: Alerts | undefined, attention: { id: string; name: string }[], now: Date, scope: BannerScope = "accounts"): BannerModel[] {
     const banners: BannerModel[] = []
-    const plan = alerts && planBanner(alerts, now)
-    if (plan)
-        banners.push(plan)
+    const licence = alerts && licenceBanner(alerts, now)
+    if (licence)
+        banners.push(licence)
     if (alerts?.overLimit && scope === "accounts")
         banners.push({ id: "over-limit", severity: "warning", kind: "overLimit", stopped: alerts.overLimit.counted - alerts.overLimit.limit, limit: alerts.overLimit.limit })
     if (attention.length && scope === "accounts")
@@ -70,7 +59,7 @@ export function bannerModels(alerts: Alerts | undefined, attention: { id: string
     for (const announcement of alerts?.announcements ?? [])
         banners.push({ id: announcement.id, severity: announcement.severity, kind: "announcement", announcement })
     if (alerts?.points)
-        banners.push({ id: "points", severity: "info", kind: "points", balance: alerts.points.balance, days: alerts.points.days, planId: alerts.points.planId })
+        banners.push({ id: "points", severity: "info", kind: "points", balance: alerts.points.balance })
     return banners.toSorted((a, b) => RANK[a.severity] - RANK[b.severity])
 }
 
