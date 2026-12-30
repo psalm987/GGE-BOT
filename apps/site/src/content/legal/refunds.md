@@ -1,21 +1,21 @@
 ---
 title: Refund Policy
 description: "When NeiseBot gives your money back, how to ask for it, and how long it takes."
-version: "2026-12-30"
+version: "2026-12-31"
 ---
 
-Paid plans are not on sale yet. This policy applies from the day they open.
+Licences are not on sale yet. This policy applies from the day they are.
 
 | What happened | What you get |
 |---|---|
-| You ask within 14 days of your first payment, and the bot has not run on your game account since you paid | A full refund |
-| NeiseBot did not run for you because of a fault on our side | A refund for the days affected, or the same time added to your plan. You choose. |
+| You ask within 14 days of paying, and a licence you bought is unused or its 28 days have not started | A full refund of that licence |
+| NeiseBot did not run for you because of a fault on our side | A refund for the days affected, or the same time added to your game account. You choose. |
 | We charged you twice, or the wrong amount | A full refund of the wrong charge |
-| Your game account was banned or suspended | No refund for the current month, because section 4 of the [Terms](/terms/) explains this risk. We stop the service at once and refund any full months you paid for that have not started. |
+| Your game account was banned or suspended | No refund for the 28 days that are running, because section 4 of the [Terms](/terms/) explains this risk. We refund any licence you bought for that account whose time has not started. |
 | The service ran as described | No refund for that time |
-| You bought a Team package | A full refund within 14 days if none of its codes have been used. After that, or once a code is used, no refund except for a fault on our side. |
+| You gave a licence away | The same rules, paid to you as the buyer. A licence whose time has started is not refunded, except for a fault on our side. |
 
-When we refund a purchase, its unused codes stop working and the points it earned are taken back.
+When we refund a licence, it stops working and the points it earned are taken back.
 
 ## How to ask
 
