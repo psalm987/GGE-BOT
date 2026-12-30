@@ -1,15 +1,20 @@
 import { createHash } from "node:crypto"
 import { and, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
-import { coverOf, entitledAccountIds, nextLicenceChange, twinMainIds, type Cover } from "@gge/contracts"
+import { MAX_ACCOUNTS, coverOf, entitledAccountIds, nextLicenceChange, twinMainIds, type Cover } from "@gge/contracts"
 import { insertNotification } from "./notifications.ts"
-import { isBillingLive } from "./plans.ts"
-import { gameAccounts, gameSignIns, licences, users } from "./schema.ts"
+import { appSettings, gameAccounts, gameSignIns, licences, users } from "./schema.ts"
 import type { Db } from "./index.ts"
 
 type Reader = Pick<Db, "select">
 type Tx = Pick<Db, "select" | "insert" | "update">
 
-/** What identifies one account in the game. */
+/** The go-live switch. While it is off, licences restrict nobody. */
+export async function isBillingLive(db: Reader) {
+    const [settings] = await db.select({ billingLive: appSettings.billingLive }).from(appSettings)
+    return settings?.billingLive ?? false
+}
+
+/** One login to the game: an account name, in any case, on a game server. An account's row and its event twin's share it. */
 export type GameLogin = { serverId: number; name: string }
 
 /** Hex SHA-256 of `<server id>:<lower(game name)>`. A main and its event twin are one game account, so they share it. */
@@ -19,6 +24,9 @@ export const gameLoginHash = ({ serverId, name }: GameLogin) =>
 /** The users columns loadStanding reads. */
 export const ownerColumns = { id: users.id, role: users.role, maxBots: users.maxBots }
 export type OwnerRow = { id: string; role: "user" | "admin"; maxBots: number }
+
+/** How many game accounts this user may have. An event twin of a main isn't counted. */
+export const loadAccountLimit = async (db: Reader, owner: Pick<OwnerRow, "maxBots">) => await isBillingLive(db) ? MAX_ACCOUNTS : owner.maxBots
 
 const accountColumns = {
     ownerId: gameAccounts.ownerId, id: gameAccounts.id, serverId: gameAccounts.serverId, name: gameAccounts.name,

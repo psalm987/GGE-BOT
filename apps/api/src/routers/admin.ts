@@ -1,7 +1,7 @@
 import { implement } from "@orpc/server"
 import { and, asc, count, desc, eq, gt, ilike, inArray, like, lt, max, or, sql } from "drizzle-orm"
-import { appSettings, auditLog, botRuns, botStatus, gameAccounts, planPeriods, runnerHeartbeat, servers, sessions, userTotp, users, type Db } from "@gge/db"
-import { adminContract, type PlanId } from "@gge/contracts"
+import { appSettings, auditLog, botRuns, botStatus, gameAccounts, isBillingLive, licences, runnerHeartbeat, servers, sessions, userTotp, users, type Db } from "@gge/db"
+import { adminContract } from "@gge/contracts"
 import { resetSecondFactor } from "../auth/second-factor.ts"
 import { revokeUserSessions } from "../auth/sessions.ts"
 import type { Ctx } from "../context.ts"
@@ -9,11 +9,10 @@ import { logFacets, logFeed } from "../services/logs.ts"
 import { createAnnouncement, endAnnouncement, listAnnouncements, updateAnnouncement } from "../services/alerts.ts"
 import { audit } from "../services/audit.ts"
 import { backToFree, billingStatus, goLive } from "../services/billing.ts"
-import { revokeCode } from "../services/codes.ts"
-import { listPackages, listPurchases, markRefunded, recordPurchase, updatePackage } from "../services/purchases.ts"
-import { adjustPoints, billingSettings, updateBillingSettings } from "../services/points.ts"
+import { cancelLicence, endLicence, giveLicences } from "../services/licences.ts"
+import { listPurchases, markRefunded, recordPurchase } from "../services/purchases.ts"
+import { adjustPoints, billingSettings, updateBillingSettings, userLicences } from "../services/points.ts"
 import { detectLocale } from "../services/i18n.ts"
-import { endPeriodNow, grantDays, listPlans, setLimitOverride, updatePlan, userPlan } from "../services/plan-admin.ts"
 import { alertsChanged } from "../services/realtime.ts"
 import { accountRuns, listAccounts, loadGameItems, setDesiredState, stopUnentitled } from "../services/accounts.ts"
 import { contains } from "../services/search.ts"
@@ -25,30 +24,31 @@ import { adminLogin, enrollConfirm, enrollStart, regenerateRecoveryCodes, verify
 import { currentUser, logout } from "./auth.ts"
 import { fail } from "../errors.ts"
 
-/** The user's period covering now, and the end of their whole queue, which runs on from it without a gap. */
-const currentSource = sql<string | null>`(select ${planPeriods.source} from ${planPeriods} where ${planPeriods.userId} = ${users.id} and ${planPeriods.startsAt} <= now() and ${planPeriods.endsAt} > now() limit 1)`
-const currentPlanId = sql<PlanId | null>`(select ${planPeriods.planId} from ${planPeriods} where ${planPeriods.userId} = ${users.id} and ${planPeriods.startsAt} <= now() and ${planPeriods.endsAt} > now() limit 1)`
-const coverEnd = sql`(select max(${planPeriods.endsAt}) from ${planPeriods} where ${planPeriods.userId} = ${users.id} and ${planPeriods.endsAt} > now())`
+/** The user's licences that give time now, will, or wait for the first sign-in. */
+const inUse = sql`${licences.usedBy} = ${users.id} and ${licences.usedAt} is not null and ${licences.revokedAt} is null and (${licences.endsAt} is null or ${licences.endsAt} > now())`
+const licensedAccounts = sql<number>`(select count(distinct ${licences.accountHash})::int from ${licences} where ${inUse})`
+const onTrial = sql<boolean>`exists (select 1 from ${licences} where ${inUse} and ${licences.source} = 'trial' and ${licences.startsAt} <= now())`
+/** When the first of their game accounts runs out. Licences queue on an account without a gap, so its last end is its own. */
+const nextEnd = sql`(select min(last_end) from (select max(${licences.endsAt}) as last_end from ${licences} where ${inUse} group by ${licences.accountHash}) as ends)`
 
-const PLAN_FILTERS = {
-    trial: sql`${currentSource} = 'trial'`,
-    expiring: sql`${coverEnd} <= now() + interval '7 days'`,
-    none: sql`${currentSource} is null and ${users.role} = 'user'`,
+const LICENCE_FILTERS = {
+    trial: onTrial,
+    expiring: sql`${nextEnd} <= now() + interval '7 days'`,
+    none: sql`${licensedAccounts} = 0 and ${users.role} = 'user'`,
 }
 
-/** Every `AdminUser` column, with the account count; filter, then group by user id, then map with withPlan. */
+/** Every `AdminUser` column, with the account count; filter, then group by user id, then map with withLicensed. */
 const adminUsers = (db: Db) => db.select({
     id: users.id, username: users.username, role: users.role, email: users.email,
-    emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`, maxBots: users.maxBots, maxBotsOverride: users.maxBotsOverride, status: users.status, createdAt: users.createdAt,
+    emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`, maxBots: users.maxBots, status: users.status, createdAt: users.createdAt,
     attackPluginCap: users.attackPluginCap,
     accountCount: count(gameAccounts.id),
     totpEnabled: sql<boolean>`exists (select 1 from ${userTotp} where ${userTotp.userId} = ${users.id} and ${userTotp.confirmedAt} is not null)`,
-    planId: currentPlanId, planSource: currentSource, planEndsAt: sql<Date | null>`${coverEnd}`.mapWith(planPeriods.endsAt),
+    licensedAccounts, onTrial, nextEnd: sql<Date | null>`${nextEnd}`.mapWith(licences.endsAt),
 }).from(users).leftJoin(gameAccounts, eq(gameAccounts.ownerId, users.id))
 
-const withPlan = <T extends { planId: PlanId | null; planSource: string | null; planEndsAt: Date | null }>({ planId, planSource, planEndsAt, ...user }: T) => ({
-    ...user, plan: planId && planEndsAt ? { planId, isTrial: planSource === "trial", endsAt: planEndsAt } : null,
-})
+const withLicensed = <T extends { licensedAccounts: number; onTrial: boolean; nextEnd: Date | null }>({ licensedAccounts, onTrial, nextEnd, ...user }: T) =>
+    ({ ...user, licensed: licensedAccounts ? { accounts: licensedAccounts, onTrial, nextEnd } : null })
 
 const os = implement(adminContract).$context<Ctx>()
 
@@ -111,7 +111,7 @@ export const adminRouter = os.router({
                 input.search ? ilike(users.username, contains(input.search)) : undefined,
                 input.role ? eq(users.role, input.role) : undefined,
                 input.status ? eq(users.status, input.status) : undefined,
-                input.plan ? PLAN_FILTERS[input.plan] : undefined,
+                input.licence ? LICENCE_FILTERS[input.licence] : undefined,
             )
             const [items, [total]] = await Promise.all([
                 adminUsers(db)
@@ -121,7 +121,7 @@ export const adminRouter = os.router({
                     .limit(input.limit).offset(input.offset),
                 db.select({ n: count() }).from(users).where(where),
             ])
-            return { items: items.map(withPlan), total: total!.n }
+            return { items: items.map(withLicensed), total: total!.n }
         }),
         get: os.users.get.use(admin).handler(async ({ context: { db }, input }) => {
             const [user] = await adminUsers(db).where(eq(users.id, input.id)).groupBy(users.id)
@@ -133,7 +133,7 @@ export const adminRouter = os.router({
                     .where(and(eq(sessions.userId, input.id), gt(sessions.expiresAt, sql`now()`))).groupBy(sessions.audience),
             ])
             const sessionsOf = (audience: "client" | "admin") => live.find(row => row.audience === audience)?.n ?? 0
-            return { ...withPlan(user), lastLoginAt: login?.ts ?? null, sessions: { client: sessionsOf("client"), admin: sessionsOf("admin") } }
+            return { ...withLicensed(user), lastLoginAt: login?.ts ?? null, sessions: { client: sessionsOf("client"), admin: sessionsOf("admin") } }
         }),
         setStatus: os.users.setStatus.use(admin).handler(async ({ context: { db, user }, input }) => {
             notSelf(user.id, input.id, "CANNOT_DISABLE_SELF")
@@ -164,11 +164,11 @@ export const adminRouter = os.router({
                 if (!changed)
                     throw fail("NOT_FOUND", "USER_NOT_FOUND")
                 await alertsChanged(tx, input.id)
-                return stopUnentitled(tx, input.id)
+                // While billing is live the limit decides nothing, and a stopped bot wouldn't start again when time is added.
+                return await isBillingLive(tx) ? [] : stopUnentitled(tx, input.id)
             })
             await audit(db, { actorId: user.id, action: "admin.user.max_bots", targetType: "user", targetId: input.id, meta: { maxBots: input.maxBots, stopped } })
         }),
-        setLimitOverride: os.users.setLimitOverride.use(admin).handler(({ context: { db, user }, input }) => setLimitOverride(db, user.id, input.id, input.maxBotsOverride)),
         setAttackPluginCap: os.users.setAttackPluginCap.use(admin).handler(async ({ context: { db, user }, input }) => {
             const [before] = await db.select({ cap: users.attackPluginCap }).from(users).where(eq(users.id, input.id))
             if (!before)
@@ -210,17 +210,13 @@ export const adminRouter = os.router({
         settings: os.billing.settings.use(admin).handler(({ context: { db } }) => billingSettings(db)),
         updateSettings: os.billing.updateSettings.use(admin).handler(({ context: { db, user }, input }) => updateBillingSettings(db, user.id, input)),
         adjustPoints: os.billing.adjustPoints.use(admin).handler(({ context: { db, user }, input }) => adjustPoints(db, user.id, input)),
-        packages: os.billing.packages.use(admin).handler(({ context: { db } }) => listPackages(db)),
-        updatePackage: os.billing.updatePackage.use(admin).handler(({ context: { db, user }, input }) => updatePackage(db, user.id, input)),
         recordPurchase: os.billing.recordPurchase.use(admin).handler(({ context: { db, user }, input }) => recordPurchase(db, user.id, input)),
         purchases: os.billing.purchases.use(admin).handler(({ context: { db }, input }) => listPurchases(db, input)),
         markRefunded: os.billing.markRefunded.use(admin).handler(({ context: { db, user }, input }) => markRefunded(db, user.id, input.purchaseId)),
-        revokeCode: os.billing.revokeCode.use(admin).handler(({ context: { db, user }, input }) => revokeCode(db, user.id, input.codeId)),
-        plans: os.billing.plans.use(admin).handler(({ context: { db } }) => listPlans(db)),
-        updatePlan: os.billing.updatePlan.use(admin).handler(({ context: { db, user }, input }) => updatePlan(db, user.id, input)),
-        userPlan: os.billing.userPlan.use(admin).handler(({ context: { db }, input }) => userPlan(db, input.userId)),
-        grantDays: os.billing.grantDays.use(admin).handler(({ context: { db, user }, input }) => grantDays(db, user.id, input)),
-        endPeriod: os.billing.endPeriod.use(admin).handler(({ context: { db, user }, input }) => endPeriodNow(db, user.id, input.userId)),
+        userLicences: os.billing.userLicences.use(admin).handler(({ context: { db }, input }) => userLicences(db, input.userId)),
+        giveLicences: os.billing.giveLicences.use(admin).handler(({ context: { db, user }, input }) => giveLicences(db, user.id, input)),
+        cancelLicence: os.billing.cancelLicence.use(admin).handler(({ context: { db, user }, input }) => cancelLicence(db, user.id, input.licenceId)),
+        endLicence: os.billing.endLicence.use(admin).handler(({ context: { db, user }, input }) => endLicence(db, user.id, input.licenceId)),
     },
     announcements: {
         list: os.announcements.list.use(admin).handler(({ context: { db } }) => listAnnouncements(db)),

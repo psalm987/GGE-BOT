@@ -1,3 +1,6 @@
+/** Comes with `data.params`: a write that needs more accounts than users.max_bots allows, while billing is off. */
+export const PLAN_LIMIT = "PLAN_LIMIT"
+
 export type PlanOwner = {
     role: "user" | "admin"
     maxBots: number

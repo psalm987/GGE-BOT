@@ -1,9 +1,9 @@
-import { and, asc, count, eq, gt, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm"
+import { and, asc, count, eq, isNotNull, notExists, sql } from "drizzle-orm"
 import { BILLING_NOT_LIVE, PAYSTACK_NOT_CONFIGURED, type BillingStatus } from "@gge/contracts"
-import { appSettings, gameAccounts, gameLoginHash, isBillingLive, planPeriods, trialGameAccounts, users, type Db } from "@gge/db"
+import { appSettings, isBillingLive, licences, loadStanding, ownerColumns, users, type Db } from "@gge/db"
 import type { Env } from "../env.ts"
 import { audit } from "./audit.ts"
-import { grantTrial } from "./plans.ts"
+import { grantGoLive } from "./licences.ts"
 import { fail } from "../errors.ts"
 
 type Reader = Pick<Db, "select">
@@ -26,7 +26,7 @@ export async function requireBillingLive(db: Reader, role: "user" | "admin") {
 /** Players a go-live gives a trial to: active, email confirmed, and never had one. */
 const owedTrial = (db: Reader) => and(
     eq(users.status, "active"), eq(users.role, "user"), isNotNull(users.emailVerifiedAt),
-    notExists(db.select({ one: sql`1` }).from(planPeriods).where(and(eq(planPeriods.userId, users.id), eq(planPeriods.source, "trial")))),
+    notExists(db.select({ one: sql`1` }).from(licences).where(and(eq(licences.holderId, users.id), eq(licences.source, "trial")))),
 )
 
 export async function billingStatus(db: Reader, env: Env): Promise<BillingStatus> {
@@ -39,37 +39,30 @@ const setSwitch = (tx: Pick<Db, "insert">, billingLive: boolean) => tx.insert(ap
     .onConflictDoUpdate({ target: appSettings.id, set: { billingLive, updatedAt: new Date() } })
 
 /**
- * Turns plans on for every player. Each player owed a trial gets it in the same transaction, so nobody's bots stop
- * for want of a plan the moment the switch flips, and the game accounts they already have count as run on that trial.
- * A player an admin let run more than one bot keeps that many as their override, so a plan's smaller size stops
- * none of them. A repeat finds nobody owed a trial and no limit left to keep.
+ * Makes game accounts need a licence. Every account that may run at that moment gets time in the same transaction, so no
+ * bot stops: see grantGoLive. Does nothing when billing is already live.
  */
 export async function goLive(db: Db, env: Env, actorId: string) {
     if (!env.PAYSTACK_SECRET_KEY)
         throw fail("PRECONDITION_FAILED", PAYSTACK_NOT_CONFIGURED)
     await db.transaction(async tx => {
-        await setSwitch(tx, true)
+        await tx.insert(appSettings).values({ id: 1 }).onConflictDoNothing()
+        // First, so a player confirming their email waits here or this waits for them (see billingLiveForTrial).
+        const [settings] = await tx.select({ billingLive: appSettings.billingLive }).from(appSettings).for("update")
+        if (settings!.billingLive)
+            return
         const now = new Date()
-        const kept = await tx.update(users).set({ maxBotsOverride: sql`${users.maxBots}`, updatedAt: now })
-            .where(and(eq(users.status, "active"), eq(users.role, "user"), gt(users.maxBots, 1), isNull(users.maxBotsOverride)))
-            .returning({ id: users.id })
-        const owed = await tx.select({ id: users.id }).from(users).where(owedTrial(tx)).orderBy(asc(users.id))
-        for (const { id } of owed)
-            await grantTrial(tx, id, now)
-        const accounts = owed.length
-            ? await tx.select({ ownerId: gameAccounts.ownerId, serverId: gameAccounts.serverId, name: gameAccounts.name }).from(gameAccounts)
-                .where(inArray(gameAccounts.ownerId, owed.map(u => u.id))).orderBy(asc(gameAccounts.createdAt), asc(gameAccounts.id))
-            : []
-        // The oldest account keeps a game account that two players both have (a main under one, its event twin under the other).
-        const recorded = accounts.length
-            ? await tx.insert(trialGameAccounts).values(accounts.map(a => ({ accountHash: gameLoginHash(a), userId: a.ownerId })))
-                .onConflictDoNothing().returning({ hash: trialGameAccounts.accountHash })
-            : []
-        await audit(tx, { actorId, action: "admin.billing.go_live", meta: { trialsGranted: owed.length, gameAccountsRecorded: recorded.length, limitsKept: kept.length } })
+        // Before their accounts are read: one started in between would be missed, and its bot would stop.
+        const players = await tx.select({ ...ownerColumns, verified: sql<boolean>`${users.emailVerifiedAt} is not null` }).from(users)
+            .where(and(eq(users.status, "active"), eq(users.role, "user"))).orderBy(asc(users.id)).for("update")
+        const before = await loadStanding(tx, players, now)
+        await setSwitch(tx, true)
+        const { trials, gifts } = await grantGoLive(tx, players, before, now)
+        await audit(tx, { actorId, action: "admin.billing.go_live", meta: { trialsGranted: trials, accountsKeptRunning: gifts } })
     })
 }
 
-/** Puts every player back on users.max_bots. Periods, trials and everything bought stay as they are. */
+/** Puts every player back on users.max_bots. Licences stay as they are, and time already started runs on. */
 export async function backToFree(db: Db, actorId: string) {
     await db.transaction(async tx => {
         await setSwitch(tx, false)

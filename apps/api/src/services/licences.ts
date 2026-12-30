@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto"
 import { alias } from "drizzle-orm/pg-core"
-import { and, asc, desc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm"
 import {
     ACCOUNT_LICENSED, CODE_INVALID, CODE_REVOKED, CODE_USED, LICENCE_CANCELLED, LICENCE_USED, LICENCE_WAITING, TRIAL_GAME_ACCOUNT_USED,
-    codeFromBytes, licenceState, normalizeCode, type Licence, type LicenceSource,
+    codeFromBytes, licenceState, normalizeCode, type AdminLicence, type Licence, type LicenceSource,
 } from "@gge/contracts"
-import { appSettings, gameAccounts, gameLoginHash, gameSignIns, isBillingLive, licences, purchases, tellTrialStarted, users, type Db, type GameLogin } from "@gge/db"
+import { appSettings, gameAccounts, gameLoginHash, gameSignIns, isBillingLive, licences, loadStanding, purchases, tellTrialStarted, users, type Db, type GameLogin, type OwnerRow, type Standing } from "@gge/db"
 import { audit } from "./audit.ts"
 import { alertsChanged } from "./realtime.ts"
 import { claimTrialAccounts, releaseTrialAccount } from "./trial-guard.ts"
@@ -133,26 +133,26 @@ export async function useCode(db: Db, userId: string, { code: typed, accountId }
 export async function moveWaiting(tx: Tx, userId: string, before: GameLogin, after: GameLogin | null, now = new Date()) {
     const from = gameLoginHash(before)
     if (after && gameLoginHash(after) === from)
-        return { returned: false }
+        return false
     const accounts = await tx.select({ serverId: gameAccounts.serverId, name: gameAccounts.name }).from(gameAccounts).where(eq(gameAccounts.ownerId, userId))
     if (accounts.some(account => gameLoginHash(account) === from))
-        return { returned: false }
+        return false
     const waiting = (await tx.select().from(licences).where(onLogin(userId, from)).for("update")).find(licence => licenceState(licence, now) === "waiting")
     if (!waiting)
-        return { returned: false }
+        return false
     await tx.update(licences).set({ usedBy: null, usedAt: null, accountHash: null }).where(eq(licences.id, waiting.id))
     if (waiting.source === "trial")
         await releaseTrialAccount(tx, userId, from)
     await alertsChanged(tx, userId)
     if (!after)
-        return { returned: true }
+        return true
     try {
         await tx.transaction(sp => attach(sp, waiting, userId, after, now))
-        return { returned: false }
+        return false
     } catch (error) {
         const refusal = (error as { data?: { code?: string } }).data?.code
         if (refusal === LICENCE_WAITING || refusal === TRIAL_GAME_ACCOUNT_USED)
-            return { returned: true }
+            return true
         throw error
     }
 }
@@ -263,8 +263,78 @@ export async function giveLicences(db: Db, actorId: string, { userId, count, day
     })
 }
 
+/** What an account that could run before a go-live, and that no trial covers, gets so that its bot keeps running. */
+const GO_LIVE_GIFT_DAYS = 7
+
+/**
+ * A go-live's part, called right after it sets the switch, with the players locked in id order. Licences that waited on a
+ * login the bot has signed in to start, because a running bot won't sign in again. Then every account in `before`, the
+ * standing from before the switch, that may run and has no time gets some: the player's trial, or a gift.
+ */
+export async function grantGoLive(tx: Tx, players: (OwnerRow & { verified: boolean })[], before: Standing, now: Date) {
+    const started = await tx.update(licences)
+        .set({ startsAt: now, endsAt: sql`${now.toISOString()}::timestamptz + make_interval(hours => ${licences.days} * 24)` })
+        .from(gameSignIns)
+        .where(and(
+            eq(gameSignIns.userId, licences.usedBy), eq(gameSignIns.accountHash, licences.accountHash),
+            isNotNull(licences.usedAt), isNull(licences.startsAt), isNull(licences.revokedAt),
+        )).returning({ userId: licences.usedBy, source: licences.source, endsAt: licences.endsAt })
+    for (const { userId, source, endsAt } of started)
+        if (source === "trial")
+            await tellTrialStarted(tx, userId!, endsAt!)
+
+    const { cover } = await loadStanding(tx, players, now)
+    const accountsOf = Map.groupBy(before.accounts.filter(account => before.entitled.has(account.id)), account => account.ownerId)
+    const granted = { trials: 0, gifts: 0 }
+    for (const player of players) {
+        if (player.verified && await grantTrial(tx, player.id))
+            granted.trials++
+        let [trial] = await tx.select().from(licences)
+            .where(and(eq(licences.holderId, player.id), eq(licences.source, "trial"), isNull(licences.usedAt), isNull(licences.revokedAt)))
+        const oldestFirst = (accountsOf.get(player.id) ?? []).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : 1))
+        // A main and its event twin share their time, so each login is looked at once.
+        for (const account of new Map(oldestFirst.map(account => [gameLoginHash(account), account])).values()) {
+            if (cover.has(account.id))
+                continue
+            if (trial && await claimTrialAccounts(tx, player.id, [account])) {
+                await attach(tx, trial, player.id, account, now)
+                trial = undefined
+                continue
+            }
+            const [gift] = await mintLicences(tx, { holderId: player.id, source: "admin", days: GO_LIVE_GIFT_DAYS, note: "Given when licences went live" })
+            await attach(tx, gift!, player.id, account, now)
+            granted.gifts++
+        }
+    }
+    return granted
+}
+
 const holders = alias(users, "holders")
 const usedByUser = alias(users, "used_by_user")
+const granters = alias(users, "granters")
+
+/** Licences as admins see them, newest first. */
+export async function adminLicences(db: Reader, where: SQL | undefined, now = new Date()): Promise<AdminLicence[]> {
+    const rows = await db.select({ licence: licences, holder: holders.username, user: usedByUser.username, grantedBy: granters.username }).from(licences)
+        .leftJoin(purchases, eq(purchases.id, licences.purchaseId))
+        .leftJoin(holders, eq(holders.id, licences.holderId))
+        .leftJoin(usedByUser, eq(usedByUser.id, licences.usedBy))
+        .leftJoin(granters, eq(granters.id, licences.grantedBy))
+        .where(where).orderBy(desc(licences.createdAt), asc(licences.id))
+    const userIds = [...new Set(rows.flatMap(({ licence }) => licence.usedBy ?? []))]
+    const accounts = userIds.length
+        ? await db.select({ ownerId: gameAccounts.ownerId, serverId: gameAccounts.serverId, name: gameAccounts.name }).from(gameAccounts).where(inArray(gameAccounts.ownerId, userIds))
+        : []
+    const nameOn = new Map(accounts.map(account => [`${account.ownerId}:${gameLoginHash(account)}`, account.name]))
+    return rows.map(({ licence, holder, user, grantedBy }) => ({
+        id: licence.id, purchaseId: licence.purchaseId, source: licence.source, state: licenceState(licence, now), days: licence.days, code: licence.code,
+        holder: user ?? holder, account: nameOn.get(`${licence.usedBy}:${licence.accountHash}`) ?? null,
+        startsAt: licence.startsAt, endsAt: licence.endsAt, createdAt: licence.createdAt, grantedBy, note: licence.note,
+    }))
+}
+
+/** Every licence the user holds, used or bought. Join `purchases` on the licence's purchase to use it. */
+export const licencesOf = (userId: string) => or(eq(licences.holderId, userId), eq(licences.usedBy, userId), eq(purchases.buyerId, userId))
 
 /** The licences a player holds, used or bought, newest first. */
 export async function listLicences(db: Reader, userId: string, now = new Date()): Promise<Licence[]> {
@@ -273,7 +343,7 @@ export async function listLicences(db: Reader, userId: string, now = new Date())
             .leftJoin(purchases, eq(purchases.id, licences.purchaseId))
             .leftJoin(holders, eq(holders.id, licences.holderId))
             .leftJoin(usedByUser, eq(usedByUser.id, licences.usedBy))
-            .where(or(eq(licences.holderId, userId), eq(licences.usedBy, userId), eq(purchases.buyerId, userId)))
+            .where(licencesOf(userId))
             .orderBy(desc(licences.createdAt), asc(licences.id)),
         db.select({ id: gameAccounts.id, serverId: gameAccounts.serverId, name: gameAccounts.name }).from(gameAccounts)
             .where(eq(gameAccounts.ownerId, userId)).orderBy(desc(gameAccounts.externalEvent)),

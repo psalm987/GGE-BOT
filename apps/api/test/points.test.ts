@@ -2,8 +2,7 @@ import { randomUUID } from "node:crypto"
 import { asc, eq } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { BILLING_NOT_LIVE, NOT_ENOUGH_POINTS } from "@gge/contracts"
-import { appSettings, auditLog, planPeriods, pointsLedger, users } from "@gge/db"
-import { appendPeriod } from "../src/services/plans.ts"
+import { appSettings, auditLog, licences, pointsLedger, users } from "@gge/db"
 import { pointsBalance } from "../src/services/points.ts"
 import { startApi, type Api } from "./harness.ts"
 
@@ -16,11 +15,10 @@ beforeAll(async () => {
 })
 afterAll(() => api.close())
 
-const DAY = 24 * 60 * 60 * 1000
 const setBilling = (billingLive: boolean) => api.db.update(appSettings).set({ billingLive })
 type Refusal = { code: string; message: string; data?: { code?: string; params?: { count?: number } } }
 const refusal = (promise: Promise<unknown>) => promise.then(() => "ok", (e: Refusal) => `${e.code} ${e.data?.code}`)
-const periodsOf = (userId: string) => api.db.select().from(planPeriods).where(eq(planPeriods.userId, userId)).orderBy(asc(planPeriods.startsAt))
+const licencesOf = (userId: string) => api.db.select().from(licences).where(eq(licences.holderId, userId))
 const ledgerOf = (userId: string) => api.db.select().from(pointsLedger).where(eq(pointsLedger.userId, userId)).orderBy(asc(pointsLedger.id))
 
 /** A verified player holding `points`. */
@@ -34,15 +32,14 @@ async function player(points: number) {
 }
 
 describe("redeeming points", () => {
-    test("8 points buy 28 days of Basic and leave none", async () => {
+    test("8 points buy an unused 28-day licence and leave none", async () => {
         const p = await player(8)
-        expect(await p.api.billing.points({})).toMatchObject({ balance: 8, cost: 8, days: 28, plan: "basic", history: [{ delta: 8, reason: "admin" }] })
+        expect(await p.api.billing.points({})).toMatchObject({ balance: 8, cost: 8, history: [{ delta: 8, reason: "admin" }] })
 
-        const { balance, period } = await p.api.billing.redeemPoints({ idempotencyKey: randomUUID() })
+        const { balance, licenceId } = await p.api.billing.redeemPoints({ idempotencyKey: randomUUID() })
         expect(balance).toBe(0)
-        expect(period).toMatchObject({ planId: "basic", source: "points" })
-        expect(period.endsAt.getTime() - period.startsAt.getTime()).toBe(28 * DAY)
-        expect(await ledgerOf(p.id)).toMatchObject([{ delta: 8 }, { delta: -8, reason: "redeem", periodId: period.id }])
+        expect(await p.api.billing.licences()).toMatchObject([{ id: licenceId, source: "points", state: "unused", days: 28, usable: true }])
+        expect(await ledgerOf(p.id)).toMatchObject([{ delta: 8 }, { delta: -8, reason: "redeem", licenceId }])
         expect((await p.api.billing.points({})).history.map(h => h.delta)).toEqual([-8, 8])
     })
 
@@ -51,7 +48,7 @@ describe("redeeming points", () => {
         const results = await Promise.all([1, 2].map(() => refusal(p.api.billing.redeemPoints({ idempotencyKey: randomUUID() }))))
         expect(results.toSorted()).toEqual([`FORBIDDEN ${NOT_ENOUGH_POINTS}`, "ok"])
         expect(await pointsBalance(api.db, p.id)).toBe(0)
-        expect(await periodsOf(p.id)).toHaveLength(1)
+        expect(await licencesOf(p.id)).toHaveLength(1)
     })
 
     test("the same key twice deducts once and answers the same, even after more points arrive", async () => {
@@ -62,7 +59,7 @@ describe("redeeming points", () => {
         expect(await p.api.billing.redeemPoints({ idempotencyKey })).toEqual(first)
         expect(first.balance).toBe(8)
         expect(await pointsBalance(api.db, p.id)).toBe(13)
-        expect(await periodsOf(p.id)).toHaveLength(1)
+        expect(await licencesOf(p.id)).toHaveLength(1)
     })
 
     test("the same key sent twice at once deducts once", async () => {
@@ -86,7 +83,7 @@ describe("redeeming points", () => {
         const error = await p.api.billing.redeemPoints({ idempotencyKey: randomUUID() }).catch(e => e as Refusal)
         expect(error).toMatchObject({ code: "FORBIDDEN", message: "You need 1 more point to redeem.", data: { code: NOT_ENOUGH_POINTS, params: { count: 1 } } })
         expect(await pointsBalance(api.db, p.id)).toBe(7)
-        expect(await periodsOf(p.id)).toEqual([])
+        expect(await licencesOf(p.id)).toEqual([])
     })
 
     test("a negative balance refuses", async () => {
@@ -95,29 +92,27 @@ describe("redeeming points", () => {
         expect(error).toMatchObject({ message: "You need 11 more points to redeem.", data: { code: NOT_ENOUGH_POINTS, params: { count: 11 } } })
     })
 
-    test("the redeemed period queues right behind the one the player has", async () => {
-        const p = await player(8)
-        const existing = await api.db.transaction(tx => appendPeriod(tx, { userId: p.id, planId: "team", days: 10, source: "admin" }))
-        const { period } = await p.api.billing.redeemPoints({ idempotencyKey: randomUUID() })
-        expect(period.startsAt).toEqual(existing.endsAt)
-    })
-
-    test("the cost, days and plan follow the admin's settings", async () => {
+    test("the cost follows the admin's settings", async () => {
         const before = await admin.api.billing.settings()
-        expect(before).toEqual({ trialDays: 7, pointsRedeemCost: 8, pointsRedeemDays: 28, pointsRedeemPlan: "basic" })
-        expect(await admin.api.billing.updateSettings({ pointsRedeemCost: 3, pointsRedeemDays: 14, pointsRedeemPlan: "team" }))
-            .toEqual({ trialDays: 7, pointsRedeemCost: 3, pointsRedeemDays: 14, pointsRedeemPlan: "team" })
+        expect(before).toEqual({ trialDays: 7, pointsRedeemCost: 8, licencePriceMinor: null, licenceCurrency: null, licencePoints: 1 })
+        expect(await admin.api.billing.updateSettings({ pointsRedeemCost: 3 })).toEqual({ ...before, pointsRedeemCost: 3 })
         try {
             const p = await player(3)
-            const { balance, period } = await p.api.billing.redeemPoints({ idempotencyKey: randomUUID() })
-            expect(balance).toBe(0)
-            expect(period).toMatchObject({ planId: "team" })
-            expect(period.endsAt.getTime() - period.startsAt.getTime()).toBe(14 * DAY)
+            expect((await p.api.billing.redeemPoints({ idempotencyKey: randomUUID() })).balance).toBe(0)
         } finally {
             await admin.api.billing.updateSettings(before)
         }
         const entries = await api.db.select().from(auditLog).where(eq(auditLog.action, "admin.billing.settings"))
         expect(entries[0]).toMatchObject({ meta: { from: { pointsRedeemCost: 8 }, to: { pointsRedeemCost: 3 } } })
+    })
+
+    test("a price needs its currency, in one change or two", async () => {
+        const { updateSettings } = admin.api.billing
+        expect(await refusal(updateSettings({ licencePriceMinor: 849 }))).toBe("BAD_REQUEST PRICE_NEEDS_CURRENCY")
+        expect(await updateSettings({ licencePriceMinor: 849, licenceCurrency: "USD" })).toMatchObject({ licencePriceMinor: 849, licenceCurrency: "USD" })
+        expect(await updateSettings({ licencePriceMinor: 900 })).toMatchObject({ licencePriceMinor: 900, licenceCurrency: "USD" })
+        expect(await refusal(updateSettings({ licenceCurrency: null }))).toBe("BAD_REQUEST PRICE_NEEDS_CURRENCY")
+        expect(await updateSettings({ licencePriceMinor: null, licenceCurrency: null })).toMatchObject({ licencePriceMinor: null, licenceCurrency: null })
     })
 
     test("settings outside their bounds are refused", async () => {
@@ -160,6 +155,6 @@ describe("while billing is off", () => {
         expect(await refusal(p.api.billing.points({}))).toBe(`FORBIDDEN ${BILLING_NOT_LIVE}`)
         expect(await refusal(p.api.billing.redeemPoints({ idempotencyKey: randomUUID() }))).toBe(`FORBIDDEN ${BILLING_NOT_LIVE}`)
         expect(await pointsBalance(api.db, p.id)).toBe(8)
-        expect(await periodsOf(p.id)).toEqual([])
+        expect(await licencesOf(p.id)).toEqual([])
     })
 })

@@ -1,16 +1,16 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
 import {
-    appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, latestItemVersions, loadPlanOwners, planOwnerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, servers, users, virtualPresets,
-    type Db, type OwnerPlan,
+    appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, gameLoginHash, latestItemVersions, loadStanding, ownerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, servers, users, virtualPresets,
+    type Db,
 } from "@gge/db"
 import { sealFor } from "@gge/crypto"
 import {
-    NO_PLAN, PLAN_LIMIT, PluginSettingsError, TRIAL_GAME_ACCOUNT_USED, attackPluginLimit, channelChoices, countedAccounts, entitledAccountIds, normalizePluginSettings, orderedItems, planRunsMessage, scheduleState,
-    storedSchedule, twinMainIds, userChannel, withLatestItems,
+    ACCOUNT_LIMIT, MAX_ACCOUNTS, NO_LICENCE, PLAN_LIMIT, PluginSettingsError, attackPluginLimit, channelChoices, countedAccounts, normalizePluginSettings, orderedItems, planRunsMessage, scheduleState,
+    storedSchedule, userChannel, withLatestItems,
     type GameItem, type GameItemKind, type LocaleCode, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
 } from "@gge/contracts"
 import { isUniqueViolation } from "../context.ts"
-import { claimTrialAccounts } from "./trial-guard.ts"
+import { moveWaiting, refuseLicensed } from "./licences.ts"
 import { fail } from "../errors.ts"
 import { assertChoicesVerified } from "./discord-channels.ts"
 import { emailLocale } from "./email.ts"
@@ -124,67 +124,37 @@ const duplicate = (error: unknown) => {
     throw error
 }
 
-const planColumns = {
+const countedColumns = {
     ownerId: gameAccounts.ownerId, id: gameAccounts.id, serverId: gameAccounts.serverId,
     name: gameAccounts.name, externalEvent: gameAccounts.externalEvent, createdAt: gameAccounts.createdAt,
 }
 
 type Reader = Pick<Db, "select">
-const ownerAccounts = (db: Reader, ownerId: string) => db.select(planColumns).from(gameAccounts).where(eq(gameAccounts.ownerId, ownerId))
+const ownerAccounts = (db: Reader, ownerId: string) => db.select(countedColumns).from(gameAccounts).where(eq(gameAccounts.ownerId, ownerId))
 
-/** Which of these owners' accounts are twins and which their plans let run. */
-async function planStanding(db: Reader, ownerIds: string[]) {
-    const twins = new Set<string>()
-    const entitled = new Set<string>()
-    if (!ownerIds.length)
-        return { twins, entitled }
-    const [rows, accounts] = await Promise.all([
-        db.select(planOwnerColumns).from(users).where(inArray(users.id, ownerIds)),
-        db.select(planColumns).from(gameAccounts).where(inArray(gameAccounts.ownerId, ownerIds)),
-    ])
-    const byOwner = Map.groupBy(accounts, a => a.ownerId)
-    for (const [ownerId, owner] of await loadPlanOwners(db, rows, new Date())) {
-        const mine = byOwner.get(ownerId) ?? []
-        for (const id of twinMainIds(mine).keys())
-            twins.add(id)
-        for (const id of entitledAccountIds(owner, mine))
-            entitled.add(id)
-    }
-    return { twins, entitled }
-}
+const standingOf = async (db: Reader, ownerIds: string[]) =>
+    loadStanding(db, ownerIds.length ? await db.select(ownerColumns).from(users).where(inArray(users.id, ownerIds)) : [])
 
-/** Locks the owner's row, so plan checks and the writes they guard take turns with each other and with admin plan changes. */
-async function lockPlan(tx: Reader, ownerId: string): Promise<OwnerPlan> {
-    const [row] = await tx.select(planOwnerColumns).from(users).where(eq(users.id, ownerId)).for("update")
-    if (!row)
+/** Locks the owner's row, so these checks and the writes they guard take turns with each other and with changes to the owner's licences and limit. */
+async function lockOwner(tx: Reader, ownerId: string) {
+    const [owner] = await tx.select(ownerColumns).from(users).where(eq(users.id, ownerId)).for("update")
+    if (!owner)
         throw fail("NOT_FOUND", "USER_NOT_FOUND")
-    return (await loadPlanOwners(tx, [row], new Date())).get(ownerId)!
+    return { owner, ...await loadStanding(tx, [owner]) }
 }
+type Locked = Awaited<ReturnType<typeof lockOwner>>
 
-type PlanLimit = { context: "add" | "change" | "start" | "none"; count: number }
-
-/** Why the plan refuses a write. `overLimit` says which write, for a player who has a plan and is past what it covers. */
-const planRefusal = (owner: OwnerPlan, overLimit: PlanLimit) => owner.noPlan ? fail("FORBIDDEN", NO_PLAN) : fail("FORBIDDEN", PLAN_LIMIT, overLimit)
-
-/**
- * One free trial per game account: while the owner is on theirs, the accounts they run are marked as used, and one that
- * another user's trial already ran is refused. Off while billing is, and for anyone on a paid plan.
- */
-async function keepTrialAccountsOnce(tx: Pick<Db, "select" | "insert">, owner: OwnerPlan, ownerId: string, running: { serverId: number; name: string }[]) {
-    if (owner.onTrial && !await claimTrialAccounts(tx, ownerId, running))
-        throw fail("FORBIDDEN", TRIAL_GAME_ACCOUNT_USED)
-}
-
-/** Runs a write that may change which accounts count, and refuses it if it grows the counted total past the plan. */
-async function keepWithinPlan<T>(tx: Reader, ownerId: string, change: (owner: OwnerPlan) => Promise<T>, refusal: PlanLimit["context"]) {
-    const owner = await lockPlan(tx, ownerId)
-    const before = countedAccounts(await ownerAccounts(tx, ownerId))
-    const result = await change(owner)
+/** Runs a write that may change which accounts count, and refuses it if it grows the counted total past what the owner may have. */
+async function keepWithinLimit<T>(tx: Reader, ownerId: string, change: (locked: Locked) => Promise<T>, context: "add" | "change") {
+    const locked = await lockOwner(tx, ownerId)
+    const { owner, billingLive } = locked
+    const result = await change(locked)
     if (owner.role !== "admin") {
         // Growth is what's refused, so a player already over a lowered limit can still edit what they have.
         const after = countedAccounts(await ownerAccounts(tx, ownerId))
-        if (after > owner.maxBots && after > before)
-            throw planRefusal(owner, { context: refusal, count: owner.maxBots })
+        const limit = billingLive ? MAX_ACCOUNTS : owner.maxBots
+        if (after > limit && after > countedAccounts(locked.accounts))
+            throw billingLive ? fail("FORBIDDEN", ACCOUNT_LIMIT, { count: limit }) : fail("FORBIDDEN", PLAN_LIMIT, { context, count: limit })
     }
     return result
 }
@@ -209,7 +179,7 @@ export async function listAccounts(db: Db, where: SQL | undefined, page?: { limi
     const ids = rows.map(r => r.account.id)
     const [settings, standing, latest] = await Promise.all([
         ids.length ? db.select().from(pluginSettings).where(inArray(pluginSettings.accountId, ids)) : [],
-        planStanding(db, [...new Set(rows.map(r => r.account.ownerId))]),
+        standingOf(db, [...new Set(rows.map(r => r.account.ownerId))]),
         latestItemVersions(db),
     ])
     const catalog = latest.size ? await loadCatalog(db) : []
@@ -222,8 +192,9 @@ export async function listAccounts(db: Db, where: SQL | undefined, page?: { limi
         desiredState: account.desiredState,
         externalEvent: account.externalEvent,
         createdAt: account.createdAt,
-        isTwin: standing.twins.has(account.id),
+        isTwin: standing.mainOf.has(account.id),
         entitled: standing.entitled.has(account.id),
+        licence: standing.cover.get(account.id) ?? null,
         ...scheduleOf(account, now),
         plugins: withLatestItems(catalog, Object.fromEntries(settings
             .filter(s => s.accountId === account.id)
@@ -257,7 +228,7 @@ export async function createAccount(db: Db, sealKey: string, ownerId: string,
     input: { name: string; serverId: number; password: string; externalEvent: boolean; plugins: PluginSettings; schedule: Schedule | null }) {
     await assertServer(db, input.serverId)
     const settings = await validSettings(db, ownerId, null, input.plugins)
-    const id = await db.transaction(tx => keepWithinPlan(tx, ownerId, async () => {
+    const id = await db.transaction(tx => keepWithinLimit(tx, ownerId, async () => {
         const [account] = await tx.insert(gameAccounts).values({
             ownerId,
             name: input.name,
@@ -278,26 +249,37 @@ export async function updateAccount(db: Db, sealKey: string, ownerId: string,
     if (input.serverId !== undefined)
         await assertServer(db, input.serverId)
     const settings = input.plugins && await validSettings(db, ownerId, input.id, input.plugins)
-    await db.transaction(tx => keepWithinPlan(tx, ownerId, async owner => {
-        const [account] = await tx.update(gameAccounts).set({
-            ...(input.name !== undefined && { name: input.name }),
-            ...(input.serverId !== undefined && { serverId: input.serverId }),
+    const licenceReturned = await db.transaction(tx => keepWithinLimit(tx, ownerId, async ({ accounts, billingLive }) => {
+        const before = accounts.find(account => account.id === input.id)
+        if (!before)
+            throw fail("NOT_FOUND", "ACCOUNT_NOT_FOUND")
+        const after = { serverId: input.serverId ?? before.serverId, name: input.name ?? before.name }
+        if (billingLive && gameLoginHash(after) !== gameLoginHash(before))
+            await refuseLicensed(tx, ownerId, before)
+        await tx.update(gameAccounts).set({
+            ...after,
             ...(input.externalEvent !== undefined && { externalEvent: input.externalEvent }),
             ...(input.password !== undefined && { passwordSealed: sealFor(sealKey, input.password) }),
             ...(input.schedule !== undefined && { schedule: input.schedule }),
             updatedAt: new Date(),
-        }).where(ownedBy(ownerId, [input.id])).returning({ serverId: gameAccounts.serverId, name: gameAccounts.name, desiredState: gameAccounts.desiredState })
-        // Renaming a running account must not slip a used game account past the trial check that starting it makes.
-        if (account?.desiredState === "running" && (input.name !== undefined || input.serverId !== undefined))
-            await keepTrialAccountsOnce(tx, owner, ownerId, [account])
+        }).where(eq(gameAccounts.id, input.id))
         if (settings)
             await replaceSettings(tx, input.id, settings)
+        return await moveWaiting(tx, ownerId, before, after) && billingLive
     }, "change")).catch(duplicate)
-    return getOwnedAccount(db, ownerId, input.id)
+    return { ...await getOwnedAccount(db, ownerId, input.id), licenceReturned }
 }
 
 export async function removeAccounts(db: Db, ownerId: string, ids: string[]) {
-    return db.delete(gameAccounts).where(ownedBy(ownerId, ids)).returning({ id: gameAccounts.id })
+    return db.transaction(async tx => {
+        const { billingLive } = await lockOwner(tx, ownerId)
+        const removed = await tx.delete(gameAccounts).where(ownedBy(ownerId, ids)).returning({ id: gameAccounts.id, serverId: gameAccounts.serverId, name: gameAccounts.name })
+        let licenceReturned = false
+        for (const account of removed)
+            if (await moveWaiting(tx, ownerId, account, null))
+                licenceReturned = billingLive
+        return { removed: removed.map(({ id }) => id), licenceReturned }
+    })
 }
 
 /** Starts or stops the matching accounts and tells each owner's open tabs, both or neither. */
@@ -313,26 +295,20 @@ export async function setDesiredState(db: Pick<Db, "transaction">, where: SQL | 
     })
 }
 
-/** Starts the owner's listed accounts, all or none: refused if any of them is beyond what the plan runs. */
+/** Starts the owner's listed accounts, all or none: refused if any of them may not run. */
 export async function startAccounts(db: Db, ownerId: string, ids: string[]) {
     return db.transaction(async tx => {
-        const owner = await lockPlan(tx, ownerId)
-        const accounts = await ownerAccounts(tx, ownerId)
-        const entitled = entitledAccountIds(owner, accounts)
-        const starting = accounts.filter(a => ids.includes(a.id))
-        if (starting.some(a => !entitled.has(a.id)))
-            throw planRefusal(owner, planRunsMessage(owner.maxBots).params)
-        await keepTrialAccountsOnce(tx, owner, ownerId, starting)
+        const { owner, accounts, entitled, billingLive } = await lockOwner(tx, ownerId)
+        if (accounts.some(account => ids.includes(account.id) && !entitled.has(account.id)))
+            throw billingLive ? fail("FORBIDDEN", NO_LICENCE) : fail("FORBIDDEN", PLAN_LIMIT, planRunsMessage(owner.maxBots).params)
         return setDesiredState(tx, ownedBy(ownerId, ids), "running")
     })
 }
 
-/** Stops the owner's running accounts their plan no longer covers. Call it in the transaction that changed the plan. */
+/** Stops the owner's running accounts that may no longer run. Call it in the transaction that changed their role or limit. */
 export async function stopUnentitled(tx: Pick<Db, "select" | "transaction">, ownerId: string): Promise<string[]> {
-    const owner = await lockPlan(tx, ownerId)
-    const accounts = await ownerAccounts(tx, ownerId)
-    const entitled = entitledAccountIds(owner, accounts)
-    const over = accounts.filter(a => !entitled.has(a.id)).map(a => a.id)
+    const { accounts, entitled } = await lockOwner(tx, ownerId)
+    const over = accounts.filter(account => !entitled.has(account.id)).map(account => account.id)
     if (!over.length)
         return []
     const stopped = await setDesiredState(tx, and(inArray(gameAccounts.id, over), eq(gameAccounts.desiredState, "running")), "stopped")

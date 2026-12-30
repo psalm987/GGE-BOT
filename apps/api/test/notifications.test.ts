@@ -202,7 +202,7 @@ describe("emailing notifications", () => {
         expect(digestsTo(alice.email)[0]!.text).toContain("Raider is attacking Keep on Ironhold")
     })
 
-    test("a notice about the plan, which has no server, is emailed under its own title", async () => {
+    test("a notice about licences, which has no server, is emailed under its own title", async () => {
         const alice = await player()
         await notify(alice.id, { kind: "trial_started", data: { endsAt: "2031-02-10T09:30:00.000Z" } })
 
@@ -211,11 +211,11 @@ describe("emailing notifications", () => {
         const [digest, ...more] = digestsTo(alice.email)
         expect(more).toEqual([])
         expect(digest!.subject).toBe("Your free trial has started")
-        expect(digest!.text).toContain("Your bots can run on the Basic plan until Feb 10, 2031, 09:30 AM UTC.")
+        expect(digest!.text).toContain("Your bot can run until Feb 10, 2031, 09:30 AM UTC.")
         expect(digest!.text).not.toMatch(/started \(|undefined|stopped and won't start/)
     })
 
-    test("a notice about the plan and a stopped bot go out together, each headed as it should be", async () => {
+    test("a notice about licences and a stopped bot go out together, each headed as it should be", async () => {
         const alice = await player()
         await notify(alice.id, banned("Ironhold"))
         await notify(alice.id, { kind: "plan_expiring", data: { endsAt: "2031-02-10T09:30:00.000Z", daysLeft: 1 } })
@@ -225,20 +225,20 @@ describe("emailing notifications", () => {
         const [digest] = digestsTo(alice.email)
         expect(digest!.subject).toBe("2 updates on your NeiseBot account")
         expect(digest!.text).toContain("Ironhold was banned (India 1)")
-        expect(digest!.text).toContain("Your plan ends in 1 day\n")
+        expect(digest!.text).toContain("Licence time ends in 1 day\n")
         expect(digest!.text).not.toContain("undefined")
     })
 
     test("a digest reads in the player's language, dates in its format", async () => {
         const hans = await player()
         await api.db.update(users).set({ locale: "de" }).where(eq(users.id, hans.id))
-        await notify(hans.id, { kind: "plan_expiring", data: { endsAt: "2031-02-10T09:30:00.000Z", daysLeft: 7 } })
+        await notify(hans.id, { kind: "plan_expiring", data: { endsAt: "2031-02-10T09:30:00.000Z", daysLeft: 7, accounts: [{ name: "Ritter", endsAt: "2031-02-10T09:30:00.000Z" }] } })
 
         await api.mailTick()
 
         const [digest] = digestsTo(hans.email)
         const de = serverT("de")
-        expect(digest!.text).toContain(de("plan_expiring.body", { ns: "notifications", endsAt: "2031-02-10T09:30:00.000Z" }))
+        expect(digest!.text).toContain(de("plan_expiring.body", { ns: "notifications" }))
         expect(digest!.text).toContain("10. Feb. 2031, 09:30 UTC")
         expect(digest!.text).toContain(de("plan_expiring.title", { ns: "notifications", count: 7 }))
         expect(digest!.html).toContain('lang="de" dir="ltr"')
@@ -249,13 +249,13 @@ describe("emailing notifications", () => {
         await api.db.update(users).set({ detectedLocale: "de" }).where(eq(users.id, hans.id))
         await notify(hans.id, { kind: "plan_expired", data: { endedAt: "2031-02-10T09:30:00.000Z" } })
         await api.mailTick()
-        expect(digestsTo(hans.email)[0]!.text).toContain(serverT("de")("plan_expired.body", { ns: "notifications", endedAt: "2031-02-10T09:30:00.000Z" }))
+        expect(digestsTo(hans.email)[0]!.text).toContain(serverT("de")("plan_expired.body", { ns: "notifications" }))
 
         const chosen = await player()
         await api.db.update(users).set({ locale: "en", detectedLocale: "de" }).where(eq(users.id, chosen.id))
         await notify(chosen.id, { kind: "plan_expired", data: { endedAt: "2031-02-10T09:30:00.000Z" } })
         await api.mailTick()
-        expect(digestsTo(chosen.email)[0]!.text).toContain("It ended at Feb 10, 2031, 09:30 AM UTC")
+        expect(digestsTo(chosen.email)[0]!.text).toContain("A bot whose time has ended is stopped.")
     })
 
     test("shutoff emails are off until the player turns them on", async () => {

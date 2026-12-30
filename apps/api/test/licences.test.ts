@@ -150,7 +150,7 @@ describe("codes", () => {
         await useCode(api.db, p, { code: code!, accountId: typo }, now)
         await api.db.transaction(async tx => {
             await tx.delete(gameAccounts).where(eq(gameAccounts.id, typo))
-            expect(await moveWaiting(tx, p, login("Tpyo"), null, now)).toEqual({ returned: true })
+            expect(await moveWaiting(tx, p, login("Tpyo"), null, now)).toBe(true)
         })
         const theirs = await newAccount(buyer, "Buyer")
         expect(await refusal(useCode(api.db, buyer, { code: code!, accountId: theirs }, now))).toBe("CODE_USED")
@@ -188,7 +188,7 @@ describe("correcting or removing an account whose licence waits", () => {
 
     test("a new login: it waits there", async () => {
         const { p, account, id } = await waitingOn("m1", "Old")
-        expect(await rename(p, account, "Old", "New")).toEqual({ returned: false })
+        expect(await rename(p, account, "Old", "New")).toBe(false)
         expect(await row(id)).toMatchObject({ accountHash: gameLoginHash(login("New")), startsAt: null, usedBy: p })
     })
 
@@ -213,27 +213,27 @@ describe("correcting or removing an account whose licence waits", () => {
         const { p, account, id } = await waitingOn("m4", "Old")
         const twin = await newAccount(p, "Taken", { externalEvent: true })
         await use(p, (await give(p)).id, twin)
-        expect(await rename(p, account, "Old", "Taken")).toEqual({ returned: true })
+        expect(await rename(p, account, "Old", "Taken")).toBe(true)
         expect(await row(id)).toMatchObject({ usedAt: null, usedBy: null, accountHash: null, holderId: p })
     })
 
     test("a change of capitals only leaves it alone", async () => {
         const { p, account, id } = await waitingOn("m5", "Old")
-        expect(await rename(p, account, "Old", "OLD")).toEqual({ returned: false })
+        expect(await rename(p, account, "Old", "OLD")).toBe(false)
         expect((await row(id)).accountHash).toBe(gameLoginHash(login("Old")))
     })
 
     test("an event twin that still has the old login keeps it", async () => {
         const { p, account, id } = await waitingOn("m6", "Pair")
         await newAccount(p, "Pair", { externalEvent: true })
-        expect(await rename(p, account, "Pair", "Solo")).toEqual({ returned: false })
+        expect(await rename(p, account, "Pair", "Solo")).toBe(false)
         expect((await row(id)).accountHash).toBe(gameLoginHash(login("Pair")))
     })
 
     test("a trial gives up its claim on the mistyped login, and comes back unused from one another trial ran", async () => {
         const { p, account, id } = await waitingOn("m7", "Stranger", "trial")
         const { p: other } = await waitingOn("m8", "Claimed", "trial", true)
-        expect(await rename(p, account, "Stranger", "Claimed")).toEqual({ returned: true })
+        expect(await rename(p, account, "Stranger", "Claimed")).toBe(true)
         expect((await row(id)).usedAt).toBeNull()
         expect(await api.db.select({ userId: trialGameAccounts.userId, hash: trialGameAccounts.accountHash }).from(trialGameAccounts))
             .toEqual([{ userId: other, hash: gameLoginHash(login("Claimed")) }])

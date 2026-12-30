@@ -11,6 +11,8 @@ export type LicenceSource = typeof LICENCE_SOURCES[number]
 export const LICENCE_STATES = ["unused", "waiting", "queued", "running", "ended", "cancelled"] as const
 export type LicenceState = typeof LICENCE_STATES[number]
 
+/** A free trial used on a game account that another user's trial already ran. */
+export const TRIAL_GAME_ACCOUNT_USED = "TRIAL_GAME_ACCOUNT_USED"
 /** A player started a game account that has no time. */
 export const NO_LICENCE = "NO_LICENCE"
 /** A second licence for a game account whose first still waits for the bot to sign in. */

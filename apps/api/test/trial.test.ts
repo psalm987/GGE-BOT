@@ -1,9 +1,8 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
-import { NO_PLAN, PLAN_LIMIT, TRIAL_GAME_ACCOUNT_USED } from "@gge/contracts"
-import { appSettings, auditLog, gameAccounts, notifications, planPeriods, trialGameAccounts, users } from "@gge/db"
+import { NO_LICENCE, PLAN_LIMIT, TRIAL_GAME_ACCOUNT_USED } from "@gge/contracts"
+import { appSettings, auditLog, gameAccounts, licences, notifications, recordSignIn, trialGameAccounts, users } from "@gge/db"
 import { sealFor } from "@gge/crypto"
-import { appendPeriod, grantTrial } from "../src/services/plans.ts"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
 
 const DAY = 24 * 60 * 60 * 1000
@@ -20,7 +19,7 @@ describe("with a Paystack key", () => {
 
     const setBilling = (billingLive: boolean) => api.db.update(appSettings).set({ billingLive })
     const idOf = async (username: string) => (await api.db.select({ id: users.id }).from(users).where(eq(users.username, username)))[0]!.id
-    const periodsOf = (userId: string) => api.db.select().from(planPeriods).where(eq(planPeriods.userId, userId))
+    const licencesOf = (userId: string) => api.db.select().from(licences).where(eq(licences.holderId, userId)).orderBy(licences.createdAt)
     const noticesOf = async (userId: string) => (await api.db.select().from(notifications).where(eq(notifications.userId, userId)))
         .map(n => ({ kind: n.kind, data: n.data, accountId: n.accountId }))
     const audited = async (action: string) => (await api.db.select().from(auditLog).where(eq(auditLog.action, action))).at(-1)
@@ -39,7 +38,7 @@ describe("with a Paystack key", () => {
     describe("while billing is off", () => {
         test("confirming an email grants no trial", async () => {
             const p = await verifiedByLink("freebie")
-            expect(await periodsOf(p.id)).toEqual([])
+            expect(await licencesOf(p.id)).toEqual([])
         })
 
         test("no game account is recorded when one starts", async () => {
@@ -50,156 +49,169 @@ describe("with a Paystack key", () => {
         })
     })
 
-    describe("grantTrial", () => {
-        test("gives trial_days of Basic once, and a second call changes nothing", async () => {
-            const [user] = await api.db.insert(users).values({ username: "twice", passwordHash: "x" }).returning()
-            const now = new Date("2026-03-01T10:00:00Z")
-            const first = await api.db.transaction(tx => grantTrial(tx, user!.id, now))
-            expect(first).toMatchObject({ planId: "basic", source: "trial", startsAt: now, endsAt: new Date(now.getTime() + 7 * DAY) })
-            expect(await api.db.transaction(tx => grantTrial(tx, user!.id, new Date(now.getTime() + 30 * DAY)))).toBeUndefined()
-            expect(await periodsOf(user!.id)).toHaveLength(1)
-            expect(await noticesOf(user!.id)).toEqual([{ kind: "trial_started", data: { endsAt: "2026-03-08T10:00:00.000Z" }, accountId: null }])
-        })
-
-        test("two at the same moment grant one trial", async () => {
-            const [user] = await api.db.insert(users).values({ username: "racer", passwordHash: "x" }).returning()
-            const results = await Promise.all(Array.from({ length: 4 }, () => api.db.transaction(tx => grantTrial(tx, user!.id))))
-            expect(results.filter(Boolean)).toHaveLength(1)
-            expect(await periodsOf(user!.id)).toHaveLength(1)
-            expect(await noticesOf(user!.id)).toHaveLength(1)
-        })
-    })
-
     describe("going live", () => {
         afterAll(() => setBilling(false))
 
-        test("gives every active, verified player one trial and records their game accounts, once", async () => {
+        const signIn = (userId: string, name: string) => api.db.transaction(tx => recordSignIn(tx, userId, { serverId: 26, name }))
+        const statesOf = async (p: Awaited<ReturnType<Api["player"]>>) => (await p.api.accounts.list()).map(a => ({ id: a.id, entitled: a.entitled, desiredState: a.desiredState }))
+        const goLive = () => admin.api.billing.setLive({ live: true })
+
+        test("gives every active, verified player one trial, and starts it on the account that runs", async () => {
             const owed = await api.player("owed")
             const owedId = await idOf("owed")
             const running = await seedAccount(owedId, "OwedMain", { desiredState: "running" })
             await seedAccount(owedId, "owedmain", { externalEvent: true })
+            await signIn(owedId, "OwedMain")
             await api.signup("unverified")
             await api.player("disabled")
             await api.db.update(users).set({ status: "disabled" }).where(eq(users.username, "disabled"))
-            await api.player("paying")
-            const paying = await idOf("paying")
-            const paid = await api.db.transaction(tx => appendPeriod(tx, { userId: paying, planId: "team", days: 28, source: "admin" }))
+            await api.player("noaccounts")
 
             const before = await admin.api.billing.status()
             expect(before).toMatchObject({ billingLive: false, paystackConfigured: true })
-            const trialsBefore = (await api.db.select().from(planPeriods).where(eq(planPeriods.source, "trial"))).length
+            expect(await goLive()).toEqual({ billingLive: true, paystackConfigured: true, paystackMode: "test", usersGettingTrial: 0 })
 
-            expect(await admin.api.billing.setLive({ live: true })).toEqual({ billingLive: true, paystackConfigured: true, paystackMode: "test", usersGettingTrial: 0 })
-
-            const trials = await api.db.select().from(planPeriods).where(eq(planPeriods.source, "trial"))
-            expect(trials.length - trialsBefore).toBe(before.usersGettingTrial)
-            const [trial] = await periodsOf(owedId)
-            expect(trial).toMatchObject({ planId: "basic", source: "trial" })
-            expect(trial!.endsAt.getTime() - trial!.startsAt.getTime()).toBe(7 * DAY)
-            expect(await noticesOf(owedId)).toEqual([{ kind: "trial_started", data: { endsAt: trial!.endsAt.toISOString() }, accountId: null }])
-            expect(await periodsOf(await idOf("unverified"))).toEqual([])
-            expect(await periodsOf(await idOf("disabled"))).toEqual([])
-            expect(await periodsOf(await idOf("boss"))).toEqual([])
-            // The trial of a player who already has time queues behind it.
-            expect((await periodsOf(paying)).find(p => p.source === "trial")!.startsAt).toEqual(paid.endsAt)
-            // A main and its twin are one game account.
+            const trials = await api.db.select().from(licences).where(eq(licences.source, "trial"))
+            expect(trials).toHaveLength(before.usersGettingTrial)
+            const [trial] = await licencesOf(owedId)
+            expect(trial).toMatchObject({ source: "trial", days: 7, usedBy: owedId })
+            expect(trial!.endsAt!.getTime() - trial!.startsAt!.getTime()).toBe(7 * DAY)
+            expect(await noticesOf(owedId)).toEqual([{ kind: "trial_started", data: { endsAt: trial!.endsAt!.toISOString() }, accountId: null }])
+            expect(await licencesOf(await idOf("noaccounts"))).toMatchObject([{ source: "trial", usedAt: null }])
+            for (const none of ["unverified", "disabled", "boss"])
+                expect(await licencesOf(await idOf(none)), none).toEqual([])
+            // A main and its twin are one game account, and both keep running.
             expect(await api.db.select().from(trialGameAccounts).where(eq(trialGameAccounts.userId, owedId))).toHaveLength(1)
-            expect(await audited("admin.billing.go_live")).toMatchObject({ meta: { trialsGranted: before.usersGettingTrial } })
+            expect((await owed.api.accounts.list()).every(a => a.entitled)).toBe(true)
+            expect(await statesOf(owed)).toContainEqual({ id: running, entitled: true, desiredState: "running" })
+            expect(await audited("admin.billing.go_live")).toMatchObject({ meta: { trialsGranted: before.usersGettingTrial, accountsKeptRunning: 0 } })
 
-            // Nothing stopped: the account that ran before still may.
-            expect(await owed.api.accounts.list()).toContainEqual(expect.objectContaining({ id: running, entitled: true, desiredState: "running" }))
-
-            await admin.api.billing.setLive({ live: true })
-            expect(await api.db.select().from(planPeriods).where(eq(planPeriods.source, "trial"))).toHaveLength(trials.length)
-            expect(await audited("admin.billing.go_live")).toMatchObject({ meta: { trialsGranted: 0, gameAccountsRecorded: 0 } })
+            const entry = await audited("admin.billing.go_live")
+            await goLive()
+            expect(await api.db.select().from(licences).where(eq(licences.source, "trial"))).toHaveLength(trials.length)
+            expect(await audited("admin.billing.go_live"), "a repeat does nothing").toEqual(entry)
         })
 
-        test("a player an admin let run three bots keeps all three, on the trial and on a later Basic plan", async () => {
+        test("a player an admin let run three bots keeps all three: one on the trial, the others on 7 days as a gift", async () => {
             await setBilling(false)
             const p = await api.player("triple")
             const id = await idOf("triple")
             await api.db.update(users).set({ maxBots: 3 }).where(eq(users.id, id))
-            const running = [
-                await seedAccount(id, "Triple1", { desiredState: "running" }),
-                await seedAccount(id, "Triple2", { desiredState: "running" }),
-                await seedAccount(id, "Triple3", { desiredState: "running" }),
-            ]
-            const allRun = async () => expect((await p.api.accounts.list()).map(a => ({ id: a.id, entitled: a.entitled, desiredState: a.desiredState })))
-                .toEqual(running.map(accountId => ({ id: accountId, entitled: true, desiredState: "running" })))
+            const running = []
+            for (const name of ["Triple1", "Triple2", "Triple3"]) {
+                running.push(await seedAccount(id, name, { desiredState: "running" }))
+                await signIn(id, name)
+            }
+            await seedAccount(id, "Triple4")
 
-            await admin.api.billing.setLive({ live: true })
+            await goLive()
 
-            expect(await periodsOf(id)).toMatchObject([{ planId: "basic", source: "trial" }])
-            await allRun()
-            expect(await audited("admin.billing.go_live")).toMatchObject({ meta: { limitsKept: 1 } })
-
-            await api.db.delete(planPeriods).where(eq(planPeriods.userId, id))
-            await api.db.transaction(tx => appendPeriod(tx, { userId: id, planId: "basic", days: 28, source: "purchase" }))
-            await allRun()
-
-            await admin.api.billing.setLive({ live: true })
-            expect(await audited("admin.billing.go_live")).toMatchObject({ meta: { limitsKept: 0 } })
+            expect((await statesOf(p)).filter(a => a.entitled)).toEqual(running.map(accountId => ({ id: accountId, entitled: true, desiredState: "running" })))
+            const held = await licencesOf(id)
+            expect(held.map(l => [l.source, l.days]).toSorted()).toEqual([["admin", 7], ["admin", 7], ["trial", 7]])
+            expect(held.every(l => l.startsAt !== null)).toBe(true)
+            expect(await audited("admin.billing.go_live")).toMatchObject({ meta: { accountsKeptRunning: 2 } })
         })
 
-        test("confirming an email grants exactly one 7-day trial", async () => {
+        test("a licence that waited while billing was off starts, and a player with time gets no gift for that account", async () => {
+            await setBilling(true)
+            const p = await api.player("prepaid")
+            const id = await idOf("prepaid")
+            const accountId = await seedAccount(id, "Prepaid", { desiredState: "running" })
+            await admin.api.billing.giveLicences({ userId: id, count: 1, days: 28, note: "paid early" })
+            const [bought] = await licencesOf(id)
+            await p.api.billing.useLicence({ licenceId: bought!.id, accountId })
+            await setBilling(false)
+            await signIn(id, "Prepaid")
+            expect((await licencesOf(id))[0]!.startsAt).toBeNull()
+
+            await goLive()
+
+            const held = await licencesOf(id)
+            expect(held.find(l => l.id === bought!.id)!.startsAt).not.toBeNull()
+            expect(held.map(l => [l.source, l.usedAt !== null]).toSorted()).toEqual([["admin", true], ["trial", false]])
+        })
+
+        test("a game account another player's trial ran keeps running on a gift, and the trial stays unused", async () => {
+            const first = await verifiedByLink("claimer")
+            const used = await first.api.accounts.create(newAccount("Claimed"))
+            const [trial] = await licencesOf(first.id)
+            await first.api.billing.useLicence({ licenceId: trial!.id, accountId: used.id })
+            await signIn(first.id, "Claimed")
+            await first.api.accounts.remove({ ids: [used.id] })
+            await setBilling(false)
+            const p = await api.player("latecomer")
+            const id = await idOf("latecomer")
+            await seedAccount(id, "claimed", { desiredState: "running" })
+            await goLive()
+            expect((await licencesOf(id)).map(l => [l.source, l.usedAt !== null]).toSorted()).toEqual([["admin", true], ["trial", false]])
+            expect((await statesOf(p))[0]).toMatchObject({ entitled: true, desiredState: "running" })
+        })
+
+        test("emails confirmed while going live end with one trial each", async () => {
+            await setBilling(false)
+            const waiting = await Promise.all(["during1", "during2", "during3"].map(async name => ({ name, p: await api.signup(name) })))
+            await Promise.all([goLive(), ...waiting.map(({ p }) => p.api.auth.verifyEmail({ token: api.lastToken(p.email)! }))])
+            for (const { name } of waiting)
+                expect(await licencesOf(await idOf(name)), name).toMatchObject([{ source: "trial" }])
+        })
+
+        test("confirming an email gives one 7-day trial to use on an account, and its time waits for the first sign-in", async () => {
             const p = await verifiedByLink("fresh")
-            const periods = await periodsOf(p.id)
-            expect(periods).toMatchObject([{ planId: "basic", source: "trial" }])
-            expect(periods[0]!.endsAt.getTime() - periods[0]!.startsAt.getTime()).toBe(7 * DAY)
-            const { id } = await p.api.accounts.create(newAccount())
-            expect(await start(p, [id])).toBe("ok")
+            const [trial, ...more] = await licencesOf(p.id)
+            expect(more).toEqual([])
+            expect(trial).toMatchObject({ source: "trial", days: 7, usedAt: null })
+            expect(await noticesOf(p.id)).toEqual([])
+
+            const account = await p.api.accounts.create(newAccount("Fresh"))
+            expect(await start(p, [account.id])).toBe(`FORBIDDEN ${NO_LICENCE}`)
+            await p.api.billing.useLicence({ licenceId: trial!.id, accountId: account.id })
+            expect(await start(p, [account.id])).toBe("ok")
+            expect((await p.api.accounts.list())[0]!.licence).toMatchObject({ waiting: true })
+            await signIn(p.id, "Fresh")
+            expect((await noticesOf(p.id)).map(n => n.kind)).toEqual(["trial_started"])
         })
 
         test("confirming a changed email grants nothing more", async () => {
             const p = await verifiedByLink("mover")
-            await api.db.delete(planPeriods).where(eq(planPeriods.userId, p.id))
+            await api.db.delete(licences).where(eq(licences.holderId, p.id))
             await p.api.account.changeEmail({ email: "mover2@example.test", password: PASSWORD })
             await p.api.account.confirmEmailChange({ token: api.lastToken("mover2@example.test")! })
-            expect(await periodsOf(p.id)).toEqual([])
+            expect(await licencesOf(p.id)).toEqual([])
         })
 
-        test("a game account that ran on one player's trial is refused on another's", async () => {
+        test("a game account that used one player's trial is refused another's, and takes any other licence", async () => {
             const first = await verifiedByLink("trial1")
             const account = await first.api.accounts.create(newAccount("Shared"))
-            expect(await start(first, [account.id])).toBe("ok")
+            await first.api.billing.useLicence({ licenceId: (await licencesOf(first.id))[0]!.id, accountId: account.id })
+            await signIn(first.id, "Shared")
             await first.api.accounts.remove({ ids: [account.id] })
 
             const second = await verifiedByLink("trial2")
             const again = await second.api.accounts.create(newAccount("shared"))
-            expect(await start(second, [again.id])).toBe(`FORBIDDEN ${TRIAL_GAME_ACCOUNT_USED}`)
-            expect((await second.api.accounts.list())[0]!.desiredState).toBe("stopped")
+            const [trial] = await licencesOf(second.id)
+            expect(await refusal(second.api.billing.useLicence({ licenceId: trial!.id, accountId: again.id }))).toMatch(new RegExp(` ${TRIAL_GAME_ACCOUNT_USED}$`))
+            expect((await licencesOf(second.id))[0]!.usedAt).toBeNull()
 
-            // The first player may run it again, and a paid plan runs it for anyone.
+            await admin.api.billing.giveLicences({ userId: second.id, count: 1, days: 28, note: "a paid one" })
+            const [paid] = await api.db.select().from(licences).where(and(eq(licences.holderId, second.id), eq(licences.source, "admin")))
+            await second.api.billing.useLicence({ licenceId: paid!.id, accountId: again.id })
+            expect(await start(second, [again.id])).toBe("ok")
+
+            // The first player's time is still there when they add the account again.
             const back = await first.api.accounts.create({ ...newAccount("Shared"), externalEvent: true })
             expect(await start(first, [back.id])).toBe("ok")
-            await api.db.delete(planPeriods).where(eq(planPeriods.userId, second.id))
-            await api.db.transaction(tx => appendPeriod(tx, { userId: second.id, planId: "basic", days: 28, source: "purchase" }))
-            expect(await start(second, [again.id])).toBe("ok")
-        })
-
-        test("renaming a running account to a used game account is refused on a trial", async () => {
-            const first = await verifiedByLink("trial3")
-            const used = await first.api.accounts.create(newAccount("Veteran"))
-            await start(first, [used.id])
-            await first.api.accounts.remove({ ids: [used.id] })
-
-            const second = await verifiedByLink("trial4")
-            const decoy = await second.api.accounts.create(newAccount("Decoy"))
-            expect(await start(second, [decoy.id])).toBe("ok")
-            expect(await refusal(second.api.accounts.update({ id: decoy.id, name: "veteran" }))).toBe(`FORBIDDEN ${TRIAL_GAME_ACCOUNT_USED}`)
-            expect((await second.api.accounts.list())[0]!.name).toBe("Decoy")
         })
 
         test("turning billing off puts players back on max_bots at once, and it is audited", async () => {
             const p = await api.player("lapsed")
             const id = await seedAccount(await idOf("lapsed"), "Lapsed1")
-            expect(await periodsOf(await idOf("lapsed"))).toEqual([])
-            expect(await start(p, [id])).toBe(`FORBIDDEN ${NO_PLAN}`)
+            expect(await start(p, [id])).toBe(`FORBIDDEN ${NO_LICENCE}`)
 
-            const periods = await api.db.select().from(planPeriods)
+            const held = await api.db.select().from(licences).orderBy(licences.id)
             expect(await admin.api.billing.setLive({ live: false })).toMatchObject({ billingLive: false, usersGettingTrial: expect.any(Number) })
             try {
-                expect(await api.db.select().from(planPeriods)).toEqual(periods)
+                expect(await api.db.select().from(licences).orderBy(licences.id)).toEqual(held)
                 expect(await audited("admin.billing.back_to_free")).toBeDefined()
                 expect(await p.api.accounts.list()).toMatchObject([{ id, entitled: true }])
                 expect(await start(p, [id])).toBe("ok")

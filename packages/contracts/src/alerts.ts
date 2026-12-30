@@ -1,5 +1,4 @@
 import * as z from "zod"
-import { PLAN_IDS } from "./plans.ts"
 
 export const ANNOUNCEMENT_SEVERITIES = ["info", "warning", "critical"] as const
 export const AnnouncementSeverity = z.enum(ANNOUNCEMENT_SEVERITIES)
@@ -21,21 +20,18 @@ export const PlayerAnnouncement = z.object({
 export type PlayerAnnouncement = z.infer<typeof PlayerAnnouncement>
 
 /**
- * What the banners above every player page show. While billing is off `plan`, `noPlan` and `points` are always
- * null or false, so nobody sees anything about plans before they restrict anyone.
+ * What the banners above every player page show. While billing is off `ending`, `noLicence` and `points` are always null,
+ * so nobody sees anything about licences before they restrict anyone.
  */
 export const Alerts = z.object({
-    /**
-     * The plan ending within 14 days, or the last one, which has ended (`daysLeft` 0). `daysLeft` counts days left,
-     * rounded up, so 1 is the last 24 hours. null for admins, and while the plan has longer to run.
-     */
-    plan: z.object({ planId: z.enum(PLAN_IDS), isTrial: z.boolean(), endsAt: z.date(), daysLeft: z.number().int() }).nullable(),
-    /** No plan covers now, so none of the player's bots may run. */
-    noPlan: z.boolean(),
-    /** More accounts than the limit allows, so `counted - limit` of them are stopped. */
+    /** The game accounts whose time ends within 3 days with nothing queued, soonest first. `daysLeft` is the first one's, rounded up. */
+    ending: z.object({ accounts: z.array(z.object({ id: z.uuid(), name: z.string(), endsAt: z.date(), isTrial: z.boolean() })).min(1), daysLeft: z.number().int() }).nullable(),
+    /** None of the player's game accounts has time or waits for it, so no bot runs. `unused` licences are ready to use. */
+    noLicence: z.object({ unused: z.number().int() }).nullable(),
+    /** While billing is off: more accounts than the limit allows, so `counted - limit` of them are stopped. */
     overLimit: z.object({ limit: z.number().int(), counted: z.number().int() }).nullable(),
-    /** Enough points to redeem `days` days of `planId`, until the player closes it; it shows again when they earn more. */
-    points: z.object({ balance: z.number().int(), cost: z.number().int(), days: z.number().int(), planId: z.enum(PLAN_IDS) }).nullable(),
+    /** Enough points for a licence, until the player closes it; it shows again when they earn more. */
+    points: z.object({ balance: z.number().int(), cost: z.number().int() }).nullable(),
     /** Plugins an admin turned off that this player has on for any account. */
     blockedPlugins: z.array(z.object({ key: z.string(), reason: z.string() })),
     /** Live now, not closed by this player; critical first, then newest. */

@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm"
 import { inject } from "vitest"
 import type { AdminApi, ClientApi } from "@gge/contracts"
 import { LEGAL_VERSION } from "@gge/contracts"
-import { appSettings, createDb, gameAccounts, packages, pluginCatalog, servers, users, type Db } from "@gge/db"
+import { appSettings, createDb, gameAccounts, pluginCatalog, servers, users, type Db } from "@gge/db"
 import { generateEncryptionKey, generateSealKeyPair } from "@gge/crypto"
 import { hashPassword } from "../src/auth/passwords.ts"
 import { storeConfirmedSecret } from "../src/auth/second-factor.ts"
@@ -59,8 +59,7 @@ export async function startApi(env: Partial<Env> = {}, { storeWait }: { storeWai
         { id: 27, label: "Germany 1", wsHost: "ep-live-de1-game.goodgamestudios.com", zone: "EmpireEx_27" },
     ])
     await db.insert(pluginCatalog).values(catalog)
-    await db.insert(appSettings).values({ id: 1 }).onConflictDoUpdate({ target: appSettings.id, set: { attackPluginCap: "8", billingLive: false, trialDays: 7, pointsRedeemCost: 8, pointsRedeemDays: 28, pointsRedeemPlan: "basic" } })
-    await db.update(packages).set({ priceMinor: null, currency: null, points: sql`${packages.seats}`, active: true })
+    await db.insert(appSettings).values({ id: 1 }).onConflictDoUpdate({ target: appSettings.id, set: { attackPluginCap: "8", billingLive: false, trialDays: 7, pointsRedeemCost: 8, licencePriceMinor: null, licenceCurrency: null, licencePoints: 1 } })
     const keys = generateSealKeyPair()
     const totpKey = generateEncryptionKey()
     const sent: MailMessage[] = []
@@ -138,8 +137,8 @@ export async function startApi(env: Partial<Env> = {}, { storeWait }: { storeWai
         db, keys, baseUrl, app, client, admin, signup, player, newAdmin, enrolledAdmin, signedInAdmin, sent, lastLink, lastToken,
         /** One round of the notification mailer, which doesn't poll on its own here. */
         mailTick: () => app.notificationMailer.tick(),
-        /** One plan expiry sweep as if it were `now`; it doesn't sweep on its own here. */
-        planTick: (now?: Date) => app.planExpiry.tick(now),
+        /** One licence expiry sweep as if it were `now`; it doesn't sweep on its own here. */
+        licenceTick: (now?: Date) => app.licenceExpiry.tick(now),
         failMail: (failing: boolean) => { mailFailing = failing },
         close: async () => { await app.close(); await db.$pool.end() },
         accountRows: () => db.select().from(gameAccounts),

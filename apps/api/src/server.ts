@@ -18,7 +18,7 @@ import { clientLink } from "./services/email.ts"
 import { logMailer, type Mailer } from "./services/mailer.ts"
 import { createNotificationMailer, type NotificationMailer } from "./services/notification-mailer.ts"
 import { createPaystack } from "./services/paystack.ts"
-import { createPlanExpirySweeper, type PlanExpirySweeper } from "./services/plan-expiry.ts"
+import { createLicenceExpirySweeper, type LicenceExpirySweeper } from "./services/licence-expiry.ts"
 import { timeProcedures } from "./services/procedure-metrics.ts"
 import { createRateLimiter } from "./services/rate-limit.ts"
 import { STORE_WAIT, type StoreWait } from "./services/store.ts"
@@ -27,8 +27,8 @@ declare module "fastify" {
     interface FastifyInstance {
         /** Emails players about new notifications. It polls on its own unless the server was built with `workers: false`. */
         notificationMailer: NotificationMailer
-        /** Tells players their plan ends soon, or has. It sweeps on its own unless the server was built with `workers: false`. */
-        planExpiry: PlanExpirySweeper
+        /** Tells players that a game account's time ends soon, or has. It sweeps on its own unless the server was built with `workers: false`. */
+        licenceExpiry: LicenceExpirySweeper
     }
 }
 
@@ -54,13 +54,13 @@ export async function buildServer({ db, env, logger = true, mailer: givenMailer,
 
     const mailer = givenMailer ?? logMailer(app.log)
     const notificationMailer = createNotificationMailer({ db, mailer, log: app.log, clientUrl: clientLink({ env }, "/", {}) })
-    const planExpiry = createPlanExpirySweeper({ db, log: app.log })
+    const licenceExpiry = createLicenceExpirySweeper({ db, log: app.log })
     app.decorate("notificationMailer", notificationMailer)
-    app.decorate("planExpiry", planExpiry)
-    app.addHook("onClose", () => Promise.all([notificationMailer.stop(), planExpiry.stop()]))
+    app.decorate("licenceExpiry", licenceExpiry)
+    app.addHook("onClose", () => Promise.all([notificationMailer.stop(), licenceExpiry.stop()]))
     if (workers) {
         notificationMailer.start()
-        planExpiry.start()
+        licenceExpiry.start()
     }
 
     const limits = {

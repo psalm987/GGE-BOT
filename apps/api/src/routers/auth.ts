@@ -12,7 +12,7 @@ import { billingLiveForTrial } from "../services/billing.ts"
 import { clientLink, sendEmail } from "../services/email.ts"
 import { isDisposable } from "../services/email-policy.ts"
 import { hasAcceptedTerms, recordAcceptance, requireCurrentTerms } from "../services/legal.ts"
-import { grantTrial } from "../services/plans.ts"
+import { grantTrial } from "../services/licences.ts"
 import { verifyTurnstile } from "../services/turnstile.ts"
 import { fail } from "../errors.ts"
 
@@ -184,6 +184,8 @@ export async function resetPassword(ctx: Ctx, input: { token: string; password: 
 
 export async function verifyEmail(ctx: Ctx, input: { token: string }) {
     const userId = await ctx.db.transaction(async tx => {
+        // Before any player's row is locked: a go-live locks the settings first and the players second.
+        const billingLive = await billingLiveForTrial(tx)
         const claimed = await claimToken(tx, "verify_email", input.token)
         if (!claimed)
             throw fail("BAD_REQUEST", "LINK_INVALID")
@@ -193,7 +195,7 @@ export async function verifyEmail(ctx: Ctx, input: { token: string }) {
             .returning({ id: users.id, role: users.role })
         if (!user)
             throw fail("BAD_REQUEST", "LINK_INVALID")
-        if (user.role === "user" && await billingLiveForTrial(tx))
+        if (user.role === "user" && billingLive)
             await grantTrial(tx, user.id)
         return user.id
     })

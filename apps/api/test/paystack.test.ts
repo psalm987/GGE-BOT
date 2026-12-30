@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { and, eq } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import { PAYMENTS_DISABLED } from "@gge/contracts"
-import { appSettings, auditLog, notifications, packages, planPeriods, pointsLedger, purchases, users } from "@gge/db"
+import { appSettings, auditLog, licences, notifications, pointsLedger, purchases, users } from "@gge/db"
 import { validWebhookSignature } from "../src/services/paystack.ts"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
 
@@ -53,8 +53,7 @@ let api: Api
 beforeAll(async () => {
     paystack = await stubPaystack()
     api = await startApi({ PAYSTACK_SECRET_KEY: SECRET, PAYSTACK_BASE_URL: paystack.url })
-    await api.db.update(packages).set({ priceMinor: 500, currency: "USD" }).where(eq(packages.id, "basic_28"))
-    await api.db.update(packages).set({ priceMinor: 2000, currency: "USD" }).where(eq(packages.id, "team5_28"))
+    await setPrice(500)
 })
 afterAll(async () => {
     await api.close()
@@ -63,7 +62,8 @@ afterAll(async () => {
 
 const setBilling = (billingLive: boolean) => api.db.update(appSettings).set({ billingLive })
 const purchaseOf = async (reference: string) => (await api.db.select().from(purchases).where(eq(purchases.providerRef, reference)))[0]!
-const periodsOf = (purchaseId: string) => api.db.select().from(planPeriods).where(eq(planPeriods.purchaseId, purchaseId))
+const setPrice = (licencePriceMinor: number | null) => api.db.update(appSettings).set({ licencePriceMinor, licenceCurrency: licencePriceMinor === null ? null : "USD" })
+const licencesOf = (purchaseId: string) => api.db.select().from(licences).where(eq(licences.purchaseId, purchaseId))
 const earned = (purchaseId: string) => api.db.select().from(pointsLedger).where(and(eq(pointsLedger.purchaseId, purchaseId), eq(pointsLedger.reason, "purchase")))
 const audited = (action: string, targetId: string) => api.db.select().from(auditLog).where(and(eq(auditLog.action, action), eq(auditLog.targetId, targetId)))
 
@@ -83,23 +83,20 @@ describe("while billing is live", () => {
 
     test("checkout records a pending purchase at today's price and returns Paystack's checkout page", async () => {
         const player = await api.player("buyer")
-        const { authorizationUrl, reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { authorizationUrl, reference } = await player.api.billing.checkout({ quantity: 1 })
 
         expect(reference).toMatch(/^gge_[0-9a-f-]{36}$/)
         expect(authorizationUrl).toBe(`https://checkout.paystack.test/${reference}`)
         const purchase = await purchaseOf(reference)
-        expect(purchase).toMatchObject({ provider: "paystack", status: "pending", packageId: "basic_28", seats: 1, days: 28, points: 1, amountMinor: 500, currency: "USD", paidAt: null, fulfilledAt: null })
+        expect(purchase).toMatchObject({ provider: "paystack", status: "pending", seats: 1, days: 28, points: 1, amountMinor: 500, currency: "USD", paidAt: null, fulfilledAt: null })
         expect(paystack.initialized.at(-1)).toEqual({
             authorization: `Bearer ${SECRET}`,
             body: { email: player.email, amount: 500, currency: "USD", reference, callback_url: "https://app.test/plan/return", metadata: { purchaseId: purchase.id } },
         })
     })
 
-    test("the player sees every active package, priced or not, and that they can pay", async () => {
-        const config = await (await api.player()).api.billing.config()
-        expect(config.onlinePayments).toBe(true)
-        expect(config.packages.map(p => [p.id, p.priceMinor, p.currency])).toEqual([["basic_28", 500, "USD"], ["team5_28", 2000, "USD"], ["team10_28", null, null]])
-        expect(config).toMatchObject({ billingLive: true, pointsCost: 8, pointsDays: 28 })
+    test("the player sees the price and that they can pay", async () => {
+        expect(await (await api.player()).api.billing.config()).toEqual({ billingLive: true, onlinePayments: true, priceMinor: 500, currency: "USD", points: 1, pointsCost: 8 })
     })
 
     test("the admin is told the key is a test key", async () => {
@@ -109,42 +106,57 @@ describe("while billing is live", () => {
     test("a player can open five checkouts in ten minutes, then is told to wait", async () => {
         const player = await api.player()
         for (let i = 0; i < 5; i++)
-            await player.api.billing.checkout({ packageId: "basic_28" })
-        expect(await refusal(player.api.billing.checkout({ packageId: "basic_28" }))).toBe("TOO_MANY_REQUESTS TOO_MANY_ATTEMPTS")
-        expect(await refusal((await api.player()).api.billing.checkout({ packageId: "basic_28" }))).toBe("ok")
+            await player.api.billing.checkout({ quantity: 1 })
+        expect(await refusal(player.api.billing.checkout({ quantity: 1 }))).toBe("TOO_MANY_REQUESTS TOO_MANY_ATTEMPTS")
+        expect(await refusal((await api.player()).api.billing.checkout({ quantity: 1 }))).toBe("ok")
     })
 
-    test("a package with no price can't be bought online", async () => {
-        expect(await refusal((await api.player()).api.billing.checkout({ packageId: "team10_28" }))).toBe("NOT_FOUND PACKAGE_NOT_SOLD")
+    test("with no price set, licences can't be bought online", async () => {
+        await setPrice(null)
+        try {
+            expect(await refusal((await api.player()).api.billing.checkout({ quantity: 1 }))).toBe("NOT_FOUND LICENCES_NOT_SOLD")
+        } finally {
+            await setPrice(500)
+        }
+    })
+
+    test.each([0, 51, 1.5])("a quantity of %d is refused", async quantity => {
+        expect(await refusal((await api.player()).api.billing.checkout({ quantity }))).toBe("BAD_REQUEST undefined")
     })
 
     test("confirming a successful payment delivers it once, and confirming again changes nothing", async () => {
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
         paystack.pay(reference)
 
         const first = await player.api.billing.confirm({ reference })
         const again = await player.api.billing.confirm({ reference })
 
-        expect(first).toMatchObject({ status: "paid", delivered: { period: { planId: "basic", source: "purchase" }, codes: 0, points: 1 } })
+        expect(first).toMatchObject({ status: "paid", delivered: { licences: 1, points: 1 } })
         expect(again).toEqual(first)
         const purchase = await purchaseOf(reference)
         expect(purchase).toMatchObject({ status: "paid", paidAt: expect.any(Date), fulfilledAt: expect.any(Date) })
-        expect(await periodsOf(purchase.id)).toHaveLength(1)
+        expect(await licencesOf(purchase.id)).toHaveLength(1)
         expect(await earned(purchase.id)).toHaveLength(1)
     })
 
-    test("a Team package's codes are delivered to its buyer", async () => {
+    test("five licences cost and earn five times as much, whatever the price becomes before they are paid for", async () => {
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "team5_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 5 })
+        expect(paystack.initialized.at(-1)!.body).toMatchObject({ amount: 2500, currency: "USD" })
+        await setPrice(900)
         paystack.pay(reference)
-        expect(await player.api.billing.confirm({ reference })).toEqual({ status: "paid", delivered: { period: null, codes: 5, points: 5 } })
-        expect(await player.api.billing.myCodes()).toHaveLength(5)
+        try {
+            expect(await player.api.billing.confirm({ reference })).toEqual({ status: "paid", delivered: { licences: 5, points: 5 } })
+        } finally {
+            await setPrice(500)
+        }
+        expect(await player.api.billing.licences()).toHaveLength(5)
     })
 
     test("a checkout the buyer left reads failed, and is delivered if they pay after all", async () => {
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
 
         expect(await player.api.billing.confirm({ reference })).toEqual({ status: "failed", delivered: null })
         paystack.pay(reference)
@@ -153,7 +165,7 @@ describe("while billing is live", () => {
 
     test("a payment Paystack is still processing reads pending", async () => {
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
         paystack.setStatus(reference, "ongoing")
         expect(await player.api.billing.confirm({ reference })).toEqual({ status: "pending", delivered: null })
     })
@@ -163,18 +175,18 @@ describe("while billing is live", () => {
         ["another currency", { currency: "NGN" }],
     ])("a success for %s delivers nothing and is recorded for admins", async (_, paid) => {
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
         paystack.pay(reference, paid)
 
         expect(await player.api.billing.confirm({ reference })).toEqual({ status: "failed", delivered: null })
         const purchase = await purchaseOf(reference)
         expect(purchase.fulfilledAt).toBeNull()
-        expect(await periodsOf(purchase.id)).toEqual([])
+        expect(await licencesOf(purchase.id)).toEqual([])
         expect(await audited("billing.paystack.amount_mismatch", purchase.id)).toMatchObject([{ meta: { expected: { amountMinor: 500, currency: "USD" } } }])
     })
 
     test("another player can't confirm someone's payment", async () => {
-        const { reference } = await (await api.player()).api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await (await api.player()).api.billing.checkout({ quantity: 1 })
         paystack.pay(reference)
         expect(await refusal((await api.player()).api.billing.confirm({ reference }))).toBe("NOT_FOUND PAYMENT_NOT_FOUND")
         expect((await purchaseOf(reference)).status).toBe("pending")
@@ -182,7 +194,7 @@ describe("while billing is live", () => {
 
     test("a signed charge.success delivers the payment after checking it with Paystack", async () => {
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
 
         expect((await chargeSuccess(reference)).status, "the event alone proves nothing").toBe(200)
         expect((await purchaseOf(reference)).status).toBe("failed")
@@ -191,11 +203,11 @@ describe("while billing is live", () => {
         expect((await chargeSuccess(reference)).status).toBe(200)
         const purchase = await purchaseOf(reference)
         expect(purchase).toMatchObject({ status: "paid", fulfilledAt: expect.any(Date) })
-        expect(await periodsOf(purchase.id)).toHaveLength(1)
+        expect(await licencesOf(purchase.id)).toHaveLength(1)
     })
 
     test("a webhook with a wrong or missing signature is refused and changes nothing", async () => {
-        const { reference } = await (await api.player()).api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await (await api.player()).api.billing.checkout({ quantity: 1 })
         paystack.pay(reference)
         const event = { event: "charge.success", data: { reference } }
 
@@ -212,7 +224,7 @@ describe("while billing is live", () => {
 
     test("a webhook and a confirm arriving together deliver once", async () => {
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
         paystack.pay(reference)
 
         const [hook, confirmed] = await Promise.all([chargeSuccess(reference), player.api.billing.confirm({ reference })])
@@ -220,14 +232,14 @@ describe("while billing is live", () => {
         expect(hook.status).toBe(200)
         expect(confirmed).toMatchObject({ status: "paid" })
         const purchase = await purchaseOf(reference)
-        expect(await periodsOf(purchase.id)).toHaveLength(1)
+        expect(await licencesOf(purchase.id)).toHaveLength(1)
         expect(await earned(purchase.id)).toHaveLength(1)
         expect(await api.db.select().from(notifications).where(eq(notifications.dedupKey, `purchase_completed:${purchase.id}`))).toHaveLength(1)
     })
 
     test("a payment whose buyer deleted their account is marked paid, delivered to nobody, and recorded for admins", async () => {
         const player = await api.player("leaver")
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
         paystack.pay(reference)
         await api.db.delete(users).where(eq(users.username, "leaver"))
 
@@ -235,7 +247,7 @@ describe("while billing is live", () => {
 
         const purchase = await purchaseOf(reference)
         expect(purchase).toMatchObject({ status: "paid", buyerId: null, paidAt: expect.any(Date), fulfilledAt: null })
-        expect(await audited("billing.paystack.paid_without_buyer", purchase.id)).toMatchObject([{ actorId: null, meta: { packageId: "basic_28", amountMinor: 500, currency: "USD" } }])
+        expect(await audited("billing.paystack.paid_without_buyer", purchase.id)).toMatchObject([{ actorId: null, meta: { quantity: 1, amountMinor: 500, currency: "USD" } }])
         expect((await chargeSuccess(reference)).status).toBe(200)
         expect(await audited("billing.paystack.paid_without_buyer", purchase.id)).toHaveLength(1)
     })
@@ -247,7 +259,7 @@ describe("while billing is off", () => {
     test("a player can't pay online, and is told so", async () => {
         const player = await api.player()
         expect((await player.api.billing.config()).onlinePayments).toBe(false)
-        expect(await refusal(player.api.billing.checkout({ packageId: "basic_28" }))).toBe(`FORBIDDEN ${PAYMENTS_DISABLED}`)
+        expect(await refusal(player.api.billing.checkout({ quantity: 1 }))).toBe(`FORBIDDEN ${PAYMENTS_DISABLED}`)
     })
 
     test("an admin can buy in test mode, and the payment is delivered", async () => {
@@ -257,15 +269,15 @@ describe("while billing is off", () => {
         await admin.api.auth.login({ login: "tester", password: PASSWORD })
 
         expect((await admin.api.billing.config()).onlinePayments).toBe(true)
-        const { reference } = await admin.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await admin.api.billing.checkout({ quantity: 1 })
         paystack.pay(reference)
-        expect(await admin.api.billing.confirm({ reference })).toMatchObject({ status: "paid", delivered: { period: { planId: "basic" } } })
+        expect(await admin.api.billing.confirm({ reference })).toMatchObject({ status: "paid", delivered: { licences: 1 } })
     })
 
     test("a payment made while billing was live is still delivered", async () => {
         await setBilling(true)
         const player = await api.player()
-        const { reference } = await player.api.billing.checkout({ packageId: "basic_28" })
+        const { reference } = await player.api.billing.checkout({ quantity: 1 })
         await setBilling(false)
         paystack.pay(reference)
 

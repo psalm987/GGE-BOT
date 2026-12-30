@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { PAYMENTS_DISABLED, PAYSTACK_NOT_CONFIGURED } from "@gge/contracts"
-import { appSettings, isBillingLive, packages, users } from "@gge/db"
+import { appSettings, isBillingLive, users } from "@gge/db"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
 
 let api: Api
@@ -19,8 +19,7 @@ test("without a Paystack key, going live is refused and the switch stays off", a
 })
 
 test("without a Paystack key, nobody can pay online, even with billing live, and no webhook is accepted", async () => {
-    await api.db.update(packages).set({ priceMinor: 500, currency: "USD" }).where(eq(packages.id, "basic_28"))
-    await api.db.update(appSettings).set({ billingLive: true })
+    await api.db.update(appSettings).set({ billingLive: true, licencePriceMinor: 500, licenceCurrency: "USD" })
     const player = await api.player()
     const adminId = await api.newAdmin("keyless", "keyless@example.test")
     await api.db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, adminId))
@@ -29,7 +28,7 @@ test("without a Paystack key, nobody can pay online, even with billing live, and
 
     for (const caller of [player, admin]) {
         expect((await caller.api.billing.config()).onlinePayments).toBe(false)
-        expect(await refusal(caller.api.billing.checkout({ packageId: "basic_28" }))).toBe(`FORBIDDEN ${PAYMENTS_DISABLED}`)
+        expect(await refusal(caller.api.billing.checkout({ quantity: 1 }))).toBe(`FORBIDDEN ${PAYMENTS_DISABLED}`)
     }
     const hook = await fetch(`${api.baseUrl}/webhooks/paystack`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
     expect(hook.status).toBe(401)

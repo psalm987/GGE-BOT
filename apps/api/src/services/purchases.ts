@@ -1,47 +1,23 @@
-import { and, asc, desc, eq, inArray, isNull, lt, type SQL } from "drizzle-orm"
-import type { AdminPurchase, Package, PlanId, Purchase, PurchaseStatus, RecordPurchase, UpdatePackage } from "@gge/contracts"
-import { insertNotification, licenseCodes, packages, pointsLedger, purchases, users, type Db } from "@gge/db"
+import { and, desc, eq, inArray, lt, type SQL } from "drizzle-orm"
+import { LICENCE_DAYS, type AdminPurchase, type Purchase, type PurchaseStatus, type RecordPurchase } from "@gge/contracts"
+import { insertNotification, licences, pointsLedger, purchases, users, type Db } from "@gge/db"
 import { audit } from "./audit.ts"
-import { listCodes, mintCodes } from "./codes.ts"
-import { appendPeriod } from "./plans.ts"
+import { adminLicences, cancelUnstarted, mintLicences, withLicences, type Tx } from "./licences.ts"
+import { billingSettings } from "./points.ts"
 import { alertsChanged } from "./realtime.ts"
 import { fail } from "../errors.ts"
 
 type Reader = Pick<Db, "select">
-type Tx = Pick<Db, "select" | "insert" | "update" | "delete">
-
-export const listPackages = (db: Reader): Promise<Package[]> => db.select().from(packages).orderBy(asc(packages.sort), asc(packages.id))
-
-export async function updatePackage(db: Db, actorId: string, { id, ...changes }: UpdatePackage): Promise<Package> {
-    return db.transaction(async tx => {
-        const [from] = await tx.select().from(packages).where(eq(packages.id, id)).for("update")
-        if (!from)
-            throw fail("NOT_FOUND", "PACKAGE_NOT_FOUND")
-        const to = {
-            priceMinor: changes.priceMinor === undefined ? from.priceMinor : changes.priceMinor,
-            currency: changes.currency === undefined ? from.currency : changes.currency,
-            points: changes.points ?? from.points,
-            active: changes.active ?? from.active,
-        }
-        if ((to.priceMinor === null) !== (to.currency === null))
-            throw fail("BAD_REQUEST", "PRICE_NEEDS_CURRENCY")
-        const [updated] = await tx.update(packages).set(to).where(eq(packages.id, id)).returning()
-        const { priceMinor, currency, points, active } = from
-        await audit(tx, { actorId, action: "admin.billing.update_package", targetType: "package", targetId: id, meta: { from: { priceMinor, currency, points, active }, to } })
-        return updated!
-    })
-}
-
-/** What paying for a package of each plan delivers: time for the buyer, or codes for the buyer to hand out. */
-const DELIVERS: Record<PlanId, "period" | "codes"> = { basic: "period", team: "codes" }
 
 /**
- * Delivers a paid purchase once: the buyer's period or the codes, and the points it earns, and tells the buyer. The
+ * Delivers a paid purchase once: its licences and the points it earns, and tells the buyer. The
  * lock on the purchase row makes callers take turns, and `fulfilled_at` tells each later one that nothing is left to
  * do. Returns whether this call did the delivering.
+ * The lock is `no key update`, here and in a refund, because someone using one of its licences needs to share-lock the
+ * purchase while holding the licence: under `for update` they and a refund would wait on each other.
  */
 export async function fulfil(tx: Tx, purchaseId: string, now = new Date()) {
-    const [purchase] = await tx.select().from(purchases).where(eq(purchases.id, purchaseId)).for("update")
+    const [purchase] = await tx.select().from(purchases).where(eq(purchases.id, purchaseId)).for("no key update")
     if (!purchase)
         throw new Error(`No purchase ${purchaseId} to fulfil`)
     if (purchase.fulfilledAt)
@@ -50,53 +26,48 @@ export async function fulfil(tx: Tx, purchaseId: string, now = new Date()) {
         throw new Error(`Purchase ${purchaseId} is ${purchase.status}, so it can't be fulfilled`)
     if (!purchase.buyerId)
         throw new Error(`Purchase ${purchaseId} has no buyer left to fulfil it for`)
-    const [pkg] = await tx.select({ planId: packages.planId }).from(packages).where(eq(packages.id, purchase.packageId))
-    const delivers = DELIVERS[pkg!.planId]
-    if (delivers === "codes")
-        await mintCodes(tx, purchase, pkg!.planId)
-    else
-        await appendPeriod(tx, { userId: purchase.buyerId, planId: pkg!.planId, days: purchase.days, source: "purchase", purchaseId }, now)
+    await mintLicences(tx, { holderId: purchase.buyerId, source: "purchase", days: purchase.days, count: purchase.seats, purchaseId })
     if (purchase.points > 0)
         await tx.insert(pointsLedger).values({ userId: purchase.buyerId, delta: purchase.points, reason: "purchase", purchaseId })
+    await alertsChanged(tx, purchase.buyerId)
     await tx.update(purchases).set({ fulfilledAt: now }).where(eq(purchases.id, purchaseId))
     await insertNotification(tx, {
         userId: purchase.buyerId, kind: "purchase_completed", dedupKey: `purchase_completed:${purchaseId}`,
-        data: { packageId: purchase.packageId, seats: purchase.seats, points: purchase.points, codes: delivers === "codes" ? purchase.seats : 0 },
+        data: { seats: purchase.seats, points: purchase.points },
     })
     return true
 }
 
 /** A purchase as its buyer sees it. */
 export const purchaseColumns = {
-    id: purchases.id, packageId: purchases.packageId, planId: packages.planId, seats: purchases.seats, days: purchases.days, points: purchases.points,
+    id: purchases.id, quantity: purchases.seats, days: purchases.days, points: purchases.points,
     amountMinor: purchases.amountMinor, currency: purchases.currency, status: purchases.status, createdAt: purchases.createdAt, paidAt: purchases.paidAt,
 }
 const newestFirst = [desc(purchases.createdAt), desc(purchases.id)]
 
 /** What the player bought, newest first. */
 export const myPurchases = (db: Reader, userId: string): Promise<Purchase[]> =>
-    db.select(purchaseColumns).from(purchases).innerJoin(packages, eq(packages.id, purchases.packageId))
-        .where(eq(purchases.buyerId, userId)).orderBy(...newestFirst).limit(200)
+    db.select(purchaseColumns).from(purchases).where(eq(purchases.buyerId, userId)).orderBy(...newestFirst).limit(200)
 
 async function adminPurchases(db: Reader, where: SQL | undefined, limit: number): Promise<AdminPurchase[]> {
     const rows = await db.select({
         ...purchaseColumns, buyerId: purchases.buyerId, provider: purchases.provider, providerRef: purchases.providerRef,
         note: purchases.note, recordedById: purchases.recordedBy, fulfilledAt: purchases.fulfilledAt,
-    }).from(purchases).innerJoin(packages, eq(packages.id, purchases.packageId)).where(where).orderBy(...newestFirst).limit(limit)
+    }).from(purchases).where(where).orderBy(...newestFirst).limit(limit)
     if (!rows.length)
         return []
     const userIds = [...new Set(rows.flatMap(r => [r.buyerId, r.recordedById]).filter(id => id !== null))]
-    const [names, codes] = await Promise.all([
+    const [names, sold] = await Promise.all([
         userIds.length ? db.select({ id: users.id, username: users.username }).from(users).where(inArray(users.id, userIds)) : [],
-        listCodes(db, inArray(licenseCodes.purchaseId, rows.map(r => r.id))),
+        adminLicences(db, inArray(licences.purchaseId, rows.map(r => r.id))),
     ])
     const nameOf = new Map(names.map(u => [u.id, u.username]))
-    const codesOf = Map.groupBy(codes, c => c.purchaseId)
+    const licencesOf = Map.groupBy(sold, licence => licence.purchaseId)
     return rows.map(({ recordedById, ...row }) => ({
         ...row,
         buyer: row.buyerId ? nameOf.get(row.buyerId) ?? null : null,
         recordedBy: recordedById ? nameOf.get(recordedById) ?? null : null,
-        codes: codesOf.get(row.id) ?? [],
+        licences: licencesOf.get(row.id) ?? [],
     }))
 }
 
@@ -115,19 +86,16 @@ export async function recordPurchase(db: Db, actorId: string, input: RecordPurch
         const [buyer] = await tx.select({ id: users.id }).from(users).where(eq(users.id, input.userId))
         if (!buyer)
             throw fail("NOT_FOUND", "USER_NOT_FOUND")
-        const [pkg] = await tx.select().from(packages).where(eq(packages.id, input.packageId))
-        if (!pkg)
-            throw fail("NOT_FOUND", "PACKAGE_NOT_FOUND")
+        const { licencePoints } = await billingSettings(tx)
         const [purchase] = await tx.insert(purchases).values({
-            buyerId: buyer.id, packageId: pkg.id, seats: pkg.seats, days: pkg.days, points: pkg.points,
+            buyerId: buyer.id, seats: input.quantity, days: LICENCE_DAYS, points: input.quantity * licencePoints,
             amountMinor: input.amountMinor ?? null, currency: input.currency ?? null,
             provider: "manual", status: "paid", paidAt: now, recordedBy: actorId, note: input.note || null,
         }).returning({ id: purchases.id })
         await fulfil(tx, purchase!.id, now)
-        await alertsChanged(tx, buyer.id)
         await audit(tx, {
             actorId, action: "admin.billing.record_purchase", targetType: "purchase", targetId: purchase!.id,
-            meta: { userId: buyer.id, packageId: pkg.id, amountMinor: input.amountMinor ?? null, currency: input.currency ?? null },
+            meta: { userId: buyer.id, quantity: input.quantity, amountMinor: input.amountMinor ?? null, currency: input.currency ?? null },
         })
         return purchase!.id
     })
@@ -135,12 +103,12 @@ export async function recordPurchase(db: Db, actorId: string, input: RecordPurch
 }
 
 /**
- * Marks a paid purchase refunded, cancels its codes nobody has redeemed, and takes back the points it earned, which
- * may leave the buyer below zero. Time already given stays. A repeat changes nothing.
+ * Marks a paid purchase refunded, cancels its licences whose time hasn't started, and takes back the points it earned,
+ * which may leave the buyer below zero. A licence whose time has started keeps it. A repeat changes nothing.
  */
 export async function markRefunded(db: Db, actorId: string, purchaseId: string, now = new Date()) {
     await db.transaction(async tx => {
-        const [purchase] = await tx.select({ status: purchases.status }).from(purchases).where(eq(purchases.id, purchaseId)).for("update")
+        const [purchase] = await tx.select({ status: purchases.status, buyerId: purchases.buyerId }).from(purchases).where(eq(purchases.id, purchaseId)).for("no key update")
         if (!purchase)
             throw fail("NOT_FOUND", "PURCHASE_NOT_FOUND")
         if (purchase.status === "refunded")
@@ -148,9 +116,8 @@ export async function markRefunded(db: Db, actorId: string, purchaseId: string, 
         if (purchase.status !== "paid")
             throw fail("CONFLICT", "PURCHASE_NOT_PAID")
         await tx.update(purchases).set({ status: "refunded" }).where(eq(purchases.id, purchaseId))
-        const revoked = await tx.update(licenseCodes).set({ revokedAt: now })
-            .where(and(eq(licenseCodes.purchaseId, purchaseId), isNull(licenseCodes.redeemedAt), isNull(licenseCodes.revokedAt)))
-            .returning({ id: licenseCodes.id })
+        // The buyer is locked with the players who used the licences, because the points row below needs their row too.
+        const cancelled = await withLicences(tx, eq(licences.purchaseId, purchaseId), purchase.buyerId ? [purchase.buyerId] : [], (tx, rows) => cancelUnstarted(tx, rows, now))
         const [earned] = await tx.select({ userId: pointsLedger.userId, delta: pointsLedger.delta }).from(pointsLedger)
             .where(and(eq(pointsLedger.purchaseId, purchaseId), eq(pointsLedger.reason, "purchase")))
         if (earned) {
@@ -159,7 +126,7 @@ export async function markRefunded(db: Db, actorId: string, purchaseId: string, 
         }
         await audit(tx, {
             actorId, action: "admin.billing.refund", targetType: "purchase", targetId: purchaseId,
-            meta: { codesRevoked: revoked.length, pointsTakenBack: earned?.delta ?? 0 },
+            meta: { licencesCancelled: cancelled, pointsTakenBack: earned?.delta ?? 0 },
         })
     })
     return onePurchase(db, purchaseId)

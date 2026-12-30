@@ -9,7 +9,7 @@ const grouped = (body: string) => `${PREFIX}-${body.match(/.{4}/g)!.join("-")}`
 /** The code spelled by 12 random bytes, taking 5 bits of each: `GGE-XXXX-XXXX-XXXX`. */
 export function codeFromBytes(bytes: Uint8Array) {
     if (bytes.length !== BODY_LENGTH)
-        throw new Error(`A license code takes ${BODY_LENGTH} random bytes, got ${bytes.length}`)
+        throw new Error(`A licence code takes ${BODY_LENGTH} random bytes, got ${bytes.length}`)
     return grouped(Array.from(bytes, byte => ALPHABET[byte & 31]).join(""))
 }
 
@@ -25,10 +25,3 @@ export function normalizeCode(input: string): string | null {
         return null
     return grouped(body)
 }
-
-export const CODE_STATUSES = ["unused", "redeemed", "revoked"] as const
-export type CodeStatus = typeof CODE_STATUSES[number]
-
-/** A code that was redeemed stays redeemed, even if its purchase is refunded later. */
-export const codeStatus = (code: { redeemedAt: Date | null; revokedAt: Date | null }): CodeStatus =>
-    code.redeemedAt ? "redeemed" : code.revokedAt ? "revoked" : "unused"
