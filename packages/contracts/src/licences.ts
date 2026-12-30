@@ -75,8 +75,8 @@ export const Licence = z.object({
     code: z.string().nullable(),
     /** The game account it is on; null when unused, on someone else's account, or once the caller has removed the account. */
     accountId: z.uuid().nullable(),
-    /** The username of someone else who used it; null when nobody did, or that player is gone. */
-    usedBy: z.string().nullable(),
+    /** The username of someone else who has it by its code; null when nobody does, or that player is gone. */
+    givenTo: z.string().nullable(),
     startsAt: z.date().nullable(),
     endsAt: z.date().nullable(),
     createdAt: z.date(),

@@ -1,10 +1,9 @@
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm"
 import { BILLING_NOT_LIVE, PAYSTACK_NOT_CONFIGURED, type BillingStatus } from "@gge/contracts"
-import { appSettings, gameAccounts, isBillingLive, planPeriods, trialGameAccounts, users, type Db } from "@gge/db"
+import { appSettings, gameAccounts, gameLoginHash, isBillingLive, planPeriods, trialGameAccounts, users, type Db } from "@gge/db"
 import type { Env } from "../env.ts"
 import { audit } from "./audit.ts"
 import { grantTrial } from "./plans.ts"
-import { trialAccountHash } from "./trial-guard.ts"
 import { fail } from "../errors.ts"
 
 type Reader = Pick<Db, "select">
@@ -63,7 +62,7 @@ export async function goLive(db: Db, env: Env, actorId: string) {
             : []
         // The oldest account keeps a game account that two players both have (a main under one, its event twin under the other).
         const recorded = accounts.length
-            ? await tx.insert(trialGameAccounts).values(accounts.map(a => ({ accountHash: trialAccountHash(a), userId: a.ownerId })))
+            ? await tx.insert(trialGameAccounts).values(accounts.map(a => ({ accountHash: gameLoginHash(a), userId: a.ownerId })))
                 .onConflictDoNothing().returning({ hash: trialGameAccounts.accountHash })
             : []
         await audit(tx, { actorId, action: "admin.billing.go_live", meta: { trialsGranted: owed.length, gameAccountsRecorded: recorded.length, limitsKept: kept.length } })
