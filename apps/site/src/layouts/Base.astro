@@ -4,6 +4,8 @@ import "@fontsource/alegreya-sans/latin-700.css"
 import "@fontsource/alegreya-sans/latin-800.css"
 import "@fontsource/alegreya-sans/latin-900.css"
 import "@fontsource/grenze-gotisch/latin-800.css"
+import lettering from "@fontsource/grenze-gotisch/files/grenze-gotisch-latin-800-normal.woff2?url"
+import text from "@fontsource/alegreya-sans/files/alegreya-sans-latin-500-normal.woff2?url"
 import "../styles/tokens.css"
 import "../styles/base.css"
 import Footer from "../components/Footer.astro"
@@ -24,6 +26,7 @@ const share = new URL("/share.jpg", Astro.site).href
     <meta name="description" content={description}>
     {noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
     <link rel="icon" href="/crest.svg" type="image/svg+xml">
+    {[lettering, text].map(font => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin>)}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="NeiseBot">
     <meta property="og:title" content={title}>

@@ -1,11 +1,14 @@
 /* hero */
 .hero{position:relative;height:clamp(780px,calc(100vh - 76px),900px);overflow:hidden;background:var(--hill3)}
 .hero>svg.scene{position:absolute;inset:0;width:100%;height:100%}
-.scroll{position:relative;z-index:3;width:570px;margin-top:64px;padding:38px 46px 36px;background:radial-gradient(circle at 50% 45%,var(--paper1) 45%,var(--paper2));border:5px solid var(--line);border-block:0;box-shadow:inset 9px 0 0 -4px var(--paperedge),inset -9px 0 0 -4px var(--paperedge),0 18px 34px rgba(0,0,0,.28)}
-.scroll::before,.scroll::after{content:"";position:absolute;left:-26px;right:-26px;height:30px;border:5px solid var(--line);border-radius:18px;background:linear-gradient(90deg,#F2B632 0 20px,#7a4a06 20px 24px,transparent 24px calc(100% - 24px),#7a4a06 calc(100% - 24px) calc(100% - 20px),#F2B632 calc(100% - 20px)),linear-gradient(var(--paper2),var(--paper1) 35%,var(--paperedge))}
-.scroll::before{top:-16px}.scroll::after{bottom:-16px}
+.scroll{position:relative;z-index:3;width:570px;margin-top:64px}
+.paper{padding:38px 46px 60px;background:radial-gradient(circle at 50% 45%,var(--paper1) 45%,var(--paper2));border:5px solid var(--line);border-block:0;box-shadow:inset 9px 0 0 -4px var(--paperedge),inset -9px 0 0 -4px var(--paperedge),0 18px 34px rgba(0,0,0,.28)}
+.scroll::before,.rod::after{content:"";position:absolute;left:-26px;right:-26px;height:30px;border:5px solid var(--line);border-radius:18px;background:linear-gradient(90deg,#F2B632 0 20px,#7a4a06 20px 24px,transparent 24px calc(100% - 24px),#7a4a06 calc(100% - 24px) calc(100% - 20px),#F2B632 calc(100% - 20px)),linear-gradient(var(--paper2),var(--paper1) 35%,var(--paperedge))}
+.scroll::before{z-index:1;top:-16px}.rod::after{bottom:-16px}
+/* As tall as the paper, so moving it up by its own height rolls the scroll shut. */
+.rod{position:absolute;inset:0;pointer-events:none}
 h1{font-size:74px;line-height:.92;color:var(--head)}
-.scroll p{margin:18px 0 26px}.scroll .risk,.risk{font-size:16.5px;line-height:1.4;color:var(--ink2);margin:26px 0 0}
+.scroll p{margin:18px 0 26px}.risk{font-size:16.5px;line-height:1.4;color:var(--ink2);margin:26px 0 0}
 
 .beam{height:46px;border-block:5px solid var(--line);background:radial-gradient(circle at 50% 50%,#FFE27A 0 5px,#8F5D0B 6px 8px,transparent 9px) 0 0/120px 100%,linear-gradient(#F2B632 0 6px,#8F5D0B 6px 8px,transparent 8px calc(100% - 8px),#8F5D0B calc(100% - 8px) calc(100% - 6px),#F2B632 calc(100% - 6px)),linear-gradient(var(--wood1),var(--wood2));position:relative;z-index:4}
 
@@ -76,7 +79,14 @@ details p{padding:0 22px 20px;max-width:62ch}
 .turning .dusk{animation:dusk 1.4s ease-in-out}@keyframes dusk{45%{opacity:.8}}
 .shoot{animation:shoot 11s 2s linear infinite;opacity:0}@keyframes shoot{0%{transform:translate(860px,90px);opacity:0}1%{opacity:1}7%{opacity:0;transform:translate(1280px,244px)}to{opacity:0;transform:translate(1280px,244px)}}
 :root:not([data-theme=dark]) .shoot{display:none}
-.blink{transform-origin:1370px 660px;animation:blink 5s infinite}@keyframes blink{0%,94%,to{transform:none}97%{transform:scaleY(.1)}}
+/* scenes.ts sets --lids and --eye on one character at a time. Variables reach the eyes through <use>, which selectors can't. */
+.eyes{transform-box:fill-box;transform-origin:50% 60%;transform:scaleY(var(--lids,1));transition:transform .07s}.eyes ellipse{fill:var(--eye,#fff)}
+@media(prefers-reduced-motion:no-preference){
+ .js .scroll:not(.open){opacity:0}
+ .js .open{animation:appear .5s ease-out backwards}@keyframes appear{from{opacity:0;transform:translateY(-14px)}}
+ .js .open .paper{animation:unroll 1.1s .45s cubic-bezier(.45,.05,.25,1) backwards}@keyframes unroll{from{clip-path:inset(0 -60px 100%)}to{clip-path:inset(0 -60px 0)}}
+ .js .open .rod{animation:roll 1.1s .45s cubic-bezier(.45,.05,.25,1) backwards}@keyframes roll{from{transform:translateY(-100%)}}
+}
 .orb{transform-origin:800px 1000px;transition:transform 1.5s cubic-bezier(.45,.05,.25,1)}
 .moon{transform:rotate(-95deg)}[data-theme=dark] .moon{transform:none}[data-theme=dark] .sun{transform:rotate(95deg)}
 .rays{transform-origin:800px 200px;animation:spin 60s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -106,7 +116,7 @@ details p{padding:0 22px 20px;max-width:62ch}
 @media(min-width:1600px){.hero{height:clamp(900px,50vw,1100px)}.orbs{transform:translateY(120px)}}
 @media(min-width:2200px){.orbs{transform:translateY(200px)}}
 @media(min-width:1001px) and (max-width:1240px){.steward-hero{display:none}}
-@media(max-width:1180px){.scroll{width:500px;padding-inline:34px}h1{font-size:62px}.tag p{font-size:16px}.tag h3{font-size:26px}}
+@media(max-width:1180px){.scroll{width:500px}.paper{padding-inline:34px}h1{font-size:62px}.tag p{font-size:16px}.tag h3{font-size:26px}}
 @media(max-width:1000px){
  .hero{height:auto;padding-bottom:580px}.hero>svg.scene{top:auto;bottom:0;height:1000px;width:1600px;left:50%;right:auto;margin-left:-1160px}
  .hero{background:var(--sky1)}
@@ -118,8 +128,7 @@ details p{padding:0 22px 20px;max-width:62ch}
  .ask{grid-template-columns:1fr;gap:0}.ask>svg{width:240px;margin:0 auto -6px;order:2;margin-top:30px}
 }
 @media(max-width:620px){
- 
- .scroll{padding:34px 24px 32px}h1{font-size:min(46px,10.8vw)}.table .sub{border-radius:18px}.scroll::before,.scroll::after{left:-12px;right:-12px}
+ .paper{padding:34px 24px 56px}h1{font-size:min(46px,10.8vw)}.table .sub{border-radius:18px}.scroll::before,.rod::after{left:-12px;right:-12px}
  .hero{padding-bottom:600px}.hero>svg.scene{height:900px;width:1440px;margin-left:-1100px}
  .map{grid-template-columns:1fr;padding-inline:18px}.post>svg{width:88%;margin-top:-40px}
  .ribbon{font-size:34px;padding:12px 26px 16px}.ribbon::before,.ribbon::after,.ribbon i{display:none}
