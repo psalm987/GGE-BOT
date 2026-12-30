@@ -19,7 +19,7 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type BanSnapshot, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest, type Wheel, type WheelPrizeKind } from "@gge/contracts"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, LICENCE_SOURCES, PERIOD_SOURCES, PLAN_IDS, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type BanSnapshot, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest, type Wheel, type WheelPrizeKind } from "@gge/contracts"
 import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
@@ -547,6 +547,8 @@ export const pointsLedger = pgTable("points_ledger", {
     purchaseId: uuid("purchase_id").references(() => purchases.id, { onDelete: "set null" }),
     /** The period a redemption paid for. */
     periodId: uuid("period_id").references(() => planPeriods.id, { onDelete: "set null" }),
+    /** The licence a redemption paid for. */
+    licenceId: uuid("licence_id").references(() => licences.id, { onDelete: "set null" }),
     /** The caller's key for a redemption, so a repeated request spends once. */
     idempotencyKey: text("idempotency_key").unique(),
     note: text("note"),
@@ -590,7 +592,7 @@ export const packages = pgTable("packages", {
 export const purchases = pgTable("purchases", {
     id: uuid("id").primaryKey().defaultRandom(),
     buyerId: uuid("buyer_id").references(() => users.id, { onDelete: "set null" }),
-    packageId: text("package_id").notNull().references(() => packages.id),
+    packageId: text("package_id").references(() => packages.id),
     seats: integer("seats").notNull(),
     days: integer("days").notNull(),
     points: integer("points").notNull(),
@@ -642,6 +644,58 @@ export const trialGameAccounts = pgTable("trial_game_accounts", {
     createdAt: createdAt(),
 })
 
+/**
+ * One licence for its whole life: bought, given or won, then used on one game account for `days`. Its state is never
+ * stored: licenceState in @gge/contracts works it out. Write rows only in apps/api/src/services/licences.ts and
+ * recordSignIn in ./licences.ts. Deleting a player clears `account_hash` on the licences they used and cancels those
+ * that waited, by the trigger users_forget_licences.
+ */
+export const licences = pgTable("licences", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Who may use it: the buyer or the player it was given to, then whoever enters its code. */
+    holderId: uuid("holder_id").references(() => users.id, { onDelete: "set null" }),
+    source: text("source", { enum: LICENCE_SOURCES }).notNull(),
+    purchaseId: uuid("purchase_id").references(() => purchases.id, { onDelete: "cascade" }),
+    days: integer("days").notNull(),
+    /** `GGE-XXXX-XXXX-XXXX`, as normalizeCode from @gge/contracts returns it. Only a bought licence has one. */
+    code: text("code").unique(),
+    /** When someone entered the code. Never cleared: a code works once, even if its licence goes back to unused. */
+    codeUsedAt: timestamp("code_used_at", { withTimezone: true }),
+    usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    /** gameLoginHash of the game account it is on. */
+    accountHash: text("account_hash"),
+    /** Null until the bot first signs in to that account. */
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    grantedBy: uuid("granted_by").references(() => users.id, { onDelete: "set null" }),
+    note: text("note"),
+    /** When each message about its end was written, so each goes out once. */
+    reminded7At: timestamp("reminded_7_at", { withTimezone: true }),
+    reminded1At: timestamp("reminded_1_at", { withTimezone: true }),
+    endedNoticeAt: timestamp("ended_notice_at", { withTimezone: true }),
+    createdAt: createdAt(),
+}, t => [
+    check("licences_source_valid", sql`${t.source} in (${quoted(LICENCE_SOURCES)})`),
+    check("licences_days_valid", sql`${t.days} >= 1`),
+    check("licences_times_valid", sql`(${t.startsAt} is null) = (${t.endsAt} is null) and (${t.endsAt} is null or ${t.endsAt} > ${t.startsAt})`),
+    check("licences_started_is_used", sql`${t.startsAt} is null or ${t.usedAt} is not null`),
+    uniqueIndex("licences_one_trial").on(t.holderId).where(sql`${t.source} = 'trial'`),
+    uniqueIndex("licences_one_waiting").on(t.usedBy, t.accountHash).where(sql`${t.usedAt} is not null and ${t.startsAt} is null and ${t.revokedAt} is null`),
+    index("licences_holder").on(t.holderId),
+    index("licences_cover").on(t.usedBy, t.accountHash, t.endsAt),
+    index("licences_purchase").on(t.purchaseId),
+])
+
+/** Game logins the bot has signed in to for a player, so a licence used on one of them starts at once. */
+export const gameSignIns = pgTable("game_sign_ins", {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** gameLoginHash of the game account. */
+    accountHash: text("account_hash").notNull(),
+    firstAt: timestamp("first_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.userId, t.accountHash] })])
+
 /** A banner an admin shows every player between `starts_at` and `ends_at` (null: until ended). English only. */
 export const announcements = pgTable("announcements", {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -678,8 +732,19 @@ export const appSettings = pgTable("app_settings", {
     pointsRedeemCost: integer("points_redeem_cost").notNull().default(8),
     pointsRedeemDays: integer("points_redeem_days").notNull().default(28),
     pointsRedeemPlan: text("points_redeem_plan", { enum: PLAN_IDS }).notNull().default("basic").references(() => plans.id),
+    /** What one licence costs; null until an admin sets it, and then players can't buy. */
+    licencePriceMinor: integer("licence_price_minor"),
+    licenceCurrency: text("licence_currency", { enum: CURRENCIES }),
+    /** Points a player earns for each licence they buy. */
+    licencePoints: integer("licence_points").notNull().default(1),
     updatedAt: updatedAt(),
-}, t => [check("app_settings_single_row", sql`${t.id} = 1`)])
+}, t => [
+    check("app_settings_single_row", sql`${t.id} = 1`),
+    check("app_settings_licence_price_valid", sql`${t.licencePriceMinor} >= 0`),
+    check("app_settings_licence_currency_valid", sql`${t.licenceCurrency} in (${quoted(CURRENCIES)})`),
+    check("app_settings_licence_price_has_currency", sql`(${t.licencePriceMinor} is null) = (${t.licenceCurrency} is null)`),
+    check("app_settings_licence_points_valid", sql`${t.licencePoints} >= 0`),
+])
 
 /**
  * Commands for Centrifugo's PostgreSQL consumer, which reads them in id order and deletes each once processed.

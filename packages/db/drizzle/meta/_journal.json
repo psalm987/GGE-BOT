@@ -365,6 +365,13 @@
       "when": 1798591034032,
       "tag": "0051_legal_acceptances",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798601127154,
+      "tag": "0052_licences",
+      "breakpoints": true
     }
   ]
 }
