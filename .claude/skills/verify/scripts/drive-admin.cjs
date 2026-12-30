@@ -203,7 +203,7 @@ async function driveControl(browser) {
         await player.getByRole("button", { name: "Sign in", exact: true }).click()
         await player.waitForURL(url => !url.pathname.startsWith("/login"))
         const recruitPage = `${CLIENT_URL}/m/recruit-tools-heal?account=${id}`
-        const offTitle = player.getByText("Recruit and tools is turned off by GGE Command")
+        const offTitle = player.getByText("Recruit and tools is turned off by NeiseBot")
 
         const page = await adminPage(browser)
         await nav(page, "Control")

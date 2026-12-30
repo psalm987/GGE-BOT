@@ -180,7 +180,7 @@ async function seoLanes(browser, base) {
 
     assert(/Sitemap: https:\/\/docs\.neisesolutions\.com\/sitemap-index\.xml/.test(read("robots.txt")) && /Allow: \//.test(read("robots.txt")), "robots.txt allows all and names the sitemap")
     const llms = read("llms.txt"), full = read("llms-full.txt")
-    assert(llms.startsWith("# GGE Command") && llms.includes("(https://docs.neisesolutions.com/quick-start/)"), "llms.txt names the site and links the quick start")
+    assert(llms.startsWith("# NeiseBot") && llms.includes("(https://docs.neisesolutions.com/quick-start/)"), "llms.txt names the site and links the quick start")
     assert(full.includes("# Quick start") && full.includes("`TOO_MANY_ATTACK_PLUGINS`") && !/\{%|%\}/.test(full), "llms-full.txt has the full text and no Markdoc tags")
     for (const locale of fs.readdirSync(path.join(DIST, "..", "src/content/i18n")).map(f => f.replace(".json", ""))) {
         const file = locale === "en" ? "404.html" : `${locale}/404/index.html`
@@ -404,7 +404,7 @@ async function shotLanes(browser, base) {
         assert(text.includes(icon.author) && await row.locator(`a[href="${icon.source}"]`).count() === 1 && await row.locator(`a[href="${icon.licenceUrl}"]`).count() === 1 && text.includes(icon.licence), `credits: ${icon.id} names ${icon.author} and links its source and licence`)
     }
     const body = await credits.locator("main").innerText()
-    assert(/not affiliated with, endorsed by or sponsored by Goodgame Studios/.test(body), "the Credits page says GGE Command is not affiliated with Goodgame Studios")
+    assert(/not affiliated with, endorsed by or sponsored by Goodgame Studios/.test(body), "the Credits page says NeiseBot is not affiliated with Goodgame Studios")
     const footer = await credits.locator(".gge-footer-links a[href='/credits/']").count()
     assert(footer === 1, "the footer links to the Credits page")
     await credits.context().close()

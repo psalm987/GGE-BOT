@@ -1,9 +1,9 @@
 ---
 title: Notifications, emails and banners
-description: How GGE Command tells you a bot needs you, through the bell, emails and banners, and how to choose which emails you get.
+description: How NeiseBot tells you a bot needs you, through the bell, emails and banners, and how to choose which emails you get.
 ---
 
-Your bots work while you are away, so GGE Command calls you back when one needs you. It uses three channels: the bell in the header, emails and banners.
+Your bots work while you are away, so NeiseBot calls you back when one needs you. It uses three channels: the bell in the header, emails and banners.
 
 {% terms_on_page /%}
 
@@ -19,7 +19,7 @@ Choose the bell to open the list, newest first. Each notification shows a title,
 - Choose {% ui key="client:notifications.viewLogs" /%} to open the [Logs page](/war-room/logs/) for that account. It shows the account's error lines. For an **Auto Station** alert, it shows the lines of **Auto Station**.
 - Choose {% ui key="client:notifications.markAllRead" /%} to clear the red number.
 
-If you removed the account since, the notification says {% ui key="client:notifications.accountGone" /%}. GGE Command deletes read notifications after 30 days, and every notification after 180 days.
+If you removed the account since, the notification says {% ui key="client:notifications.accountGone" /%}. NeiseBot deletes read notifications after 30 days, and every notification after 180 days.
 
 ## What makes a notification {% #kinds %}
 
@@ -27,7 +27,7 @@ Most notifications mean a bot stopped and won't start again until you act. Each 
 
 - [Banned](/alerts/#banned): the game banned the {% term id="game-account" %}game account{% /term %}. The notification shows when the ban ends, if the game says.
 - [Couldn't sign in](/alerts/#auth-failed): the game rejected the saved game password.
-- [Stopped after repeated crashes](/alerts/#crash-loop): the bot failed again and again, so GGE Command stopped it. This is a {% term id="crash-loop" %}crash loop{% /term %}. The notification shows the last error.
+- [Stopped after repeated crashes](/alerts/#crash-loop): the bot failed again and again, so NeiseBot stopped it. This is a {% term id="crash-loop" %}crash loop{% /term %}. The notification shows the last error.
 - [Stopped by its shutoff timer](/alerts/#shutoff): your **Shutoff timer** ended the {% term id="run" %}bot run{% /term %} on time. Nothing is wrong.
 
 With the [Auto Station](/modules/alert-autostation/) {% term id="module" %}module{% /term %} on, you also hear about attacks from other players:
@@ -63,7 +63,7 @@ Banners sit under the header on every page, most urgent first. A banner can be *
 
 - **Accounts that need you**: one or more bots stopped because of a ban, a wrong password, an error or a crash loop. Choose **Open account** or **Show accounts**.
 - **Accounts that are stopped**: you have more accounts than you can run. Choose **Manage accounts** to see them on the [Accounts page](/war-room/dashboard/#cards).
-- **Announcements**: news from the GGE Command team. Some have a **Learn more** link. You can close some of them with the cross. Others stay until the problem they describe is fixed.
+- **Announcements**: news from the NeiseBot team. Some have a **Learn more** link. You can close some of them with the cross. Others stay until the problem they describe is fixed.
 
 {% plan_gate %}
 Banners also warn you before your plan or trial ends, after it has ended, and when you have points to redeem.

@@ -35,5 +35,5 @@
   "bot_alerts.withServer": "{{title}} ({{server}})",
   "bot_alerts.footer": "Unter Einstellungen könnt Ihr wählen, welche dieser E-Mails Ihr erhaltet.",
   "bot_alerts.actionBots": "Eure Konten öffnen",
-  "bot_alerts.actionPlan": "GGE Command öffnen"
+  "bot_alerts.actionPlan": "NeiseBot öffnen"
 }

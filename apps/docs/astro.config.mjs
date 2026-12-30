@@ -19,7 +19,7 @@ export default defineConfig({
     },
     integrations: [
         starlight({
-            title: "GGE Command",
+            title: "NeiseBot",
             logo: { src: "./src/assets/crest.svg", alt: "" },
             favicon: "/crest.svg",
             disable404Route: true,

@@ -22,10 +22,10 @@ terms:
     term: Game account
     aliases: [Goodgame Empire account]
     category: account
-    short: Your player in Goodgame Empire. You add it to GGE Command so the bot can sign in and play it for you.
+    short: Your player in Goodgame Empire. You add it to NeiseBot so the bot can sign in and play it for you.
     long: >-
-      Your game account is the one you play in the game. It is separate from your GGE Command account, which holds your email and plan. You add a game account to GGE Command by giving its name, server and game password.
-      Think of it like a key and a lock. Your GGE Command account holds the key, and the game account is the lock it opens.
+      Your game account is the one you play in the game. It is separate from your NeiseBot account, which holds your email and plan. You add a game account to NeiseBot by giving its name, server and game password.
+      Think of it like a key and a lock. Your NeiseBot account holds the key, and the game account is the lock it opens.
     seeAlso: [gge-command-account, server, event-twin]
   - id: server
     image: magic-portal
@@ -42,9 +42,9 @@ terms:
     term: Attack cap
     aliases: [attack plugin limit]
     category: bot
-    short: The most attack plugins one game account may have on at once. GGE Command sets it for your user, as 4, 8 or no limit.
+    short: The most attack plugins one game account may have on at once. NeiseBot sets it for your user, as 4, 8 or no limit.
     long: >-
-      Attack plugins send armies, so GGE Command limits how many can be on together. Your cap is 8 unless GGE Command set 4 or no limit for you. It does not depend on your plan. It applies to each of your game accounts on its own, so two accounts with a cap of 8 can each have 8 attack plugins on. If you switch on more than the cap allows, the settings do not save. An account that already has too many does not start.
+      Attack plugins send armies, so NeiseBot limits how many can be on together. Your cap is 8 unless NeiseBot set 4 or no limit for you. It does not depend on your plan. It applies to each of your game accounts on its own, so two accounts with a cap of 8 can each have 8 attack plugins on. If you switch on more than the cap allows, the settings do not save. An account that already has too many does not start.
       Think of it like seats at a table. Everyone is welcome, but only so many can sit down at once.
     seeAlso: [plugin, daily-attack-limit]
   - id: proxy
@@ -52,9 +52,9 @@ terms:
     term: Proxy
     aliases: [proxies]
     category: tech
-    short: A middle server your bot connects through on its way to the game. GGE Command sets it up when an account needs one.
+    short: A middle server your bot connects through on its way to the game. NeiseBot sets it up when an account needs one.
     long: >-
-      A proxy sits between the bot and the game. Your bot talks to the proxy, and the proxy talks to the game. GGE Command assigns one to an account when it is needed. You do not set one up yourself.
+      A proxy sits between the bot and the game. Your bot talks to the proxy, and the proxy talks to the game. NeiseBot assigns one to an account when it is needed. You do not set one up yourself.
       Think of it like a post office box. Letters go through it on their way to you.
     seeAlso: [run]
   - id: run
@@ -72,7 +72,7 @@ terms:
     category: bot
     short: When your bot fails again and again in a row, so it stops trying and waits for you.
     long: >-
-      If a game account fails to start 8 times in a row, over at least half an hour, GGE Command stops restarting it and sends you an alert with the last error. This protects your game account from endless failed sign-ins. Problems on the game's side, such as an outage, do not count. Fix the cause, then press Start.
+      If a game account fails to start 8 times in a row, over at least half an hour, NeiseBot stops restarting it and sends you an alert with the last error. This protects your game account from endless failed sign-ins. Problems on the game's side, such as an outage, do not count. Fix the cause, then press Start.
       Think of it like a car that will not start. After a few tries you stop and look under the hood.
     seeAlso: [run, log]
   - id: two-factor
@@ -82,7 +82,7 @@ terms:
     category: tech
     short: A sign-in step that asks for a six-digit code from an authenticator app, as well as your password.
     long: >-
-      Two-factor sign-in, also called 2FA, adds a second check after your password. An authenticator app on your phone makes a new six-digit code every 30 seconds, called a TOTP code or authenticator code. Player accounts on GGE Command do not use it. Staff sign in this way.
+      Two-factor sign-in, also called 2FA, adds a second check after your password. An authenticator app on your phone makes a new six-digit code every 30 seconds, called a TOTP code or authenticator code. Player accounts on NeiseBot do not use it. Staff sign in this way.
       Think of it like a door with two locks. A thief needs both keys.
     seeAlso: [gge-command-account]
   - id: trial
@@ -92,7 +92,7 @@ terms:
     category: account
     short: Free days of the Basic plan once plans start. Each player gets one trial, and each game account can be on only one.
     long: >-
-      Plans are not on sale yet, so nobody needs a trial today. Once plans start, your trial begins when you confirm your email address and lasts 7 days, unless GGE Command sets another length. You get one trial for your GGE Command account. A game account can also run on only one trial, whoever adds it. If another player's trial already ran it, you need a plan to run it. You get an alert when your trial starts, and messages before it ends.
+      Plans are not on sale yet, so nobody needs a trial today. Once plans start, your trial begins when you confirm your email address and lasts 7 days, unless NeiseBot sets another length. You get one trial for your NeiseBot account. A game account can also run on only one trial, whoever adds it. If another player's trial already ran it, you need a plan to run it. You get an alert when your trial starts, and messages before it ends.
       Think of it like a test drive. You get the keys for a short while, and then you decide.
     seeAlso: [gge-command-account, game-account]
   - id: khan-camp
@@ -117,9 +117,9 @@ terms:
     image: cog
     term: Commander plugin
     category: bot
-    short: A built-in GGE Command job that tracks which commanders are out, so two attacks never use the same one. It has no switch.
+    short: A built-in NeiseBot job that tracks which commanders are out, so two attacks never use the same one. It has no switch.
     long: >-
-      The Commander plugin is part of GGE Command, not a game feature. It always runs and has no settings of its own. It notes which of your commanders are marching and hands the next free one to the plugin that wants it. You choose the commanders on the Commanders card of each attack module.
+      The Commander plugin is part of NeiseBot, not a game feature. It always runs and has no settings of its own. It notes which of your commanders are marching and hands the next free one to the plugin that wants it. You choose the commanders on the Commanders card of each attack module.
       Think of it like a coach who writes the line-up. The coach does not play.
     seeAlso: [commander-game, plugin]
   - id: module
@@ -192,11 +192,11 @@ terms:
     seeAlso: [game-account, server]
   - id: gge-command-account
     image: envelope
-    term: GGE Command account
+    term: NeiseBot account
     category: account
-    short: Your login for GGE Command, with your username, email and password. It holds your game accounts.
+    short: Your login for NeiseBot, with your username, email and password. It holds your game accounts.
     long: >-
-      You make a GGE Command account when you sign up. It is not your game login. Each GGE Command account runs one bot for now, so with several game accounts the oldest one runs. The Settings page holds its language, emails and password.
+      You make a NeiseBot account when you sign up. It is not your game login. Each NeiseBot account runs one bot for now, so with several game accounts the oldest one runs. The Settings page holds its language, emails and password.
       Think of it like a garage. Your game accounts are the cars parked inside.
     seeAlso: [game-account, event-twin]
   - id: command-palette
@@ -213,9 +213,9 @@ terms:
     image: battle-gear
     term: Virtual preset
     category: bot
-    short: A set of attack waves saved in GGE Command under a name. Any attack module on any of your game accounts can send it.
+    short: A set of attack waves saved in NeiseBot under a name. Any attack module on any of your game accounts can send it.
     long: >-
-      Virtual presets live in GGE Command, not in the game, which is why they are called virtual. You keep up to 30, shared by all your game accounts. When you edit a preset, every module that sends it gets the change.
+      Virtual presets live in NeiseBot, not in the game, which is why they are called virtual. You keep up to 30, shared by all your game accounts. When you edit a preset, every module that sends it gets the change.
       Think of it like a saved playlist. You make it once and play it from any speaker in the house.
     seeAlso: [wave, autofill]
   - id: autofill
@@ -387,7 +387,7 @@ terms:
     image: overlord-helm
     term: Daimyo
     category: game
-    short: Samurai lords whose castles appear during the Samurai event. GGE Command cannot attack Daimyo castles yet.
+    short: Samurai lords whose castles appear during the Samurai event. NeiseBot cannot attack Daimyo castles yet.
     long: >-
       The module carries the name Nomads, Samurai and Daimyo, but only the Nomad and Samurai tabs work today.
       Think of it like a door on the map that is still locked.
@@ -544,7 +544,7 @@ terms:
     category: game
     short: A status in the game with levels and extras, such as VIP commanders you may use a few times a day.
     long: >-
-      You raise your VIP level with VIP points and keep it active with VIP time. GGE Command saves a daily VIP commander cap, but it does not send VIP commanders yet.
+      You raise your VIP level with VIP points and keep it active with VIP time. NeiseBot saves a daily VIP commander cap, but it does not send VIP commanders yet.
       Think of it like a club card. Higher levels open more doors.
     seeAlso: [commander-game]
   - id: wave
@@ -607,7 +607,7 @@ terms:
     image: tower-bridge
     term: Click
     category: game
-    short: The game's unit of distance on the map, one square. GGE Command measures search radius and attack distance in clicks.
+    short: The game's unit of distance on the map, one square. NeiseBot measures search radius and attack distance in clicks.
     long: >-
       A target 10 clicks away is 10 squares from your castle. Search radius and Feather beyond on the attack modules are set in clicks.
       Think of it like blocks in a city. Three blocks away is closer than ten.

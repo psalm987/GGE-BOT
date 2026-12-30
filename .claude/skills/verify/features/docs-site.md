@@ -1,6 +1,6 @@
 # Player docs site (apps/docs)
 
-The public GGE Command docs, built from Markdoc files with Astro Starlight. It carries the app's light look (cream ground, white cards, emerald headings, green links) and a night-ink dark theme with the same green accent for readers who pick it, has callouts with link anchors (Pro tip, Heads up, Danger zone, Lore), margin side notes, and calm arrival motion when a reader lands on a `#section`.
+The public NeiseBot docs, built from Markdoc files with Astro Starlight. It carries the app's light look (cream ground, white cards, emerald headings, green links) and a night-ink dark theme with the same green accent for readers who pick it, has callouts with link anchors (Pro tip, Heads up, Danger zone, Lore), margin side notes, and calm arrival motion when a reader lands on a `#section`.
 
 ## Sub-features
 
@@ -13,7 +13,7 @@ The public GGE Command docs, built from Markdoc files with Astro Starlight. It c
 - SEO plumbing (`src/seo/`): a Starlight route middleware (`middleware.ts`) adds JSON-LD, social image tags, `noindex` and canonical fixes to each page's head. See "SEO" below.
 - Language bar: a dismissible "Read this page in Deutsch?" overlay for a browser that prefers a locale with a real translation of the page.
 - Localised 404 pages with a search box, and a `?q=` query that opens search pre-filled.
-- Screenshots of GGE Command's own screens: `{% screenshot id="logs" alt="..." /%}` is a `<picture>` (AVIF and WebP, a 1440 and a 390 crop) in a button that opens a `<dialog>` lightbox (Esc and Close return focus). `{% hotspots id alt at narrow %}` puts numbered marker buttons over a screenshot, by percentage (`at` for the 1440 crop, `narrow` for the 390 one), and the list inside the tag is the legend, in the page's language. Markers pulse twice on first view and never under reduced motion.
+- Screenshots of NeiseBot's own screens: `{% screenshot id="logs" alt="..." /%}` is a `<picture>` (AVIF and WebP, a 1440 and a 390 crop) in a button that opens a `<dialog>` lightbox (Esc and Close return focus). `{% hotspots id alt at narrow %}` puts numbered marker buttons over a screenshot, by percentage (`at` for the 1440 crop, `narrow` for the 390 one), and the list inside the tag is the legend, in the page's language. Markers pulse twice on first view and never under reduced motion.
 - House icons: `{% icon id="wolf-head" size=32 /%}` (decorative, `alt=""`), a term's `image` field (an icon id) in its popover and glossary entry, and a Credits page (`/credits/`, linked from the footer) generated from `packages/ui/src/icons/credits.json`.
 - Tags: `term`, `terms_on_page`, `glossary`, `ui`, `settings`, `errors`, `alerts`, `status`, `plan_gate`, `screenshot`, `hotspots`, `icon`, `credits`, plus `aside` and `sidenote`. Astro builds an import named after each tag, so a tag name cannot contain a dash. That is why it is `terms_on_page`, not `terms-on-page`.
 
@@ -34,7 +34,7 @@ It asserts each step and writes screenshots to `out-dir` (default `.verify-evide
 
 ## Screenshots
 
-`apps/docs/scripts/capture.ts` photographs GGE Command itself (never the game) and writes WebP to `apps/docs/src/assets/screens/en/<id>-{1440,390}.webp`, 10 shots: overview, sidebar, towers, army-editor, virtual-presets, logs, alerts-bell, settings, add-account, coming-soon. Only English is committed (about 650 kB in all).
+`apps/docs/scripts/capture.ts` photographs NeiseBot itself (never the game) and writes WebP to `apps/docs/src/assets/screens/en/<id>-{1440,390}.webp`, 10 shots: overview, sidebar, towers, army-editor, virtual-presets, logs, alerts-bell, settings, add-account, coming-soon. Only English is committed (about 650 kB in all).
 
 ```
 GGE_DEV_PORT_SHIFT=80 pnpm dev            # in the background; the runner stays off

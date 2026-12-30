@@ -12,7 +12,7 @@ Welcome to your war room. The {% ui key="client:nav.accounts" /%} page opens whe
 
 The {% ui key="client:nav.accounts" /%} page is part of the {% ui key="client:accountCenter.title" /%}, which has no sidebar. The header holds everything that is about you rather than one account:
 
-- The tabs {% ui key="client:nav.accounts" /%} and {% ui key="common:nav.settings" /%}. {% ui key="common:nav.settings" /%} is your GGE Command login, see [the Settings page](/war-room/settings/). A {% ui key="client:nav.plan" /%} tab shows when plans apply to you.
+- The tabs {% ui key="client:nav.accounts" /%} and {% ui key="common:nav.settings" /%}. {% ui key="common:nav.settings" /%} is your NeiseBot login, see [the Settings page](/war-room/settings/). A {% ui key="client:nav.plan" /%} tab shows when plans apply to you.
 - The bell, with your [alerts](/war-room/alerts-and-emails/).
 - {% ui key="ui:palette.trigger" /%}, which opens the [command palette](#command-palette).
 - {% ui key="client:accountCenter.commandCenter" /%}: it opens the last account you had open. It stays off until you have opened one.
@@ -45,7 +45,7 @@ A card with an amber border needs you, for example after a ban or a wrong passwo
 - {% ui key="ui:status.auth_failed" /%}: the game refused to let the bot sign in. See [wrong game password](/troubleshooting/#wrong-password).
 - {% ui key="ui:status.banned" /%}: the game banned the account. See [banned](/troubleshooting/#banned).
 - {% ui key="ui:status.error" /%}: something went wrong. Hold the pointer over the status to read the last error.
-- {% ui key="ui:status.crash_loop" /%}: the bot failed again and again, so GGE Command stopped trying. This is a {% term id="crash-loop" %}crash loop{% /term %}.
+- {% ui key="ui:status.crash_loop" /%}: the bot failed again and again, so NeiseBot stopped trying. This is a {% term id="crash-loop" %}crash loop{% /term %}.
 - **Sleeping until Tue 08:07**: the bot is started, but it waits for the next window of its {% term id="run-schedule" %}schedule{% /term %}. The time is your own.
 - {% ui key="client:dashboard.overPlan" /%}: you have more accounts than you can run, so this one cannot start. Hold the pointer over it for the reason.
 
@@ -115,7 +115,7 @@ The button at the bottom right of the {% ui key="client:nav.accounts" /%} page s
 {% screenshot id="figures" alt="The Account overview panel open over the Accounts page: tiles for accounts, accounts online, attacks, errors, coins, rubies and accounts that need attention, then the Top accounts table." /%}
 
 {% aside type="note" id="counted-from-logs" %}
-Attacks and errors are counted from the {% term id="log" %}log{% /term %} lines GGE Command keeps for each account: the newest 500, and none older than 7 days. A plus after a number means some lines may have been dropped, so the real figure is at least that. Lines the game said "{% term id="not-now" %}not now{% /term %}" to are not errors.
+Attacks and errors are counted from the {% term id="log" %}log{% /term %} lines NeiseBot keeps for each account: the newest 500, and none older than 7 days. A plus after a number means some lines may have been dropped, so the real figure is at least that. Lines the game said "{% term id="not-now" %}not now{% /term %}" to are not errors.
 {% /aside %}
 
 A dash in a tile means no account has reported that figure yet. If the counts fail to load, they try again within a minute.
@@ -133,7 +133,7 @@ Both boxes are in the account's Command Center, on the {% ui key="client:drawer.
 - **Use gge-tracker.com timetables**: the bot asks the site for your game server's timetables. It sends only the name of your game server, for example IN1.
 - **Include my player name**: this box shows under the first one. The bot also sends your player name. The fortress times then include your own wait after each of your hits. Without your name, the site gives the times for every player.
 
-The bot never sends your stats, your attacks or your account details. Only GGE Command's own server reads the site, once for all players on the same game server.
+The bot never sends your stats, your attacks or your account details. Only NeiseBot's own server reads the site, once for all players on the same game server.
 
 The site's times are a hint. Your bot still checks each target in the game before it attacks. If the site can't be read, the bot scans the map as before.
 

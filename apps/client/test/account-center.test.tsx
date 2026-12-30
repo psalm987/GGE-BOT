@@ -51,7 +51,7 @@ describe("the account center shell on a desktop", () => {
         const html = markup()
         expect(html.match(/<header\b/g)).toHaveLength(1)
         const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"))
-        expect(header).toContain("GGE Command")
+        expect(header).toContain("NeiseBot")
         expect(header).toContain("Account center")
         expect(header).toContain('role="tablist"')
         expect(header).toMatch(/role="tab"[^>]*>.*Accounts/)

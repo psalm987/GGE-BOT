@@ -4,7 +4,7 @@ How the player docs at docs.neisesolutions.com are written. Every English page u
 
 ## Who reads this
 
-Players of Goodgame Empire who use GGE Command. Many read English as a second language, and many arrive from a search for a problem ("bot won't start"). Write so a 12-year-old with school English can follow.
+Players of Goodgame Empire who use NeiseBot. Many read English as a second language, and many arrive from a search for a problem ("bot won't start"). Write so a 12-year-old with school English can follow.
 
 ## Sentences
 
@@ -31,7 +31,7 @@ Plain first, with a light gamer flavour in two places only: the opening line of 
 
 - Print a label the app shows with the `ui` tag, so a renamed button updates the docs: `{% ui key="client:nav.logs" /%}`. The key must exist in `packages/i18n/catalogs/en/`.
 - When no catalog key fits, write the label in **bold**, exactly as the app shows it.
-- The product is **GGE Command**. The game is **Goodgame Empire**, or "the game" after the first mention.
+- The product is **NeiseBot**. The game is **Goodgame Empire**, or "the game" after the first mention.
 
 ## Terms
 
@@ -49,12 +49,12 @@ Plain first, with a light gamer flavour in two places only: the opening line of 
 
 - Every claim about what the bot does must match the code in `packages/bot-core/plugins/` and the option text in `packages/bot-core/locales/en`. Don't describe a setting the plugin doesn't have.
 - Unfinished parts get `{% status kind="beta" /%}`. Modules marked Soon in the app get no page.
-- Anything about plans or prices goes inside `{% plan_gate %}`. Until billing is live, each GGE Command account runs one bot: its oldest game account runs, the others show **Over plan limit**, and event twins don't count.
+- Anything about plans or prices goes inside `{% plan_gate %}`. Until billing is live, each NeiseBot account runs one bot: its oldest game account runs, the others show **Over plan limit**, and event twins don't count.
 - How the bot avoids detection stays out of the docs.
 
 ## Pictures
 
-- Only GGE Command's own screens (`{% screenshot %}`, `{% hotspots %}`) and the house icons (`{% icon %}`). No Goodgame art, logos or in-game screenshots.
+- Only NeiseBot's own screens (`{% screenshot %}`, `{% hotspots %}`) and the house icons (`{% icon %}`). No Goodgame art, logos or in-game screenshots.
 - Every screenshot has `alt` text that says what the screen shows.
 - Screenshots use demo data only.
 

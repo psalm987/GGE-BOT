@@ -1,4 +1,4 @@
-// Captures GGE Command's own screens for the docs, against `pnpm dev`'s seeded stack (runner off).
+// Captures NeiseBot's own screens for the docs, against `pnpm dev`'s seeded stack (runner off).
 // Usage: GGE_DEV_PORT_SHIFT=80 DEV_LOG=<dev stack output> node scripts/capture.ts [id ...]   (CAPTURE_OUT=<dir> writes elsewhere)
 // Writes src/assets/screens/en/<id>-{1440,390}.webp. Two runs write identical files: the clock is frozen, the seeded
 // timestamps are moved to one fixed instant, the page is in UTC with its animations stopped, and emails are masked.
@@ -102,7 +102,11 @@ async function viaSidebar(page: any, width: Width, name: string) {
 async function moduleTab(page: any, width: Width, group: string, name: string) {
     await openAccount(page, "Ironhold")
     await viaSidebar(page, width, group)
-    await page.getByRole("tab", { name: new RegExp(`^${name}( On| Needs attention)?( Soon)?$`) }).click()
+    const tab = page.getByRole("tab", { name: new RegExp(`^(Tab \\d+ of \\d+ )?${name}( On| Needs attention)?( Soon)?$`) })
+    // Focus slides a hidden tab into view and puts "Tab 6 of 11" before its name. A click before it stops would miss.
+    await tab.focus()
+    await page.waitForTimeout(500)
+    await tab.click()
     await page.getByRole("heading", { level: 2, name }).waitFor()
     return page.locator(".gge-panel")
 }
@@ -171,6 +175,7 @@ const SHOTS: Shot[] = [
             await pick(page, page, "Courtyard row 2")
             await page.getByRole("button", { name: "Save" }).click()
             await page.getByText("Ranged first saved").first().waitFor()
+            await page.getByText("Ranged first saved").first().waitFor({ state: "hidden" })
         }
         await page.locator(".gge-preset-list li", { hasText: "Ranged first" }).waitFor()
     } },

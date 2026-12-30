@@ -48,7 +48,7 @@ How long it keeps trying depends on whose side the problem is on:
 - **The game or the network.** If the game is down, slow or was just updated, the bot keeps trying with no limit. A game outage does not make the bot give up.
 - **The account.** If the failure looks like it comes from this account, the bot counts it. After 8 failed starts in a row, over at least half an hour, it stops and shows {% ui key="ui:status.crash_loop" /%}. This is a {% term id="crash-loop" %}crash loop{% /term %}. You get an alert with the last error. Fix the cause, then press {% ui key="common:action.start" /%}.
 
-When GGE Command itself restarts, every run ends with {% ui key="ui:runs.reason.deploy" /%} in the run history. Bots that were started sign in again by themselves.
+When NeiseBot itself restarts, every run ends with {% ui key="ui:runs.reason.deploy" /%} in the run history. Bots that were started sign in again by themselves.
 
 {% aside type="caution" id="wrong-password-no-retry" %}
 The bot does not try again after a wrong password or a ban, because a new try would fail the same way. For a wrong password, choose **Edit** in the account card's **…** menu, type the new one in {% ui key="client:drawer.passwordEdit" /%}, save, and press {% ui key="common:action.start" /%}. For a ban, wait until the ban ends, then press {% ui key="common:action.start" /%}.
@@ -81,7 +81,7 @@ The {% term id="shutoff-timer" %}shutoff timer{% /term %} stops the bot a set nu
 
 Two settings limit the attacks.
 
-The {% term id="attack-cap" %}attack cap{% /term %} is the most attack plugins one game account can have switched on at once. GGE Command sets it for your user as 4, 8 or no limit, and it applies to each of your game accounts on its own. It does not depend on your plan. If you switch on more than the cap allows, the settings do not save. If an account already has too many, the bot does not start. See [PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap) and [TOO_MANY_ATTACK_PLUGINS](/errors/#too-many-attack-plugins).
+The {% term id="attack-cap" %}attack cap{% /term %} is the most attack plugins one game account can have switched on at once. NeiseBot sets it for your user as 4, 8 or no limit, and it applies to each of your game accounts on its own. It does not depend on your plan. If you switch on more than the cap allows, the settings do not save. If an account already has too many, the bot does not start. See [PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap) and [TOO_MANY_ATTACK_PLUGINS](/errors/#too-many-attack-plugins).
 
 The {% term id="daily-attack-limit" %}daily attack limit{% /term %} is the most attacks the bot sends in a day, across every attack module of the account. Set it in the account's {% ui key="common:nav.settings" /%}, on the {% ui key="client:drawer.accountSettings" /%} tab, under **Attack**. When the bot reaches it, it stops attacking for the day. The game's own daily limit still applies.
 

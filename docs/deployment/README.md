@@ -1,4 +1,4 @@
-# Deploying GGE Command
+# Deploying NeiseBot
 
 One Linux host running Docker Compose: Caddy (HTTPS), the API, the runner, Postgres, Prometheus, Grafana and a nightly backup job (optionally copied, encrypted, to Google Drive).
 

@@ -28,7 +28,7 @@ describe("with SUPPORT_EMAIL set", () => {
         expect(mails).toHaveLength(1)
         const [mail] = mails
         expect(mail).toMatchObject({ to: "support@example.test", replyTo: "sender@example.test", html: "", tag: "contact" })
-        expect(mail!.subject).toBe("[GGE Command] bot: My bot stops after the first attack wave and I do not know w...")
+        expect(mail!.subject).toBe("[NeiseBot] bot: My bot stops after the first attack wave and I do not know w...")
         expect(mail!.text).toContain("Name: Ines")
         expect(mail!.text).toContain("Email: sender@example.test")
         expect(mail!.text).toContain("Page: /troubleshooting/")

@@ -30,7 +30,7 @@ export function AdminPage({ title, extra, children }: { title: string; extra?: R
     const active = NAV.find(n => n.path !== "/" && pathname.startsWith(n.path)) ?? NAV[0]!
     return (
         <CampaignLayout
-            product="GGE Command"
+            product="NeiseBot"
             nav={NAV.map(({ key, label, icon }): NavItem => ({ key, label: t(label.key, { ns: label.ns }), icon }))}
             activeKey={active.key}
             onNavigate={key => navigate(NAV.find(n => n.key === key)!.path)}
