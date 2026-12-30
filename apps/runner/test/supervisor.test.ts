@@ -7,7 +7,7 @@ import { and, asc, eq, sql } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test, vi } from "vitest"
 import { UserEvent, userChannel, type FeedAction, type PluginCatalogEntry, type Schedule, type StoreRequest } from "@gge/contracts"
 import { generateSealKeyPair, openSealed, sealFor } from "@gge/crypto"
-import { appSettings, banReports, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, loginHolds, notifications, openStoreRequest, planPeriods, pluginSettings, readSharedShopList, readStoreRequest, servers, users, wheelPrizes, type Db } from "@gge/db"
+import { appSettings, banReports, botLogs, botProblems, botRuns, botStatus, centrifugoOutbox, createDb, gameAccounts, gameLoginHash, gameSignIns, licences, loginHolds, notifications, openStoreRequest, pluginSettings, readSharedShopList, readStoreRequest, servers, users, wheelPrizes, type Db, type GameLogin } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
 import { createActionFeed } from "../src/action-feed.ts"
 import { DiscordHub } from "../src/discord-hub.ts"
@@ -15,7 +15,7 @@ import { GgeTracker } from "../src/gge-tracker.ts"
 import { humanizeFor, parseEnv, workerConfig } from "../src/env.ts"
 import { edgeDelayMs, loadSpecs } from "../src/specs.ts"
 import { StoreDesk } from "../src/store-desk.ts"
-import { createStore, type GameLogin, type LoginHold } from "../src/store.ts"
+import { createStore, type LoginHold } from "../src/store.ts"
 import { LOGIN_NOT_SAVED, type StatusEvent } from "../src/discord-status.ts"
 import { Supervisor, type WorkerLike } from "../src/supervisor.ts"
 import { FakeDiscord, verifiedEverywhere } from "./fixtures/fake-discord.ts"
@@ -1636,7 +1636,7 @@ describe("plan limits", () => {
     })
 })
 
-describe("plan periods", () => {
+describe("licences", () => {
     const setBilling = (billingLive: boolean) => db.update(appSettings).set({ billingLive })
     afterEach(() => setBilling(false))
 
@@ -1644,72 +1644,119 @@ describe("plan periods", () => {
     const ends = new Date("2026-06-29T00:00:00Z")
     const before = new Date("2026-06-28T23:00:00Z")
     const after = new Date("2026-06-29T00:00:01Z")
-    const addPeriod = (startsAt: Date, endsAt: Date, planId: "basic" | "team" = "basic") =>
-        db.insert(planPeriods).values({ userId: ownerId, planId, startsAt, endsAt, source: "purchase" })
+    /** A licence used on the game login `name`; one with no `startsAt` waits for the first sign-in. */
+    const license = async (name: string, startsAt: Date | null = starts, endsAt: Date | null = ends) =>
+        (await db.insert(licences).values({
+            holderId: ownerId, usedBy: ownerId, usedAt: starts, source: "admin", days: 28, accountHash: gameLoginHash({ serverId: 26, name }), startsAt, endsAt,
+        }).returning())[0]!.id
+    const licence = async (id: string) => (await db.select().from(licences).where(eq(licences.id, id)))[0]!
+    const signedIn = async () => (await db.select().from(gameSignIns).where(eq(gameSignIns.userId, ownerId))).map(row => row.accountHash)
 
-    test("with billing off, periods change nothing: max_bots decides and no edge is set", async () => {
-        const first = await addAccount("ok-period-off-1")
-        const second = await addAccount("ok-period-off-2")
-        await addPeriod(starts, ends)
+    test("with billing off, licences change nothing: max_bots decides and no edge is set", async () => {
+        const ids = [await addAccount("ok-licence-off-1"), await addAccount("ok-licence-off-2")]
+        await license("ok-licence-off-1")
         const { specs, nextChange } = await loadSpecs(db, registry, after)
-        expect([...specs.keys()].sort()).toEqual([first, second].sort())
+        expect([...specs.keys()].sort()).toEqual(ids.sort())
         expect(nextChange).toBeNull()
     })
 
-    test("with billing live, an owner with no period runs nothing", async () => {
-        await addAccount("ok-period-none")
-        await setBilling(true)
-        const { specs, nextChange } = await loadSpecs(db, registry, before)
-        expect(specs.size).toBe(0)
-        expect(nextChange).toBeNull()
-    })
-
-    test("with billing live, the plan's account runs until the period ends, which is the next change", async () => {
-        const first = await addAccount("ok-period-first")
-        await addAccount("ok-period-extra")
-        await addPeriod(starts, ends)
+    test("with billing live, each account runs until its own time ends, and the soonest end is the next change", async () => {
+        await addAccount("ok-licence-none")
+        const short = await addAccount("ok-licence-short")
+        const long = await addAccount("ok-licence-long")
+        const waiting = await addAccount("ok-licence-waiting")
+        await license("ok-licence-short")
+        await license("ok-licence-long")
+        await license("ok-licence-long", ends, new Date("2026-07-27T00:00:00Z"))
+        await license("ok-licence-waiting", null, null)
         await setBilling(true)
 
         const covered = await loadSpecs(db, registry, before)
-        expect([...covered.specs.keys()]).toEqual([first])
+        expect([...covered.specs.keys()].sort()).toEqual([short, long, waiting].sort())
         expect(covered.nextChange).toEqual(ends)
         expect(edgeDelayMs(covered.nextChange, before.getTime(), 2 * 60 * 60_000)).toBe(60 * 60_000 + 1000)
 
-        const expired = await loadSpecs(db, registry, after)
-        expect(expired.specs.size).toBe(0)
-        expect(expired.nextChange).toBeNull()
+        const later = await loadSpecs(db, registry, after)
+        expect([...later.specs.keys()].sort()).toEqual([long, waiting].sort())
+        expect(later.nextChange).toEqual(new Date("2026-07-27T00:00:00Z"))
     })
 
-    test("with billing live, a queued period keeps the account running and its start is the next change", async () => {
-        const first = await addAccount("ok-period-queued")
-        await addPeriod(starts, ends)
-        await addPeriod(ends, new Date("2026-07-27T00:00:00Z"), "team")
+    test("with billing live, an admin runs everything", async () => {
+        await addAccount("ok-licence-admin")
         await setBilling(true)
-        expect((await loadSpecs(db, registry, before)).nextChange).toEqual(ends)
-        const next = await loadSpecs(db, registry, after)
-        expect([...next.specs.keys()]).toEqual([first])
-        expect(next.nextChange).toEqual(new Date("2026-07-27T00:00:00Z"))
-    })
-
-    test("with billing live, an override replaces the plan's size and an admin runs everything", async () => {
-        const ids = [await addAccount("ok-period-o1"), await addAccount("ok-period-o2"), await addAccount("ok-period-o3")]
-        await addPeriod(starts, ends)
-        await setBilling(true)
-        await db.update(users).set({ maxBotsOverride: 2 }).where(eq(users.id, ownerId))
-        expect([...(await loadSpecs(db, registry, before)).specs.keys()].sort()).toEqual(ids.slice(0, 2).sort())
         await db.update(users).set({ role: "admin" }).where(eq(users.id, ownerId))
-        expect((await loadSpecs(db, registry, after)).specs.size).toBe(3)
+        expect((await loadSpecs(db, registry, after)).specs.size).toBe(1)
     })
 
-    test("a running bot is stopped by the reconcile after its owner's period ends", async () => {
-        const id = await addAccount("ok-period-stop")
-        await addPeriod(starts, ends)
+    test("the bot whose time ended stops, and the other keeps running", async () => {
+        const ended = await addAccount("ok-licence-stop")
+        const running = await addAccount("ok-licence-go")
+        await license("ok-licence-stop")
+        await license("ok-licence-go", starts, new Date("2026-07-27T00:00:00Z"))
         await setBilling(true)
         supervisor.reconcile(await loadSpecs(db, registry, before))
-        await until(async () => (await status(id))?.actualState === "running")
+        await until(async () => (await status(ended))?.actualState === "running" && (await status(running))?.actualState === "running")
         supervisor.reconcile(await loadSpecs(db, registry, after))
-        await until(async () => (await status(id))?.actualState === "stopped")
-        expect(await desired(id)).toBe("running")
+        await until(async () => (await status(ended))?.actualState === "stopped")
+        expect(await desired(ended)).toBe("running")
+        expect((await status(running))?.actualState).toBe("running")
+        expect(supervisor.running).toBe(1)
+    })
+
+    test("the first sign-in starts the time once; a bot that never gets in starts none", async () => {
+        const id = await addAccount("ok-licence-in")
+        await addAccount("login-licence-out")
+        const [inside, outside] = [await license("OK-licence-in", null, null), await license("login-licence-out", null, null)]
+        await setBilling(true)
+        await reconcile()
+        await until(async () => (await licence(inside)).startsAt)
+        const { startsAt, endsAt } = await licence(inside)
+        expect(endsAt!.getTime() - startsAt!.getTime()).toBe(28 * 24 * 60 * 60_000)
+
+        // Sealed again, the same password logs the bot in afresh.
+        await db.update(gameAccounts).set({ passwordSealed: sealFor(keys.publicKey, "pw-ok-licence-in") }).where(eq(gameAccounts.id, id))
+        await reconcile()
+        await until(async () => (await runs(id)).filter(run => run.loggedInAt).length === 2)
+        expect(await licence(inside)).toMatchObject({ startsAt, endsAt })
+        expect((await licence(outside)).startsAt).toBeNull()
+        expect(await signedIn()).toEqual([gameLoginHash({ serverId: 26, name: "ok-licence-in" })])
+    })
+
+    test("a sign-in that couldn't be saved is tried again at the next heartbeat, and only until it is", async () => {
+        let calls = 0
+        supervisor = makeSupervisor({ store: { ...store, runLoggedIn: async (...args) => {
+            if (++calls === 1)
+                throw new Error("database away")
+            return store.runLoggedIn(...args)
+        } } })
+        const id = await addAccount("ok-licence-retry")
+        await reconcile()
+        await until(async () => (await runs(id))[0]?.loggedInAt)
+        await new Promise(resolve => setTimeout(resolve, 200))
+        expect(calls).toBe(2)
+    })
+
+    test("a sign-in still unsaved when the run ends is saved then, for the login the bot used, not its new name", async () => {
+        let away = true
+        supervisor = makeSupervisor({ store: { ...store, runLoggedIn: async (...args) => {
+            if (away)
+                throw new Error("database away")
+            return store.runLoggedIn(...args)
+        } } })
+        const id = await addAccount("ok-licence-old")
+        await reconcile()
+        await until(async () => (await status(id))?.actualState === "running")
+        await db.update(gameAccounts).set({ name: "login-licence-new", passwordSealed: sealFor(keys.publicKey, "pw-login-licence-new") }).where(eq(gameAccounts.id, id))
+        const renamed = await loadSpecs(db, registry)
+        away = false
+        supervisor.reconcile(renamed)
+        await until(async () => (await runs(id)).length === 2)
+        expect(await signedIn()).toEqual([gameLoginHash({ serverId: 26, name: "ok-licence-old" })])
+    })
+
+    test("a sign-in for a player who is gone is dropped", async () => {
+        const run = await store.openRun(await addAccount("ok-licence-gone", { running: false }))
+        await expect(store.runLoggedIn(run, "00000000-0000-4000-8000-000000000000", { serverId: 26, name: "x" })).resolves.toBeUndefined()
     })
 })
 

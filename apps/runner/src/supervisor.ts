@@ -4,7 +4,8 @@ import {
 } from "@gge/contracts"
 import type { ActionFeed, QueuedLine } from "./action-feed.ts"
 import type { BotSpec, Wanted } from "./specs.ts"
-import type { AccountEnding, BanFacts, EndNotice, GameLogin, LoginHold, StatusPatch } from "./store.ts"
+import type { GameLogin } from "@gge/db"
+import type { AccountEnding, BanFacts, EndNotice, LoginHold, StatusPatch } from "./store.ts"
 import { resolveEventServer, type EventData } from "./event-server.ts"
 import { countReport, sessionToCount, type StoredSession } from "./farm-session.ts"
 import type { EventAlerts } from "./event-alerts.ts"
@@ -176,6 +177,12 @@ const TWIN_RECHECK_MS = 3 * 60_000
 /** `login` is the game account's loginKey. */
 type Hold = { until: number; blame: "player" | "inGame"; why: string; playerKey: string; login: string }
 
+/**
+ * One run's report that the game let its bot in, which starts the time of a licence that waited for it. `login` is what the
+ * worker signed in with: by the time the report is written, a rename may have changed the bot's spec.
+ */
+type SignIn = { runId: Promise<number | undefined>; ownerId: string; login: GameLogin; state: "none" | "due" | "saved"; saving?: Promise<void> }
+
 type Bot = {
     spec: BotSpec
     worker?: WorkerLike
@@ -202,6 +209,8 @@ type Bot = {
     proxyId?: string
     /** The newest run's id, which names that run's ending in a notification. */
     runId?: Promise<number | undefined>
+    /** The newest run's sign-in, once the game let its bot in. */
+    signIn?: SignIn
     /** Settles once the current worker's exit has been recorded. */
     exited?: Promise<void>
     /** What the bot gained since the player started it, counted from each worker's status reports. */
@@ -213,7 +222,7 @@ export type SupervisorDeps = {
     spawn: (workerData: Record<string, unknown>) => WorkerLike
     store: {
         openRun(accountId: string): Promise<number | undefined>
-        runLoggedIn(id: number | undefined): Promise<void>
+        runLoggedIn(id: number | undefined, ownerId: string, login: GameLogin): Promise<void>
         closeRun(id: number | undefined, reason: string, error?: string | null): Promise<void>
         setStatus(accountId: string, patch: StatusPatch): Promise<void>
         setPluginState(accountId: string, plugin: string, state: PluginState): Promise<void>
@@ -697,6 +706,7 @@ export class Supervisor {
         bot.terminal = undefined
         bot.failure = undefined
         const runId = bot.runId = this.deps.store.openRun(id)
+        const signIn: SignIn = bot.signIn = { runId, ownerId: spec.ownerId, login: { serverId: spec.serverId, name: spec.name }, state: "none" }
         worker.on("message", message => this.onMessage(bot, worker, message))
         worker.on("error", error => {
             // Emitted before "exit", so onExit records it as the run's error.
@@ -705,7 +715,7 @@ export class Supervisor {
             this.log.error(`worker ${spec.name} failed`, error)
         })
         bot.exited = new Promise(resolve => worker.once("exit", () =>
-            void this.onExit(bot, worker, runId).catch(error => this.log.error("exit handling failed", error)).finally(resolve)))
+            void this.onExit(bot, worker, signIn).catch(error => this.log.error("exit handling failed", error)).finally(resolve)))
     }
 
     private onMessage(bot: Bot, worker: WorkerLike, [type, payload, extra]: unknown[]) {
@@ -718,6 +728,8 @@ export class Supervisor {
             case Action.Heartbeat:
                 if ((payload as { phase?: string }).phase === "running")
                     this.track(store.touchHeartbeat(id))
+                if (bot.signIn?.state === "due")
+                    this.track(this.saveSignIn(bot.signIn))
                 break
             case Action.GetLogs: {
                 const line = store.log(id, Number(payload), extra, this.deps.renderLog(extra))
@@ -832,7 +844,10 @@ export class Supervisor {
             }
             case Action.Started:
                 this.track(store.setStatus(id, { actualState: "running", heartbeat: true }))
-                this.track((async () => store.runLoggedIn(await bot.runId))())
+                if (bot.signIn?.state === "none") {
+                    bot.signIn.state = "due"
+                    this.track(this.saveSignIn(bot.signIn))
+                }
                 if (bot.proxyId)
                     this.track(store.proxyOk(bot.proxyId))
                 break
@@ -893,14 +908,29 @@ export class Supervisor {
         this.track(this.stop(bot, reason))
     }
 
-    private async onExit(bot: Bot, worker: WorkerLike, runId: Promise<number | undefined>) {
+    /** Writes a sign-in that isn't saved yet. One that fails stays due, for the next heartbeat or the run's end to try again. */
+    private saveSignIn(signIn: SignIn) {
+        return signIn.saving ??= (async () => {
+            try {
+                await this.deps.store.runLoggedIn(await signIn.runId, signIn.ownerId, signIn.login)
+                signIn.state = "saved"
+            } finally {
+                signIn.saving = undefined
+            }
+        })()
+    }
+
+    private async onExit(bot: Bot, worker: WorkerLike, signIn: SignIn) {
         this.exited.add(worker)
         this.deps.discord?.release(worker)
         this.deps.storeDesk?.release(worker)
         const intended = this.endReasons.get(worker)
         const failure = bot.failure
         const reason = intended ?? bot.terminal?.state ?? failure?.endReason ?? "crash"
-        await this.deps.store.closeRun(await runId, reason, failure?.message ?? bot.terminal?.reason)
+        await signIn.saving?.catch(() => {})
+        if (signIn.state === "due")
+            await this.saveSignIn(signIn).catch(error => this.log.error("saving a sign-in failed for good", error))
+        await this.deps.store.closeRun(await signIn.runId, reason, failure?.message ?? bot.terminal?.reason)
         if (bot.worker === worker)
             bot.worker = undefined
         if (intended) {

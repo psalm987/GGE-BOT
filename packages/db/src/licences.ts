@@ -22,7 +22,7 @@ export type OwnerRow = { id: string; role: "user" | "admin"; maxBots: number }
 
 const accountColumns = {
     ownerId: gameAccounts.ownerId, id: gameAccounts.id, serverId: gameAccounts.serverId, name: gameAccounts.name,
-    externalEvent: gameAccounts.externalEvent, createdAt: gameAccounts.createdAt,
+    externalEvent: gameAccounts.externalEvent, createdAt: gameAccounts.createdAt, desiredState: gameAccounts.desiredState, proxyId: gameAccounts.proxyId,
 }
 
 /**
@@ -42,7 +42,7 @@ export async function loadStanding(db: Reader, owners: OwnerRow[], now = new Dat
         nextChange: new Map<string, Date>(),
     }
     if (!owners.length)
-        return standing
+        return { ...standing, accounts: [] }
     const ids = owners.map(owner => owner.id)
     const [accounts, used] = await Promise.all([
         db.select(accountColumns).from(gameAccounts).where(inArray(gameAccounts.ownerId, ids)),
@@ -71,7 +71,7 @@ export async function loadStanding(db: Reader, owners: OwnerRow[], now = new Dat
         for (const [twin, main] of twinMainIds(mine))
             standing.mainOf.set(twin, main)
     }
-    return standing
+    return { ...standing, accounts }
 }
 export type Standing = Awaited<ReturnType<typeof loadStanding>>
 
