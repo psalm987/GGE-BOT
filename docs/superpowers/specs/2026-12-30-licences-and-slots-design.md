@@ -53,11 +53,17 @@ An unused licence doesn't expire.
 1. The player picks an unused licence and one of their game accounts, and confirms a message that says it can't be moved later and that a ban doesn't refund it. Entering a code works the same way: the player picks the account in the same step.
 2. The time starts as follows:
    - **The account has time left:** the licence queues, and starts when that time ends.
-   - **The bot has signed in to this game account for this player before:** the time starts now.
+   - **The bot has signed in to this game login for this player before:** the time starts now. The `game_sign_ins` table records this (see Data), not `bot_runs`, which follows an account through a rename.
    - **Otherwise:** the licence waits. Its time starts at the first successful sign-in.
-3. An account can hold one waiting licence. A second is refused until the bot has signed in.
+3. A game login can hold one waiting licence per player. A second is refused until the bot has signed in.
 
-While a licence waits, the account may run, so that it can sign in. The player can still correct the server or name, and the licence follows. This is how a mistyped name costs nothing.
+While a licence waits, the account may run, so that it can sign in. A mistyped name costs nothing:
+
+- **Correcting the server or name** takes the licence back to unused and uses it again on the new login, by the rules above. It then waits, queues or starts there. If the new login already has a waiting licence, or fails the trial check, the licence stays unused and the app says so.
+- **Removing the account** takes the licence back to unused.
+- **If the player's event twin or main still has the old login,** the licence stays with that one, and the corrected or removed account no longer has it.
+
+A licence that came from someone else's code goes back to the player who entered the code, not to the buyer, and the code stays spent.
 
 ### Which game account a licence covers
 
@@ -78,37 +84,45 @@ If another player adds the same game login, they need their own licence.
 ### Trial
 
 - A player gets one trial licence when they confirm their email, or at go-live. It is used like any other licence. The Start button offers it on an account with no time.
-- `trial_game_accounts` still allows one trial per game login. It is checked when the trial is used, and again if the account is corrected while the licence waits.
+- `trial_game_accounts` still allows one trial per game login. It is claimed when the trial is used. A trial that goes back to unused gives up its claim, so a typo doesn't use up a stranger's trial.
 
 ### Go-live
 
-Each active, verified player who has had no trial gets one, in the transaction that turns billing on. It is used at once on the oldest account they may run. Every other account they may run at that moment gets 7 days from the "admin" source, so nobody's bot stops that day. This replaces `max_bots_override`.
+In the transaction that turns billing on:
 
-For an account the bot has signed in to before, time starts at go-live. Otherwise the licence waits.
+1. Each active, verified player who has had no trial gets a trial licence.
+2. For every active player, go through the accounts they may run at that moment, oldest first. Skip an account that already has time or a waiting licence.
+3. The first account whose game login no other trial has claimed uses the player's trial, if they have an unused one.
+4. Every other account gets 7 days from the "admin" source.
+
+So nobody's bot stops that day, whether they have more than one bot, have a game login another trial claimed, or go through a second go-live after billing was turned off. This replaces `max_bots_override`. Time starts at go-live or waits, by the usual rules.
 
 ### Refunds and corrections
 
 - Refunding a purchase cancels its licences that are unused, waiting or queued, and takes back its points. A licence whose time has started keeps it.
 - An admin can cancel one licence in any of those three states, or end one that is running.
 - When a running or queued licence goes, the licences queued behind it move earlier, so no gap is left.
+- Ending a licence at the instant it starts cancels it, so no licence has zero length.
+- None of these change `desired_state`. The runner stops an account with no time left, as when time ends by itself.
 
 ## Data
 
-`license_codes` becomes `licences`, and one row holds a licence for its whole life. This replaces `plan_periods`.
+A new table, `licences`, holds one row per licence for its whole life. It replaces `license_codes` and `plan_periods`.
 
 | Column | Meaning |
 |---|---|
 | `id`, `created_at` | |
-| `holder_id` | Who got it: the buyer, or the player given it. Set null when they are deleted. |
+| `holder_id` | Who has it: the buyer or the player given it, then whoever enters its code. Set null when they are deleted. |
 | `source` | `purchase`, `points`, `trial` or `admin` |
-| `purchase_id` | Set for `purchase` |
+| `purchase_id` | Set for `purchase`. The buyer sees the licences of their purchases through it. |
 | `days` | Length, copied when the licence is made |
-| `code` | `GGE-XXXX-XXXX-XXXX`; null when it can't be given away |
+| `code` | `GGE-XXXX-XXXX-XXXX`; null when it can't be given away. It works while the licence is unused and its holder is still the buyer, or the buyer is deleted. |
 | `used_by`, `used_at` | Who used it and when |
 | `account_hash` | The game login: `trialAccountHash`, renamed `gameLoginHash` |
 | `starts_at`, `ends_at` | Both null until time starts, then both set |
 | `revoked_at` | When it was cancelled |
 | `granted_by`, `note` | For an admin gift |
+| `reminded_7_at`, `reminded_1_at`, `ended_notice_at` | Which notices about its end have gone out |
 
 The state is worked out from these columns and never stored:
 
@@ -121,22 +135,29 @@ The state is worked out from these columns and never stored:
 | Running | now is between `starts_at` and `ends_at` |
 | Ended | `ends_at` has passed |
 
-The database enforces: `starts_at` and `ends_at` are set together and in order; a licence with a start has been used; one trial per holder; and one waiting licence per `used_by` and `account_hash`.
+The database enforces: `starts_at` and `ends_at` are set together and in order; a licence with a start has been used (`used_at` is set, though `used_by` may be empty); one trial per holder; and one waiting licence per `used_by` and `account_hash`, not counting cancelled ones.
 
-When a player deletes their login, licences they used lose `used_by` and `account_hash`. Codes they bought and gave away keep working.
+When a player deletes their login, a trigger on `users` clears `account_hash` on the licences they used and cancels those still waiting. A foreign key can only clear `used_by`. Codes they bought and gave away keep working.
 
 Other changes:
 
+- A new table, `game_sign_ins` (`user_id`, `account_hash`, `first_at`), records that the bot has signed in to a game login for a player. The runner writes it. It is deleted with the player. The migration fills it from `bot_runs.logged_in_at`.
+- `points_ledger` gains `licence_id`, which replaces `period_id`. A repeated redemption finds its first answer through it.
 - `app_settings` gains `licence_price_minor`, `licence_currency` and `licence_points`. A null price means licences aren't sold online, as with packages today. `LICENCE_DAYS = 28` is a constant in `@gge/contracts`.
 - `purchases.seats` keeps its meaning, the number bought. `package_id` becomes nullable and new purchases leave it empty.
-- The notify trigger on `plan_periods` moves to `licences`, so the runner reacts at once.
+- A purchase earns quantity × `licence_points`. That starts at 1, and a licence costs 8 points, as today.
+- `licences` gets a notify trigger like the one on `plan_periods`, so the runner reacts at once.
 
 ### Migration
 
-Two pull requests, because the old runner reads `max_bots_override` for a short time while a new version deploys.
+Two pull requests, because migrations run while the old containers still serve.
 
-1. Add the new columns and convert what exists. Cover left in `plan_periods` becomes one unused `admin` licence per player, with the days rounded up and a note. An unredeemed code becomes an unused purchase licence. A redeemed code is marked cancelled, because its time is in the converted cover.
-2. After the first is live: drop `plans`, `packages`, `plan_periods`, `purchases.package_id`, `users.max_bots_override`, `app_settings.points_redeem_plan` and `app_settings.points_redeem_days`.
+1. **Add and convert.** Create the new tables and columns, and leave the old ones in place.
+   - Cover left in `plan_periods` becomes one unused `admin` licence per player, with the days rounded up and a note.
+   - A trial that is over or converted is kept as an ended trial licence with no game login, so nobody gets a second one.
+   - An unredeemed code becomes an unused purchase licence with the same code. A redeemed or cancelled one becomes a cancelled licence, because any time left is already converted.
+   - From here no query reads the old tables and columns. Whole-row selects on `purchases`, `users`, `app_settings` and `points_ledger` name their columns instead.
+2. **Drop, once the first is live:** `points_ledger.period_id`, `plan_periods`, `license_codes`, `purchases.package_id`, `packages`, `users.max_bots_override` with its part of the notify trigger, `app_settings.points_redeem_plan` and `points_redeem_days`, then `plans`.
 
 Billing has never been live, so few or no rows are expected. The plan's first step counts them in production, read-only.
 
@@ -150,10 +171,10 @@ Billing has never been live, so few or no rows are expected. The plan's first st
 | `apps/api/src/services/licences.ts` | Mint, use, use by code, cancel, end, and the go-live grants. Replaces `plans.ts` and `codes.ts`. |
 | `apps/api/src/services/purchases.ts` | Delivers a paid purchase by minting licences |
 | `apps/api/src/services/licence-expiry.ts` | Reminders. Replaces `plan-expiry.ts`. |
-| `apps/runner/src/store.ts` | Starts a waiting licence in the transaction that first records `bot_runs.logged_in_at` |
+| `apps/runner/src/store.ts` | On sign-in, writes `bot_runs.logged_in_at` and `game_sign_ins` and starts a waiting licence, in one transaction. It uses the server and name the bot signed in with, not the account's current ones. A failed write is tried again at each heartbeat until it succeeds. |
 | `apps/runner/src/plan.ts`, `specs.ts`, `proxies.ts` | Use the new entitlement, and wake at the next start or end |
 
-Every change to a player's licences first locks their row in `users`, then the licence row. Two people entering one code take turns, and the second gets `CODE_USED`.
+Locks are always taken in one order: the purchase, then the players in id order, then the licences. A refund finds the players who used its licences, locks them, then reads the licences again. Two people entering one code take turns on the licence row, and the second gets `CODE_USED`.
 
 ### API
 
@@ -166,7 +187,19 @@ Every change to a player's licences first locks their row in `users`, then the l
 | `billing.redeemCode` | Also takes `accountId` |
 | `billing.redeemPoints` | Gives an unused licence |
 | `accounts.*` | Each account gains `licence`: `waiting`, or its end and whether it is a trial; null without one |
-| `admin.billing` | `giveLicences`, `cancelLicence` and `endLicence` replace `grantDays`, `revokeCode`, `endPeriod`, `plans`, `updatePlan` and `setLimitOverride` |
+| `billing.myPurchases` | Quantity in place of the package |
+
+Admin routes:
+
+| Today | Becomes |
+|---|---|
+| `billing.packages`, `updatePackage`, `plans`, `updatePlan` | Removed. Price, currency and points move into `billing.settings` and `updateSettings`. |
+| `billing.recordPurchase` | Takes `quantity` in place of `packageId` |
+| `billing.grantDays` | `giveLicences`: a player, a count, days and a note |
+| `billing.revokeCode` | `cancelLicence` |
+| `billing.endPeriod` | `endLicence` |
+| `billing.userPlan` | `userLicences` |
+| `users.setLimitOverride` | Removed |
 
 A buyer sees who used a code they gave away, as today, but not on which game account.
 
@@ -195,7 +228,24 @@ These replace `NO_PLAN` and `PLAN_LIMIT`, except that `PLAN_LIMIT` stays while b
 
 **Admin app.** The Billing page sets the price and points in place of packages and plans. The user page lists licences with give, cancel and end. The user filter keeps trial, ending within 7 days, and none.
 
-**Notifications.** Reminders go out 7 days and 1 day before an account's time ends, and once when it has ended. Accounts whose time ends on the same UTC date share one message that names them, so ten accounts don't send ten emails. An account with more time queued gets no reminder. The three existing kinds and their on/off settings stay. A trial gets no 7-day reminder.
+**Banners.** They show only while billing is live:
+
+| Today | Becomes |
+|---|---|
+| Plan ending within 14 days | Accounts whose time ends within 3 days, with nothing queued |
+| No plan | None of the player's accounts has time or a waiting licence |
+| Over the limit | Removed. Each account card says whether it has a licence. |
+| Enough points to redeem | Stays, without the plan name |
+
+**Notifications.** A reminder goes out 7 days and 1 day before an account's time ends, and a notice once it has ended. An account with more time queued gets none. A reminder is skipped if the account's unbroken time was never longer than that many days, as today, so 7-day trials and go-live gifts aren't reminded on day one.
+
+Each sweep puts all of a player's due accounts into one message that names them, and marks each licence as told. Reminders also take in accounts due within the next hour, because licences bought together usually start minutes apart. "Has ended" names only accounts that have ended.
+
+| Kind | Change |
+|---|---|
+| `trial_started` | Sent when the trial's time starts, because it has no end before that |
+| `plan_expiring`, `plan_expired` | Carry a list of accounts with their ends |
+| `purchase_completed` | Carries the quantity. Messages already stored with a package still show. |
 
 **Also updated:** the data export, the Grafana players dashboard, the docs page on plans, and all 28 languages.
 
@@ -207,7 +257,7 @@ The terms, refund policy and privacy policy change in the same pull request, wit
 - Time starts at the first successful sign-in and can't be paused or moved.
 - Renewal is off until the player switches it on for a game account.
 - A refund covers unused licences, and those whose time hasn't started, within 14 days. If a game account is banned, the running 28 days aren't refunded and licences queued behind them are.
-- Privacy: we keep a scrambled form of the game login a licence was used on until the player deletes their NeiseBot account.
+- Privacy: we keep a scrambled form of the game logins the bot has signed in to and that licences were used on until the player deletes their NeiseBot account.
 
 The owner's lawyer should read this together with the text already waiting for review.
 
@@ -227,10 +277,13 @@ These don't block building, because everything stays hidden until billing is liv
   - Two users entering one code at once: one gets it.
   - A webhook and a confirm arriving together mint once.
   - A refund with one licence each running, queued, waiting and unused.
-  - Correcting a name while waiting works, and is refused once time has started.
+  - Correcting a name while waiting, to a login that is new, has time, has signed in before, or already has a waiting licence. It is refused once time has started.
+  - Removing a waiting account gives the licence back, and an event twin keeps it.
+  - A code that was entered and came back unused can't be entered by anyone else.
   - Removing and adding back an account keeps its time.
-  - Go-live leaves every bot that was allowed to run still running, including for a player with `max_bots` above 1.
-- **Runner:** the first sign-in starts the time once, a failed sign-in doesn't, and one account ending leaves the others running.
+  - Go-live leaves every bot that was allowed to run still running, including with `max_bots` above 1, a login another trial claimed, a waiting licence, and a second go-live.
+  - Deleting a player clears the game login from their licences.
+- **Runner:** the first sign-in starts the time once, a failed sign-in doesn't, a failed write is retried, a rename during sign-in credits the right login, and one account ending leaves the others running.
 - **Migration:** a database with cover, redeemed codes and unredeemed codes.
 - **Billing off:** the existing tests for free players pass unchanged.
 - **In the real app:** with a Paystack test key, buy three, use one, give one to a second user, and check both apps at phone width.
