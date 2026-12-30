@@ -1,8 +1,8 @@
 import { and, desc, eq, lt, lte, sql } from "drizzle-orm"
-import { NOT_ENOUGH_POINTS, type BillingSettings, type PointsRedemption, type PointsSummary } from "@gge/contracts"
-import { appSettings, planPeriods, pointsLedger, users, type Db } from "@gge/db"
+import { LICENCE_DAYS, NOT_ENOUGH_POINTS, type BillingSettings, type PointsRedemption, type PointsSummary, type UserLicences } from "@gge/contracts"
+import { appSettings, pointsLedger, users, type Db } from "@gge/db"
 import { audit } from "./audit.ts"
-import { appendPeriod, lockUser, periodColumns } from "./plans.ts"
+import { adminLicences, licencesOf, lockUsers, mintLicences } from "./licences.ts"
 import { alertsChanged } from "./realtime.ts"
 import { fail } from "../errors.ts"
 
@@ -10,7 +10,7 @@ type Reader = Pick<Db, "select">
 
 const settingsColumns = {
     trialDays: appSettings.trialDays, pointsRedeemCost: appSettings.pointsRedeemCost,
-    pointsRedeemDays: appSettings.pointsRedeemDays, pointsRedeemPlan: appSettings.pointsRedeemPlan,
+    licencePriceMinor: appSettings.licencePriceMinor, licenceCurrency: appSettings.licenceCurrency, licencePoints: appSettings.licencePoints,
 }
 
 export async function billingSettings(db: Reader): Promise<BillingSettings> {
@@ -21,6 +21,9 @@ export async function billingSettings(db: Reader): Promise<BillingSettings> {
 export async function updateBillingSettings(db: Db, actorId: string, changes: Partial<BillingSettings>) {
     return db.transaction(async tx => {
         const [from] = await tx.select(settingsColumns).from(appSettings).for("update")
+        const after = { ...from!, ...changes }
+        if ((after.licencePriceMinor === null) !== (after.licenceCurrency === null))
+            throw fail("BAD_REQUEST", "PRICE_NEEDS_CURRENCY")
         const [to] = await tx.update(appSettings).set({ ...changes, updatedAt: new Date() }).returning(settingsColumns)
         await audit(tx, { actorId, action: "admin.billing.settings", meta: { from, to } })
         return to!
@@ -42,35 +45,33 @@ export async function pointsSummary(db: Reader, userId: string, { before, limit 
             .where(and(eq(pointsLedger.userId, userId), before ? lt(pointsLedger.id, before) : undefined))
             .orderBy(desc(pointsLedger.id)).limit(limit),
     ])
-    return { balance, cost: settings.pointsRedeemCost, days: settings.pointsRedeemDays, plan: settings.pointsRedeemPlan, history }
+    return { balance, cost: settings.pointsRedeemCost, history }
 }
 
 /**
- * Spends the redeem cost on a period queued behind the user's last. The lock on the user row makes two requests take
+ * Spends the redeem cost on an unused licence. The lock on the user row makes two requests take
  * turns, so the second sees the first's deduction, and a request repeating a key gets the first one's answer.
  */
-export async function redeemPoints(db: Db, userId: string, idempotencyKey: string, now = new Date()): Promise<PointsRedemption> {
+export async function redeemPoints(db: Db, userId: string, idempotencyKey: string): Promise<PointsRedemption> {
     return db.transaction(async tx => {
-        await lockUser(tx, userId)
-        const [earlier] = await tx.select({ id: pointsLedger.id, userId: pointsLedger.userId, periodId: pointsLedger.periodId })
+        await lockUsers(tx, [userId])
+        const [earlier] = await tx.select({ id: pointsLedger.id, userId: pointsLedger.userId, licenceId: pointsLedger.licenceId })
             .from(pointsLedger).where(eq(pointsLedger.idempotencyKey, idempotencyKey))
         if (earlier) {
-            const [period] = earlier.userId === userId && earlier.periodId
-                ? await tx.select(periodColumns).from(planPeriods).where(eq(planPeriods.id, earlier.periodId))
-                : []
-            if (!period)
+            if (earlier.userId !== userId || !earlier.licenceId)
                 throw fail("CONFLICT", "REDEMPTION_REPEATED")
-            return { balance: await pointsBalance(tx, userId, earlier.id), period }
+            return { balance: await pointsBalance(tx, userId, earlier.id), licenceId: earlier.licenceId }
         }
-        const { pointsRedeemCost: cost, pointsRedeemDays: days, pointsRedeemPlan: planId } = await billingSettings(tx)
+        const { pointsRedeemCost: cost } = await billingSettings(tx)
         const balance = await pointsBalance(tx, userId)
         if (balance < cost) {
             const needed = cost - balance
             throw fail("FORBIDDEN", NOT_ENOUGH_POINTS, { count: needed })
         }
-        const period = await appendPeriod(tx, { userId, planId, days, source: "points" }, now)
-        await tx.insert(pointsLedger).values({ userId, delta: -cost, reason: "redeem", periodId: period.id, idempotencyKey })
-        return { balance: balance - cost, period }
+        const [licence] = await mintLicences(tx, { holderId: userId, source: "points", days: LICENCE_DAYS })
+        await tx.insert(pointsLedger).values({ userId, delta: -cost, reason: "redeem", licenceId: licence!.id, idempotencyKey })
+        await alertsChanged(tx, userId)
+        return { balance: balance - cost, licenceId: licence!.id }
     })
 }
 
@@ -86,4 +87,19 @@ export async function adjustPoints(db: Db, actorId: string, { userId, delta, not
         await audit(tx, { actorId, action: "admin.billing.adjust_points", targetType: "user", targetId: userId, meta: { delta, note, balance } })
         return { balance }
     })
+}
+
+const adminPointsHistory = (db: Reader, userId: string) => db.select({
+    id: pointsLedger.id, delta: pointsLedger.delta, reason: pointsLedger.reason, createdAt: pointsLedger.createdAt,
+    note: pointsLedger.note, createdBy: users.username,
+}).from(pointsLedger).leftJoin(users, eq(users.id, pointsLedger.createdBy))
+    .where(eq(pointsLedger.userId, userId)).orderBy(desc(pointsLedger.id)).limit(100)
+
+/** One player's licences and points, for the admin's page about them. */
+export async function userLicences(db: Reader, userId: string): Promise<UserLicences> {
+    const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId))
+    if (!user)
+        throw fail("NOT_FOUND", "USER_NOT_FOUND")
+    const [licences, balance, history] = await Promise.all([adminLicences(db, licencesOf(userId)), pointsBalance(db, userId), adminPointsHistory(db, userId)])
+    return { licences, points: { balance, history } }
 }

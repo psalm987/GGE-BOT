@@ -1,10 +1,10 @@
 import * as z from "zod"
 import { VirtualPreset } from "./army.ts"
 import { BanSnapshot } from "./ban-reports.ts"
-import { LicenseCode, Period, PointsEntry, Purchase } from "./billing.ts"
+import { PointsEntry, Purchase } from "./billing.ts"
+import { Licence } from "./licences.ts"
 import { DiscordEventAlerts } from "./discord-events.ts"
 import { Notification, NotificationPrefs } from "./notifications.ts"
-import { PLAN_IDS } from "./plans.ts"
 import { AccountProblem, BotStatus, DesiredState, LocaleCode, Role, Run } from "./schemas.ts"
 import { Wheel, WheelPrizeKind } from "./worker-messages.ts"
 
@@ -70,12 +70,9 @@ export const DataExport = z.object({
     notifications: z.array(Notification),
     /** What the player did, as the audit log recorded it. */
     audit: z.array(z.object({ action: z.string(), targetType: z.string().nullable(), targetId: z.string().nullable(), meta: z.unknown(), ts: z.date() })),
-    /** Every period of plan time, oldest first. */
-    planPeriods: z.array(Period),
+    /** Every licence the player held, used or bought, newest first. */
+    licences: z.array(Licence),
     purchases: z.array(Purchase),
-    /** The codes of the Team packages the player bought, with who redeemed each. */
-    codesBought: z.array(LicenseCode),
-    codesRedeemed: z.array(z.object({ code: z.string(), planId: z.enum(PLAN_IDS), days: z.number().int(), redeemedAt: z.date() })),
     /** Every points change, oldest first. */
     points: z.array(PointsEntry),
 })

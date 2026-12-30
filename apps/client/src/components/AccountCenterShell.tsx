@@ -10,7 +10,7 @@ import { orpc } from "../api.ts"
 import { useMe, useSaveLocale } from "../auth.tsx"
 import { lastAccountId } from "../current-account.tsx"
 import { CENTER_TABS, centerTabOf, centerTabs, labelText } from "../nav.ts"
-import { usePlanVisible } from "../use-billing.ts"
+import { useLicencesVisible } from "../use-billing.ts"
 import { AlertBanners } from "./AlertBanners.tsx"
 import { LegalLinks } from "./Legal.tsx"
 import { NotificationBell } from "./NotificationBell.tsx"
@@ -35,7 +35,7 @@ export function AccountCenterShell({ children }: { children: ReactNode }) {
     const saveLocale = useSaveLocale()
     const signOut = useSignOut()
     const { pathname, key: locationKey } = useLocation()
-    const planVisible = usePlanVisible()
+    const licencesVisible = useLicencesVisible()
     const active = centerTabOf(pathname)
     const statusText = useStatusText()
     const accounts = useQuery(orpc.accounts.list.queryOptions())
@@ -43,7 +43,7 @@ export function AccountCenterShell({ children }: { children: ReactNode }) {
     const list = accounts.data ?? []
     const last = lastAccountId()
     const lastOpen = list.find(account => account.id === last)
-    const pages = useMemo<ShellPage[]>(() => centerTabs(planVisible).map(tab => ({ key: tab.key, label: labelText({ client: t, common: tc }, tab.label), icon: tab.icon, path: tab.path })), [planVisible, t, tc])
+    const pages = useMemo<ShellPage[]>(() => centerTabs(licencesVisible).map(tab => ({ key: tab.key, label: labelText({ client: t, common: tc }, tab.label), icon: tab.icon, path: tab.path })), [licencesVisible, t, tc])
     const commands = useShellCommands(navigate, pages, last ?? undefined)
     const serverLabel = new Map(servers.data?.map(s => [s.id, s.label]))
     const option = (account: PublicAccount) => `${account.name} · ${statusText(account)}`

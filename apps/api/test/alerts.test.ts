@@ -1,7 +1,7 @@
 import { asc, eq, like, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
-import { userChannel, type CreateAnnouncement, type PlanId } from "@gge/contracts"
-import { announcements, appSettings, auditLog, centrifugoOutbox, gameAccounts, planPeriods, users } from "@gge/db"
+import { userChannel, type CreateAnnouncement } from "@gge/contracts"
+import { announcements, appSettings, auditLog, centrifugoOutbox, gameAccounts, gameLoginHash, licences, users } from "@gge/db"
 import { sealFor } from "@gge/crypto"
 import { startApi, type Api } from "./harness.ts"
 
@@ -29,13 +29,16 @@ async function player() {
     return { ...p, id: user!.id, username }
 }
 
-/** A period on `planId` that ends `endsIn` ms from now; negative for one that has ended. */
-const period = (userId: string, endsIn: number, source: "trial" | "purchase" = "purchase", planId: PlanId = "basic") =>
-    api.db.insert(planPeriods).values({ userId, planId, source, startsAt: new Date(Date.now() + endsIn - 28 * DAY), endsAt: new Date(Date.now() + endsIn) })
-
 const addAccounts = (ownerId: string, n: number) => api.db.insert(gameAccounts).values(Array.from({ length: n }, (_, i) => ({
     ownerId, name: `acc${Math.random().toString(36).slice(2, 8)}${i}`, serverId: 26, passwordSealed: sealFor(api.keys.publicKey, "pw"),
-})))
+}))).returning()
+
+/** A licence on the account, or an unused one, that ends `endsIn` ms from now; negative for one that has ended. */
+const licence = (userId: string, account: { name: string; serverId: number } | null = null, endsIn = 0, source: "trial" | "admin" = "admin") =>
+    api.db.insert(licences).values({
+        holderId: userId, source, days: 28,
+        ...(account && { usedBy: userId, usedAt: new Date(), accountHash: gameLoginHash(account), startsAt: new Date(Date.now() + endsIn - 28 * DAY), endsAt: new Date(Date.now() + endsIn) }),
+    })
 
 const announce = (over: Partial<CreateAnnouncement> = {}) => admin.api.announcements.create({
     severity: "info", title: "Maintenance tonight", body: "The game servers restart at 02:00.", linkUrl: null,
@@ -43,11 +46,12 @@ const announce = (over: Partial<CreateAnnouncement> = {}) => admin.api.announcem
 })
 
 describe("while billing is off", () => {
-    test("a player sees no plan, trial or points banner, whatever their periods and points", async () => {
+    test("a player sees no licence, trial or points banner, whatever they hold", async () => {
         const p = await player()
-        await period(p.id, 2 * DAY, "trial")
+        const [account] = await addAccounts(p.id, 1)
+        await licence(p.id, account!, 2 * DAY, "trial")
         await admin.api.billing.adjustPoints({ userId: p.id, delta: 20, note: "test grant" })
-        expect(await p.api.alerts.list()).toEqual({ plan: null, noPlan: false, overLimit: null, points: null, blockedPlugins: [], announcements: [] })
+        expect(await p.api.alerts.list()).toEqual({ ending: null, noLicence: null, overLimit: null, points: null, blockedPlugins: [], announcements: [] })
     })
 
     test("announcements and over-limit still show, against users.max_bots", async () => {
@@ -60,47 +64,47 @@ describe("while billing is off", () => {
     })
 })
 
-describe("plan banners once billing is live", () => {
+describe("licence banners once billing is live", () => {
     beforeEach(() => setBilling(true))
 
-    test("a plan with more than 14 days left shows nothing; at 14 days it shows with the days left rounded up", async () => {
+    test("an account shows from 3 days before its time ends, soonest first, with the days left rounded up", async () => {
         const p = await player()
-        await period(p.id, 14 * DAY + HOUR)
-        expect((await p.api.alerts.list()).plan).toBeNull()
-        await api.db.update(planPeriods).set({ endsAt: new Date(Date.now() + 14 * DAY - HOUR) }).where(eq(planPeriods.userId, p.id))
-        expect((await p.api.alerts.list()).plan).toMatchObject({ planId: "basic", isTrial: false, daysLeft: 14 })
+        const [a, b, c] = await addAccounts(p.id, 3)
+        await licence(p.id, a!, 3 * DAY - HOUR)
+        await licence(p.id, b!, 5 * HOUR, "trial")
+        await licence(p.id, c!, 3 * DAY + HOUR)
+        expect(await p.api.alerts.list()).toMatchObject({
+            ending: { daysLeft: 1, accounts: [{ id: b!.id, name: b!.name, isTrial: true }, { id: a!.id, name: a!.name, isTrial: false }] },
+            noLicence: null, overLimit: null,
+        })
     })
 
-    test("a trial ending in under a day reads 1 day left", async () => {
+    test("time queued behind is what counts, and a twin isn't named beside its main", async () => {
         const p = await player()
-        await period(p.id, 5 * HOUR, "trial")
-        expect(await p.api.alerts.list()).toMatchObject({ plan: { isTrial: true, daysLeft: 1 }, noPlan: false })
+        const [a, b] = await addAccounts(p.id, 2)
+        await licence(p.id, a!, DAY)
+        // Overlaps by an hour, since these rows aren't made at one instant.
+        await licence(p.id, a!, 29 * DAY - HOUR)
+        await licence(p.id, b!, DAY)
+        await api.db.insert(gameAccounts).values({ ownerId: p.id, name: b!.name, serverId: 26, externalEvent: true, passwordSealed: sealFor(api.keys.publicKey, "pw") })
+        expect((await p.api.alerts.list()).ending!.accounts.map(x => x.id)).toEqual([b!.id])
     })
 
-    test("time queued behind the trial is what ends, so the banner speaks of the later plan", async () => {
+    test("with accounts and no time on any, it says so and how many unused licences there are", async () => {
         const p = await player()
-        await period(p.id, 2 * DAY, "trial")
-        await api.db.insert(planPeriods).values({ userId: p.id, planId: "team", source: "purchase", startsAt: new Date(Date.now() + 2 * DAY), endsAt: new Date(Date.now() + 10 * DAY) })
-        expect((await p.api.alerts.list()).plan).toMatchObject({ planId: "team", isTrial: false, daysLeft: 10 })
+        expect((await p.api.alerts.list()).noLicence, "no accounts yet").toBeNull()
+        const [account] = await addAccounts(p.id, 2)
+        await licence(p.id, account!, -DAY)
+        expect(await p.api.alerts.list()).toMatchObject({ ending: null, noLicence: { unused: 0 }, overLimit: null })
+        await licence(p.id)
+        expect((await p.api.alerts.list()).noLicence).toEqual({ unused: 1 })
     })
 
-    test("a plan that has ended shows with no plan and 0 days, and nobody is over a limit", async () => {
+    test("admins see no licence banners", async () => {
         const p = await player()
-        await period(p.id, -3 * DAY)
-        await addAccounts(p.id, 2)
-        expect(await p.api.alerts.list()).toMatchObject({ plan: { planId: "basic", daysLeft: 0 }, noPlan: true, overLimit: null })
-    })
-
-    test("a player who never had a plan has none to show and no plan", async () => {
-        const p = await player()
-        expect(await p.api.alerts.list()).toMatchObject({ plan: null, noPlan: true })
-    })
-
-    test("admins see no plan banners", async () => {
-        expect(await admin.api.billing.status()).toMatchObject({ billingLive: true })
-        const p = await player()
+        await addAccounts(p.id, 1)
         await api.db.update(users).set({ role: "admin" }).where(eq(users.id, p.id))
-        expect(await p.api.alerts.list()).toMatchObject({ plan: null, noPlan: false })
+        expect(await p.api.alerts.list()).toMatchObject({ ending: null, noLicence: null })
     })
 })
 
@@ -109,11 +113,10 @@ describe("the points banner", () => {
 
     test("shows at the redeem cost, stays closed once closed, and comes back when the player earns more", async () => {
         const p = await player()
-        await period(p.id, 20 * DAY)
         await admin.api.billing.adjustPoints({ userId: p.id, delta: 7, note: "test grant" })
         expect((await p.api.alerts.list()).points).toBeNull()
         await admin.api.billing.adjustPoints({ userId: p.id, delta: 2, note: "test grant" })
-        expect((await p.api.alerts.list()).points).toEqual({ balance: 9, cost: 8, days: 28, planId: "basic" })
+        expect((await p.api.alerts.list()).points).toEqual({ balance: 9, cost: 8 })
 
         await p.api.alerts.dismiss({ id: "points" })
         expect((await p.api.alerts.list()).points).toBeNull()

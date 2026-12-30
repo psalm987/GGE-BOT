@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest"
 import { auditLog, banReports, botLogs, botProblems, botRuns, centrifugoOutbox, discordEventAlertsSent, discordVerifiedChannels, emailTokens, gameAccounts, insertNotification, pluginMemory, purchases, sessions, users, wheelPrizes } from "@gge/db"
-import { redeemCode } from "../src/services/codes.ts"
+import { useCode } from "../src/services/licences.ts"
 import { adjustPoints } from "../src/services/points.ts"
 import { recordPurchase } from "../src/services/purchases.ts"
 import { PASSWORD, allStrings, startApi, type Api } from "./harness.ts"
@@ -234,30 +234,29 @@ describe("downloading your data", () => {
         expect(JSON.stringify(data)).not.toMatch(/SECRET|secret/)
     })
 
-    test("the export has the player's plan time, purchases, codes and points, but no admin note or payment reference", async () => {
+    test("the export has the player's licences, purchases and points, but no admin note or payment reference", async () => {
         const adminId = await api.newAdmin("ledgerkeeper")
-        const { player, userId } = await playerWithHistory("mara", "MaraKeep")
+        const { player, userId, account } = await playerWithHistory("mara", "MaraKeep")
         const giver = await api.player("gideon")
         const giverId = (await giver.api.auth.me())!.id
-        const gift = await recordPurchase(api.db, adminId, { userId: giverId, packageId: "team5_28" })
-        const bought = await recordPurchase(api.db, adminId, { userId, packageId: "team5_28", note: "paid in cash NOTE-ON-PURCHASE" })
-        await redeemCode(api.db, userId, gift.codes[0]!.code)
+        const gift = await recordPurchase(api.db, adminId, { userId: giverId, quantity: 5 })
+        const bought = await recordPurchase(api.db, adminId, { userId, quantity: 5, note: "paid in cash NOTE-ON-PURCHASE" })
+        await useCode(api.db, userId, { code: gift.licences[0]!.code!, accountId: account.id })
         await adjustPoints(api.db, adminId, { userId, delta: 2, note: "goodwill NOTE-ON-POINTS" })
         await api.db.insert(purchases).values({
-            buyerId: userId, packageId: "basic_28", seats: 1, days: 28, points: 1, amountMinor: 500, currency: "USD",
+            buyerId: userId, seats: 1, days: 28, points: 1, amountMinor: 500, currency: "USD",
             provider: "paystack", providerRef: "gge_REFERENCE-AT-PAYSTACK", status: "pending",
         })
 
         const data = await player.api.account.exportData()
 
-        expect(data.planPeriods).toMatchObject([{ planId: "team", source: "code" }])
         expect(data.purchases).toMatchObject([
-            { id: bought.id, packageId: "team5_28", status: "paid", points: 5 },
-            { packageId: "basic_28", status: "pending", amountMinor: 500, currency: "USD" },
+            { id: bought.id, quantity: 5, status: "paid", points: 5 },
+            { quantity: 1, status: "pending", amountMinor: 500, currency: "USD" },
         ])
-        expect(data.codesBought.map(code => code.code).toSorted()).toEqual(bought.codes.map(code => code.code).toSorted())
-        expect(data.codesBought.every(code => code.status === "unused")).toBe(true)
-        expect(data.codesRedeemed).toMatchObject([{ code: gift.codes[0]!.code, planId: "team", days: 28 }])
+        expect(data.licences).toHaveLength(6)
+        expect(data.licences.filter(licence => licence.state === "unused").map(licence => licence.code).toSorted()).toEqual(bought.licences.map(licence => licence.code).toSorted())
+        expect(data.licences.find(licence => licence.id === gift.licences[0]!.id)).toMatchObject({ accountId: account.id, days: 28 })
         expect(data.points.map(entry => [entry.reason, entry.delta])).toEqual([["purchase", 5], ["admin", 2]])
         const text = JSON.stringify(data)
         for (const hidden of ["NOTE-ON-PURCHASE", "NOTE-ON-POINTS", "gge_REFERENCE-AT-PAYSTACK", "gideon", adminId])

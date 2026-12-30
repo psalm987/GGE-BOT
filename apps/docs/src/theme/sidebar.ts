@@ -34,7 +34,7 @@ export const sidebar: Group[] = [
     },
     { label: "Account", translations: { de: "Konto", ar: "الحساب" }, items: [{ slug: "modules/wheel-spin" }, { slug: "modules/overseers" }, { slug: "modules/food-manager" }, { slug: "modules/messages" }] },
     { label: "Discord", translations: { de: "Discord", ar: "Discord" }, items: [{ slug: "modules/discord-attacks" }, { slug: "modules/discord-events" }] },
-    { label: "Plans", translations: { de: "Plans", ar: "Plans" }, items: [{ slug: "plans" }] },
+    { label: "Licences", translations: { de: "Licences", ar: "Licences" }, items: [{ slug: "plans" }] },
     { label: "Help", translations: { de: "Hilfe", ar: "مساعدة" }, items: [{ slug: "troubleshooting" }, { slug: "faq" }, { slug: "errors" }, { slug: "alerts" }, { slug: "contact" }] },
     { label: "Legal", translations: { de: "Rechtliches", ar: "قانوني" }, items: [{ slug: "disclaimer" }, { slug: "credits" }] },
 ]

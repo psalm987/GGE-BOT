@@ -4,8 +4,9 @@ import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import type { PublicAccount } from "@gge/contracts"
 import { messageOf, SigilStatus } from "@gge/ui"
-import { orpc, queryClient } from "../api.ts"
+import { orpc } from "../api.ts"
 import { pluginFormValues, toPluginSettings } from "../plugin-values.ts"
+import { refreshLicences } from "../use-billing.ts"
 
 type Values = { name: string; serverId: number; password?: string; externalEvent: boolean }
 
@@ -33,12 +34,16 @@ export function AccountDrawer({ open, account, twinOf, onClose }: { open: boolea
     }, [open, account, twinOf, form])
 
     const done = (text: string) => {
-        void queryClient.invalidateQueries({ queryKey: orpc.accounts.list.key() })
+        refreshLicences()
         message.success(text)
         onClose()
     }
     const create = useMutation(orpc.accounts.create.mutationOptions({ onSuccess: a => done(t("drawer.added", { name: a.name })) }))
-    const update = useMutation(orpc.accounts.update.mutationOptions({ onSuccess: a => done(t("drawer.saved", { name: a.name })) }))
+    const update = useMutation(orpc.accounts.update.mutationOptions({ onSuccess: a => {
+        done(t("drawer.saved", { name: a.name }))
+        if (a.licenceReturned)
+            message.info(t("licences.returnedRename", { name: a.name }), 8)
+    } }))
     const saving = create.isPending || update.isPending
     const error = create.error ?? update.error
 

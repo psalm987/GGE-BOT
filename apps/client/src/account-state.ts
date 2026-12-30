@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query"
 import { App } from "antd"
 import { useTranslation } from "react-i18next"
-import { planRunsMessage, type PublicAccount } from "@gge/contracts"
+import { NO_LICENCE, planRunsMessage, type PublicAccount } from "@gge/contracts"
 import { messageOf } from "@gge/ui"
 import { orpc, queryClient } from "./api.ts"
 import { useMe } from "./auth.tsx"
+import { useNeedsLicences } from "./use-billing.ts"
 
 /** Start or stop accounts. The list shows the new state at once and rolls back if the server refuses. */
 export function useSetDesiredState() {
@@ -25,10 +26,12 @@ export function useSetDesiredState() {
     }))
 }
 
-/** Why the player's plan doesn't cover an account, in their language. Empty for an admin, who has no limit. */
-export function usePlanHint() {
+/** Why an account may not run, in their language. Empty for an admin, who has no limit. */
+export function useCantRunHint() {
     const { t } = useTranslation("client")
     const me = useMe().data
+    const needsLicences = useNeedsLicences()
+    if (needsLicences) return t(NO_LICENCE, { ns: "errors" })
     if (!me || me.role === "admin") return undefined
     const runs = planRunsMessage(me.accountLimit)
     return t(runs.key, { ns: "errors", ...runs.params })

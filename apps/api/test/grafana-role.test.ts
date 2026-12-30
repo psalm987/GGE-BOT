@@ -59,6 +59,8 @@ describe("Grafana's read-only role", () => {
         "select password_sealed from game_accounts",
         "select url_sealed from proxies",
         "select meta from audit_log",
+        "select code from licences",
+        "select account_hash from licences",
         "select * from sessions",
         "select * from email_tokens",
         "select * from login_challenges",

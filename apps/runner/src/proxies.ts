@@ -1,6 +1,5 @@
 import { and, count, eq, inArray, isNotNull } from "drizzle-orm"
-import { gameAccounts, loadPlanOwners, planOwnerColumns, proxies, users, type Db } from "@gge/db"
-import { planStanding } from "./plan.ts"
+import { gameAccounts, loadStanding, ownerColumns, proxies, users, type Db } from "@gge/db"
 
 /** The proxy a bot connects through. Only the runner's key opens `urlSealed`. */
 export type SpecProxy = { id: string; urlSealed: Buffer }
@@ -26,10 +25,10 @@ export async function assignProxies(db: Db) {
         // Locking the pool makes two assigners take turns, so they can't both take a proxy's last place.
         const pool = await tx.select({ id: proxies.id, enabled: proxies.enabled, maxAccounts: proxies.maxAccounts })
             .from(proxies).orderBy(proxies.id).for("update")
-        const owners = await tx.selectDistinct(planOwnerColumns)
+        const owners = await tx.selectDistinct(ownerColumns)
             .from(gameAccounts).innerJoin(users, eq(users.id, gameAccounts.ownerId))
             .where(and(eq(gameAccounts.desiredState, "running"), eq(users.status, "active")))
-        const { accounts, entitled, mainOf } = await planStanding(tx, await loadPlanOwners(tx, owners, new Date()))
+        const { accounts, entitled, mainOf } = await loadStanding(tx, owners)
 
         const moves = new Map<string, string | null>()
         for (const account of accounts)

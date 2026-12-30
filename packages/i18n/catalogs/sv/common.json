@@ -24,8 +24,5 @@
   "value.none": "Inga",
   "value.never": "Aldrig",
   "validation.email": "Ange en giltig e-postadress",
-  "error.generic": "Något gick fel. Försök igen.",
-  "plan.basic": "Basic",
-  "plan.team": "Team",
-  "plan.teamName": "Team {{seats, number}}"
+  "error.generic": "Något gick fel. Försök igen."
 }

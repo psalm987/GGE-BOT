@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto"
-import { and, asc, count, eq } from "drizzle-orm"
-import { PAYMENTS_DISABLED, type BillingConfig, type Checkout, type PaymentOutcome, type PublicUser, type PurchaseStatus } from "@gge/contracts"
-import { isBillingLive, licenseCodes, packages, planPeriods, purchases, type Db } from "@gge/db"
+import { and, count, eq } from "drizzle-orm"
+import { LICENCE_DAYS, PAYMENTS_DISABLED, type BillingConfig, type Checkout, type PaymentOutcome, type PublicUser, type PurchaseStatus } from "@gge/contracts"
+import { isBilled, isBillingLive, licences, purchases, type Db } from "@gge/db"
 import type { Ctx } from "../context.ts"
 import { audit } from "./audit.ts"
 import { clientLink } from "./email.ts"
 import type { Paystack, PaystackTransaction } from "./paystack.ts"
-import { periodColumns } from "./plans.ts"
 import { billingSettings } from "./points.ts"
 import { fulfil } from "./purchases.ts"
 import { fail } from "../errors.ts"
@@ -19,9 +18,9 @@ const NEVER_PAID = new Set(["failed", "abandoned", "reversed"])
 /** A purchase still waiting for its money. A failed one may yet be paid: Paystack reports a checkout the buyer left open as abandoned. */
 const waiting = (status: PurchaseStatus) => status === "pending" || status === "failed"
 
-/** Paystack, when it may take this caller's money: with a key, from players once billing is live, and from an admin before then, to try it out. */
-async function paystackFor(ctx: Pick<Ctx, "db" | "paystack">, role: PublicUser["role"]) {
-    if (ctx.paystack && (role === "admin" || await isBillingLive(ctx.db)))
+/** Paystack, when it may take this caller's money: with a key, from whoever needs licences, and from any admin, to try it out. */
+async function paystackFor(ctx: Pick<Ctx, "db" | "paystack">, user: Pick<PublicUser, "id" | "role">) {
+    if (ctx.paystack && (user.role === "admin" || await isBilled(ctx.db, user.id)))
         return ctx.paystack
     return undefined
 }
@@ -32,42 +31,43 @@ const paymentsDisabled = () =>
 const providerDown = (cause: unknown) =>
     fail("BAD_GATEWAY", "PAYMENT_PROVIDER_DOWN", undefined, cause)
 
-export async function billingConfig(ctx: Pick<Ctx, "db" | "paystack">, role: PublicUser["role"]): Promise<BillingConfig> {
-    const [billingLive, paystack, offered, settings] = await Promise.all([
+export async function billingConfig(ctx: Pick<Ctx, "db" | "paystack">, user: Pick<PublicUser, "id" | "role">): Promise<BillingConfig> {
+    const [billingLive, needsLicences, paystack, settings] = await Promise.all([
         isBillingLive(ctx.db),
-        paystackFor(ctx, role),
-        ctx.db.select().from(packages).where(eq(packages.active, true)).orderBy(asc(packages.sort), asc(packages.id)),
+        isBilled(ctx.db, user.id),
+        paystackFor(ctx, user),
         billingSettings(ctx.db),
     ])
-    return { billingLive, onlinePayments: !!paystack, packages: offered, pointsCost: settings.pointsRedeemCost, pointsDays: settings.pointsRedeemDays }
+    return { billingLive, needsLicences, onlinePayments: !!paystack, priceMinor: settings.licencePriceMinor, currency: settings.licenceCurrency, points: settings.licencePoints, pointsCost: settings.pointsRedeemCost }
 }
 
 /**
- * Records a pending purchase of the package at today's price and opens a Paystack transaction for it. Paystack sends the buyer
+ * Records a pending purchase of `quantity` licences at today's price and opens a Paystack transaction for it. Paystack sends the buyer
  * back to /plan/return with the reference. A transaction Paystack wouldn't open leaves the purchase failed.
  */
-export async function checkout(ctx: Pick<Ctx, "db" | "env" | "paystack">, user: Pick<PublicUser, "id" | "role" | "email">, packageId: string): Promise<Checkout> {
-    const paystack = await paystackFor(ctx, user.role)
+export async function checkout(ctx: Pick<Ctx, "db" | "env" | "paystack">, user: Pick<PublicUser, "id" | "role" | "email">, quantity: number): Promise<Checkout> {
+    const paystack = await paystackFor(ctx, user)
     if (!paystack)
         throw paymentsDisabled()
-    const [pkg] = await ctx.db.select().from(packages).where(and(eq(packages.id, packageId), eq(packages.active, true)))
-    if (!pkg || pkg.priceMinor === null || pkg.currency === null)
-        throw fail("NOT_FOUND", "PACKAGE_NOT_SOLD")
+    const { licencePriceMinor, licenceCurrency: currency, licencePoints } = await billingSettings(ctx.db)
+    if (licencePriceMinor === null || currency === null)
+        throw fail("NOT_FOUND", "LICENCES_NOT_SOLD")
     if (!user.email)
         throw fail("BAD_REQUEST", "EMAIL_REQUIRED")
+    const amountMinor = quantity * licencePriceMinor
     const reference = `gge_${randomUUID()}`
     const [purchase] = await ctx.db.insert(purchases).values({
-        buyerId: user.id, packageId: pkg.id, seats: pkg.seats, days: pkg.days, points: pkg.points,
-        amountMinor: pkg.priceMinor, currency: pkg.currency, provider: "paystack", providerRef: reference, status: "pending",
+        buyerId: user.id, seats: quantity, days: LICENCE_DAYS, points: quantity * licencePoints,
+        amountMinor, currency, provider: "paystack", providerRef: reference, status: "pending",
     }).returning({ id: purchases.id })
     const authorizationUrl = await paystack.initialize({
-        email: user.email, amount: pkg.priceMinor, currency: pkg.currency, reference,
+        email: user.email, amount: amountMinor, currency, reference,
         callbackUrl: clientLink(ctx, "/plan/return", {}), metadata: { purchaseId: purchase!.id },
     }).catch(async (error: unknown) => {
         await ctx.db.update(purchases).set({ status: "failed" }).where(eq(purchases.id, purchase!.id))
         throw providerDown(error)
     })
-    await audit(ctx.db, { actorId: user.id, action: "billing.checkout", targetType: "purchase", targetId: purchase!.id, meta: { packageId: pkg.id } })
+    await audit(ctx.db, { actorId: user.id, action: "billing.checkout", targetType: "purchase", targetId: purchase!.id, meta: { quantity } })
     return { authorizationUrl, reference }
 }
 
@@ -78,7 +78,7 @@ export async function checkout(ctx: Pick<Ctx, "db" | "env" | "paystack">, user: 
  */
 async function settle(db: Db, purchaseId: string, transaction: PaystackTransaction, now: Date) {
     await db.transaction(async tx => {
-        const [purchase] = await tx.select().from(purchases).where(eq(purchases.id, purchaseId)).for("update")
+        const [purchase] = await tx.select().from(purchases).where(eq(purchases.id, purchaseId)).for("no key update")
         if (!purchase || !waiting(purchase.status))
             return
         if (transaction.status === "success") {
@@ -95,7 +95,7 @@ async function settle(db: Db, purchaseId: string, transaction: PaystackTransacti
             if (purchase.buyerId)
                 await fulfil(tx, purchaseId, now)
             else
-                await audit(tx, { actorId: null, action: "billing.paystack.paid_without_buyer", ...target, meta: { packageId: purchase.packageId, amountMinor: purchase.amountMinor, currency: purchase.currency } })
+                await audit(tx, { actorId: null, action: "billing.paystack.paid_without_buyer", ...target, meta: { quantity: purchase.seats, amountMinor: purchase.amountMinor, currency: purchase.currency } })
             return
         }
         if (NEVER_PAID.has(transaction.status) && purchase.status === "pending")
@@ -107,11 +107,8 @@ async function outcome(db: Reader, purchaseId: string): Promise<PaymentOutcome> 
     const [purchase] = await db.select({ status: purchases.status, points: purchases.points, fulfilledAt: purchases.fulfilledAt }).from(purchases).where(eq(purchases.id, purchaseId))
     if (!purchase!.fulfilledAt)
         return { status: purchase!.status, delivered: null }
-    const [[period], [codes]] = await Promise.all([
-        db.select(periodColumns).from(planPeriods).where(eq(planPeriods.purchaseId, purchaseId)),
-        db.select({ n: count() }).from(licenseCodes).where(eq(licenseCodes.purchaseId, purchaseId)),
-    ])
-    return { status: purchase!.status, delivered: { period: period ?? null, codes: codes!.n, points: purchase!.points } }
+    const [given] = await db.select({ n: count() }).from(licences).where(eq(licences.purchaseId, purchaseId))
+    return { status: purchase!.status, delivered: { licences: given!.n, points: purchase!.points } }
 }
 
 /** Checks the buyer's payment with Paystack, never with what the browser says, and settles it. Repeating it changes nothing. */

@@ -38,4 +38,4 @@ Priority review: `ga` and `mt` have no official game terms, and `ar` has the mos
 
 These keys of `client.json` hold the English text in every other locale. Translate them, then delete the row.
 
-None. The Live view, defence and Khan rage keys added on 2026-11-25 were machine-translated on 2026-11-27, with the Blade Coast, commander map and plugin-fix strings. Their native review is pending, like the rest of each catalog.
+None. The Live view, defence and Khan rage keys added on 2026-11-25 were machine-translated on 2026-11-27, with the Blade Coast, commander map and plugin-fix strings. Their native review is pending, like the rest of each catalog. The licence texts added on 2026-12-30 were machine-translated, and their native review is pending.

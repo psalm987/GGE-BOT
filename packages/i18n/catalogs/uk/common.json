@@ -24,8 +24,5 @@
   "value.none": "Немає",
   "value.never": "Ніколи",
   "validation.email": "Введи дійсну адресу пошти",
-  "error.generic": "Щось пішло не так. Спробуй ще раз.",
-  "plan.basic": "Базовий",
-  "plan.team": "Команда",
-  "plan.teamName": "Команда {{seats, number}}"
+  "error.generic": "Щось пішло не так. Спробуй ще раз."
 }

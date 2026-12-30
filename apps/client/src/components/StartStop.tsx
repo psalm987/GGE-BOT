@@ -1,22 +1,34 @@
-import { CaretRightFilled, PauseOutlined } from "@ant-design/icons"
+import { CaretRightFilled, KeyOutlined, PauseOutlined } from "@ant-design/icons"
 import { Button, Tooltip, Typography } from "antd"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { PublicAccount } from "@gge/contracts"
 import { SigilStatus } from "@gge/ui"
-import { usePlanHint, useSetDesiredState } from "../account-state.ts"
+import { useCantRunHint, useSetDesiredState } from "../account-state.ts"
+import { useNeedsLicences } from "../use-billing.ts"
+import { UseLicenceDialog } from "./licences/UseLicence.tsx"
 
 const FAILED = new Set(["auth_failed", "banned", "error", "crash_loop"])
 
-/** The account's Start or Stop button, its label saying which. A plan that doesn't cover the account gets the reason instead. */
+/** The account's Start or Stop button, its label saying which. One that may not run gets the way to a licence, or the reason, instead. */
 export function StartStop({ account }: { account: PublicAccount | undefined }) {
     const { t } = useTranslation("client")
     const set = useSetDesiredState()
-    const hint = usePlanHint()
+    const hint = useCantRunHint()
+    const needsLicences = useNeedsLicences()
+    const [licensing, setLicensing] = useState(false)
     if (!account)
         return (
             <Tooltip title={t("module.startNoAccount")}>
                 <Button type="primary" icon={<CaretRightFilled />} disabled aria-label={t("overview.start")}>{t("overview.start")}</Button>
             </Tooltip>
+        )
+    if (!account.entitled && needsLicences)
+        return (
+            <>
+                <Button type="primary" icon={<KeyOutlined />} onClick={() => setLicensing(true)}>{t("licences.useOne")}</Button>
+                <UseLicenceDialog use={licensing ? { accountId: account.id, start: true } : null} onClose={() => setLicensing(false)} />
+            </>
         )
     if (!account.entitled)
         return <Typography.Text type="secondary" role="status">{t("dashboard.overPlanStart", { hint })}</Typography.Text>

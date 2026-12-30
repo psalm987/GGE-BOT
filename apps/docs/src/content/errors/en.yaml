@@ -48,30 +48,42 @@ SERVER_UNKNOWN:
   fix: "Pick the server from the list. If yours is missing, the game may have renamed or retired it, so check the game and tell support."
 ACCOUNT_DUPLICATE:
   fix: "This game account is already on NeiseBot. Look for it on your Dashboard. If someone else added it, contact support."
-PACKAGE_NOT_SOLD:
-  fix: "This package cannot be bought online. Choose another one, or contact support to buy it."
+LICENCES_NOT_SOLD:
+  fix: "Licences cannot be bought online right now. Contact support to buy one."
 PAYMENT_NOT_FOUND:
   fix: "We cannot find that payment. Wait a minute and reload. If the money left your account, contact support with your payment reference."
 PAYMENT_PROVIDER_DOWN:
   fix: "The payment provider did not answer. Wait a minute and try again. You are not charged for a payment that fails."
 PAYMENTS_DISABLED:
-  fix: "You cannot pay online yet. Contact support to buy a plan."
+  fix: "You cannot pay online yet. Contact support to buy a licence."
 BILLING_NOT_LIVE:
-  fix: "Nothing to do. Plans are off for now, and every account gets 1 bot."
-NO_PLAN:
-  fix: "Get a plan or redeem a code on the Plan page. Your bots start again once the plan is active."
+  fix: "Nothing to do. Licences are off for now, and every account gets 1 bot."
+NO_LICENCE:
+  fix: "Use a licence on this game account, or enter a code, on the Licences page. If you had left the bot running, it starts again by itself."
+LICENCE_NOT_FOUND:
+  fix: "Reload the Licences page to see the licences you have now."
+LICENCE_WAITING:
+  fix: "Press Start, so the bot signs in and the first licence starts. Then use the other one on the same account."
+LICENCE_USED:
+  fix: "A licence works once. Reload the Licences page and choose an unused one."
+LICENCE_CANCELLED:
+  fix: "The purchase was refunded, or support cancelled the licence. Choose another licence, or contact support."
+ACCOUNT_LICENSED:
+  fix: "A licence stays with its game account. To run another game account, add it and use a licence on it. If you typed the name or server wrong, contact support."
+ACCOUNT_LIMIT:
+  fix: "Remove a game account you no longer play, then add the new one."
 PLAN_LIMIT:
-  fix: "Your plan covers a set number of bots. Remove a game account you do not need, or move to a bigger plan."
+  fix: "You have more game accounts than you can run. Remove one you do not need."
 TRIAL_GAME_ACCOUNT_USED:
-  fix: "A game account gets one free trial. Choose a plan to run this account, or add a game account that has not had a trial."
+  fix: "A game account gets one free trial. Use another licence on this account, or use the trial on a game account that has not had one."
 NOT_ENOUGH_POINTS:
-  fix: "Earn the missing points first. Check how many you have on the Plan page, then redeem again."
+  fix: "Earn the missing points first. Check how many you have on the Licences page, then redeem again."
 REDEMPTION_REPEATED:
-  fix: "Nothing to do. You already redeemed this. Check the Plan page to see the result."
+  fix: "Nothing to do. You already redeemed this. Check the Licences page to see the result."
 CODE_INVALID:
   fix: "Type the code again. Letters and numbers that look alike, such as O and 0 or I and 1, are fine to swap. Still stuck? Ask whoever gave you the code."
 CODE_USED:
-  fix: "Someone already redeemed this code, and a code works once. Ask whoever gave it to you for a new one."
+  fix: "Someone already used this code, and a code works once. Ask whoever gave it to you for a new one."
 CODE_REVOKED:
   fix: "Whoever issued this code cancelled it. Ask them for a new one, or contact support."
 MESSAGE_NOT_FOUND:
@@ -111,7 +123,7 @@ PLUGIN_OPTION_ITEM:
 PLUGIN_OPTION_BLOCKED_ITEM:
   fix: "Pick another item. The list greys out each item the plugin can't order and says why, such as an item that costs rubies. An item you saved before it was greyed out stays in its row until you change it."
 PLUGIN_ATTACK_CAP:
-  fix: "Turn some attack plugins off, then save. The Plugins list shows your limit. It does not come from your plan. NeiseBot sets it for your user, so yours may differ from a friend's."
+  fix: "Turn some attack plugins off, then save. The Plugins list shows your limit. It does not come from your licences. NeiseBot sets it for your user, so yours may differ from a friend's."
 TOO_MANY_ATTACK_PLUGINS:
   fix: "Open the account's plugins and turn some attack plugins off, then start the bot again. Your limit is shown in the settings."
 CASTLE_LOCKED:

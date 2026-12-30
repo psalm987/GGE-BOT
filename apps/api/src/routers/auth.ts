@@ -1,6 +1,6 @@
 import type {} from "@fastify/cookie"
 import { and, eq, isNotNull, sql } from "drizzle-orm"
-import { loadAccountLimit, users, type Db } from "@gge/db"
+import { billedColumn, loadAccountLimit, users, type Db } from "@gge/db"
 import type { PublicUser } from "@gge/contracts"
 import { isLocale } from "@gge/i18n"
 import { claimToken, issueToken } from "../auth/email-tokens.ts"
@@ -12,7 +12,7 @@ import { billingLiveForTrial } from "../services/billing.ts"
 import { clientLink, sendEmail } from "../services/email.ts"
 import { isDisposable } from "../services/email-policy.ts"
 import { hasAcceptedTerms, recordAcceptance, requireCurrentTerms } from "../services/legal.ts"
-import { grantTrial } from "../services/plans.ts"
+import { grantTrial } from "../services/licences.ts"
 import { verifyTurnstile } from "../services/turnstile.ts"
 import { fail } from "../errors.ts"
 
@@ -28,7 +28,7 @@ function setSessionCookie(ctx: Ctx, audience: Audience, token: string) {
 }
 
 export const publicUser = async (db: Pick<Db, "select">, user: typeof users.$inferSelect): Promise<PublicUser> =>
-    ({ id: user.id, username: user.username, role: user.role, email: user.email, emailVerified: user.emailVerifiedAt !== null, accountLimit: await loadAccountLimit(db, user), locale: user.locale, termsAccepted: await hasAcceptedTerms(db, user.id) })
+    ({ id: user.id, username: user.username, role: user.role, email: user.email, emailVerified: user.emailVerifiedAt !== null, accountLimit: await loadAccountLimit(db, { maxBots: user.maxBots, billed: user.billing ?? user.role === "user" }), locale: user.locale, termsAccepted: await hasAcceptedTerms(db, user.id) })
 
 export async function startSession(ctx: Ctx, audience: Audience, user: PublicUser) {
     const token = await createSession(ctx.db, { userId: user.id, audience, ip: ctx.req.ip, userAgent: ctx.req.headers["user-agent"] })
@@ -184,16 +184,18 @@ export async function resetPassword(ctx: Ctx, input: { token: string; password: 
 
 export async function verifyEmail(ctx: Ctx, input: { token: string }) {
     const userId = await ctx.db.transaction(async tx => {
+        // Before any player's row is locked: a go-live locks the settings first and the players second.
+        const billingLive = await billingLiveForTrial(tx)
         const claimed = await claimToken(tx, "verify_email", input.token)
         if (!claimed)
             throw fail("BAD_REQUEST", "LINK_INVALID")
         const [user] = await tx.update(users)
             .set({ emailVerifiedAt: new Date(), updatedAt: new Date() })
             .where(and(eq(users.id, claimed.userId), eq(sql`lower(${users.email})`, claimed.email)))
-            .returning({ id: users.id, role: users.role })
+            .returning({ id: users.id, billed: billedColumn })
         if (!user)
             throw fail("BAD_REQUEST", "LINK_INVALID")
-        if (user.role === "user" && await billingLiveForTrial(tx))
+        if (user.billed && billingLive)
             await grantTrial(tx, user.id)
         return user.id
     })

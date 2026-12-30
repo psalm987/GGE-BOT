@@ -20,7 +20,7 @@ Sign in to Grafana as `admin` with `GRAFANA_ADMIN_PASSWORD`. Dashboards live in 
 | Humanization trial | Bans, auth failures and crashes per 100 running accounts, and runs per account, for trial accounts against the rest | Judge a `BOT_HUMANIZE_ACCOUNTS` trial; paste the same ids into the `trial_accounts` box |
 | Proxies | Accounts per proxy against its limit, accounts with no proxy, the pool's health and last errors, proxy failures per hour by reason | Catch a dead or full proxy before bots fall back or stop |
 | Notifications and email | Notifications per day by kind, each day's email outcome, why emails were skipped or failed, emails stuck pending | Notice a broken mail sender or players hitting the daily cap |
-| Players | Verified share, players with a running bot, signups per day, players by plan use, self-deletions, accounts outside their plan | Follow growth; see whether the email gate stalls signups |
+| Players | Verified share, players with a running bot, signups per day, players by accounts used, self-deletions, accounts over the bot limit, each player's licences | Follow growth; see whether the email gate stalls signups |
 | Security | Recovery codes used, admin sign-ins, credential and account changes by kind, the last 50 security events | Spot an unexpected recovery code or a burst of resets |
 | Schedules | Accounts with a schedule, runs ended by a closing window, scheduled accounts by state | Confirm run windows behave once players use them |
 

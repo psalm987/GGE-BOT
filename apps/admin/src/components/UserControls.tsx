@@ -1,6 +1,6 @@
 import { CheckCircleOutlined, CrownOutlined, LogoutOutlined, SafetyOutlined, StopOutlined } from "@ant-design/icons"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { App, Button, InputNumber, Popconfirm, Select, Space } from "antd"
+import { App, Button, InputNumber, Popconfirm, Select, Space, Switch, Typography } from "antd"
 import { useTranslation } from "react-i18next"
 import { messageOf } from "@gge/ui"
 import { client, orpc, queryClient } from "../api.ts"
@@ -16,7 +16,7 @@ export function useUserActions() {
     const settle = (done: string) => ({
         onSuccess: () => {
             message.success(done)
-            for (const queryKey of [orpc.users.list.key(), orpc.users.get.key(), ["audit"]])
+            for (const queryKey of [orpc.users.list.key(), orpc.users.get.key(), orpc.billing.key(), ["audit"]])
                 void queryClient.invalidateQueries({ queryKey })
         },
         onError: (error: unknown) => message.error(messageOf(error)),
@@ -25,6 +25,7 @@ export function useUserActions() {
         setStatus: useMutation(orpc.users.setStatus.mutationOptions(settle(t("userControls.userUpdated")))),
         setRole: useMutation(orpc.users.setRole.mutationOptions(settle(t("userControls.roleUpdated")))),
         setMaxBots: useMutation(orpc.users.setMaxBots.mutationOptions(settle(t("userControls.botLimitUpdated")))),
+        setBilling: useMutation(orpc.users.setBilling.mutationOptions(settle(t("userControls.userUpdated")))),
         setAttackCap: useMutation(orpc.users.setAttackPluginCap.mutationOptions(settle(t("userControls.attackLimitUpdated")))),
         revoke: useMutation(orpc.users.revokeSessions.mutationOptions(settle(t("userControls.signedOutEverywhere")))),
         resetTotp: useMutation(orpc.users.resetTotp.mutationOptions(settle(t("userControls.twoFactorReset")))),
@@ -32,7 +33,7 @@ export function useUserActions() {
 }
 
 type Actions = ReturnType<typeof useUserActions>
-type Controlled = { user: Pick<UserRow, "id" | "username" | "role" | "maxBots" | "attackPluginCap">; actions: Actions }
+type Controlled = { user: Pick<UserRow, "id" | "username" | "role" | "maxBots" | "billed" | "attackPluginCap">; actions: Actions }
 
 /** Edits the plan limit when the field loses focus. */
 export function BotLimitInput({ user, actions }: Controlled) {
@@ -46,6 +47,27 @@ export function BotLimitInput({ user, actions }: Controlled) {
                     actions.setMaxBots.mutate({ id: user.id, maxBots: value })
             }}
             onPressEnter={e => e.currentTarget.blur()} />
+    )
+}
+
+/** Whether this user's game accounts need licences. The setting is kept while billing is off for everyone, and can only be changed while it is on. */
+export function BillingSwitch({ user, actions }: Controlled) {
+    const { t } = useTranslation("admin")
+    const live = useQuery(orpc.billing.status.queryOptions()).data?.billingLive
+    const { username, billed } = user
+    const off = billed && user.role === "user"
+    return (
+        <Space wrap>
+            <Popconfirm disabled={!live} okText={billed ? t("billing.live.off") : t("billing.live.on")} okButtonProps={{ danger: billed }}
+                title={billed ? t("userControls.billingOffConfirm", { username }) : t("userControls.billingOnConfirm", { username })}
+                description={off ? t("userControls.billingOffBody") : billed ? undefined : t("userControls.billingOnBody")}
+                onConfirm={() => actions.setBilling.mutate({ id: user.id, billed: !billed })}>
+                <Switch checked={billed} disabled={!live} loading={actions.setBilling.isPending} aria-label={t("userControls.billingFor", { username })} />
+            </Popconfirm>
+            <Typography.Text type="secondary">
+                {live === false ? t("userControls.billingNeedsLive") : billed ? t("userControls.billingOn") : t("userPlan.adminNoPlan")}
+            </Typography.Text>
+        </Space>
     )
 }
 

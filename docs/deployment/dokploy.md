@@ -133,24 +133,24 @@ Anyone who reaches the server's IP directly, without passing through Cloudflare,
 
 ## Paystack
 
-Players pay for plans through Paystack. Until an admin presses **Go live** on the admin app's **Billing** page, nobody can pay and every player keeps the free limit. These steps get Paystack ready for that switch.
+Players pay for licences through Paystack. Until an admin presses **Turn billing on** on the admin app's **Billing** page, nobody can pay and every player keeps their bot limit. These steps get Paystack ready for that switch.
 
 1. Create a business account at paystack.com. Every account has two secret keys. A test key (`sk_test_…`) takes only Paystack's test cards and moves no money. A live key (`sk_live_…`) charges real cards, and works once Paystack has approved the business.
 2. In the Paystack dashboard, open **Settings → API Keys & Webhooks**. Copy the test secret key into the Environment tab as `PAYSTACK_SECRET_KEY`.
 3. On the same page, set the test webhook URL to `https://app.<domain>/webhooks/paystack`. Paystack signs every event with the secret key, and the API refuses an event whose signature doesn't match ([security.md](security.md#payments)).
 4. Deploy.
 
-**Currencies.** Paystack charges in GHS, KES, NGN, ZAR and USD only, and each package has one price in one of them. Paystack has no EUR, so price packages for European players in USD. Ask Paystack to turn on USD for the merchant account first, because a USD charge fails without it.
+**Currencies.** Paystack charges in GHS, KES, NGN, ZAR and USD only, and a licence has one price in one of them. Paystack has no EUR, so use USD to sell to European players. Ask Paystack to turn on USD for the merchant account first, because a USD charge fails without it.
 
 ### Go live
 
 1. Set `PAYSTACK_SECRET_KEY` and deploy, as above.
-2. On the **Billing** page, give each package you sell a price and a currency. A package without a price isn't sold online.
-3. Sign in to the player app as an admin and buy a package with one of Paystack's test cards. An admin can pay before billing is live; a player can't. Under **Billing → Purchases**, check that the purchase is paid and delivered.
+2. On the **Billing** page, under **Settings**, set the price and currency of a licence. Without a price, licences aren't sold online.
+3. Sign in to the player app as an admin and buy a licence with one of Paystack's test cards. An admin can pay before billing is live; a player can't. Under **Billing → Purchases**, check that the purchase is paid and delivered.
 4. Put the live secret key in `PAYSTACK_SECRET_KEY`, set the live webhook URL to the same address, and deploy. Don't go live on a test key: players could then pay with test cards.
-5. Press **Go live**.
+5. Press **Turn billing on**. The button works once the Paystack key, the licence price and the other billing settings are valid; until then the page lists what is missing.
 
-To stop taking payments, press **Back to free** on the same page. A payment that was already started is still delivered when Paystack confirms it.
+To stop taking payments, press **Turn billing off** on the same page. A payment that was already started is still delivered when Paystack confirms it.
 
 ## Operating it
 

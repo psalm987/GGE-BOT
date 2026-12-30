@@ -24,8 +24,5 @@
   "value.none": "Nenhum",
   "value.never": "Nunca",
   "validation.email": "Digite um e-mail válido",
-  "error.generic": "Algo deu errado. Tente de novo.",
-  "plan.basic": "Básico",
-  "plan.team": "Equipe",
-  "plan.teamName": "Equipe {{seats, number}}"
+  "error.generic": "Algo deu errado. Tente de novo."
 }

@@ -24,8 +24,5 @@
   "value.none": "Aucun",
   "value.never": "Jamais",
   "validation.email": "Saisissez une adresse e-mail valide",
-  "error.generic": "Une erreur s'est produite. Réessayez.",
-  "plan.basic": "Basique",
-  "plan.team": "Équipe",
-  "plan.teamName": "Équipe {{seats, number}}"
+  "error.generic": "Une erreur s'est produite. Réessayez."
 }

@@ -17,7 +17,6 @@ export { Field, LevelFilter, LogSearch, TagFilter, TimeRangeFilter } from "./Log
 export { LogTerminal, useLogText, type TerminalAccount } from "./LogTerminal.tsx"
 export { formatMoney, majorToMinor, minorToMajor } from "./money.ts"
 export { setPreference, useLocale, type LocaleState, type Preference } from "./i18n/store.ts"
-export { usePackageName } from "./package-name.ts"
 export { ParchmentCard } from "./ParchmentCard.tsx"
 export { RunsPanel, type RunRow } from "./RunsPanel.tsx"
 export { SigilStatus, weekdayTime, type BotState } from "./SigilStatus.tsx"

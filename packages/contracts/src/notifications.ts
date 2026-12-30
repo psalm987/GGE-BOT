@@ -68,6 +68,8 @@ const botNoticeData = {
     troops_short: { ...troopShortage, more: z.array(z.object(troopShortage)).max(50).nullish() },
 }
 
+const AccountEnds = z.array(z.object({ name: z.string(), endsAt: z.iso.datetime() })).optional()
+
 /** Each time is an ISO string. */
 const contents = [
     /** `bannedUntil` is null when the game didn't say. */
@@ -76,11 +78,11 @@ const contents = [
     aboutAccount("crash_loop", { failures: z.number().int(), lastError: z.string() }),
     aboutAccount("shutoff", {}),
     aboutPlan("trial_started", { endsAt: z.iso.datetime() }),
-    /** `endsAt` is when the player's cover runs out. */
-    aboutPlan("plan_expiring", { endsAt: z.iso.datetime(), daysLeft: z.number().int() }),
-    aboutPlan("plan_expired", { endedAt: z.iso.datetime() }),
-    /** `codes` is how many single-use codes it gave: `seats` for a Team package, 0 for Basic. */
-    aboutPlan("purchase_completed", { packageId: z.string(), seats: z.number().int(), points: z.number().int(), codes: z.number().int() }),
+    /** `accounts` are the game accounts whose time ends, soonest first, and `endsAt` the first end. A row from before licences has no accounts. */
+    aboutPlan("plan_expiring", { endsAt: z.iso.datetime(), daysLeft: z.number().int(), accounts: AccountEnds }),
+    aboutPlan("plan_expired", { endedAt: z.iso.datetime(), accounts: AccountEnds }),
+    /** `seats` is how many licences it gave. A row from before licences also has the `packageId` and how many `codes`. */
+    aboutPlan("purchase_completed", { seats: z.number().int(), points: z.number().int(), packageId: z.string().optional(), codes: z.number().int().optional() }),
     aboutAccount("incoming_attack", botNoticeData.incoming_attack),
     aboutAccount("station_result", botNoticeData.station_result),
     /** An event plugin switched itself off in the account's settings; `plugin` is its key. */
@@ -147,6 +149,7 @@ export const notificationPrefs = (stored: unknown): NotificationPrefs =>
 /** One notification in words, for the bell and the email. `t` is any translator, so the caller picks the language; texts live in the `notifications` namespace. */
 export function notificationText(translate: Translate, { kind, data }: NotificationContent): { title: string; body: string } {
     const t = (key: string, options?: Record<string, unknown>) => translate(key, { ns: "notifications", ...options })
+    const accountTimes = (accounts: { name: string; endsAt: string }[] = []) => accounts.map(({ name, endsAt }) => t("plan_time.account", { accountName: name, endsAt }))
     switch (kind) {
         case "banned": return {
             title: t("banned.title", { accountName: data.accountName }),
@@ -161,13 +164,13 @@ export function notificationText(translate: Translate, { kind, data }: Notificat
         case "trial_started": return { title: t("trial_started.title"), body: t("trial_started.body", { endsAt: data.endsAt }) }
         case "plan_expiring": return {
             title: t("plan_expiring.title", { count: data.daysLeft }),
-            body: t("plan_expiring.body", { endsAt: data.endsAt }),
+            body: [...accountTimes(data.accounts), t("plan_expiring.body")].join(" "),
         }
-        case "plan_expired": return { title: t("plan_expired.title"), body: t("plan_expired.body", { endedAt: data.endedAt }) }
+        case "plan_expired": return { title: t("plan_expired.title"), body: [...accountTimes(data.accounts), t("plan_expired.body")].join(" ") }
         case "purchase_completed": return {
             title: t("purchase_completed.title"),
             body: [
-                data.codes ? t("purchase_completed.codes", { count: data.codes }) : t("purchase_completed.time"),
+                t("purchase_completed.licences", { count: data.seats }),
                 data.points ? t("purchase_completed.points", { count: data.points }) : "",
             ].filter(Boolean).join(" "),
         }

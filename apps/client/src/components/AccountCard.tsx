@@ -1,4 +1,4 @@
-import { CaretRightFilled, EllipsisOutlined, PauseOutlined } from "@ant-design/icons"
+import { CaretRightFilled, EllipsisOutlined, KeyOutlined, PauseOutlined } from "@ant-design/icons"
 import { Button, Checkbox, Dropdown, Popconfirm, Tag, Tooltip, Typography } from "antd"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
 import { palette, SigilStatus } from "@gge/ui"
+import { formatWhen } from "../alert-banners.ts"
 import type { AccountCardModel } from "../dashboard-model.ts"
 
 dayjs.extend(relativeTime)
@@ -18,14 +19,18 @@ export type AccountCardActions = {
     onEdit: () => void
     onTwin: () => void
     onRemove: () => void
+    /** Opens the choice of a licence for the account. */
+    onLicence: () => void
 }
 
 /** One account in the roster: its state, a few figures, and what the owner can do with it. */
-export function AccountCard({ account, model, serverLabel, planHint, selected, removing, actions }: {
+export function AccountCard({ account, model, serverLabel, cantRunHint, needsLicences, selected, removing, actions }: {
     account: PublicAccount
     model: AccountCardModel
     serverLabel: string
-    planHint: string | undefined
+    cantRunHint: string | undefined
+    /** Game accounts need a licence. False while billing is off, when nothing here mentions one. */
+    needsLicences: boolean
     selected: boolean
     removing?: boolean
     actions: AccountCardActions
@@ -40,6 +45,7 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
     const items = [
         { key: "edit", label: t("dashboard.edit", { name }), onClick: actions.onEdit },
         ...(model.canTwin ? [{ key: "twin", label: <Tooltip title={t("dashboard.twinTip")} placement="left">{t("account.addTwinFor", { name })}</Tooltip>, onClick: actions.onTwin }] : []),
+        ...(needsLicences && account.licence?.waiting === false ? [{ key: "licence", label: t("licences.addTime", { name }), onClick: actions.onLicence }] : []),
         { key: "remove", label: t("dashboard.card.remove", { name }), danger: true, onClick: () => setConfirmRemove(true) },
     ]
 
@@ -73,10 +79,16 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
 
             <div className="gge-account-card-status">
                 {model.overPlan ? (
-                    <Tooltip title={planHint}>
-                        <Tag tabIndex={0} variant="outlined" style={{ color: palette.amber, borderColor: palette.amber, background: "transparent", fontWeight: 500 }}>{t("dashboard.overPlan")}</Tag>
+                    <Tooltip title={cantRunHint}>
+                        <Tag tabIndex={0} variant="outlined" style={{ color: palette.amber, borderColor: palette.amber, background: "transparent", fontWeight: 500 }}>{needsLicences ? t("licences.none") : t("dashboard.overPlan")}</Tag>
                     </Tooltip>
                 ) : <SigilStatus state={account.status?.actualState} detail={account.status?.lastError} sleepingUntil={account.sleepingUntil} />}
+                {needsLicences && account.licence && (
+                    <Typography.Text type="secondary" className="gge-account-card-licence">
+                        {account.licence.waiting ? t("licences.startsAtSignIn")
+                            : t(account.licence.isTrial ? "licences.trialUntil" : "licences.until", { date: formatWhen(account.licence.endsAt, i18n.language, new Date()) })}
+                    </Typography.Text>
+                )}
             </div>
 
             <dl className="gge-account-card-stats">
@@ -91,8 +103,10 @@ export function AccountCard({ account, model, serverLabel, planHint, selected, r
             <footer className="gge-account-card-actions">
                 {model.running
                     ? <Button icon={<PauseOutlined />} aria-label={t("dashboard.stopAccount", { name })} onClick={actions.onStop}>{tc("action.stop")}</Button>
-                    : (
-                        <Tooltip title={model.canStart ? undefined : t("dashboard.overPlanStart", { hint: planHint })}>
+                    : needsLicences && !model.canStart ? (
+                        <Button type="primary" ghost icon={<KeyOutlined />} aria-label={t("licences.useOn", { name })} onClick={actions.onLicence}>{t("licences.useOne")}</Button>
+                    ) : (
+                        <Tooltip title={model.canStart ? undefined : t("dashboard.overPlanStart", { hint: cantRunHint })}>
                             <Button type="primary" ghost icon={<CaretRightFilled />} disabled={!model.canStart} aria-label={t("dashboard.startAccount", { name })} onClick={actions.onStart}>{tc("action.start")}</Button>
                         </Tooltip>
                     )}

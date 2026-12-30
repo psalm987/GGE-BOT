@@ -5,9 +5,10 @@ import { ProblemAccount, ProblemAccountsInput, ProblemsInput, ProblemsOverview }
 import { WheelWinnings, WheelWinningsInput } from "./wheel-winnings.ts"
 import { AdminAnnouncement, Alerts, CreateAnnouncement, POINTS_NUDGE, UpdateAnnouncement } from "./alerts.ts"
 import {
-    AdminPeriod, AdminPurchase, BillingConfig, BillingSettings, BillingStatus, Checkout, GrantDays, LicenseCode, MyPlan, Package, PaymentOutcome, Period, PlanRow, PointsRedemption,
-    PointsSummary, Purchase, PurchaseStatus, RecordPurchase, UpdatePackage, UserPlan,
+    AdminPurchase, BillingConfig, BillingSettings, BillingStatus, Checkout, CheckoutInput, GiveLicences, PaymentOutcome, PointsRedemption, PointsSummary, Purchase,
+    PurchaseStatus, RecordPurchase, UserLicences,
 } from "./billing.ts"
+import { Licence } from "./licences.ts"
 import { CreateVirtualPreset, UpdateVirtualPreset, VirtualPreset } from "./army.ts"
 import { DataExport } from "./data-export.ts"
 import { DiscordEventAlerts } from "./discord-events.ts"
@@ -22,7 +23,7 @@ import { StoreBuyInput, StoreHireInput, StoreReadInput, StoreShop, StoreTradeAns
 import { StoreNames } from "./store-names.ts"
 import {
     ActualState, AdminAccount, FeedFacets, FeedInput, FeedLine, LogActivity, AdminLoginStep, AdminUser, AdminUserDetail, AuditEntry, CreateAccount, Credentials, DesiredState, Email, Id, Ids, LocaleCode, LoginPassword, NewPassword,
-    AccountProblem, Overview, Page, PublicAccount, PublicUser, Role, Run, RunsInput, SecondFactor, Search, Server, Signup, TotpCode, UpdateAccount, UserStatus,
+    AccountProblem, LicenceReturned, Overview, Page, PublicAccount, PublicUser, Role, Run, RunsInput, SecondFactor, Search, Server, Signup, TotpCode, UpdateAccount, UserStatus,
 } from "./schemas.ts"
 
 export * from "./action-feed.ts"
@@ -41,10 +42,10 @@ export * from "./discord-events.ts"
 export * from "./entitlement.ts"
 export * from "./legal.ts"
 export * from "./game-items.ts"
+export * from "./licences.ts"
 export * from "./modules.ts"
 export * from "./notifications.ts"
 export * from "./overseers.ts"
-export * from "./plans.ts"
 export * from "./plugin-checks.ts"
 export * from "./rift.ts"
 export * from "./wheel-winnings.ts"
@@ -142,8 +143,9 @@ export const clientContract = {
     accounts: {
         list: oc.output(z.array(PublicAccount)),
         create: oc.input(CreateAccount).output(PublicAccount),
-        update: oc.input(UpdateAccount).output(PublicAccount),
-        remove: oc.input(Ids).output(z.void()),
+        /** Refused with data.code ACCOUNT_LICENSED when it changes the server or name of an account with time left. */
+        update: oc.input(UpdateAccount).output(PublicAccount.extend(LicenceReturned.shape)),
+        remove: oc.input(Ids).output(LicenceReturned),
         setDesiredState: oc.input(Ids.extend({ state: DesiredState })).output(z.void()),
         runs: oc.input(RunsInput).output(z.array(Run)),
         /** The game's refusals of the account's requests, the latest first, at most PROBLEMS_KEPT of them. */
@@ -180,10 +182,10 @@ export const clientContract = {
         /** Answers while billing is off too, with onlinePayments false for a player. */
         config: oc.output(BillingConfig),
         /**
-         * Starts paying for a package with Paystack: send the browser to authorizationUrl. Refused with data.code PAYMENTS_DISABLED
+         * Starts paying for `quantity` licences with Paystack: send the browser to authorizationUrl. Refused with data.code PAYMENTS_DISABLED
          * without a Paystack key on the API, or for a player while billing is off. Five a player per 10 minutes, then TOO_MANY_REQUESTS.
          */
-        checkout: oc.input(z.object({ packageId: z.string().min(1).max(64) })).output(Checkout),
+        checkout: oc.input(CheckoutInput).output(Checkout),
         /**
          * Asks Paystack how the caller's payment went and delivers it if it was paid in full. For the return page, with the
          * reference Paystack adds to its URL. Repeating it delivers nothing more. Works while billing is off, for a payment started before.
@@ -192,20 +194,23 @@ export const clientContract = {
         /** `before` is the id of the oldest history entry already shown. */
         points: oc.input(z.object({ before: z.number().int().optional(), limit: z.number().int().min(1).max(50).default(20) })).output(PointsSummary),
         /**
-         * Spends the redeem cost on a period queued behind the caller's last. Refused with data.code NOT_ENOUGH_POINTS and
+         * Spends points on an unused licence. Refused with data.code NOT_ENOUGH_POINTS and
          * `data.params.count` (the points still missing). A repeat with the same key spends nothing and answers as the first call did.
          */
         redeemPoints: oc.input(z.object({ idempotencyKey: z.uuid() })).output(PointsRedemption),
+        /** The licences the caller holds, used or bought, newest first. */
+        licences: oc.output(z.array(Licence)),
         /**
-         * Spends a Team code on a period queued behind the caller's last. However the code is typed, see normalizeCode.
-         * Refused with data.code CODE_INVALID, CODE_USED or CODE_REVOKED, and wrong codes are rate limited.
+         * Uses one of the caller's unused licences on one of their game accounts, for good. Refused with data.code LICENCE_USED,
+         * LICENCE_CANCELLED, LICENCE_WAITING or TRIAL_GAME_ACCOUNT_USED.
          */
-        redeemCode: oc.input(z.object({ code: z.string().trim().min(1).max(64) })).output(z.object({ period: Period })),
-        /** The codes of the Team packages the caller bought, newest purchase first. */
-        myCodes: oc.output(z.array(LicenseCode)),
+        useLicence: oc.input(z.object({ licenceId: z.uuid(), accountId: z.uuid() })).output(z.void()),
+        /**
+         * Uses the licence behind a code on one of the caller's game accounts, for good. However the code is typed, see
+         * normalizeCode. Refused with data.code CODE_INVALID, CODE_USED, CODE_REVOKED or LICENCE_WAITING, and wrong codes are rate limited.
+         */
+        redeemCode: oc.input(z.object({ code: z.string().trim().min(1).max(64), accountId: z.uuid() })).output(z.void()),
         myPurchases: oc.output(z.array(Purchase)),
-        /** The caller's plan now, what is queued behind it, and how many accounts it runs. */
-        myPlan: oc.output(MyPlan),
     },
     plugins: {
         catalog: oc.output(z.array(PluginCatalogEntry)),
@@ -251,14 +256,17 @@ export const adminContract = {
     users: {
         /** `search` matches a username, case-insensitively, anywhere in it. Newest first. */
         /** `plan`: on a trial now, cover running out within 7 days, or no plan covering now. */
-        list: oc.input(Page.extend({ search: Search, role: Role.optional(), status: UserStatus.optional(), plan: z.enum(["trial", "expiring", "none"]).optional() }))
+        list: oc.input(Page.extend({ search: Search, role: Role.optional(), status: UserStatus.optional(), licence: z.enum(["trial", "expiring", "none"]).optional() }))
             .output(z.object({ items: z.array(AdminUser), total: z.number().int() })),
         get: oc.input(Id).output(AdminUserDetail),
         setStatus: oc.input(Id.extend({ status: UserStatus })).output(z.void()),
         setRole: oc.input(Id.extend({ role: Role })).output(z.void()),
         setMaxBots: oc.input(Id.extend({ maxBots: z.number().int().min(0).max(50) })).output(z.void()),
-        /** Replaces the plan's account limit for this user while billing is live; null follows the plan again. */
-        setLimitOverride: oc.input(Id.extend({ maxBotsOverride: z.number().int().min(0).max(50).nullable() })).output(z.void()),
+        /**
+         * Turns billing on or off for one user. Refused with data.code BILLING_NOT_LIVE while billing is off for everyone.
+         * Turning it on stops no bot: an account that may run and has no time gets the trial or 7 days, as going live does.
+         */
+        setBilling: oc.input(Id.extend({ billed: z.boolean() })).output(z.void()),
         /** null clears the override, so the user follows the global default. */
         setAttackPluginCap: oc.input(Id.extend({ cap: AttackPluginCap.nullable() })).output(z.void()),
         revokeSessions: oc.input(Id).output(z.void()),
@@ -269,15 +277,18 @@ export const adminContract = {
         get: oc.output(z.object({ attackPluginCap: AttackPluginCap })),
         setAttackPluginCap: oc.input(z.object({ cap: AttackPluginCap })).output(z.void()),
     },
-    /** Plans, trials and payments. All of it works while billing is off, so it can be tried before players see any of it. */
+    /** Licences, trials and payments. All of it works while billing is off, so it can be tried before players see any of it. */
     billing: {
         status: oc.output(BillingStatus),
         /**
-         * Turning on is refused with data.code PAYSTACK_NOT_CONFIGURED until the API has a Paystack key, and gives every
-         * active, verified player who has had no trial theirs. Turning off puts every player back on users.max_bots and changes no data.
+         * Turning on is refused with data.code PAYSTACK_NOT_CONFIGURED until the API has a Paystack key, or
+         * BILLING_NOT_READY until the price and the other settings are valid (see `missing` in the status). It gives every
+         * active, verified player who has had no trial theirs. Every bot that may run keeps running: an account the trial
+         * doesn't cover gets 7 days. Turning off puts every player back on users.max_bots and changes no data.
          */
         setLive: oc.input(z.object({ live: z.boolean() })).output(BillingStatus),
         settings: oc.output(BillingSettings),
+        /** The price and its currency are set or cleared together. */
         updateSettings: oc.input(BillingSettings.partial()).output(BillingSettings),
         /** Adds to or takes from a player's points. Answers with the new balance, which may be negative. */
         adjustPoints: oc.input(z.object({
@@ -285,26 +296,20 @@ export const adminContract = {
             delta: z.number().int().min(-10_000).max(10_000).refine(n => n !== 0, "can't be zero"),
             note: z.string().trim().min(3).max(500),
         })).output(z.object({ balance: z.number().int() })),
-        packages: oc.output(z.array(Package)),
-        /** A price and its currency are set or cleared together. */
-        updatePackage: oc.input(UpdatePackage).output(Package),
-        /** A sale made outside the app. It is paid at once, so the buyer gets the time or the codes, and the points. */
+        /** A sale made outside the app. It is paid at once, so the buyer gets the licences and the points. */
         recordPurchase: oc.input(RecordPurchase).output(AdminPurchase),
         /** Newest first. `before` is the `createdAt` of the oldest purchase already shown. */
         purchases: oc.input(z.object({ userId: z.uuid().optional(), status: PurchaseStatus.optional(), before: z.date().optional(), limit: z.number().int().min(1).max(100).default(50) }))
             .output(z.array(AdminPurchase)),
-        /** Cancels the purchase's unredeemed codes and takes back the points it earned. Time already given stays. */
+        /** Cancels the purchase's licences whose time hasn't started and takes back the points it earned. Time already started stays. */
         markRefunded: oc.input(z.object({ purchaseId: z.uuid() })).output(AdminPurchase),
-        /** Refused with data.code CODE_USED for a code someone has redeemed. */
-        revokeCode: oc.input(z.object({ codeId: z.uuid() })).output(z.void()),
-        /** The plans and how many accounts each runs. */
-        plans: oc.output(z.array(PlanRow)),
-        updatePlan: oc.input(z.object({ id: PlanRow.shape.id, maxAccounts: z.number().int().min(0).max(50) })).output(PlanRow),
-        userPlan: oc.input(z.object({ userId: z.uuid() })).output(UserPlan),
-        /** Queues days on a plan behind the user's last period. The note says why and goes in the audit log. */
-        grantDays: oc.input(GrantDays).output(AdminPeriod),
-        /** Ends the period covering now and moves the queued ones up, so nothing is left with a gap. `ended` is false when none covered now. */
-        endPeriod: oc.input(z.object({ userId: z.uuid() })).output(z.object({ ended: z.boolean() })),
+        userLicences: oc.input(z.object({ userId: z.uuid() })).output(UserLicences),
+        /** Gives a player unused licences. The note says why and goes in the audit log. */
+        giveLicences: oc.input(GiveLicences).output(z.void()),
+        /** Cancels a licence whose time hasn't started; refused with LICENCE_STARTED for any other. */
+        cancelLicence: oc.input(z.object({ licenceId: z.uuid() })).output(z.void()),
+        /** Ends a running licence now, and those queued behind it move up; refused with LICENCE_NOT_RUNNING for any other. */
+        endLicence: oc.input(z.object({ licenceId: z.uuid() })).output(z.void()),
     },
     /** Banners shown to every player. Each change is audited. */
     announcements: {

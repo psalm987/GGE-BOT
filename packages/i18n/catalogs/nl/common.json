@@ -24,8 +24,5 @@
   "value.none": "Geen",
   "value.never": "Nooit",
   "validation.email": "Vul een geldig e-mailadres in",
-  "error.generic": "Er ging iets mis. Probeer het opnieuw.",
-  "plan.basic": "Basic",
-  "plan.team": "Team",
-  "plan.teamName": "Team {{seats, number}}"
+  "error.generic": "Er ging iets mis. Probeer het opnieuw."
 }

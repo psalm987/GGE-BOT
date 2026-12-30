@@ -1,24 +1,31 @@
 import * as z from "zod"
-import { CODE_STATUSES } from "./codes.ts"
-import { PERIOD_SOURCES, PLAN_IDS } from "./plans.ts"
+import { LICENCE_SOURCES, LICENCE_STATES, MAX_LICENCES_PER_PURCHASE } from "./licences.ts"
 
 /** A player called a billing endpoint while app_settings.billing_live is off. */
 export const BILLING_NOT_LIVE = "BILLING_NOT_LIVE"
 /** Comes with `data.params.count`: how many more points the redemption takes. */
 export const NOT_ENOUGH_POINTS = "NOT_ENOUGH_POINTS"
-/** Why a license code wasn't redeemed: no such code, already redeemed, or cancelled by an admin or a refund. */
+/** Why a licence code was refused: no such code, already entered by someone, or cancelled by an admin or a refund. */
 export const CODE_INVALID = "CODE_INVALID"
 export const CODE_USED = "CODE_USED"
 export const CODE_REVOKED = "CODE_REVOKED"
 
 /** Go-live was asked for on a deployment with no PAYSTACK_SECRET_KEY. */
 export const PAYSTACK_NOT_CONFIGURED = "PAYSTACK_NOT_CONFIGURED"
+/** Turning billing on while the price or another billing setting is missing or invalid. */
+export const BILLING_NOT_READY = "BILLING_NOT_READY"
+/** What must be valid before billing can be turned on: the Paystack key, the licence price with its currency, and the other settings. */
+export const BILLING_REQUIREMENTS = ["paystackKey", "price", "settings"] as const
+export type BillingRequirement = typeof BILLING_REQUIREMENTS[number]
 /** A checkout with no Paystack key on the API, or by a player while billing is off. */
 export const PAYMENTS_DISABLED = "PAYMENTS_DISABLED"
 
 export const BillingStatus = z.object({
     billingLive: z.boolean(),
+    /** The API has a key that looks like a Paystack secret key. */
     paystackConfigured: z.boolean(),
+    /** What still has to be put right before billing can be turned on. Empty when it can. */
+    missing: z.array(z.enum(BILLING_REQUIREMENTS)),
     /** Whether the key is a test key (sk_test_), which takes no real money; null without a key. */
     paystackMode: z.enum(["test", "live"]).nullable(),
     /** Active, verified players with no trial yet: the ones going live would give one to. */
@@ -30,17 +37,6 @@ export type BillingStatus = z.infer<typeof BillingStatus>
 export const POINTS_REASONS = ["purchase", "redeem", "admin", "refund"] as const
 export type PointsReason = typeof POINTS_REASONS[number]
 
-const PlanId = z.enum(PLAN_IDS)
-
-export const Period = z.object({
-    id: z.uuid(),
-    planId: PlanId,
-    startsAt: z.date(),
-    endsAt: z.date(),
-    source: z.enum(PERIOD_SOURCES),
-})
-export type Period = z.infer<typeof Period>
-
 export const PointsEntry = z.object({
     id: z.number().int(),
     delta: z.number().int(),
@@ -49,12 +45,10 @@ export const PointsEntry = z.object({
 })
 export type PointsEntry = z.infer<typeof PointsEntry>
 
-/** A player's points and what they buy: `cost` points for `days` days of `plan`. `history` is newest first. */
+/** A player's points and what a licence costs in them. `history` is newest first. */
 export const PointsSummary = z.object({
     balance: z.number().int(),
     cost: z.number().int(),
-    days: z.number().int(),
-    plan: PlanId,
     history: z.array(PointsEntry),
 })
 export type PointsSummary = z.infer<typeof PointsSummary>
@@ -62,17 +56,10 @@ export type PointsSummary = z.infer<typeof PointsSummary>
 export const PointsRedemption = z.object({
     /** The balance right after this redemption. */
     balance: z.number().int(),
-    period: Period,
+    /** The unused licence it gave. */
+    licenceId: z.uuid(),
 })
 export type PointsRedemption = z.infer<typeof PointsRedemption>
-
-export const BillingSettings = z.object({
-    trialDays: z.number().int().min(1).max(90),
-    pointsRedeemCost: z.number().int().min(1).max(1000),
-    pointsRedeemDays: z.number().int().min(1).max(366),
-    pointsRedeemPlan: PlanId,
-})
-export type BillingSettings = z.infer<typeof BillingSettings>
 
 /** The currencies Paystack charges in. */
 export const CURRENCIES = ["GHS", "KES", "NGN", "ZAR", "USD"] as const
@@ -85,52 +72,26 @@ const Currency = z.enum(CURRENCIES)
 /** Money in the currency's smallest unit (pesewas, kobo, cents). */
 const MinorAmount = z.number().int().min(0).max(2_000_000_000)
 
-/** Something a player can buy: `seats` times `days` of a plan. A Basic package is time for the buyer; a Team package is one single-use code per seat. */
-export const Package = z.object({
-    id: z.string(),
-    planId: PlanId,
-    seats: z.number().int(),
-    days: z.number().int(),
-    /** null with `currency`: not sold online. */
-    priceMinor: MinorAmount.nullable(),
-    currency: Currency.nullable(),
-    /** What a purchase earns the buyer. */
-    points: z.number().int(),
-    active: z.boolean(),
-    sort: z.number().int(),
+export const BillingSettings = z.object({
+    trialDays: z.number().int().min(1).max(90),
+    /** Points a licence costs. */
+    pointsRedeemCost: z.number().int().min(1).max(1000),
+    /** What one licence costs, null with `licenceCurrency` while licences aren't sold online. Low enough that a full purchase stays a MinorAmount. */
+    licencePriceMinor: z.number().int().min(1).max(40_000_000).nullable(),
+    licenceCurrency: Currency.nullable(),
+    /** Points the buyer earns for each licence. */
+    licencePoints: z.number().int().min(0).max(1000),
 })
-export type Package = z.infer<typeof Package>
+export type BillingSettings = z.infer<typeof BillingSettings>
 
-export const UpdatePackage = z.object({
-    id: z.string().min(1).max(64),
-    priceMinor: MinorAmount.nullable().optional(),
-    currency: Currency.nullable().optional(),
-    points: z.number().int().min(0).max(1000).optional(),
-    active: z.boolean().optional(),
-})
-export type UpdatePackage = z.infer<typeof UpdatePackage>
+const Quantity = z.number().int().min(1).max(MAX_LICENCES_PER_PURCHASE)
+export const CheckoutInput = z.object({ quantity: Quantity })
 
-/** A Team code as its buyer and admins see it. Whoever holds `code` can redeem it. */
-export const LicenseCode = z.object({
-    id: z.uuid(),
-    purchaseId: z.uuid(),
-    planId: PlanId,
-    days: z.number().int(),
-    code: z.string(),
-    status: z.enum(CODE_STATUSES),
-    /** The redeemer's username; null when unused, or when that user is gone. */
-    redeemedBy: z.string().nullable(),
-    redeemedAt: z.date().nullable(),
-    createdAt: z.date(),
-})
-export type LicenseCode = z.infer<typeof LicenseCode>
-
-/** `seats`, `days` and `points` are the package's at the time of buying. */
+/** A sale of `quantity` licences. Its days, points and amount are what they were at the time of buying. */
 export const Purchase = z.object({
     id: z.uuid(),
-    packageId: z.string(),
-    planId: PlanId,
-    seats: z.number().int(),
+    quantity: z.number().int(),
+    /** Of each licence. */
     days: z.number().int(),
     points: z.number().int(),
     amountMinor: z.number().int().nullable(),
@@ -141,6 +102,27 @@ export const Purchase = z.object({
 })
 export type Purchase = z.infer<typeof Purchase>
 
+/** A licence as admins see it. The names are null once that user or game account is gone. */
+export const AdminLicence = z.object({
+    id: z.uuid(),
+    purchaseId: z.uuid().nullable(),
+    source: z.enum(LICENCE_SOURCES),
+    state: z.enum(LICENCE_STATES),
+    days: z.number().int(),
+    code: z.string().nullable(),
+    /** Who may use it, or who used it. */
+    holder: z.string().nullable(),
+    /** The game account it is on. */
+    account: z.string().nullable(),
+    startsAt: z.date().nullable(),
+    endsAt: z.date().nullable(),
+    createdAt: z.date(),
+    /** The admin who gave it. */
+    grantedBy: z.string().nullable(),
+    note: z.string().nullable(),
+})
+export type AdminLicence = z.infer<typeof AdminLicence>
+
 export const AdminPurchase = Purchase.extend({
     /** null once the buyer's account is deleted. */
     buyerId: z.uuid().nullable(),
@@ -150,31 +132,36 @@ export const AdminPurchase = Purchase.extend({
     note: z.string().nullable(),
     /** The admin who recorded a manual purchase. */
     recordedBy: z.string().nullable(),
-    /** When the time or codes and the points were delivered. */
+    /** When the licences and the points were delivered. */
     fulfilledAt: z.date().nullable(),
-    codes: z.array(LicenseCode),
+    licences: z.array(AdminLicence),
 })
 export type AdminPurchase = z.infer<typeof AdminPurchase>
 
 export const RecordPurchase = z.object({
     userId: z.uuid(),
-    packageId: z.string().min(1).max(64),
+    quantity: Quantity,
     amountMinor: MinorAmount.optional(),
     currency: Currency.optional(),
     note: z.string().trim().max(500).optional(),
 }).refine(input => (input.amountMinor === undefined) === (input.currency === undefined), { path: ["currency"], message: "give an amount and its currency together" })
 export type RecordPurchase = z.infer<typeof RecordPurchase>
 
-/** What the Plan page offers the caller. */
+/** What the Licences page offers the caller. */
 export const BillingConfig = z.object({
-    /** Plans restrict players. While false, players see no plan, trial or points anywhere. */
+    /** The general switch. */
     billingLive: z.boolean(),
-    /** Whether the caller can pay online now: Paystack is set up and billing is live, or the caller is an admin trying it out. */
+    /** The caller's game accounts need licences: billing is live and covers them. A player for whom this is false sees no licence, trial or points anywhere. */
+    needsLicences: z.boolean(),
+    /** Whether the caller can pay online now: Paystack is set up and the caller needs licences, or the caller is an admin trying it out. */
     onlinePayments: z.boolean(),
-    /** Every active package in display order. One with no price (`priceMinor` null) is not sold online; the page says to contact support. */
-    packages: z.array(Package),
+    /** The price of one licence; null when they aren't sold online, and then the page says to contact support. */
+    priceMinor: MinorAmount.nullable(),
+    currency: Currency.nullable(),
+    /** Points earned for each licence bought. */
+    points: z.number().int(),
+    /** Points a licence costs. */
     pointsCost: z.number().int(),
-    pointsDays: z.number().int(),
 })
 export type BillingConfig = z.infer<typeof BillingConfig>
 
@@ -186,59 +173,25 @@ export type Checkout = z.infer<typeof Checkout>
 export const PaymentOutcome = z.object({
     status: PurchaseStatus,
     /** null until the purchase is delivered. */
-    delivered: z.object({
-        /** The time a Basic package added; null for a Team package. */
-        period: Period.nullable(),
-        /** How many codes a Team package gave. They are listed with the buyer's codes. */
-        codes: z.number().int(),
-        points: z.number().int(),
-    }).nullable(),
+    delivered: z.object({ licences: z.number().int(), points: z.number().int() }).nullable(),
 })
 export type PaymentOutcome = z.infer<typeof PaymentOutcome>
-
-/** The caller's plan, for the Plan page. */
-export const MyPlan = z.object({
-    /** Covering now; `endsAt` is when the whole queue runs out. null when no period covers now. */
-    current: z.object({ planId: PlanId, isTrial: z.boolean(), endsAt: z.date() }).nullable(),
-    /** The current period and every one queued behind it, soonest first. */
-    periods: z.array(Period),
-    /** How many accounts may run now; null for no limit (admins). */
-    limit: z.number().int().nullable(),
-    /** Accounts that count toward the limit: event twins ride free. */
-    counted: z.number().int(),
-})
-export type MyPlan = z.infer<typeof MyPlan>
-
-export const PlanRow = z.object({ id: PlanId, name: z.string(), maxAccounts: z.number().int() })
-export type PlanRow = z.infer<typeof PlanRow>
-
-export const AdminPeriod = Period.extend({
-    /** The admin who granted it; null for other sources, or once that admin is gone. */
-    grantedBy: z.string().nullable(),
-    note: z.string().nullable(),
-})
-export type AdminPeriod = z.infer<typeof AdminPeriod>
 
 export const AdminPointsEntry = PointsEntry.extend({ note: z.string().nullable(), createdBy: z.string().nullable() })
 export type AdminPointsEntry = z.infer<typeof AdminPointsEntry>
 
-/** Everything about one player's plan an admin manages on their page. */
-export const UserPlan = z.object({
-    current: MyPlan.shape.current,
-    /** Every period, latest first. */
-    periods: z.array(AdminPeriod),
-    /** Replaces the plan's account limit for this player while billing is live; null follows the plan. */
-    maxBotsOverride: z.number().int().nullable(),
+/** One player's licences and points, for the admin's page about them. */
+export const UserLicences = z.object({
+    /** Those they hold, used or bought, newest first. */
+    licences: z.array(AdminLicence),
     points: z.object({ balance: z.number().int(), history: z.array(AdminPointsEntry) }),
-    /** The codes of the Team packages they bought. */
-    codes: z.array(LicenseCode),
 })
-export type UserPlan = z.infer<typeof UserPlan>
+export type UserLicences = z.infer<typeof UserLicences>
 
-export const GrantDays = z.object({
+export const GiveLicences = z.object({
     userId: z.uuid(),
-    planId: PlanId,
+    count: Quantity,
     days: z.number().int().min(1).max(366),
     note: z.string().trim().min(3).max(500),
 })
-export type GrantDays = z.infer<typeof GrantDays>
+export type GiveLicences = z.infer<typeof GiveLicences>

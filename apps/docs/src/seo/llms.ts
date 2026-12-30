@@ -97,7 +97,7 @@ function renderTag(node: Node, url: string): string {
         case "status":
             return `(${asText(node.attributes.kind)})`
         case "plan_gate":
-            return process.env.BILLING_LIVE === "1" ? body() : "Plans do not limit anything yet."
+            return process.env.BILLING_LIVE === "1" ? body() : "No licence is needed yet."
         case "terms_on_page":
             return ""
         default:

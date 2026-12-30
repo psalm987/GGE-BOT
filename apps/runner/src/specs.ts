@@ -4,9 +4,8 @@ import {
     NO_PROXY_FREE, ManualPlan, blocksInForce, TOO_MANY_ATTACK_PLUGINS, attackPluginLimit, effectivePluginConfig, enabledAttackPlugins, scheduleState, storedSchedule, withLatestItems,
     type OptionValue, type PluginCatalogEntry, type PluginSettings,
 } from "@gge/contracts"
-import { appSettings, botStatus, gameAccounts, latestItemVersions, loadPlanOwners, planOwnerColumns, pluginBlocks, pluginSettings, servers, users, virtualPresets, type Db } from "@gge/db"
+import { appSettings, botStatus, gameAccounts, latestItemVersions, loadStanding, ownerColumns, pluginBlocks, pluginSettings, servers, users, virtualPresets, type Db } from "@gge/db"
 import type { PluginRegistry } from "@gge/bot-core/pluginRegistry.mts"
-import { planStanding } from "./plan.ts"
 import { enabledProxiesOf, type SpecProxy } from "./proxies.ts"
 
 /** Each enabled plugin's options, and beside them where its file is and the catalog's `eventOnly`, which the bot acts on itself. */
@@ -52,8 +51,8 @@ export type Wanted = {
     /** The sleeping accounts whose status still shows an error from before they slept. */
     staleErrors: Set<string>
     /**
-     * The next time a wanted account's schedule starts or stops it, or its owner's plan period starts or ends.
-     * Null when no schedule does within scheduleState's horizon and no period does at all.
+     * The next time a wanted account's schedule starts or stops it, or one of its owner's licences starts or ends.
+     * Null when no schedule does within scheduleState's horizon and no licence does at all.
      */
     nextChange: Date | null
 }
@@ -72,21 +71,22 @@ export function edgeDelayMs(nextChange: Date | null, now: number, withinMs: numb
 /** `proxyRequired` refuses to run an account that has no proxy instead of connecting it directly. */
 export async function loadSpecs(db: Db, registry: PluginRegistry, now = new Date(), { proxyRequired = false } = {}): Promise<Wanted> {
     const wanted = await db
-        .select({ account: gameAccounts, server: servers, attackPluginCap: users.attackPluginCap, statusChannel: users.discordStatusChannel, owner: planOwnerColumns, actualState: botStatus.actualState })
+        .select({ account: gameAccounts, server: servers, attackPluginCap: users.attackPluginCap, statusChannel: users.discordStatusChannel, owner: ownerColumns, actualState: botStatus.actualState })
         .from(gameAccounts)
         .innerJoin(users, eq(users.id, gameAccounts.ownerId))
         .innerJoin(servers, eq(servers.id, gameAccounts.serverId))
         .leftJoin(botStatus, eq(botStatus.accountId, gameAccounts.id))
         .where(and(eq(gameAccounts.desiredState, "running"), eq(users.status, "active")))
-    const owners = await loadPlanOwners(db, [...new Map(wanted.map(r => [r.owner.id, r.owner])).values()], now)
-    const { entitled, mainOf } = await planStanding(db, owners)
-    // The plan was applied first, so a sleeping account keeps its place in it.
+    // The API already refuses to start an account that may not run, but its time can end, and a demotion, a lowered limit
+    // or a direct SQL edit can leave it wanted, so the runner checks again here. Before the schedule, so a sleeping
+    // account keeps its place.
+    const { entitled, mainOf, nextChange: licenceChange } = await loadStanding(db, [...new Map(wanted.map(r => [r.owner.id, r.owner])).values()], now)
     const allowed = wanted.filter(r => entitled.has(r.account.id))
         .map(r => ({ ...r, ...scheduleState(storedSchedule(r.account.schedule), now, r.account.id) }))
     const asleep = allowed.filter(r => !r.active)
     const sleeping = new Set(asleep.map(r => r.account.id))
     const staleErrors = new Set(asleep.filter(r => r.actualState === "error").map(r => r.account.id))
-    const edges = [...allowed, ...owners.values()].flatMap(r => r.nextChange ? [r.nextChange.getTime()] : [])
+    const edges = [...allowed.map(r => r.nextChange), ...licenceChange.values()].flatMap(at => at ? [at.getTime()] : [])
     const nextChange = edges.length ? new Date(Math.min(...edges)) : null
     const rows = allowed.filter(r => r.active)
     const ids = rows.map(r => r.account.id)

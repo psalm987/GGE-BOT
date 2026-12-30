@@ -4,7 +4,7 @@ import {
     type BanSnapshot, type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent, type WheelSpun,
 } from "@gge/contracts"
 import {
-    banReports, botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, runnerHeartbeat, servers, wheelPrizes, type Db,
+    banReports, botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, recordSignIn, runnerHeartbeat, servers, wheelPrizes, type Db, type GameLogin,
 } from "@gge/db"
 import type { QueuedLine } from "./action-feed.ts"
 import type { StoredSession } from "./farm-session.ts"
@@ -61,9 +61,6 @@ const WORKER_FIELDS = new Set(["state", "filename", "eventOnly"])
 const optionsOnly = (plugins: BanFacts["plugins"]) => Object.fromEntries(Object.entries(plugins)
     .map(([key, config]) => [key, Object.fromEntries(Object.entries(config).filter(([field]) => !WORKER_FIELDS.has(field)))]))
 const iso = (at: Date | null) => at?.toISOString() ?? null
-
-/** One login to the game: an account name, in any case, on a game server. An account's row and its event twin's share it. */
-export type GameLogin = { serverId: number; name: string }
 
 const isMissingParent = (error: unknown) =>
     ((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code) === "23503"
@@ -221,10 +218,23 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             return run?.id
         },
 
-        /** The game let this run's bot in. A second report for the same run changes nothing. */
-        async runLoggedIn(id: number | undefined) {
-            if (id !== undefined)
-                await db.update(botRuns).set({ loggedInAt: sql`now()` }).where(and(eq(botRuns.id, id), isNull(botRuns.loggedInAt)))
+        /**
+         * The game let this run's bot in, on `login`. Starts the time of a licence that waited for it. A second report for the
+         * same run changes nothing.
+         */
+        async runLoggedIn(id: number | undefined, ownerId: string, login: GameLogin) {
+            if (id === undefined)
+                return
+            try {
+                await db.transaction(async tx => {
+                    // First, because it locks the player's row, which deleting a player does before it reaches their runs.
+                    await recordSignIn(tx, ownerId, login)
+                    await tx.update(botRuns).set({ loggedInAt: sql`now()` }).where(and(eq(botRuns.id, id), isNull(botRuns.loggedInAt)))
+                })
+            } catch (error) {
+                // The player is gone, and their licences with them.
+                if (!isMissingParent(error)) throw error
+            }
         },
 
         async closeRun(id: number | undefined, endReason: string, error?: string | null) {

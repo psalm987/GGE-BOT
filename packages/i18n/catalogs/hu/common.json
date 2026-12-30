@@ -24,8 +24,5 @@
   "value.none": "Nincs",
   "value.never": "Soha",
   "validation.email": "Adj meg érvényes e-mail-címet",
-  "error.generic": "Hiba történt. Próbáld újra.",
-  "plan.basic": "Alap",
-  "plan.team": "Csapat",
-  "plan.teamName": "Csapat {{seats, number}}"
+  "error.generic": "Hiba történt. Próbáld újra."
 }

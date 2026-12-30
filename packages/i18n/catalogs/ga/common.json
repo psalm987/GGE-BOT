@@ -24,8 +24,5 @@
   "value.none": "Ceann ar bith",
   "value.never": "Choíche",
   "validation.email": "Cuir isteach ríomhphost bailí",
-  "error.generic": "Chuaigh rud éigin amú. Bain triail eile as.",
-  "plan.basic": "Bunúsach",
-  "plan.team": "Foireann",
-  "plan.teamName": "Foireann {{seats, number}}"
+  "error.generic": "Chuaigh rud éigin amú. Bain triail eile as."
 }

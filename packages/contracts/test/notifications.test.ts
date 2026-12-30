@@ -25,7 +25,7 @@ describe("stored notifications", () => {
         ["trial_started", { endsAt: "2031-02-10T09:30:00.000Z" }],
         ["plan_expiring", { endsAt: "2031-02-10T09:30:00.000Z", daysLeft: 7 }],
         ["plan_expired", { endedAt: "2031-02-10T09:30:00.000Z" }],
-        ["purchase_completed", { packageId: "team5_28", seats: 5, points: 5, codes: 5 }],
+        ["purchase_completed", { seats: 5, points: 5 }],
     ])("a %s notification reads with no account", (kind, data) => {
         expect(Notification.parse({ ...delivery, kind, accountId: null, data })).toEqual({ ...delivery, createdAt: new Date(delivery.createdAt), kind, accountId: null, data })
     })
@@ -63,7 +63,7 @@ const everyKind: Record<NotificationContent["kind"], NotificationContent> = {
     trial_started: { kind: "trial_started", data: { endsAt: at } },
     plan_expiring: { kind: "plan_expiring", data: { endsAt: at, daysLeft: 7 } },
     plan_expired: { kind: "plan_expired", data: { endedAt: at } },
-    purchase_completed: { kind: "purchase_completed", data: { packageId: "team5_28", seats: 5, points: 5, codes: 5 } },
+    purchase_completed: { kind: "purchase_completed", data: { seats: 5, points: 5 } },
     incoming_attack: { kind: "incoming_attack", data: { ...snapshot, attacker: "Raider", castle: "Alpha Keep", arrival: at } },
     station_result: { kind: "station_result", data: { ...snapshot, castle: "Alpha Keep", outcome: "stationed", destination: "Ally Keep (310:402)", rubies: null } },
     plugin_finished: { kind: "plugin_finished", data: { ...snapshot, plugin: "bladeCoast", reason: "done" } },
@@ -91,17 +91,25 @@ describe("notificationText", () => {
     test("a plan notification reads without an account snapshot, as rows written before the snapshot was optional do", () => {
         expect(notificationText(en, everyKind.trial_started)).toEqual({
             title: "Your free trial has started",
-            body: "Your bots can run on the Basic plan until Dec 8, 2026, 01:00 AM UTC.",
+            body: "Your bot can run until Dec 8, 2026, 01:00 AM UTC.",
         })
-        expect(notificationText(en, { kind: "plan_expiring", data: { endsAt: at, daysLeft: 1 } }).title).toBe("Your plan ends in 1 day")
-        expect(notificationText(en, everyKind.plan_expiring).title).toBe("Your plan ends in 7 days")
-        expect(notificationText(en, everyKind.plan_expired).body).toBe("It ended at Dec 8, 2026, 01:00 AM UTC, so your bots are stopped. They start again on their own when you renew.")
+        expect(notificationText(en, { kind: "plan_expiring", data: { endsAt: at, daysLeft: 1 } }).title).toBe("Licence time ends in 1 day")
+        expect(notificationText(en, everyKind.plan_expiring).title).toBe("Licence time ends in 7 days")
+        expect(notificationText(en, everyKind.plan_expired).body).toBe("A bot whose time has ended is stopped. It starts again on its own when you use another licence.")
+    })
+
+    test("the ends of accounts' time name every account and when", () => {
+        const accounts = [{ name: "Knight", endsAt: at }, { name: "Rook", endsAt: "2026-12-08T03:00:00.000Z" }]
+        expect(notificationText(en, { kind: "plan_expiring", data: { endsAt: at, daysLeft: 1, accounts } }).body)
+            .toBe("Knight: Dec 8, 2026, 01:00 AM UTC. Rook: Dec 8, 2026, 03:00 AM UTC. Use another licence before then to keep the bot running.")
+        expect(notificationText(en, { kind: "plan_expired", data: { endedAt: at, accounts: accounts.slice(0, 1) } }).body)
+            .toBe("Knight: Dec 8, 2026, 01:00 AM UTC. A bot whose time has ended is stopped. It starts again on its own when you use another licence.")
     })
 
     test("a purchase says what it gave", () => {
-        expect(notificationText(en, everyKind.purchase_completed).body).toBe("5 single-use codes are ready to share. You earned 5 points.")
-        expect(notificationText(en, { kind: "purchase_completed", data: { packageId: "basic_28", seats: 1, points: 1, codes: 0 } }).body).toBe("The time is added to your plan. You earned 1 point.")
-        expect(notificationText(en, { kind: "purchase_completed", data: { packageId: "basic_28", seats: 1, points: 0, codes: 0 } }).body).toBe("The time is added to your plan.")
+        expect(notificationText(en, everyKind.purchase_completed).body).toBe("5 licences are ready. Use them on your game accounts, or give their codes to other players. You earned 5 points.")
+        expect(notificationText(en, { kind: "purchase_completed", data: { seats: 1, points: 1 } }).body).toBe("1 licence is ready. Use it on a game account, or give its code to someone. You earned 1 point.")
+        expect(notificationText(en, { kind: "purchase_completed", data: { seats: 1, points: 0 } }).body).toBe("1 licence is ready. Use it on a game account, or give its code to someone.")
     })
 
     test("an incoming attack says who attacks which castle of which account, and when it lands", () => {
@@ -199,12 +207,12 @@ describe("notificationText", () => {
 
     test("reads in the player's language, with dates in its own format and English where a text is missing", () => {
         const i18n = createServerI18n({
-            en: { notifications: { "shutoff.title": "{{accountName}} was stopped", "shutoff.body": "Start it again.", "plan_expired.title": "Your plan has ended", "plan_expired.body": "It ended at {{endedAt, when}}." } },
+            en: { notifications: { "shutoff.title": "{{accountName}} was stopped", "shutoff.body": "Start it again.", "trial_started.title": "Your free trial has started", "trial_started.body": "Your bot can run until {{endsAt, when}}." } },
             it: { notifications: { "shutoff.title": "{{accountName}} è stato fermato" } },
         })
         const it = i18n.getFixedT("it") as unknown as typeof en
         expect(notificationText(it, everyKind.shutoff)).toEqual({ title: "Alpha è stato fermato", body: "Start it again." })
-        expect(notificationText(it, everyKind.plan_expired).body).toBe("It ended at 8 dic 2026, 01:00 UTC.")
+        expect(notificationText(it, everyKind.trial_started).body).toBe("Your bot can run until 8 dic 2026, 01:00 UTC.")
     })
 })
 

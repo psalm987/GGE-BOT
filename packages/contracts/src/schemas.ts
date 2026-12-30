@@ -1,6 +1,6 @@
 import * as z from "zod"
 import { LOCALE_CODES } from "@gge/i18n"
-import { PLAN_IDS } from "./plans.ts"
+import { Cover } from "./licences.ts"
 import { GamePreset } from "./army.ts"
 import { ACTIONS_KEPT, FeedAction } from "./action-feed.ts"
 import { AutoStationStatus } from "./auto-station.ts"
@@ -40,7 +40,7 @@ export type LocaleCode = z.infer<typeof LocaleCode>
 
 /** `locale` is the language the user picked; null is Automatic. */
 /** `termsAccepted` is whether they accepted LEGAL_VERSION. */
-/** `accountLimit` is how many accounts the user may run now, from accountLimit(): users.max_bots while billing is off, the plan once it is live. */
+/** `accountLimit` is how many game accounts the user may have now: users.max_bots while billing is off, MAX_ACCOUNTS once it is live. */
 export const PublicUser = z.object({ id: z.uuid(), username: z.string(), role: Role, email: z.string().nullable(), emailVerified: z.boolean(), accountLimit: z.number().int(), locale: LocaleCode.nullable(), termsAccepted: z.boolean() })
 export type PublicUser = z.infer<typeof PublicUser>
 
@@ -106,14 +106,19 @@ export const PublicAccount = z.object({
     createdAt: z.date(),
     /** An event account paired with a main of the same name and server: it doesn't count toward maxBots. */
     isTwin: z.boolean(),
-    /** False when the owner's plan doesn't cover this account, so it can't run. */
+    /** False when the account can't run: it has no time, or while billing is off it is past the owner's limit. */
     entitled: z.boolean(),
+    /** Its time; null with none, and always while billing is off. */
+    licence: Cover.nullable(),
     /** When the account may run; null for whenever it is wanted. */
     schedule: Schedule.nullable(),
     /** Set while the account is wanted but outside its schedule: when it next starts. */
     sleepingUntil: z.date().nullable(),
 })
 export type PublicAccount = z.infer<typeof PublicAccount>
+
+/** `licenceReturned`: the licence that waited on the account is unused again, because it couldn't follow the change. */
+export const LicenceReturned = z.object({ licenceReturned: z.boolean() })
 
 const AccountName = z.string().trim().min(1).max(64)
 const GamePassword = z.string().min(1).max(200)
@@ -148,13 +153,13 @@ export const Page = z.object({ limit: z.number().int().min(1).max(200).default(5
 export const Search = z.string().trim().max(64).optional()
 
 export const AdminUser = PublicUser.omit({ locale: true, accountLimit: true, termsAccepted: true }).extend({
-    /** users.max_bots, the limit while billing is off. */
+    /** users.max_bots, the limit while billing is off or doesn't cover the user. */
     maxBots: z.number().int(),
+    /** Whether billing covers this user while it is live. */
+    billed: z.boolean(),
     status: UserStatus,
-    /** Replaces the plan's account limit while billing is live; null follows the plan. */
-    maxBotsOverride: z.number().int().nullable(),
-    /** The plan covering now and when the user's cover runs out; null when none covers now. */
-    plan: z.object({ planId: z.enum(PLAN_IDS), isTrial: z.boolean(), endsAt: z.date() }).nullable(),
+    /** How many game logins have time or wait for it, whether one is on a trial now, and when the first runs out; null for none. */
+    licensed: z.object({ accounts: z.number().int(), onTrial: z.boolean(), nextEnd: z.date().nullable() }).nullable(),
     /** null: the user follows the global default. */
     attackPluginCap: AttackPluginCap.nullable(),
     createdAt: z.date(),

@@ -1,54 +1,75 @@
 ---
-title: Plans
-description: What plans in NeiseBot cover, how many bots you can run today, and how trials, points and redeem codes work once plans start.
+title: Licences
+description: How many bots you can run in NeiseBot today, and how licences, free trials, points and codes work once licences start.
 ---
 
-Plans decide how many bots you can run, and for how long. Plans are not on sale yet. Until they are, your {% term id="gge-command-account" %}NeiseBot account{% /term %} runs one bot, and plans limit nothing else.
+A licence runs one {% term id="game-account" %}game account{% /term %} for 28 days. Licences are not on sale yet. Until they are, your {% term id="gge-command-account" %}NeiseBot account{% /term %} runs one bot, and you need no licence.
 
 {% terms_on_page /%}
 
-If you add more than one {% term id="game-account" %}game account{% /term %}, the oldest one runs. The others show {% ui key="client:dashboard.overPlan" /%} and cannot start. An {% term id="event-twin" %}event twin{% /term %}, which plays the temporary event {% term id="server" %}server{% /term %} for one of your game accounts, does not count.
+If you add more than one game account today, the oldest one runs. The others show {% ui key="client:dashboard.overPlan" /%} and cannot start. An {% term id="event-twin" %}event twin{% /term %}, which plays the temporary event {% term id="server" %}server{% /term %} for one of your game accounts, does not count.
 
 {% plan_gate %}
 
-## The plans {% #the-plans %}
+## How licences work {% #the-plans %}
 
-There are two plans, **Basic** and **Team**. Open the {% ui key="client:nav.plan" /%} page to see what you can buy and the current prices. Each package gives a number of days.
+Each game account needs its own licence. To run three game accounts, use three licences. An event twin runs on the licence of its main account.
 
-- A **Basic** package adds days of Basic to your own account. The bots run until those days are used up.
-- A **Team** package gives you single-use {% term id="redeem-code" %}codes{% /term %} to share with friends. Each code gives one person days of Team. Find your codes on the {% ui key="client:plan.codes.tab" /%} tab of the Plan page.
+A licence lasts 28 days. The days start when the bot first signs in to the game with that account. If the bot has signed in to it before, they start as soon as you use the licence. They keep counting while the bot is stopped.
 
-The Plan page shows how many accounts your plan covers, and how many you use. If you buy more time before your plan ends, the new days start when the current ones end. The {% ui key="client:plan.current.queue" /%} list shows each stretch of time you have.
+You can use more than one licence on the same game account. The next one starts when the time the account already has ends.
 
-If you cannot pay online yet, the Plan page says so. Contact support to buy instead.
+{% aside type="caution" id="licence-is-fixed" %}
+Once its days have started, a licence can't move to another game account. If the game bans the account, the licence isn't refunded.
+{% /aside %}
+
+## Buy licences {% #buy %}
+
+1. Open the {% ui key="client:nav.plan" /%} page.
+2. Under {% ui key="client:licences.buy.title" /%}, choose how many you want. The total shows below.
+3. Pay. Your licences appear under {% ui key="client:licences.title" /%}.
+
+You pay once, and nothing renews on its own. If you cannot pay online yet, the page says so. Contact support to buy instead.
+
+## Use a licence {% #use %}
+
+1. Open the {% ui key="client:nav.plan" /%} page, or the game account on the [Accounts page](/war-room/dashboard/#cards).
+2. Choose {% ui key="client:licences.useOne" /%}.
+3. Choose the game account, and confirm.
+
+If you remove a game account whose licence hasn't started, you get the licence back. A licence whose days have started stays with that game account. If you add the same game account again, its time is still there.
+
+## Give a licence to someone {% #give %}
+
+Every licence you buy has a {% term id="redeem-code" %}code{% /term %}. Copy the code, or a link that opens it, from the {% ui key="client:licences.tab.unused" /%} tab and send it to another player. Whoever enters the code first gets the licence. You then see who used it on the {% ui key="client:licences.tab.past" /%} tab.
 
 ## Your free trial {% #free-trial %}
 
-Every player gets one {% term id="trial" %}free trial{% /term %} of the Basic plan. NeiseBot sets how many days it lasts. It starts when you confirm your email address. If you confirmed it before plans started, your trial starts on the day plans start. You get an alert when it starts, and messages before it ends.
+Every player gets one {% term id="trial" %}free trial{% /term %}, a free licence for one game account. NeiseBot sets how many days it lasts. You get it when you confirm your email address, and its days start when your bot first signs in to the game. If you confirmed your address before licences started, you get your trial on the day they start.
 
-A game account can have only one free trial, whoever adds it. If another player's trial already ran your game account, choose a plan to run it. See [TRIAL_GAME_ACCOUNT_USED](/errors/#trial-game-account-used).
+A game account can have only one free trial, whoever adds it. If another player's trial already ran your game account, use another licence to run it. See [TRIAL_GAME_ACCOUNT_USED](/errors/#trial-game-account-used).
 
-## When your plan ends {% #plan-ends %}
+## When the time ends {% #plan-ends %}
 
-You get a message before your plan ends. When it ends, your bots stop. There is no free plan to fall back to, so a player without a plan runs no bots.
+You get a message before the time on a game account ends. When it ends, that bot stops. Your other bots keep running on their own licences.
 
-Buy more time or redeem a code to run them again. When you renew, your bots start again by themselves. See [NO_PLAN](/errors/#no-plan) and [PLAN_LIMIT](/errors/#plan-limit).
+Use another licence on the account to run it again. Its bot starts again by itself, unless you had stopped it. See [NO_LICENCE](/errors/#no-licence).
 
 ## Points {% #points %}
 
-Every purchase earns points, and points never expire. Collect enough, then choose {% ui key="client:plan.points.redeem" /%} on the Plan page to swap them for free days of a plan. The {% ui key="client:plan.points.title" /%} card shows how many points you have and how many the next free days take.
+Every purchase earns points, and points never expire. Collect enough, then choose {% ui key="client:plan.points.redeem" /%} to swap them for a licence. The {% ui key="client:plan.points.title" /%} card shows how many points you have and how many a licence takes.
 
-If a purchase is refunded, its points are taken back. Your balance can go below zero until your next purchase.
+If a purchase is refunded, its points are taken back, and its licences that haven't started are cancelled. Your points can go below zero until your next purchase.
 
-## Redeem a code {% #redeem %}
+## Use a code {% #redeem %}
 
-A friend with a Team package can give you a code. It looks like `GGE-XXXX-XXXX-XXXX`.
+Another player can give you a code. It looks like `GGE-XXXX-XXXX-XXXX`.
 
 1. Open the {% ui key="client:nav.plan" /%} page.
 2. Find {% ui key="client:plan.redeem.title" /%} and type the code. Dashes and letter case do not matter.
-3. Choose {% ui key="client:plan.redeem.submit" /%}. The days go onto your plan.
+3. Choose {% ui key="client:licences.redeemNext" /%}, pick the account, and confirm.
 
-Your friend can also send a link that redeems the code. Open the link, and sign in or create an account if you need to. NeiseBot keeps the code until you can redeem it.
+They can also send you a link. Open it, and sign in or create an account if you need to. NeiseBot keeps the code until you use it.
 
 A code works once. If it does not work, see [CODE_INVALID](/errors/#code-invalid), [CODE_USED](/errors/#code-used) or [CODE_REVOKED](/errors/#code-revoked).
 

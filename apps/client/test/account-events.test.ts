@@ -4,7 +4,7 @@ import { applyUserEvent } from "../src/account-events.ts"
 
 const account = (id: string, over: Partial<PublicAccount> = {}): PublicAccount => ({
     id, name: "Hero", serverId: 26, desiredState: "stopped", externalEvent: false, plugins: {}, status: null,
-    createdAt: new Date(0), isTwin: false, entitled: true, schedule: null, sleepingUntil: null, ...over,
+    createdAt: new Date(0), isTwin: false, entitled: true, licence: null, schedule: null, sleepingUntil: null, ...over,
 })
 const A = "11111111-1111-4111-8111-111111111111"
 const B = "22222222-2222-4222-8222-222222222222"

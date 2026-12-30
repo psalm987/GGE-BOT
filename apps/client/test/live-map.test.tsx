@@ -27,7 +27,7 @@ const sent: ReadBackMovement = { ...raid, id: 8, side: "own", from: raid.to, to:
 
 const account = (over: Partial<NonNullable<PublicAccount["status"]>> = {}, autoStationOn = true): PublicAccount => ({
     id: "00000000-0000-4000-8000-000000000001", name: "Ada", serverId: 1, desiredState: "running", externalEvent: false, createdAt: new Date(AT),
-    isTwin: false, entitled: true, schedule: null, sleepingUntil: null,
+    isTwin: false, entitled: true, licence: null, schedule: null, sleepingUntil: null,
     plugins: { autoStation: { enabled: autoStationOn, options: {} }, feast: { enabled: true, options: {} } },
     status: {
         actualState: "running", heartbeatAt: null, lastError: null, bannedUntil: null, castles: [KEEP, SANDS], commanders: null, gamePresets: [], resources: null, storeBalances: {},

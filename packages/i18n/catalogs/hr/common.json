@@ -24,8 +24,5 @@
   "value.none": "Nema",
   "value.never": "Nikad",
   "validation.email": "Unesi ispravnu adresu e-pošte",
-  "error.generic": "Nešto je pošlo po zlu. Pokušaj ponovo.",
-  "plan.basic": "Osnovni",
-  "plan.team": "Tim",
-  "plan.teamName": "Tim {{seats, number}}"
+  "error.generic": "Nešto je pošlo po zlu. Pokušaj ponovo."
 }

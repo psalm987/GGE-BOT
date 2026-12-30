@@ -24,8 +24,5 @@
   "value.none": "Brak",
   "value.never": "Nigdy",
   "validation.email": "Podaj poprawny adres e-mail",
-  "error.generic": "Coś poszło nie tak. Spróbuj ponownie.",
-  "plan.basic": "Podstawowy",
-  "plan.team": "Zespołowy",
-  "plan.teamName": "Zespół {{seats, number}}"
+  "error.generic": "Coś poszło nie tak. Spróbuj ponownie."
 }

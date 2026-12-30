@@ -24,8 +24,5 @@
   "value.none": "Niciunul",
   "value.never": "Niciodată",
   "validation.email": "Introdu un e-mail valid",
-  "error.generic": "Ceva nu a mers bine. Încearcă din nou.",
-  "plan.basic": "De bază",
-  "plan.team": "Echipă",
-  "plan.teamName": "Echipă {{seats, number}}"
+  "error.generic": "Ceva nu a mers bine. Încearcă din nou."
 }

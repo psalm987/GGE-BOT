@@ -487,6 +487,8 @@ body {
 .gge-alert-title { display: block; font-weight: 700; }
 .gge-alert-action { grid-area: action; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .gge-alert-close { grid-area: close; }
+/* On its own ground, because the green is under 4.5:1 on the critical banner. */
+.gge-alert-action .ant-btn.ant-btn-background-ghost { background: var(--gge-surface); }
 .gge-alert-close .ant-btn, .gge-alert-action .ant-btn { min-height: 40px; }
 .gge-alerts-more { justify-self: start; min-height: 44px; margin-bottom: -12px; padding-inline: 4px; }
 @keyframes gge-alert-in { from { opacity: 0; transform: translateY(-4px); } }
@@ -761,6 +763,7 @@ a:not([class]):not(:has(.ant-btn)) { text-decoration: underline; text-underline-
 .gge-account-card-name { overflow-wrap: anywhere; font-size: 16px; }
 .gge-account-card-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; }
 .gge-account-card-more { flex: none; min-width: 44px; min-height: 44px; margin: -6px -10px 0 0; }
+.gge-account-card-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .gge-account-card-status .ant-tag { margin: 0; }
 .gge-account-card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .gge-account-card-stats dt { color: var(--gge-muted); font-size: 13px; }

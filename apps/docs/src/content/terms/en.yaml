@@ -24,7 +24,7 @@ terms:
     category: account
     short: Your player in Goodgame Empire. You add it to NeiseBot so the bot can sign in and play it for you.
     long: >-
-      Your game account is the one you play in the game. It is separate from your NeiseBot account, which holds your email and plan. You add a game account to NeiseBot by giving its name, server and game password.
+      Your game account is the one you play in the game. It is separate from your NeiseBot account, which holds your email and licences. You add a game account to NeiseBot by giving its name, server and game password.
       Think of it like a key and a lock. Your NeiseBot account holds the key, and the game account is the lock it opens.
     seeAlso: [gge-command-account, server, event-twin]
   - id: server
@@ -44,7 +44,7 @@ terms:
     category: bot
     short: The most attack plugins one game account may have on at once. NeiseBot sets it for your user, as 4, 8 or no limit.
     long: >-
-      Attack plugins send armies, so NeiseBot limits how many can be on together. Your cap is 8 unless NeiseBot set 4 or no limit for you. It does not depend on your plan. It applies to each of your game accounts on its own, so two accounts with a cap of 8 can each have 8 attack plugins on. If you switch on more than the cap allows, the settings do not save. An account that already has too many does not start.
+      Attack plugins send armies, so NeiseBot limits how many can be on together. Your cap is 8 unless NeiseBot set 4 or no limit for you. It does not depend on your licences. It applies to each of your game accounts on its own, so two accounts with a cap of 8 can each have 8 attack plugins on. If you switch on more than the cap allows, the settings do not save. An account that already has too many does not start.
       Think of it like seats at a table. Everyone is welcome, but only so many can sit down at once.
     seeAlso: [plugin, daily-attack-limit]
   - id: proxy
@@ -90,9 +90,9 @@ terms:
     term: Free trial
     aliases: [trial]
     category: account
-    short: Free days of the Basic plan once plans start. Each player gets one trial, and each game account can be on only one.
+    short: A free licence for one game account, once licences start. Each player gets one trial, and each game account can be on only one.
     long: >-
-      Plans are not on sale yet, so nobody needs a trial today. Once plans start, your trial begins when you confirm your email address and lasts 7 days, unless NeiseBot sets another length. You get one trial for your NeiseBot account. A game account can also run on only one trial, whoever adds it. If another player's trial already ran it, you need a plan to run it. You get an alert when your trial starts, and messages before it ends.
+      Licences are not on sale yet, so nobody needs a trial today. Once licences start, you get your trial when you confirm your email address. It lasts 7 days, unless NeiseBot sets another length, and the days start when your bot first signs in to the game. You get one trial for your NeiseBot account. A game account can also run on only one trial, whoever adds it. If another player's trial already ran it, you need another licence to run it. You get an alert when your trial starts, and messages before it ends.
       Think of it like a test drive. You get the keys for a short while, and then you decide.
     seeAlso: [gge-command-account, game-account]
   - id: khan-camp
@@ -278,9 +278,9 @@ terms:
     image: banknote
     term: Redeem code
     category: account
-    short: A single-use code from a friend's Team package. You type it on the Plan page to add days of a plan.
+    short: A single-use code for a licence that someone bought. You type it on the Licences page to use the licence on your game account.
     long: >-
-      A code looks like GGE-XXXX-XXXX-XXXX and works once. Dashes and letter case do not matter. A friend can also send a link that redeems the code for you.
+      A code looks like GGE-XXXX-XXXX-XXXX and works once. Dashes and letter case do not matter. A friend can also send a link that opens the code for you.
       Think of it like a gift card. It is worth something once, to whoever uses it first.
     seeAlso: [trial]
   - id: kingdom

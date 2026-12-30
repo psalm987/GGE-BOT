@@ -8,7 +8,7 @@ import { orpc, queryClient } from "../api.ts"
 import { useMe, useSaveLocale } from "../auth.tsx"
 import { ChangeEmailCard, DeleteAccountCard, DiscordEventAlertsCard, DiscordStatusCard, ExportDataCard } from "../components/UserSettingsCards.tsx"
 import { PasswordFields } from "../components/PasswordFields.tsx"
-import { useBillingConfig } from "../use-billing.ts"
+import { useNeedsLicences } from "../use-billing.ts"
 
 /** About the player's plan, so only worth a switch once plans restrict anyone. */
 const PLAN_KINDS = new Set<NotificationKind>(["trial_started", "plan_expiring", "plan_expired", "purchase_completed"])
@@ -19,7 +19,7 @@ function EmailPrefs() {
     const me = useMe().data
     const key = orpc.account.notificationPrefs.queryKey()
     const prefs = useQuery(orpc.account.notificationPrefs.queryOptions())
-    const billingLive = !!useBillingConfig().data?.billingLive
+    const needsLicences = useNeedsLicences()
     const save = useMutation(orpc.account.setNotificationPrefs.mutationOptions({
         // Flip the switch at once; roll back if the server refuses.
         onMutate: async next => {
@@ -36,7 +36,7 @@ function EmailPrefs() {
     }))
     return (
         <ParchmentCard title={t("emailWhen.title")} style={{ maxWidth: 480, marginBottom: 16 }}>
-            {NOTIFICATION_KINDS.filter(kind => billingLive || !PLAN_KINDS.has(kind)).map(kind => (
+            {NOTIFICATION_KINDS.filter(kind => needsLicences || !PLAN_KINDS.has(kind)).map(kind => (
                 <div key={kind} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, minHeight: 44 }}>
                     <span id={`email-when-${kind}`}>{t(`emailWhen.${kind}`)}</span>
                     <Switch aria-labelledby={`email-when-title email-when-${kind}`} checked={prefs.data?.[kind] ?? false} disabled={!prefs.data}

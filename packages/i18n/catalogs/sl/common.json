@@ -24,8 +24,5 @@
   "value.none": "Brez",
   "value.never": "Nikoli",
   "validation.email": "Vnesi veljaven e-poštni naslov",
-  "error.generic": "Nekaj je šlo narobe. Poskusi znova.",
-  "plan.basic": "Osnovni",
-  "plan.team": "Ekipa",
-  "plan.teamName": "Ekipa {{seats, number}}"
+  "error.generic": "Nekaj je šlo narobe. Poskusi znova."
 }

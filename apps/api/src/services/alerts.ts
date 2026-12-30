@@ -3,8 +3,7 @@ import {
     POINTS_NUDGE, announcementState, countedAccounts,
     type AdminAnnouncement, type Alerts, type CreateAnnouncement, type PlayerAnnouncement, type UpdateAnnouncement,
 } from "@gge/contracts"
-import { announcementDismissals, announcements, isBillingLive, loadPlanOwners, planOwnerColumns, planPeriods, pointsLedger, users, type Db } from "@gge/db"
-import { ownerAccounts } from "./accounts.ts"
+import { announcementDismissals, announcements, licences, loadStanding, ownerColumns, pointsLedger, users, type Db } from "@gge/db"
 import { audit } from "./audit.ts"
 import { blockedPluginsOf } from "./plugin-blocks.ts"
 import { billingSettings, pointsBalance } from "./points.ts"
@@ -13,8 +12,8 @@ import { fail } from "../errors.ts"
 type Reader = Pick<Db, "select" | "selectDistinct">
 
 const DAY_MS = 24 * 60 * 60 * 1000
-/** The plan banner shows from this many days before the end. */
-const PLAN_BANNER_DAYS = 14
+/** The banner about an account's time shows from this many days before its end. */
+const ENDING_DAYS = 3
 
 const playerColumns = {
     id: announcements.id, severity: announcements.severity, title: announcements.title, body: announcements.body,
@@ -41,32 +40,39 @@ async function pointsNudge(db: Reader, userId: string, dismissedAt: Date | null)
         if (!earned?.at || earned.at <= dismissedAt)
             return null
     }
-    return { balance, cost: settings.pointsRedeemCost, days: settings.pointsRedeemDays, planId: settings.pointsRedeemPlan }
+    return { balance, cost: settings.pointsRedeemCost }
 }
 
 export async function alertsFor(db: Reader, userId: string, now = new Date()): Promise<Alerts> {
-    const [[row], accounts, billingLive, live, blockedPlugins] = await Promise.all([
-        db.select({ ...planOwnerColumns, pointsNudgeDismissedAt: users.pointsNudgeDismissedAt }).from(users).where(eq(users.id, userId)),
-        ownerAccounts(db, userId),
-        isBillingLive(db),
+    const [[row], live, blockedPlugins] = await Promise.all([
+        db.select({ ...ownerColumns, pointsNudgeDismissedAt: users.pointsNudgeDismissedAt }).from(users).where(eq(users.id, userId)),
         liveAnnouncements(db, userId, now),
         blockedPluginsOf(db, userId),
     ])
-    const owner = (await loadPlanOwners(db, [row!], now)).get(userId)!
-    const counted = countedAccounts(accounts)
-    const overLimit = owner.role !== "admin" && !owner.noPlan && counted > owner.maxBots ? { limit: owner.maxBots, counted } : null
-    if (!billingLive || owner.role === "admin")
-        return { plan: null, noPlan: false, overLimit, points: null, blockedPlugins, announcements: live }
-
-    // Periods queue without gaps, so the latest one ends the player's cover, whether that is still to come or has passed.
-    const [[last], points] = await Promise.all([
-        db.select({ planId: planPeriods.planId, source: planPeriods.source, endsAt: planPeriods.endsAt }).from(planPeriods)
-            .where(eq(planPeriods.userId, userId)).orderBy(desc(planPeriods.endsAt)).limit(1),
-        pointsNudge(db, userId, row!.pointsNudgeDismissedAt),
+    const owner = row!
+    const { billed, accounts, mainOf, cover } = await loadStanding(db, [owner], now)
+    const shown = { ending: null, noLicence: null, overLimit: null, points: null, blockedPlugins, announcements: live }
+    if (!billed.has(userId)) {
+        if (owner.role === "admin")
+            return shown
+        const counted = countedAccounts(accounts)
+        return { ...shown, overLimit: counted > owner.maxBots ? { limit: owner.maxBots, counted } : null }
+    }
+    const [points, [unused]] = await Promise.all([
+        pointsNudge(db, userId, owner.pointsNudgeDismissedAt),
+        db.select({ n: count() }).from(licences).where(and(eq(licences.holderId, userId), isNull(licences.usedAt), isNull(licences.revokedAt))),
     ])
-    const daysLeft = last && !owner.noPlan ? Math.ceil((last.endsAt.getTime() - now.getTime()) / DAY_MS) : 0
-    const plan = last && daysLeft <= PLAN_BANNER_DAYS ? { planId: last.planId, isTrial: last.source === "trial", endsAt: last.endsAt, daysLeft } : null
-    return { plan, noPlan: owner.noPlan, overLimit, points, blockedPlugins, announcements: live }
+    const ending = accounts.flatMap(({ id, name }) => {
+        const time = cover.get(id)
+        const soon = time && !time.waiting && time.endsAt.getTime() - now.getTime() <= ENDING_DAYS * DAY_MS
+        // A twin shares its main's time.
+        return soon && !mainOf.has(id) ? [{ id, name, endsAt: time.endsAt, isTrial: time.isTrial }] : []
+    }).sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime())
+    return {
+        ...shown, points,
+        ending: ending.length ? { accounts: ending, daysLeft: Math.ceil((ending[0]!.endsAt.getTime() - now.getTime()) / DAY_MS) } : null,
+        noLicence: accounts.length && !cover.size ? { unused: unused!.n } : null,
+    }
 }
 
 /** Closes a banner for the player. The points banner comes back when they earn more; an announcement never does. */

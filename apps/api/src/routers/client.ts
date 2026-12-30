@@ -7,9 +7,8 @@ import { alertsFor, dismissAlert } from "../services/alerts.ts"
 import { playerCatalog } from "../services/plugin-blocks.ts"
 import { audit } from "../services/audit.ts"
 import { requireBillingLive } from "../services/billing.ts"
-import { myCodes, redeemCode } from "../services/codes.ts"
+import { listLicences, useCode, useLicence } from "../services/licences.ts"
 import { billingConfig, checkout, confirmPayment } from "../services/payments.ts"
-import { myPlan } from "../services/plans.ts"
 import { myPurchases } from "../services/purchases.ts"
 import { pointsSummary, redeemPoints } from "../services/points.ts"
 import {
@@ -45,7 +44,7 @@ const verified = authed.concat(async ({ context, next }) => {
 })
 
 const billing = verified.concat(async ({ context, next }) => {
-    await requireBillingLive(context.db, context.user.role)
+    await requireBillingLive(context.db, context.user)
     return next()
 })
 
@@ -112,9 +111,10 @@ export const clientRouter = os.router({
             return account
         }),
         remove: os.accounts.remove.use(verified).handler(async ({ context, input }) => {
-            const removed = await removeAccounts(context.db, context.user.id, input.ids)
-            for (const { id } of removed)
+            const { removed, licenceReturned } = await removeAccounts(context.db, context.user.id, input.ids)
+            for (const id of removed)
                 await audit(context.db, { actorId: context.user.id, action: "account.remove", targetType: "account", targetId: id })
+            return { licenceReturned }
         }),
         setDesiredState: os.accounts.setDesiredState.use(verified).handler(async ({ context, input }) => {
             const changed = input.state === "running"
@@ -158,32 +158,31 @@ export const clientRouter = os.router({
         }),
     },
     billing: {
-        config: os.billing.config.use(verified).handler(({ context }) => billingConfig(context, context.user.role)),
+        config: os.billing.config.use(verified).handler(({ context }) => billingConfig(context, context.user)),
         checkout: os.billing.checkout.use(verified).handler(({ context, input }) => {
             if (!context.limits.checkout.hit(`user:${context.user.id}`))
                 throw tooMany()
-            return checkout(context, context.user, input.packageId)
+            return checkout(context, context.user, input.quantity)
         }),
         confirm: os.billing.confirm.use(verified).handler(({ context, input }) => confirmPayment(context, context.user.id, input.reference)),
         points: os.billing.points.use(billing).handler(({ context: { db, user }, input }) => pointsSummary(db, user.id, input)),
         redeemPoints: os.billing.redeemPoints.use(billing).handler(async ({ context: { db, user }, input }) => {
             const redemption = await redeemPoints(db, user.id, input.idempotencyKey)
-            await audit(db, { actorId: user.id, action: "billing.points.redeem", targetType: "period", targetId: redemption.period.id })
+            await audit(db, { actorId: user.id, action: "billing.points.redeem", targetType: "licence", targetId: redemption.licenceId })
             return redemption
         }),
         redeemCode: os.billing.redeemCode.use(billing).handler(async ({ context: { db, limits, req, user }, input }) => {
             const guesses = [`user:${user.id}`, `ip:${req.ip}`]
             if (guesses.map(key => limits.redeemCode.hit(key)).includes(false))
                 throw tooMany()
-            const redeemed = await redeemCode(db, user.id, input.code)
+            await useCode(db, user.id, input)
             // Only wrong codes count, so a player working through a list of good ones is never stopped.
             for (const key of guesses)
                 limits.redeemCode.refund(key)
-            return redeemed
         }),
-        myCodes: os.billing.myCodes.use(billing).handler(({ context: { db, user } }) => myCodes(db, user.id)),
+        licences: os.billing.licences.use(billing).handler(({ context: { db, user } }) => listLicences(db, user.id)),
+        useLicence: os.billing.useLicence.use(billing).handler(({ context: { db, user }, input }) => useLicence(db, user.id, input)),
         myPurchases: os.billing.myPurchases.use(billing).handler(({ context: { db, user } }) => myPurchases(db, user.id)),
-        myPlan: os.billing.myPlan.use(billing).handler(({ context: { db, user } }) => myPlan(db, user.id)),
     },
     plugins: {
         catalog: os.plugins.catalog.use(verified).handler(({ context }) => playerCatalog(context.db)),
