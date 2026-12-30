@@ -1,7 +1,7 @@
 ---
 title: Privacy Policy
 description: "What NeiseBot stores about you, why, how long we keep it, who else receives it, and how to download or delete it."
-version: "2026-12-30"
+version: "2026-12-31"
 ---
 
 Neise Solution, 69 Asari Eso Layout, Off MCC Rd, Calabar, Nigeria, decides how your data is used in NeiseBot. For any question or request, email neisesolutions@gmail.com.
@@ -25,7 +25,8 @@ The short version: we store what the bot needs to run and what keeps your accoun
 | Technical server logs, with IP address and the address of the page or action requested | To fix faults and spot misuse | Until newer entries replace them. We cap their size, so old entries are always being removed. |
 | Security record of important actions, with the IP address and email used at sign-up | To prevent abuse and look into problems | 1 year |
 | Notifications, which can name a game account | To show you alerts | 30 days after you read them, 180 days at most |
-| Purchases, plan time, codes and points | To deliver what you bought and keep business records | Purchase records stay after you delete your account, without your name on them |
+| A scrambled form of the game logins your licences are used on and the bot has signed in to, once licences go on sale | To keep your paid time if you remove a game account and add it back, and to give each game account one trial | Until you delete your account |
+| Purchases, licences, codes and points | To deliver what you bought and keep business records | Purchase records stay after you delete your account, without your name on them |
 | The version of these terms you accepted, and when | To prove the agreement | Until you delete your account |
 | Messages you send us. The contact form adds your browser type and the page you wrote from. | To answer you | As long as needed to help you, then up to 2 years |
 
@@ -51,7 +52,7 @@ We use these companies to run the service. They receive only what their job need
 | Resend | Sends our emails, and passes on messages from the contact form |
 | Google | Google Drive holds the encrypted backups. Gmail receives the messages you send us. |
 | Sentry | Reports of errors and warnings, and speed measurements from about 1 in 10 page loads and server tasks. When the app fails, a report can include a replay of what happened on the screen, with all text and typed input hidden. |
-| Paystack | Payments, once paid plans open, under its own privacy policy |
+| Paystack | Payments, once licences go on sale, under its own privacy policy |
 
 Data also goes to others when you use these features:
 

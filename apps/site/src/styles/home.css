@@ -40,6 +40,19 @@ h1{font-size:74px;line-height:.92;color:var(--head)}
 .steps h3{font-size:33px;color:var(--head);margin-bottom:8px}
 .medal{position:absolute;left:50%;top:-74px;width:148px;height:148px;margin-left:-74px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 40% 30%,var(--sky2),var(--sky1));border:5px solid var(--line);box-shadow:0 0 0 6px #F2B632,0 0 0 9px #8F5D0B,0 0 0 13px var(--line)}
 .medal svg{width:100%;height:100%}
+/* price */
+.price{margin-bottom:120px}
+.deed{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:34px 56px;align-items:center;max-width:1040px;margin:54px auto 0;padding:46px 54px 34px;background:linear-gradient(var(--paper1),var(--paper2));border:5px solid var(--line);border-radius:18px;box-shadow:inset 0 0 0 4px #E0A526,inset 0 0 0 7px var(--paperedge),0 10px 0 rgba(0,0,0,.22)}
+.sum{font-size:27px;font-weight:800;line-height:1}.sum b{font:800 96px/.85 "Grenze Gotisch";color:var(--head);margin-right:8px}
+.each{margin-top:14px;font-size:21px;font-weight:700}
+.deed ul{margin:16px 0 28px;padding:0;list-style:none}.deed li{padding:4px 0 4px 26px;background:linear-gradient(135deg,#F2B632,#B5790F) 2px 13px/11px 11px no-repeat}
+.deed .risk{margin-top:18px}
+.ledger{position:relative}.ledger>svg{position:absolute;right:-30px;top:-62px;width:128px;overflow:visible}
+.ledger table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ledger caption{padding-bottom:14px;text-align:left;font:800 33px/1.1 "Grenze Gotisch";color:var(--head)}
+.ledger :is(th,td){padding:11px 4px;text-align:left;border-bottom:2px solid var(--paperedge)}.ledger :is(td,th:last-child){text-align:right}
+.ledger thead th{font-size:16.5px;color:var(--ink2)}.ledger tbody :is(th,td){font-size:23px;font-weight:800}.ledger tbody tr:last-child>*{border:0}
+.soon{grid-column:1/-1;padding-top:20px;border-top:2px solid var(--paperedge);text-align:center;font-weight:700}
 .ask{display:grid;grid-template-columns:330px 1fr;gap:56px;align-items:end}
 .ask>svg{width:100%;overflow:visible}
 .ask h2{font-size:58px;color:var(--head);margin-bottom:20px}
@@ -101,6 +114,7 @@ details p{padding:0 22px 20px;max-width:62ch}
  .map{aspect-ratio:auto;padding:54px 22px 40px;background:radial-gradient(var(--paper1) 50%,var(--paper2));border:6px solid var(--line);border-radius:10px;box-shadow:inset 0 0 0 10px var(--paperedge);display:grid;grid-template-columns:1fr 1fr;gap:34px 22px}
  .map>svg,.prop{display:none}.post{position:relative;inset:auto;width:auto}
  .steps{grid-template-columns:1fr;gap:104px;max-width:520px;margin-inline:auto}
+ .deed{grid-template-columns:1fr;max-width:620px;gap:44px}.ledger>svg{right:-8px}
  .ask{grid-template-columns:1fr;gap:0}.ask>svg{width:240px;margin:0 auto -6px;order:2;margin-top:30px}
 }
 @media(max-width:620px){
@@ -109,5 +123,6 @@ details p{padding:0 22px 20px;max-width:62ch}
  .hero{padding-bottom:600px}.hero>svg.scene{height:900px;width:1440px;margin-left:-1100px}
  .map{grid-template-columns:1fr;padding-inline:18px}.post>svg{width:88%;margin-top:-40px}
  .ribbon{font-size:34px;padding:12px 26px 16px}.ribbon::before,.ribbon::after,.ribbon i{display:none}
+ .deed{padding:36px 24px 28px}.sum b{display:block;margin-bottom:12px}.ledger>svg{width:92px;top:-4px}.ledger caption{padding-right:96px}
  .ask h2{font-size:46px}.gate h2{font-size:54px}summary{font-size:19px}
 }

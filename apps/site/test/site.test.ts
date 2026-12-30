@@ -44,6 +44,31 @@ test("the home page warns about bans beside the first button", () => {
     expect(hero).toContain('href="https://app.site.test/signup"')
 })
 
+test("every sign-up button on the home page offers the 7-day trial", () => {
+    const buttons = [...read("index.html").matchAll(/<a class="btn" href="https:\/\/app\.site\.test\/signup">([^<]*)<\/a>/g)].map(match => match[1])
+    expect(buttons).toEqual(Array(3).fill("Try free for 7 days"))
+})
+
+describe("the price", () => {
+    const pricing = read("index.html").match(/<section class="price" id="pricing"[\s\S]*?<\/section>/)?.[0] ?? ""
+
+    test("is shown for one account and added up for several", () => {
+        expect(pricing).toContain("28 days")
+        expect([...pricing.matchAll(/<td>([^<]+)<\/td>/g)].map(match => match[1])).toEqual(["$8.49", "$25.47", "$42.45", "$84.90"])
+    })
+
+    test("says that licences aren't on sale yet", () => {
+        expect(pricing).toContain("Licences aren't on sale yet")
+    })
+
+    test("is the one in the terms, which never sell by the month", () => {
+        const terms = read("terms/index.html")
+        expect(terms).toContain("US$8.49")
+        expect(terms).toContain("28 days")
+        expect(terms + read("refunds/index.html")).not.toMatch(/a month|each month|Basic plan|Team package/)
+    })
+})
+
 // About 600 clip paths once froze Chrome for 6 seconds; the shading is cut into plain paths instead.
 test("the home page stays light to draw", () => {
     expect(read("index.html").match(/<clipPath/g)!.length).toBeLessThanOrEqual(5)

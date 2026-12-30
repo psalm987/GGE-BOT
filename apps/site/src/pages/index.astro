@@ -3,6 +3,7 @@ import "../styles/home.css"
 import symbols from "../art/symbols.svg?raw"
 import Gate from "../components/Gate.astro"
 import Hero from "../components/Hero.astro"
+import Pricing from "../components/Pricing.astro"
 import Questions from "../components/Questions.astro"
 import Steps from "../components/Steps.astro"
 import WarMap from "../components/WarMap.astro"
@@ -20,7 +21,7 @@ const jsonLd = {
 
 <Base
     title="NeiseBot: a bot that plays Goodgame Empire while you're away"
-    description="NeiseBot sends the attacks, stocks the tools and does the daily chores in Goodgame Empire while you're away. Free while paid plans aren't on sale."
+    description="NeiseBot sends the attacks, stocks the tools and does the daily chores in Goodgame Empire while you're away. Try it free for 7 days."
     jsonLd={jsonLd}
 >
     <Fragment set:html={symbols} />
@@ -30,6 +31,7 @@ const jsonLd = {
     <div class="beam"></div>
     <section class="hall"><div class="wrap">
         <Steps />
+        <Pricing />
         <Questions />
     </div></section>
     <Gate />
