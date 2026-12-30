@@ -1,0 +1,27 @@
+---
+import { getCollection, render } from "astro:content"
+import "../styles/legal.css"
+import Base from "../layouts/Base.astro"
+
+export async function getStaticPaths() {
+    return (await getCollection("legal")).map(document => ({ params: { legal: document.id }, props: { document } }))
+}
+
+const { document } = Astro.props
+const { title, description, version } = document.data
+const { headings } = await render(document)
+// A wide table scrolls inside its own box on a phone. The box takes focus, so a keyboard can scroll it too.
+const text = document.rendered!.html.replaceAll("<table>", '<div class="tablebox" tabindex="0" role="group" aria-label="Table"><table>').replaceAll("</table>", "</table></div>")
+const updated = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(version))
+---
+
+<Base title={`${title} | NeiseBot`} description={description}>
+    <article class="legal">
+        <h1>{title}</h1>
+        <p class="updated">Last updated: <time datetime={version}>{updated}</time></p>
+        <nav aria-label="On this page">
+            <ul>{headings.filter(heading => heading.depth === 2).map(heading => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul>
+        </nav>
+        <Fragment set:html={text} />
+    </article>
+</Base>

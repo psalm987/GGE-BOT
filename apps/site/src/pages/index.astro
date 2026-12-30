@@ -1,0 +1,39 @@
+---
+import "../styles/home.css"
+import symbols from "../art/symbols.svg?raw"
+import Gate from "../components/Gate.astro"
+import Hero from "../components/Hero.astro"
+import Questions from "../components/Questions.astro"
+import Steps from "../components/Steps.astro"
+import WarMap from "../components/WarMap.astro"
+import Base from "../layouts/Base.astro"
+
+const home = Astro.site!.href
+const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+        { "@type": "Organization", "@id": `${home}#organization`, name: "Neise Solution", url: home, logo: `${home}crest.svg`, email: "neisesolutions@gmail.com" },
+        { "@type": "WebSite", "@id": `${home}#website`, name: "NeiseBot", url: home, inLanguage: "en", publisher: { "@id": `${home}#organization` } },
+    ],
+}
+---
+
+<Base
+    title="NeiseBot: a bot that plays Goodgame Empire while you're away"
+    description="NeiseBot sends the attacks, stocks the tools and does the daily chores in Goodgame Empire while you're away. Free while paid plans aren't on sale."
+    jsonLd={jsonLd}
+>
+    <Fragment set:html={symbols} />
+    <Hero />
+    <div class="beam"></div>
+    <WarMap />
+    <div class="beam"></div>
+    <section class="hall"><div class="wrap">
+        <Steps />
+        <Questions />
+    </div></section>
+    <Gate />
+</Base>
+<script>
+    import "../scripts/scenes.ts"
+</script>

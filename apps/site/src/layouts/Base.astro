@@ -1,0 +1,58 @@
+---
+import "@fontsource/alegreya-sans/latin-500.css"
+import "@fontsource/alegreya-sans/latin-700.css"
+import "@fontsource/alegreya-sans/latin-800.css"
+import "@fontsource/alegreya-sans/latin-900.css"
+import "@fontsource/grenze-gotisch/latin-800.css"
+import "../styles/tokens.css"
+import "../styles/base.css"
+import Footer from "../components/Footer.astro"
+import Header from "../components/Header.astro"
+
+type Props = { title: string; description: string; noindex?: boolean; jsonLd?: object }
+const { title, description, noindex = false, jsonLd } = Astro.props
+const url = new URL(Astro.url.pathname, Astro.site).href
+const share = new URL("/share.jpg", Astro.site).href
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    {noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
+    <link rel="icon" href="/crest.svg" type="image/svg+xml">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="NeiseBot">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={url}>
+    <meta property="og:image" content={share}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A cartoon castle in the hills, with its lord on the wall and a steward beside the gate">
+    <meta name="twitter:card" content="summary_large_image">
+    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {/* Before the first paint, so a visitor who chose night never sees a flash of day. */}
+    <script is:inline>
+        {
+            const root = document.documentElement
+            let saved
+            try { saved = localStorage.getItem("neisebot.theme") } catch {}
+            root.dataset.theme = saved === "dark" || saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+            root.classList.add("js")
+        }
+    </script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <Header />
+    <main id="main"><slot /></main>
+    <Footer />
+    <script>
+        import "../scripts/theme.ts"
+    </script>
+</body>
+</html>

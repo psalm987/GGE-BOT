@@ -2,6 +2,11 @@
 #   docker compose --env-file infra/.env -f infra/docker-compose.yml up -d --build
 name: gge
 
+# These services log IP addresses. The privacy policy says old entries are always being removed.
+x-capped-logs: &capped-logs
+  driver: json-file
+  options: { max-size: 20m, max-file: "5" }
+
 x-node: &node
   build: { context: .., dockerfile: infra/Dockerfile, target: node }
   image: gge-node:${GGE_VERSION:-latest}
@@ -45,6 +50,7 @@ services:
     restart: "no"
 
   api:
+    logging: *capped-logs
     <<: *node
     command: ["node", "--import", "./apps/api/src/instrument.ts", "apps/api/src/main.ts"]
     environment:
@@ -72,6 +78,7 @@ services:
   # Pushes live updates to browsers over /connection/websocket. It reads the
   # centrifugo_outbox table the runner writes, so it needs no other service.
   centrifugo:
+    logging: *capped-logs
     build: { context: .., dockerfile: infra/Dockerfile, target: centrifugo }
     image: gge-centrifugo:${GGE_VERSION:-latest}
     restart: unless-stopped
@@ -124,6 +131,7 @@ services:
     volumes: [gamedata:/data]
 
   web:
+    logging: *capped-logs
     build:
       context: ..
       dockerfile: infra/Dockerfile
@@ -131,6 +139,10 @@ services:
       args:
         VITE_CLIENT_URL: https://app.${DOMAIN}
         VITE_DOCS_URL: https://docs.${DOMAIN}
+        VITE_SITE_URL: https://${DOMAIN}
+        PUBLIC_SITE_URL: https://${DOMAIN}
+        PUBLIC_CLIENT_URL: https://app.${DOMAIN}
+        PUBLIC_DOCS_URL: https://docs.${DOMAIN}
         VITE_GRAFANA_URL: https://grafana.${DOMAIN}
         VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
         VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-}

@@ -1,0 +1,14 @@
+---
+import crew from "../art/gate.svg?raw"
+import { LINKS } from "../links.ts"
+import Swap from "./Swap.astro"
+---
+
+<section class="gate">
+    <Fragment set:html={crew} />
+    <div class="wrap">
+        <h2><Swap day="The gates are open" night="The torches are lit" /></h2>
+        <a class="btn" href={LINKS.signup}>Start for free</a><br>
+        <p class="risk">Free while paid plans aren't on sale. One bot per player.</p>
+    </div>
+</section>

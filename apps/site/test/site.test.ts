@@ -1,0 +1,64 @@
+import { spawnSync } from "node:child_process"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { join, resolve } from "node:path"
+import { describe, expect, inject, test } from "vitest"
+import { LEGAL_VERSION } from "@gge/contracts"
+
+const dist = inject("dist")
+const read = (file: string) => readFileSync(join(dist, file), "utf8")
+const PAGES = ["index.html", "terms/index.html", "refunds/index.html", "privacy/index.html", "404.html"]
+const attributes = (html: string, name: string) => [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, "g"))].map(match => match[1]!)
+
+describe.each(PAGES)("%s", page => {
+    const html = read(page)
+
+    test("every link within the site has a page and a place on it", () => {
+        const dead = attributes(html, "href").filter(href => /^[/#]/.test(href)).filter(href => {
+            const [path, anchor] = href.split("#") as [string, string?]
+            const file = path === "" ? page : path.endsWith("/") ? `${path.slice(1)}index.html` : path.slice(1)
+            return !existsSync(join(dist, file)) || (anchor && !read(file).includes(`id="${anchor}"`))
+        })
+        expect(dead).toEqual([])
+    })
+
+    test("loads nothing from another site", () => {
+        const loaded = [...attributes(html, "src"), ...[...html.matchAll(/<link rel="(?:stylesheet|icon|preload)" href="([^"]*)"/g)].map(m => m[1]!), ...[...html.matchAll(/url\(([^)]*)\)/g)].map(m => m[1]!)]
+        expect(loaded.filter(url => /^["']?(https?:)?\/\//.test(url))).toEqual([])
+    })
+
+    test("has its own title and description", () => {
+        expect(html.match(/<title>([^<]+)</)![1]!.length).toBeGreaterThan(10)
+        expect(html).toMatch(/<meta name="description" content="[^"]{10,160}"/)
+    })
+})
+
+test.each(["terms", "refunds", "privacy"])("%s is the version players accept", name => {
+    const html = read(`${name}/index.html`)
+    expect(html).toContain(`<time datetime="${LEGAL_VERSION}"`)
+    expect(html).toContain(`<link rel="canonical" href="https://site.test/${name}/"`)
+})
+
+test("the home page warns about bans beside the first button", () => {
+    const hero = read("index.html").match(/<section class="hero">[\s\S]*?<\/section>/)![0]
+    expect(hero).toContain("your game account could be banned")
+    expect(hero).toContain('href="https://app.site.test/signup"')
+})
+
+// About 600 clip paths once froze Chrome for 6 seconds; the shading is cut into plain paths instead.
+test("the home page stays light to draw", () => {
+    expect(read("index.html").match(/<clipPath/g)!.length).toBeLessThanOrEqual(5)
+})
+
+test("search engines get every page but the 404", () => {
+    const sitemap = readdirSync(dist).filter(file => /^sitemap-\d+\.xml$/.test(file)).map(read).join("")
+    expect([...sitemap.matchAll(/<loc>([^<]+)</g)].map(m => m[1]).sort()).toEqual(["https://site.test/", "https://site.test/privacy/", "https://site.test/refunds/", "https://site.test/terms/"])
+    expect(read("404.html")).toContain('<meta name="robots" content="noindex"')
+    expect(read("robots.txt")).toContain("Sitemap: https://site.test/sitemap-index.xml")
+})
+
+test("a build without its addresses stops and names what is missing", () => {
+    const { PUBLIC_SITE_URL: _, PUBLIC_CLIENT_URL: __, ...env } = process.env
+    const { status, stdout, stderr } = spawnSync("npx", ["astro", "build", "--outDir", join(dist, "never")], { cwd: resolve(import.meta.dirname, ".."), encoding: "utf8", env: { ...env, PUBLIC_DOCS_URL: "https://docs.site.test" } })
+    expect(status).not.toBe(0)
+    expect(stdout + stderr).toMatch(/Set PUBLIC_SITE_URL, PUBLIC_CLIENT_URL to build/)
+})

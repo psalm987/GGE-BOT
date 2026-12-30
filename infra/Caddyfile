@@ -1,12 +1,11 @@
 # DOMAIN comes from the environment, e.g. example.com. Caddy gets and renews
-# certificates for app., admin., docs. and grafana. on its own.
+# certificates for it and for www., app., admin., docs. and grafana. on its own.
 {
 	email {$ACME_EMAIL}
 }
 
-(security) {
+(headers) {
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
@@ -15,12 +14,37 @@
 	}
 }
 
+(security) {
+	import headers
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+}
+
 (spa) {
 	encode zstd gzip
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 	try_files {path} /index.html
 	file_server
+}
+
+{$DOMAIN} {
+	import headers
+	# Only for this host: the other subdomains set their own.
+	header Strict-Transport-Security "max-age=31536000"
+	encode zstd gzip
+	root * /srv/site
+	@assets path /_astro/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	try_files {path} {path}/index.html
+	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
 }
 
 app.{$DOMAIN} {

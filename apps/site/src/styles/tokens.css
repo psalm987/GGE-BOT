@@ -1,0 +1,193 @@
+/* Every colour of the site: first the day, then the night. Registered as colours, so browsers without View Transitions can fade between them. */
+:root {
+    color-scheme: light;
+    --sky1: #3FA9E6;
+    --sky2: #A6DFF8;
+    --sky3: #FFF0C2;
+    --cloud: #FFFFFF;
+    --cloudD: #D5EBF5;
+    --hill1: #B4DC86;
+    --hill2: #8FC95B;
+    --hill3: #71B344;
+    --hillline: #4C8A2C;
+    --path: #EBCF95;
+    --leaf: #4FA83C;
+    --leafD: #2F7D28;
+    --pine: #2F8A5B;
+    --stoneL: #F4EAD3;
+    --stone: #DCCCA9;
+    --mortar: #B9A47C;
+    --roof: #1D9A70;
+    --roofD: #0C6146;
+    --banner: #D0263F;
+    --troop: #2F74B5;
+    --window: #4A3444;
+    --room: #6B4A3A;
+    --smoke: #E9E2D3;
+    --line: #2B1A10;
+    --shade: rgba(60,20,30,.24);
+    --hi: rgba(255,255,255,.42);
+    --ink: #3A1D0C;
+    --ink2: #5A3820;
+    --head: #8A1428;
+    --link: #7A1023;
+    --paper1: #FBEFCF;
+    --paper2: #EBCF95;
+    --paperedge: #C08F4E;
+    --mapland: #D9E0A2;
+    --mapground: #BFCB7C;
+    --mapsea: #8CCBD6;
+    --mapmount: #D3B682;
+    --mapink: #7A4E26;
+    --trail: #B03A2E;
+    --wood1: #A4662F;
+    --wood2: #7F4A1F;
+    --woodline: #5E3414;
+    --hall1: #F3E2B8;
+    --hall2: #E4C98F;
+    --hallline: #D2B374;
+    --fire: 0.25;
+    transition: --sky1 1.1s cubic-bezier(.45, .05, .35, 1),
+        --sky2 1.1s cubic-bezier(.45, .05, .35, 1),
+        --sky3 1.1s cubic-bezier(.45, .05, .35, 1),
+        --cloud 1.1s cubic-bezier(.45, .05, .35, 1),
+        --cloudD 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hill1 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hill2 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hill3 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hillline 1.1s cubic-bezier(.45, .05, .35, 1),
+        --path 1.1s cubic-bezier(.45, .05, .35, 1),
+        --leaf 1.1s cubic-bezier(.45, .05, .35, 1),
+        --leafD 1.1s cubic-bezier(.45, .05, .35, 1),
+        --pine 1.1s cubic-bezier(.45, .05, .35, 1),
+        --stoneL 1.1s cubic-bezier(.45, .05, .35, 1),
+        --stone 1.1s cubic-bezier(.45, .05, .35, 1),
+        --mortar 1.1s cubic-bezier(.45, .05, .35, 1),
+        --roof 1.1s cubic-bezier(.45, .05, .35, 1),
+        --roofD 1.1s cubic-bezier(.45, .05, .35, 1),
+        --banner 1.1s cubic-bezier(.45, .05, .35, 1),
+        --troop 1.1s cubic-bezier(.45, .05, .35, 1),
+        --window 1.1s cubic-bezier(.45, .05, .35, 1),
+        --room 1.1s cubic-bezier(.45, .05, .35, 1),
+        --smoke 1.1s cubic-bezier(.45, .05, .35, 1),
+        --line 1.1s cubic-bezier(.45, .05, .35, 1),
+        --shade 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hi 1.1s cubic-bezier(.45, .05, .35, 1),
+        --ink 1.1s cubic-bezier(.45, .05, .35, 1),
+        --ink2 1.1s cubic-bezier(.45, .05, .35, 1),
+        --head 1.1s cubic-bezier(.45, .05, .35, 1),
+        --link 1.1s cubic-bezier(.45, .05, .35, 1),
+        --paper1 1.1s cubic-bezier(.45, .05, .35, 1),
+        --paper2 1.1s cubic-bezier(.45, .05, .35, 1),
+        --paperedge 1.1s cubic-bezier(.45, .05, .35, 1),
+        --mapland 1.1s cubic-bezier(.45, .05, .35, 1),
+        --mapground 1.1s cubic-bezier(.45, .05, .35, 1),
+        --mapsea 1.1s cubic-bezier(.45, .05, .35, 1),
+        --mapmount 1.1s cubic-bezier(.45, .05, .35, 1),
+        --mapink 1.1s cubic-bezier(.45, .05, .35, 1),
+        --trail 1.1s cubic-bezier(.45, .05, .35, 1),
+        --wood1 1.1s cubic-bezier(.45, .05, .35, 1),
+        --wood2 1.1s cubic-bezier(.45, .05, .35, 1),
+        --woodline 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hall1 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hall2 1.1s cubic-bezier(.45, .05, .35, 1),
+        --hallline 1.1s cubic-bezier(.45, .05, .35, 1),
+        --fire 1.1s cubic-bezier(.45, .05, .35, 1);
+}
+
+:root[data-theme=dark] {
+    color-scheme: dark;
+    --sky1: #0A1334;
+    --sky2: #1E3A68;
+    --sky3: #47788C;
+    --cloud: #56718F;
+    --cloudD: #435C79;
+    --hill1: #2C5B68;
+    --hill2: #21494F;
+    --hill3: #1A3D3F;
+    --hillline: #0F2A30;
+    --path: #5F6E68;
+    --leaf: #23594B;
+    --leafD: #153E35;
+    --pine: #1B4C49;
+    --stoneL: #9DB1C3;
+    --stone: #7489A0;
+    --mortar: #54697F;
+    --roof: #17695A;
+    --roofD: #0B4038;
+    --banner: #B0203A;
+    --troop: #2A5C92;
+    --window: #FFCF5E;
+    --room: #FFC75A;
+    --smoke: #6C8094;
+    --line: #0B1220;
+    --shade: rgba(10,14,50,.36);
+    --hi: rgba(255,255,255,.26);
+    --ink: #F7EBCB;
+    --ink2: #C9D5DD;
+    --head: #FFE2A0;
+    --link: #FFD36A;
+    --paper1: #1D3150;
+    --paper2: #132440;
+    --paperedge: #A87C36;
+    --mapland: #24485A;
+    --mapground: #1A3848;
+    --mapsea: #12395E;
+    --mapmount: #3C5876;
+    --mapink: #86A4BD;
+    --trail: #FFC75A;
+    --wood1: #4A2F22;
+    --wood2: #33201A;
+    --woodline: #1F1310;
+    --hall1: #10203A;
+    --hall2: #0A162A;
+    --hallline: #1C3355;
+    --fire: 0.95;
+}
+
+@property --sky1 { syntax: "<color>"; inherits: true; initial-value: #3FA9E6 }
+@property --sky2 { syntax: "<color>"; inherits: true; initial-value: #A6DFF8 }
+@property --sky3 { syntax: "<color>"; inherits: true; initial-value: #FFF0C2 }
+@property --cloud { syntax: "<color>"; inherits: true; initial-value: #FFFFFF }
+@property --cloudD { syntax: "<color>"; inherits: true; initial-value: #D5EBF5 }
+@property --hill1 { syntax: "<color>"; inherits: true; initial-value: #B4DC86 }
+@property --hill2 { syntax: "<color>"; inherits: true; initial-value: #8FC95B }
+@property --hill3 { syntax: "<color>"; inherits: true; initial-value: #71B344 }
+@property --hillline { syntax: "<color>"; inherits: true; initial-value: #4C8A2C }
+@property --path { syntax: "<color>"; inherits: true; initial-value: #EBCF95 }
+@property --leaf { syntax: "<color>"; inherits: true; initial-value: #4FA83C }
+@property --leafD { syntax: "<color>"; inherits: true; initial-value: #2F7D28 }
+@property --pine { syntax: "<color>"; inherits: true; initial-value: #2F8A5B }
+@property --stoneL { syntax: "<color>"; inherits: true; initial-value: #F4EAD3 }
+@property --stone { syntax: "<color>"; inherits: true; initial-value: #DCCCA9 }
+@property --mortar { syntax: "<color>"; inherits: true; initial-value: #B9A47C }
+@property --roof { syntax: "<color>"; inherits: true; initial-value: #1D9A70 }
+@property --roofD { syntax: "<color>"; inherits: true; initial-value: #0C6146 }
+@property --banner { syntax: "<color>"; inherits: true; initial-value: #D0263F }
+@property --troop { syntax: "<color>"; inherits: true; initial-value: #2F74B5 }
+@property --window { syntax: "<color>"; inherits: true; initial-value: #4A3444 }
+@property --room { syntax: "<color>"; inherits: true; initial-value: #6B4A3A }
+@property --smoke { syntax: "<color>"; inherits: true; initial-value: #E9E2D3 }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #2B1A10 }
+@property --shade { syntax: "<color>"; inherits: true; initial-value: rgba(60,20,30,.24) }
+@property --hi { syntax: "<color>"; inherits: true; initial-value: rgba(255,255,255,.42) }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #3A1D0C }
+@property --ink2 { syntax: "<color>"; inherits: true; initial-value: #5A3820 }
+@property --head { syntax: "<color>"; inherits: true; initial-value: #8A1428 }
+@property --link { syntax: "<color>"; inherits: true; initial-value: #7A1023 }
+@property --paper1 { syntax: "<color>"; inherits: true; initial-value: #FBEFCF }
+@property --paper2 { syntax: "<color>"; inherits: true; initial-value: #EBCF95 }
+@property --paperedge { syntax: "<color>"; inherits: true; initial-value: #C08F4E }
+@property --mapland { syntax: "<color>"; inherits: true; initial-value: #D9E0A2 }
+@property --mapground { syntax: "<color>"; inherits: true; initial-value: #BFCB7C }
+@property --mapsea { syntax: "<color>"; inherits: true; initial-value: #8CCBD6 }
+@property --mapmount { syntax: "<color>"; inherits: true; initial-value: #D3B682 }
+@property --mapink { syntax: "<color>"; inherits: true; initial-value: #7A4E26 }
+@property --trail { syntax: "<color>"; inherits: true; initial-value: #B03A2E }
+@property --wood1 { syntax: "<color>"; inherits: true; initial-value: #A4662F }
+@property --wood2 { syntax: "<color>"; inherits: true; initial-value: #7F4A1F }
+@property --woodline { syntax: "<color>"; inherits: true; initial-value: #5E3414 }
+@property --hall1 { syntax: "<color>"; inherits: true; initial-value: #F3E2B8 }
+@property --hall2 { syntax: "<color>"; inherits: true; initial-value: #E4C98F }
+@property --hallline { syntax: "<color>"; inherits: true; initial-value: #D2B374 }
+@property --fire { syntax: "<number>"; inherits: true; initial-value: .25 }

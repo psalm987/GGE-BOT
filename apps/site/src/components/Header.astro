@@ -1,0 +1,14 @@
+---
+import crest from "../../public/crest.svg?raw"
+import { LINKS } from "../links.ts"
+---
+
+<header class="bar"><div class="wrap">
+    <a class="logo" href="/"><Fragment set:html={crest} />NeiseBot</a>
+    <a class="hide" href="/#map">The war map</a>
+    <a class="hide" href="/#start">How to start</a>
+    <a class="hide" href="/#questions">Questions</a>
+    <a class="hide" href={LINKS.docs}>Docs</a>
+    <button class="sky" type="button" role="switch" aria-checked="false" aria-label="Night theme"><svg viewBox="0 0 104 48" aria-hidden="true"><g class="by-night" fill="#FFF3C4"><circle cx="18" cy="14" r="1.8"/><circle cx="34" cy="22" r="1.4"/><circle cx="46" cy="10" r="1.8"/><circle cx="26" cy="32" r="1.2"/></g><g class="by-day" fill="#fff"><path d="M60 24q-6 0-5-6t8-4q4-8 11-3 8-3 9 5 7 0 6 5-1 3-5 3Z"/></g><path d="M0 40Q26 28 54 38T104 34V48H0Z" fill="var(--hill2)"/></svg><span class="knob"><i></i><i></i></span></button>
+    <a class="signin" href={LINKS.login}>Sign in</a>
+</div></header>

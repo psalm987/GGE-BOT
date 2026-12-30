@@ -1,0 +1,18 @@
+---
+const STEPS = [
+    { who: "steward", title: "Create your account", text: "Sign up with your email address and confirm it." },
+    { who: "scout", title: "Add your game account", text: "Your game password is stored encrypted, and only the bot can open it." },
+    { who: "knight", title: "Pick the jobs and press Start", text: "Your bot signs in and gets to work. You can close the browser." },
+]
+---
+
+<h2 class="ribbon" id="start"><i></i>Three steps to your first march<i></i></h2>
+<ol class="steps">
+    {STEPS.map(({ who, title, text }, i) => (
+        <li>
+            <span class="medal"><svg viewBox="0 0 244 210" aria-hidden="true"><use href={`#${who}`} x="4" y="18" width="236" height="300" /></svg></span>
+            <h3>{i + 1}. {title}</h3>
+            <p>{text}</p>
+        </li>
+    ))}
+</ol>

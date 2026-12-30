@@ -1,0 +1,59 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{font:500 19px/1.5 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:var(--hall2);overflow-x:hidden}
+h1,h2,h3{font-family:"Grenze Gotisch",serif;font-weight:800;line-height:1;text-wrap:balance}
+a{color:var(--link);text-underline-offset:3px}ul,ol{list-style:none}
+:focus-visible{outline:4px solid #2F9BFF;outline-offset:3px;border-radius:6px}
+.wrap{width:min(1200px,100% - 48px);margin-inline:auto}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:99;background:#fff;color:#000;padding:10px}
+/* text that changes with the theme: both sit in one cell, so nothing jumps */
+.swap{display:inline-grid}.swap>*{grid-area:1/1;transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1),visibility .5s}
+:root:not([data-theme=dark]) .n,[data-theme=dark] .d{opacity:0;visibility:hidden}
+:root:not([data-theme=dark]) .n{transform:translateY(.35em)}[data-theme=dark] .d{transform:translateY(-.35em)}
+.by-day,.by-night,.stars,.fly,.birds,.zs{transition:opacity .8s}
+:root:not([data-theme=dark]) :is(.by-night,.stars,.fly,.zs){opacity:0}[data-theme=dark] :is(.by-day,.birds){opacity:0}
+
+/* wood bar */
+.bar{position:sticky;top:0;z-index:40;color:#FFF3D6;background:repeating-linear-gradient(var(--wood1) 0 24px,var(--wood2) 24px 26px);border-bottom:4px solid var(--line);box-shadow:inset 0 -5px 0 #E0A526,inset 0 -7px 0 var(--woodline),0 6px 14px rgba(0,0,0,.3)}
+.bar .wrap{display:flex;align-items:center;gap:28px;min-height:76px;padding-bottom:6px}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:900;font-size:27px;letter-spacing:-.2px;color:inherit;text-decoration:none;text-shadow:0 2px 0 var(--woodline)}
+.bar a:not(.logo){color:inherit;font-weight:800;text-decoration:none;text-shadow:0 2px 0 var(--woodline);min-height:44px;display:flex;align-items:center}
+.bar a:not(.logo):hover{color:#FFD65A}
+
+.bar a.hide{display:var(--navshow,flex)}
+/* the sky switch */
+.sky{position:relative;flex:none;width:104px;height:44px;border:0;border-radius:99px;cursor:pointer;background:linear-gradient(var(--sky1),var(--sky2) 60%,var(--sky3));box-shadow:0 0 0 3px var(--line),0 0 0 7px #F2B632,0 0 0 9px #8F5D0B,inset 0 5px 8px rgba(0,0,0,.35)}
+.sky svg{position:absolute;inset:0;width:100%;height:100%;border-radius:99px;overflow:hidden}
+.sky:focus-visible{outline-offset:12px;border-radius:99px}
+.knob{position:absolute;top:4px;left:5px;width:36px;height:36px;border-radius:50%;transition:transform .9s cubic-bezier(.5,-.3,.3,1.3)}
+[data-theme=dark] .knob{transform:translateX(58px) rotate(360deg)}
+.knob i{position:absolute;inset:0;border-radius:50%;border:3px solid #7a4a06;transition:opacity .6s}
+.knob i:first-child{background:radial-gradient(circle at 35% 30%,#FFF2A8,#FFC93A 55%,#F09A1A)}
+.knob i:last-child{background:radial-gradient(circle at 68% 64%,#D9C58D 0 5px,transparent 6px),radial-gradient(circle at 34% 40%,#D9C58D 0 4px,transparent 5px),radial-gradient(circle at 35% 30%,#fff,#FFEFC0 60%,#d8c287);border-color:#6d5c36;opacity:0}
+[data-theme=dark] .knob i:last-child{opacity:1}
+
+/* buttons */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:64px;padding:2px 38px 8px;font-weight:900;font-size:24px;color:#3A1D0C;text-decoration:none;border-radius:16px;border:4px solid var(--line);background:linear-gradient(#FFE27A,#FFC93A 48%,#F2A51C 52%,#E8920F);box-shadow:inset 0 3px 0 #FFF6C8,inset 0 -7px 0 #B96F08,0 0 0 4px #7a1023,0 0 0 7px var(--line),0 12px 0 1px rgba(0,0,0,.32);overflow:hidden;transition:transform .14s,filter .14s}
+.btn::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:shine 5s infinite}
+@keyframes shine{0%,70%{left:-60%}90%,to{left:130%}}
+.btn:hover{transform:translateY(-3px);filter:brightness(1.06)}.btn:active{transform:translateY(4px)}
+
+footer{color:#FFF3D6;background:repeating-linear-gradient(var(--wood1) 0 34px,var(--wood2) 34px 37px);border-top:5px solid var(--line);box-shadow:inset 0 6px 0 #E0A526;padding:40px 0 34px;font-size:17px}
+footer .wrap{display:flex;gap:16px 34px;flex-wrap:wrap;align-items:center;text-shadow:0 1px 0 var(--woodline)}
+footer p{margin-right:auto;max-width:52ch}footer a{color:inherit;font-weight:800;min-height:44px;display:flex;align-items:center}
+
+/* The new theme spreads from the toggle over a still of the old one. */
+@property --reach{syntax:"<percentage>";inherits:false;initial-value:0%}
+.vt,.vt :is(.swap>*,.by-day,.by-night,.stars,.fly,.birds,.zs){transition:none!important}
+::view-transition-group(root),::view-transition-image-pair(root){animation:none}
+::view-transition-old(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){mix-blend-mode:normal;-webkit-mask-image:radial-gradient(circle farthest-corner at var(--tx,80%) 38px,#000 calc(var(--reach) - 34%),transparent var(--reach));mask-image:radial-gradient(circle farthest-corner at var(--tx,80%) 38px,#000 calc(var(--reach) - 34%),transparent var(--reach));animation:reach 1.15s cubic-bezier(.45,.05,.4,1) both}
+@keyframes reach{from{--reach:0%}to{--reach:136%}}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,:root{animation:none!important;transition:none!important}html{scroll-behavior:auto}.zz,.ff{opacity:1}.scouting{display:none}}
+
+/* Without scripts there is no theme to switch. */
+html:not(.js) .sky{display:none}
+.logo svg{width:38px;height:44px}
+@media(max-width:1000px){.bar{--navshow:none}.bar .wrap{gap:22px}}
+@media(max-width:620px){.wrap{width:calc(100% - 32px)}.logo{font-size:23px}.bar .signin{font-size:17px}footer p{margin-right:0}}
