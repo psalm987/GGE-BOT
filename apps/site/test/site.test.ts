@@ -38,10 +38,15 @@ test.each(["terms", "refunds", "privacy"])("%s is the version players accept", n
     expect(html).toContain(`<link rel="canonical" href="https://site.test/${name}/"`)
 })
 
-test("the home page warns about bans beside the first button", () => {
-    const hero = read("index.html").match(/<section class="hero">[\s\S]*?<\/section>/)![0]
-    expect(hero).toContain("your game account could be banned")
-    expect(hero).toContain('href="https://app.site.test/signup"')
+test("the home page answers whether an account can get banned", () => {
+    expect(read("index.html")).toMatch(/Can my game account get banned\?<\/summary><p>Yes\./)
+})
+
+test("the preloaded fonts are the ones the page uses", () => {
+    const html = read("index.html")
+    const preloaded = [...html.matchAll(/<link rel="preload" href="([^"]+)"/g)].map(match => match[1]!)
+    expect(preloaded).toHaveLength(2)
+    for (const font of preloaded) expect(html).toContain(`url(${font})`)
 })
 
 test("every sign-up button on the home page offers the 7-day trial", () => {
