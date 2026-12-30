@@ -437,8 +437,11 @@ export async function moveWaiting(tx: Tx, userId: string, before: GameLogin, aft
 export async function cancelLicence(db: Db, actorId: string, licenceId: string, now?: Date): Promise<void>
 export async function endLicence(db: Db, actorId: string, licenceId: string, now?: Date): Promise<void>
 export async function giveLicences(db: Db, actorId: string, input: { userId: string; count: number; days: number; note: string }): Promise<void>
-/** Go-live's part, called by billing.ts after it sets the switch. `mayRun` is each player's accounts that could run before it, oldest first. */
-export async function grantGoLive(tx: Tx, mayRun: Map<string, GameAccountRow[]>, now: Date): Promise<{ trials: number; gifts: number }>
+/**
+ * Go-live's part, called by billing.ts after it sets the switch. `mayRun` is the accounts that could run before it, oldest
+ * first, and is empty for a verified player with none, who still gets an unused trial. Only verified players get trials.
+ */
+export async function grantGoLive(tx: Tx, players: { id: string; verified: boolean; mayRun: GameAccountRow[] }[], now: Date): Promise<{ trials: number; gifts: number }>
 export async function listLicences(db: Reader, userId: string, now?: Date): Promise<Licence[]>
 
 /** Puts an unused licence, already locked with its player, on a game login. */
@@ -474,6 +477,7 @@ Details that are easy to miss:
   - `attach` throws inside `useCode`'s transaction, so a refused account leaves the code unspent.
   - `moveWaiting`: if another account of the player still has the old login, do nothing. Otherwise clear `usedBy`, `usedAt` and `accountHash`, release a trial's claim, and if `after` is set call `attach` in a nested `tx.transaction`. On `LICENCE_WAITING` or `TRIAL_GAME_ACCOUNT_USED` keep it unused and return `returned: true`.
   - When several licences go at once, take them latest start first. `closeGap` works from the row it is given, and an earlier removal moves the later ones.
+  - While billing is off, `attach` leaves a licence waiting even if the login has signed in before, and go-live starts it. On a login with time left it queues as usual, so the two never overlap. Correcting a name can reach `attach` then, after billing was turned back off.
   - `cancelLicence` allows unused, waiting and queued. `endLicence` allows running, and cancels when `startsAt` equals `now`.
   - Every admin change writes an audit row, and every change calls `alertsChanged` for the affected player.
   - `listLicences` returns those held, used or bought. `code` is shown only when the caller bought it, `codeUsedAt` is null and it is unused.
@@ -502,6 +506,8 @@ redeemPoints: oc.input(z.object({ idempotencyKey: z.uuid() })).output(z.object({
 // PublicAccount gains licence: Cover.nullable()
 // accounts.update answers PublicAccount.extend({ licenceReturned: z.boolean() }), so the field stays out of accounts.list
 // accounts.remove answers z.object({ licenceReturned: z.boolean() }) in place of z.void()
+// notifications.ts: purchase_completed gains optional `licences: number`; `packageId` and `codes` become optional,
+//   so stored rows still parse. insertNotification parses what fulfil writes, so this can't wait for Task 6.
 // PublicUser.accountLimit: users.max_bots while billing is off, MAX_ACCOUNTS while it is live, for sessions.ts and auth.ts
 ```
 
@@ -517,28 +523,29 @@ redeemPoints: oc.input(z.object({ idempotencyKey: z.uuid() })).output(z.object({
   - Renaming an account with running time: `ACCOUNT_LICENSED`. After its time ends: allowed.
   - Removing a running account and adding it back keeps `endsAt`.
   - With billing live, a 51st account is refused with `ACCOUNT_LIMIT`; with it off, `PLAN_LIMIT` answers as today.
-  - Go-live, five players: one bot; three bots with `max_bots` 3; a login another trial claimed; a waiting licence; time already left. Every account that could run before can run after. A player confirming their email at the same moment gets exactly one trial, and two go-lives at once grant once. Calling it again while live grants nothing. Back to free and live again gives 7 days to those without time.
+  - Go-live, five players: one bot; three bots with `max_bots` 3; a login another trial claimed; a waiting licence; time already left. Add a main with its event twin, both when the login has signed in before and when it hasn't: they get one grant between them. Every account that could run before can run after. A player confirming their email at the same moment gets exactly one trial, and two go-lives at once grant once. Calling it again while live grants nothing. Back to free and live again gives 7 days to those without time.
   - Runner: `Action.Started` starts the waiting time once; a failed sign-in doesn't; a store write that throws once is retried at the next heartbeat; closing the run retries it too; a rename during sign-in credits the login the worker was started with; a deleted player's bot doesn't retry for ever.
   - Runner: of two accounts, the one whose time ends is stopped and the other keeps running.
 
 - [ ] **Step 3: API.** In `accounts.ts`, `planStanding` and `lockPlan` read `loadStanding`. Starting an account without cover throws `NO_LICENCE`. `keepWithinPlan` counts against `MAX_ACCOUNTS` while live. `updateAccount` refuses a changed server or name while cover has started, and calls `moveWaiting` otherwise. Compare `gameLoginHash` values, so changing only capitals is allowed. `removeAccounts` runs in a transaction: lock the player, delete, then `moveWaiting(…, null)`. Delete `keepTrialAccountsOnce`.
-  - Keep `stopUnentitled`, reading `loadStanding`, for `setRole` and `setMaxBots` in `admin.ts`. `bot-cap.test.ts` covers it with billing off and must pass unchanged. A demoted admin's accounts without time stop the same way while live. Refunds, cancels and ends don't call it.
+  - Keep `stopUnentitled`, reading `loadStanding`, for `setRole` and `setMaxBots` in `admin.ts`. `bot-cap.test.ts` covers it with billing off and must pass unchanged. A demoted admin's accounts without time stop the same way while live. `setMaxBots` skips it while live: `max_bots` has no effect then, and a stopped account wouldn't start again when time is added. Refunds, cancels and ends don't call it.
   - Delete `services/{plans,codes,plan-admin}.ts` and their tests now, because they import what this task removes. `lockUser` callers use `lockUsers`. `plan-expiry.ts` and the banner part of `alerts.ts` stay until Task 6.
   - Reset the licence price, currency and points in `harness.ts`, or prices leak between test files.
-  - `purchases.ts`: `fulfil` mints `seats` licences of `days` days and earns `points`. `markRefunded` locks the purchase, then the buyer together with every player who used its licences, in id order. The buyer matters: the points row it inserts needs their row too. Then it reads the licences again and cancels them, latest start first.
+  - `purchases.ts`: `fulfil` mints `seats` licences of `days` days, earns `points`, and writes `licences` in its notification, without `packageId` or `codes`. `markRefunded` locks the purchase, then the buyer together with every player who used its licences, in id order. The buyer matters: the points row it inserts needs their row too. Then it reads the licences again and cancels them, latest start first.
   - `payments.ts`: the amount is `quantity * licencePriceMinor`; `points` on the purchase is `quantity * licencePoints`. A null price answers `PACKAGE_NOT_SOLD`; rename that code to `LICENCES_NOT_SOLD` in the errors list and catalogs.
   - `points.ts`: redemption mints one `points` licence and stores `licenceId` on the ledger row. A repeated key finds it there.
   - `auth.ts`: confirming an email mints the trial licence when billing is live, unless the player has had one. Keep `billingLiveForTrial`.
   - `billing.ts`, `goLive`, in this order in one transaction:
-    1. `select … from app_settings for update`. Return if already live. A player confirming their email waits here, so they get a trial from one side, never from neither or both.
-    2. `loadStanding` for active players, verified or not, to learn which accounts may run. Lock only verified players: `verifyEmail` holds an unverified player's row while it waits for the settings row.
+    1. `select … from app_settings for update`. Return if already live.
+    2. Lock the active players in id order, then `loadStanding`, to learn which accounts may run. In the other order, an account started in between would be missed and its bot would stop.
     3. Set the switch.
-    4. Start waiting licences whose login is in `game_sign_ins`. A bot that signed in while billing was off is already running and won't sign in again.
-    5. `loadStanding` again, now with licences, to skip accounts that have time or wait. Then `grantGoLive`.
+    4. Start waiting licences whose login is in `game_sign_ins`, and send `trial_started` for a trial. A bot that signed in while billing was off is already running and won't sign in again.
+    5. `loadStanding` again, now with licences, to skip accounts that have time or wait. Then `grantGoLive`, which grants once per `gameLoginHash` for each player, because a main and its event twin share one.
+  - `verifyEmail` calls `billingLiveForTrial` before it updates `users`. Then everything locks the settings row first and players second, so it can't deadlock with go-live, and the player gets a trial from exactly one side.
 
 - [ ] **Step 4: Runner.** `specs.ts` and `proxies.ts` call `loadStanding`; wake-ups use its `nextChange`. In `store.ts`, `runLoggedIn(id, ownerId, login)` calls `recordSignIn` and then sets `logged_in_at`, in one transaction. That order matches deleting a player, which locks `users` first. In `supervisor.ts`, `start()` copies `{ ownerId, serverId, name }` from the spec it starts the worker with and keeps it with that worker and run. Don't read `bot.spec` later: a rename replaces it before the old worker has gone. Keep the sign-in pending until the write succeeds, trying again at each heartbeat and when the run closes. Treat `isMissingParent` as done, since the player was deleted.
 
-- [ ] **Step 5: Run** the API and runner suites, one after the other, then `pnpm typecheck`. Type errors are expected only in the client and admin apps, and in `alerts.ts` and `plan-expiry.ts`. Tasks 6 to 8 fix them. Don't push the branch before then.
+- [ ] **Step 5: Run** the API and runner suites, one after the other, then `pnpm typecheck`. Type errors are expected only in the client and admin apps, and in `alerts.ts` and `plan-expiry.ts`. The points banner cases in `alerts.test.ts` and `plan-expiry.test.ts` may fail too. Tasks 6 to 8 fix all of these; anything else that fails is a bug. Don't push the branch before then.
 - [ ] **Step 6: Commit** `feat: game accounts run on licences once billing is live`
 
 ---
@@ -556,7 +563,7 @@ redeemPoints: oc.input(z.object({ idempotencyKey: z.uuid() })).output(z.object({
   - A stored `plan_expiring` or `purchase_completed` row in the old shape still renders.
   - Banners while live: time ending within 3 days with nothing queued, no account with time, and points. While billing is off these are null, and the over-limit banner shows as today, so `alerts.test.ts` keeps that case unchanged.
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Keep `plan-expiry.ts`'s advisory lock per player and its poll interval. Work per player: group their licences by login, build unbroken runs, choose due accounts, send one message, and set the marker column on the last licence of each run. `plan_expiring` and `plan_expired` gain an optional `accounts: { name, endsAt }[]`; `purchase_completed` gains an optional `licences` count and `packageId` becomes optional. Dedup keys use the ids of the licences told, sorted and hashed.
+- [ ] **Step 3: Implement.** Keep `plan-expiry.ts`'s advisory lock per player and its poll interval. Work per player: group their licences by login, build unbroken runs, choose due accounts, send one message, and set the marker column on the last licence of each run. `plan_expiring` and `plan_expired` gain an optional `accounts: { name, endsAt }[]`. `purchase_completed` changed in Task 5; its text now names the number of licences. Dedup keys use the ids of the licences told, sorted and hashed.
 - [ ] **Step 4: Run and commit** `feat(api): one reminder for all the accounts whose time is ending`
 
 ---
