@@ -102,7 +102,11 @@ async function viaSidebar(page: any, width: Width, name: string) {
 async function moduleTab(page: any, width: Width, group: string, name: string) {
     await openAccount(page, "Ironhold")
     await viaSidebar(page, width, group)
-    await page.getByRole("tab", { name: new RegExp(`^${name}( On| Needs attention)?( Soon)?$`) }).click()
+    const tab = page.getByRole("tab", { name: new RegExp(`^(Tab \\d+ of \\d+ )?${name}( On| Needs attention)?( Soon)?$`) })
+    // Focus slides a hidden tab into view and puts "Tab 6 of 11" before its name. A click before it stops would miss.
+    await tab.focus()
+    await page.waitForTimeout(500)
+    await tab.click()
     await page.getByRole("heading", { level: 2, name }).waitFor()
     return page.locator(".gge-panel")
 }
@@ -171,6 +175,7 @@ const SHOTS: Shot[] = [
             await pick(page, page, "Courtyard row 2")
             await page.getByRole("button", { name: "Save" }).click()
             await page.getByText("Ranged first saved").first().waitFor()
+            await page.getByText("Ranged first saved").first().waitFor({ state: "hidden" })
         }
         await page.locator(".gge-preset-list li", { hasText: "Ranged first" }).waitFor()
     } },
