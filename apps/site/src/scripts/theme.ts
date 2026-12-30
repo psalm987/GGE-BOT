@@ -1,3 +1,5 @@
+export {}
+
 const root = document.documentElement
 const toggle = document.querySelector<HTMLButtonElement>(".sky")!
 const calm = matchMedia("(prefers-reduced-motion: reduce)")

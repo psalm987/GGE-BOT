@@ -4,7 +4,7 @@
 
 | Variable | Read by | Required | Meaning |
 |---|---|---|---|
-| `DOMAIN` | web, api, grafana | yes | Base domain. The apps live at `app.`, `admin.` and `grafana.` under it. |
+| `DOMAIN` | web, api, grafana | yes | Base domain. The website lives on it, and the rest at `app.`, `admin.`, `docs.` and `grafana.` under it. The website's links are built from it, so a new domain needs a new build. |
 | `ACME_EMAIL` | web | yes | Email for Let's Encrypt certificate notices. |
 | `GGE_VERSION` | all | no | Image tag and the version the runner reports. Default `latest`. |
 | `POSTGRES_PASSWORD` | postgres, api, runner, migrate, grafana, backup | yes | Database password. `openssl rand -hex 32`. |
@@ -27,7 +27,7 @@
 | `BOT_HUMANIZE_ACCOUNTS` | runner | no | Comma list of account ids that get the `BOT_HUMANIZE` flags. Empty: every account. |
 | `DISCORD_TOKEN` | runner | no | Discord bot token. Enables the Discord plugins. The runner opens one Discord connection with it for all bots; the bots never receive the token ([architecture.md](../architecture.md#discord)). |
 | `RESEND_API_KEY` | api | no | Resend API key. Without it the API logs each email (link included) instead of sending it, so verification and reset links only reach the log. |
-| `EMAIL_FROM` | api | with the key | Sender, e.g. `GGE Bot <noreply@example.com>`. Its domain must be verified in Resend. |
+| `EMAIL_FROM` | api | with the key | Sender, e.g. `NeiseBot <noreply@example.com>`. Its domain must be verified in Resend. |
 | `SUPPORT_EMAIL` | api | no | Inbox the docs site's Contact form mails to. The mail goes out through Resend, so it needs a working `RESEND_API_KEY`. Empty: `POST /contact` answers 503 and the form says contact is unavailable. |
 | `TURNSTILE_SECRET_KEY` | api | no | Cloudflare Turnstile secret. Set it together with `VITE_TURNSTILE_SITE_KEY` to require a captcha on signup and on the docs Contact form. Empty turns the captcha off. |
 | `VITE_TURNSTILE_SITE_KEY` | web (build) | no | Turnstile site key, baked into the player app and the docs site at build time (compose also passes it to the docs build as `PUBLIC_TURNSTILE_SITE_KEY`). Empty hides the widget, so leave both unset or set both. |

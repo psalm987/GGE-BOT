@@ -1,3 +1,5 @@
+export {}
+
 const calm = matchMedia("(prefers-reduced-motion: reduce)")
 
 // Scenes off screen hold still.
