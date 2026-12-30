@@ -24,8 +24,5 @@
   "value.none": "Yok",
   "value.never": "Hiçbir zaman",
   "validation.email": "Geçerli bir e-posta gir",
-  "error.generic": "Bir şeyler ters gitti. Tekrar dene.",
-  "plan.basic": "Temel",
-  "plan.team": "Takım",
-  "plan.teamName": "Takım {{seats, number}}"
+  "error.generic": "Bir şeyler ters gitti. Tekrar dene."
 }

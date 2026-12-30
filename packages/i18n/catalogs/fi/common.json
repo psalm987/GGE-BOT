@@ -24,8 +24,5 @@
   "value.none": "Ei mitään",
   "value.never": "Ei koskaan",
   "validation.email": "Anna kelvollinen sähköpostiosoite",
-  "error.generic": "Jokin meni pieleen. Yritä uudelleen.",
-  "plan.basic": "Perus",
-  "plan.team": "Tiimi",
-  "plan.teamName": "Tiimi {{seats, number}}"
+  "error.generic": "Jokin meni pieleen. Yritä uudelleen."
 }

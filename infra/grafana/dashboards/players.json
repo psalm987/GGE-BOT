@@ -231,8 +231,8 @@
     {
       "id": 6,
       "type": "table",
-      "title": "Accounts outside their owner's plan",
-      "description": "The plan rule (entitledAccountIds in @gge/contracts) in SQL: a player's oldest max_bots counted accounts by (created_at, id) may run, with their event twins; admins run all. Rows here can't run; one that is wanted running was left by a lowered limit or a demotion, and the runner refuses it.",
+      "title": "Accounts over their owner's bot limit, while licences are off",
+      "description": "The rule while billing is off (entitledAccountIds in @gge/contracts) in SQL: a player's oldest max_bots counted accounts by (created_at, id) may run, with their event twins; admins run all. Rows here can't run; one that is wanted running was left by a lowered limit or a demotion, and the runner refuses it. Empty once billing is live, when licences decide.",
       "gridPos": {
         "x": 0,
         "y": 17,
@@ -255,7 +255,38 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "with counted as ( select a.id, a.owner_id, a.created_at from game_accounts a where not (a.external_event and exists ( select 1 from game_accounts m where m.owner_id = a.owner_id and m.server_id = a.server_id and lower(m.name) = lower(a.name) and not m.external_event))), slots as (select id, row_number() over (partition by owner_id order by created_at, id) as slot from counted), placed as ( select a.id, a.owner_id, a.name, a.server_id, a.external_event, a.desired_state, coalesce(s.slot, (select ms.slot from game_accounts m join slots ms on ms.id = m.id where m.owner_id = a.owner_id and m.server_id = a.server_id and lower(m.name) = lower(a.name) and not m.external_event)) as slot from game_accounts a left join slots s on s.id = a.id) select u.username as owner, u.max_bots as plan, p.name as account, sv.label as server, p.external_event as \"event twin\", p.slot as \"position by age\", p.desired_state as wanted, st.actual_state as state from placed p join users u on u.id = p.owner_id join servers sv on sv.id = p.server_id left join bot_status st on st.account_id = p.id where u.role = 'user' and p.slot > greatest(u.max_bots, 0) order by u.username, p.slot, p.external_event"
+          "rawSql": "with counted as ( select a.id, a.owner_id, a.created_at from game_accounts a where not (a.external_event and exists ( select 1 from game_accounts m where m.owner_id = a.owner_id and m.server_id = a.server_id and lower(m.name) = lower(a.name) and not m.external_event))), slots as (select id, row_number() over (partition by owner_id order by created_at, id) as slot from counted), placed as ( select a.id, a.owner_id, a.name, a.server_id, a.external_event, a.desired_state, coalesce(s.slot, (select ms.slot from game_accounts m join slots ms on ms.id = m.id where m.owner_id = a.owner_id and m.server_id = a.server_id and lower(m.name) = lower(a.name) and not m.external_event)) as slot from game_accounts a left join slots s on s.id = a.id) select u.username as owner, u.max_bots as \"bot limit\", p.name as account, sv.label as server, p.external_event as \"event twin\", p.slot as \"position by age\", p.desired_state as wanted, st.actual_state as state from placed p join users u on u.id = p.owner_id join servers sv on sv.id = p.server_id left join bot_status st on st.account_id = p.id where not (select billing_live from app_settings) and u.role = 'user' and p.slot > greatest(u.max_bots, 0) order by u.username, p.slot, p.external_event"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Players' licences",
+      "description": "licenceState in @gge/contracts in SQL, counted for each player: running now, next on an account, waiting for the bot's first sign-in, and unused. Which game account a licence is on isn't shown: Grafana can't read account_hash or a licence's code. Players with none of these are left out.",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gge-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "with l as (select coalesce(used_by, holder_id) as player, used_at, starts_at, ends_at from licences where revoked_at is null and (ends_at is null or ends_at > now())) select u.username as player, count(*) filter (where l.starts_at <= now()) as running, count(*) filter (where l.starts_at > now()) as next, count(*) filter (where l.used_at is not null and l.starts_at is null) as waiting, count(*) filter (where l.used_at is null) as unused, min(l.ends_at) filter (where l.starts_at <= now()) as \"first ends\" from l join users u on u.id = l.player group by u.username order by \"first ends\" nulls last, u.username"
         }
       ]
     }

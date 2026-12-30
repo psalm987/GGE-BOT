@@ -24,8 +24,5 @@
   "value.none": "Nėra",
   "value.never": "Niekada",
   "validation.email": "Įveskite tinkamą el. pašto adresą",
-  "error.generic": "Kažkas nepavyko. Bandykite dar kartą.",
-  "plan.basic": "Bazinis",
-  "plan.team": "Komanda",
-  "plan.teamName": "Komanda {{seats, number}}"
+  "error.generic": "Kažkas nepavyko. Bandykite dar kartą."
 }

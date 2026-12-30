@@ -24,8 +24,5 @@
   "value.none": "Žádné",
   "value.never": "Nikdy",
   "validation.email": "Zadejte platný e-mail",
-  "error.generic": "Něco se pokazilo. Zkuste to znovu.",
-  "plan.basic": "Základní",
-  "plan.team": "Tým",
-  "plan.teamName": "Tým {{seats, number}}"
+  "error.generic": "Něco se pokazilo. Zkuste to znovu."
 }

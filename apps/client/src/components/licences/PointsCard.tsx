@@ -25,7 +25,6 @@ export function PointsCard({ points, focus }: { points: PointsSummary | undefine
     if (!points)
         return <ParchmentCard title={t("plan.points.title")} style={{ height: "100%" }}><Skeleton active paragraph={{ rows: 3 }} /></ParchmentCard>
     const standing = pointsStanding(points.balance, points.cost)
-    const reward = t("licences.pointsReward", { days: LICENCE_DAYS })
     const spend = () => {
         attempt.current ??= crypto.randomUUID()
         redeem.mutate({ idempotencyKey: attempt.current })
@@ -42,10 +41,10 @@ export function PointsCard({ points, focus }: { points: PointsSummary | undefine
                     <Progress percent={(standing.toward / points.cost) * 100} showInfo={false} strokeColor={palette.primary} railColor={palette.raised}
                         aria-label={t("plan.points.progressLabel")} />
                     <Typography.Text type="secondary">
-                        {standing.canRedeem ? t("plan.points.ready", { reward }) : t("plan.points.toward", { have: standing.toward, cost: points.cost, reward })}
+                        {standing.canRedeem ? t("licences.points.ready") : t("licences.points.toward", { have: standing.toward, cost: points.cost, days: LICENCE_DAYS })}
                     </Typography.Text>
                 </div>
-                <Popconfirm title={t("plan.points.confirm", { cost: points.cost, reward })} okText={t("plan.points.redeem")} onConfirm={spend} disabled={!standing.canRedeem}>
+                <Popconfirm title={t("licences.points.confirm", { cost: points.cost })} okText={t("plan.points.redeem")} onConfirm={spend} disabled={!standing.canRedeem}>
                     <Button size="large" block loading={redeem.isPending} disabled={!standing.canRedeem} aria-describedby={standing.canRedeem ? undefined : "points-why"}>
                         {t("plan.points.redeem")}
                     </Button>
@@ -56,8 +55,7 @@ export function PointsCard({ points, focus }: { points: PointsSummary | undefine
                     </Typography.Text>
                 )}
                 {redeem.data && (
-                    <Alert type="success" showIcon role="status"
-                        title={t("plan.points.done", { reward })} />
+                    <Alert type="success" showIcon role="status" title={t("licences.points.done")} />
                 )}
                 <Typography.Text type="secondary" style={{ fontSize: 13 }}>{t("plan.points.earn")}</Typography.Text>
             </div>

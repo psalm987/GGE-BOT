@@ -24,8 +24,5 @@
   "value.none": "Puudub",
   "value.never": "Mitte kunagi",
   "validation.email": "Sisesta kehtiv e-posti aadress",
-  "error.generic": "Midagi läks valesti. Proovi uuesti.",
-  "plan.basic": "Põhi",
-  "plan.team": "Tiim",
-  "plan.teamName": "Tiim {{seats, number}}"
+  "error.generic": "Midagi läks valesti. Proovi uuesti."
 }

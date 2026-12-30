@@ -62,3 +62,27 @@ test("each deploy is one marker, however many runs it ended", async () => {
     ], deploys)
     expect(rows.map(row => row.text)).toEqual(["2 bot run(s) ended by a deploy"])
 })
+
+const licencesSql = dashboard("players").panels.find(panel => panel.title == "Players' licences")!.targets[0]!.rawSql!
+
+test("the players dashboard counts each player's licences by state, and leaves out ended and cancelled ones", async () => {
+    const client = await db.$pool.connect()
+    try {
+        await client.query("begin")
+        await client.query("create temporary table users (id int, username text) on commit drop")
+        await client.query("create temporary table licences (holder_id int, used_by int, used_at timestamptz, starts_at timestamptz, ends_at timestamptz, revoked_at timestamptz) on commit drop")
+        await client.query("insert into users values (1, 'alice'), (2, 'bob'), (3, 'carol')")
+        await client.query(`insert into licences values
+            (1, null, null, null, null, null),
+            (1, null, null, null, null, now()),
+            (1, 1, now(), now() - interval '1 day', now() + interval '27 days', null),
+            (1, 1, now(), now() + interval '27 days', now() + interval '55 days', null),
+            (1, 2, now(), null, null, null),
+            (3, 3, now(), now() - interval '9 days', now() - interval '1 day', null)`)
+        const { rows } = await client.query(licencesSql)
+        expect(rows.map(row => [row.player, row.running, row.next, row.waiting, row.unused].map(String))).toEqual([["alice", "1", "1", "0", "1"], ["bob", "0", "0", "1", "0"]])
+    } finally {
+        await client.query("rollback")
+        client.release()
+    }
+})

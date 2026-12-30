@@ -24,8 +24,5 @@
   "value.none": "لا شيء",
   "value.never": "أبدًا",
   "validation.email": "أدخل بريدًا إلكترونيًا صالحًا",
-  "error.generic": "حدث خطأ ما. أعد المحاولة.",
-  "plan.basic": "الأساسية",
-  "plan.team": "الفريق",
-  "plan.teamName": "الفريق {{seats, number}}"
+  "error.generic": "حدث خطأ ما. أعد المحاولة."
 }

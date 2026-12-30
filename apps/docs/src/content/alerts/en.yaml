@@ -7,13 +7,13 @@ crash_loop:
 shutoff:
   fix: "Nothing is wrong. Your shutoff timer stopped the bot on schedule. Press Start when you want it back."
 trial_started:
-  fix: "Nothing to do. Use the days to see if the bot fits your play. Pick a plan before the trial ends."
+  fix: "Nothing to do. Use the days to see if the bot fits your play. Get a licence before the trial ends."
 plan_expiring:
-  fix: "Renew before the date in the alert, or redeem a code. Your bots keep running until then."
+  fix: "Use another licence on the game account before the date in the alert. Its bot keeps running until then."
 plan_expired:
-  fix: "Renew or redeem a code on the Plan page. Your bots start again by themselves once the plan is active."
+  fix: "Use another licence on the game account. Its bot starts again by itself."
 purchase_completed:
-  fix: "Nothing to do. Find your plan time, points and codes on the Plan page. Share a single-use code only with someone you trust."
+  fix: "Nothing to do. Find your licences, their codes and your points on the Licences page. Whoever enters a code gets the licence, so send it only to the player it is for."
 incoming_attack:
   fix: "Nothing to do if Auto Station is on. It moves your troops out before the attack lands. Check the next alert to see how it went."
 station_result.stationed:

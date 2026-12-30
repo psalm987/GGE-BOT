@@ -9,8 +9,8 @@ export const GRAFANA_ROLE = "grafana_ro"
 const SECRET_TABLES = new Set(["sessions", "email_tokens", "login_challenges", "user_totp", "recovery_codes"])
 /** A sealed, hashed, encrypted or salted value, including one in a column added later. */
 const SECRET_COLUMN = /_(sealed|hash|enc|salt)$/
-/** Other columns Grafana never reads: players' addresses, and audit details, which can hold an IP or an email. */
-const PRIVATE_COLUMNS = new Set(["users.email", "users.email_canonical", "audit_log.meta"])
+/** Other columns Grafana never reads: players' addresses, audit details, which can hold an IP or an email, and licence codes, which work for whoever enters them. */
+const PRIVATE_COLUMNS = new Set(["users.email", "users.email_canonical", "audit_log.meta", "licences.code"])
 
 const hidden = (table: string, column: string) => SECRET_COLUMN.test(column) || PRIVATE_COLUMNS.has(`${table}.${column}`)
 

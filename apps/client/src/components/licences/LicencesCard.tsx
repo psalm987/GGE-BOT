@@ -5,6 +5,7 @@ import type { Licence, LicenceState, PublicAccount } from "@gge/contracts"
 import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { formatWhen } from "../../alert-banners.ts"
 import { codesCsv, groupLicences } from "../../licence-model.ts"
+import { ScrollBox } from "./ScrollBox.tsx"
 import type { LicenceUse } from "./UseLicence.tsx"
 
 const STATE_COLOR: Record<LicenceState, string> = { unused: "gold", waiting: "blue", queued: "blue", running: "green", ended: "default", cancelled: "default" }
@@ -58,34 +59,41 @@ export function LicencesCard({ licences, accounts, admin, onUse }: { licences: L
                     </Flex>
                 </Flex>
             )}
-            <Table<Licence> rowKey="id" dataSource={unused} size="middle" scroll={{ x: 560 }} pagination={pagination(unused)}
-                columns={[
-                    what,
-                    {
-                        title: t("plan.codes.col.code"), key: "code",
-                        render: (_, l) => l.code && (
+            {/* One column, so that the code and its buttons fit a phone by wrapping. */}
+            <Table<Licence> rowKey="id" dataSource={unused} size="middle" showHeader={false} pagination={pagination(unused)}
+                columns={[{
+                    key: "licence",
+                    render: (_, l) => (
+                        <Flex wrap gap="4px 12px" align="center" justify="space-between">
+                            <div>
+                                {l.code && <div><code className="gge-code">{l.code}</code></div>}
+                                {what.render(null, l)}
+                            </div>
                             <Flex align="center" gap={4}>
-                                <code className="gge-code">{l.code}</code>
-                                <Tooltip title={t("plan.codes.copy")}><Button type="text" icon={<CopyOutlined />} aria-label={t("plan.codes.copyCode", { code: l.code })} onClick={() => void copy(l.code!, t("plan.codes.copied"))} /></Tooltip>
-                                <Tooltip title={t("plan.codes.copyLink")}><Button type="text" icon={<LinkOutlined />} aria-label={t("plan.codes.copyLinkFor", { code: l.code })} onClick={() => void copy(shareLink(l.code!), t("plan.codes.linkCopied"))} /></Tooltip>
+                                {l.code && (
+                                    <>
+                                        <Tooltip title={t("plan.codes.copy")}><Button type="text" icon={<CopyOutlined />} aria-label={t("plan.codes.copyCode", { code: l.code })} onClick={() => void copy(l.code!, t("plan.codes.copied"))} /></Tooltip>
+                                        <Tooltip title={t("plan.codes.copyLink")}><Button type="text" icon={<LinkOutlined />} aria-label={t("plan.codes.copyLinkFor", { code: l.code })} onClick={() => void copy(shareLink(l.code!), t("plan.codes.linkCopied"))} /></Tooltip>
+                                    </>
+                                )}
+                                <Button type="primary" ghost onClick={() => onUse({ licenceId: l.id })}>{t("licences.unused.use")}</Button>
                             </Flex>
-                        ),
-                    },
-                    { title: "", key: "use", align: "right", width: 90, render: (_, l) => <Button type="primary" ghost onClick={() => onUse({ licenceId: l.id })}>{t("licences.unused.use")}</Button> },
-                ]} />
+                        </Flex>
+                    ),
+                }]} />
         </>
     )
-    const table = (rows: Licence[], columns: Parameters<typeof Table<Licence>>[0]["columns"], emptyTitle: string, emptyHint: string) => rows.length === 0
+    const table = (rows: Licence[], columns: Parameters<typeof Table<Licence>>[0]["columns"], name: string, emptyTitle: string, emptyHint: string) => rows.length === 0
         ? <CrestEmpty title={emptyTitle} hint={emptyHint} />
-        : <Table<Licence> rowKey="id" dataSource={rows} size="middle" scroll={{ x: 560 }} pagination={pagination(rows)} columns={columns} />
+        : <ScrollBox label={name}><Table<Licence> rowKey="id" dataSource={rows} size="middle" style={{ minWidth: 560 }} pagination={pagination(rows)} columns={columns} /></ScrollBox>
     const label = (text: string, count: number) => count ? `${text} (${count})` : text
 
     return (
         <ParchmentCard title={t("licences.title")} style={{ height: "100%" }}>
             <Tabs defaultActiveKey={unused.length || !onAccounts.length ? "unused" : "accounts"} items={[
                 { key: "unused", label: label(t("licences.tab.unused"), unused.length), children: unusedTab },
-                { key: "accounts", label: label(t("licences.tab.accounts"), onAccounts.length), children: table(onAccounts, [account, what, time, state], t("licences.accounts.emptyTitle"), t("licences.accounts.emptyHint")) },
-                { key: "past", label: label(t("licences.tab.past"), past.length), children: table(past, [what, time, state], t("licences.past.emptyTitle"), t("licences.past.emptyHint")) },
+                { key: "accounts", label: label(t("licences.tab.accounts"), onAccounts.length), children: table(onAccounts, [account, what, time, state], t("licences.tab.accounts"), t("licences.accounts.emptyTitle"), t("licences.accounts.emptyHint")) },
+                { key: "past", label: label(t("licences.tab.past"), past.length), children: table(past, [what, time, state], t("licences.tab.past"), t("licences.past.emptyTitle"), t("licences.past.emptyHint")) },
             ]} />
         </ParchmentCard>
     )

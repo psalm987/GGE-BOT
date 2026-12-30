@@ -24,8 +24,5 @@
   "value.none": "Nav",
   "value.never": "Nekad",
   "validation.email": "Ievadi derīgu e-pasta adresi",
-  "error.generic": "Kaut kas nogāja greizi. Mēģini vēlreiz.",
-  "plan.basic": "Pamata",
-  "plan.team": "Komanda",
-  "plan.teamName": "Komanda {{seats, number}}"
+  "error.generic": "Kaut kas nogāja greizi. Mēģini vēlreiz."
 }

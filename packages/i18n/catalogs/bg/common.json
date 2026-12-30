@@ -24,8 +24,5 @@
   "value.none": "Няма",
   "value.never": "Никога",
   "validation.email": "Въведете валиден имейл",
-  "error.generic": "Нещо се обърка. Опитайте пак.",
-  "plan.basic": "Основен",
-  "plan.team": "Екип",
-  "plan.teamName": "Екип {{seats, number}}"
+  "error.generic": "Нещо се обърка. Опитайте пак."
 }

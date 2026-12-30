@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from "react-router"
 import type { PublicAccount } from "@gge/contracts"
 import { CrestEmpty, messageOf } from "@gge/ui"
 import { useCantRunHint, useSetDesiredState } from "../account-state.ts"
-import { orpc, queryClient } from "../api.ts"
+import { orpc } from "../api.ts"
 import { useMe } from "../auth.tsx"
 import { AccountDrawer } from "../components/AccountDrawer.tsx"
 import { AccountCard } from "../components/AccountCard.tsx"
@@ -45,7 +45,6 @@ export function Dashboard() {
     }, [wantsAdd, setParams])
 
     const serverLabel = useMemo(() => new Map(servers.data?.map(s => [s.id, s.label])), [servers.data])
-    const listKey = orpc.accounts.list.queryKey()
 
     const setState = useSetDesiredState()
     const remove = useMutation(orpc.accounts.remove.mutationOptions({

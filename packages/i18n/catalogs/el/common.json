@@ -24,8 +24,5 @@
   "value.none": "Κανένα",
   "value.never": "Ποτέ",
   "validation.email": "Εισάγετε έγκυρο email",
-  "error.generic": "Κάτι πήγε στραβά. Δοκιμάστε ξανά.",
-  "plan.basic": "Βασικό",
-  "plan.team": "Ομάδα",
-  "plan.teamName": "Ομάδα {{seats, number}}"
+  "error.generic": "Κάτι πήγε στραβά. Δοκιμάστε ξανά."
 }
