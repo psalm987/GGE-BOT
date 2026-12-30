@@ -9,10 +9,10 @@ import { orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
 import { AuditTable } from "../components/AuditTable.tsx"
 import { UserAccounts } from "../components/UserAccounts.tsx"
-import { UserPlanPanel } from "../components/UserPlanPanel.tsx"
+import { UserLicencesPanel } from "../components/UserLicencesPanel.tsx"
 import { AttackCapSelect, BotLimitInput, UserActionButtons, useUserActions } from "../components/UserControls.tsx"
 
-const TABS = ["profile", "plan", "accounts", "audit"] as const
+const TABS = ["profile", "licences", "accounts", "audit"] as const
 type Tab = (typeof TABS)[number]
 
 const codeOf = (error: unknown) => (error as { code?: string } | null)?.code
@@ -67,7 +67,7 @@ export function UserDetail() {
                                         },
                                         { key: "role", label: t("userDetail.role"), children: u.role === "admin" ? <Tag icon={<CrownOutlined />} color="gold">{t("role.admin")}</Tag> : <Tag icon={<UserOutlined />}>{t("role.player")}</Tag> },
                                         { key: "status", label: tc("field.status"), children: u.status === "active" ? <Tag color="green">{t("status.active")}</Tag> : <Tag color="red">{t("status.disabled")}</Tag> },
-                                        { key: "limit", label: t("userDetail.planLimit"), children: <>{u.accountCount} / <BotLimitInput user={u} actions={actions} /> {t("userDetail.botsSuffix")}</> },
+                                        { key: "limit", label: t("userDetail.botLimit"), children: <>{u.accountCount} / <BotLimitInput user={u} actions={actions} /> {t("userDetail.botsSuffix")}</> },
                                         { key: "attack", label: t("userDetail.attackPlugins"), children: <AttackCapSelect user={u} actions={actions} /> },
                                         { key: "2fa", label: t("userDetail.twoFactor"), children: u.totpEnabled ? <Tag color="green">{t("userDetail.enabled")}</Tag> : <Tag>{t("userDetail.notSetUp")}</Tag> },
                                         { key: "created", label: t("userDetail.created"), children: dayjs(u.createdAt).format("D MMM YYYY HH:mm") },
@@ -80,7 +80,7 @@ export function UserDetail() {
                                 </>
                             ),
                         },
-                        { key: "plan", label: t("userDetail.plan"), children: <UserPlanPanel userId={u.id} username={u.username} isAdmin={u.role === "admin"} /> },
+                        { key: "licences", label: t("userDetail.licences"), children: <UserLicencesPanel userId={u.id} username={u.username} isAdmin={u.role === "admin"} /> },
                         { key: "accounts", label: tc("nav.accounts"), children: <UserAccounts userId={u.id} /> },
                         { key: "audit", label: t("nav.audit"), children: <AuditTable actorId={u.id} targetId={u.id} emptyHint={t("userDetail.auditEmpty")} /> },
                     ] satisfies { key: Tab; label: string; children: React.ReactNode }[]} />

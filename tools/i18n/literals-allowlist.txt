@@ -3,4 +3,4 @@
 "NeiseBot"
 "you@example.com"
 "xxxxx-xxxxx"
-apps/client/src/components/plan/RedeemCodeCard.tsx: "GGE-XXXX-XXXX-XXXX"
+apps/client/src/components/licences/RedeemCodeCard.tsx: "GGE-XXXX-XXXX-XXXX"

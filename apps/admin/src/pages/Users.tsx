@@ -11,16 +11,16 @@ import { AdminPage, QueryError } from "../components/AdminPage.tsx"
 import { useListParams } from "../components/useListParams.ts"
 import { AttackCapSelect, BotLimitInput, UserActionButtons, useUserActions, type UserRow as Row } from "../components/UserControls.tsx"
 
-const FILTERS = { role: ["user", "admin"], status: ["active", "disabled"], plan: ["trial", "expiring", "none"] } as const
+const FILTERS = { role: ["user", "admin"], status: ["active", "disabled"], licence: ["trial", "expiring", "none"] } as const
 const EXPIRING_MS = 7 * 24 * 60 * 60 * 1000
 
 export function Users() {
     const { t } = useTranslation("admin")
     const { t: tc } = useTranslation("common")
     const list = useListParams(FILTERS)
-    const { role, status, plan } = list.values
+    const { role, status, licence } = list.values
     const users = useQuery(orpc.users.list.queryOptions({
-        input: { search: list.search || undefined, role, status, plan, limit: list.size, offset: list.offset },
+        input: { search: list.search || undefined, role, status, licence, limit: list.size, offset: list.offset },
         placeholderData: keepPreviousData,
     }))
     const rows = users.data?.items ?? []
@@ -40,13 +40,13 @@ export function Users() {
                         options={[{ value: "user", label: t("role.player") }, { value: "admin", label: t("role.admin") }]} onChange={value => list.setFilter("role", value)} />
                     <Select allowClear placeholder={t("users.statusPlaceholder")} aria-label={t("users.filterStatus")} style={{ width: 120 }} value={status}
                         options={[{ value: "active", label: t("status.active") }, { value: "disabled", label: t("status.disabled") }]} onChange={value => list.setFilter("status", value)} />
-                    <Select allowClear placeholder={t("users.planPlaceholder")} aria-label={t("users.filterPlan")} style={{ width: 170 }} value={plan}
-                        options={[{ value: "trial", label: t("users.plan.trial") }, { value: "expiring", label: t("users.plan.expiring") }, { value: "none", label: t("users.plan.none") }]}
-                        onChange={value => list.setFilter("plan", value)} />
+                    <Select allowClear placeholder={t("users.col.licences")} aria-label={t("users.filterLicence")} style={{ width: 170 }} value={licence}
+                        options={[{ value: "trial", label: t("users.licence.trial") }, { value: "expiring", label: t("users.licence.expiring") }, { value: "none", label: t("users.licence.none") }]}
+                        onChange={value => list.setFilter("licence", value)} />
                 </Flex>
             } title={t("users.players")}>
                 {!users.isPending && !users.error && total === 0 ? (
-                    <CrestEmpty title={t("users.emptyTitle")} hint={list.search || role || status || plan ? t("list.tryDifferent") : t("users.emptyHint")} />
+                    <CrestEmpty title={t("users.emptyTitle")} hint={list.search || role || status || licence ? t("list.tryDifferent") : t("users.emptyHint")} />
                 ) : (
                     <Table<Row> rowKey="id" loading={users.isFetching} dataSource={rows} scroll={{ x: 1560 }}
                         pagination={{ current: list.page, pageSize: list.size, total, showSizeChanger: true, showTotal: n => t("users.total", { count: n }), hideOnSinglePage: total <= Math.min(list.size, 10) }}
@@ -57,15 +57,15 @@ export function Users() {
                             { title: t("users.col.role"), dataIndex: "role", render: (role: Row["role"]) => role === "admin" ? <Tag icon={<CrownOutlined />} color="gold">{t("role.admin")}</Tag> : <Tag icon={<UserOutlined />}>{t("role.player")}</Tag> },
                             { title: tc("field.status"), dataIndex: "status", render: (s: Row["status"]) => s === "active" ? <Tag color="green">{t("status.active")}</Tag> : <Tag color="red">{t("status.disabled")}</Tag> },
                             {
-                                title: t("users.col.plan"), dataIndex: "plan", width: 130,
-                                render: (p: Row["plan"], u) => p
-                                    ? <Space size={4}>{tc(`plan.${p.planId}`)}{p.isTrial && <Tag color="gold">{t("users.trial")}</Tag>}</Space>
+                                title: t("users.col.licences"), dataIndex: "licensed", width: 130,
+                                render: (licensed: Row["licensed"], u) => licensed
+                                    ? <Space size={4}>{licensed.accounts}{licensed.onTrial && <Tag color="gold">{t("users.trial")}</Tag>}</Space>
                                     : <Typography.Text type="secondary">{u.role === "admin" ? t("users.planNotNeeded") : tc("value.none")}</Typography.Text>,
                             },
                             {
                                 title: t("users.col.ends"), key: "ends", width: 140,
-                                render: (_, u) => u.plan
-                                    ? <Typography.Text type={u.plan.endsAt.getTime() - Date.now() < EXPIRING_MS ? "warning" : undefined}>{dayjs(u.plan.endsAt).format("D MMM YYYY")}</Typography.Text>
+                                render: (_, { licensed }) => licensed?.nextEnd
+                                    ? <Typography.Text type={licensed.nextEnd.getTime() - Date.now() < EXPIRING_MS ? "warning" : undefined}>{dayjs(licensed.nextEnd).format("D MMM YYYY")}</Typography.Text>
                                     : null,
                             },
                             {
