@@ -31,8 +31,8 @@ export function useCantRunHint() {
     const { t } = useTranslation("client")
     const me = useMe().data
     const needsLicences = useNeedsLicences()
-    if (!me || me.role === "admin") return undefined
     if (needsLicences) return t(NO_LICENCE, { ns: "errors" })
+    if (!me || me.role === "admin") return undefined
     const runs = planRunsMessage(me.accountLimit)
     return t(runs.key, { ns: "errors", ...runs.params })
 }

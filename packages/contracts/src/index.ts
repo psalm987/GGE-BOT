@@ -262,6 +262,11 @@ export const adminContract = {
         setStatus: oc.input(Id.extend({ status: UserStatus })).output(z.void()),
         setRole: oc.input(Id.extend({ role: Role })).output(z.void()),
         setMaxBots: oc.input(Id.extend({ maxBots: z.number().int().min(0).max(50) })).output(z.void()),
+        /**
+         * Turns billing on or off for one user. Refused with data.code BILLING_NOT_LIVE while billing is off for everyone.
+         * Turning it on stops no bot: an account that may run and has no time gets the trial or 7 days, as going live does.
+         */
+        setBilling: oc.input(Id.extend({ billed: z.boolean() })).output(z.void()),
         /** null clears the override, so the user follows the global default. */
         setAttackPluginCap: oc.input(Id.extend({ cap: AttackPluginCap.nullable() })).output(z.void()),
         revokeSessions: oc.input(Id).output(z.void()),
@@ -276,7 +281,8 @@ export const adminContract = {
     billing: {
         status: oc.output(BillingStatus),
         /**
-         * Turning on is refused with data.code PAYSTACK_NOT_CONFIGURED until the API has a Paystack key, and gives every
+         * Turning on is refused with data.code PAYSTACK_NOT_CONFIGURED until the API has a Paystack key, or
+         * BILLING_NOT_READY until the price and the other settings are valid (see `missing` in the status). It gives every
          * active, verified player who has had no trial theirs. Every bot that may run keeps running: an account the trial
          * doesn't cover gets 7 days. Turning off puts every player back on users.max_bots and changes no data.
          */

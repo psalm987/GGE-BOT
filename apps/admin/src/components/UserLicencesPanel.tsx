@@ -15,7 +15,7 @@ const CANCELLABLE = new Set<LicenceState>(["unused", "waiting", "queued"])
 const at = (date: Date) => dayjs(date).format("D MMM YY, HH:mm")
 
 /** One player's licences and points as an admin runs them, each change audited by the API. */
-export function UserLicencesPanel({ userId, username, isAdmin }: { userId: string; username: string; isAdmin: boolean }) {
+export function UserLicencesPanel({ userId, username, billed }: { userId: string; username: string; billed: boolean }) {
     const { message } = App.useApp()
     const { t } = useTranslation("admin")
     const { t: tc } = useTranslation("common")
@@ -61,7 +61,7 @@ export function UserLicencesPanel({ userId, username, isAdmin }: { userId: strin
 
     return (
         <>
-            {isAdmin && <Typography.Paragraph type="secondary">{t("userPlan.adminNoPlan")}</Typography.Paragraph>}
+            {!billed && <Typography.Paragraph type="secondary">{t("userPlan.adminNoPlan")}</Typography.Paragraph>}
             <Descriptions bordered size="small" items={[{
                 key: "points", label: t("userPlan.points"),
                 children: <Space><strong style={{ color: points.balance < 0 ? palette.crimson : undefined }}>{points.balance}</strong>

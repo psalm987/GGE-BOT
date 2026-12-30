@@ -24,7 +24,7 @@ export function Licences() {
     const config = useBillingConfig()
     const focus = useSearchParams()[0].get("focus")
     const [use, setUse] = useState<LicenceUse | null>(null)
-    const open = admin || !!config.data?.billingLive
+    const open = admin || !!config.data?.needsLicences
     const licences = useQuery({ ...orpc.billing.licences.queryOptions(), enabled: open })
     const accounts = useQuery(orpc.accounts.list.queryOptions())
     const points = useQuery({ ...orpc.billing.points.queryOptions({ input: { limit: 50 } }), enabled: open })
@@ -39,7 +39,7 @@ export function Licences() {
                 <Alert type="info" showIcon title={t("plan.adminPreview")} style={{ marginBottom: 16 }} />
             )}
             <Row gutter={[16, 16]} className="gge-licences">
-                <Col xs={24} lg={16}><LicencesCard licences={licences.data} accounts={accounts.data ?? []} admin={admin} onUse={setUse} /></Col>
+                <Col xs={24} lg={16}><LicencesCard licences={licences.data} accounts={accounts.data ?? []} admin={!config.data?.needsLicences} onUse={setUse} /></Col>
                 <Col xs={24} lg={8}><BuyCard config={config.data} /></Col>
                 <Col xs={24} lg={12}><RedeemCodeCard focus={focus === "redeem"} onUse={setUse} /></Col>
                 <Col xs={24} lg={12}><PointsCard points={points.data} focus={focus === "points"} /></Col>

@@ -57,6 +57,7 @@ export const ERRORS = {
     PAYMENTS_DISABLED: [],
     BILLING_NOT_LIVE: [],
     PAYSTACK_NOT_CONFIGURED: [],
+    BILLING_NOT_READY: [],
     PLAN_LIMIT: ["context", "count"],
     TRIAL_GAME_ACCOUNT_USED: [],
     NO_LICENCE: [],

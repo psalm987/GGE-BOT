@@ -50,11 +50,11 @@ export async function alertsFor(db: Reader, userId: string, now = new Date()): P
         blockedPluginsOf(db, userId),
     ])
     const owner = row!
-    const { billingLive, accounts, mainOf, cover } = await loadStanding(db, [owner], now)
+    const { billed, accounts, mainOf, cover } = await loadStanding(db, [owner], now)
     const shown = { ending: null, noLicence: null, overLimit: null, points: null, blockedPlugins, announcements: live }
-    if (owner.role === "admin")
-        return shown
-    if (!billingLive) {
+    if (!billed.has(userId)) {
+        if (owner.role === "admin")
+            return shown
         const counted = countedAccounts(accounts)
         return { ...shown, overLimit: counted > owner.maxBots ? { limit: owner.maxBots, counted } : null }
     }

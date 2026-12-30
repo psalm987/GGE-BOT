@@ -54,6 +54,7 @@ describe("with a Paystack key", () => {
 
         const signIn = (userId: string, name: string) => api.db.transaction(tx => recordSignIn(tx, userId, { serverId: 26, name }))
         const statesOf = async (p: Awaited<ReturnType<Api["player"]>>) => (await p.api.accounts.list()).map(a => ({ id: a.id, entitled: a.entitled, desiredState: a.desiredState }))
+        beforeAll(() => api.db.update(appSettings).set({ licencePriceMinor: 849, licenceCurrency: "USD" }))
         const goLive = () => admin.api.billing.setLive({ live: true })
 
         test("gives every active, verified player one trial, and starts it on the account that runs", async () => {
@@ -69,7 +70,7 @@ describe("with a Paystack key", () => {
 
             const before = await admin.api.billing.status()
             expect(before).toMatchObject({ billingLive: false, paystackConfigured: true })
-            expect(await goLive()).toEqual({ billingLive: true, paystackConfigured: true, paystackMode: "test", usersGettingTrial: 0 })
+            expect(await goLive()).toEqual({ billingLive: true, missing: [], paystackConfigured: true, paystackMode: "test", usersGettingTrial: 0 })
 
             const trials = await api.db.select().from(licences).where(eq(licences.source, "trial"))
             expect(trials).toHaveLength(before.usersGettingTrial)

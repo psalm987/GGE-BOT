@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
-import { appSettings, gameAccounts, gameLoginHash, gameSignIns, licences, loadStanding, notifications, recordSignIn, trialGameAccounts, users } from "@gge/db"
+import { appSettings, gameAccounts, gameLoginHash, gameSignIns, licences, loadStanding, notifications, ownerColumns, recordSignIn, trialGameAccounts, users } from "@gge/db"
 import {
     cancelLicence, cancelUnstarted, endLicence, giveLicences, grantTrial, listLicences, mintLicences, moveWaiting, refuseLicensed, useCode, useLicence, withLicences,
 } from "../src/services/licences.ts"
@@ -35,7 +35,7 @@ const row = async (id: string) => (await api.db.select().from(licences).where(eq
 const times = async (id: string) => { const { startsAt, endsAt } = await row(id); return [startsAt, endsAt] }
 const use = (userId: string, licenceId: string, accountId: string, at = now) => useLicence(api.db, userId, { licenceId, accountId }, at)
 const standing = async (ids: string[], at = now) =>
-    loadStanding(api.db, await api.db.select({ id: users.id, role: users.role, maxBots: users.maxBots }).from(users).where(sql`${users.id} in ${ids}`), at)
+    loadStanding(api.db, await api.db.select(ownerColumns).from(users).where(sql`${users.id} in ${ids}`), at)
 
 /** A player with one account that the bot has signed in to, and licences used on it one after another. */
 async function queueOf(username: string, count: number) {

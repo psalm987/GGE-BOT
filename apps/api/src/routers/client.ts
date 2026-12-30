@@ -44,7 +44,7 @@ const verified = authed.concat(async ({ context, next }) => {
 })
 
 const billing = verified.concat(async ({ context, next }) => {
-    await requireBillingLive(context.db, context.user.role)
+    await requireBillingLive(context.db, context.user)
     return next()
 })
 
@@ -158,7 +158,7 @@ export const clientRouter = os.router({
         }),
     },
     billing: {
-        config: os.billing.config.use(verified).handler(({ context }) => billingConfig(context, context.user.role)),
+        config: os.billing.config.use(verified).handler(({ context }) => billingConfig(context, context.user)),
         checkout: os.billing.checkout.use(verified).handler(({ context, input }) => {
             if (!context.limits.checkout.hit(`user:${context.user.id}`))
                 throw tooMany()

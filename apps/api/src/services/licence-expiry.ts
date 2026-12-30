@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm"
 import type { FastifyBaseLogger } from "fastify"
 import type { NotificationContent } from "@gge/contracts"
-import { gameAccounts, gameLoginHash, insertNotification, isBillingLive, licences, users, type Db } from "@gge/db"
+import { gameAccounts, gameLoginHash, billedColumn, insertNotification, isBillingLive, licences, users, type Db } from "@gge/db"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -68,7 +68,7 @@ export function licenceNotices(runs: Run[], now: number): Notice[] {
 
 /**
  * Tells players that game accounts' time is about to end, or has. It only notifies: the runner stops a bot at the end of its
- * time and starts it again when time is added. Does nothing while billing is off.
+ * time and starts it again when time is added. Does nothing while billing is off, or for a user it is off for.
  * Several API processes may run it at once; each player is handled by one of them at a time, and each licence is marked with
  * what its player was told, so nothing is sent twice.
  */
@@ -104,7 +104,7 @@ export function createLicenceExpirySweeper({ db, log }: { db: Db; log: FastifyBa
         const due = await db.selectDistinct({ userId: users.id }).from(licences)
             .innerJoin(users, eq(users.id, licences.usedBy))
             .where(and(
-                eq(users.role, "user"), eq(users.status, "active"), isNull(licences.revokedAt),
+                billedColumn, eq(users.status, "active"), isNull(licences.revokedAt),
                 gt(licences.endsAt, new Date(now.getTime() - LICENCE_EXPIRY.endedLookbackDays * DAY_MS)),
                 lte(licences.endsAt, new Date(now.getTime() + windowMs)),
             ))

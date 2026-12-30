@@ -5,7 +5,7 @@ import {
     ACCOUNT_LICENSED, CODE_INVALID, CODE_REVOKED, CODE_USED, LICENCE_CANCELLED, LICENCE_USED, LICENCE_WAITING, TRIAL_GAME_ACCOUNT_USED,
     codeFromBytes, licenceState, normalizeCode, type AdminLicence, type Licence, type LicenceSource,
 } from "@gge/contracts"
-import { appSettings, gameAccounts, gameLoginHash, gameSignIns, isBillingLive, licences, loadStanding, purchases, tellTrialStarted, users, type Db, type GameLogin, type OwnerRow, type Standing } from "@gge/db"
+import { appSettings, gameAccounts, gameLoginHash, gameSignIns, isBilled, licences, loadStanding, purchases, tellTrialStarted, users, type Db, type GameLogin, type OwnerRow, type Standing } from "@gge/db"
 import { audit } from "./audit.ts"
 import { alertsChanged } from "./realtime.ts"
 import { claimTrialAccounts, releaseTrialAccount } from "./trial-guard.ts"
@@ -67,9 +67,9 @@ export async function attach(tx: Tx, licence: LicenceRow, userId: string, login:
         await tellTrialStarted(tx, userId, endsAt)
 }
 
-/** While billing is off no time starts, as in recordSignIn; a go-live starts it. */
+/** While billing is off, or off for this user, no time starts, as in recordSignIn; turning it on starts it. */
 async function signedInBefore(tx: Reader, userId: string, accountHash: string) {
-    if (!await isBillingLive(tx))
+    if (!await isBilled(tx, userId))
         return false
     const [found] = await tx.select({ at: gameSignIns.firstAt }).from(gameSignIns)
         .where(and(eq(gameSignIns.userId, userId), eq(gameSignIns.accountHash, accountHash)))
@@ -267,7 +267,7 @@ export async function giveLicences(db: Db, actorId: string, { userId, count, day
 const GO_LIVE_GIFT_DAYS = 7
 
 /**
- * A go-live's part, called right after it sets the switch, with the players locked in id order. Licences that waited on a
+ * What turning billing on does for the users it now covers, called right after the switch is set, with them locked in id order. Licences that waited on a
  * login the bot has signed in to start, because a running bot won't sign in again. Then every account in `before`, the
  * standing from before the switch, that may run and has no time gets some: the player's trial, or a gift.
  */
@@ -277,7 +277,7 @@ export async function grantGoLive(tx: Tx, players: (OwnerRow & { verified: boole
         .from(gameSignIns)
         .where(and(
             eq(gameSignIns.userId, licences.usedBy), eq(gameSignIns.accountHash, licences.accountHash),
-            isNotNull(licences.usedAt), isNull(licences.startsAt), isNull(licences.revokedAt),
+            inArray(licences.usedBy, players.map(player => player.id)), isNotNull(licences.usedAt), isNull(licences.startsAt), isNull(licences.revokedAt),
         )).returning({ userId: licences.usedBy, source: licences.source, endsAt: licences.endsAt })
     for (const { userId, source, endsAt } of started)
         if (source === "trial")

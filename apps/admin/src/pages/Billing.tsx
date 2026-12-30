@@ -35,17 +35,17 @@ function GoLiveCard({ status }: { status: BillingStatus | undefined }) {
     const [confirming, setConfirming] = useState(false)
     const setLive = useMutation(orpc.billing.setLive.mutationOptions(settle(t("billing.live.changed"))))
     if (!status)
-        return <ParchmentCard title={t("billing.live.title")} style={{ marginBottom: 16 }}><Skeleton active paragraph={{ rows: 2 }} /></ParchmentCard>
+        return <ParchmentCard title={t("nav.billing")} style={{ marginBottom: 16 }}><Skeleton active paragraph={{ rows: 2 }} /></ParchmentCard>
     const testKey = status.paystackMode === "test"
     const flip = (live: boolean) => setLive.mutate({ live }, { onSuccess: () => setConfirming(false) })
 
     return (
-        <ParchmentCard title={t("billing.live.title")} style={{ marginBottom: 16 }}
+        <ParchmentCard title={t("nav.billing")} style={{ marginBottom: 16 }}
             extra={status.billingLive
                 ? <Popconfirm title={t("billing.live.offConfirm")} description={t("billing.live.offBody")} okText={t("billing.live.off")} okButtonProps={{ danger: true }} onConfirm={() => flip(false)}>
                     <Button danger icon={<PoweroffOutlined />} loading={setLive.isPending}>{t("billing.live.off")}</Button>
                 </Popconfirm>
-                : <Button type="primary" icon={<RocketOutlined />} disabled={!status.paystackConfigured} onClick={() => setConfirming(true)}>{t("billing.live.on")}</Button>}>
+                : <Button type="primary" icon={<RocketOutlined />} disabled={status.missing.length > 0} aria-describedby={status.missing.length ? "billing-missing" : undefined} onClick={() => setConfirming(true)}>{t("billing.live.on")}</Button>}>
             <Descriptions column={{ xs: 1, md: 2 }} size="small" items={[
                 {
                     key: "state", label: t("billing.live.state"),
@@ -63,7 +63,10 @@ function GoLiveCard({ status }: { status: BillingStatus | undefined }) {
             <Typography.Paragraph type="secondary" style={{ margin: "12px 0 0" }}>
                 {status.billingLive ? t("billing.live.liveHint") : t("billing.live.freeHint")}
             </Typography.Paragraph>
-            {!status.paystackConfigured && <Alert type="info" showIcon style={{ marginTop: 12 }} title={t("billing.live.needKey")} />}
+            {!status.billingLive && status.missing.length > 0 && (
+                <Alert id="billing-missing" type="info" showIcon style={{ marginTop: 12 }}
+                    title={status.missing.map(what => <div key={what}>{t(`billing.live.missing.${what}`)}</div>)} />
+            )}
             {status.paystackConfigured && testKey && (
                 <Alert type="warning" showIcon style={{ marginTop: 12 }} title={t("billing.live.testWarning")} description={t("billing.live.testWarningBody")} />
             )}

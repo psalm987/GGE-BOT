@@ -13,8 +13,9 @@ describe("entitledAccountIds", () => {
         expect(ids(entitledAccountIds({ ...player(5), covered: new Set() }, [account("a")]))).toEqual([])
     })
 
-    test("an admin needs no time", () => {
-        expect(ids(entitledAccountIds({ role: "admin", maxBots: 0, covered: new Set() }, [account("a")]))).toEqual(["a"])
+    test("an admin runs every account, unless billing covers them", () => {
+        expect(ids(entitledAccountIds({ role: "admin", maxBots: 0 }, [account("a"), account("b")]))).toEqual(["a", "b"])
+        expect(ids(entitledAccountIds({ role: "admin", maxBots: 0, covered: new Set(["b"]) }, [account("a"), account("b")]))).toEqual(["b"])
     })
 
     test("the oldest maxBots accounts run, whatever order they arrive in", () => {

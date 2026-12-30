@@ -96,7 +96,7 @@ describe("while billing is live", () => {
     })
 
     test("the player sees the price and that they can pay", async () => {
-        expect(await (await api.player()).api.billing.config()).toEqual({ billingLive: true, onlinePayments: true, priceMinor: 500, currency: "USD", points: 1, pointsCost: 8 })
+        expect(await (await api.player()).api.billing.config()).toEqual({ billingLive: true, needsLicences: true, onlinePayments: true, priceMinor: 500, currency: "USD", points: 1, pointsCost: 8 })
     })
 
     test("the admin is told the key is a test key", async () => {

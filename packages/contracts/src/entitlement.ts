@@ -4,7 +4,7 @@ export const PLAN_LIMIT = "PLAN_LIMIT"
 export type PlanOwner = {
     role: "user" | "admin"
     maxBots: number
-    /** While billing is live, the ids of the accounts with time, which then decide instead of maxBots. */
+    /** While billing is live and covers the owner, the ids of the accounts with time, which then decide instead of maxBots. */
     covered?: ReadonlySet<string> | null
 }
 export type PlanAccount = { id: string; serverId: number; name: string; externalEvent: boolean; createdAt: Date }
@@ -30,15 +30,15 @@ export function twinMainIds(accounts: PlanAccount[]): Map<string, string> {
 export const countedAccounts = (accounts: PlanAccount[]) => accounts.length - twinMainIds(accounts).size
 
 /**
- * Which of one owner's accounts may run. While billing is live, those with time. Otherwise the oldest maxBots accounts
- * that aren't twins, by (createdAt, id), plus the twins of those. Admins run all.
+ * Which of one owner's accounts may run. With `covered`, those with time. Otherwise an admin runs all, and a player the
+ * oldest maxBots accounts that aren't twins, by (createdAt, id), plus the twins of those.
  */
 export function entitledAccountIds(owner: PlanOwner, accounts: PlanAccount[]): Set<string> {
-    if (owner.role === "admin")
-        return new Set(accounts.map(a => a.id))
     const { covered } = owner
     if (covered)
         return new Set(accounts.filter(a => covered.has(a.id)).map(a => a.id))
+    if (owner.role === "admin")
+        return new Set(accounts.map(a => a.id))
     const twins = twinMainIds(accounts)
     const entitled = new Set(accounts
         .filter(a => !twins.has(a.id))

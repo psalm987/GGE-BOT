@@ -140,21 +140,22 @@ async function lockOwner(tx: Reader, ownerId: string) {
     const [owner] = await tx.select(ownerColumns).from(users).where(eq(users.id, ownerId)).for("update")
     if (!owner)
         throw fail("NOT_FOUND", "USER_NOT_FOUND")
-    return { owner, ...await loadStanding(tx, [owner]) }
+    const standing = await loadStanding(tx, [owner])
+    return { owner, ...standing, needsLicences: standing.billed.has(ownerId) }
 }
 type Locked = Awaited<ReturnType<typeof lockOwner>>
 
 /** Runs a write that may change which accounts count, and refuses it if it grows the counted total past what the owner may have. */
 async function keepWithinLimit<T>(tx: Reader, ownerId: string, change: (locked: Locked) => Promise<T>, context: "add" | "change") {
     const locked = await lockOwner(tx, ownerId)
-    const { owner, billingLive } = locked
+    const { owner, needsLicences } = locked
     const result = await change(locked)
-    if (owner.role !== "admin") {
+    if (needsLicences || owner.role !== "admin") {
         // Growth is what's refused, so a player already over a lowered limit can still edit what they have.
         const after = countedAccounts(await ownerAccounts(tx, ownerId))
-        const limit = billingLive ? MAX_ACCOUNTS : owner.maxBots
+        const limit = needsLicences ? MAX_ACCOUNTS : owner.maxBots
         if (after > limit && after > countedAccounts(locked.accounts))
-            throw billingLive ? fail("FORBIDDEN", ACCOUNT_LIMIT, { count: limit }) : fail("FORBIDDEN", PLAN_LIMIT, { context, count: limit })
+            throw needsLicences ? fail("FORBIDDEN", ACCOUNT_LIMIT, { count: limit }) : fail("FORBIDDEN", PLAN_LIMIT, { context, count: limit })
     }
     return result
 }
@@ -249,12 +250,12 @@ export async function updateAccount(db: Db, sealKey: string, ownerId: string,
     if (input.serverId !== undefined)
         await assertServer(db, input.serverId)
     const settings = input.plugins && await validSettings(db, ownerId, input.id, input.plugins)
-    const licenceReturned = await db.transaction(tx => keepWithinLimit(tx, ownerId, async ({ accounts, billingLive }) => {
+    const licenceReturned = await db.transaction(tx => keepWithinLimit(tx, ownerId, async ({ accounts, needsLicences }) => {
         const before = accounts.find(account => account.id === input.id)
         if (!before)
             throw fail("NOT_FOUND", "ACCOUNT_NOT_FOUND")
         const after = { serverId: input.serverId ?? before.serverId, name: input.name ?? before.name }
-        if (billingLive && gameLoginHash(after) !== gameLoginHash(before))
+        if (needsLicences && gameLoginHash(after) !== gameLoginHash(before))
             await refuseLicensed(tx, ownerId, before)
         await tx.update(gameAccounts).set({
             ...after,
@@ -265,19 +266,19 @@ export async function updateAccount(db: Db, sealKey: string, ownerId: string,
         }).where(eq(gameAccounts.id, input.id))
         if (settings)
             await replaceSettings(tx, input.id, settings)
-        return await moveWaiting(tx, ownerId, before, after) && billingLive
+        return await moveWaiting(tx, ownerId, before, after) && needsLicences
     }, "change")).catch(duplicate)
     return { ...await getOwnedAccount(db, ownerId, input.id), licenceReturned }
 }
 
 export async function removeAccounts(db: Db, ownerId: string, ids: string[]) {
     return db.transaction(async tx => {
-        const { billingLive } = await lockOwner(tx, ownerId)
+        const { needsLicences } = await lockOwner(tx, ownerId)
         const removed = await tx.delete(gameAccounts).where(ownedBy(ownerId, ids)).returning({ id: gameAccounts.id, serverId: gameAccounts.serverId, name: gameAccounts.name })
         let licenceReturned = false
         for (const account of removed)
             if (await moveWaiting(tx, ownerId, account, null))
-                licenceReturned = billingLive
+                licenceReturned = needsLicences
         return { removed: removed.map(({ id }) => id), licenceReturned }
     })
 }
@@ -298,9 +299,9 @@ export async function setDesiredState(db: Pick<Db, "transaction">, where: SQL | 
 /** Starts the owner's listed accounts, all or none: refused if any of them may not run. */
 export async function startAccounts(db: Db, ownerId: string, ids: string[]) {
     return db.transaction(async tx => {
-        const { owner, accounts, entitled, billingLive } = await lockOwner(tx, ownerId)
+        const { owner, accounts, entitled, needsLicences } = await lockOwner(tx, ownerId)
         if (accounts.some(account => ids.includes(account.id) && !entitled.has(account.id)))
-            throw billingLive ? fail("FORBIDDEN", NO_LICENCE) : fail("FORBIDDEN", PLAN_LIMIT, planRunsMessage(owner.maxBots).params)
+            throw needsLicences ? fail("FORBIDDEN", NO_LICENCE) : fail("FORBIDDEN", PLAN_LIMIT, planRunsMessage(owner.maxBots).params)
         return setDesiredState(tx, ownedBy(ownerId, ids), "running")
     })
 }

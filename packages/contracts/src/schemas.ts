@@ -153,8 +153,10 @@ export const Page = z.object({ limit: z.number().int().min(1).max(200).default(5
 export const Search = z.string().trim().max(64).optional()
 
 export const AdminUser = PublicUser.omit({ locale: true, accountLimit: true, termsAccepted: true }).extend({
-    /** users.max_bots, the limit while billing is off. */
+    /** users.max_bots, the limit while billing is off or doesn't cover the user. */
     maxBots: z.number().int(),
+    /** Whether billing covers this user while it is live. */
+    billed: z.boolean(),
     status: UserStatus,
     /** How many game logins have time or wait for it, whether one is on a trial now, and when the first runs out; null for none. */
     licensed: z.object({ accounts: z.number().int(), onTrial: z.boolean(), nextEnd: z.date().nullable() }).nullable(),

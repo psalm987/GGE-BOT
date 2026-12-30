@@ -48,8 +48,8 @@ export async function findSessionUser(db: Db, token: string, audience: Audience)
         await db.update(sessions)
             .set({ lastSeenAt: new Date(), expiresAt: new Date(Date.now() + SESSION_TTL_MS[audience]) })
             .where(eq(sessions.id, id))
-    const { maxBots, ...user } = row.user
-    return { ...user, accountLimit: await loadAccountLimit(db, { maxBots }) }
+    const { maxBots, billed, ...user } = row.user
+    return { ...user, accountLimit: await loadAccountLimit(db, { maxBots, billed }) }
 }
 
 /** Ends one session and closes the user's live connections; a tab that is still signed in elsewhere reconnects. */

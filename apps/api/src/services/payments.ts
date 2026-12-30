@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { and, count, eq } from "drizzle-orm"
 import { LICENCE_DAYS, PAYMENTS_DISABLED, type BillingConfig, type Checkout, type PaymentOutcome, type PublicUser, type PurchaseStatus } from "@gge/contracts"
-import { isBillingLive, licences, purchases, type Db } from "@gge/db"
+import { isBilled, isBillingLive, licences, purchases, type Db } from "@gge/db"
 import type { Ctx } from "../context.ts"
 import { audit } from "./audit.ts"
 import { clientLink } from "./email.ts"
@@ -18,9 +18,9 @@ const NEVER_PAID = new Set(["failed", "abandoned", "reversed"])
 /** A purchase still waiting for its money. A failed one may yet be paid: Paystack reports a checkout the buyer left open as abandoned. */
 const waiting = (status: PurchaseStatus) => status === "pending" || status === "failed"
 
-/** Paystack, when it may take this caller's money: with a key, from players once billing is live, and from an admin before then, to try it out. */
-async function paystackFor(ctx: Pick<Ctx, "db" | "paystack">, role: PublicUser["role"]) {
-    if (ctx.paystack && (role === "admin" || await isBillingLive(ctx.db)))
+/** Paystack, when it may take this caller's money: with a key, from whoever needs licences, and from any admin, to try it out. */
+async function paystackFor(ctx: Pick<Ctx, "db" | "paystack">, user: Pick<PublicUser, "id" | "role">) {
+    if (ctx.paystack && (user.role === "admin" || await isBilled(ctx.db, user.id)))
         return ctx.paystack
     return undefined
 }
@@ -31,13 +31,14 @@ const paymentsDisabled = () =>
 const providerDown = (cause: unknown) =>
     fail("BAD_GATEWAY", "PAYMENT_PROVIDER_DOWN", undefined, cause)
 
-export async function billingConfig(ctx: Pick<Ctx, "db" | "paystack">, role: PublicUser["role"]): Promise<BillingConfig> {
-    const [billingLive, paystack, settings] = await Promise.all([
+export async function billingConfig(ctx: Pick<Ctx, "db" | "paystack">, user: Pick<PublicUser, "id" | "role">): Promise<BillingConfig> {
+    const [billingLive, needsLicences, paystack, settings] = await Promise.all([
         isBillingLive(ctx.db),
-        paystackFor(ctx, role),
+        isBilled(ctx.db, user.id),
+        paystackFor(ctx, user),
         billingSettings(ctx.db),
     ])
-    return { billingLive, onlinePayments: !!paystack, priceMinor: settings.licencePriceMinor, currency: settings.licenceCurrency, points: settings.licencePoints, pointsCost: settings.pointsRedeemCost }
+    return { billingLive, needsLicences, onlinePayments: !!paystack, priceMinor: settings.licencePriceMinor, currency: settings.licenceCurrency, points: settings.licencePoints, pointsCost: settings.pointsRedeemCost }
 }
 
 /**
@@ -45,7 +46,7 @@ export async function billingConfig(ctx: Pick<Ctx, "db" | "paystack">, role: Pub
  * back to /plan/return with the reference. A transaction Paystack wouldn't open leaves the purchase failed.
  */
 export async function checkout(ctx: Pick<Ctx, "db" | "env" | "paystack">, user: Pick<PublicUser, "id" | "role" | "email">, quantity: number): Promise<Checkout> {
-    const paystack = await paystackFor(ctx, user.role)
+    const paystack = await paystackFor(ctx, user)
     if (!paystack)
         throw paymentsDisabled()
     const { licencePriceMinor, licenceCurrency: currency, licencePoints } = await billingSettings(ctx.db)

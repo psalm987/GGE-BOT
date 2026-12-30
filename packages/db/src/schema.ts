@@ -53,6 +53,8 @@ export const users = pgTable("users", {
     status: userStatus("status").notNull().default("active"),
     /** Game accounts the user may own; admins are exempt. Admin-adjustable. */
     maxBots: integer("max_bots").notNull().default(1),
+    /** Whether billing covers this user while it is live. Null follows the role: players yes, admins no. Read it through `billedColumn` in ./licences.ts. */
+    billing: boolean("billing"),
     /** When the player last closed the "redeem your points" banner. It shows again once they earn more. */
     pointsNudgeDismissedAt: timestamp("points_nudge_dismissed_at", { withTimezone: true }),
     /** Overrides app_settings.attack_plugin_cap for this user; null uses the default. Admin-adjustable. */

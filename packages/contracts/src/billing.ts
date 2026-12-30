@@ -12,12 +12,20 @@ export const CODE_REVOKED = "CODE_REVOKED"
 
 /** Go-live was asked for on a deployment with no PAYSTACK_SECRET_KEY. */
 export const PAYSTACK_NOT_CONFIGURED = "PAYSTACK_NOT_CONFIGURED"
+/** Turning billing on while the price or another billing setting is missing or invalid. */
+export const BILLING_NOT_READY = "BILLING_NOT_READY"
+/** What must be valid before billing can be turned on: the Paystack key, the licence price with its currency, and the other settings. */
+export const BILLING_REQUIREMENTS = ["paystackKey", "price", "settings"] as const
+export type BillingRequirement = typeof BILLING_REQUIREMENTS[number]
 /** A checkout with no Paystack key on the API, or by a player while billing is off. */
 export const PAYMENTS_DISABLED = "PAYMENTS_DISABLED"
 
 export const BillingStatus = z.object({
     billingLive: z.boolean(),
+    /** The API has a key that looks like a Paystack secret key. */
     paystackConfigured: z.boolean(),
+    /** What still has to be put right before billing can be turned on. Empty when it can. */
+    missing: z.array(z.enum(BILLING_REQUIREMENTS)),
     /** Whether the key is a test key (sk_test_), which takes no real money; null without a key. */
     paystackMode: z.enum(["test", "live"]).nullable(),
     /** Active, verified players with no trial yet: the ones going live would give one to. */
@@ -141,9 +149,11 @@ export type RecordPurchase = z.infer<typeof RecordPurchase>
 
 /** What the Licences page offers the caller. */
 export const BillingConfig = z.object({
-    /** Licences restrict players. While false, players see no licence, trial or points anywhere. */
+    /** The general switch. */
     billingLive: z.boolean(),
-    /** Whether the caller can pay online now: Paystack is set up and billing is live, or the caller is an admin trying it out. */
+    /** The caller's game accounts need licences: billing is live and covers them. A player for whom this is false sees no licence, trial or points anywhere. */
+    needsLicences: z.boolean(),
+    /** Whether the caller can pay online now: Paystack is set up and the caller needs licences, or the caller is an admin trying it out. */
     onlinePayments: z.boolean(),
     /** The price of one licence; null when they aren't sold online, and then the page says to contact support. */
     priceMinor: MinorAmount.nullable(),

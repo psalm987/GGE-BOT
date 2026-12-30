@@ -50,7 +50,7 @@ function Redeeming({ code }: { code: string }) {
 
     if (config.isPending)
         return null
-    const notLive = !config.data?.billingLive && me?.role !== "admin"
+    const notLive = !config.data?.needsLicences && me?.role !== "admin"
     return (
         <ParchmentCard title={t("redeem.title")} style={{ maxWidth: 640, margin: "0 auto" }}>
             <Typography.Paragraph><code className="gge-code">{code}</code></Typography.Paragraph>

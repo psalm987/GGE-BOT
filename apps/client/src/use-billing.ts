@@ -10,10 +10,9 @@ export function useBillingConfig() {
     return useQuery({ ...orpc.billing.config.queryOptions(), enabled: verified, refetchOnWindowFocus: true, refetchInterval: REFRESH_MS })
 }
 
-/** Whether game accounts need a licence for this user. False while billing is off, when players must see nothing of licences, and for admins. */
+/** Whether game accounts need a licence for this user. False while billing is off, or off for them, when players must see nothing of licences. */
 export function useNeedsLicences() {
-    const me = useMe().data
-    return useBillingConfig().data?.billingLive === true && me?.role !== "admin"
+    return useBillingConfig().data?.needsLicences === true
 }
 
 /** Refetches every view of the player's licences, points and accounts, after something changed them. */
@@ -26,5 +25,5 @@ export const refreshLicences = () => {
 export function useLicencesVisible() {
     const me = useMe().data
     const config = useBillingConfig()
-    return me?.role === "admin" || !!config.data?.billingLive
+    return me?.role === "admin" || !!config.data?.needsLicences
 }

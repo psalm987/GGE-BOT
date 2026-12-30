@@ -1,6 +1,6 @@
 import { implement } from "@orpc/server"
 import { and, asc, count, desc, eq, gt, ilike, inArray, like, lt, max, or, sql } from "drizzle-orm"
-import { appSettings, auditLog, botRuns, botStatus, gameAccounts, isBillingLive, licences, runnerHeartbeat, servers, sessions, userTotp, users, type Db } from "@gge/db"
+import { appSettings, auditLog, billedColumn, botRuns, botStatus, gameAccounts, isBilled, licences, runnerHeartbeat, servers, sessions, userTotp, users, type Db } from "@gge/db"
 import { adminContract } from "@gge/contracts"
 import { resetSecondFactor } from "../auth/second-factor.ts"
 import { revokeUserSessions } from "../auth/sessions.ts"
@@ -8,7 +8,7 @@ import type { Ctx } from "../context.ts"
 import { logFacets, logFeed } from "../services/logs.ts"
 import { createAnnouncement, endAnnouncement, listAnnouncements, updateAnnouncement } from "../services/alerts.ts"
 import { audit } from "../services/audit.ts"
-import { backToFree, billingStatus, goLive } from "../services/billing.ts"
+import { backToFree, billingStatus, goLive, setUserBilling } from "../services/billing.ts"
 import { cancelLicence, endLicence, giveLicences } from "../services/licences.ts"
 import { listPurchases, markRefunded, recordPurchase } from "../services/purchases.ts"
 import { adjustPoints, billingSettings, updateBillingSettings, userLicences } from "../services/points.ts"
@@ -34,13 +34,13 @@ const nextEnd = sql`(select min(last_end) from (select max(${licences.endsAt}) a
 const LICENCE_FILTERS = {
     trial: onTrial,
     expiring: sql`${nextEnd} <= now() + interval '7 days'`,
-    none: sql`${licensedAccounts} = 0 and ${users.role} = 'user'`,
+    none: sql`${licensedAccounts} = 0 and ${billedColumn}`,
 }
 
 /** Every `AdminUser` column, with the account count; filter, then group by user id, then map with withLicensed. */
 const adminUsers = (db: Db) => db.select({
     id: users.id, username: users.username, role: users.role, email: users.email,
-    emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`, maxBots: users.maxBots, status: users.status, createdAt: users.createdAt,
+    emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`, maxBots: users.maxBots, billed: billedColumn, status: users.status, createdAt: users.createdAt,
     attackPluginCap: users.attackPluginCap,
     accountCount: count(gameAccounts.id),
     totpEnabled: sql<boolean>`exists (select 1 from ${userTotp} where ${userTotp.userId} = ${users.id} and ${userTotp.confirmedAt} is not null)`,
@@ -164,11 +164,12 @@ export const adminRouter = os.router({
                 if (!changed)
                     throw fail("NOT_FOUND", "USER_NOT_FOUND")
                 await alertsChanged(tx, input.id)
-                // While billing is live the limit decides nothing, and a stopped bot wouldn't start again when time is added.
-                return await isBillingLive(tx) ? [] : stopUnentitled(tx, input.id)
+                // For a user billing covers the limit decides nothing, and a stopped bot wouldn't start again when time is added.
+                return await isBilled(tx, input.id) ? [] : stopUnentitled(tx, input.id)
             })
             await audit(db, { actorId: user.id, action: "admin.user.max_bots", targetType: "user", targetId: input.id, meta: { maxBots: input.maxBots, stopped } })
         }),
+        setBilling: os.users.setBilling.use(admin).handler(({ context: { db, user }, input }) => setUserBilling(db, user.id, input.id, input.billed)),
         setAttackPluginCap: os.users.setAttackPluginCap.use(admin).handler(async ({ context: { db, user }, input }) => {
             const [before] = await db.select({ cap: users.attackPluginCap }).from(users).where(eq(users.id, input.id))
             if (!before)

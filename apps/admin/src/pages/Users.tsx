@@ -60,7 +60,7 @@ export function Users() {
                                 title: t("users.col.licences"), dataIndex: "licensed", width: 130,
                                 render: (licensed: Row["licensed"], u) => licensed
                                     ? <Space size={4}>{licensed.accounts}{licensed.onTrial && <Tag color="gold">{t("users.trial")}</Tag>}</Space>
-                                    : <Typography.Text type="secondary">{u.role === "admin" ? t("users.planNotNeeded") : tc("value.none")}</Typography.Text>,
+                                    : <Typography.Text type="secondary">{!u.billed ? t("users.planNotNeeded") : tc("value.none")}</Typography.Text>,
                             },
                             {
                                 title: t("users.col.ends"), key: "ends", width: 140,

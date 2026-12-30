@@ -791,7 +791,7 @@ async function driveBans(browser) {
 
     await nav(page, "Billing")
     await page.getByText(/^(Free rules|Licences \(live\))$/).waitFor()
-    assert(await page.getByRole("button", { name: /Go live|Back to free/ }).count() === 1, "Billing shows the switch's state, the Paystack key and one go-live or back-to-free action")
+    assert(await page.getByRole("button", { name: /Turn billing (on|off)/ }).count() === 1, "Billing shows the switch's state, the Paystack key and one button that turns billing on or off")
     for (const tab of ["Settings", "Purchases"]) {
         await page.getByRole("tab", { name: tab }).click()
         await page.waitForTimeout(500)
