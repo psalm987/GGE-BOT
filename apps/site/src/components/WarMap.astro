@@ -1,0 +1,38 @@
+---
+import candle from "../art/candle.svg?raw"
+import coins from "../art/coins.svg?raw"
+import land from "../art/map.svg?raw"
+import camp from "../art/post-camp.svg?raw"
+import forge from "../art/post-forge.svg?raw"
+import treasury from "../art/post-treasury.svg?raw"
+import watch from "../art/post-watch.svg?raw"
+import Swap from "./Swap.astro"
+
+const POSTS = [
+    { id: "camp", art: camp, title: "Event camps", text: "The Knight attacks Nomad, Samurai and Khan camps while the event is on.", day: "09:00", night: "22:00" },
+    { id: "forge", art: forge, title: "The forge", text: "The Smith builds siege tools and recruits troops to keep both in stock.", day: "11:30", night: "00:30" },
+    { id: "treasury", art: treasury, title: "The treasury", text: "The Steward claims the login bonus and sends the tax collector out.", day: "14:00", night: "03:00" },
+    { id: "watch", art: watch, title: "The watchtower", text: "The Scout moves your troops out before another player's attack lands.", day: "17:40", night: "05:20" },
+]
+---
+
+<section class="table" id="map">
+    <h2 class="ribbon"><i></i><Swap day="A day at the castle" night="A night at the castle" /><i></i></h2>
+    <p class="sub"><Swap day="An example day. You choose which jobs run and when." night="An example night. You choose which jobs run and when." /></p>
+    <div class="wrap board">
+        <div class="prop candle1" set:html={candle} />
+        <div class="prop candle2" set:html={candle} />
+        <div class="prop coins" set:html={coins} />
+        <div class="map">
+            <Fragment set:html={land} />
+            <ul>
+                {POSTS.map(({ id, art, title, text, day, night }) => (
+                    <li class:list={["post", id]}>
+                        <Fragment set:html={art} />
+                        <div class="tag"><h3>{title}</h3><b class="time"><Swap day={day} night={night} /></b><p>{text}</p></div>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    </div>
+</section>

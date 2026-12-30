@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { and, eq, gt, ne, sql } from "drizzle-orm"
 import { disconnectUser, loadAccountLimit, planOwnerColumns, sessions, users, type Db } from "@gge/db"
 import type { PublicUser } from "@gge/contracts"
+import { termsAcceptedColumn } from "../services/legal.ts"
 
 export type Audience = "client" | "admin"
 
@@ -35,7 +36,7 @@ export async function findSessionUser(db: Db, token: string, audience: Audience)
     const id = hashToken(token)
     const [row] = await db
         .select({
-            user: { username: users.username, email: users.email, emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`, locale: users.locale, ...planOwnerColumns },
+            user: { username: users.username, email: users.email, emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`, locale: users.locale, termsAccepted: termsAcceptedColumn, ...planOwnerColumns },
             lastSeenAt: sessions.lastSeenAt,
         })
         .from(sessions)

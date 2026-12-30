@@ -79,6 +79,13 @@ export const users = pgTable("users", {
     uniqueIndex("users_email_canonical").on(t.emailCanonical),
 ])
 
+/** Which version of the terms and policies a user accepted, and when. A new version adds a row, so earlier proof stays. */
+export const legalAcceptances = pgTable("legal_acceptances", {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    version: text("version").notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.userId, t.version] })])
+
 export const sessions = pgTable("sessions", {
     /** sha256 of the cookie token, hex. The token itself is never stored. */
     id: text("id").primaryKey(),

@@ -935,6 +935,7 @@ site-search button {
 
 .gge-footer-links {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     margin-block-start: 0.5rem;
 }

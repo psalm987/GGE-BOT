@@ -4,6 +4,7 @@ import { RPCLink } from "@orpc/client/fetch"
 import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import type { AdminApi, ClientApi } from "@gge/contracts"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { users } from "@gge/db"
 import { startApi, type Api } from "./harness.ts"
 
@@ -144,7 +145,7 @@ describe("signup", () => {
     test("keeps a valid X-GGE-Locale as the detected locale and ignores a bad one", async () => {
         for (const [name, header, expected] of [["pia", "fi", "fi"], ["quin", "zz", null]] as const) {
             const link = new RPCLink({ url: `${api.baseUrl}/rpc`, headers: { origin: "https://app.test", "x-forwarded-for": "10.5.5.5", "x-gge-locale": header } })
-            await createORPCClient<ClientApi>(link).auth.signup({ username: name, email: `${name}@example.test`, password: "correct horse battery" })
+            await createORPCClient<ClientApi>(link).auth.signup({ username: name, email: `${name}@example.test`, password: "correct horse battery", termsVersion: LEGAL_VERSION })
             const [row] = await api.db.select({ detected: users.detectedLocale }).from(users).where(eq(users.username, name))
             expect(row!.detected).toBe(expected)
         }

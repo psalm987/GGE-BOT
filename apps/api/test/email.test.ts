@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { auditLog, emailTokens, users } from "@gge/db"
 import { hashPassword } from "../src/auth/passwords.ts"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
@@ -84,13 +85,13 @@ describe("email verification", () => {
 describe("signup with an email", () => {
     test("an email already in use (any case) is a conflict", async () => {
         await api.signup("cleo", "cleo@example.test")
-        expect(await codeOf(api.client().api.auth.signup({ username: "cleo2", email: "CLEO@example.test", password: PASSWORD }))).toBe("CONFLICT")
+        expect(await codeOf(api.client().api.auth.signup({ username: "cleo2", email: "CLEO@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("CONFLICT")
     })
 
     test("a failed verification email is audited and the signup still goes through", async () => {
         api.failMail(true)
         try {
-            expect(await api.client().api.auth.signup({ username: "lost", email: "lost@example.test", password: PASSWORD })).toMatchObject({ emailVerified: false })
+            expect(await api.client().api.auth.signup({ username: "lost", email: "lost@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION })).toMatchObject({ emailVerified: false })
         } finally {
             api.failMail(false)
         }
@@ -189,7 +190,7 @@ describe("login by username or email", () => {
     })
 
     test("a username can't contain an @", async () => {
-        expect(await codeOf(api.client().api.auth.signup({ username: "a@b.c", email: "ab@example.test", password: PASSWORD }))).toBe("BAD_REQUEST")
+        expect(await codeOf(api.client().api.auth.signup({ username: "a@b.c", email: "ab@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("BAD_REQUEST")
     })
 })
 

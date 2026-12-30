@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Sa oled ainus administraator. Tee keegi teine administraatoriks enne, kui selle konto kustutad.",
   "USERNAME_TAKEN": "See kasutajanimi on võetud",
   "CAPTCHA_FAILED": "Captcha ebaõnnestus, proovi uuesti",
+  "TERMS_VERSION_OLD": "Tingimused on pärast selle lehe avamist muutunud. Laadi leht uuesti ja proovi veel kord.",
   "WRONG_CREDENTIALS": "Vale kasutajanimi või parool",
   "ACCOUNT_DISABLED": "See konto on keelatud",
   "NOT_AN_ADMIN": "See konto ei ole administraator",

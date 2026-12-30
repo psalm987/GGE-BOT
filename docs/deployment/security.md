@@ -1,5 +1,7 @@
 # Security model
 
+What we tell players about their data is the published privacy policy, `apps/site/src/content/legal/privacy.md`. A change to what is stored, for how long, or who receives it must update that page in the same pull request. If the meaning changes, move `LEGAL_VERSION` (`packages/contracts/src/legal.ts`) and the `version` of all three legal pages, which asks every player to accept again.
+
 ## Who can see what
 
 | Data | Players | Admins | API process / database | Runner |

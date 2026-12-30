@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Você é o único admin. Torne outra pessoa admin antes de excluir esta conta.",
   "USERNAME_TAKEN": "Este nome de usuário já existe",
   "CAPTCHA_FAILED": "O captcha falhou, tente de novo",
+  "TERMS_VERSION_OLD": "Os termos mudaram desde que esta página foi aberta. Recarregue a página e tente de novo.",
   "WRONG_CREDENTIALS": "Usuário ou senha incorretos",
   "ACCOUNT_DISABLED": "Esta conta está desativada",
   "NOT_AN_ADMIN": "Esta conta não é de admin",

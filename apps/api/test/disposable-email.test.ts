@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
 
 let api: Api
@@ -11,7 +12,7 @@ const refusal = async (promise: Promise<unknown>) => promise.then(() => "ok", (e
 describe("throwaway email providers", () => {
     test("signup with a disposable domain, or a subdomain of one, is refused", async () => {
         const client = api.client().api.auth
-        const signup = (username: string, email: string) => refusal(client.signup({ username, email, password: PASSWORD }))
+        const signup = (username: string, email: string) => refusal(client.signup({ username, email, password: PASSWORD, termsVersion: LEGAL_VERSION }))
         expect(await signup("mailin", "someone@mailinator.com")).toBe("BAD_REQUEST: Please use a permanent email address")
         expect(await signup("mailin2", "someone@box.Mailinator.com")).toBe("BAD_REQUEST: Please use a permanent email address")
         expect(await signup("realperson", "someone@example.org")).toBe("ok")

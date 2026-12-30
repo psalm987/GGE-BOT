@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Esate vienintelis administratorius. Prieš ištrindami šią paskyrą, paskirkite administratoriumi kitą žmogų.",
   "USERNAME_TAKEN": "Šis vartotojo vardas užimtas",
   "CAPTCHA_FAILED": "Captcha nepavyko, bandykite dar kartą",
+  "TERMS_VERSION_OLD": "Sąlygos pasikeitė po to, kai atidarėte šį puslapį. Įkelkite puslapį iš naujo ir bandykite dar kartą.",
   "WRONG_CREDENTIALS": "Neteisingas vartotojo vardas arba slaptažodis",
   "ACCOUNT_DISABLED": "Ši paskyra išjungta",
   "NOT_AN_ADMIN": "Ši paskyra nėra administratoriaus",

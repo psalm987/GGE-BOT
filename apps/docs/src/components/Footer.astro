@@ -6,10 +6,12 @@ import { pageHref, routeLocale } from "../data/runtime.ts"
 const route = Astro.locals.starlightRoute
 const options = await langOptions(route)
 const t = Astro.locals.t
+const SITE = import.meta.env.PUBLIC_SITE_URL ?? "https://neisesolutions.com"
+const LEGAL = ["terms", "refunds", "privacy"] as const
 ---
 
 <Default><slot /></Default>
-<div class="gge-footer-links not-content"><a href={pageHref(routeLocale(Astro), "credits")}>{t("gge.footer.credits")}</a></div>
+<div class="gge-footer-links not-content"><a href={pageHref(routeLocale(Astro), "credits")}>{t("gge.footer.credits")}</a>{LEGAL.map(page => <a href={`${SITE}/${page}/`} hreflang="en">{t(`gge.footer.${page}`)}</a>)}</div>
 <div class="sr-only" role="status" aria-live="polite" data-gge-live></div>
 {Object.keys(options).length > 0 && <div class="gge-langbar not-content" role="status" aria-live="polite" data-gge-langbar data-current={route.lang} data-options={JSON.stringify(options)}></div>}
 <script>

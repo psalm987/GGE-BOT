@@ -39,6 +39,7 @@ export * from "./data-export.ts"
 export * from "./discord-status.ts"
 export * from "./discord-events.ts"
 export * from "./entitlement.ts"
+export * from "./legal.ts"
 export * from "./game-items.ts"
 export * from "./modules.ts"
 export * from "./notifications.ts"
@@ -90,6 +91,8 @@ export const clientContract = {
         /** The language the user picked, kept across devices; null is Automatic. */
         setLocale: oc.input(z.object({ locale: LocaleCode.nullable() })).output(z.void()),
         resendVerification: oc.output(z.void()),
+        /** `version` is the one the player's screen showed. */
+        acceptTerms: oc.input(z.object({ version: z.string().max(20) })).output(z.void()),
         /** Sets the email while it isn't confirmed yet: a first address, or a fix for a mistyped one. */
         addEmail: oc.input(z.object({ email: Email })).output(z.void()),
         changePassword: oc.input(z.object({ current: z.string().min(1).max(200), next: NewPassword })).output(z.void()),

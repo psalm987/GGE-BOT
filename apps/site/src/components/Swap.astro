@@ -1,0 +1,7 @@
+---
+/** Text that differs between the themes. Both sit in one cell, so the page doesn't jump, and only the visible one is read out. */
+type Props = { day: string; night: string }
+const { day, night } = Astro.props
+---
+
+<span class="swap"><span class="d">{day}</span><span class="n">{night}</span></span>

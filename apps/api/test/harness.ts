@@ -3,6 +3,7 @@ import { RPCLink } from "@orpc/client/fetch"
 import { eq, sql } from "drizzle-orm"
 import { inject } from "vitest"
 import type { AdminApi, ClientApi } from "@gge/contracts"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { appSettings, createDb, gameAccounts, packages, pluginCatalog, servers, users, type Db } from "@gge/db"
 import { generateEncryptionKey, generateSealKeyPair } from "@gge/crypto"
 import { hashPassword } from "../src/auth/passwords.ts"
@@ -92,7 +93,7 @@ export async function startApi(env: Partial<Env> = {}, { storeWait }: { storeWai
     /** A newly signed-up player who hasn't confirmed their email yet. */
     async function signup(username = `p${Math.random().toString(36).slice(2, 10)}`, email = `${username.toLowerCase()}@example.test`) {
         const c = client()
-        await c.api.auth.signup({ username, email, password: PASSWORD })
+        await c.api.auth.signup({ username, email, password: PASSWORD, termsVersion: LEGAL_VERSION })
         return { ...c, email }
     }
 

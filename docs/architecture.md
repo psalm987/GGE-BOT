@@ -17,6 +17,7 @@ NeiseBot runs Goodgame Empire bots for many players from one server. Players man
 | `apps/runner` | Supervises bot workers. Reads which accounts should run from Postgres, starts and stops workers, records status, logs and runs. Exactly one runs at a time (a Postgres advisory lock). |
 | `apps/client` | The player app (Vite, React, Ant Design). |
 | `apps/admin` | The admin app. |
+| `apps/site` | The website on the bare domain: the landing page and the terms, refund and privacy pages (Astro). `tools/site-art` draws its pictures. |
 | `packages/bot-core` | The bot itself: the game protocol (`protocols.js`), the worker entry point (`ggeBot.js`) and the plugins. JavaScript, run inside worker threads. |
 | `packages/contracts` | Zod schemas and the two oRPC contracts shared by the API and the apps, plus the plugin-settings rules. |
 | `packages/db` | Drizzle schema and migrations. |

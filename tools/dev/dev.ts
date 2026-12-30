@@ -12,7 +12,8 @@ import { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { sql } from "drizzle-orm"
-import { botLogs, botRuns, botStatus, createDb, gameAccounts, pluginSettings, runMigrations, servers, users } from "@gge/db"
+import { botLogs, botRuns, botStatus, createDb, gameAccounts, legalAcceptances, pluginSettings, runMigrations, servers, users } from "@gge/db"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { startTestPostgres } from "@gge/db/testing"
 import { generateEncryptionKey, generateSealKeyPair, sealFor } from "@gge/crypto"
 import { hashPassword } from "@gge/api/src/auth/passwords.ts"
@@ -106,6 +107,7 @@ async function seed() {
     const [admin] = await db.insert(users).values({ username: "admin", email: "admin@example.test", emailVerifiedAt: verified, passwordHash, role: "admin" }).returning()
     await storeConfirmedSecret(db, totpKey, admin!.id, base32Decode(DEV_ADMIN_TOTP_SECRET))
     const [player] = await db.insert(users).values({ username: "demo", email: "demo@example.test", emailVerifiedAt: verified, passwordHash }).returning()
+    await db.insert(legalAcceptances).values([admin!.id, player!.id].map(userId => ({ userId, version: LEGAL_VERSION })))
 
     const serverId = serverRows.find(s => s.label.includes("Germany"))?.id ?? serverRows[0]!.id
     const demo: [string, "running" | "stopped", "running" | "stopped" | "banned" | "auth_failed" | "error" | "crash_loop" | null, string | null][] = [

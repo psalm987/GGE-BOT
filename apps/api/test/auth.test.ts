@@ -1,6 +1,7 @@
 import { pbkdf2Sync, randomBytes } from "node:crypto"
 import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
+import { LEGAL_VERSION } from "@gge/contracts"
 import { auditLog, users } from "@gge/db"
 import { PASSWORD, startApi, type Api } from "./harness.ts"
 
@@ -13,27 +14,27 @@ const codeOf = async (promise: Promise<unknown>) => promise.then(() => "ok", (e:
 describe("signup", () => {
     test("anyone can sign up: a player, signed in, with the email still to confirm", async () => {
         const first = api.client()
-        const me = await first.api.auth.signup({ username: "alice", email: "Alice@Example.test", password: PASSWORD })
+        const me = await first.api.auth.signup({ username: "alice", email: "Alice@Example.test", password: PASSWORD, termsVersion: LEGAL_VERSION })
         expect(me).toMatchObject({ username: "alice", role: "user", email: "alice@example.test", emailVerified: false })
         expect(await first.api.auth.me()).toMatchObject({ username: "alice" })
     })
 
     test("signup can't pick a role", async () => {
         const signup = api.client().api.auth.signup as (input: object) => Promise<{ role: string }>
-        expect((await signup({ username: "sneaky", email: "sneaky@example.test", password: PASSWORD, role: "admin" })).role).toBe("user")
+        expect((await signup({ username: "sneaky", email: "sneaky@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION, role: "admin" })).role).toBe("user")
     })
 
     test("a taken username or email (any case) is a conflict", async () => {
         await api.player("dave")
-        expect(await codeOf(api.client().api.auth.signup({ username: "DAVE", email: "other-dave@example.test", password: PASSWORD }))).toBe("CONFLICT")
-        expect(await codeOf(api.client().api.auth.signup({ username: "dave2", email: "DAVE@example.test", password: PASSWORD }))).toBe("CONFLICT")
-        expect(await codeOf(api.client().api.auth.signup({ username: "dave2", email: "dave2@example.test", password: PASSWORD }))).toBe("ok")
+        expect(await codeOf(api.client().api.auth.signup({ username: "DAVE", email: "other-dave@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("CONFLICT")
+        expect(await codeOf(api.client().api.auth.signup({ username: "dave2", email: "DAVE@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("CONFLICT")
+        expect(await codeOf(api.client().api.auth.signup({ username: "dave2", email: "dave2@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("ok")
     })
 
     test("short passwords and bad usernames are rejected before anything is written", async () => {
-        expect(await codeOf(api.client().api.auth.signup({ username: "erin", email: "erin@example.test", password: "short" }))).toBe("BAD_REQUEST")
-        expect(await codeOf(api.client().api.auth.signup({ username: "no spaces", email: "nospaces@example.test", password: PASSWORD }))).toBe("BAD_REQUEST")
-        expect(await codeOf(api.client().api.auth.signup({ username: "erin", email: "erin@example.test", password: PASSWORD }))).toBe("ok")
+        expect(await codeOf(api.client().api.auth.signup({ username: "erin", email: "erin@example.test", password: "short", termsVersion: LEGAL_VERSION }))).toBe("BAD_REQUEST")
+        expect(await codeOf(api.client().api.auth.signup({ username: "no spaces", email: "nospaces@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("BAD_REQUEST")
+        expect(await codeOf(api.client().api.auth.signup({ username: "erin", email: "erin@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION }))).toBe("ok")
     })
 })
 
@@ -210,7 +211,7 @@ describe("boundaries between the apps", () => {
 
 describe("signup rate limit", () => {
     const from = (ip: string) => api.client(undefined, ip).api.auth
-    const attempt = (ip: string, name: string) => codeOf(from(ip).signup({ username: name, email: `${name}@example.test`, password: PASSWORD }))
+    const attempt = (ip: string, name: string) => codeOf(from(ip).signup({ username: name, email: `${name}@example.test`, password: PASSWORD, termsVersion: LEGAL_VERSION }))
 
     test("the 6th signup from one IP within the hour is refused, while other IPs are unaffected", async () => {
         const codes = []
@@ -223,7 +224,7 @@ describe("signup rate limit", () => {
 
 describe("signup forensics", () => {
     test("the audit entry records the client IP and the canonical email", async () => {
-        await api.client(undefined, "198.51.100.23").api.auth.signup({ username: "traced", email: "T.raced+1@googlemail.com", password: PASSWORD })
+        await api.client(undefined, "198.51.100.23").api.auth.signup({ username: "traced", email: "T.raced+1@googlemail.com", password: PASSWORD, termsVersion: LEGAL_VERSION })
         const entries = await api.db.select().from(auditLog).where(eq(auditLog.action, "auth.signup"))
         expect(entries.map(e => e.meta)).toContainEqual({ ip: "198.51.100.23", emailCanonical: "traced@gmail.com" })
     })
@@ -235,7 +236,7 @@ describe("signup atomicity", () => {
             create function test_refuse_token() returns trigger language plpgsql as $$ begin raise exception 'token store down'; end $$;
             create trigger test_refuse_token before insert on email_tokens for each row when (new.email = 'orphan@example.test') execute function test_refuse_token();
         `))
-        const signup = () => api.client().api.auth.signup({ username: "orphan", email: "orphan@example.test", password: PASSWORD })
+        const signup = () => api.client().api.auth.signup({ username: "orphan", email: "orphan@example.test", password: PASSWORD, termsVersion: LEGAL_VERSION })
         try {
             expect(await codeOf(signup())).toBe("INTERNAL_SERVER_ERROR")
         } finally {

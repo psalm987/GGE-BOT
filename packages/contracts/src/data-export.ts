@@ -27,6 +27,8 @@ export const DataExport = z.object({
         discordStatusChannel: z.string().nullable(),
         discordEventAlerts: DiscordEventAlerts,
     }),
+    /** Each version of the terms and policies the player accepted. */
+    termsAccepted: z.array(z.object({ version: z.string(), acceptedAt: z.date() })),
     accounts: z.array(z.object({
         id: z.uuid(),
         name: z.string(),

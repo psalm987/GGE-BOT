@@ -23,7 +23,7 @@ import { loadStoreNames, readStore, tradeInStore } from "../services/store.ts"
 import { createVirtualPreset, listVirtualPresets, removeVirtualPreset, updateVirtualPreset } from "../services/virtual-presets.ts"
 import { exportData } from "../services/data-export.ts"
 import { detectLocale, setLocale } from "../services/i18n.ts"
-import { addEmail, changeEmail, changePassword, confirmEmailChange, deleteMe, resendVerification } from "./account.ts"
+import { acceptTerms, addEmail, changeEmail, changePassword, confirmEmailChange, deleteMe, resendVerification } from "./account.ts"
 import { currentUser, login, logout, requestPasswordReset, resetPassword, signup, tooMany, verifyEmail } from "./auth.ts"
 import { fail } from "../errors.ts"
 import { wheelWinnings } from "../services/wheel-winnings.ts"
@@ -65,6 +65,7 @@ export const clientRouter = os.router({
     account: {
         setLocale: os.account.setLocale.use(authed).handler(({ context, input }) => setLocale(context, context.user.id, input.locale)),
         resendVerification: os.account.resendVerification.use(authed).handler(({ context }) => resendVerification(context, context.user)),
+        acceptTerms: os.account.acceptTerms.use(authed).handler(({ context, input }) => acceptTerms(context, context.user, input)),
         addEmail: os.account.addEmail.use(authed).handler(({ context, input }) => addEmail(context, context.user, input)),
         changePassword: os.account.changePassword.use(authed).handler(({ context, input }) => changePassword(context, context.user, input)),
         notificationPrefs: os.account.notificationPrefs.use(authed).handler(({ context }) => getNotificationPrefs(context.db, context.user.id)),

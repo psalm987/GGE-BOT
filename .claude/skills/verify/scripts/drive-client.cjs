@@ -19,6 +19,7 @@ const openMenu = (page, name) => page.getByRole("button", { name: `More actions 
 /** Opens the account drawer on its Overview from the card's menu. */
 const editAccount = async (page, name) => { await openMenu(page, name); await page.getByRole("menuitem", { name: `Edit ${name}`, exact: true }).click() }
 /** The query client's staleTime in an app's api.ts, so a wait for stale data follows the app. */
+const LEGAL_VERSION = require("fs").readFileSync(path.join(__dirname, "../../../../packages/contracts/src/legal.ts"), "utf8").match(/LEGAL_VERSION = "([^"]+)"/)[1]
 const staleTimeOf = app => Number(require("fs").readFileSync(path.join(__dirname, `../../../../apps/${app}/src/api.ts`), "utf8").match(/staleTime: ([\d_]+)/)[1].replaceAll("_", ""))
 
 async function axe(page, name) {
@@ -943,7 +944,7 @@ async function adminCall(path, body, meta) {
 async function verifiedPlayer(prefix) {
     const name = prefix + Date.now().toString(36)
     const email = `${name}@example.test`
-    const { cookies } = await clientCall("auth/signup", { username: name, email, password: "a-strong-password" })
+    const { cookies } = await clientCall("auth/signup", { username: name, email, password: "a-strong-password", termsVersion: LEGAL_VERSION })
     await clientCall("auth/verifyEmail", { token: new URL(emailedLink(email)).searchParams.get("token") })
     return { name, email, cookie: cookies.find(c => c.startsWith("gge_session=")) }
 }
@@ -6132,6 +6133,10 @@ async function driveStore(page) {
     await page.getByText("The passwords don't match").waitFor()
     assert(true, "mismatched passwords are caught before submitting")
     await page.getByLabel("Confirm password").fill("a-strong-password")
+    await page.getByRole("button", { name: "Create account" }).click()
+    await page.getByText("Tick the box to create your account").waitFor()
+    assert(true, "signing up without accepting the terms is stopped, with the reason beside the box")
+    await page.getByRole("checkbox", { name: /18 or older/ }).check()
     await page.getByRole("button", { name: "Create account" }).click()
 
     await page.getByText("Confirm your email", { exact: true }).waitFor()

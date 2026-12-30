@@ -24,6 +24,8 @@ USERNAME_TAKEN:
   fix: "Someone already has that username. Pick another one."
 CAPTCHA_FAILED:
   fix: "Complete the check again. If it keeps failing, reload the page or turn off any extension that blocks scripts on this site."
+TERMS_VERSION_OLD:
+  fix: "Reload the page. It then shows the current terms, and you can accept them there."
 WRONG_CREDENTIALS:
   fix: "Check your username and password. This is your NeiseBot login, not your game login. Use Forgot password if you are not sure."
 ACCOUNT_DISABLED:

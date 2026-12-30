@@ -5,6 +5,7 @@ import { Trans, useTranslation } from "react-i18next"
 import { Link, useLocation, useNavigate } from "react-router"
 import { AuthShell, messageOf } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
+import { LegalLinks } from "../components/Legal.tsx"
 
 export function Login() {
     const navigate = useNavigate()
@@ -23,6 +24,7 @@ export function Login() {
             footer={<div style={{ color: "var(--gge-muted)", display: "flex", flexDirection: "column", gap: 8 }}>
                 <span><Trans t={t} i18nKey="login.newHere" components={{ signup: <Link to="/signup" /> }} /></span>
                 <Link to="/credits">{t("credits.link")}</Link>
+                <LegalLinks />
             </div>}>
             {state?.notice && !login.error && <Alert type="success" showIcon title={state.notice} style={{ marginBottom: 16 }} role="status" />}
             {login.error && <Alert type="error" showIcon title={messageOf(login.error)} style={{ marginBottom: 16 }} role="alert" />}

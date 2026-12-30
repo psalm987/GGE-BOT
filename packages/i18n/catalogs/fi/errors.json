@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Olet ainoa ylläpitäjä. Tee joku toinen ylläpitäjäksi, ennen kuin poistat tämän tilin.",
   "USERNAME_TAKEN": "Tämä käyttäjänimi on varattu",
   "CAPTCHA_FAILED": "Captcha epäonnistui, yritä uudelleen",
+  "TERMS_VERSION_OLD": "Ehdot ovat muuttuneet sen jälkeen, kun tämä sivu avattiin. Lataa sivu uudelleen ja yritä uudestaan.",
   "WRONG_CREDENTIALS": "Väärä käyttäjänimi tai salasana",
   "ACCOUNT_DISABLED": "Tämä tili on poistettu käytöstä",
   "NOT_AN_ADMIN": "Tämä tili ei ole ylläpitäjä",

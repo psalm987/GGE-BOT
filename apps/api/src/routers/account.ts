@@ -7,6 +7,7 @@ import { isUniqueViolation, type Ctx } from "../context.ts"
 import { audit } from "../services/audit.ts"
 import { clientLink, emailLocale, sendEmail } from "../services/email.ts"
 import { isDisposable } from "../services/email-policy.ts"
+import { recordAcceptance, requireCurrentTerms } from "../services/legal.ts"
 import { mailVerification, sendVerification, storePassword, tooMany } from "./auth.ts"
 import { fail } from "../errors.ts"
 
@@ -19,6 +20,11 @@ export async function resendVerification(ctx: Ctx, user: SessionUser) {
     if (!ctx.limits.email.hit(`verify:${user.id}`))
         throw tooMany()
     await sendVerification(ctx, user, user.email)
+}
+
+export async function acceptTerms(ctx: Ctx, user: SessionUser, input: { version: string }) {
+    requireCurrentTerms(input.version)
+    await recordAcceptance(ctx.db, user.id)
 }
 
 export async function addEmail(ctx: Ctx, user: SessionUser, input: { email: string }) {

@@ -358,6 +358,13 @@
       "when": 1798394666932,
       "tag": "0050_plugin_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798591034032,
+      "tag": "0051_legal_acceptances",
+      "breakpoints": true
     }
   ]
 }

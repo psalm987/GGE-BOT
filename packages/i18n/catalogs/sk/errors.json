@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Si jediný správca. Pred vymazaním tohto účtu urob správcom niekoho iného.",
   "USERNAME_TAKEN": "Toto používateľské meno je obsadené",
   "CAPTCHA_FAILED": "Captcha zlyhala, skús to znova",
+  "TERMS_VERSION_OLD": "Podmienky sa od otvorenia tejto stránky zmenili. Načítaj stránku znova a skús to ešte raz.",
   "WRONG_CREDENTIALS": "Nesprávne používateľské meno alebo heslo",
   "ACCOUNT_DISABLED": "Tento účet je zakázaný",
   "NOT_AN_ADMIN": "Tento účet nie je správcovský",

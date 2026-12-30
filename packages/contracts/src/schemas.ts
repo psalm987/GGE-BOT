@@ -25,7 +25,8 @@ export const LoginPassword = z.string().min(1).max(200)
 
 /** `login` is a username or an email; usernames can't contain "@", so the two never collide. */
 export const Credentials = z.object({ login: z.string().trim().min(1).max(254), password: LoginPassword })
-export const Signup = z.object({ username: Username, email: Email, password: NewPassword, turnstileToken: z.string().max(2048).optional() })
+/** `termsVersion` is the one the form showed. Optional, so an app opened before it existed is told to reload rather than that its input is wrong. */
+export const Signup = z.object({ username: Username, email: Email, password: NewPassword, turnstileToken: z.string().max(2048).optional(), termsVersion: z.string().max(20).optional() })
 
 /** Authenticator codes are often typed or pasted as "123 456". */
 export const TotpCode = z.string().max(32).transform(s => s.replace(/\s/g, "")).pipe(z.string().regex(/^\d{6}$/, "Enter the 6-digit code"))
@@ -38,8 +39,9 @@ export const LocaleCode = z.enum(LOCALE_CODES)
 export type LocaleCode = z.infer<typeof LocaleCode>
 
 /** `locale` is the language the user picked; null is Automatic. */
+/** `termsAccepted` is whether they accepted LEGAL_VERSION. */
 /** `accountLimit` is how many accounts the user may run now, from accountLimit(): users.max_bots while billing is off, the plan once it is live. */
-export const PublicUser = z.object({ id: z.uuid(), username: z.string(), role: Role, email: z.string().nullable(), emailVerified: z.boolean(), accountLimit: z.number().int(), locale: LocaleCode.nullable() })
+export const PublicUser = z.object({ id: z.uuid(), username: z.string(), role: Role, email: z.string().nullable(), emailVerified: z.boolean(), accountLimit: z.number().int(), locale: LocaleCode.nullable(), termsAccepted: z.boolean() })
 export type PublicUser = z.infer<typeof PublicUser>
 
 /**
@@ -145,7 +147,7 @@ export const Server = z.object({ id: z.number().int(), label: z.string() })
 export const Page = z.object({ limit: z.number().int().min(1).max(200).default(50), offset: z.number().int().min(0).default(0) })
 export const Search = z.string().trim().max(64).optional()
 
-export const AdminUser = PublicUser.omit({ locale: true, accountLimit: true }).extend({
+export const AdminUser = PublicUser.omit({ locale: true, accountLimit: true, termsAccepted: true }).extend({
     /** users.max_bots, the limit while billing is off. */
     maxBots: z.number().int(),
     status: UserStatus,

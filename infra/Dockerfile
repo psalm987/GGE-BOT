@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# One image definition, three targets: node (api, runner, migrate, tools) and web (Caddy with both apps and the docs).
+# One image definition, three targets: node (api, runner, migrate, tools) and web (Caddy with both apps, the docs and the website).
 # The TypeScript services run from source with Node's type stripping, so there is no build step for them.
 
 FROM node:24-bookworm-slim AS deps
@@ -17,6 +17,7 @@ COPY apps/runner/package.json apps/runner/
 COPY apps/client/package.json apps/client/
 COPY apps/admin/package.json apps/admin/
 COPY apps/docs/package.json apps/docs/
+COPY apps/site/package.json apps/site/
 COPY tools/dev/package.json tools/dev/
 COPY tools/i18n/package.json tools/i18n/
 COPY tools/import-sqlite/package.json tools/import-sqlite/
@@ -26,6 +27,11 @@ FROM deps AS web-build
 COPY . .
 ARG VITE_CLIENT_URL
 ARG VITE_DOCS_URL
+ARG VITE_SITE_URL
+# The website's own address and the two it links to. The docs link to the website's legal pages.
+ARG PUBLIC_SITE_URL
+ARG PUBLIC_CLIENT_URL
+ARG PUBLIC_DOCS_URL
 ARG VITE_GRAFANA_URL
 ARG VITE_SENTRY_DSN
 ARG VITE_TURNSTILE_SITE_KEY
@@ -36,7 +42,7 @@ ARG VITE_GGE_VERSION
 ARG DOCS_NOINDEX
 # The Sentry token is a build secret, so it never lands in an image layer.
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN,required=false \
-    pnpm --filter @gge/client build && pnpm --filter @gge/admin build && pnpm --filter @gge/docs build
+    pnpm --filter @gge/client build && pnpm --filter @gge/admin build && pnpm --filter @gge/docs build && pnpm --filter @gge/site build
 
 FROM caddy:2.10-alpine AS web
 # infra/Caddyfile terminates TLS itself; infra/Caddyfile.dokploy serves plain HTTP behind Dokploy's Traefik.
@@ -45,6 +51,7 @@ COPY ${CADDYFILE} /etc/caddy/Caddyfile
 COPY --from=web-build /app/apps/client/dist /srv/client
 COPY --from=web-build /app/apps/admin/dist /srv/admin
 COPY --from=web-build /app/apps/docs/dist /srv/docs
+COPY --from=web-build /app/apps/site/dist /srv/site
 
 FROM node:24-bookworm-slim AS node
 # DejaVu is the font the Discord attack previews draw with (imageGen.js).

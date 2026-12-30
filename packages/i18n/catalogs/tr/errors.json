@@ -14,6 +14,7 @@
   "LAST_ADMIN": "Tek yönetici sensin. Bu hesabı silmeden önce başka birini yönetici yap.",
   "USERNAME_TAKEN": "Bu kullanıcı adı alınmış",
   "CAPTCHA_FAILED": "Captcha başarısız oldu, lütfen tekrar dene",
+  "TERMS_VERSION_OLD": "Bu sayfa açıldığından beri koşullar değişti. Sayfayı yenile ve tekrar dene.",
   "WRONG_CREDENTIALS": "Kullanıcı adı veya şifre yanlış",
   "ACCOUNT_DISABLED": "Bu hesap devre dışı",
   "NOT_AN_ADMIN": "Bu hesap yönetici değil",

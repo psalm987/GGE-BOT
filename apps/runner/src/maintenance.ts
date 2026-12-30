@@ -1,7 +1,7 @@
 import { and, isNotNull, lt, or, sql, type SQL } from "drizzle-orm"
 import type { PgTable } from "drizzle-orm/pg-core"
 import {
-    auditLog, banReports, botLogs, botRuns, centrifugoOutbox, discordChannelCodes, emailTokens, loginChallenges, notifications, problemHours, sessions, storeRequests, type Db,
+    auditLog, banReports, botLogs, botRuns, centrifugoOutbox, discordChannelCodes, emailTokens, loginChallenges, loginHolds, notifications, problemHours, sessions, storeRequests, type Db,
 } from "@gge/db"
 import { LOG_RETENTION } from "@gge/contracts"
 
@@ -10,6 +10,8 @@ export const OUTBOX_MAX_AGE_MS = 3600_000
 /** A read notification is kept this long, and any notification no longer than `anyDays`. */
 export const NOTIFICATION_RETENTION = { readDays: 30, anyDays: 180 }
 export const EMAIL_TOKEN_GRACE_DAYS = 1
+/** How long a game login's name outlives its last wait. The privacy policy states it. */
+export const LOGIN_HOLD_GRACE_DAYS = 1
 export const RUN_RETENTION_DAYS = 90
 /** Two 7-day periods to compare, and the hour under way. */
 export const PROBLEM_HISTORY_DAYS = 15
@@ -39,6 +41,11 @@ export const prunes = (db: Db, { auditDays = 365, batch = PRUNE_BATCH } = {}): P
     { name: "sessions", run: () => purge(db, sessions, lt(sessions.expiresAt, sql`now()`), batch) },
     { name: "email_tokens", run: () => purge(db, emailTokens, lt(emailTokens.expiresAt, ago("days", EMAIL_TOKEN_GRACE_DAYS)), batch) },
     { name: "login_challenges", run: () => purge(db, loginChallenges, lt(loginChallenges.expiresAt, sql`now()`), batch) },
+    {
+        // Keyed by server and account name, with one row a login, so it needs no batches.
+        name: "login_holds",
+        run: async () => (await db.delete(loginHolds).where(lt(loginHolds.nextLoginAt, ago("days", LOGIN_HOLD_GRACE_DAYS)))).rowCount ?? 0,
+    },
     { name: "audit_log", run: () => purge(db, auditLog, lt(auditLog.ts, ago("days", auditDays)), batch) },
     {
         name: "bot_runs",
