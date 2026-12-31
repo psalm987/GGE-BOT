@@ -55,7 +55,7 @@ const pretty = require("pretty-time")
 const err = require("../../err.json")
 const { castles, movements, movementEvents, AreaType, KingdomID, ClientCommands, resources } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, fillEventTools, sendAttack, getTotalAmountToolsFlank, getTotalAmountToolsFront,
-    getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+    getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { areasAround, rectsAround } = require("../../mapScan.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
@@ -540,6 +540,7 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
             let camp
             try {
                 const sent = await waitToAttack(async turn => {
+                    refuseLockedCastle(castle)
                     camp = await nextCamp(castle, camps)
                     if (!camp)
                         return

@@ -10,7 +10,7 @@ if (require('node:worker_threads').isMainThread)
 const pretty = require('pretty-time')
 const { movements, castles, ClientCommands, AreaType, KingdomID } = require('../../protocols')
 const { areasAround } = require('../../mapScan.js')
-const { waitToAttack, waitForCastleTroops, waitForCastleUnlock, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
+const { waitToAttack, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
     courtyardRoom, sendAttack, openAttackScreen } = require("./attack")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander")
 const { parseAutofill, readArmy, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
@@ -121,6 +121,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
         let target
         try {
             const attackInfo = await waitToAttack(async () => {
+                refuseLockedCastle(castle)
                 target = await nextTarget()
                 if (!target)
                     return

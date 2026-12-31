@@ -38,6 +38,7 @@ describe("a castle Auto Station has locked while the troops are away", () => {
         lockCastle(KINGDOM, 600, 600)
         await run(10 * MINUTE)
         expect(count(game.bot, "abi")).toBe(0)
+        expect(game.log.filter(line => line.startsWith("look")), "no fortress is looked at").toEqual([])
         expect(count(game.bot, "cra")).toBe(0)
         expect(game.pool.held, "Auto Station may need the commander").toBe(false)
         expect(game.statuses.at(-1)).toMatchObject({ state: "waiting", reasonKey: HOLDS })

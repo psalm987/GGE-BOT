@@ -16,6 +16,8 @@ module.exports = {
         locked.get(castle)?.resolve()
         locked.delete(castle)
     },
+    /** The same for one of the account's own castles. */
+    isLocked: castle => Boolean(castle?.areaInfo) && locked.has(key(castle.kingdomID, castle.areaInfo.x, castle.areaInfo.y)),
     /** Resolves when the castle is unlocked, at once when it isn't locked. */
     castleUnlocked: async (kingdomID, x, y) => locked.get(key(kingdomID, x, y))?.promise,
     isCastleLocked: (kingdomID, x, y) => locked.has(key(kingdomID, x, y)),

@@ -32,7 +32,7 @@ const pretty = require("pretty-time")
 const err = require("../../err.json")
 const ActionType = require("../../actions.json")
 const { castles, movements, movementEvents, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, waitForCastleTroops, waitForCastleUnlock, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront,
+const { waitToAttack, waitOutDailyLimit, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront,
     getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { botConfig, events, playerInfo, status, xtHandler } = require("../../ggeBot.js")
@@ -278,6 +278,7 @@ async function attackLoop() {
         waitMs = 0
         try {
             const attackInfo = await waitToAttack(async () => {
+                refuseLockedCastle(castle)
                 if (stopped || !boss.active || (options.riftOnlyLevelRewards && levelRewardsCovered()))
                     return
                 const areaInfo = await findPortal()

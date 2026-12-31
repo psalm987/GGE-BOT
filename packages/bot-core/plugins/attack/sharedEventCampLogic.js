@@ -6,13 +6,14 @@ const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
 const { campLandings } = require("../../campLandings.js")
 const { movementEvents, movements, AreaType, castles, ClientCommands, resources } = require("../../protocols.js")
-const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, resyncUnits, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, resyncUnits, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, commanderStationed } = require("../commander.js")
 const { ADVISORS, advisorFields, eventAdvisor, advisorRuns } = require("../../advisor.js")
 const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
 const { fillFromPlan, withoutFirstWave, parseAutofill, orderUnits, eats, choice, HORSES } = require("../../army.js")
 const { readLegacy } = require("../../legacyOptions.js")
 const { parseTarget, campQueue, waitLeft, NOT_READY_HOLD_MS, hitsBeforeCooldown, areaAt, readCamp, sortTargets, eventCampOptions, EVENT_PROFILES, CAMP_HORSES, CAMP_TOOL_SETS, KEEP_DIFFICULTY } = require("../../eventCamps.js")
+const { isLocked } = require("../../castleLock.js")
 const { pickSourceCastle, castleName, marchDistance, horseByDistance } = require("../../towers.js")
 const { campAttackLine } = require("../../attackLog.js")
 const { xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
@@ -85,6 +86,8 @@ function eventCampAttacks(profile, filename) {
     const queue = campQueue(target)
 
     let saidOutOfSkips = false
+    /** The castle this run attacks from. No skip is spent while Auto Station has it locked. */
+    let attacksFrom
     /** The end of the camp wait the log last told of. */
     let toldWaitEnd = 0
     function tellWait(until) {
@@ -103,7 +106,7 @@ function eventCampAttacks(profile, filename) {
      */
     const skipTarget = oneSkipPerCamp(async areaInfo => {
         const spent = []
-        while (areaInfo.extraData[2] > 0 && queue.maySkip()) {
+        while (areaInfo.extraData[2] > 0 && queue.maySkip() && !isLocked(attacksFrom)) {
             const skip = spendSkip(waitLeft(areaInfo), settings().options.skipTypes)
             if (skip == undefined) {
                 queue.outOfSkips()
@@ -229,7 +232,7 @@ function eventCampAttacks(profile, filename) {
         queue.room = classic ? () => 1 : area => hitsBeforeCooldown(eventAutoScalingCamps, area.extraData[5])
 
         const source = pickSourceCastle(castles, kingdomID, options.sourceCastle, [AreaType.mainCastle])
-        const castle = source.castle
+        const castle = attacksFrom = source.castle
         const from = castleName(castle)
         if (source.fellBack)
             console.warn("campSourceCastleGone", from)
@@ -406,6 +409,7 @@ function eventCampAttacks(profile, filename) {
             let now
             try {
                 const attackInfo = await waitToAttack(async turn => {
+                    refuseLockedCastle(castle)
                     now = settings()
                     const { options, toolSet, troopFloor, sides, autofill } = now
                     const { areaInfo, read } = await readyCamp(sending, options, army, commander) ?? {}

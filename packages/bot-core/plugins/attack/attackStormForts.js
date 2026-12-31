@@ -79,7 +79,7 @@ if (require('node:worker_threads').isMainThread) {
 const { movementEvents, ClientCommands, AreaType, KingdomID, movements, castles, shopTurn } = require("../../protocols.js")
 const { ask } = require("../../chores.js")
 const { mapGrid, scanGrid, wholeMapRects, pacedBlockRead } = require("../../mapScan.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler, playerInfo } = require("../../ggeBot.js")
 const { marchDistance } = require("../../towers.js")
@@ -250,6 +250,7 @@ events.once("load", async () => {
         let target, army
         try {
             const attackInfo = await waitToAttack(async () => {
+                refuseLockedCastle(castle)
                 const { options, autofill, allowedLevels, minHitsLeft } = settings()
                 let index = -1
                 let tooLate = 0

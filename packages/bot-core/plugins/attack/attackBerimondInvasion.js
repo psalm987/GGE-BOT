@@ -60,7 +60,7 @@ if (require('node:worker_threads').isMainThread)
 
     }
 const { castles, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require('../commander.js')
 const { areasAround } = require("../../mapScan.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
@@ -165,6 +165,7 @@ events.on("eventStart", async eventInfo => {
         let target
         try {
             const attackInfo = await waitToAttack(async () => {
+                refuseLockedCastle(castle)
                 const { options, autofill, firstToolWave } = settings()
                 const areaInfo = target = await readyCamp(options)
                 if (!areaInfo)

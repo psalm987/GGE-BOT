@@ -735,6 +735,8 @@ function refuseLocked(kingdomID, x, y) {
     metrics.count("bot_attacks_total", { result: "castle_locked", kingdom: String(kingdomID) })
     throw "CASTLE_LOCKED"
 }
+/** The first step of an attack's turn, before it looks at a target or spends a skip or a dethrone on it. */
+const refuseLockedCastle = castle => refuseLocked(castle.kingdomID, castle.areaInfo.x, castle.areaInfo.y)
 
 /**
  * Opens the attack screen from `castle` on `areaInfo`, as the client does before every attack, and reads what the
@@ -757,6 +759,8 @@ async function readAttackScreen(castle, areaInfo, kingdomID) {
     const command = screenCommand(Number(areaInfo?.type))
     if (!command || !castle?.areaInfo)
         return undefined
+    // Spies may have travelled for minutes since the turn began.
+    refuseLocked(kingdomID, castle.areaInfo.x, castle.areaInfo.y)
     await sendXT(command, JSON.stringify({ SX: castle.areaInfo.x, SY: castle.areaInfo.y, TX: areaInfo.x, TY: areaInfo.y, KID: kingdomID }))
     const [screen, result] = await waitForResult(command, 1000 * 10, (obj, result) =>
         result != 0 || (obj.gaa?.AI?.[1] == areaInfo.x && obj.gaa?.AI?.[2] == areaInfo.y), Object.values(err))
@@ -850,7 +854,6 @@ const hasSpyReport = spy => Array.isArray(spy) && spy.slice(0, 3).some(side => s
  * paid, and what the attack screen throws. A dry run sends nothing and plans against the target's map entry alone.
  */
 async function spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse, dryRun, reuseReport }) {
-    refuseLocked(kingdomID, castle.areaInfo.x, castle.areaInfo.y)
     const target = { kingdom: kingdomID, areaType: Number(areaInfo.type) }
     const reportOf = (spy, targetEffects) => ({ spy, targetEffects, structure: structureOf(areaInfo.type, areaInfo.extraData), target })
     if (dryRun) {
@@ -867,6 +870,7 @@ async function spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse, 
     if (standing)
         return standing
     for (let tries = 1; tries <= SPY_TRIES; tries++) {
+        refuseLocked(kingdomID, castle.areaInfo.x, castle.areaInfo.y)
         const trip = await sendSpies(castle, areaInfo, kingdomID, horse)
         await turn.outsideQueue(() => sleep(Math.min(MAX_SPY_TRIP_MS, trip + 5000 + Math.random() * 5000)))
         const spied = await readReport()
@@ -987,6 +991,8 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
             return undefined
         // beforeSend may have waited outside the queue while other attacks took the gap.
         await waitForCraSlot(soonerMs)
+        // Auto Station may have locked the castle while the attack waited for its gap, up to an hour at the shared limits.
+        refuseLocked(kingdomID, attackInfo.SX, attackInfo.SY)
         if (!commitSend(attackInfo.LID)) {
             metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })
             throw "LORD_TAKEN"
@@ -1051,6 +1057,7 @@ module.exports = {
     getAttackInfo,
     sendAttack,
     openAttackScreen,
+    refuseLockedCastle,
     assignUnit,
     fillEventTools,
     waitToAttack,

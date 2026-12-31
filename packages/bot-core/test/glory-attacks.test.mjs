@@ -593,6 +593,17 @@ describe("dethrone", () => {
             expect(spy.mock.calls.filter(([key, , , reason]) => key == "gloryDethroneRefused" && reason == "gloryDethroneNotOffered")).toHaveLength(1)
         })
 
+        test("no dethrone is paid while the castle is locked", async () => {
+            vi.spyOn(console, "warn").mockImplementation(() => {})
+            const { sent, resources } = await glory("attackForeign", {
+                options: gold, attacks: 5, start: { RCKS: ["GTO"] }, resources: { goldToken: 1000 },
+                engineParts: { refuseLockedCastle: () => { throw "CASTLE_LOCKED" }, waitForCastleUnlock: () => new Promise(() => {}) },
+            })
+
+            expect(sent("rae")).toEqual([])
+            expect(resources.goldToken).toBe(1000)
+        })
+
         test("coins are refused when the event's keys leave out C1", async () => {
             const { sent } = await glory("attackForeign", { options: exile, start: { RCKS: ["GTO"] }, player: { coin: 1e6 } })
 
