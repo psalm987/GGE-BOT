@@ -20,6 +20,7 @@ const { runAs } = require("../../requestOwner.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
 const { askTracker } = require("../ggeTracker.js")
 const { pluginMemory } = require("../../pluginMemory.js")
+const { pause } = require("../../pacing.js")
 const err = require("../../err.json")
 
 const bossDungeons = require("../../paths.js").loadItem("bossdungeons")
@@ -37,10 +38,11 @@ const IDLE_RECHECK_MS = [60_000, 10 * 60_000]
  */
 const OPEN_MARGIN_MS = 1000
 /**
- * The plugin memory key of the fortresses the last map scan found, as `{ from, radius, spots, fullAt }`: the source
- * castle's "x:y", the scan's radius, each fortress's [x, y], and when a scan that walked every block within the radius
- * last found them. A start from the same castle with the same radius hits from it at once instead of scanning the map
- * again, which takes minutes.
+ * The plugin memory key of the fortresses the last map scan found, as `{ from, radius, spots, savedAt, fullAt }`: the
+ * source castle's "x:y", the scan's radius, each fortress's [x, y], and when a scan that walked every block within the
+ * radius last found them. A fortress cooling down has a third number, the seconds after `savedAt` at which it opens, so
+ * a restart doesn't look at every one to learn it. A start from the same castle with the same radius hits from the list
+ * at once instead of scanning the map again, which takes minutes.
  */
 const SAVED_KEY = "fortresses"
 /** The plugin memory key of the player's own cooldowns, as `[x, y, until]` for each fortress hit. The map doesn't show them, so a restart can't read them again. */
@@ -51,6 +53,14 @@ const COOLDOWNS_KEY = "cooldowns"
  * would keep missing them.
  */
 const FULL_SCAN_GAP_MS = 7 * 24 * 60 * 60_000
+/** Cooldowns the looks find are kept this long after the first, in one write. */
+const SAVE_DELAY_MS = 30_000
+/**
+ * The most fortresses looked at in one turn of the attack queue, which every attack plugin on the account shares, and the
+ * wait before the next turn. A list kept without opening times, or one from long ago, can have hundreds to look at.
+ */
+const LOOKS_PER_TURN = 5
+const LOOK_BREAK_MS = [2000, 4000]
 /** How often the runner is asked for the timetable again. It reads gge-tracker.com only once a day per kingdom. */
 const TIMETABLE_ASK_GAP_MS = 30 * 60_000
 
@@ -82,8 +92,10 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
     const runningCooldowns = () => (memory.get(COOLDOWNS_KEY) ?? []).filter(([, , until]) => until > Date.now())
     for (const [x, y, until] of runningCooldowns())
         heldUntil.set(keyOf({ x, y }), until)
-    /** The latest of the game's cooldown as last seen, a hold, and the timetable's time (`availableAt`), which is only a hint. */
-    const readyAt = areaInfo => Math.max(areaInfo.timeSinceRequest + areaInfo.extraData[2] * 1000, heldUntil.get(keyOf(areaInfo)) ?? 0, areaInfo.availableAt ?? 0)
+    /** The later of the game's cooldown as last seen and `availableAt`, the timetable's or the kept list's time, which is only a hint. */
+    const mapOpensAt = areaInfo => Math.max(areaInfo.timeSinceRequest + areaInfo.extraData[2] * 1000, areaInfo.availableAt ?? 0)
+    /** When this player may hit it: once the map shows it open and any hold is over. */
+    const readyAt = areaInfo => Math.max(mapOpensAt(areaInfo), heldUntil.get(keyOf(areaInfo)) ?? 0)
     const underAttack = areaInfo => movements.some(movement =>
         movement.kingdomID == kingdomID && movement.targetAttack.x == areaInfo.x && movement.targetAttack.y == areaInfo.y)
 
@@ -95,11 +107,17 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
         report("running", "statusTowersCastleFallback", { castle: from })
     }
 
-    /** The first fortress that is ready by the bot's data and still ready at a fresh look, or undefined. */
+    /**
+     * The first fortress that is ready by the bot's data and still ready at a fresh look, as `target`. `more` is true
+     * when the turn's looks ran out before every fortress was tried.
+     */
     async function nextTarget() {
+        let looks = 0
         for (const areaInfo of [...areas]) {
             if (underAttack(areaInfo) || readyAt(areaInfo) - Date.now() > -OPEN_MARGIN_MS)
                 continue
+            if (looks++ == LOOKS_PER_TURN)
+                return { more: true }
             const look = await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
             if (err[look?.result] == "INVALID_POSITION" || (look?.areaInfo && look.areaInfo.type != type)) {
                 forget(areaInfo)
@@ -107,10 +125,13 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
             }
             if (look?.areaInfo?.extraData)
                 Object.assign(areaInfo, { extraData: look.areaInfo.extraData, timeSinceRequest: look.areaInfo.timeSinceRequest })
-            if (areaInfo.extraData[2] > 0)
+            if (areaInfo.extraData[2] > 0) {
+                saveSoon()
                 continue
-            return areaInfo
+            }
+            return { target: areaInfo }
         }
+        return {}
     }
 
     const sendHit = async () => {
@@ -118,11 +139,11 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
             undefined,
             (a, b) => b.getEffects(type).speedBonus - a.getEffects(type).speedBonus, filename)
 
-        let target
+        let target, more
         try {
             const attackInfo = await waitToAttack(async () => {
                 refuseLockedCastle(castle)
-                target = await nextTarget()
+                ;({ target, more } = await nextTarget())
                 if (!target)
                     return
                 const lord = await openAttackScreen(castle, target, kingdomID, commander)
@@ -177,14 +198,21 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
 
             if (!attackInfo) {
                 freeCommander(commander.lordID)
-                return false
+                if (more)
+                    await pause(...LOOK_BREAK_MS)
+                return Boolean(more)
             }
 
             const march = attackInfo.AAM.M
             if (playerCooldownMs > 0) {
                 const until = Date.now() + Math.max(0, Number(march.TT) - Number(march.PT) || 0) * 1000 + playerCooldownMs
                 heldUntil.set(keyOf(target), until)
-                memory.set(COOLDOWNS_KEY, [...runningCooldowns().filter(([x, y]) => x != target.x || y != target.y), [target.x, target.y, until]])
+                const cooldowns = [...runningCooldowns().filter(([x, y]) => x != target.x || y != target.y), [target.x, target.y, until]]
+                // The player's own cooldowns come first: a list with opening times can leave them no room.
+                if (!memory.set(COOLDOWNS_KEY, cooldowns)) {
+                    saveList({ times: false })
+                    memory.set(COOLDOWNS_KEY, cooldowns)
+                }
             }
             report("running")
             console.info("hittingTargetAttack", KingdomID[kingdomID], ' ', 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', march.TA[1], ':', march.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, march.TT - march.PT))), 's'), "tillImpactAttack")
@@ -233,6 +261,31 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
     /** Read at every use: SetPluginOptions changes the settings while the bot runs, with no restart. */
     const searchRadius = () => Math.min(Number(options.searchRadius) || searchRadiusOption.default, searchRadiusOption.max)
     let scannedRadius
+    /** The kept list as `{ from, radius, spots: [[x, y]], fullAt }`, or undefined when none is kept. */
+    let list
+    let saveTimer
+
+    /** Keeps the list with the time each fortress opens by the game's data, or without the times when they don't fit. */
+    function saveList({ times = true } = {}) {
+        clearTimeout(saveTimer)
+        saveTimer = undefined
+        if (!list)
+            return
+        const savedAt = Date.now()
+        const known = new Map(areas.map(areaInfo => [keyOf(areaInfo), areaInfo]))
+        const spots = list.spots.map(([x, y]) => {
+            const areaInfo = known.get(`${x}:${y}`)
+            const seconds = areaInfo ? Math.ceil((mapOpensAt(areaInfo) - savedAt) / 1000) : 0
+            return seconds > 0 ? [x, y, seconds] : [x, y]
+        })
+        if (!times || !memory.set(SAVED_KEY, { ...list, spots, savedAt }))
+            memory.set(SAVED_KEY, list)
+    }
+    function saveSoon() {
+        if (list)
+            saveTimer ??= setTimeout(saveList, SAVE_DELAY_MS).unref()
+    }
+
     async function findFortresses() {
         askedAt = Date.now()
         const timetable = await askTracker({ kind: "fortresses", kingdom: kingdomID })
@@ -254,8 +307,10 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
             const saved = memory.get(SAVED_KEY)
             if (saved?.from == keyOf(castle.areaInfo) && saved.radius == scannedRadius && Array.isArray(saved.spots) && saved.spots.length > 0) {
                 const known = new Map(areas.map(areaInfo => [keyOf(areaInfo), areaInfo]))
-                areas = saved.spots.map(([x, y]) => known.get(`${x}:${y}`) ?? stubAt(x, y))
+                areas = saved.spots.map(([x, y, seconds]) => known.get(`${x}:${y}`)
+                    ?? Object.assign(stubAt(x, y), seconds > 0 && { availableAt: saved.savedAt + seconds * 1000 }))
                 fullAt = saved.fullAt
+                list = { from: saved.from, radius: saved.radius, spots: saved.spots.map(([x, y]) => [x, y]), ...fullAt && { fullAt } }
                 console.info("fortressListSaved", KingdomID[kingdomID], ' ', areas.length)
             } else
                 await scanMap({ full: false })
@@ -274,8 +329,10 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
      */
     function scanMap({ full }) {
         const radius = scannedRadius, from = keyOf(castle.areaInfo)
-        if (!full)
+        if (!full) {
             areas = []
+            list = undefined
+        }
         scanning = true
         let firstFound
         const found = new Promise(resolve => { firstFound = resolve })
@@ -290,8 +347,10 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
                 join(all)
                 if (full)
                     fullAt = Date.now()
-                if (all.length > 0)
-                    memory.set(SAVED_KEY, { from, radius, spots: all.map(areaInfo => [areaInfo.x, areaInfo.y]), ...full && { fullAt } })
+                if (all.length > 0) {
+                    list = { from, radius, spots: all.map(areaInfo => [areaInfo.x, areaInfo.y]), ...full && { fullAt } }
+                    saveList()
+                }
             })
             .catch(error => {
                 console.warn(error)
@@ -308,6 +367,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
     /** Drops a fortress a fresh look no longer finds, and the kept list with it, so the next look at the map scans it again. */
     function forget(areaInfo) {
         areas = areas.filter(other => other !== areaInfo)
+        list = undefined
         memory.set(SAVED_KEY, null)
         fullAt = undefined
         if (listFrom == "map")
