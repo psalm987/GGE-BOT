@@ -2,11 +2,11 @@
 .hero{position:relative;height:clamp(780px,calc(100vh - 76px),900px);overflow:hidden;background:var(--hill3)}
 .hero>svg.scene{position:absolute;inset:0;width:100%;height:100%}
 .scroll{position:relative;z-index:3;width:570px;margin-top:64px}
-.paper{padding:38px 46px 60px;background:radial-gradient(circle at 50% 45%,var(--paper1) 45%,var(--paper2));border:5px solid var(--line);border-block:0;box-shadow:inset 9px 0 0 -4px var(--paperedge),inset -9px 0 0 -4px var(--paperedge),0 18px 34px rgba(0,0,0,.28)}
-.scroll::before,.rod::after{content:"";position:absolute;left:-26px;right:-26px;height:30px;border:5px solid var(--line);border-radius:18px;background:linear-gradient(90deg,#F2B632 0 20px,#7a4a06 20px 24px,transparent 24px calc(100% - 24px),#7a4a06 calc(100% - 24px) calc(100% - 20px),#F2B632 calc(100% - 20px)),linear-gradient(var(--paper2),var(--paper1) 35%,var(--paperedge))}
-.scroll::before{z-index:1;top:-16px}.rod::after{bottom:-16px}
-/* As tall as the paper, so moving it up by its own height rolls the scroll shut. */
-.rod{position:absolute;inset:0;pointer-events:none}
+.paper{position:relative;padding:38px 46px 60px;background:radial-gradient(circle at 50% 45%,var(--paper1) 45%,var(--paper2));border:5px solid var(--line);border-block:0;box-shadow:inset 9px 0 0 -4px var(--paperedge),inset -9px 0 0 -4px var(--paperedge),0 18px 34px rgba(0,0,0,.28)}
+.scroll::before,.paper::after{content:"";position:absolute;left:var(--rod,-26px);right:var(--rod,-26px);height:30px;border:5px solid var(--line);border-radius:18px;background:linear-gradient(90deg,#F2B632 0 20px,#7a4a06 20px 24px,transparent 24px calc(100% - 24px),#7a4a06 calc(100% - 24px) calc(100% - 20px),#F2B632 calc(100% - 20px)),linear-gradient(var(--paper2),var(--paper1) 35%,var(--paperedge))}
+.scroll::before{z-index:1;top:-16px}.paper::after{bottom:-16px;margin-inline:-5px}
+/* Hides the paper above the top rod while it rolls down. The paper carries the bottom rod, so the two can't come apart. */
+.roll{clip-path:inset(0 -60px -80px)}
 h1{font-size:74px;line-height:.92;color:var(--head)}
 .scroll p{margin:18px 0 26px}.risk{font-size:16.5px;line-height:1.4;color:var(--ink2);margin:26px 0 0}
 
@@ -43,10 +43,11 @@ h1{font-size:74px;line-height:.92;color:var(--head)}
 .steps h3{font-size:33px;color:var(--head);margin-bottom:8px}
 .medal{position:absolute;left:50%;top:-74px;width:148px;height:148px;margin-left:-74px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 40% 30%,var(--sky2),var(--sky1));border:5px solid var(--line);box-shadow:0 0 0 6px #F2B632,0 0 0 9px #8F5D0B,0 0 0 13px var(--line)}
 .medal svg{width:100%;height:100%}
+.num{position:absolute;left:-16px;top:-20px;display:grid;place-items:center;width:56px;height:56px;padding-bottom:4px;font:800 32px/1 "Grenze Gotisch";color:#FFF3D6;text-shadow:0 2px 0 #5c0b1a;background:linear-gradient(#DE3A52,#B5162E 60%,#97102A);border:4px solid var(--line);border-radius:50%;box-shadow:inset 0 0 0 3px #F2B632,0 5px 0 rgba(0,0,0,.25)}
 /* price */
 .price{margin-bottom:120px}
 .deed{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:34px 56px;align-items:center;max-width:1040px;margin:54px auto 0;padding:46px 54px 34px;background:linear-gradient(var(--paper1),var(--paper2));border:5px solid var(--line);border-radius:18px;box-shadow:inset 0 0 0 4px #E0A526,inset 0 0 0 7px var(--paperedge),0 10px 0 rgba(0,0,0,.22)}
-.sum{font-size:27px;font-weight:800;line-height:1}.sum b{font:800 96px/.85 "Grenze Gotisch";color:var(--head);margin-right:8px}
+.sum{font-size:27px;font-weight:800;line-height:1}.sum b{display:inline-block;transform-origin:0 80%;font:800 96px/.85 "Grenze Gotisch";color:var(--head);margin-right:8px}
 .each{margin-top:14px;font-size:21px;font-weight:700}
 .deed ul{margin:16px 0 28px;padding:0;list-style:none}.deed li{padding:4px 0 4px 26px;background:linear-gradient(135deg,#F2B632,#B5790F) 2px 13px/11px 11px no-repeat}
 .deed .risk{margin-top:18px}
@@ -74,18 +75,28 @@ details p{padding:0 22px 20px;max-width:62ch}
 .gate .wrap{position:relative;z-index:2}
 
 /* motion */
-.vt .hero *,.vt .table *,.vt .btn::after{animation-play-state:paused!important}
+.vt .hero *,.vt .table *,.vt .btn::after{animation-play-state:paused!important}.vt :is(.hero,.table),.away{--play:paused}
 .dusk{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:linear-gradient(rgba(118,44,120,.5),rgba(255,122,48,.75) 58%,rgba(255,196,84,.35))}
 .turning .dusk{animation:dusk 1.4s ease-in-out}@keyframes dusk{45%{opacity:.8}}
 .shoot{animation:shoot 11s 2s linear infinite;opacity:0}@keyframes shoot{0%{transform:translate(860px,90px);opacity:0}1%{opacity:1}7%{opacity:0;transform:translate(1280px,244px)}to{opacity:0;transform:translate(1280px,244px)}}
 :root:not([data-theme=dark]) .shoot{display:none}
-/* scenes.ts sets --lids and --eye on one character at a time. Variables reach the eyes through <use>, which selectors can't. */
+/* scenes.ts sets --lids and --eye on one character at a time. */
 .eyes{transform-box:fill-box;transform-origin:50% 60%;transform:scaleY(var(--lids,1));transition:transform .07s}.eyes ellipse{fill:var(--eye,#fff)}
 @media(prefers-reduced-motion:no-preference){
  .js .scroll:not(.open){opacity:0}
  .js .open{animation:appear .5s ease-out backwards}@keyframes appear{from{opacity:0;transform:translateY(-14px)}}
- .js .open .paper{animation:unroll 1.1s .45s cubic-bezier(.45,.05,.25,1) backwards}@keyframes unroll{from{clip-path:inset(0 -60px 100%)}to{clip-path:inset(0 -60px 0)}}
- .js .open .rod{animation:roll 1.1s .45s cubic-bezier(.45,.05,.25,1) backwards}@keyframes roll{from{transform:translateY(-100%)}}
+ .js .open .paper{animation:unroll 1.1s .45s cubic-bezier(.45,.05,.25,1) backwards}@keyframes unroll{from{transform:translateY(-100%)}}
+}
+/* Entrances. scenes.ts marks what is below the fold, and sets --after to bring in a group one by one. */
+@media screen and (prefers-reduced-motion:no-preference){
+ .waiting{opacity:0}
+ .enter{animation:rise .7s var(--after) cubic-bezier(.2,.8,.2,1) backwards}@keyframes rise{from{opacity:0;translate:0 44px}}
+ .ribbon.enter{animation-name:unfurl;animation-timing-function:cubic-bezier(.3,1.5,.5,1)}@keyframes unfurl{from{opacity:0;scale:.55 1}}
+ .post.enter{animation-name:place;animation-timing-function:cubic-bezier(.3,1.4,.5,1)}@keyframes place{from{opacity:0;scale:.8;translate:0 -34px}}
+ .ask>svg.enter{animation-name:walkin}@keyframes walkin{from{opacity:0;translate:-90px 0}}
+ .enter .medal{animation:pop .6s calc(var(--after) + .2s) cubic-bezier(.3,1.6,.5,1) backwards}@keyframes pop{from{scale:.4}}
+ .enter :is(.num,.time){animation:stamp .4s calc(var(--after) + .55s) cubic-bezier(.3,1.4,.5,1) backwards}@keyframes stamp{from{opacity:0;scale:2.2;rotate:-24deg}}
+ .enter .sum b{animation:swell .7s calc(var(--after) + .7s) ease-in-out}@keyframes swell{40%{scale:1.12}}
 }
 .orb{transform-origin:800px 1000px;transition:transform 1.5s cubic-bezier(.45,.05,.25,1)}
 .moon{transform:rotate(-95deg)}[data-theme=dark] .moon{transform:none}[data-theme=dark] .sun{transform:rotate(95deg)}
@@ -99,7 +110,7 @@ details p{padding:0 22px 20px;max-width:62ch}
 .stars circle{animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.25}}
 .cloud{animation:drift 60s ease-in-out infinite alternate}@keyframes drift{to{transform:translateX(120px)}}
 .flag{animation:wave 2.6s ease-in-out infinite}@keyframes wave{50%{transform:skewY(6deg) scaleX(.94)}}
-.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .9s ease-in-out infinite alternate}@keyframes flick{0%{transform:scale(1)}35%{transform:scale(.92,1.1) skewX(3deg)}to{transform:scale(1.05,.9) skewX(-4deg)}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .9s ease-in-out infinite alternate var(--play,running)}@keyframes flick{0%{transform:scale(1)}35%{transform:scale(.92,1.1) skewX(3deg)}to{transform:scale(1.05,.9) skewX(-4deg)}}
 .army{animation:march 46s linear infinite}@keyframes march{from{transform:translateX(330px)}to{transform:translateX(-760px)}}
 .walk{animation:step .7s ease-in-out infinite}@keyframes step{50%{transform:translateY(-6px)}}
 .zz{animation:zz 3.6s ease-in-out infinite;opacity:0;font:800 60px "Grenze Gotisch"}@keyframes zz{0%{opacity:0;transform:translate(0,16px)}40%{opacity:1}to{opacity:0;transform:translate(16px,-26px)}}
@@ -128,7 +139,7 @@ details p{padding:0 22px 20px;max-width:62ch}
  .ask{grid-template-columns:1fr;gap:0}.ask>svg{width:240px;margin:0 auto -6px;order:2;margin-top:30px}
 }
 @media(max-width:620px){
- .paper{padding:34px 24px 56px}h1{font-size:min(46px,10.8vw)}.table .sub{border-radius:18px}.scroll::before,.rod::after{left:-12px;right:-12px}
+ .paper{padding:34px 24px 56px}h1{font-size:min(46px,10.8vw)}.table .sub{border-radius:18px}.scroll{--rod:-12px}.num{left:-8px}
  .hero{padding-bottom:600px}.hero>svg.scene{height:900px;width:1440px;margin-left:-1100px}
  .map{grid-template-columns:1fr;padding-inline:18px}.post>svg{width:88%;margin-top:-40px}
  .ribbon{font-size:34px;padding:12px 26px 16px}.ribbon::before,.ribbon::after,.ribbon i{display:none}

@@ -79,6 +79,16 @@ test("the home page stays light to draw", () => {
     expect(read("index.html").match(/<clipPath/g)!.length).toBeLessThanOrEqual(5)
 })
 
+// Chrome and Firefox don't match "[data-theme=dark] .by-day" inside a <use>, which put flames on the soldiers' flags by day.
+test("no style reaches into a shared drawing from outside it", () => {
+    const html = read("index.html")
+    const drawn = new Set([...html.matchAll(/<symbol[\s\S]*?<\/symbol>/g)].flatMap(([symbol]) => attributes(symbol, "class")))
+    expect([...drawn]).toContain("by-night")
+    const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(match => match[1]).join("")
+    const selectors = [...css.matchAll(/([^{}]+)\{/g)].map(match => match[1]!)
+    expect(selectors.filter(selector => [...drawn].some(name => new RegExp(`(data-theme|\\.vt|\\.away)[^,]*[ >][^{]*\\.${name}(?![\\w-])`).test(selector)))).toEqual([])
+})
+
 test("search engines get every page but the 404", () => {
     const sitemap = readdirSync(dist).filter(file => /^sitemap-\d+\.xml$/.test(file)).map(read).join("")
     expect([...sitemap.matchAll(/<loc>([^<]+)</g)].map(m => m[1]).sort()).toEqual(["https://site.test/", "https://site.test/privacy/", "https://site.test/refunds/", "https://site.test/terms/"])

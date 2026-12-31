@@ -8,15 +8,14 @@ import Swap from "./Swap.astro"
     <Fragment set:html={scene} />
     <div class="dusk"></div>
     <div class="wrap"><div class="scroll">
-        <div class="paper">
-            <h1><Swap day="Go live your day." night="Sleep well." /><br>We've got the castle.</h1>
+        <div class="roll"><div class="paper">
+            <h1><Swap day="Go live your day." night="Sleep well." /><br>We've got the&nbsp;castle.</h1>
             <p><Swap
                 day="NeiseBot plays Goodgame Empire while you work, study or see friends. It sends the attacks, stocks the tools and does the daily chores."
                 night="NeiseBot plays Goodgame Empire through the night. It sends the attacks, stocks the tools and does the daily chores until you wake up."
             /></p>
             <a class="btn" href={LINKS.signup}>Try free for 7 days</a>
-        </div>
-        <i class="rod"></i>
+        </div></div>
     </div></div>
     {/* The scroll opens once its lettering has loaded, or after 1.5 seconds without it. Inline, so it can't stay shut if another script fails. */}
     <script is:inline>

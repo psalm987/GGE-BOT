@@ -11,7 +11,8 @@ const STEPS = [
     {STEPS.map(({ who, title, text }, i) => (
         <li>
             <span class="medal"><svg viewBox="0 0 244 210" aria-hidden="true"><use href={`#${who}`} x="4" y="18" width="236" height="300" /></svg></span>
-            <h3>{i + 1}. {title}</h3>
+            <b class="num">{i + 1}</b>
+            <h3>{title}</h3>
             <p>{text}</p>
         </li>
     ))}

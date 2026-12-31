@@ -8,6 +8,20 @@ const seen = new IntersectionObserver(entries => {
 }, { rootMargin: "120px" })
 for (const section of document.querySelectorAll("section")) seen.observe(section)
 
+// What is still below the fold comes in as it's reached, and things reached together come in one by one.
+const arriving = new IntersectionObserver(entries => {
+    for (const [i, { target }] of entries.filter(entry => entry.isIntersecting).entries()) {
+        arriving.unobserve(target);
+        (target as HTMLElement).style.setProperty("--after", `${i * 0.09}s`)
+        target.classList.replace("waiting", "enter")
+    }
+}, { rootMargin: "0px 0px -10%" })
+for (const item of document.querySelectorAll(".ribbon,.sub,.post,.steps li,.deed,.ask>svg,.ask h2,details,.gate :is(h2,.btn,.risk)")) {
+    if (item.getBoundingClientRect().top < innerHeight) continue
+    item.classList.add("waiting")
+    arriving.observe(item)
+}
+
 // The hills shift a little under the pointer.
 const hero = document.querySelector<HTMLElement>(".hero")!
 const layers = hero.querySelectorAll<SVGElement>("[data-depth]")
@@ -29,8 +43,10 @@ async function blink(who: SVGElement) {
         if (calm.matches || document.hidden || who.closest(".away")) continue
         for (let times = Math.random() < 0.2 ? 2 : 1; times > 0; times--) {
             who.style.setProperty("--lids", "0.16")
+            // The lids take .07s to close. The whites go dark only behind them.
+            await wait(90)
             who.style.setProperty("--eye", "var(--line)")
-            await wait(130)
+            await wait(50)
             who.style.removeProperty("--lids")
             who.style.removeProperty("--eye")
             await wait(130)

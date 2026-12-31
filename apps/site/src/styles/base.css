@@ -10,8 +10,9 @@ a{color:var(--link);text-underline-offset:3px}ul,ol{list-style:none}
 .swap{display:inline-grid}.swap>*{grid-area:1/1;transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1),visibility .5s}
 :root:not([data-theme=dark]) .n,[data-theme=dark] .d{opacity:0;visibility:hidden}
 :root:not([data-theme=dark]) .n{transform:translateY(.35em)}[data-theme=dark] .d{transform:translateY(-.35em)}
-.by-day,.by-night,.stars,.fly,.birds,.zs{transition:opacity .8s}
-:root:not([data-theme=dark]) :is(.by-night,.stars,.fly,.zs){opacity:0}[data-theme=dark] :is(.by-day,.birds){opacity:0}
+/* Variables, because Chrome and Firefox don't match a selector like "[data-theme=dark] .by-day" inside a <use>. */
+.by-day,.by-night,.stars,.fly,.birds,.zs{transition:opacity var(--fade,.8s)}
+.by-day,.birds{opacity:var(--day)}.by-night,.stars,.fly,.zs{opacity:var(--night)}
 
 /* wood bar */
 .bar{position:sticky;top:0;z-index:40;color:#FFF3D6;background:repeating-linear-gradient(var(--wood1) 0 24px,var(--wood2) 24px 26px);border-bottom:4px solid var(--line);box-shadow:inset 0 -5px 0 #E0A526,inset 0 -7px 0 var(--woodline),0 6px 14px rgba(0,0,0,.3)}
@@ -44,7 +45,7 @@ footer p{margin-right:auto;max-width:52ch}footer a{color:inherit;font-weight:800
 
 /* The new theme spreads from the toggle over a still of the old one. */
 @property --reach{syntax:"<percentage>";inherits:false;initial-value:0%}
-.vt,.vt :is(.swap>*,.by-day,.by-night,.stars,.fly,.birds,.zs){transition:none!important}
+.vt{--fade:0s}.vt,.vt .swap>*{transition:none!important}
 ::view-transition-group(root),::view-transition-image-pair(root){animation:none}
 ::view-transition-old(root){animation:none;mix-blend-mode:normal}
 ::view-transition-new(root){mix-blend-mode:normal;-webkit-mask-image:radial-gradient(circle farthest-corner at var(--tx,80%) 38px,#000 calc(var(--reach) - 34%),transparent var(--reach));mask-image:radial-gradient(circle farthest-corner at var(--tx,80%) 38px,#000 calc(var(--reach) - 34%),transparent var(--reach));animation:reach 1.15s cubic-bezier(.45,.05,.4,1) both}
