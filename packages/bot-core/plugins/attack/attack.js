@@ -857,15 +857,16 @@ const slotsAt = (levels, level) => levels.filter(needed => needed <= level).leng
  * Plans wave 1 from a spy `report` (spyTarget) and takes its troops and tools out of `inventory` at once, so they go
  * to wave 1 before the plugin builds its other waves. `level` is the target's and `effects` the commander's bonuses
  * against it. Call `place(attackInfo)` once the plugin has built the attack: the plugin's own wave 1 goes back to
- * `inventory` and the plan takes its place. `order` is the plugin's own order for the tools (planSpyWave). It gives way
+ * `inventory` and the plan takes its place. `moat` and `lastResort` go to
+ * planSpyWave. `order` is the plugin's own order for the tools (planSpyWave). It gives way
  * to the game's order where it would leave more of any defence standing.
  *
  * Throws NOT_ENOUGH_TOOLS, taking nothing, when the castle's tools leave a wall or gate standing, and NO_MORE_TROOPS
  * with no ranged troop.
  */
-function spyWave(report, { inventory, level, effects = {}, ranged = true, order }) {
+function spyWave(report, { inventory, level, effects = {}, ranged = true, moat, lastResort, order }) {
     const planWith = order => planSpyWave({
-        ...report, effects, inventory, ranged, order,
+        ...report, effects, inventory, ranged, moat, lastResort, order,
         room: {
             flankUnits: getAmountSoldiersFlank(level, effects.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, effects.attackUnitAmountFront),
             flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),

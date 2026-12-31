@@ -121,6 +121,9 @@ const DETHRONES = [
     exile("ST", row => Number(row.costSamuraiToken), "glorySamuraiTokens", tokenPurse("samuraiToken")),
 ]
 
+/** A glory tool that isn't made for these camps, such as a Glory tower. */
+const isBanner = info => Number(info.fameBonus) > 0 && !info.allowedToAttack
+
 /** Whether the account has beginner protection in the kingdom, or peace protection. An unanswered check counts as protected. */
 async function accountProtected(kingdomID) {
     const reply = waitForResult("uap", 1000 * 10, obj => obj.KID == kingdomID)
@@ -404,7 +407,12 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
         // The level read is unconfirmed: Lazy Lord uses a fixed 70 for these castles.
         const level = Number(camp.extraData[0])
         const effects = commander.getEffects(areaType)
-        const firstWave = report && spyWave(report, { inventory, level, effects, ranged: setting("spyWaveRanged") !== false })
+        const template = TEMPLATES[Number(setting("waveTemplate"))] ?? TEMPLATES[0]
+        // Under Autofill wave 1 keeps to the player's siege tools, and leaves the banners to the waves after them.
+        const firstWave = report && spyWave(report, {
+            inventory, level, effects, ranged: setting("spyWaveRanged") !== false,
+            ...army.mode == "waves" ? {} : { moat: template.front.includes("moat"), lastResort: isBanner },
+        })
         const maxTools = { flank: getTotalAmountToolsFlank(level, 0), front: getTotalAmountToolsFront(level) }
         if (army.mode == "waves") {
             const attackInfo = getAttackInfo(kingdomID, castle, camp, commander, level, undefined, horse(), effects.additionalWaves)
@@ -440,7 +448,6 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
 
         const attackInfo = getAttackInfo(kingdomID, castle, camp, commander, level, undefined, horse(),
             effects.additionalWaves, { supportTools: supportTools.map(unit => unit.unitInfo.wodID) })
-        const template = TEMPLATES[Number(setting("waveTemplate"))] ?? TEMPLATES[0]
         const toolWaves = Number(setting("toolWaves"))
 
         const fillSiege = (slots, roles, room) => slots.forEach((slot, i) =>

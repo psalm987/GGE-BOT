@@ -57,6 +57,28 @@ describe("wave 1 from a spy report", () => {
         expect(ids(wave.M).tools).toEqual([[LADDER, 5]])
     })
 
+    test("asked for the moat, wave 1 cancels it before the ranged defence, which gets the slots left over", () => {
+        const BUNDLE = 617
+        const inventory = [
+            ranged(ARCHER, 1000, 20), tool(LADDER, 100, { wallBonus: "10" }), tool(RAM, 100, { gateBonus: "10", slotTypes: "1" }),
+            tool(MANTLET, 100, { defRangeBonus: "10" }), tool(BUNDLE, 100, { moatBonus: "5" }),
+        ]
+        const camp = { spy: [], targetEffects: [[10002, [10]]], structure: { wall: 20, gate: 20, moat: 20 }, effects: {}, inventory }
+        const wave = plan({ ...camp, moat: true })
+        expect(ids(wave.L).tools).toEqual([[LADDER, 2], [BUNDLE, 6]])
+        expect(ids(wave.M).tools).toEqual([[LADDER, 2], [RAM, 2], [BUNDLE, 6]])
+        expect(ids(plan(camp).L).tools, "left alone otherwise").toEqual([[LADDER, 2], [MANTLET, 10]])
+    })
+
+    test("a last resort tool goes against the ranged defence only when no other tool is left for it", () => {
+        const GLORY_TOWER = 266
+        const tower = tool(GLORY_TOWER, 100, { defRangeBonus: "30", fameBonus: "3", amountPerWave: "30" })
+        const mantlets = tool(MANTLET, 100, { defRangeBonus: "10" })
+        const camp = { spy: [], targetEffects: [], structure: {}, effects: {}, lastResort: info => Number(info.fameBonus) > 0 }
+        expect(ids(plan({ ...camp, inventory: [ranged(ARCHER, 1000, 20), tower, mantlets] }).L).tools).toEqual([[MANTLET, 10]])
+        expect(ids(plan({ ...camp, inventory: [ranged(ARCHER, 1000, 20), tower] }).L).tools).toEqual([[GLORY_TOWER, 4]])
+    })
+
     test("with the ranged defence left out, wave 1 gets tools only for the wall and the gate", () => {
         const wave = plan({ ranged: false })
         expect([wave.L, wave.M, wave.R].flatMap(side => ids(side).tools).map(([id]) => id)).not.toContain(MANTLET)
