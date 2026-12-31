@@ -28,6 +28,7 @@ const items = {
     rerollCosts: costTables.dethrone_rerollCosts_alien.map(row => ({
         type: "alien", rerollCount: String(row.rerollCount), c1Cost: String(row.exile_c1), c2Cost: String(row.fortify_c2),
         costGoldToken: String(row.exile_goldToken), costSilverToken: String(row.exile_silverToken), costSamuraiToken: String(row.exile_samuraiToken),
+        costKhanMedal: String(row.exile_khanMedal),
     })),
 }
 
@@ -557,11 +558,12 @@ describe("dethrone", () => {
         })
 
         test.each([
-            ["silver", 4, "STO", "silverToken", 300],
-            ["samurai", 5, "ST", "samuraiToken", 100],
-        ])("a %s token exile pays from its own balance", async (_, choice, key, field, cost) => {
+            ["silver token", 4, "STO", "silverToken", 300],
+            ["samurai token", 5, "ST", "samuraiToken", 100],
+            ["Khan medal", 6, "KM", "khanMedal", 15],
+        ])("a %s exile pays from its own balance", async (_, choice, key, field, cost) => {
             const { sent, resources } = await glory("attackForeign", {
-                options: { ...tokens, dethrone: choice }, camps: [camp(110, 210)], start: { RCKS: ["GTO", "STO", "ST"] }, resources: { [field]: 5000, goldToken: 5000 },
+                options: { ...tokens, dethrone: choice }, camps: [camp(110, 210)], start: { RCKS: ["GTO", "STO", "ST", "KM"] }, resources: { [field]: 5000, goldToken: 5000 },
             })
 
             expect(sent("rae")).toEqual([rae(110, 210, key)])

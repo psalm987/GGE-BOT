@@ -37,7 +37,7 @@ const gloryOptions = [
     { type: "OrderedList", key: "bannerList", catalog: "banners", default: [], army: "autofill" },
     { type: "OrderedList", key: "supportTools", catalog: "supportTools", default: [], army: "autofill" },
     { type: "Checkbox", key: "courtyardWave", default: true, army: "autofill" },
-    { type: "Select", key: "dethrone", selection: ["Off", "Exile, paid in coins", "Fortify, paid in rubies", "Exile, paid in gold tokens", "Exile, paid in silver tokens", "Exile, paid in samurai tokens"], default: 0 },
+    { type: "Select", key: "dethrone", selection: ["Off", "Exile, paid in coins", "Fortify, paid in rubies", "Exile, paid in gold tokens", "Exile, paid in silver tokens", "Exile, paid in samurai tokens", "Exile, paid in Khan medals"], default: 0 },
     { type: "Number", key: "dethroneMaxEach", min: 0, max: 1_000_000_000, step: 1, default: 0 },
     { type: "Number", key: "dethroneMaxTotal", min: 0, max: 2_000_000_000, step: 1, default: 0 },
     { type: "Number", key: "dethroneKeep", min: 0, max: 2_000_000_000, step: 1, default: 0 },
@@ -119,6 +119,7 @@ const DETHRONES = [
     exile("GTO", row => Number(row.costGoldToken), "gloryGoldTokens", tokenPurse("goldToken")),
     exile("STO", row => Number(row.costSilverToken), "glorySilverTokens", tokenPurse("silverToken")),
     exile("ST", row => Number(row.costSamuraiToken), "glorySamuraiTokens", tokenPurse("samuraiToken")),
+    exile("KM", row => Number(row.costKhanMedal), "gloryKhanMedals", tokenPurse("khanMedal")),
 ]
 
 /** A glory tool that isn't made for these camps, such as a Glory tower. */
