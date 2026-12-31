@@ -7,18 +7,19 @@ if (require('node:worker_threads').isMainThread) {
 }
 
 const { xtHandler, sendXT, events, playerInfo} = require("../ggeBot")
+const { paced } = require("./pacedActions.js")
 
 const quests = [3000, 3002, 3019, 3490, 84, 186, 30]
 const messageIds = [67]
 
 xtHandler.on("sne", obj => obj.MSG.forEach(([messageID, messageType]) => {
     if(messageIds.includes(messageType))
-        sendXT("dms", JSON.stringify({ MID: messageID })) 
+        paced(() => sendXT("dms", JSON.stringify({ MID: messageID })))
 }))
 
 xtHandler.on("qli", obj => obj.QL?.forEach(({ QID }) => {
     if(quests.includes(QID))
-        sendXT("qsc", JSON.stringify({ QID }))
+        paced(() => sendXT("qsc", JSON.stringify({ QID })))
 }))
 events.on("eventStart", eventInfo => {
     if (eventInfo.EID != 117)

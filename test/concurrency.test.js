@@ -71,7 +71,8 @@ test("the baron loop leaves the event loop running when no target can be hit", (
             movements: [{ kingdomID: 0, targetAttack: { type: 2, x: 101, y: 101 }, sourceAttack: {} }],
             AreaType: { mainCastle: 1, externalKingdom: 12 }, KingdomID: { greatEmpire: 0 },
             ClassTypes: { Lord: class { constructor(e) { this.lordID = e.ID; this.lordPosition = e.VIS } getEffects() { return {} } } },
-            ClientCommands: { getAreaInfo: async () => ({ areaInfo: [target] }) }
+            ClientCommands: { getAreaInfo: async () => ({ areaInfo: [target] }) },
+            withCastleData: callback => callback(), refreshCastles: async () => { }
         }
         const bot = load({ stubs: { protocols }, plugins: { attack: {} } })
         bot.require("plugins/commander.js")
@@ -264,7 +265,7 @@ test("feasting stops at the first refusal and only spends food the server took",
 })
 
 test("Nomads and Khan settle on one difficulty for the event they share", async () => {
-    const stubs = { eventAutoScalingDifficulties: [{ eventID: 72, difficultyTypeID: 1, difficultyID: 11 }, { eventID: 72, difficultyTypeID: 5, difficultyID: 15 }] }
+    const stubs = { "eventAutoScalingDifficulties.json": [{ eventID: 72, difficultyTypeID: 1, difficultyID: 11 }, { eventID: 72, difficultyTypeID: 5, difficultyID: 15 }] }
     const bot = load({ stubs })
     const { selectDifficulty } = bot.require("plugins/attack/eventDifficulty.js")
     bot.ggeBot.onSend = cmd => reply(bot, cmd, {})

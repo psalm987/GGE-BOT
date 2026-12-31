@@ -72,13 +72,12 @@ const err = require("../../err.json")
 const { skipTargetCooldown } = require("../skips.js")
 const { movementEvents, AreaType, KingdomID, castles, ClientCommands } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, getMaxUnitsInReinforcementWave } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require("../commander.js")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack, waitForTroops } = require("../commander.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 
-const eventsDifficulties = require("../../items/eventAutoScalingDifficulties.json")
+const { selectDifficulty } = require("./eventDifficulty.js")
 const eventAutoScalingCamps = require("../../items/eventAutoScalingCamps.json")
 const nomadCampsClassic = require("../../items/nomadCamps.json")
-const ggeConfig = require("../../ggeConfig.json")
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 
 const kingdomID = KingdomID.greatEmpire
@@ -128,19 +127,9 @@ events.on("eventStart", async eventInfo => {
     if (eventInfo.EID != eventID)
         return
 
-    if (eventInfo.EDID == -1 && !(ggeConfig.classicBug && pluginOptions.eventDifficulty == 0)) {
-        const eventDifficultyID =
-            Number(eventsDifficulties.find(e =>
-                ((pluginOptions.eventDifficulty)) == e.difficultyTypeID &&
-                e.eventID == eventID)
-                .difficultyID)
-
-        await sendXT("sede", JSON.stringify({ EID: eventID, EDID: eventDifficultyID, C2U: 0 }))
-        await waitForResult("sede", 1000 * 10)
-        eventInfo.EDID = eventDifficultyID
-    }
+    const difficultyID = await selectDifficulty(eventInfo, pluginOptions.eventDifficulty)
     let classic = false
-    if ([-1, 0].includes(eventInfo.EDID))
+    if ([-1, 0].includes(difficultyID))
         classic = true
 
     const castle = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.mainCastle)
@@ -385,13 +374,7 @@ events.on("eventStart", async eventInfo => {
             console.warn(e)
             switch (e) {
                 case "NO_MORE_TROOPS":
-                    await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) {
-                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.id)
-                            return
-
-                        movementEvents.off("return", self)
-                        resolve()
-                    }))
+                    await waitForTroops(castle)
                     break
                 case "LORD_IS_USED":
                 case "COOLING_DOWN":

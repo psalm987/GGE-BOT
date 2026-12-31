@@ -47,7 +47,7 @@ if (require('node:worker_threads').isMainThread)
 const { skipTargetCooldown } = require("../skips.js")
 const { movementEvents, ClassTypes, castles, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, getMaxUnitsInReinforcementWave } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require('../commander.js')
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack, waitForTroops } = require('../commander.js')
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require('../../ggeBot.js')
 
 
@@ -325,13 +325,7 @@ events.on("eventStart", async eventInfo => {
             releaseAfterFailedAttack(commander.lordID, e)
             switch (e) {
                 case "NO_MORE_TROOPS":
-                    await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) {
-                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.id)
-                            return
-
-                        movementEvents.off("return", self)
-                        resolve()
-                    }))
+                    await waitForTroops(castle)
                     break
                 case "LORD_IS_USED":
                 case "COOLING_DOWN":

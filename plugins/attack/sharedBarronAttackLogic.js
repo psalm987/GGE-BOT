@@ -13,7 +13,7 @@ const {
     getAmountSoldiersFront,
     getMaxUnitsInReinforcementWave,
     getTotalAmountToolsFlank } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require("../commander")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack, waitForTroops } = require("../commander")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
 const err = require("../../err.json")
 const minTroopCount = 80
@@ -275,13 +275,7 @@ async function barronHit(type, kingdomID, options, maxLevel) {
                         console.debug(e)
                     }
                     console.log(`[${KingdomID[kingdomID]}] Waiting for more troops`)
-                    await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) {
-                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.id)
-                            return
-
-                        movementEvents.off("return", self)
-                        resolve()
-                    }))
+                    await waitForTroops(castle)
                     return true
                 case "LORD_IS_USED":
                 case "COOLING_DOWN":

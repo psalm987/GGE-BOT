@@ -49,7 +49,8 @@ if (require('node:worker_threads').isMainThread) {
 
 const { movementEvents, ClientCommands, AreaType, KingdomID, movements, spiralCoordinates, castles } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getAmountSoldiersFlank, pollDelay } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require("../commander.js")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack, waitForTroops } = require("../commander.js")
+const { paced } = require("../pacedActions.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler } = require("../../ggeBot.js")
 
 const err = require("../../err.json")
@@ -90,48 +91,37 @@ const type = AreaType.stormTower
 
 events.once("load", async () => {
     const castle = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.externalKingdom)
+    const purchases = [
+        { option: "buyCoins", packageID: 2798, price: 75000, message: "broughtCoins" },
+        { option: "buyDecoration", packageID: 3117, price: 100000, message: "broughtDeco" },
+        { option: "buyXP", packageID: 3114, price: 10000, message: "broughtXP" }
+    ]
+    let buying = false
     async function onResourceUpdate() {
+        if (buying)
+            return
+
+        buying = true
         let resUpdate = false
-        if (pluginOptions["buyCoins"] && castle.getProductionData.maxAmountAqua <=
-            Math.min(castle.getProductionData.maxAmountAqua, castle.aqua + 100000)) {
-            for (let i = 0; i < Math.floor(castle.aqua / 75000); i++) {
-                castle.aqua -= 75000
-                sendXT("sbp", JSON.stringify({
-                    PID: 2798, BT: 3, TID: -1, AMT: 1,
+        for (const { option, packageID, price, message } of purchases) {
+            if (!pluginOptions[option] || castle.getProductionData.maxAmountAqua > castle.aqua + 100000)
+                continue
+
+            for (let i = 0; i < Math.floor(castle.aqua / price); i++) {
+                await paced(() => sendXT("sbp", JSON.stringify({
+                    PID: packageID, BT: 3, TID: -1, AMT: 1,
                     KID: 4, AID: -1, PC2: -1, BA: 0, PWR: 0, _PO: -1
-                }))
-                console.info("broughtCoins")
+                })))
+                castle.aqua -= price
+                console.info(message)
             }
             resUpdate = true
         }
-        if (pluginOptions["buyDecoration"] && castle.getProductionData.maxAmountAqua <=
-            Math.min(castle.getProductionData.maxAmountAqua, castle.aqua + 100000)) {
-            for (let i = 0; i < Math.floor(castle.aqua / 100000); i++) {
-                castle.aqua -= 100000
-                sendXT("sbp", JSON.stringify({
-                    PID: 3117, BT: 3, TID: -1, AMT: 1,
-                    KID: 4, AID: -1, PC2: -1, BA: 0, PWR: 0, _PO: -1
-                }))
-                console.info("broughtDeco")
-            }
-            resUpdate = true
-        }
-        if (pluginOptions["buyXP"] && castle.getProductionData.maxAmountAqua <=
-            Math.min(castle.getProductionData.maxAmountAqua, castle.aqua + 100000)) {
-            for (let i = 0; i < Math.floor(castle.aqua / 10000); i++) {
-                castle.aqua -= 10000
-                sendXT("sbp", JSON.stringify({
-                    PID: 3114, BT: 3, TID: -1, AMT: 1,
-                    KID: 4, AID: -1, PC2: -1, BA: 0, PWR: 0, _PO: -1
-                }))
-                console.info("broughtXP")
-            }
-            resUpdate = true
-        }
-        if(resUpdate)
+        buying = false
+        if (resUpdate)
             castle.emit("resourceUpdate")
     }
-    await onResourceUpdate()
+    onResourceUpdate()
     castle.on("resourceUpdate", onResourceUpdate)
 
     let allowedLevels = []
@@ -294,13 +284,7 @@ events.once("load", async () => {
             switch (e) {
                 case "NO_MORE_TROOPS":
                     console.log("Waiting for more troops.")
-                    await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").Types.Movement} */ movement) {
-                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.id)
-                            return
-
-                        movementEvents.off("return", self)
-                        resolve()
-                    }))
+                    await waitForTroops(castle)
                     return true
                 case "LORD_IS_USED":
                 case "COOLING_DOWN":

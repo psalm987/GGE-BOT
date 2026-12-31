@@ -21,7 +21,7 @@ if (require('node:worker_threads').isMainThread) {
 }
 
 const { RateLimiter } = require('limiter')
-const { resources } = require('../../protocols')
+const { resources, withCastleData, refreshCastles } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler } = require('../../ggeBot')
 const stables = require('../../items/horses.json')
 
@@ -246,6 +246,7 @@ const pollDelay = nextHitAt =>
 
 const defaultDelaySeconds = 4.5
 const maxBackoff = 16
+const maxCastleAge = 5 * 60 * 1000
 const secondsOption = (value, fallback) => {
     const seconds = parseFloat(value)
     return seconds >= 0 ? seconds : fallback
@@ -273,7 +274,7 @@ const limiter = new RateLimiter({ tokensPerInterval : 60 / (8 / 60) - 8, interva
 const waitToAttack = callback => new Promise(async (resolve, reject) => {
     attacks.push(async () => {
         try {
-            const result = await callback()
+            const result = await withCastleData(callback)
             resolve(result)
             if (!result)
                 return false
@@ -297,6 +298,7 @@ const waitToAttack = callback => new Promise(async (resolve, reject) => {
     alreadyRunning = true
     while (attacks.length > 0) {
         await waitForAttackLimit()
+        await refreshCastles(maxCastleAge)
 
         if (!await attacks.shift()())
             continue

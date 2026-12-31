@@ -665,6 +665,32 @@ class CastleInfo extends EventEmitter { //JSDOC: HACK
 }
 /** @type {Array<CastleInfo>} */
 const castles = []
+
+/** Copies new data without the EventEmitter fields, which would drop every listener on the castle. */
+function mergeCastle(castle, { _events, _eventsCount, _maxListeners, ...changes }) {
+    return Object.assign(castle, changes)
+}
+
+let castlesRefreshedAt = -Infinity
+/**
+ * Runs while no castle refresh is in flight. An attack spends units locally before the server
+ * confirms it, so a refresh in between would hand those units out twice.
+ */
+const withCastleData = callback => oneAtATime("castleData", callback)
+/** @param {Number} maxAge milliseconds since the last refresh that still count as fresh */
+const refreshCastles = maxAge => withCastleData(async () => {
+    if (Date.now() - castlesRefreshedAt <= maxAge)
+        return
+
+    castlesRefreshedAt = Date.now()
+    try {
+        await sendXT("dcl", JSON.stringify({ CD: 1 }))
+        await waitForResult("dcl", 1000 * 10)
+    }
+    catch (e) {
+        console.warn(e)
+    }
+})
 xtHandler.on("hru", (obj, r) => {
     if(r != 0)
         return
@@ -679,13 +705,15 @@ xtHandler.on("hru", (obj, r) => {
 xtHandler.on("dcl", (obj, result) => {
     if(result != 0)
         return
+
+    castlesRefreshedAt = Date.now()
     
     const resourceCastleList = Array.from(obj.C)
             .map(a => Array.from(a.AI).map(e => new CastleResourceInfo(e, a.KID))).flat()
     resourceCastleList.forEach(castleChanges => {
         const castle = castles.find(e => e.kingdomID == castleChanges.kingdomID && e.id == castleChanges.id)
         if(castle) {
-            Object.assign(castle, castleChanges)
+            mergeCastle(castle, castleChanges)
             castle.emit("resourceUpdate")
             return
         }
@@ -703,7 +731,7 @@ xtHandler.on("gcl", (obj, result) => {
     resourceCastleList.forEach(castleChanges => {
         const castle = castles.find(e => e.id == castleChanges.id)
         if(castle)
-            return Object.assign(castle, castleChanges)
+            return mergeCastle(castle, castleChanges)
 
         castles.push(castleChanges)
     })
@@ -716,7 +744,7 @@ xtHandler.on("fjf", (obj, result) => {
     resourceCastleList.forEach(castleChanges => {
         const castle = castles.find(e => e.id == castleChanges.id)
         if(castle)
-            return Object.assign(castle, castleChanges)
+            return mergeCastle(castle, castleChanges)
 
         castles.push(castleChanges)
     })
@@ -730,7 +758,7 @@ xtHandler.on("gpc", (obj, result) => {
     permanentCastleData.forEach(castleChanges => {
         const castle = castles.find(e => e.id == castleChanges.id)
         if(castle)
-            return Object.assign(castle, castleChanges)
+            return mergeCastle(castle, castleChanges)
 
         Object.assign(castleChanges, new EventEmitter())
         castles.push(castleChanges)
@@ -1033,7 +1061,7 @@ async function clientJoinArea(x, y, kingdomID) {
     if (!castle)
         debugger
 
-    Object.assign(castle, castleChanges)
+    mergeCastle(castle, castleChanges)
 }
 
 async function clientJoinCastle(areaID, kingdomID) {
@@ -1053,7 +1081,7 @@ async function clientJoinCastle(areaID, kingdomID) {
     if (!castle)
         debugger
 
-    Object.assign(castle, castleChanges)
+    mergeCastle(castle, castleChanges)
     return r
 }
 
@@ -1444,6 +1472,8 @@ let setCastle = (castle, callback) => new Promise(async (resolve, reject) => {
 
 module.exports = {
     spiralCoordinates,
+    withCastleData,
+    refreshCastles,
     setCastle,
     movementEvents,
     movements,

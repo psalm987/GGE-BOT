@@ -22,10 +22,11 @@ function load({ fakeGgeBot = true, plugins = {}, stubs = {} } = {}) {
     const sent = []
     let socket
 
+    const answerRefresh = cmd => cmd == "dcl" && setTimeout(() => xtHandler.emit("dcl", { C: [] }, 0))
     const ggeBot = {
         botConfig, xtHandler, events: new EventEmitter(), status: {},
         playerInfo: { playerID: 1, level: 70 },
-        sendXT: async (cmd, json) => { sent.push({ cmd, body: JSON.parse(json), at: Date.now() }); ggeBot.onSend?.(cmd, JSON.parse(json)) },
+        sendXT: async (cmd, json) => { sent.push({ cmd, body: JSON.parse(json), at: Date.now() }); (ggeBot.onSend ?? answerRefresh)(cmd, JSON.parse(json)) },
         waitForResult: (key, _timeout, predicate = () => true) => new Promise(resolve => {
             xtHandler.on(key, function self(obj, result) {
                 if (!predicate(Object(obj), result)) return

@@ -6,7 +6,7 @@ if (require('node:worker_threads').isMainThread)
 const pretty = require('pretty-time')
 const { movements, movementEvents, castles, ClientCommands, AreaType, KingdomID, spiralCoordinates } = require('../../protocols')
 const { waitToAttack, getAttackInfo, assignUnit, getAmountSoldiersFlank, getMaxUnitsInReinforcementWave, pollDelay } = require("./attack")
-const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require("../commander")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack, waitForTroops } = require("../commander")
 const { sendXT, waitForResult, playerInfo } = require("../../ggeBot.js")
 
 const err = require('../../err.json')
@@ -136,13 +136,7 @@ async function fortressHit(kingdomID, level, options) {
             releaseAfterFailedAttack(commander.lordID, e)
             switch (e) {
                 case "NO_MORE_TROOPS":
-                    await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").Types.Movement} */ movement) {
-                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.id)
-                            return
-
-                        movementEvents.off("return", self)
-                        resolve()
-                    }))
+                    await waitForTroops(castle)
                     return true
                 case "LORD_IS_USED":
                 case "COOLING_DOWN":
