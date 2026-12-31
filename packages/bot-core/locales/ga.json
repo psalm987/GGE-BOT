@@ -362,6 +362,7 @@
     "statusStationGated": "Tá geataí {{castle}} oscailte go dtí go mbeidh na hionsaithe thart.",
     "statusStationUnprotected": "Ní fhéadfadh aon rud trúpaí {{castle}} a chosaint. Insíonn na logleabhair cén fáth.",
     "statusStationEmpty": "Tá {{castle}} faoi ionsaí gan aon trúpaí sa bhaile le bogadh amach.",
+    "statusStationHoldsAttacks": "Tá {{castle}} faoi ionsaí, mar sin ní fhágann aon ionsaí é go dtí go mbeidh sé sin thart.",
     "statusStationFixedNoCastle": "Níl caisleán aon imreora ag an gceann scríbe seasta {{at}} ({{kingdom}}), mar sin ní chuirfear trúpaí ann. Seiceáil a chomhordanáidí agus a ríocht.",
     "statusStationFixedOwn": "Is ceann de do chaisleáin féin an ceann scríbe seasta {{at}} ({{kingdom}}). Ní féidir trúpaí a lonnú ach le ball eile den chomhghuaillíocht, mar sin ní chuirfear ann iad.",
     "statusStationFixedNotAlliance": "Is le himreoir lasmuigh de do chomhghuaillíocht an caisleán ag an gceann scríbe seasta {{at}} ({{kingdom}}), mar sin ní chuirfear trúpaí ann.",

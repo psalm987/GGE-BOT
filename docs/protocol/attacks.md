@@ -48,12 +48,15 @@ The game sends `gai {AC, ACTH}` at login. `AC` is the attacks counted today. The
 | The same error again from one plugin | That plugin waits 30, 60, 120 and then 180 seconds before its next attack. A success clears it. The other plugins go on. |
 | `CANT_START_NEW_ARMIES` | Every plugin waits 3 minutes (30 until 2026-12-27), then the castle list is read again. Lazy Lord saw it after attacks 1.5 seconds apart. |
 | `LORD_IS_USED` | The game refused a commander the bot had as home. The log names the commander, kingdom, target and plugin (`attackCommanderBusy`). The commander stays busy 3 minutes and the marches are read again. A third within 10 minutes, from any plugins, makes every plugin wait 10 minutes. |
-| `NO_MORE_TROOPS`, `NOT_ENOUGH_TOOLS`, `CASTLE_LOCKED` | No wait: nothing was sent. |
+| `NO_MORE_TROOPS`, `NOT_ENOUGH_TOOLS` | The queue goes on at once: no `cra` was sent. |
+| `CASTLE_LOCKED` (the bot's own, while Auto Station has the troops away) | Checked at the start of an attack's turn, before a look, a skip or a dethrone, then at each attack screen and spy trip, and once more just before the `cra`, since the wait for the gap can be long. A march home spends no skip on its target meanwhile. The plugin frees its commander and waits until the castle is unlocked, or 3 minutes at most. The other plugins go on. |
 | `NOT_ENOUGH_CURRENCY1` | The plugin waits 10 minutes, then tries again. |
 | `WONT_REACH_IN_TIME` | The target is held 5 minutes, an event camp 3. |
 | `COOLING_DOWN`, a refused screen | The target is held 5 minutes, an event camp 3 (glory castles: see below). |
 | `NO_SPY_REPORT` (the bot's own, see [Spy-filled wave 1](#spy-filled-wave-1)) | The plugin waits 10 minutes, then tries again. |
 | `NOT_ENOUGH_TOOLS` from a spy-filled wave 1 | The plugin stops, with a status saying why. |
+
+Before 31 Dec 2026 the lock was checked only at the `cra`, after the attack screen, and the plugin tried again at once. On 30 Dec 2026 that opened 111 screens (`adi`) in 45 seconds, for 15 `cra`, across all accounts. One account was refused `IS_BANNED` for 3 days in that minute.
 
 Before, any 3 refusals from any plugin paused every plugin for 5 to 60 minutes.
 

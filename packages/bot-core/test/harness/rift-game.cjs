@@ -30,7 +30,7 @@ function riftGame({
     const castle = Object.assign(new EventEmitter(), {
         id: 1, kingdomID: 0, areaInfo: { type: AreaType.mainCastle, x: 100, y: 100 }, unlockedHorses: [1, 2], unitInventory: units,
     })
-    const game = { portal, lookups: [], sent: [], screens: [], refused: [], commandersHeld: 0, mostCommandersHeld: 0, taken: [], troopsWaits: 0, nextMarch: 1000 }
+    const game = { portal, lookups: [], sent: [], screens: [], refused: [], commandersHeld: 0, mostCommandersHeld: 0, taken: [], troopsWaits: 0, unlockWaits: 0, nextMarch: 1000 }
     const protocols = {
         castles: [castle], movements, movementEvents, ClassTypes: {}, AreaType, KingdomID: { greatEmpire: 0 },
         resources: { pegasusTicket: 5, coins: 0 }, lookTurn: task => task(),
@@ -47,6 +47,10 @@ function riftGame({
         waitToAttack: async job => job(),
         waitForCastleTroops: async () => {
             game.troopsWaits++
+            await new Promise(resolve => setTimeout(resolve, 5 * 60_000))
+        },
+        waitForCastleUnlock: async () => {
+            game.unlockWaits++
             await new Promise(resolve => setTimeout(resolve, 5 * 60_000))
         },
         openAttackScreen: async (_castle, areaInfo, kid, commander, context) => {

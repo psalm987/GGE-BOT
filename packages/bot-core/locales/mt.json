@@ -362,6 +362,7 @@
     "statusStationGated": "Il-bibien ta' {{castle}} huma miftuħa sakemm jgħaddu l-attakki.",
     "statusStationUnprotected": "Xejn ma seta' jipproteġi t-truppi ta' {{castle}}. Ir-reġistri jgħidu għaliex.",
     "statusStationEmpty": "{{castle}} qed jiġi attakkat mingħajr truppi d-dar li jitneħħew.",
+    "statusStationHoldsAttacks": "{{castle}} qed jiġi attakkat, għalhekk ma joħorġu l-ebda attakki minnu sakemm dan jintemm.",
     "statusStationFixedNoCastle": "Fid-destinazzjoni fissa {{at}} ({{kingdom}}) m'hemm l-ebda kastell ta' plejer, għalhekk it-truppi ma jintbagħtux hemm. Iċċekkja l-koordinati u r-renju tagħha.",
     "statusStationFixedOwn": "Id-destinazzjoni fissa {{at}} ({{kingdom}}) hija wieħed mill-kasteli tiegħek. It-truppi jistgħu jiġu stazzjonati biss ma' membru ieħor tal-alleanza, għalhekk ma jintbagħtux hemm.",
     "statusStationFixedNotAlliance": "Il-kastell fid-destinazzjoni fissa {{at}} ({{kingdom}}) huwa ta' plejer barra l-alleanza tiegħek, għalhekk it-truppi ma jintbagħtux hemm.",

@@ -359,6 +359,7 @@
     "statusStationGated": "{{castle}} kalesinin kapıları saldırılar bitene kadar açık.",
     "statusStationUnprotected": "{{castle}} kalesinin birliklerini hiçbir şey koruyamadı. Nedeni günlüklerde yazıyor.",
     "statusStationEmpty": "{{castle}} saldırı altında ve evde çıkarılacak birlik yok.",
+    "statusStationHoldsAttacks": "{{castle}} saldırı altında, bu yüzden bu bitene kadar oradan saldırı çıkmaz.",
     "statusStationFixedNoCastle": "{{at}} ({{kingdom}}) sabit hedefinde hiçbir oyuncunun kalesi yok, bu yüzden birlikler oraya gönderilmeyecek. Koordinatlarını ve krallığını kontrol et.",
     "statusStationFixedOwn": "{{at}} ({{kingdom}}) sabit hedefi kendi kalelerinden biri. Birlikler yalnızca başka bir ittifak üyesinin yanında konuşlandırılabilir, bu yüzden oraya gönderilmeyecek.",
     "statusStationFixedNotAlliance": "{{at}} ({{kingdom}}) sabit hedefindeki kale ittifakının dışındaki bir oyuncuya ait, bu yüzden birlikler oraya gönderilmeyecek.",

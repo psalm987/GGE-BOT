@@ -58,6 +58,21 @@ test("after a rejected attack, no attack goes out until the fresh castle list ar
     expect(local).toBe(bot.server.units)
 })
 
+test("an attack waiting for its gap does not leave a castle locked meanwhile", async () => {
+    vi.useFakeTimers()
+    const { waitToAttack, sendAttack, log } = serverBot(50)
+    const { lockCastle } = require(path.join(repo, "castleLock.js"))
+    const attack = () => waitToAttack(() => sendAttack({ amount: 10, SX: 100, SY: 200, x: 1, y: 2 }, 0, 1, 2))
+    const first = attack(), second = attack().catch(e => e)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await first
+    lockCastle(0, 100, 200)
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    expect(await second).toBe("CASTLE_LOCKED")
+    expect(log.filter(line => line == "send cra")).toHaveLength(1)
+})
+
 test("no attack leaves a castle Auto Station has locked, and attacks from other castles still go", async () => {
     vi.useFakeTimers()
     const { sendAttack, log } = serverBot(50)

@@ -360,6 +360,7 @@
     "statusStationGated": "Las puertas de {{castle}} están abiertas hasta que pasen los ataques.",
     "statusStationUnprotected": "Nada pudo proteger a las tropas de {{castle}}. Los registros explican por qué.",
     "statusStationEmpty": "{{castle}} está bajo ataque sin tropas en casa que sacar.",
+    "statusStationHoldsAttacks": "{{castle}} está bajo ataque, así que no salen ataques de allí hasta que termine.",
     "statusStationFixedNoCastle": "No hay ningún castillo de jugador en el destino fijo {{at}} ({{kingdom}}), así que no se enviarán tropas allí. Revisa sus coordenadas y su reino.",
     "statusStationFixedOwn": "El destino fijo {{at}} ({{kingdom}}) es uno de tus propios castillos. Las tropas solo pueden estacionarse con otro miembro de la alianza, así que no se enviarán allí.",
     "statusStationFixedNotAlliance": "El castillo del destino fijo {{at}} ({{kingdom}}) es de un jugador fuera de tu alianza, así que no se enviarán tropas allí.",

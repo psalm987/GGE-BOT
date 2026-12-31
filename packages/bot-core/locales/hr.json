@@ -360,6 +360,7 @@
     "statusStationGated": "Vrata dvorca {{castle}} otvorena su dok napadi ne prestanu.",
     "statusStationUnprotected": "Ništa nije moglo zaštititi trupe iz {{castle}}. Razlog piše u zapisnicima.",
     "statusStationEmpty": "{{castle}} je pod napadom, a nema trupa kod kuće za povlačenje.",
+    "statusStationHoldsAttacks": "{{castle}} je pod napadom, pa iz njega ne kreću napadi dok to ne završi.",
     "statusStationFixedNoCastle": "Na fiksnom odredištu {{at}} ({{kingdom}}) nema dvorca nijednog igrača, pa se trupe neće slati tamo. Provjeri njegove koordinate i kraljevstvo.",
     "statusStationFixedOwn": "Fiksno odredište {{at}} ({{kingdom}}) jedan je od tvojih dvoraca. Trupe se mogu stacionirati samo kod drugog člana saveza, pa se neće slati tamo.",
     "statusStationFixedNotAlliance": "Dvorac na fiksnom odredištu {{at}} ({{kingdom}}) pripada igraču izvan tvog saveza, pa se trupe neće slati tamo.",

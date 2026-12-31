@@ -359,6 +359,7 @@
     "statusStationGated": "Linnan {{castle}} portit ovat auki, kunnes hyökkäykset ovat ohi.",
     "statusStationUnprotected": "Mikään ei voinut suojata linnan {{castle}} joukkoja. Lokista näet syyn.",
     "statusStationEmpty": "Linnaan {{castle}} hyökätään, eikä kotona ole siirrettäviä joukkoja.",
+    "statusStationHoldsAttacks": "Linnaan {{castle}} hyökätään, joten sieltä ei lähde hyökkäyksiä ennen kuin se on ohi.",
     "statusStationFixedNoCastle": "Kiinteässä kohteessa {{at}} ({{kingdom}}) ei ole minkään pelaajan linnaa, joten joukkoja ei lähetetä sinne. Tarkista sen koordinaatit ja kuningaskunta.",
     "statusStationFixedOwn": "Kiinteä kohde {{at}} ({{kingdom}}) on yksi omista linnoistasi. Joukkoja voi sijoittaa vain toisen liittouman jäsenen luo, joten niitä ei lähetetä sinne.",
     "statusStationFixedNotAlliance": "Kiinteän kohteen {{at}} ({{kingdom}}) linna kuuluu liittoumasi ulkopuoliselle pelaajalle, joten joukkoja ei lähetetä sinne.",

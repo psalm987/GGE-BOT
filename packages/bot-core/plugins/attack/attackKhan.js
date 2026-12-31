@@ -78,13 +78,14 @@ const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
 const { campLandings } = require("../../campLandings.js")
 const { movementEvents, movements, castles, AreaType, KingdomID, ClientCommands, ClassTypes } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, fillEventTools, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, resyncUnits, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, fillEventTools, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, resyncUnits, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 const { settleDifficulty } = require("../../eventDifficulty.js")
 const { keepDefence } = require("../../khanDefence.js")
 const { ask } = require("../../chores.js")
 const { shareKhanRage } = require("../../khanRage.js")
+const { isLocked } = require("../../castleLock.js")
 const { pickSourceCastle, castleName } = require("../../towers.js")
 const err = require("../../err.json")
 
@@ -124,9 +125,11 @@ function learnCamp(camp) {
 let defence
 
 let saidOutOfSkips = false
+/** The castle this run attacks from. No skip is spent while Auto Station has it locked. */
+let attacksFrom
 /** Skips the camp's wait. With no skip left the camp is attacked when it is ready on its own, instead of the plugin stopping. */
 const skipTarget = oneSkipPerCamp(async areaInfo => {
-    while (areaInfo.extraData[2] > 0) {
+    while (areaInfo.extraData[2] > 0 && !isLocked(attacksFrom)) {
         const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
         if (skip == undefined) {
             if (!saidOutOfSkips)
@@ -448,7 +451,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
     // The Khan's attacks land on the main castle, so its defence is kept there wherever the hits leave from.
     const main = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.mainCastle)
     const source = pickSourceCastle(castles, kingdomID, options.sourceCastle, [AreaType.mainCastle])
-    const castle = source.castle
+    const castle = attacksFrom = source.castle
     runningFallback = source.fellBack ? ["statusCampCastleFallback", { castle: castleName(castle) }] : []
     if (source.fellBack)
         console.warn("campSourceCastleGone", castleName(castle))
@@ -527,6 +530,7 @@ events.on("eventStart", async ({ EID, EDID }) => {
         let noCamp = false
         try {
             const attackInfo = await waitToAttack(async turn => {
+                refuseLockedCastle(castle)
                 const { options, khan, autofill } = settings()
                 // The camp moves after a win, so it is found again before each attack, as Lazy Lord's plugin does.
                 const { areaInfo, result } = await ClientCommands.getNextMapObject(type, kingdomID)
@@ -796,6 +800,9 @@ events.on("eventStart", async ({ EID, EDID }) => {
                     shortOfTroops = true
                     await waitForCastleTroops(castle, __filename, army.waves)
                     break
+                case "CASTLE_LOCKED":
+                    await waitForCastleUnlock(castle, __filename)
+                    break
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "WONT_REACH_IN_TIME":
@@ -803,7 +810,6 @@ events.on("eventStart", async ({ EID, EDID }) => {
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
-                case "CASTLE_LOCKED":
                 case "LORD_TAKEN":
                 case "CANT_START_NEW_ARMIES":
                     break

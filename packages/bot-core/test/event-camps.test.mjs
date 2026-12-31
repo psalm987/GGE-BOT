@@ -297,6 +297,34 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(sent).toEqual([])
     })
 
+    test("no skip is spent on a camp while the castle is locked", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+        const { skipped } = await run({ targetMode: 0 }, { areas: [camp(110, 105, 3600, type)], engineParts: { waitForCastleUnlock, refuseLockedCastle: () => { throw "CASTLE_LOCKED" } }, sends: 5, wait: 30 })
+        expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+        expect(skipped).toEqual([])
+    })
+
+    test.each([[true, 0], [false, 1]])("a march home with the castle locked (%s) spends %i skips on its camp", async (locked, skips) => {
+        const { skipped, movementEvents, bot } = await run({ targetMode: 0 }, { areas: [camp(110, 105, 0, type)], waitToAttack: () => new Promise(() => {}), wait: 10 })
+        const { lockCastle, unlockCastle } = require("../castleLock.js")
+        if (locked)
+            lockCastle(0, 100, 100)
+        movementEvents.emit("returning", { targetOwner: { ownerID: bot.playerInfo.playerID }, kingdomID: 0, targetAttack: { x: 100, y: 100 }, sourceAttack: camp(110, 105, 60, type) })
+        await new Promise(resolve => setTimeout(resolve, 5))
+        unlockCastle(0, 100, 100)
+        expect(skipped).toHaveLength(skips)
+    })
+
+    test("a castle Auto Station has locked is not tried again until it is unlocked", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const screen = vi.fn(async () => { throw "CASTLE_LOCKED" })
+        const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+        await run({ targetMode: 1 }, { areas: [camp(110, 105, 0, type), camp(120, 100, 0, type)], openAttackScreen: screen, engineParts: { waitForCastleUnlock }, sends: 20, wait: 30 })
+        expect(screen).toHaveBeenCalledTimes(1)
+        expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+    })
+
     test.each(["WONT_REACH_IN_TIME", "NOT_ENOUGH_CURRENCY1", "ATTACK_SCREEN_REFUSED"])("%s does not stop the plugin", async refusal => {
         vi.spyOn(console, "warn").mockImplementation(() => {})
         vi.spyOn(console, "error").mockImplementation(() => {})

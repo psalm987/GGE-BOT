@@ -360,6 +360,7 @@
     "statusStationGated": "Les portes de {{castle}} sont ouvertes jusqu'à la fin des attaques.",
     "statusStationUnprotected": "Rien n'a pu protéger les troupes de {{castle}}. Les journaux en donnent la raison.",
     "statusStationEmpty": "{{castle}} est attaqué sans aucune troupe à retirer.",
+    "statusStationHoldsAttacks": "{{castle}} est attaqué : aucune attaque n'en part tant que ce n'est pas terminé.",
     "statusStationFixedNoCastle": "Aucun château de joueur ne se trouve à la destination fixe {{at}} ({{kingdom}}), donc aucune troupe n'y sera envoyée. Vérifiez ses coordonnées et son royaume.",
     "statusStationFixedOwn": "La destination fixe {{at}} ({{kingdom}}) est l'un de vos propres châteaux. Les troupes ne peuvent stationner que chez un autre membre de l'alliance, donc elles n'y seront pas envoyées.",
     "statusStationFixedNotAlliance": "Le château à la destination fixe {{at}} ({{kingdom}}) appartient à un joueur hors de votre alliance, donc aucune troupe n'y sera envoyée.",

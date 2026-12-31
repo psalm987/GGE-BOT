@@ -697,6 +697,24 @@ describe("Khan attacks and taunts, as Lazy Lord's Khan plugin does them", () => 
         expect(console.error).not.toHaveBeenCalled()
     })
 
+    test("no skip is spent on the camp while the castle is locked", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+        const { skipped, frames } = await khan({}, { engineParts: { waitForCastleUnlock, refuseLockedCastle: () => { throw "CASTLE_LOCKED" } }, sends: 5, wait: 30 })
+        expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+        expect(skipped).toEqual([])
+        expect(frames.filter(([command]) => command == "adi")).toEqual([])
+    })
+
+    test("a castle Auto Station has locked is not tried again until it is unlocked", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const screen = vi.fn(async () => { throw "CASTLE_LOCKED" })
+        const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+        await khan({}, { openAttackScreen: screen, engineParts: { waitForCastleUnlock }, sends: 20, wait: 30 })
+        expect(screen).toHaveBeenCalledTimes(1)
+        expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+    })
+
     test.each(["NOT_ENOUGH_CURRENCY1", "ATTACK_SCREEN_REFUSED", "WONT_REACH_IN_TIME"])("%s does not stop the plugin", async refusal => {
         vi.spyOn(console, "warn").mockImplementation(() => {})
         vi.spyOn(console, "error").mockImplementation(() => {})

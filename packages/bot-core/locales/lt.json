@@ -361,6 +361,7 @@
     "statusStationGated": "{{castle}} vartai atidaryti, kol puolimai baigsis.",
     "statusStationUnprotected": "Nieko nepavyko apsaugoti {{castle}} karių. Priežastį rasite žurnaluose.",
     "statusStationEmpty": "{{castle}} puolama, o namuose nėra karių, kuriuos būtų galima išvesti.",
+    "statusStationHoldsAttacks": "{{castle}} puolama, todėl iš ten puolimai nesiunčiami, kol tai nesibaigs.",
     "statusStationFixedNoCastle": "Fiksuotoje paskirties vietoje {{at}} ({{kingdom}}) nėra jokio žaidėjo pilies, todėl kariai ten nebus siunčiami. Patikrinkite jos koordinates ir karalystę.",
     "statusStationFixedOwn": "Fiksuota paskirties vieta {{at}} ({{kingdom}}) yra viena jūsų pilių. Karius galima dislokuoti tik pas kitą aljanso narį, todėl jie ten nebus siunčiami.",
     "statusStationFixedNotAlliance": "Fiksuotos paskirties vietos {{at}} ({{kingdom}}) pilis priklauso žaidėjui ne iš jūsų aljanso, todėl kariai ten nebus siunčiami.",

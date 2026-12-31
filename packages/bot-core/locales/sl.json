@@ -361,6 +361,7 @@
     "statusStationGated": "Vrata gradu {{castle}} so odprta, dokler napadi ne minejo.",
     "statusStationUnprotected": "Nič ni moglo zaščititi čet iz {{castle}}. Razlog je v dnevnikih.",
     "statusStationEmpty": "{{castle}} je pod napadom, doma pa ni čet za umik.",
+    "statusStationHoldsAttacks": "{{castle}} je pod napadom, zato od tam ne odhajajo napadi, dokler se to ne konča.",
     "statusStationFixedNoCastle": "Na fiksnem cilju {{at}} ({{kingdom}}) ni gradu nobenega igralca, zato čete ne bodo poslane tja. Preveri njegove koordinate in kraljestvo.",
     "statusStationFixedOwn": "Fiksni cilj {{at}} ({{kingdom}}) je eden od tvojih gradov. Čete je mogoče namestiti le pri drugem članu zavezništva, zato ne bodo poslane tja.",
     "statusStationFixedNotAlliance": "Grad na fiksnem cilju {{at}} ({{kingdom}}) pripada igralcu zunaj tvojega zavezništva, zato čete ne bodo poslane tja.",

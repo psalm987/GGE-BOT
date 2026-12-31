@@ -359,6 +359,7 @@
     "statusStationGated": "{{castle}} kapui nyitva vannak a támadások végéig.",
     "statusStationUnprotected": "{{castle}} csapatait semmi nem tudta megvédeni. A naplóban megtalálod az okot.",
     "statusStationEmpty": "{{castle}} támadás alatt áll, de nincs otthon kivonható csapat.",
+    "statusStationHoldsAttacks": "{{castle}} támadás alatt áll, ezért onnan nem indul támadás, amíg ez véget nem ér.",
     "statusStationFixedNoCastle": "A(z) {{at}} ({{kingdom}}) rögzített célon nem áll játékos kastélya, ezért oda nem küld csapatokat. Ellenőrizd a koordinátáit és a királyságát.",
     "statusStationFixedOwn": "A(z) {{at}} ({{kingdom}}) rögzített cél az egyik saját kastélyod. Csapatokat csak egy másik szövetségi tagnál lehet állomásoztatni, ezért oda nem küldi őket.",
     "statusStationFixedNotAlliance": "A(z) {{at}} ({{kingdom}}) rögzített célon álló kastély egy szövetségeden kívüli játékosé, ezért oda nem küld csapatokat.",

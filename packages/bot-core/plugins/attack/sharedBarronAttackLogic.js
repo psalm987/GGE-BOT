@@ -94,12 +94,13 @@ const {
     getAmountSoldiersFlank,
     getAmountSoldiersFront,
     courtyardRoom,
-    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForCastleTroops, accountLimits } = require("./attack.js")
+    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, accountLimits } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, mayUse, freeCommanderCount } = require("../commander")
 const { baronCoordinator: coordinator } = require("../../baronCoordinator.js")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
 const { usableArmy } = require("../../gamePresets.js")
 const { areasAround, MAX_RADIUS } = require("../../mapScan.js")
+const { isLocked } = require("../../castleLock.js")
 const { TOWER_FILTERS, towerLevel, matchesFilter, marchDistance, tilesApart, pickSourceCastle, castleName, RollingWindow, readHistory, addToHistory, DAY, HOUR, toolsIn, horseByDistance } = require("../../towers.js")
 
 const { boxMullerRandom, sleep } = require("../../pacing.js")
@@ -281,7 +282,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
     }
 
     const skipTarget = oneSkipPerCamp(async areaInfo => {
-        while (areaInfo.extraData[2] > 0) {
+        while (areaInfo.extraData[2] > 0 && !isLocked(castle)) {
             const skip = spendSkip(areaInfo.extraData[2], settings().options.skipTypes)
             if (skip == undefined)
                 break
@@ -384,6 +385,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
         let target
         try {
             const attackInfo = await waitToAttack(async () => {
+                refuseLockedCastle(castle)
                 const now = settings()
                 const { options, toolSet, troopFloor, autofill, filter } = now
                 const useWallTools = toolSet != "none"
@@ -628,6 +630,9 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                         waitingForTroops = false
                     }
                     return true
+                case "CASTLE_LOCKED":
+                    await waitForCastleUnlock(castle, filename)
+                    return true
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "CANT_START_NEW_ARMIES":
@@ -635,7 +640,6 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
                 case "ATTACK_TOO_MANY_UNITS":
-                case "CASTLE_LOCKED":
                 case "LORD_TAKEN":
                     return true
                 case "ATTACK_LIMIT_REACHED":

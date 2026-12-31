@@ -359,6 +359,7 @@
     "statusStationGated": "Portarna till {{castle}} är öppna tills anfallen är över.",
     "statusStationUnprotected": "Inget kunde skydda trupperna från {{castle}}. Loggarna förklarar varför.",
     "statusStationEmpty": "{{castle}} anfalls utan trupper hemma att flytta ut.",
+    "statusStationHoldsAttacks": "{{castle}} anfalls, så inga anfall skickas därifrån förrän det är över.",
     "statusStationFixedNoCastle": "Det står inget spelarslott på den fasta destinationen {{at}} ({{kingdom}}), så trupperna skickas inte dit. Kontrollera koordinaterna och kungariket.",
     "statusStationFixedOwn": "Den fasta destinationen {{at}} ({{kingdom}}) är ett av dina egna slott. Trupper kan bara stationeras hos en annan alliansmedlem, så de skickas inte dit.",
     "statusStationFixedNotAlliance": "Slottet på den fasta destinationen {{at}} ({{kingdom}}) tillhör en spelare utanför din allians, så trupperna skickas inte dit.",

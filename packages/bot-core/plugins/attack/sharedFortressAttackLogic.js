@@ -10,7 +10,7 @@ if (require('node:worker_threads').isMainThread)
 const pretty = require('pretty-time')
 const { movements, castles, ClientCommands, AreaType, KingdomID } = require('../../protocols')
 const { areasAround } = require('../../mapScan.js')
-const { waitToAttack, waitForCastleTroops, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
+const { waitToAttack, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront,
     courtyardRoom, sendAttack, openAttackScreen } = require("./attack")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander")
 const { parseAutofill, readArmy, fillFromPlan, orderUnits, eats, choice, HORSES } = require("../../army.js")
@@ -121,6 +121,7 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
         let target
         try {
             const attackInfo = await waitToAttack(async () => {
+                refuseLockedCastle(castle)
                 target = await nextTarget()
                 if (!target)
                     return
@@ -196,12 +197,14 @@ async function fortressHit(kingdomID, fallbackLevel, options, filename) {
                 case "NO_MORE_TROOPS":
                     await waitForCastleTroops(castle, filename, army.waves)
                     return true
+                case "CASTLE_LOCKED":
+                    await waitForCastleUnlock(castle, filename)
+                    return true
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
-                case "CASTLE_LOCKED":
                 case "LORD_TAKEN":
                 case "CANT_START_NEW_ARMIES":
                     return true

@@ -359,6 +359,7 @@
     "statusStationGated": "Die Tore von {{castle}} sind offen, bis die Angriffe vorbei sind.",
     "statusStationUnprotected": "Nichts konnte die Truppen von {{castle}} schützen. Das Protokoll nennt den Grund.",
     "statusStationEmpty": "{{castle}} wird angegriffen, hat aber keine Truppen zu Hause, die abgezogen werden könnten.",
+    "statusStationHoldsAttacks": "{{castle}} wird angegriffen. Bis das vorbei ist, gehen von dort keine Angriffe aus.",
     "statusStationFixedNoCastle": "Auf dem festen Ziel {{at}} ({{kingdom}}) steht keine Spielerburg, daher werden keine Truppen dorthin geschickt. Prüft seine Koordinaten und sein Königreich.",
     "statusStationFixedOwn": "Das feste Ziel {{at}} ({{kingdom}}) ist eine Eurer eigenen Burgen. Truppen können nur bei einem anderen Allianzmitglied stationiert werden, daher werden sie nicht dorthin geschickt.",
     "statusStationFixedNotAlliance": "Die Burg auf dem festen Ziel {{at}} ({{kingdom}}) gehört einem Spieler außerhalb Eurer Allianz, daher werden keine Truppen dorthin geschickt.",
