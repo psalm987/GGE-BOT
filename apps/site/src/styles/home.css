@@ -70,7 +70,9 @@ details p{padding:0 22px 20px;max-width:62ch}
 /* the gate */
 .gate{position:relative;overflow:hidden;text-align:center;padding:84px 0 190px;background:linear-gradient(var(--sky1),var(--sky2) 60%,var(--sky3))}
 .gate h2{font-size:78px;color:#fff;-webkit-text-stroke:10px var(--line);paint-order:stroke fill;margin-bottom:26px}
-.gate .risk{display:inline-block;margin-top:34px;padding:8px 20px 10px;border-radius:12px;background:var(--paper1);color:var(--ink);border:3px solid var(--line)}
+.offer{position:relative;display:inline-block;margin:16px 0}
+.badge{position:absolute;top:-24px;right:-30px;rotate:5deg;padding:1px 12px 3px;font-weight:900;font-size:16px;color:#FFF3D6;background:linear-gradient(#17946D,#0B6148);border:4px solid var(--line);border-radius:99px;white-space:nowrap;pointer-events:none;transition:transform .14s}
+.btn:hover+.badge{transform:translateY(-3px)}.btn:active+.badge{transform:translateY(4px)}
 .gate>svg{position:absolute;left:0;bottom:-2px;width:100%;height:190px}
 .gate .wrap{position:relative;z-index:2}
 
@@ -91,11 +93,10 @@ details p{padding:0 22px 20px;max-width:62ch}
 @media screen and (prefers-reduced-motion:no-preference){
  .waiting{opacity:0}
  .enter{animation:rise .7s var(--after) cubic-bezier(.2,.8,.2,1) backwards}@keyframes rise{from{opacity:0;translate:0 44px}}
- .ribbon.enter{animation-name:unfurl;animation-timing-function:cubic-bezier(.3,1.5,.5,1)}@keyframes unfurl{from{opacity:0;scale:.55 1}}
  .post.enter{animation-name:place;animation-timing-function:cubic-bezier(.3,1.4,.5,1)}@keyframes place{from{opacity:0;scale:.8;translate:0 -34px}}
  .ask>svg.enter{animation-name:walkin}@keyframes walkin{from{opacity:0;translate:-90px 0}}
  .enter .medal{animation:pop .6s calc(var(--after) + .2s) cubic-bezier(.3,1.6,.5,1) backwards}@keyframes pop{from{scale:.4}}
- .enter :is(.num,.time){animation:stamp .4s calc(var(--after) + .55s) cubic-bezier(.3,1.4,.5,1) backwards}@keyframes stamp{from{opacity:0;scale:2.2;rotate:-24deg}}
+ .enter :is(.num,.time,.badge){animation:stamp .4s calc(var(--after) + .55s) cubic-bezier(.3,1.4,.5,1) backwards}@keyframes stamp{from{opacity:0;scale:2.2;rotate:-24deg}}
  .enter .sum b{animation:swell .7s calc(var(--after) + .7s) ease-in-out}@keyframes swell{40%{scale:1.12}}
 }
 .orb{transform-origin:800px 1000px;transition:transform 1.5s cubic-bezier(.45,.05,.25,1)}

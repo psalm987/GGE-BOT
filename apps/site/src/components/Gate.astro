@@ -8,7 +8,6 @@ import Swap from "./Swap.astro"
     <Fragment set:html={crew} />
     <div class="wrap">
         <h2><Swap day="The gates are open" night="The torches are lit" /></h2>
-        <a class="btn" href={LINKS.signup}>Try free for 7 days</a><br>
-        <p class="risk">No card needed.</p>
+        <div class="offer"><a class="btn" href={LINKS.signup}>Try free for 7 days</a><span class="badge">No card needed</span></div>
     </div>
 </section>

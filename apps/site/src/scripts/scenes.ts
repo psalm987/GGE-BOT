@@ -16,7 +16,7 @@ const arriving = new IntersectionObserver(entries => {
         target.classList.replace("waiting", "enter")
     }
 }, { rootMargin: "0px 0px -10%" })
-for (const item of document.querySelectorAll(".ribbon,.sub,.post,.steps li,.deed,.ask>svg,.ask h2,details,.gate :is(h2,.btn,.risk)")) {
+for (const item of document.querySelectorAll(".sub,.post,.steps li,.deed,.ask>svg,.ask h2,details,.gate :is(h2,.offer)")) {
     if (item.getBoundingClientRect().top < innerHeight) continue
     item.classList.add("waiting")
     arriving.observe(item)
