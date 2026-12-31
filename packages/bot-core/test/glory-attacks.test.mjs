@@ -57,7 +57,7 @@ const army = () => [melee(1, 5000), ranged(2, 5000), ...siegeTools()]
 async function glory(plugin, {
     options = {}, start = {}, camps = [camp(20, 20, { type: EVENT[plugin].type })], nextCamp, inventory = army(),
     player = {}, resources = {}, attacks = 1, points = 0, replies = {}, protection = { NS: 0, PMS: -1, PMT: 0 }, movements = [], onCommander,
-    marches = false, finished = [],
+    marches = false, finished = [], engineParts = {},
 } = {}) {
     const { EID } = EVENT[plugin]
     const bot = fakeBot()
@@ -107,7 +107,7 @@ async function glory(plugin, {
                     getNextMapObject: async (...args) => { askedForNext.push(args); return nextCamp ? { areaInfo: nextCamp, result: 0 } : { result: 1 } },
                 },
             },
-            "./attack.js": { ...engine, waitToAttack: job => job({ outsideQueue: async () => {} }) },
+            "./attack.js": { ...engine, waitToAttack: job => job({ outsideQueue: async () => {} }), ...engineParts },
             "commander.js": {
                 waitForCommanderAvailable: async () => {
                     onCommander?.(handedOut, bot)
@@ -130,6 +130,15 @@ async function glory(plugin, {
 }
 
 const logged = spy => spy.mock.calls.map(([key]) => key)
+
+test.each(["attackForeign", "attackBloodcrows"])("%s doesn't try a castle Auto Station has locked again until it is unlocked", async plugin => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const openAttackScreen = vi.fn(async () => { throw "CASTLE_LOCKED" })
+    const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+    await glory(plugin, { attacks: 20, engineParts: { openAttackScreen, waitForCastleUnlock } })
+    expect(openAttackScreen).toHaveBeenCalledTimes(1)
+    expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+})
 
 describe("outside the event", () => {
     test.each(["attackForeign", "attackBloodcrows"])("%s waits, saying no event is running", plugin => {

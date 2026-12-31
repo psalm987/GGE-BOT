@@ -32,7 +32,7 @@ const pretty = require("pretty-time")
 const err = require("../../err.json")
 const ActionType = require("../../actions.json")
 const { castles, movements, movementEvents, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, waitForCastleTroops, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront,
+const { waitToAttack, waitOutDailyLimit, waitForCastleTroops, waitForCastleUnlock, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront,
     getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { botConfig, events, playerInfo, status, xtHandler } = require("../../ggeBot.js")
@@ -347,11 +347,13 @@ async function attackLoop() {
                 case "NO_TARGET":
                     await nap(PORTAL_GONE_WAIT_MS)
                     break
+                case "CASTLE_LOCKED":
+                    await waitForCastleUnlock(castle, __filename)
+                    break
                 case "LORD_IS_USED":
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
-                case "CASTLE_LOCKED":
                 case "LORD_TAKEN":
                 case "CANT_START_NEW_ARMIES":
                     break

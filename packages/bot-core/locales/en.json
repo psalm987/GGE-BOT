@@ -359,6 +359,7 @@
     "statusStationGated": "The gates of {{castle}} are open until the attacks are over.",
     "statusStationUnprotected": "Nothing could protect the troops of {{castle}}. The logs say why.",
     "statusStationEmpty": "{{castle}} is under attack with no troops at home to move out.",
+    "statusStationHoldsAttacks": "{{castle}} is under attack, so no attacks leave it until that is over.",
     "statusStationFixedNoCastle": "No player's castle stands at the fixed destination {{at}} ({{kingdom}}), so troops won't be sent there. Check its coordinates and kingdom.",
     "statusStationFixedOwn": "The fixed destination {{at}} ({{kingdom}}) is one of your own castles. Troops can only be stationed with another alliance member, so they won't be sent there.",
     "statusStationFixedNotAlliance": "The castle at the fixed destination {{at}} ({{kingdom}}) belongs to a player outside your alliance, so troops won't be sent there.",

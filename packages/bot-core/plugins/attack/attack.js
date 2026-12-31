@@ -31,7 +31,7 @@ const { getCallSites } = require("node:util")
 const { runAs } = require("../../requestOwner.js")
 const { resources, ClassTypes, movementEvents, lookTurn } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
-const { isCastleLocked } = require("../../castleLock.js")
+const { isCastleLocked, castleUnlocked } = require("../../castleLock.js")
 const { commitSend } = require("../../commanderSends.js")
 const { createAttackRoom, LEARNS_FROM } = require("../../attackRoom.js")
 const { pluginMemory } = require("../../pluginMemory.js")
@@ -672,6 +672,21 @@ function waitForCastleTroops(castle, filename, plan, timeout) {
     return waitForTroops(movement => movement.kingdomID == castle.kingdomID && movement.targetAttack.extraData[0] == castle.id, timeout)
 }
 
+/**
+ * The plugin in `filename` was refused with CASTLE_LOCKED: waits until Auto Station unlocks `castle`, or `timeout`, so
+ * that an event plugin still notices the end of its event. Call it with the commander freed: Auto Station may need it.
+ */
+async function waitForCastleUnlock(castle, filename, timeout = TROOPS_RECHECK_MS) {
+    statusReporter(filename)("waiting", "statusStationHoldsAttacks", { castle: castleName(castle) })
+    let timer
+    const timedOut = new Promise(resolve => {
+        timer = setTimeout(resolve, timeout)
+        timer.unref?.()
+    })
+    await Promise.race([castleUnlocked(castle.kingdomID, castle.areaInfo.x, castle.areaInfo.y), timedOut])
+    clearTimeout(timer)
+}
+
 /** Fetches the castle list so local unit counts match the server's again. */
 async function resyncUnits() {
     const snapshot = waitForResult("dcl", 1000 * 10)
@@ -711,6 +726,17 @@ async function openAttackDialog() {
 const screenCommand = areaType => areaType == 11 ? "abi" : areaType == 17 || areaType == 1 ? "aci" : areaType == 24 ? undefined : "adi"
 
 /**
+ * Throws "CASTLE_LOCKED" for a castle Auto Station has locked. Asked before anything is sent: a plugin that opened the
+ * attack screen first and was refused at the send tried again at once, 2 to 3 screens a second (30 Dec 2026).
+ */
+function refuseLocked(kingdomID, x, y) {
+    if (!isCastleLocked(kingdomID, x, y))
+        return
+    metrics.count("bot_attacks_total", { result: "castle_locked", kingdom: String(kingdomID) })
+    throw "CASTLE_LOCKED"
+}
+
+/**
  * Opens the attack screen from `castle` on `areaInfo`, as the client does before every attack, and reads what the
  * server says there: the castle's troops and tools (`gui.I`), the target as it is now (`gaa.AI`), and each commander's
  * bonuses for this castle and target (`gli.C` plus `AE`). The castle's unit count and the target's extraData are
@@ -718,9 +744,10 @@ const screenCommand = areaType => areaType == 11 ? "abi" : areaType == 17 || are
  *
  * Returns the commander as the server sees it, or `commander` when the reply has no data for it. Throws
  * "ATTACK_SCREEN_REFUSED" when the game refuses the screen, which means the target is not ready, and "TIMED_OUT" when
- * it does not answer. A dry run opens no screen.
+ * it does not answer. Throws "CASTLE_LOCKED", sending nothing, as sendAttack does. A dry run opens no screen.
  */
 async function openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun } = {}) {
+    refuseLocked(kingdomID, castle?.areaInfo?.x, castle?.areaInfo?.y)
     const screen = dryRun ? undefined : await readAttackScreen(castle, areaInfo, kingdomID)
     return screen ? commanderOnScreen(screen, commander) : commander
 }
@@ -823,6 +850,7 @@ const hasSpyReport = spy => Array.isArray(spy) && spy.slice(0, 3).some(side => s
  * paid, and what the attack screen throws. A dry run sends nothing and plans against the target's map entry alone.
  */
 async function spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse, dryRun, reuseReport }) {
+    refuseLocked(kingdomID, castle.areaInfo.x, castle.areaInfo.y)
     const target = { kingdom: kingdomID, areaType: Number(areaInfo.type) }
     const reportOf = (spy, targetEffects) => ({ spy, targetEffects, structure: structureOf(areaInfo.type, areaInfo.extraData), target })
     if (dryRun) {
@@ -941,10 +969,7 @@ let reportCleanup
 async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, beforeSend, soonerMs, ...context } = {}) {
     const caller = callerFile()
     const kingdom = String(kingdomID)
-    if (isCastleLocked(kingdomID, attackInfo.SX, attackInfo.SY)) {
-        metrics.count("bot_attacks_total", { result: "castle_locked", kingdom })
-        throw "CASTLE_LOCKED"
-    }
+    refuseLocked(kingdomID, attackInfo.SX, attackInfo.SY)
     const target = { kingdom, level: context.level }
     attackRoom.fit(attackInfo, target)
     if (dryRun) {
@@ -1034,6 +1059,7 @@ module.exports = {
     NO_SPY_REPORT_WAIT_MS,
     waitForTroops,
     waitForCastleTroops,
+    waitForCastleUnlock,
     resyncUnits,
     waitOutDailyLimit,
     getTotalAmountToolsFlank,

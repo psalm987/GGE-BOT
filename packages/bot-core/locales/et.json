@@ -359,6 +359,7 @@
     "statusStationGated": "Lossi {{castle}} väravad on lahti, kuni rünnakud on möödas.",
     "statusStationUnprotected": "Miski ei suutnud lossi {{castle}} vägesid kaitsta. Logist näed põhjust.",
     "statusStationEmpty": "Lossi {{castle}} rünnatakse ja kodus pole välja viidavat vägesid.",
+    "statusStationHoldsAttacks": "Lossi {{castle}} rünnatakse, seega sealt rünnakuid ei saadeta, kuni see on läbi.",
     "statusStationFixedNoCastle": "Kindlas sihtkohas {{at}} ({{kingdom}}) ei ole ühegi mängija lossi, seega vägesid sinna ei saadeta. Kontrolli selle koordinaate ja kuningriiki.",
     "statusStationFixedOwn": "Kindel sihtkoht {{at}} ({{kingdom}}) on üks sinu enda lossidest. Väed saab paigutada ainult teise liidu liikme juurde, seega neid sinna ei saadeta.",
     "statusStationFixedNotAlliance": "Kindla sihtkoha {{at}} ({{kingdom}}) loss kuulub mängijale väljaspool sinu liitu, seega vägesid sinna ei saadeta.",

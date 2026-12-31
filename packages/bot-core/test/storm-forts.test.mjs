@@ -211,6 +211,17 @@ describe("mead for the Storm Islands", () => {
     })
 })
 
+describe("a locked castle", () => {
+    test("a castle Auto Station has locked is not tried again until it is unlocked", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const screen = vi.fn(async () => { throw "CASTLE_LOCKED" })
+        const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+        await storm({}, { openAttackScreen: screen, engineParts: { waitForCastleUnlock }, sends: 20, wait: 30 })
+        expect(screen).toHaveBeenCalledTimes(1)
+        expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+    })
+})
+
 describe("a refused attack screen", () => {
     test("holds that fort, and the plugin attacks another without stopping", async () => {
         const { runEvent } = require("./harness/event-bots.cjs")

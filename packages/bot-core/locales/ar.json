@@ -363,6 +363,7 @@
     "statusStationGated": "بوابات {{castle}} مفتوحة حتى تنتهي الهجمات.",
     "statusStationUnprotected": "لم يستطع شيء حماية جنود {{castle}}. السجلات توضح السبب.",
     "statusStationEmpty": "{{castle}} تحت الهجوم ولا يوجد جنود في القلعة لإخراجهم.",
+    "statusStationHoldsAttacks": "{{castle}} تحت الهجوم، لذا لا تنطلق منها أي هجمات حتى ينتهي ذلك.",
     "statusStationFixedNoCastle": "لا توجد قلعة لاعب في الوجهة الثابتة {{at}} ({{kingdom}})، لذلك لن يُرسل الجنود إليها. تحقق من إحداثياتها ومملكتها.",
     "statusStationFixedOwn": "الوجهة الثابتة {{at}} ({{kingdom}}) إحدى قلاعك. لا يمكن تمركز الجنود إلا لدى عضو آخر في التحالف، لذلك لن يُرسلوا إليها.",
     "statusStationFixedNotAlliance": "القلعة في الوجهة الثابتة {{at}} ({{kingdom}}) ملك للاعب خارج تحالفك، لذلك لن يُرسل الجنود إليها.",

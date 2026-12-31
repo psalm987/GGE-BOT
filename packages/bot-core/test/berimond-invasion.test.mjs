@@ -18,6 +18,17 @@ const inventory = () => [
 const berimond = (stored, game = {}) => runEvent("attackBerimondInvasion", { commanderWhiteList: "1-99", ...stored }, { inventory: inventory(), areas: [camp(110, BLUE), camp(120, RED)], ...game })
 const hasTools = wave => [...wave.L.T, ...wave.R.T, ...wave.M.T].some(([wodID]) => wodID == 901)
 
+describe("a locked castle", () => {
+    test("a castle Auto Station has locked is not tried again until it is unlocked", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const screen = vi.fn(async () => { throw "CASTLE_LOCKED" })
+        const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+        await berimond({}, { openAttackScreen: screen, engineParts: { waitForCastleUnlock }, sends: 20, wait: 30 })
+        expect(screen).toHaveBeenCalledTimes(1)
+        expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+    })
+})
+
 describe("the Berimond invasion", () => {
     test.each([[{}, {}], [{ wavesTillChests: "4" }, { eventToolsFrom: 0 }], [{ wavesTillChests: "1" }, { eventToolsFrom: 0 }], [{ wavesTillChests: "2", eventToolsFrom: 2 }, { eventToolsFrom: 2 }]])(
         "the never-read wavesTillChests in %j reads as %j, for the bot and the contracts alike", (stored, read) => {

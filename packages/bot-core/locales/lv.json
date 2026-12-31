@@ -360,6 +360,7 @@
     "statusStationGated": "{{castle}} vārti ir atvērti, līdz uzbrukumi beidzas.",
     "statusStationUnprotected": "Nekas nevarēja aizsargāt {{castle}} karavīrus. Iemeslu skaties žurnālos.",
     "statusStationEmpty": "{{castle}} tiek uzbrukts, un mājās nav karavīru, ko izvest.",
+    "statusStationHoldsAttacks": "{{castle}} tiek uzbrukts, tāpēc no turienes uzbrukumi netiek sūtīti, līdz tas beigsies.",
     "statusStationFixedNoCastle": "Fiksētajā galamērķī {{at}} ({{kingdom}}) nav neviena spēlētāja pils, tāpēc karavīri uz turieni netiks sūtīti. Pārbaudi tā koordinātas un karalisti.",
     "statusStationFixedOwn": "Fiksētais galamērķis {{at}} ({{kingdom}}) ir viena no tavām pilīm. Karavīrus var izvietot tikai pie cita alianses biedra, tāpēc tie uz turieni netiks sūtīti.",
     "statusStationFixedNotAlliance": "Pils fiksētajā galamērķī {{at}} ({{kingdom}}) pieder spēlētājam ārpus tavas alianses, tāpēc karavīri uz turieni netiks sūtīti.",

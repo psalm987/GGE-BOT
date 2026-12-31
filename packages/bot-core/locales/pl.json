@@ -361,6 +361,7 @@
     "statusStationGated": "Bramy w {{castle}} są otwarte do końca ataków.",
     "statusStationUnprotected": "Nic nie mogło ochronić wojsk z {{castle}}. Powód znajdziesz w dziennikach.",
     "statusStationEmpty": "{{castle}} jest atakowany, a w domu nie ma wojsk do wyprowadzenia.",
+    "statusStationHoldsAttacks": "{{castle}} jest atakowany, więc do końca ataku nie wychodzą z niego żadne ataki.",
     "statusStationFixedNoCastle": "W stałym celu {{at}} ({{kingdom}}) nie stoi zamek żadnego gracza, więc wojska nie zostaną tam wysłane. Sprawdź jego współrzędne i królestwo.",
     "statusStationFixedOwn": "Stały cel {{at}} ({{kingdom}}) to jeden z Twoich zamków. Wojska można stacjonować tylko u innego członka sojuszu, więc nie zostaną tam wysłane.",
     "statusStationFixedNotAlliance": "Zamek w stałym celu {{at}} ({{kingdom}}) należy do gracza spoza Twojego sojuszu, więc wojska nie zostaną tam wysłane.",

@@ -360,6 +360,7 @@
     "statusStationGated": "Le porte di {{castle}} sono aperte finché gli attacchi non finiscono.",
     "statusStationUnprotected": "Niente ha potuto proteggere le truppe di {{castle}}. I log ne spiegano il motivo.",
     "statusStationEmpty": "{{castle}} è sotto attacco senza truppe a casa da spostare.",
+    "statusStationHoldsAttacks": "{{castle}} è sotto attacco, quindi non partono attacchi da lì finché non è finita.",
     "statusStationFixedNoCastle": "Sulla destinazione fissa {{at}} ({{kingdom}}) non c'è il castello di nessun giocatore, quindi le truppe non verranno inviate lì. Controlla le coordinate e il regno.",
     "statusStationFixedOwn": "La destinazione fissa {{at}} ({{kingdom}}) è uno dei tuoi castelli. Le truppe possono essere posizionate solo presso un altro membro della coalizione, quindi non verranno inviate lì.",
     "statusStationFixedNotAlliance": "Il castello sulla destinazione fissa {{at}} ({{kingdom}}) appartiene a un giocatore fuori dalla tua coalizione, quindi le truppe non verranno inviate lì.",

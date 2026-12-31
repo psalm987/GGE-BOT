@@ -6,7 +6,7 @@ const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
 const { campLandings } = require("../../campLandings.js")
 const { movementEvents, movements, AreaType, castles, ClientCommands, resources } = require("../../protocols.js")
-const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, resyncUnits, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, resyncUnits, waitOutDailyLimit, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, commanderStationed } = require("../commander.js")
 const { ADVISORS, advisorFields, eventAdvisor, advisorRuns } = require("../../advisor.js")
 const { areasAround, gridBoxes, MAX_RADIUS } = require("../../mapScan.js")
@@ -716,13 +716,15 @@ function eventCampAttacks(profile, filename) {
                         await troops
                         break
                     }
+                    case "CASTLE_LOCKED":
+                        await waitForCastleUnlock(castle, filename)
+                        break
                     case "LORD_IS_USED":
                     case "ATTACK_SCREEN_REFUSED":
                     case "COOLING_DOWN":
                     case "WONT_REACH_IN_TIME":
                     case "TIMED_OUT":
                     case "MISSING_UNITS":
-                    case "CASTLE_LOCKED":
                     case "LORD_TAKEN":
                     case "CANT_START_NEW_ARMIES":
                         break

@@ -301,6 +301,16 @@ describe("with level rewards only on", () => {
 })
 
 describe("what the game refuses", () => {
+    test("a castle Auto Station has locked is not tried again until it is unlocked", async () => {
+        const game = riftGame({ screen: async () => { throw "CASTLE_LOCKED" } })
+        game.start()
+        await run(4 * MINUTE)
+
+        expect(game.game.screens).toHaveLength(1)
+        expect(game.game.unlockWaits).toBe(1)
+        expect(game.game.commandersHeld).toBe(0)
+    })
+
     test("no more troops waits for an army to come home, then sends again", async () => {
         let refuse = "NO_MORE_TROOPS"
         const game = riftGame({ refuse: () => refuse ? (refuse = undefined, "NO_MORE_TROOPS") : undefined })

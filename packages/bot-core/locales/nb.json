@@ -359,6 +359,7 @@
     "statusStationGated": "Portene til {{castle}} er åpne til angrepene er over.",
     "statusStationUnprotected": "Ingenting kunne beskytte troppene fra {{castle}}. Loggene forklarer hvorfor.",
     "statusStationEmpty": "{{castle}} er under angrep uten tropper hjemme å flytte ut.",
+    "statusStationHoldsAttacks": "{{castle}} er under angrep, så ingen angrep sendes derfra før det er over.",
     "statusStationFixedNoCastle": "Det står ikke noe spillerslott på den faste destinasjonen {{at}} ({{kingdom}}), så troppene sendes ikke dit. Sjekk koordinatene og kongeriket.",
     "statusStationFixedOwn": "Den faste destinasjonen {{at}} ({{kingdom}}) er et av dine egne slott. Tropper kan bare stasjoneres hos et annet alliansemedlem, så de sendes ikke dit.",
     "statusStationFixedNotAlliance": "Slottet på den faste destinasjonen {{at}} ({{kingdom}}) tilhører en spiller utenfor alliansen din, så troppene sendes ikke dit.",

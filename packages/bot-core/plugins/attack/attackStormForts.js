@@ -79,7 +79,7 @@ if (require('node:worker_threads').isMainThread) {
 const { movementEvents, ClientCommands, AreaType, KingdomID, movements, castles, shopTurn } = require("../../protocols.js")
 const { ask } = require("../../chores.js")
 const { mapGrid, scanGrid, wholeMapRects, pacedBlockRead } = require("../../mapScan.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmountSoldiersFront, getTotalAmountToolsFlank, getTotalAmountToolsFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler, playerInfo } = require("../../ggeBot.js")
 const { marchDistance } = require("../../towers.js")
@@ -437,12 +437,14 @@ events.once("load", async () => {
                     }
                     return true
                 }
+                case "CASTLE_LOCKED":
+                    await waitForCastleUnlock(castle, __filename)
+                    return true
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
-                case "CASTLE_LOCKED":
                 case "LORD_TAKEN":
                 case "CANT_START_NEW_ARMIES":
                     return true

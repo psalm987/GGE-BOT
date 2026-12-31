@@ -36,6 +36,7 @@ const horses = [
  * `beforeSend`. `found` holds each area `fnm` handed out, and `classTypes` stands in for
  * protocols.js' ClassTypes. `lookAt(x, y, kingdomID)` answers a look at a map spot (`ssi`); by default nothing does.
  * `nextMapObject()` answers `fnm` in place of the first area, as `{ areaInfo }` or a refusal `{ result }`.
+ * `engineParts` stands in for more of the attack engine's functions.
  * `askedForCommander` settles the first time the plugin waits for a commander, which comes after its start-up work.
  */
 async function runEvent(plugin, options, {
@@ -43,7 +44,7 @@ async function runEvent(plugin, options, {
     castle: castleFields = {}, castles: otherCastles = [], spendSkip = () => "MS3", extra = {}, wait = 50, waitToAttack = async job => job({ outsideQueue: wait => wait() }),
     movementEvents = new EventEmitter(), skipLands = async () => {}, answer = () => undefined,
     openAttackScreen = async (castle, areaInfo, kingdomID, commander) => commander, skipRefusal = () => 0, sendRefusal = () => undefined,
-    classTypes = {}, lookAt = () => undefined, nextMapObject, craSlot = async () => {},
+    classTypes = {}, lookAt = () => undefined, nextMapObject, craSlot = async () => {}, engineParts = {},
 }) {
     const { path, eventID, kingdomID } = PLUGINS[plugin]
     const bot = fakeBot()
@@ -118,6 +119,7 @@ async function runEvent(plugin, options, {
                 bot.events.emit("eventStop", { EID: eventID })
             return { AAM: { UM: { L: { VIS: 0 }, AAT: attackInfo.AAT, AAC: attackInfo.AAC }, M: { KID: kid, TA: [0, x, y], TT: 60, PT: 0 } } }
         },
+        ...engineParts,
     }
     const commander = {
         waitForCommanderAvailable: () => (commanderWanted(), handedOut++ < sends) ? Promise.resolve({ lordID: 8 + handedOut, getEffects: () => effects }) : new Promise(() => {}),

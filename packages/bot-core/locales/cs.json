@@ -361,6 +361,7 @@
     "statusStationGated": "Brány hradu {{castle}} jsou otevřeny, dokud útoky neskončí.",
     "statusStationUnprotected": "Jednotky z hradu {{castle}} nebylo čím ochránit. Důvod najdete v záznamech.",
     "statusStationEmpty": "Hrad {{castle}} je napaden a doma nejsou žádné jednotky k odvedení.",
+    "statusStationHoldsAttacks": "Hrad {{castle}} je napaden, proto z něj do konce útoku neodcházejí žádné útoky.",
     "statusStationFixedNoCastle": "Na pevném cíli {{at}} ({{kingdom}}) nestojí hrad žádného hráče, takže tam jednotky poslány nebudou. Zkontrolujte jeho souřadnice a království.",
     "statusStationFixedOwn": "Pevný cíl {{at}} ({{kingdom}}) je jeden z vašich hradů. Jednotky lze umístit jen u jiného člena aliance, takže tam poslány nebudou.",
     "statusStationFixedNotAlliance": "Hrad na pevném cíli {{at}} ({{kingdom}}) patří hráči mimo vaši alianci, takže tam jednotky poslány nebudou.",

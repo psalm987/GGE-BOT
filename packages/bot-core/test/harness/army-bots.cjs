@@ -158,7 +158,7 @@ function standInCommanders(count, effects = {}) {
 function startTowers(options, {
     kingdomID = 0, castles, map = [], mapGrid = false, commanders = 1, attackOptions = {}, travelSeconds = 60, cooldown = 3600, effects = {}, playerLevel = 70,
     resources = {}, horses: stable = horses, history, sentAt, sendResult = () => undefined, scanFails = () => false, armourer, pool = false,
-    screenRefusal = () => false, realQueue = false, coordinator, sharedCommanders,
+    screenRefusal = () => false, realQueue = false, realScreen = false, coordinator, sharedCommanders,
 }) {
     const bot = fakeBot()
     bot.playerInfo.level = playerLevel
@@ -215,9 +215,19 @@ function startTowers(options, {
             setTimeout(() => bot.xtHandler.emit(command, command == "sbp" ? { gcu: { C1: protocols.resources.coins } } : {}, 0), 1)
         }
     }
+    if (realScreen) {
+        const record = bot.sendXT
+        bot.sendXT = async (command, params) => {
+            await record(command, params)
+            const { TX, TY } = JSON.parse(params)
+            if (command == "adi")
+                setTimeout(() => bot.xtHandler.emit("adi", { gaa: { AI: [BARON, TX, TY] } }, 0), 50)
+        }
+    }
     const items = { horses: stable, units: armourer?.units, packages: armourer?.packages }
     const statuses = []
     const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses: stable }, extra: { protocols }, parentPort: pluginStatuses(statuses) }).mod
+    const castleLock = require("../../castleLock.js")
     // One bot has one army.js, which tells the engine what a wave plan lacked.
     const army = require("../../army.js")
     const lines = []
@@ -228,13 +238,15 @@ function startTowers(options, {
         ...engine,
         waitToAttack: realQueue ? engine.waitToAttack : job => job(),
         openAttackScreen: async (castle, areaInfo, kid, commander) => {
+            if (realScreen)
+                await engine.openAttackScreen(castle, areaInfo, kid, commander)
             screens.push([areaInfo.x, areaInfo.y])
             if (screenRefusal(areaInfo))
                 throw "ATTACK_SCREEN_REFUSED"
             return commander
         },
         sendAttack: async (attackInfo, kid, x, y) => {
-            const refused = sendResult(attackInfo)
+            const refused = sendResult(attackInfo) ?? (castleLock.isCastleLocked(kid, attackInfo.SX, attackInfo.SY) ? "CASTLE_LOCKED" : undefined)
             if (refused)
                 throw refused
             sent.push(structuredClone(attackInfo))
@@ -276,7 +288,7 @@ function startTowers(options, {
     })
     const stopped = []
     Promise.resolve(mod(BARON, kingdomID, TOP_LEVELS[kingdomID], file)).catch(error => stopped.push(error))
-    return { sent, statuses, requests, looks, screens, map, stopped, protocols, bot, lines, kept: () => kept, orders, joins }
+    return { sent, statuses, requests, looks, screens, map, stopped, protocols, bot, lines, kept: () => kept, orders, joins, castleLock }
 }
 
 module.exports = { firstCra, barons, fortress, startTowers, standInCommanders, tower, castleAt, unit, melee, ranged, tool, BARON, FORTRESS }

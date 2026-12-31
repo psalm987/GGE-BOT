@@ -297,6 +297,15 @@ describe.each([["Nomads", nomads, 27], ["Samurai", samurai, 29]])("%s", (_, run,
         expect(sent).toEqual([])
     })
 
+    test("a castle Auto Station has locked is not tried again until it is unlocked", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const screen = vi.fn(async () => { throw "CASTLE_LOCKED" })
+        const waitForCastleUnlock = vi.fn(() => new Promise(() => {}))
+        await run({ targetMode: 1 }, { areas: [camp(110, 105, 0, type), camp(120, 100, 0, type)], openAttackScreen: screen, engineParts: { waitForCastleUnlock }, sends: 20, wait: 30 })
+        expect(screen).toHaveBeenCalledTimes(1)
+        expect(waitForCastleUnlock).toHaveBeenCalledTimes(1)
+    })
+
     test.each(["WONT_REACH_IN_TIME", "NOT_ENOUGH_CURRENCY1", "ATTACK_SCREEN_REFUSED"])("%s does not stop the plugin", async refusal => {
         vi.spyOn(console, "warn").mockImplementation(() => {})
         vi.spyOn(console, "error").mockImplementation(() => {})

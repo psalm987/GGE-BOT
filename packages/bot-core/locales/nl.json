@@ -359,6 +359,7 @@
     "statusStationGated": "De poorten van {{castle}} staan open totdat de aanvallen voorbij zijn.",
     "statusStationUnprotected": "Niets kon de troepen van {{castle}} beschermen. In de logboeken staat waarom.",
     "statusStationEmpty": "{{castle}} wordt aangevallen, maar er zijn geen troepen thuis om weg te trekken.",
+    "statusStationHoldsAttacks": "{{castle}} wordt aangevallen, dus er vertrekken geen aanvallen vandaar tot dat voorbij is.",
     "statusStationFixedNoCastle": "Op de vaste bestemming {{at}} ({{kingdom}}) staat geen kasteel van een speler, dus worden er geen troepen heen gestuurd. Controleer de coördinaten en het koninkrijk.",
     "statusStationFixedOwn": "De vaste bestemming {{at}} ({{kingdom}}) is een van je eigen kastelen. Troepen kunnen alleen bij een ander bondgenootschapslid gestationeerd worden, dus worden ze er niet heen gestuurd.",
     "statusStationFixedNotAlliance": "Het kasteel op de vaste bestemming {{at}} ({{kingdom}}) is van een speler buiten je bondgenootschap, dus worden er geen troepen heen gestuurd.",

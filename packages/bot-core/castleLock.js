@@ -1,12 +1,22 @@
 /**
  * Castles whose troops Auto Station is moving out before an attack, as "kingdom:x:y". The attack engine sends no
- * attack from a locked castle. Kept apart from the commander pool so the engine needs nothing else to check it.
+ * attack from a locked castle, and opens no attack screen there. Kept apart from the commander pool so the engine needs nothing else to check it.
  */
-const locked = new Set()
+const locked = new Map()
 const key = (kingdomID, x, y) => `${kingdomID}:${x}:${y}`
 
 module.exports = {
-    lockCastle: (kingdomID, x, y) => void locked.add(key(kingdomID, x, y)),
-    unlockCastle: (kingdomID, x, y) => void locked.delete(key(kingdomID, x, y)),
+    lockCastle(kingdomID, x, y) {
+        const castle = key(kingdomID, x, y)
+        if (!locked.has(castle))
+            locked.set(castle, Promise.withResolvers())
+    },
+    unlockCastle(kingdomID, x, y) {
+        const castle = key(kingdomID, x, y)
+        locked.get(castle)?.resolve()
+        locked.delete(castle)
+    },
+    /** Resolves when the castle is unlocked, at once when it isn't locked. */
+    castleUnlocked: async (kingdomID, x, y) => locked.get(key(kingdomID, x, y))?.promise,
     isCastleLocked: (kingdomID, x, y) => locked.has(key(kingdomID, x, y)),
 }

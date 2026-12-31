@@ -78,7 +78,7 @@ const { spendSkip } = require("../skips.js")
 const { oneSkipPerCamp } = require("../../campSkips.js")
 const { campLandings } = require("../../campLandings.js")
 const { movementEvents, movements, castles, AreaType, KingdomID, ClientCommands, ClassTypes } = require("../../protocols.js")
-const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, fillEventTools, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, resyncUnits, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
+const { waitToAttack, waitOutDailyLimit, getAttackInfo, assignUnit, fillEventTools, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, courtyardRoom, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, resyncUnits, spyTarget, spyWave, NO_SPY_REPORT_WAIT_MS } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
 const { sendXT, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 const { settleDifficulty } = require("../../eventDifficulty.js")
@@ -796,6 +796,9 @@ events.on("eventStart", async ({ EID, EDID }) => {
                     shortOfTroops = true
                     await waitForCastleTroops(castle, __filename, army.waves)
                     break
+                case "CASTLE_LOCKED":
+                    await waitForCastleUnlock(castle, __filename)
+                    break
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "WONT_REACH_IN_TIME":
@@ -803,7 +806,6 @@ events.on("eventStart", async ({ EID, EDID }) => {
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
-                case "CASTLE_LOCKED":
                 case "LORD_TAKEN":
                 case "CANT_START_NEW_ARMIES":
                     break

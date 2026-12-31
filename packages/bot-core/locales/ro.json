@@ -360,6 +360,7 @@
     "statusStationGated": "Porțile din {{castle}} sunt deschise până se termină atacurile.",
     "statusStationUnprotected": "Nimic nu a putut proteja trupele din {{castle}}. Jurnalele spun de ce.",
     "statusStationEmpty": "{{castle}} este atacat și nu are trupe acasă de scos.",
+    "statusStationHoldsAttacks": "{{castle}} este atacat, așa că nu pleacă atacuri de acolo până nu se termină.",
     "statusStationFixedNoCastle": "La destinația fixă {{at}} ({{kingdom}}) nu se află castelul niciunui jucător, așa că trupele nu vor fi trimise acolo. Verifică-i coordonatele și regatul.",
     "statusStationFixedOwn": "Destinația fixă {{at}} ({{kingdom}}) este unul dintre castelele tale. Trupele pot fi staționate doar la un alt membru al alianței, așa că nu vor fi trimise acolo.",
     "statusStationFixedNotAlliance": "Castelul de la destinația fixă {{at}} ({{kingdom}}) aparține unui jucător din afara alianței tale, așa că trupele nu vor fi trimise acolo.",

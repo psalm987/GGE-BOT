@@ -94,7 +94,7 @@ const {
     getAmountSoldiersFlank,
     getAmountSoldiersFront,
     courtyardRoom,
-    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForCastleTroops, accountLimits } = require("./attack.js")
+    getTotalAmountToolsFlank, getTotalAmountToolsFront, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, accountLimits } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, mayUse, freeCommanderCount } = require("../commander")
 const { baronCoordinator: coordinator } = require("../../baronCoordinator.js")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
@@ -628,6 +628,9 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                         waitingForTroops = false
                     }
                     return true
+                case "CASTLE_LOCKED":
+                    await waitForCastleUnlock(castle, filename)
+                    return true
                 case "LORD_IS_USED":
                 case "ATTACK_SCREEN_REFUSED":
                 case "CANT_START_NEW_ARMIES":
@@ -635,7 +638,6 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
                 case "ATTACK_TOO_MANY_UNITS":
-                case "CASTLE_LOCKED":
                 case "LORD_TAKEN":
                     return true
                 case "ATTACK_LIMIT_REACHED":
