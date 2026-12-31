@@ -477,6 +477,15 @@ function releaseClaim(lordID) {
 
 /** A wait for a free commander this long is a gap in the attacks that the log explains. */
 const WAIT_TO_TELL_MS = 60_000
+/** A busy bot runs out of commanders all day, so the log says it at most this often, whichever plugin waits. */
+const SAY_AGAIN_MS = 60 * 60_000
+let saidAllOutAt = -Infinity
+function sayAllOut() {
+    if (Date.now() - saidAllOutAt < SAY_AGAIN_MS)
+        return
+    saidAllOutAt = Date.now()
+    console.log("commandersAllOut")
+}
 
 /**
  * A free commander `plugin` may send, marked used, waiting for one to come home when none is free.
@@ -521,7 +530,7 @@ const waitForCommanderAvailable = async (commanderWhitelist, filterCallback, sor
 
     const waitStarted = Date.now()
     if (lordID === undefined) {
-        const tell = setTimeout(() => console.log("commandersAllOut"), WAIT_TO_TELL_MS)
+        const tell = setTimeout(sayAllOut, WAIT_TO_TELL_MS)
         tell.unref?.()
         lordID = await new Promise(resolve => claimNextFreed(draw, filterCallback, resolve))
         clearTimeout(tell)

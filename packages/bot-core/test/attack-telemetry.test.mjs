@@ -126,3 +126,33 @@ test("a plugin waiting for a commander to come home is counted as no_free_comman
     const idle = batch.counters.find(([name, labels]) => name == "bot_attack_idle_seconds_total" && labels.cause == "no_free_commander")
     expect(idle?.[2]).toBe(90)
 })
+
+test("the log says that all commanders are out at most once an hour, however many plugins and waits there are", async () => {
+    vi.useFakeTimers()
+    const bot = fakeBot()
+    const { mod } = loadModule("plugins/commander.js", { bot })
+    bot.xtHandler.emit("gli", { C: [{ ID: 5, VIS: 0 }] }, 0)
+    const { lordID } = mod.takeFreeCommander()
+    const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+    const waits = [mod.waitForCommanderAvailable(), mod.waitForCommanderAvailable()]
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(log.mock.calls, "two plugins waiting together").toEqual([["commandersAllOut"]])
+    mod.freeCommander(lordID)
+    await waits[0]
+    mod.freeCommander(lordID)
+    await waits[1]
+
+    const soon = mod.waitForCommanderAvailable()
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(log, "another wait within the hour").toHaveBeenCalledTimes(1)
+    mod.freeCommander(lordID)
+    await soon
+
+    await vi.advanceTimersByTimeAsync(60 * 60_000)
+    const later = mod.waitForCommanderAvailable()
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(log, "a wait an hour later").toHaveBeenCalledTimes(2)
+    mod.freeCommander(lordID)
+    await later
+})
