@@ -54,4 +54,19 @@ describe("a castle Auto Station has locked while the troops are away", () => {
         expect(count(game.bot, "abi")).toBe(1)
         expect(count(game.bot, "cra")).toBe(0)
     })
+
+    test("fortresses: with troops to spare but no safe time to come home, no screen is opened, and the attacks go on once it is over", async () => {
+        const game = fortressBot()
+        const { guardCastle, unlockCastle } = require("../castleLock.js")
+        guardCastle(KINGDOM, 600, 600, { kind: "away", until: () => Infinity, stays: () => new Map() })
+        await run(10 * MINUTE)
+        expect(count(game.bot, "abi")).toBe(0)
+        expect(count(game.bot, "cra")).toBe(0)
+        expect(game.log.filter(line => line.startsWith("look")).length, "one look per 3-minute wait at most").toBeLessThanOrEqual(4)
+        expect(game.pool.held).toBe(false)
+
+        unlockCastle(KINGDOM, 600, 600)
+        await run(30_000)
+        expect(count(game.bot, "cra")).toBe(1)
+    })
 })

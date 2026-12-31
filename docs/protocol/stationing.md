@@ -80,6 +80,20 @@ Auto Station keeps the march ids of the armies it stationed in the plugin's memo
 
 `sti` and `cat` move troops only between your own castles.
 
+## Attacks from a castle under attack
+
+Auto Station sets one guard per castle (`castleLock.js`), and the attack engine asks it before every look, screen and send:
+
+| Guard | When | An attack is refused (`CASTLE_LOCKED`) |
+|---|---|---|
+| `home` | An attack is on its way and the troops have not left | When it would come home between 15 s before the troops leave and 15 s after the last landing. An unknown trip is allowed. |
+| `moving` | From 30 s before the troops leave until every army is out, and for the whole stay of a maintenance station | Always |
+| `away` | The troops are out, until they are called home | When no soldier is to spare, or it would come home sooner than 15 s after the last landing. An unknown trip is refused. |
+
+A trip is twice the distance times the slowest and fastest pace of the last 20 marches sent in that kingdom, kept in memory only. While the guard is `away`, the soldiers Auto Station would not move (`stationReserve`, or defence troops with "Attack troops only") are taken off the castle's unit count while an attack is planned. An army planned before the troops moved out is not sent after it.
+
+When another attack is still on its way, the troops are called home anyway if the march home, 30 minutes there (`MIN_HOME_MS`) and leaving again all fit before it lands. The rest of the attacks then start a new threat, so the owner is told of the next one.
+
 ## Open the gates
 
 `mos` (`C2SOpenGateStartVO`, G@5537195):

@@ -1753,6 +1753,108 @@ describe("coming home", () => {
         expect(commander.isCastleLocked(0, 100, 200)).toBe(false)
     })
 
+    describe("with more than one attack on the way", () => {
+        const MIN = 60
+        const twoAttacks = (secondLands, extra = {}) => {
+            const run = autoStation(extra)
+            run.attack({ lands: 600 })
+            run.attack({ id: 43, lands: secondLands })
+            return run
+        }
+
+        test("a long gap brings the troops home, frees the castle for attacks, and they leave again before the next landing", async () => {
+            const second = 600 + 120 * MIN
+            const { sent, sentAt, commander, stock } = twoAttacks(second)
+            await vi.advanceTimersByTimeAsync(661 * S)
+            expect(sent("mcm")).toHaveLength(1)
+            await vi.advanceTimersByTimeAsync(130 * S)
+            expect(stock.get(KEEP)[ARCHER]).toBe(200)
+            expect(commander.isCastleLocked(0, 100, 200)).toBe(false)
+            expect(sent("cds")).toHaveLength(1)
+
+            await vi.advanceTimersByTimeAsync((second - 800) * S)
+            expect(sent("cds")).toHaveLength(2)
+            expect(sentAt("cds")[1]).toBeLessThan(START + second * S)
+            expect(stock.get(KEEP)[ARCHER]).toBe(0)
+            await vi.advanceTimersByTimeAsync(200 * S)
+            expect(sent("mcm")).toHaveLength(2)
+        })
+
+        test("the battle report ends the wait before a long gap's recall too", async () => {
+            const { sent, battleReport } = twoAttacks(600 + 120 * MIN)
+            await vi.advanceTimersByTimeAsync(601 * S)
+            battleReport()
+            await vi.advanceTimersByTimeAsync(7 * S)
+            expect(sent("mcm")).toHaveLength(1)
+        })
+
+        test("a gap too short to attack in keeps the troops away until the last attack is over", async () => {
+            const { sent, commander } = twoAttacks(600 + 30 * MIN)
+            await vi.advanceTimersByTimeAsync((600 + 29 * MIN) * S)
+            expect(sent("mcm")).toEqual([])
+            expect(commander.isCastleLocked(0, 100, 200), "nobody is home to attack").toBe(true)
+            await vi.advanceTimersByTimeAsync(130 * S)
+            expect(sent("mcm")).toHaveLength(1)
+            expect(sent("cds")).toHaveLength(1)
+        })
+
+        test("an attack seen during the gap moves the troops out for it", async () => {
+            const { attack, sent, sentAt } = twoAttacks(600 + 120 * MIN)
+            await vi.advanceTimersByTimeAsync(1000 * S)
+            attack({ id: 44, lands: 300 })
+            await vi.advanceTimersByTimeAsync(299 * S)
+            expect(sent("cds")).toHaveLength(2)
+            expect(sentAt("cds")[1]).toBeLessThan(START + 1300 * S)
+        })
+
+        test("a refused recall is asked again in the gap", async () => {
+            const { sent } = twoAttacks(600 + 120 * MIN, { replies: { mcm: tries => tries == 0 ? 114 : 0 } })
+            await vi.advanceTimersByTimeAsync(670 * S)
+            expect(sent("mcm")).toHaveLength(2)
+        })
+    })
+
+    test("troops that turn up while the others are away may attack, but not the reserve", async () => {
+        const { attack, commander, bot, stock, castleList } = autoStation({ options: { stationReserve: [{ castle: { kingdom: 0, id: KEEP }, troop: PIKE, stationKeep: 100 }] } })
+        attack({ lands: 600 })
+        await vi.advanceTimersByTimeAsync(560 * S)
+        expect(stock.get(KEEP)[PIKE]).toBe(100)
+        expect(commander.isCastleLocked(0, 100, 200), "only the reserve is home").toBe(true)
+
+        stock.get(KEEP)[ARCHER] = 70
+        bot.xtHandler.emit("dcl", castleList(), 0)
+        expect(commander.isCastleLocked(0, 100, 200)).toBe(false)
+        const { castles } = require(path.join(repo, "protocols.js"))
+        const keep = castles.find(castle => castle.id == KEEP)
+        const home = wodID => keep.unitInventory.find(unit => unit.unitInfo?.wodID == wodID).amount
+        commander.holdBack(keep)
+        expect([home(ARCHER), home(PIKE), home(RAM)]).toEqual([70, 0, 50])
+        commander.releaseHeldBack()
+        expect([home(ARCHER), home(PIKE), home(RAM)]).toEqual([70, 100, 50])
+
+        const back = seconds => ({ soonest: Date.now() + seconds * S, latest: Date.now() + seconds * S })
+        expect(commander.refusesReturn(0, 100, 200, back(20)), "home before the landing").toBe(true)
+        expect(commander.refusesReturn(0, 100, 200, back(120)), "home after it").toBe(false)
+        expect(commander.refusesReturn(0, 100, 200, undefined), "nobody knows when").toBe(true)
+    })
+
+    test("before the troops leave, an attack is refused only when it would come home after they left and before the landing", async () => {
+        const { attack, commander } = autoStation()
+        attack({ lands: 600 })
+        const refused = seconds => commander.refusesReturn(0, 100, 200, { soonest: Date.now() + seconds * S, latest: Date.now() + seconds * S })
+        expect([300, 580, 700].map(refused)).toEqual([false, true, false])
+        expect(commander.refusesReturn(0, 100, 200, undefined)).toBe(false)
+    })
+
+    test("a maintenance keeps the castle shut while the troops are away", async () => {
+        const { bot, commander, stock, castleList } = autoStation({ options: { stationOnMaintenance: true } })
+        bot.xtHandler.emit("ssd", {}, 0)
+        await vi.advanceTimersByTimeAsync(35 * 60 * S)
+        stock.get(KEEP)[ARCHER] = 70
+        bot.xtHandler.emit("dcl", castleList(), 0)
+        expect(commander.isCastleLocked(0, 100, 200)).toBe(true)
+    })
+
     test("recalled while still marching out, the commander is free only once the march home ends", async () => {
         const { attack, commander } = autoStation({ stationMarch: 300 })
         attack({ lands: 600 })
