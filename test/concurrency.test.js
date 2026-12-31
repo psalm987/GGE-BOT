@@ -177,3 +177,100 @@ test("waiting for the next target never becomes a busy loop", () => {
     assert.equal(pollDelay(0), 5000)
     assert.equal(pollDelay(Infinity), 300_000)
 })
+
+const castleReply = (food, troops) => ({ C: [{ KID: 0, AI: [{ AID: 1, F: food, AC: [[5, troops]] }] }] })
+const reply = (bot, cmd, obj, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, obj, result), 5)
+
+test("a castle refresh keeps the plugins listening to that castle", () => {
+    const bot = load()
+    const { castles } = bot.require("protocols.js")
+    bot.xtHandler.emit("dcl", castleReply(1, 1), 0)
+    let updates = 0
+    castles[0].on("resourceUpdate", () => updates++)
+    bot.xtHandler.emit("dcl", castleReply(2, 2), 0)
+    bot.xtHandler.emit("dcl", castleReply(3, 3), 0)
+    assert.equal(castles[0].food, 3)
+    assert.equal(updates, 2)
+})
+
+test("troops are refreshed before an attack when stale, and only then", async () => {
+    const bot = load({ plugins: fastAttacks })
+    const { waitToAttack } = bot.require("plugins/attack/attack.js")
+    const { castles } = bot.require("protocols.js")
+    bot.ggeBot.onSend = cmd => cmd == "dcl" && reply(bot, "dcl", castleReply(1, 900))
+    const seen = []
+    const attack = () => waitToAttack(async () => (seen.push(castles[0].unitInventory[0].amount), {}))
+    await Promise.all([attack(), attack()])
+    assert.deepEqual(seen, [900, 900])
+    assert.equal(bot.sent.filter(e => e.cmd == "dcl").length, 1)
+})
+
+test("a refresh never lands in the middle of an attack", async () => {
+    const bot = load({ plugins: fastAttacks })
+    const { waitToAttack } = bot.require("plugins/attack/attack.js")
+    const { refreshCastles } = bot.require("protocols.js")
+    bot.ggeBot.onSend = cmd => cmd == "dcl" && reply(bot, "dcl", castleReply(1, 1))
+    let refresh, during
+    await waitToAttack(async () => {
+        const before = bot.sent.length
+        refresh = refreshCastles(0)
+        await sleep(40)
+        during = bot.sent.length - before
+        return {}
+    })
+    await refresh
+    assert.equal(during, 0)
+    assert.equal(bot.sent.length, 2)
+})
+
+test("a plugin out of troops retries when an army returns to its castle", async () => {
+    const bot = load()
+    const { waitForTroops } = bot.require("plugins/commander.js")
+    const { movementEvents } = bot.require("protocols.js")
+    let woke = false
+    waitForTroops({ id: 1, kingdomID: 0 }).then(() => woke = true)
+    movementEvents.listeners("return").at(-1)({ kingdomID: 0, targetAttack: { extraData: [2] } })
+    await sleep(1)
+    assert.equal(woke, false)
+    movementEvents.listeners("return").at(-1)({ kingdomID: 0, targetAttack: { extraData: [1] } })
+    await sleep(1)
+    assert.equal(woke, true)
+})
+
+test("paced actions from different plugins are spaced out and survive a failure", async () => {
+    const { paced } = load().require("plugins/pacedActions.js")
+    const at = []
+    const act = fail => paced(async () => { at.push(Date.now()); if (fail) throw new Error("x") }).catch(() => { })
+    await Promise.all([act(true), act(), act()])
+    assert.ok(at[1] - at[0] >= 990 && at[2] - at[1] >= 990, `${at.map(t => t - at[0])}`)
+})
+
+test("feasting stops at the first refusal and only spends food the server took", async () => {
+    const paced = action => action()
+    const bot = load({ plugins: { feast: { feastFoodReduction: "100", minimumFood: "100" } }, stubs: { pacedActions: { paced } } })
+    bot.require("plugins/feast.js")
+    const { castles } = bot.require("protocols.js")
+    let feasts = 0
+    bot.ggeBot.onSend = cmd => cmd == "dcl" ? reply(bot, "dcl", castleReply(1000, 1)) : reply(bot, "bfs", {}, feasts++ ? 95 : 0)
+    bot.xtHandler.emit("dcl", castleReply(1000, 1), 0)
+    Object.assign(castles[0], { areaInfo: { type: 0 }, getProductionData: { deltaFood: 9, FoodConsumptionRate: 0, foodConsumptionReductionPercentage: 1 } })
+    const interval = global.setInterval
+    global.setInterval = () => { }
+    bot.ggeBot.events.emit("load")
+    global.setInterval = interval
+    await sleep(80)
+    assert.equal(feasts, 2)
+    assert.equal(castles[0].food, 900)
+})
+
+test("Nomads and Khan settle on one difficulty for the event they share", async () => {
+    const stubs = { eventAutoScalingDifficulties: [{ eventID: 72, difficultyTypeID: 1, difficultyID: 11 }, { eventID: 72, difficultyTypeID: 5, difficultyID: 15 }] }
+    const bot = load({ stubs })
+    const { selectDifficulty } = bot.require("plugins/attack/eventDifficulty.js")
+    bot.ggeBot.onSend = cmd => reply(bot, cmd, {})
+    const event = { EID: 72, EDID: -1 }
+    assert.deepEqual(await Promise.all([selectDifficulty(event, "1"), selectDifficulty(event, "5")]), [11, 11])
+    assert.deepEqual(bot.sent.map(e => e.body.EDID), [11])
+    assert.equal(await selectDifficulty({ EID: 72, EDID: -1 }, "5"), 15)
+    assert.equal(await selectDifficulty({ EID: 72, EDID: 12 }, "5"), 12)
+})
