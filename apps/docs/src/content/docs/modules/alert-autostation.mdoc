@@ -27,9 +27,18 @@ The plugin carries the {% ui key="client:plugins.breaksPeace" /%} tag. {% ui key
 3. 30 seconds before the troops leave, the bot stops sending new attacks from that castle.
 4. At the time in **Move the troops out this long before the attack lands**, the bot sends the troops to an alliance castle as a {% term id="station" %}station{% /term %}. A {% term id="commander-game" %}commander{% /term %} from your list leads them. The default is 60 seconds before the first attack lands.
 5. You get a second alert that says whether the troops got out.
-6. The bot waits for the battle report of each attack on that castle. A few seconds after the last report, it calls the troops home. With **Bring troops home right after the battle report** off, it calls them home 60 seconds after the last attack lands. Attacks from the castle start again.
+6. The bot waits for the battle report of each attack on that castle. A few seconds after the last report, it calls the troops home. With **Bring troops home right after the battle report** off, it calls them home 60 seconds after the last attack lands. Attacks from the castle start again. With a long wait before the next attack, the troops [come home in between](#between-attacks).
 
 The bot never moves troops sooner than 5 seconds after it first sees an attack. If the attack lands sooner than your lead time, the troops leave as early as they can.
+
+## Attacks from a castle under attack {% #between-attacks %}
+
+- **Before the troops leave**, attacks go on as usual. The bot holds back an attack only if its army would come home after the troops left and before the enemy lands.
+- **While the troops move out**, no attack leaves the castle.
+- **While the troops are away**, attacks may use soldiers that are still home or turn up later, such as new recruits. They never use the troops you keep home. An attack leaves only if its army comes home after the last enemy attack you can see now. The bot learns how fast your armies march from the attacks it sends, so right after a restart it waits.
+- **With a long wait before the next attack**, the troops come home, attack, and leave again before it lands. The bot does this only when they can be home for at least 30 minutes. An attack that shows up very late can catch them at home.
+
+For maintenance the troops stay away the whole time, and no attack leaves the castle.
 
 ## Call the troops home after the battle report {% #recall %}
 
@@ -39,7 +48,7 @@ The bot never moves troops sooner than 5 seconds after it first sees an attack. 
 - A report about another castle, or an old report, does not count. A report names a castle only by its {% term id="kingdom" %}kingdom{% /term %}, type and name. If another of your castles of the same type in the same kingdom has the same name, the bot can't tell their reports apart, so it waits 60 seconds after the landing. Your log says so when the attack shows up. A castle of the same name in another kingdom, or of another type, makes no difference.
 - If no report comes, the bot calls the troops home 60 seconds after the last attack lands. Your log says that no report came.
 - If an attack is called off, no report follows, so the bot waits 60 seconds after it is called off.
-- If a new attack on the castle shows up first, the troops stay away until that attack is over too.
+- If a new attack on the castle shows up first, the troops stay away until that attack is over too, unless it is [a long time off](#between-attacks).
 - If the game refuses a recall, the bot tries once more 1.5 to 3 seconds later. If the game refuses it again, or never answers, the bot keeps the station in its memory. After the next restart it calls those troops home, if the game still lists the station.
 
 Turn the switch off to have the bot call the troops home 60 seconds after the last attack lands, or 60 seconds after the last attack is called off. The battle report then calls nothing home. A change applies at once, also to troops that are away now.
@@ -217,4 +226,4 @@ While the bot is running, the module's card on [Live map](/modules/live-map/#mod
 
 ## Related errors {% #errors %}
 
-[CASTLE_LOCKED](/errors/#castle-locked) shows when an attack plugin wants to attack from a castle while **Auto Station** moves its troops out. Wait. Attacks from the castle start again by themselves.
+[CASTLE_LOCKED](/errors/#castle-locked) shows when an attack plugin wants to attack from a castle while **Auto Station** moves its troops out, or has them away with none to spare. It also shows when the attacking army would come home at a dangerous time. Wait. Attacks from the castle start again by themselves.

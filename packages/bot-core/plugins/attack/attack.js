@@ -31,7 +31,8 @@ const { getCallSites } = require("node:util")
 const { runAs } = require("../../requestOwner.js")
 const { resources, ClassTypes, movementEvents, lookTurn } = require('../../protocols')
 const { botConfig, playerInfo, xtHandler, sendXT, waitForResult } = require('../../ggeBot')
-const { isCastleLocked, castleUnlocked } = require("../../castleLock.js")
+const { isCastleLocked, isMoving, castleUnlocked, movesOf, refusesReturn, holdBack, releaseHeldBack } = require("../../castleLock.js")
+const { marchDistance } = require("../../towers.js")
 const { commitSend } = require("../../commanderSends.js")
 const { createAttackRoom, LEARNS_FROM } = require("../../attackRoom.js")
 const { pluginMemory } = require("../../pluginMemory.js")
@@ -601,6 +602,8 @@ async function runQueue() {
             ret = await job.run()
         } catch (e) {
             error = e ?? "UNKNOWN"
+        } finally {
+            releaseHeldBack()
         }
         if (ret === STEPPED_OUT) {
             await sleep(sampleGapMs())
@@ -730,13 +733,56 @@ const screenCommand = areaType => areaType == 11 ? "abi" : areaType == 17 || are
  * attack screen first and was refused at the send tried again at once, 2 to 3 screens a second (30 Dec 2026).
  */
 function refuseLocked(kingdomID, x, y) {
-    if (!isCastleLocked(kingdomID, x, y))
-        return
+    if (isCastleLocked(kingdomID, x, y))
+        throwLocked(kingdomID)
+}
+function throwLocked(kingdomID) {
     metrics.count("bot_attacks_total", { result: "castle_locked", kingdom: String(kingdomID) })
     throw "CASTLE_LOCKED"
 }
-/** The first step of an attack's turn, before it looks at a target or spends a skip or a dethrone on it. */
-const refuseLockedCastle = castle => refuseLocked(castle.kingdomID, castle.areaInfo.x, castle.areaInfo.y)
+
+/** The seconds per tile of the last marches sent in each kingdom. Horses and commanders differ, so a trip is a range. */
+const paces = new Map()
+const PACES_KEPT = 20
+function learnPace(kingdomID, from, to, seconds) {
+    const pace = seconds / marchDistance(from, to)
+    if (pace > 0 && Number.isFinite(pace))
+        paces.set(Number(kingdomID), [...paces.get(Number(kingdomID)) ?? [], pace].slice(-PACES_KEPT))
+}
+/** Throws "CASTLE_LOCKED" for an attack that would come home while the castle's troops are out and an enemy lands. */
+function refuseBadReturn(kingdomID, from, to) {
+    const known = paces.get(Number(kingdomID))
+    const roundTrip = pace => Date.now() + 2 * pace * marchDistance(from, to) * 1000
+    const trip = known && { soonest: roundTrip(Math.min(...known)), latest: roundTrip(Math.max(...known)) }
+    if (refusesReturn(kingdomID, from.x, from.y, trip))
+        throwLocked(kingdomID)
+}
+
+/**
+ * The first step of an attack's turn, before it looks at a target or spends a skip or a dethrone on it. With `target`
+ * it also refuses one whose army would come home at a bad time.
+ */
+function refuseLockedCastle(castle, target) {
+    refuseLocked(castle.kingdomID, castle.areaInfo.x, castle.areaInfo.y)
+    if (target)
+        refuseBadReturn(castle.kingdomID, castle.areaInfo, target)
+}
+
+/** How often the source castle's troops had moved out when each commander's attack was planned. */
+const plannedAt = new Map()
+/** Before planning: the plan counts from the troops at home now, without those Auto Station keeps there. */
+function startPlan(castle, commander) {
+    if (!castle?.areaInfo)
+        return
+    plannedAt.set(Number(commander?.lordID), movesOf(castle.kingdomID, castle.areaInfo.x, castle.areaInfo.y))
+    holdBack(castle)
+}
+/** Asked at the send, when the planned troops are already off the unit count, so what is left there says nothing. */
+function refuseStalePlan(kingdomID, { SX, SY, LID }, x, y) {
+    if (isMoving(kingdomID, SX, SY) || (plannedAt.get(Number(LID)) ?? movesOf(kingdomID, SX, SY)) != movesOf(kingdomID, SX, SY))
+        throwLocked(kingdomID)
+    refuseBadReturn(kingdomID, { x: SX, y: SY }, { x, y })
+}
 
 /**
  * Opens the attack screen from `castle` on `areaInfo`, as the client does before every attack, and reads what the
@@ -749,8 +795,10 @@ const refuseLockedCastle = castle => refuseLocked(castle.kingdomID, castle.areaI
  * it does not answer. Throws "CASTLE_LOCKED", sending nothing, as sendAttack does. A dry run opens no screen.
  */
 async function openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun } = {}) {
-    refuseLocked(kingdomID, castle?.areaInfo?.x, castle?.areaInfo?.y)
+    if (castle?.areaInfo)
+        refuseLockedCastle(castle, areaInfo)
     const screen = dryRun ? undefined : await readAttackScreen(castle, areaInfo, kingdomID)
+    startPlan(castle, commander)
     return screen ? commanderOnScreen(screen, commander) : commander
 }
 
@@ -862,6 +910,7 @@ async function spyTarget(turn, { castle, areaInfo, kingdomID, commander, horse, 
     }
     const readReport = async () => {
         const screen = await readAttackScreen(castle, areaInfo, kingdomID)
+        startPlan(castle, commander)
         return hasSpyReport(screen?.S)
             ? { lord: commanderOnScreen(screen, commander), report: reportOf(screen.S, screen.B?.AIE ?? []) }
             : undefined
@@ -973,7 +1022,7 @@ let reportCleanup
 async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, beforeSend, soonerMs, ...context } = {}) {
     const caller = callerFile()
     const kingdom = String(kingdomID)
-    refuseLocked(kingdomID, attackInfo.SX, attackInfo.SY)
+    refuseStalePlan(kingdomID, attackInfo, x, y)
     const target = { kingdom, level: context.level }
     attackRoom.fit(attackInfo, target)
     if (dryRun) {
@@ -992,7 +1041,7 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         // beforeSend may have waited outside the queue while other attacks took the gap.
         await waitForCraSlot(soonerMs)
         // Auto Station may have locked the castle while the attack waited for its gap, up to an hour at the shared limits.
-        refuseLocked(kingdomID, attackInfo.SX, attackInfo.SY)
+        refuseStalePlan(kingdomID, attackInfo, x, y)
         if (!commitSend(attackInfo.LID)) {
             metrics.count("bot_attacks_total", { result: "lord_taken", kingdom })
             throw "LORD_TAKEN"
@@ -1044,6 +1093,7 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         console.error(e)
     }
     const oneWaySeconds = Number(obj.AAM?.M?.TT)
+    learnPace(kingdomID, { x: attackInfo.SX, y: attackInfo.SY }, { x, y }, oneWaySeconds)
     if (oneWaySeconds > 0)
         metrics.observe("bot_attack_round_trip_seconds", { kingdom }, 2 * oneWaySeconds)
     if (deleteReports) {

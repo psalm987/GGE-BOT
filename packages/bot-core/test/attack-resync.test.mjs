@@ -73,6 +73,41 @@ test("an attack waiting for its gap does not leave a castle locked meanwhile", a
     expect(log.filter(line => line == "send cra")).toHaveLength(1)
 })
 
+test("an army planned before the troops moved out is not sent after the move", async () => {
+    vi.useFakeTimers()
+    const { waitToAttack, openAttackScreen, sendAttack, log } = serverBot(50)
+    const { lockCastle, guardCastle } = require(path.join(repo, "castleLock.js"))
+    const castle = { kingdomID: 0, areaInfo: { x: 100, y: 200 }, unitInventory: [] }
+    const sent = waitToAttack(async () => {
+        await openAttackScreen(castle, { x: 1, y: 2, type: 2 }, 0, { lordID: 5 }, { dryRun: true })
+        lockCastle(0, 100, 200)
+        guardCastle(0, 100, 200, { kind: "away", until: () => -Infinity, stays: () => new Map() })
+        return sendAttack({ amount: 10, SX: 100, SY: 200, LID: 5 }, 0, 1, 2)
+    }).catch(e => e)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(await sent).toBe("CASTLE_LOCKED")
+    expect(log).toEqual([])
+})
+
+test("with the troops away, an attack goes only when the pace of earlier ones brings it home after the last landing", async () => {
+    vi.useFakeTimers()
+    const { sendAttack, bot } = serverBot(50)
+    const { guardCastle } = require(path.join(repo, "castleLock.js"))
+    // 10 tiles in 60 s, so a round trip of 2 minutes.
+    const answer = bot.xtHandler.emit.bind(bot.xtHandler)
+    bot.xtHandler.emit = (cmd, body, result) => answer(cmd, cmd == "cra" && body.AAM ? { AAM: { M: { ...body.AAM.M, TT: 60 } } } : body, result)
+    const attack = (x, SX = 100) => {
+        const sent = sendAttack({ amount: 1, SX, SY: 200, x, y: 200 }, 0, x, 200).then(() => "sent", e => e)
+        return vi.advanceTimersByTimeAsync(10_000).then(() => sent)
+    }
+    const until = Date.now() + 5 * 60_000
+    guardCastle(0, 100, 200, { kind: "away", until: () => until, stays: () => new Map() })
+    expect(await attack(110), "no pace known yet").toBe("CASTLE_LOCKED")
+    expect(await attack(310, 300), "another castle").toBe("sent")
+    expect(await attack(110), "home in 2 minutes").toBe("CASTLE_LOCKED")
+    expect(await attack(140), "home in 8 minutes").toBe("sent")
+})
+
 test("no attack leaves a castle Auto Station has locked, and attacks from other castles still go", async () => {
     vi.useFakeTimers()
     const { sendAttack, log } = serverBot(50)

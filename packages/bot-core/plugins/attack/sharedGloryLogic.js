@@ -545,6 +545,7 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
                     if (!camp)
                         return
                     console.log("gloryTargetFound", `${camp.x}:${camp.y}`)
+                    refuseLockedCastle(castle, camp)
                     await maybeDethrone(target, camp)
                     const dryRun = Boolean(setting("dryRun"))
                     let lord = await openAttackScreen(castle, camp, kingdomID, commander, { dryRun })
