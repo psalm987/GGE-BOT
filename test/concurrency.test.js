@@ -275,3 +275,54 @@ test("Nomads and Khan settle on one difficulty for the event they share", async 
     assert.equal(await selectDifficulty({ EID: 72, EDID: -1 }, "5"), 15)
     assert.equal(await selectDifficulty({ EID: 72, EDID: 12 }, "5"), 12)
 })
+
+const stormSetup = (homeCastles, options = {}) => {
+    const paced = action => action()
+    const bot = load({ plugins: { attackStormForts: options }, stubs: { pacedActions: { paced } } })
+    const { castles, unlockInfoList, AreaType } = bot.require("protocols.js")
+    const { sendStormResources } = bot.require("plugins/resourceSendStorm.js")
+    const castle = (id, kingdomID, type, wood, stone) => ({
+        id, kingdomID, areaInfo: { type }, wood, stone, emit() { },
+        getProductionData: { maxAmountWood: 1000, maxAmountStone: 1000 }
+    })
+    const storm = castle(9, 4, AreaType.externalKingdom, 500.7, 300)
+    castles.push(...homeCastles.map(([kingdomID, wood, stone]) =>
+        castle(kingdomID + 1, kingdomID, kingdomID ? AreaType.externalKingdom : AreaType.mainCastle, wood, stone)), storm)
+    unlockInfoList.push({ kingdomID: 4, isUnlocked: true })
+    bot.ggeBot.onSend = (cmd, { TKID }) => cmd == "dcl" ?
+        reply(bot, "dcl", { C: [] }) :
+        reply(bot, "kgt", { kpi: {} }, TKID == options.refuse ? 95 : 0)
+    return { storm, sendStormResources, transfers: () => bot.sent.filter(e => e.cmd == "kgt").map(e => e.body) }
+}
+
+test("Storm resources go to a castle with room, in whole amounts", async () => {
+    const { storm, sendStormResources, transfers } = stormSetup([[0, 1200, 900.4]])
+    await sendStormResources()
+    assert.deepEqual(transfers(), [{ SCID: 9, SKID: 4, TKID: 0, G: [["S", 99]] }])
+    assert.equal(storm.wood, 500.7)
+    assert.equal(storm.stone, 201)
+})
+
+test("the Storm reserve is never sent", async () => {
+    const { sendStormResources, transfers } = stormSetup([[0, 0, 0], [1, 0, 0]], { resourceSendReserve: "200" })
+    await sendStormResources()
+    assert.deepEqual(transfers().map(e => [e.TKID, e.G]), [[0, [["W", 300], ["S", 100]]]])
+})
+
+test("a refused transfer keeps the stock for the next castle", async () => {
+    const { sendStormResources, transfers } = stormSetup([[0, 0, 0], [1, 0, 0]], { refuse: 0 })
+    await sendStormResources()
+    assert.deepEqual(transfers().map(e => [e.TKID, e.G]), [[0, [["W", 500], ["S", 300]]], [1, [["W", 500], ["S", 300]]]])
+})
+
+test("overlapping Storm runs send each transfer once", async () => {
+    const { sendStormResources, transfers } = stormSetup([[0, 0, 0]])
+    await Promise.all([sendStormResources(), sendStormResources()])
+    assert.equal(transfers().length, 1)
+})
+
+test("nothing is sent when the Storm reserve is not a number", async () => {
+    const { sendStormResources, transfers } = stormSetup([[0, 0, 0]], { resourceSendReserve: "10,000" })
+    await sendStormResources()
+    assert.equal(transfers().length, 0)
+})
