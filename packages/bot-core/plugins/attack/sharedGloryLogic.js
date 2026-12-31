@@ -61,6 +61,7 @@ const { areasAround, rectsAround } = require("../../mapScan.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 const { presetsListed } = require("../../gamePresets.js")
 const { statusReporter } = require("../../pluginStatus.js")
+const { pluginMemory } = require("../../pluginMemory.js")
 const { runAs, keepOwner } = require("../../requestOwner.js")
 const { loadItem } = require("../../paths.js")
 const { rentCost, unlocked } = require("../../eventDifficulty.js")
@@ -151,6 +152,7 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
     const setting = key => pluginOptions[key] ?? DEFAULTS[key]
     const autofill = parseAutofill(pluginOptions)
     const reportStatus = statusReporter(filename)
+    const memory = pluginMemory(filename)
     const army = readArmy(pluginOptions, reportStatus)
     if (!army)
         return
@@ -161,7 +163,7 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
     // confidence). Before, only 1 counted as closed.
     const openCamp = area => area?.type == areaType && area.extraData.length > 1 && !(Number(area.extraData[2]) > 0)
 
-    /** @type {{ stopped: boolean, halted: Promise<void>, halt: () => void, endsAt: number, counts: object, spent: number, dethroneAllowed: boolean, keys: string[], glory: number, hits: number, considered: Set<string> }} */
+    /** @type {{ stopped: boolean, halted: Promise<void>, halt: () => void, endsAt: number, counts: object, spent: Record<string, number>, dethroneAllowed: boolean, keys: string[], glory: number, hits: number, considered: Set<string>, said: Set<string> }} */
     let run
 
     const stop = (target, state, reasonKey, params) => {
@@ -234,11 +236,11 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
             stopped: false, halted: new Promise(resolve => halt = resolve), halt,
             endsAt: Number(eventInfo.RS) > 0 ? Date.now() + Number(eventInfo.RS) * 1000 : Infinity,
             counts: { RCSC: Number(eventInfo.RCSC) || 0, RCHC: Number(eventInfo.RCHC) || 0 },
-            spent: 0,
+            spent: spentThisEvent(),
             dethroneAllowed: eventInfo.CRE == 1 && eventInfo.RCKS?.length > 0,
             keys: eventInfo.RCKS ?? [],
             glory: 0, hits: 0,
-            considered: new Set(),
+            considered: new Set(), said: new Set(),
         }
         farm(current, eventInfo).catch(e => {
             console.error(e)
@@ -341,6 +343,27 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
         return camps.sort((a, b) => distance(castle.areaInfo, a) - distance(castle.areaInfo, b))
     }
 
+    /**
+     * What this event's dethrones cost so far, by currency key. Kept across runs, or a restart would hand out the
+     * event's cap again. The kept event is still the running one until its end time passes.
+     */
+    function spentThisEvent() {
+        const kept = memory.get("dethroneSpent")
+        return kept?.endsAt > Date.now() ? { ...kept.byCurrency } : {}
+    }
+    function addSpent(target, rck, cost) {
+        target.spent[rck] = (target.spent[rck] ?? 0) + cost
+        memory.set("dethroneSpent", { endsAt: target.endsAt, byCurrency: target.spent })
+    }
+
+    /** Logs why a dethrone isn't sent, once per run for the same `about` and reason. */
+    function sayOnce(target, about, reason, ...line) {
+        const id = `${about} ${reason}`
+        if (!target.said.has(id))
+            console.log(...line)
+        target.said.add(id)
+    }
+
     /** The reason a dethrone at `cost` is refused, or undefined when every cap allows it. */
     function dethroneRefusal(cost, balance, spent) {
         const each = Number(setting("dethroneMaxEach")), total = Number(setting("dethroneMaxTotal")), keep = Number(setting("dethroneKeep"))
@@ -356,43 +379,50 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
             return ["gloryDethroneReserve", cost]
     }
 
-    /** Dethrones a camp once, before its first attack, when the settings and every cap allow it. */
+    /**
+     * Dethrones a camp once, before an attack, when the settings and every cap allow it. A camp the caps refuse is
+     * looked at again before its next attack, as the price, the balance and the settings change during an event.
+     */
     async function maybeDethrone(target, camp) {
         const mode = DETHRONES[Number(setting("dethrone"))]
         const key = `${camp.x}:${camp.y}`
-        if (!mode || !target.dethroneAllowed || camp.extraData[6] == 1 || target.considered.has(key) || !(playerInfo.level >= DETHRONE_MIN_LEVEL))
+        if (!mode)
+            return
+        if (!target.dethroneAllowed)
+            return sayOnce(target, "event", "off", "gloryDethroneEventOff")
+        if (!(playerInfo.level >= DETHRONE_MIN_LEVEL))
+            return sayOnce(target, "event", "level", "gloryDethroneLevelLow")
+        if (camp.extraData[6] == 1 || target.considered.has(key))
             return
         // The client offers no dethrone while one of our armies is on its way to the camp.
         if (movements.some(m => m.kingdomID == kingdomID && m.targetAttack?.x == camp.x && m.targetAttack?.y == camp.y))
             return
-        target.considered.add(key)
-
-        if (mode.exile && !target.keys.includes(mode.rck)) {
-            console.log("gloryDethroneRefused", key, " ", "gloryDethroneNotOffered", mode.rck)
-            return
-        }
+        const refuse = (reason, ...details) => sayOnce(target, key, reason, "gloryDethroneRefused", key, " ", reason, ...details)
+        if (mode.exile && !target.keys.includes(mode.rck))
+            return refuse("gloryDethroneNotOffered", mode.rck)
 
         const row = dethroneCosts[Math.min(target.counts[mode.count], mode.lastRow)]
         const cost = row ? mode.cost(row) : NaN
-        const refusal = dethroneRefusal(cost, mode.balance(), target.spent)
-        if (refusal) {
-            console.log("gloryDethroneRefused", key, " ", ...refusal)
-            return
-        }
+        const refusal = dethroneRefusal(cost, mode.balance(), target.spent[mode.rck] ?? 0)
+        if (refusal)
+            return refuse(...refusal)
+        target.considered.add(key)
         console.log("gloryDethroneCost", key, " ", cost, mode.currency)
         const request = { XPOS: camp.x, YPOS: camp.y, RCK: mode.rck }
         if (setting("dryRun")) {
             console.log("dryRunDethrone", JSON.stringify(request))
             return
         }
+        // Counted before the reply, so a dethrone whose answer is lost still counts against the event's cap.
+        addSpent(target, mode.rck, cost)
         const reply = waitForResult("rae", 1000 * 10)
         await sendXT("rae", JSON.stringify(request))
         const [, result] = await reply
         if (result != 0) {
+            addSpent(target, mode.rck, -cost)
             console.warn("gloryDethroneFailed", err[result] ?? result)
             return
         }
-        target.spent += cost
         target.counts[mode.count]++
         mode.spend(cost)
         camp.extraData[6] = 1

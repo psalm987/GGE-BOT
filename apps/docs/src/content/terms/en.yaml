@@ -423,7 +423,7 @@ terms:
     image: imperial-crown
     term: Dethrone
     category: game
-    short: Paying once to dethrone an invasion camp before you attack it. Exile costs coins, Fortify costs rubies, and each one costs more.
+    short: Paying once to dethrone an invasion camp before you attack it. Exile costs coins or event tokens, Fortify costs rubies, and each one costs more.
     long: >-
       Dethroning needs player level 70 or higher, and the event must allow it. The Invasion events module dethrones only if you set its spending limits above 0.
       Think of it like paying to knock the king off his chair before the battle starts.

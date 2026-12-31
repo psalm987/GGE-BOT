@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
-const { PluginStatus } = require("../actions.json")
+const { PluginMemory, PluginStatus } = require("../actions.json")
 const foreignLords = require("./fixtures/protocol/foreign-lords.json")
 const bloodcrow = require("./fixtures/protocol/bloodcrow.json")
 const costTables = require("./fixtures/protocol/cost-tables.json")
@@ -54,18 +54,29 @@ const army = () => [melee(1, 5000), ranged(2, 5000), ...siegeTools()]
  * Runs one glory plugin against a stand-in game. The real attack engine builds and sends the `cra`; the map,
  * the castle, the commanders and the game's replies are stood in for. `attacks` commanders are handed out, then
  * the event ends. With `marches` each accepted attack adds the player's march on its camp to `movements`.
+ * `memory` is what the plugin kept in earlier runs, and `kept` what the next run would be handed.
  */
 async function glory(plugin, {
     options = {}, start = {}, camps = [camp(20, 20, { type: EVENT[plugin].type })], nextCamp, inventory = army(),
     player = {}, resources = {}, attacks = 1, points = 0, replies = {}, protection = { NS: 0, PMS: -1, PMT: 0 }, movements = [], onCommander,
-    marches = false, finished = [], engineParts = {},
+    marches = false, finished = [], engineParts = {}, memory = {},
 } = {}) {
     const { EID } = EVENT[plugin]
     const bot = fakeBot()
     Object.assign(bot.playerInfo, { level: 70, rubies: 0, coin: 0 }, player)
     bot.botConfig.plugins[plugin] = options
+    bot.botConfig.pluginMemory = { [plugin]: memory }
     const statuses = []
-    const parentPort = { postMessage: ([type, report]) => type == PluginStatus && statuses.push(report), on() {} }
+    const kept = { ...memory }
+    const parentPort = {
+        postMessage([type, message]) {
+            if (type == PluginStatus)
+                statuses.push(message)
+            if (type == PluginMemory && message.plugin == plugin)
+                kept[message.key] = message.value
+        },
+        on() {},
+    }
     const castle = { id: 1, kingdomID: 0, areaInfo: { type: 1, x: 10, y: 10 }, unlockedHorses: [], unitInventory: inventory }
     const askedForArea = []
     const askedForNext = []
@@ -127,7 +138,7 @@ async function glory(plugin, {
         await new Promise(resolve => setImmediate(resolve))
 
     const sent = cmd => bot.sent.filter(([name]) => name == cmd).map(([, payload]) => payload)
-    return { bot, resources, sent, statuses, startedAt, askedForArea, askedForNext, targets: () => sent("cra").map(cra => [cra.TX, cra.TY]) }
+    return { bot, resources, sent, statuses, kept, startedAt, askedForArea, askedForNext, targets: () => sent("cra").map(cra => [cra.TX, cra.TY]) }
 }
 
 const logged = spy => spy.mock.calls.map(([key]) => key)
@@ -686,6 +697,71 @@ describe("dethrone", () => {
 
         expect(sent("rae")).toEqual([rae(14, 14, "C1")])
         expect(sent("cra")).toHaveLength(2)
+    })
+
+    describe("the event's total across restarts", () => {
+        const capped = { options: { ...exile, dethroneMaxTotal: 50_000 }, camps: [camp(14, 14)], player: { coin: 1e6 } }
+        const costly = { ...capped, start: { RCSC: 1 } }
+
+        test("a bot started again counts what the run before it spent in the same event", async () => {
+            const first = await glory("attackForeign", { ...capped, camps: [camp(14, 14)] })
+            const again = await glory("attackForeign", { ...costly, camps: [camp(30, 30)], memory: first.kept })
+
+            expect(first.sent("rae")).toHaveLength(1)
+            expect(again.sent("rae")).toEqual([])
+            expect(again.sent("cra")).toHaveLength(1)
+        })
+
+        test("the next event starts from 0", async () => {
+            const { kept } = await glory("attackForeign", { ...capped, camps: [camp(14, 14)] })
+            vi.spyOn(Date, "now").mockReturnValue(Date.now() + 25 * 60 * 60 * 1000)
+            const next = await glory("attackForeign", { ...costly, camps: [camp(30, 30)], memory: kept })
+
+            expect(next.sent("rae")).toHaveLength(1)
+        })
+
+        test("each currency has its own total, so coins spent leave the gold token total as it was", async () => {
+            const first = await glory("attackForeign", { ...capped, camps: [camp(14, 14)] })
+            const gold = await glory("attackForeign", {
+                options: { ...exile, dethrone: 3, dethroneMaxTotal: 100 }, camps: [camp(30, 30)], start: { RCKS: ["GTO"] }, resources: { goldToken: 1000 }, memory: first.kept,
+            })
+
+            expect(gold.sent("rae")).toEqual([rae(30, 30, "GTO")])
+        })
+
+        test("a dethrone the game refuses costs the total nothing", async () => {
+            vi.spyOn(console, "warn").mockImplementation(() => {})
+            const first = await glory("attackForeign", { ...capped, camps: [camp(14, 14)], replies: { rae: () => [{}, 95] } })
+            const again = await glory("attackForeign", { ...costly, camps: [camp(30, 30)], memory: first.kept })
+
+            expect(first.sent("rae")).toHaveLength(1)
+            expect(again.sent("rae")).toHaveLength(1)
+        })
+    })
+
+    test("a camp refused for its price is dethroned before a later attack, once the price has dropped", async () => {
+        const spy = vi.spyOn(console, "log").mockImplementation(() => {})
+        const { sent } = await glory("attackForeign", {
+            options: { ...exile, dethroneMaxEach: 24_000 }, camps: [camp(14, 14)], attacks: 3, player: { coin: 1e6 }, start: { RCSC: 1 },
+            onCommander: (handed, bot) => handed == 2 && bot.xtHandler.emit("rce", { RCSC: 0, RCHC: 0 }),
+        })
+
+        expect(sent("cra")).toHaveLength(3)
+        expect(sent("rae")).toEqual([rae(14, 14, "C1")])
+        expect(logged(spy).filter(key => key == "gloryDethroneRefused"), "the same reason is said once per camp").toHaveLength(1)
+    })
+
+    test.each([
+        ["the event doesn't allow dethroning", { start: { CRE: 0 } }, "gloryDethroneEventOff"],
+        ["the player is below level 70", { player: { coin: 1e6, level: 69 } }, "gloryDethroneLevelLow"],
+    ])("when %s, the log says so once", async (_, world, key) => {
+        const spy = vi.spyOn(console, "log").mockImplementation(() => {})
+        await glory("attackForeign", { options: exile, player: { coin: 1e6 }, camps: [camp(14, 14), camp(30, 30)], attacks: 2, marches: true, ...world })
+        const off = await glory("attackForeign", world)
+
+        expect(off.sent("rae")).toEqual([])
+        expect(logged(spy).filter(k => k == key)).toHaveLength(1)
+        expect(require("../locales/en.json")[key]).toBeTypeOf("string")
     })
 
     test("refused when the event doesn't allow dethroning", async () => {
