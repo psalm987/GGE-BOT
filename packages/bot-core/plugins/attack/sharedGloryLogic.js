@@ -15,6 +15,22 @@ const KEEP_DIFFICULTY = DIFFICULTIES.indexOf("Keep the game's current difficulty
 const { toolAllowedAt } = require("../../attackTargets.js")
 const { armyOptions, unitOrderOption, parseAutofill, readArmy, fillFromPlan, withoutFirstWave, orderUnits, HORSES } = require("../../army.js")
 
+/** What a dethrone may be paid with, tried from the top. Each row's limits count that row's currency. */
+const dethroneOption = {
+    type: "Rows", key: "dethrone", default: [], ordered: true, legacyChoice: "dethroneWay",
+    columns: [
+        {
+            key: "dethroneWay", type: "choice", selection: [
+                "Exile, paid in coins", "Fortify, paid in rubies", "Exile, paid in gold tokens", "Exile, paid in silver tokens",
+                "Exile, paid in samurai tokens", "Exile, paid in Khan medals", "Exile, paid in Khan tablets",
+            ],
+        },
+        { key: "dethroneMaxEach", type: "number", min: 1, max: 1_000_000_000 },
+        { key: "dethroneMaxTotal", type: "number", min: 1, max: 2_000_000_000 },
+        { key: "dethroneKeep", type: "number", min: 0, max: 2_000_000_000, default: 0 },
+    ],
+}
+
 const gloryOptions = [
     { type: "Select", key: "gloryDifficulty", selection: DIFFICULTIES, default: 0 },
     { type: "Number", key: "scoreShutoff", min: 0, max: 100_000_000, step: 1, default: 0 },
@@ -37,10 +53,7 @@ const gloryOptions = [
     { type: "OrderedList", key: "bannerList", catalog: "banners", default: [], army: "autofill" },
     { type: "OrderedList", key: "supportTools", catalog: "supportTools", default: [], army: "autofill" },
     { type: "Checkbox", key: "courtyardWave", default: true, army: "autofill" },
-    { type: "Select", key: "dethrone", selection: ["Off", "Exile, paid in coins", "Fortify, paid in rubies", "Exile, paid in gold tokens", "Exile, paid in silver tokens", "Exile, paid in samurai tokens", "Exile, paid in Khan medals"], default: 0 },
-    { type: "Number", key: "dethroneMaxEach", min: 0, max: 1_000_000_000, step: 1, default: 0 },
-    { type: "Number", key: "dethroneMaxTotal", min: 0, max: 2_000_000_000, step: 1, default: 0 },
-    { type: "Number", key: "dethroneKeep", min: 0, max: 2_000_000_000, step: 1, default: 0 },
+    dethroneOption,
     { type: "Checkbox", key: "attackUnderProtection", default: false },
     { type: "Checkbox", key: "deleteReports", default: false },
     { type: "Checkbox", key: "dryRun", default: false },
@@ -62,6 +75,7 @@ const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = requ
 const { presetsListed } = require("../../gamePresets.js")
 const { statusReporter } = require("../../pluginStatus.js")
 const { pluginMemory } = require("../../pluginMemory.js")
+const { readLegacy } = require("../../legacyOptions.js")
 const { runAs, keepOwner } = require("../../requestOwner.js")
 const { loadItem } = require("../../paths.js")
 const { rentCost, unlocked } = require("../../eventDifficulty.js")
@@ -104,7 +118,7 @@ const TEMPLATES = [
     { flank: ["wall", "mantlet"], front: ["wall", "gate", "mantlet"] },
 ]
 /**
- * How each dethrone pays, one row per `dethrone` choice, so a stored choice keeps its index. The cost is the
+ * How each dethrone pays, one row per `dethroneWay` choice, so a stored choice keeps its index. The cost is the
  * `rerollCosts` row at the player's dethrone count so far, capped at `lastRow` (the client's own cap). The Fortify cap
  * of 20 is one past the table, so that cost is unknown. An exile sends a key from the event's `RCKS`, so it is only
  * offered when the event lists that key; Fortify is not gated.
@@ -113,7 +127,6 @@ const coinPurse = { balance: () => Number(playerInfo.coin), spend: cost => { pla
 const tokenPurse = field => ({ balance: () => Number(resources[field]), spend: cost => { resources[field] -= cost } })
 const exile = (rck, cost, currency, purse) => ({ rck, exile: true, count: "RCSC", lastRow: 19, cost, currency, ...purse })
 const DETHRONES = [
-    undefined,
     exile("C1", row => Number(row.c1Cost), "gloryCoins", coinPurse),
     { rck: "C2", exile: false, count: "RCHC", lastRow: 20, cost: row => Number(row.c2Cost), currency: "gloryRubies",
         balance: () => Number(playerInfo.rubies), spend: cost => { playerInfo.rubies -= cost } },
@@ -121,6 +134,7 @@ const DETHRONES = [
     exile("STO", row => Number(row.costSilverToken), "glorySilverTokens", tokenPurse("silverToken")),
     exile("ST", row => Number(row.costSamuraiToken), "glorySamuraiTokens", tokenPurse("samuraiToken")),
     exile("KM", row => Number(row.costKhanMedal), "gloryKhanMedals", tokenPurse("khanMedal")),
+    exile("KT", row => Number(row.costKhanTablet), "gloryKhanTablets", tokenPurse("khanTablet")),
 ]
 
 /** A glory tool that isn't made for these camps, such as a Glory tower. */
@@ -364,29 +378,31 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
         target.said.add(id)
     }
 
-    /** The reason a dethrone at `cost` is refused, or undefined when every cap allows it. */
-    function dethroneRefusal(cost, balance, spent) {
-        const each = Number(setting("dethroneMaxEach")), total = Number(setting("dethroneMaxTotal")), keep = Number(setting("dethroneKeep"))
-        if (!(cost > 0))
-            return ["gloryDethroneCostUnknown"]
-        if (!(each > 0 && total > 0))
-            return ["gloryDethroneNoCap"]
-        if (cost > each)
-            return ["gloryDethroneOverEach", cost]
-        if (spent + cost > total)
-            return ["gloryDethroneOverTotal", spent + cost]
-        if (!(balance - cost >= keep))
-            return ["gloryDethroneReserve", cost]
+    /** What the camp's dethrone would cost by one row of the setting, or `refusal`, the reason that row can't pay for it. */
+    function dethroneOffer(target, { dethroneWay, dethroneMaxEach: each, dethroneMaxTotal: total, dethroneKeep: keep }) {
+        const mode = DETHRONES[dethroneWay]
+        if (mode.exile && !target.keys.includes(mode.rck))
+            return { mode, refusal: ["gloryDethroneNotOffered", mode.rck] }
+        const row = dethroneCosts[Math.min(target.counts[mode.count], mode.lastRow)]
+        const cost = row ? mode.cost(row) : NaN
+        const spent = (target.spent[mode.rck] ?? 0) + cost
+        const refusal = !(cost > 0) ? ["gloryDethroneCostUnknown"]
+            : cost > each ? ["gloryDethroneOverEach", cost]
+            : spent > total ? ["gloryDethroneOverTotal", spent]
+            : !(mode.balance() - cost >= keep) ? ["gloryDethroneReserve", cost]
+            : undefined
+        return { mode, cost, refusal }
     }
 
     /**
-     * Dethrones a camp once, before an attack, when the settings and every cap allow it. A camp the caps refuse is
-     * looked at again before its next attack, as the price, the balance and the settings change during an event.
+     * Dethrones a camp once, before an attack, with the first row of the setting that the event offers and whose limits
+     * allow it. A camp no row can pay for is looked at again before its next attack, as the prices, the balances and the
+     * settings change during an event.
      */
     async function maybeDethrone(target, camp) {
-        const mode = DETHRONES[Number(setting("dethrone"))]
+        const rows = readLegacy([dethroneOption], pluginOptions).dethrone ?? []
         const key = `${camp.x}:${camp.y}`
-        if (!mode)
+        if (rows.length == 0)
             return
         if (!target.dethroneAllowed)
             return sayOnce(target, "event", "off", "gloryDethroneEventOff")
@@ -397,15 +413,14 @@ function farmGlory(filename, { eventID, areaType, difficultyIDs: [firstDifficult
         // The client offers no dethrone while one of our armies is on its way to the camp.
         if (movements.some(m => m.kingdomID == kingdomID && m.targetAttack?.x == camp.x && m.targetAttack?.y == camp.y))
             return
-        const refuse = (reason, ...details) => sayOnce(target, key, reason, "gloryDethroneRefused", key, " ", reason, ...details)
-        if (mode.exile && !target.keys.includes(mode.rck))
-            return refuse("gloryDethroneNotOffered", mode.rck)
-
-        const row = dethroneCosts[Math.min(target.counts[mode.count], mode.lastRow)]
-        const cost = row ? mode.cost(row) : NaN
-        const refusal = dethroneRefusal(cost, mode.balance(), target.spent[mode.rck] ?? 0)
-        if (refusal)
-            return refuse(...refusal)
+        const offers = rows.map(row => dethroneOffer(target, row))
+        const offer = offers.find(({ refusal }) => !refusal)
+        if (!offer) {
+            for (const { mode, refusal } of offers)
+                sayOnce(target, `${key} ${mode.rck}`, refusal[0], "gloryDethroneRefused", key, ",", mode.currency, ": ", ...refusal)
+            return
+        }
+        const { mode, cost } = offer
         target.considered.add(key)
         console.log("gloryDethroneCost", key, " ", cost, mode.currency)
         const request = { XPOS: camp.x, YPOS: camp.y, RCK: mode.rck }

@@ -1680,6 +1680,25 @@ async function driveSidebar(page) {
     await page.setViewportSize(WIDE_VIEW)
 }
 
+/** The dethrone list: two currencies added, each with its own limits, and the second moved to the top with the focus kept on it. */
+async function driveDethroneOrder(page, dialog, plugin) {
+    const add = dialog.getByRole("button", { name: "Add a currency" })
+    await add.click()
+    await add.click()
+    await selectOption(page, dialog.getByRole("combobox", { name: "Pay with, row 2", exact: true }), "Pay with, row 2", "Exile, paid in Khan medals")
+    for (const [row, each, total] of [[1, "24000", "72000"], [2, "15", "45"]]) {
+        await dialog.getByLabel(`Most to spend on one dethrone, row ${row}`).fill(each)
+        await dialog.getByLabel(`Most to spend on dethrones in one event, row ${row}`).fill(total)
+    }
+    assert(await dialog.getByRole("button", { name: "Move Exile, paid in coins up" }).isDisabled(), `${plugin}: the first currency can't move up`)
+    await dialog.getByRole("button", { name: "Move Exile, paid in Khan medals up" }).click()
+    await page.waitForTimeout(200)
+    assert(await dialog.getByLabel("Most to spend on one dethrone, row 1").inputValue() === "15", `${plugin}: the currency moved to the top with its limits`)
+    assert(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")) === "Move Exile, paid in Khan medals down", `${plugin}: the focus stays on the row that moved`)
+    await add.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${out}/dethrone-${plugin.split(" ").at(-1).toLowerCase()}-1440.png` })
+}
+
 /** The Foreign Lords and Bloodcrow glory pages: every option showing and the off-by-default safety options, at 1440 and 390. */
 async function driveGlorySettings(page) {
     for (const [plugin, file, described] of [["Attack Foreign Lords", "50-glory-foreign", "Attacks Foreign Lords' camps during the Foreign Invasion event"], ["Attack Bloodcrows", "51-glory-bloodcrows", "Attacks Bloodcrow camps during the Bloodcrow event"]]) {
@@ -1688,7 +1707,7 @@ async function driveGlorySettings(page) {
         await page.getByRole("tab", { name: plugin }).click()
         await page.getByRole("tab", { name: plugin, selected: true }).waitFor()
         await page.waitForTimeout(400)
-        const dialog = page.getByRole("tabpanel")
+        const dialog = page.getByRole("tabpanel", { name: plugin })
 
         assert(await page.locator(".gge-panel-head .ant-segmented").count() === 0, `${plugin}: the panel has no Simple and Advanced toggle`)
         assert(await dialog.getByText(described, { exact: false }).isVisible(), `${plugin}: the header describes the plugin`)
@@ -1701,13 +1720,12 @@ async function driveGlorySettings(page) {
         await axe(page, `${plugin} module top 1440`)
         await page.screenshot({ path: `${out}/${file}-top-1440.png` })
 
-        assert(await dialog.locator(".ant-select-content", { hasText: /^Off$/ }).count() === 1, `${plugin}: dethrone is off by default`)
+        assert(await dialog.getByText("No currencies yet, so camps aren't dethroned.").isVisible(), `${plugin}: dethrone is off by default`)
         const protection = dialog.getByRole("checkbox", { name: /Attack while under protection/ })
         assert(await protection.isVisible() && !(await protection.isChecked()), `${plugin}: attacking under protection is off by default`)
         assert(await dialog.getByText("This ends your beginner or peace protection.", { exact: true }).isVisible(), `${plugin}: the protection option warns in words`)
         assert(await dialog.getByText("Log only: write the attacks to the log instead of sending them").isVisible(), `${plugin}: shows Log only`)
-        for (const label of ["Most to spend on one dethrone", "Most to spend on dethrones in one event", "Always keep at least this much of the currency that pays"])
-            assert(await dialog.getByLabel(label).inputValue() === "0", `${plugin}: "${label}" starts at 0, which allows no dethrone`)
+        await driveDethroneOrder(page, dialog, plugin)
         await axe(page, `${plugin} module with every option 1440`)
         await page.screenshot({ path: `${out}/${file}-1440.png` })
         await protection.scrollIntoViewIfNeeded()
@@ -1718,6 +1736,10 @@ async function driveGlorySettings(page) {
         assert(await overflowOf(page) <= 0, `${plugin}: no horizontal overflow at 390 on the module page`)
         await axe(page, `${plugin} module 390`)
         await page.screenshot({ path: `${out}/${file}-390.png` })
+        await dialog.getByRole("button", { name: "Add a currency" }).scrollIntoViewIfNeeded()
+        const down = await dialog.getByRole("button", { name: "Move Exile, paid in Khan medals down" }).boundingBox()
+        assert(down && down.x + down.width <= PHONE_VIEW.width, `${plugin}: a phone shows the dethrone list's arrow buttons without scrolling sideways`)
+        await page.screenshot({ path: `${out}/${file}-dethrone-390.png` })
         await protection.scrollIntoViewIfNeeded()
         await page.screenshot({ path: `${out}/${file}-safety-390.png` })
     }

@@ -49,15 +49,32 @@ With **Attack while under protection** on, the bot's first attack ends your begi
 
 ## Dethrone camps {% #dethrone %}
 
-**Dethrone camps before attacking them** pays to dethrone a camp once, before an attack. **Exile, paid in coins**, **Exile, paid in gold tokens**, **Exile, paid in silver tokens**, **Exile, paid in samurai tokens** and **Exile, paid in Khan medals** each cost that currency. **Fortify, paid in rubies** costs rubies. An exile needs the event to offer that currency: Bloodcrows, for example, may offer tokens and no coins. If the event doesn't, the bot writes the reason to the {% term id="log" %}log{% /term %} and attacks without dethroning. The cost grows with each dethrone, and the bot reads how many you have done from the game, so it follows the count when the game resets it. Dethrone needs your level to be 70 or higher, and the event must allow it. If either isn't so, the bot says it once in the log.
+**Dethrone camps before attacking them** pays to dethrone a camp once, before an attack. It is a list of currencies. The bot tries it from the top and pays with the first one that the event offers and your limits allow. Use the arrow buttons to change the order. An empty list dethrones nothing.
 
-Three limits keep the cost in check. The bot spends nothing until the first two are above 0.
+**Pay with** picks what a row pays:
 
-- **Most to spend on one dethrone** is the most of the paying currency for a single dethrone.
-- **Most to spend on dethrones in one event** is the total for the event, counted apart for each currency. It carries on after the bot restarts.
+- **Exile** can cost coins, gold tokens, silver tokens, {% term id="samurai" %}samurai{% /term %} tokens, Khan medals or Khan {% term id="tablet" %}tablets{% /term %}. The event must offer that currency: Bloodcrows, for example, may offer tokens and no coins. The bot passes over a currency the event doesn't offer.
+- **Fortify** costs rubies, whatever the event offers. Put it last, or leave it out, if you want to keep your rubies.
+
+Each row has its own limits, counted in its own currency.
+
+- **Most to spend on one dethrone** is the most for a single dethrone. When the price climbs past it, the next row takes over.
+- **Most to spend on dethrones in one event** is the total for the event. It carries on after the bot restarts.
 - **Always keep at least this much of the currency that pays** is the least you keep.
 
-A camp that your limits refuse is attacked without dethroning. The bot checks it again before its next attack on that camp, because the cost can drop during the event.
+If no row can pay, the bot writes each row's reason to the {% term id="log" %}log{% /term %} and attacks without dethroning. It checks the camp again before its next attack on it, because the price can drop during the event.
+
+Each dethrone costs more than the last. Exiles and Fortifies are counted apart, and the bot reads both counts from the game. These are the prices to set your limits by:
+
+| Dethrone | Coins | Gold tokens | Silver tokens | Samurai tokens | Khan medals | Khan tablets | Rubies (Fortify) |
+|---|---|---|---|---|---|---|---|
+| 1st | 24,000 | 80 | 300 | 100 | 15 | 100 | 1,200 |
+| 2nd | 48,000 | 160 | 600 | 200 | 30 | 200 | 1,210 |
+| 3rd | 72,000 | 240 | 900 | 300 | 45 | 300 | 1,240 |
+| 5th | 192,000 | 640 | 2,400 | 800 | 120 | 800 | 1,340 |
+| 10th | 2,136,000 | 7,120 | 26,700 | 8,900 | 1,335 | 8,900 | 4,100 |
+
+Dethrone needs your level to be 70 or higher, and the event must allow it. If either isn't so, the bot says it once in the log.
 
 ## Army: Autofill or Waves {% #army %}
 

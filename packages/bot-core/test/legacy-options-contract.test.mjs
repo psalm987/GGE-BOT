@@ -1,6 +1,6 @@
 import { createRequire } from "node:module"
 import { describe, expect, test } from "vitest"
-import { readLegacy as contractsRead, effectivePluginConfig } from "@gge/contracts"
+import { readLegacy as contractsRead, effectivePluginConfig, normalizePluginSettings } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule } = require("./harness/load.cjs")
@@ -156,5 +156,36 @@ describe("Armourer rows stored with a kingdom", () => {
     })
     test.each(STORED_ROWS)("the bot and the contracts read %j alike", stored => {
         expect(readLegacy(armourer, stored)).toEqual(contractsRead(armourer, stored))
+    })
+})
+
+const foreign = plugin("attackForeign")
+const dethroneRow = (dethroneWay, dethroneMaxEach, dethroneMaxTotal, dethroneKeep = 0) => ({ dethroneWay, dethroneMaxEach, dethroneMaxTotal, dethroneKeep })
+
+/** The dethrone setting as it was stored when it held one choice, 0 for Off, and three limits beside it. */
+const STORED_DETHRONES = [
+    [{}, {}],
+    [{ dethrone: 0 }, {}],
+    [{ dethrone: 1, dethroneMaxEach: 24_000, dethroneMaxTotal: 50_000 }, { dethrone: [dethroneRow(0, 24_000, 50_000)] }],
+    [{ dethrone: "6", dethroneMaxEach: 15, dethroneMaxTotal: 45, dethroneKeep: 100 }, { dethrone: [dethroneRow(5, 15, 45, 100)] }],
+    [{ dethrone: 2, dethroneMaxEach: 1200, horse: 1 }, { horse: 1 }],
+    [{ dethrone: 2, dethroneMaxEach: 0, dethroneMaxTotal: 5000 }, {}],
+    [{ dethrone: 99, dethroneMaxEach: 10, dethroneMaxTotal: 10 }, {}],
+    [{ dethroneMaxEach: 10, dethroneMaxTotal: 10 }, {}],
+    [{ dethrone: [dethroneRow(5, 15, 45)] }, { dethrone: [dethroneRow(5, 15, 45)] }],
+    [{ dethrone: [] }, { dethrone: [] }],
+]
+
+describe("a dethrone setting stored as one choice", () => {
+    test.each(STORED_DETHRONES)("%j reads as %j", (stored, read) => {
+        expect(readLegacy(foreign, stored)).toEqual(read)
+    })
+    test.each(STORED_DETHRONES)("the bot and the contracts read %j alike", stored => {
+        expect(readLegacy(foreign, stored)).toEqual(contractsRead(foreign, stored))
+    })
+    test("an account that saves it again is not refused, and stores the list", () => {
+        const entry = [{ key: "attackForeign", force: false, hidden: false, options: foreign }]
+        const saved = normalizePluginSettings(entry, { attackForeign: { enabled: true, options: STORED_DETHRONES[3][0] } })
+        expect(saved.attackForeign.options).toEqual(STORED_DETHRONES[3][1])
     })
 })

@@ -1,5 +1,5 @@
 {
-  "_label": "DERIVED from HTML5 client Game.bundle.58d319efe36aacf6c6ab.js + items_v789.02.json, NOT captured from a live session; the exile_*Token columns (costGoldToken, costSilverToken, costSamuraiToken) are from the 'alien' rows of rerollCosts in the same items file; exile_khanMedal (costKhanMedal) is from items_v791.04.json, whose other columns match",
+  "_label": "DERIVED from HTML5 client Game.bundle.58d319efe36aacf6c6ab.js + items_v789.02.json, NOT captured from a live session; the exile_*Token columns (costGoldToken, costSilverToken, costSamuraiToken) are from the 'alien' rows of rerollCosts in the same items file; exile_khanMedal (costKhanMedal) and exile_khanTablet (costKhanTablet) are from items_v791.04.json, whose other columns match",
   "openGate_before_discounts": [
     {
       "openGateCounter_OGC": 0,
@@ -60,7 +60,8 @@
       "exile_goldToken": 80,
       "exile_silverToken": 300,
       "exile_samuraiToken": 100,
-      "exile_khanMedal": 15
+      "exile_khanMedal": 15,
+      "exile_khanTablet": 100
     },
     {
       "rerollCount": 2,
@@ -69,7 +70,8 @@
       "exile_goldToken": 160,
       "exile_silverToken": 600,
       "exile_samuraiToken": 200,
-      "exile_khanMedal": 30
+      "exile_khanMedal": 30,
+      "exile_khanTablet": 200
     },
     {
       "rerollCount": 3,
@@ -78,7 +80,8 @@
       "exile_goldToken": 240,
       "exile_silverToken": 900,
       "exile_samuraiToken": 300,
-      "exile_khanMedal": 45
+      "exile_khanMedal": 45,
+      "exile_khanTablet": 300
     },
     {
       "rerollCount": 4,
@@ -87,7 +90,8 @@
       "exile_goldToken": 400,
       "exile_silverToken": 1500,
       "exile_samuraiToken": 500,
-      "exile_khanMedal": 75
+      "exile_khanMedal": 75,
+      "exile_khanTablet": 500
     },
     {
       "rerollCount": 5,
@@ -96,7 +100,8 @@
       "exile_goldToken": 640,
       "exile_silverToken": 2400,
       "exile_samuraiToken": 800,
-      "exile_khanMedal": 120
+      "exile_khanMedal": 120,
+      "exile_khanTablet": 800
     },
     {
       "rerollCount": 6,
@@ -105,7 +110,8 @@
       "exile_goldToken": 1040,
       "exile_silverToken": 3900,
       "exile_samuraiToken": 1300,
-      "exile_khanMedal": 195
+      "exile_khanMedal": 195,
+      "exile_khanTablet": 1300
     },
     {
       "rerollCount": 7,
@@ -114,7 +120,8 @@
       "exile_goldToken": 1680,
       "exile_silverToken": 6300,
       "exile_samuraiToken": 2100,
-      "exile_khanMedal": 315
+      "exile_khanMedal": 315,
+      "exile_khanTablet": 2100
     },
     {
       "rerollCount": 8,
@@ -123,7 +130,8 @@
       "exile_goldToken": 2720,
       "exile_silverToken": 10200,
       "exile_samuraiToken": 3400,
-      "exile_khanMedal": 510
+      "exile_khanMedal": 510,
+      "exile_khanTablet": 3400
     },
     {
       "rerollCount": 9,
@@ -132,7 +140,8 @@
       "exile_goldToken": 4400,
       "exile_silverToken": 16500,
       "exile_samuraiToken": 5500,
-      "exile_khanMedal": 825
+      "exile_khanMedal": 825,
+      "exile_khanTablet": 5500
     },
     {
       "rerollCount": 10,
@@ -141,7 +150,8 @@
       "exile_goldToken": 7120,
       "exile_silverToken": 26700,
       "exile_samuraiToken": 8900,
-      "exile_khanMedal": 1335
+      "exile_khanMedal": 1335,
+      "exile_khanTablet": 8900
     },
     {
       "rerollCount": 11,
@@ -150,7 +160,8 @@
       "exile_goldToken": 11520,
       "exile_silverToken": 43200,
       "exile_samuraiToken": 14400,
-      "exile_khanMedal": 2160
+      "exile_khanMedal": 2160,
+      "exile_khanTablet": 14400
     },
     {
       "rerollCount": 12,
@@ -159,7 +170,8 @@
       "exile_goldToken": 18640,
       "exile_silverToken": 69900,
       "exile_samuraiToken": 23300,
-      "exile_khanMedal": 3495
+      "exile_khanMedal": 3495,
+      "exile_khanTablet": 23300
     },
     {
       "rerollCount": 13,
@@ -168,7 +180,8 @@
       "exile_goldToken": 30160,
       "exile_silverToken": 113100,
       "exile_samuraiToken": 37700,
-      "exile_khanMedal": 5655
+      "exile_khanMedal": 5655,
+      "exile_khanTablet": 37700
     },
     {
       "rerollCount": 14,
@@ -177,7 +190,8 @@
       "exile_goldToken": 48800,
       "exile_silverToken": 183000,
       "exile_samuraiToken": 61000,
-      "exile_khanMedal": 9150
+      "exile_khanMedal": 9150,
+      "exile_khanTablet": 61000
     },
     {
       "rerollCount": 15,
@@ -186,7 +200,8 @@
       "exile_goldToken": 78960,
       "exile_silverToken": 296100,
       "exile_samuraiToken": 98700,
-      "exile_khanMedal": 14805
+      "exile_khanMedal": 14805,
+      "exile_khanTablet": 98700
     },
     {
       "rerollCount": 16,
@@ -195,7 +210,8 @@
       "exile_goldToken": 127760,
       "exile_silverToken": 479100,
       "exile_samuraiToken": 159700,
-      "exile_khanMedal": 23955
+      "exile_khanMedal": 23955,
+      "exile_khanTablet": 159700
     },
     {
       "rerollCount": 17,
@@ -204,7 +220,8 @@
       "exile_goldToken": 206720,
       "exile_silverToken": 775200,
       "exile_samuraiToken": 258400,
-      "exile_khanMedal": 38760
+      "exile_khanMedal": 38760,
+      "exile_khanTablet": 258400
     },
     {
       "rerollCount": 18,
@@ -213,7 +230,8 @@
       "exile_goldToken": 334480,
       "exile_silverToken": 1254300,
       "exile_samuraiToken": 418100,
-      "exile_khanMedal": 62715
+      "exile_khanMedal": 62715,
+      "exile_khanTablet": 418100
     },
     {
       "rerollCount": 19,
@@ -222,7 +240,8 @@
       "exile_goldToken": 541200,
       "exile_silverToken": 2029500,
       "exile_samuraiToken": 676500,
-      "exile_khanMedal": 101475
+      "exile_khanMedal": 101475,
+      "exile_khanTablet": 676500
     },
     {
       "rerollCount": 20,
@@ -231,7 +250,8 @@
       "exile_goldToken": 875680,
       "exile_silverToken": 3283800,
       "exile_samuraiToken": 1094600,
-      "exile_khanMedal": 164190
+      "exile_khanMedal": 164190,
+      "exile_khanTablet": 1094600
     }
   ],
   "alienDifficulties_sede_EDID": [

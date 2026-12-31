@@ -184,7 +184,12 @@ export const PluginOptionDef = z.discriminatedUnion("type", [
     z.looseObject({ type: z.literal("Number"), key, min: z.number(), max: z.number(), step: z.number().positive().optional(), unit: NumberUnit.optional(), display: z.literal("slider").optional(), default: z.number().optional(), legacy: z.literal("text").optional(), showWhen, army }),
     /** Items from `catalog` in the order the plugin tries them, as wodIDs. */
     z.looseObject({ type: z.literal("OrderedList"), key, catalog: ItemCatalog, default: z.array(z.number().int()), showWhen, army }),
-    z.looseObject({ type: z.literal("Rows"), key, columns: z.array(RowColumn).min(1), default: z.array(RowValue), showWhen, army, card }),
+    /**
+     * `ordered` says the plugin tries the rows from the top, so the editor lets the player move them. `legacyChoice`
+     * names the choice column of a list that was a Select under the same key once, 0 for off, with a Number for each
+     * number column stored beside it: a stored choice reads as its one row, or as nothing stored when a number is out of range.
+     */
+    z.looseObject({ type: z.literal("Rows"), key, columns: z.array(RowColumn).min(1), default: z.array(RowValue), ordered: z.literal(true).optional(), legacyChoice: key.optional(), showWhen, army, card }),
     /** One of the account's castles; null until the player picks one. `kingdom` lists only that kingdom's castles. */
     z.looseObject({ type: z.literal("CastlePicker"), key, kingdom: z.number().int().min(0).optional(), default: z.null().optional(), showWhen }),
     /** The time skips this plugin may spend; null follows the account's Skips settings. */
@@ -293,6 +298,22 @@ function wholeCounts(row: RowValue, counts: string[]): RowValue {
     return parts.length === 0 ? row : { ...row, ...Object.fromEntries(parts.map(key => [key, Math.floor(row[key] as number)])) }
 }
 
+/** The row a list's old Select and its Numbers meant (`legacyChoice`), or undefined when they switched it off. */
+function rowOfChoice({ key, columns, legacyChoice }: Extract<PluginOptionDef, { type: "Rows" }>, stored: Record<string, OptionValue | undefined>): RowValue | undefined {
+    const row: RowValue = {}
+    for (const column of columns) {
+        const isChoice = column.key === legacyChoice && column.type === "choice"
+        if (!isChoice && column.type !== "number")
+            return undefined
+        const value = isChoice ? Number(stored[key]) - 1 : Number(stored[column.key] ?? (column.type === "number" ? column.default : undefined))
+        const [min, max] = column.type === "number" ? [column.min, column.max] : [0, isChoice ? column.selection.length - 1 : 0]
+        if (!(value >= min && value <= max))
+            return undefined
+        row[column.key] = value
+    }
+    return row
+}
+
 /**
  * A plugin's stored options as its options are today: each Select with a `legacy` rule gets its choice from the
  * options it replaced, unless a choice is stored already, and the replaced options are left out. A Select that names
@@ -303,6 +324,15 @@ export function readLegacy<T extends Record<string, OptionValue | undefined>>(de
     const out: Record<string, OptionValue | undefined> = { ...stored }
     const current = new Set(defs.map(def => def.key))
     for (const def of defs) {
+        if (def.type === "Rows" && def.legacyChoice && !Array.isArray(stored[def.key])) {
+            const row = rowOfChoice(def, stored)
+            delete out[def.key]
+            if (row)
+                out[def.key] = [row]
+            for (const column of def.columns)
+                delete out[column.key]
+            continue
+        }
         if (def.type === "Rows" && Array.isArray(stored[def.key])) {
             const counts = def.columns.filter(c => c.type === "number").map(c => c.key)
             out[def.key] = (stored[def.key] as RowValue[]).map(row => wholeCounts(row, counts))

@@ -5,6 +5,7 @@
  * a Text reads its stored string as a number, and a Rows castle column with `legacyKingdom` reads a row's old kingdom
  * as that kingdom's main castle, and a Rows number column's stored fraction is rounded down. The runner hands a bot
  * options read this way; a config that reaches a plugin as it was stored is read here.
+ * A Rows list with `legacyChoice` that is stored as one choice, from when it was a Select, reads as that choice's row.
  * test/legacy-options-contract.test.mjs holds the two to the same answers.
  */
 /** A castle ref with this id stands for the kingdom's main castle (MAIN_CASTLE in @gge/contracts). */
@@ -16,10 +17,33 @@ function wholeCounts(row, counts) {
     return parts.length == 0 ? row : { ...row, ...Object.fromEntries(parts.map(key => [key, Math.floor(row[key])])) }
 }
 
+/** The row a list's old Select and its Numbers meant (`legacyChoice`), or undefined when they switched it off. */
+function rowOfChoice({ key, columns, legacyChoice }, stored) {
+    const row = {}
+    for (const column of columns) {
+        const isChoice = column.key == legacyChoice
+        const value = isChoice ? Number(stored[key]) - 1 : Number(stored[column.key] ?? column.default)
+        const [min, max] = isChoice ? [0, column.selection.length - 1] : [column.min, column.max]
+        if (!(value >= min && value <= max))
+            return undefined
+        row[column.key] = value
+    }
+    return row
+}
+
 function readLegacy(defs, stored) {
     const out = { ...stored }
     const current = new Set(defs.map(def => def.key))
     for (const def of defs) {
+        if (def.type == "Rows" && def.legacyChoice && !Array.isArray(stored[def.key])) {
+            const row = rowOfChoice(def, stored)
+            delete out[def.key]
+            if (row)
+                out[def.key] = [row]
+            for (const column of def.columns)
+                delete out[column.key]
+            continue
+        }
         if (def.type == "Rows" && Array.isArray(stored[def.key])) {
             const counts = def.columns.filter(c => c.type == "number").map(c => c.key)
             out[def.key] = stored[def.key].map(row => wholeCounts(row, counts))

@@ -15,8 +15,8 @@ vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "ht
 const i18n = createServerI18n({ en: { client, common, bot } })
 const { COLUMNS } = createRequire(import.meta.url)("../../../packages/bot-core/playerAttackPlan.js") as { COLUMNS: RowColumn[] }
 
-const html = (plugin: string, columns: RowColumn[], rows: RowValue[]) => {
-    const def = { type: "Rows", key: "profiles", columns, default: [] } as PluginOptionDef
+const html = (plugin: string, columns: RowColumn[], rows: RowValue[], extra: { ordered?: true } = {}) => {
+    const def = { type: "Rows", key: "profiles", columns, default: [], ...extra } as PluginOptionDef
     return renderToStaticMarkup(
         <I18nextProvider i18n={i18n}>
             <QueryClientProvider client={new QueryClient()}>
@@ -67,5 +67,21 @@ describe("a Rows table with a few columns", () => {
         const markup = html("attackCastleLords", columns, [{ playerX: 1 }])
         expect(markup).not.toContain("minmax(0, 1fr)")
         expect(markup).toMatch(/<div class="ant-select[^"]*"(?![^>]*style=)/)
+    })
+})
+
+describe("a Rows table the plugin reads from the top", () => {
+    const columns: RowColumn[] = [{ key: "dethroneWay", type: "choice", selection: ["Exile, paid in coins", "Exile, paid in Khan medals"] }, { key: "dethroneMaxEach", type: "number", min: 1, max: 10 }]
+    const rows = [{ dethroneWay: 0, dethroneMaxEach: 1 }, { dethroneWay: 1, dethroneMaxEach: 2 }]
+    const buttons = (markup: string) => [...markup.matchAll(/<button[^>]*aria-label="(Move [^"]*)"[^>]*>/g)].map(([tag, name]) => [name, /\sdisabled/.test(tag)])
+
+    test("moves each row up and down by its choice's name, but not past either end", () => {
+        expect(buttons(html("attackForeign", columns, rows, { ordered: true }))).toEqual([
+            ["Move Exile, paid in coins up", true], ["Move Exile, paid in coins down", false],
+            ["Move Exile, paid in Khan medals up", false], ["Move Exile, paid in Khan medals down", true],
+        ])
+    })
+    test("has no move buttons when the order means nothing", () => {
+        expect(buttons(html("attackForeign", columns, rows))).toEqual([])
     })
 })
