@@ -320,3 +320,9 @@ test("overlapping Storm runs send each transfer once", async () => {
     await Promise.all([sendStormResources(), sendStormResources()])
     assert.equal(transfers().length, 1)
 })
+
+test("nothing is sent when the Storm reserve is not a number", async () => {
+    const { sendStormResources, transfers } = stormSetup([[0, 0, 0]], { resourceSendReserve: "10,000" })
+    await sendStormResources()
+    assert.equal(transfers().length, 0)
+})

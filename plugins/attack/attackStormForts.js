@@ -27,6 +27,7 @@ if (require('node:worker_threads').isMainThread) {
             { type: "Checkbox", key: "useCoin", default: false },
             // { type: "Checkbox", key: "meadReplace", default: false },
             { type: "Checkbox", key: "resourceSend", default: false },
+            { type: "Text", key: "resourceSendReserve", default: "0" },
         ]
     }
     try {

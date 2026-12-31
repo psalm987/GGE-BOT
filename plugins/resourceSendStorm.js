@@ -1,62 +1,81 @@
 if (require('node:worker_threads').isMainThread)
     return module.exports = { hidden: true }
 
-const { events } = require("../ggeBot.js")
+const { events, botConfig } = require("../ggeBot.js")
+const { paced } = require("./pacedActions.js")
 
 const {
     ClientCommands,
     KingdomID,
     AreaType,
     castles,
-    unlockInfoList
+    unlockInfoList,
+    refreshCastles
 } = require("../protocols.js")
 
-async function trySendRes() {
+const maxStockAge = 60 * 1000
+const reserve = Number(botConfig.plugins.attackStormForts?.resourceSendReserve ?? 0)
+
+const isDestination = castle =>
+    ![KingdomID.berimond, KingdomID.stormIslands].includes(castle.kingdomID) &&
+    [AreaType.mainCastle, AreaType.externalKingdom].includes(castle.areaInfo.type) &&
+    !(castle.resourceTransfer?.remainingTime > 0)
+
+const sendable = (room, stock) => Math.max(0, Math.floor(Math.min(room, stock - reserve)))
+
+async function sendTo(castle, stormCastle) {
+    const production = castle.getProductionData
+    const wood = sendable(production.maxAmountWood - castle.wood, stormCastle.wood)
+    const stone = sendable(production.maxAmountStone - castle.stone, stormCastle.stone)
+    const goods = [["W", wood], ["S", stone]].filter(([, amount]) => amount > 0)
+
+    if (goods.length == 0)
+        return
+
+    const result = await paced(() =>
+        ClientCommands.kingdomUnitTransfer(stormCastle.id, KingdomID.stormIslands, castle.kingdomID, goods))
+    if (result != 0)
+        return
+
+    stormCastle.wood -= wood
+    stormCastle.stone -= stone
+    stormCastle.emit("resourceUpdate")
+    console.log("sentResSend", JSON.stringify(goods), "toResSend", KingdomID[castle.kingdomID])
+}
+
+let sending = false
+async function sendStormResources() {
     if (!unlockInfoList.find(e => e.kingdomID == KingdomID.stormIslands)?.isUnlocked)
         return console.warn("wontRunWithoutStormUnlocked")
 
-    let stormCastle = castles.find(e => e.kingdomID == KingdomID.stormIslands)
-    let allowedAIDS = castles.filter(e => e.kingdomID != KingdomID.stormIslands
-        && [AreaType.mainCastle, AreaType.externalKingdom].includes(e.areaInfo.type)).map(e => e.id)
+    if (!(reserve >= 0))
+        return console.warn("resourceSendReserve must be a plain number, nothing was sent")
 
-    for (let i = 0; i < castles.length; i++) {
-        if (stormCastle.wood <= 0 && stormCastle.stone <= 0)
-            break
+    if (sending)
+        return
 
-        const castle = castles[i]
+    sending = true
+    try {
+        await refreshCastles(maxStockAge)
 
-        if ([KingdomID.berimond, KingdomID.stormIslands].includes(castle.kingdomID))
-            continue
-        if (!allowedAIDS.includes(castle.areaID))
-            continue
-        if (castle.resourceTransfer?.remainingTime > 0)
-            continue
-
-        let maxWoodToSend = Math.min(castle.getProductionData.maxAmountWood - castle.wood, stormCastle.wood)
-        let maxStoneToSend = Math.min(castle.getProductionData.maxAmountStone - castle.stone, stormCastle.stone)
-
-        const G = [
-            ["W", maxWoodToSend],
-            ["S", maxStoneToSend]
-        ].filter(e => e[1] > 0)
-
-        if (G.length == 0)
-            continue
-
-        let result = await ClientCommands.kingdomUnitTransfer(stormCastle.areaID, KingdomID.stormIslands, castle.kingdomID, G)
-        
-        if (result != 0)
-            continue
-
-        stormCastle.wood -= maxWoodToSend
-        stormCastle.stone -= maxStoneToSend
-        stormCastle.emit("resourceUpdate")
-        console.log("sentResSend", JSON.stringify(G), "toResSend", KingdomID[castle.kingdomID])
-
+        const stormCastle = castles.find(e => e.kingdomID == KingdomID.stormIslands)
+        for (const castle of stormCastle ? castles.filter(isDestination) : []) {
+            try {
+                await sendTo(castle, stormCastle)
+            }
+            catch (e) {
+                console.warn(e)
+            }
+        }
+    }
+    finally {
+        sending = false
     }
 }
 
-events.once("load", async () => {
-    trySendRes()
-    setInterval(trySendRes, 1000 * 60 * 30)
+events.once("load", () => {
+    sendStormResources()
+    setInterval(sendStormResources, 1000 * 60 * 30)
 })
+
+module.exports = { sendStormResources }
