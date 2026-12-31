@@ -23,7 +23,7 @@ Turn on the tab of the event you play. The bot starts when the event starts and 
 2. It checks whether your account is under beginner or peace {% term id="protection" %}protection{% /term %}. An attack would end it, so the bot waits, as described below.
 3. It finds the open camps around your {% term id="main-castle" %}main castle{% /term %} in the Great Empire, nearest first. If it finds none, it looks again every 10 minutes.
 4. It takes a free {% term id="commander-game" %}commander{% /term %} from the {% ui key="client:plugins.commanderPicker.title" /%} card and attacks the camps in turn.
-5. Before the first attack on a camp, it can pay to {% term id="dethrone" %}dethrone{% /term %} the camp, if you set it up.
+5. Before it attacks a camp, it can pay to {% term id="dethrone" %}dethrone{% /term %} the camp, if you set it up.
 6. After each hit lands, it reads the battle report and writes the {% term id="glory" %}glory{% /term %} of that hit, and the total for this run, to the {% term id="log" %}log{% /term %}.
 7. It stops when your score reaches **Stop at this score**, or **Stop before the event ends** minutes before the end. The default is 30 minutes.
 
@@ -49,13 +49,15 @@ With **Attack while under protection** on, the bot's first attack ends your begi
 
 ## Dethrone camps {% #dethrone %}
 
-**Dethrone camps before attacking them** pays to dethrone a camp once, before its first attack. **Exile, paid in coins**, **Exile, paid in gold tokens**, **Exile, paid in silver tokens** and **Exile, paid in samurai tokens** each cost that currency. **Fortify, paid in rubies** costs rubies. An exile needs the event to offer that currency: Bloodcrows, for example, may offer tokens and no coins. If the event doesn't, the bot writes the reason to the {% term id="log" %}log{% /term %} and attacks without dethroning. The cost grows with each dethrone, and the bot reads how many you have done from the game, so it follows the count when the game resets it. Dethrone needs your level to be 70 or higher, and the event must allow it.
+**Dethrone camps before attacking them** pays to dethrone a camp once, before an attack. **Exile, paid in coins**, **Exile, paid in gold tokens**, **Exile, paid in silver tokens**, **Exile, paid in samurai tokens** and **Exile, paid in Khan medals** each cost that currency. **Fortify, paid in rubies** costs rubies. An exile needs the event to offer that currency: Bloodcrows, for example, may offer tokens and no coins. If the event doesn't, the bot writes the reason to the {% term id="log" %}log{% /term %} and attacks without dethroning. The cost grows with each dethrone, and the bot reads how many you have done from the game, so it follows the count when the game resets it. Dethrone needs your level to be 70 or higher, and the event must allow it. If either isn't so, the bot says it once in the log.
 
 Three limits keep the cost in check. The bot spends nothing until the first two are above 0.
 
 - **Most to spend on one dethrone** is the most of the paying currency for a single dethrone.
-- **Most to spend on dethrones in one event** is the total for the event.
+- **Most to spend on dethrones in one event** is the total for the event, counted apart for each currency. It carries on after the bot restarts.
 - **Always keep at least this much of the currency that pays** is the least you keep.
+
+A camp that your limits refuse is attacked without dethroning. The bot checks it again before its next attack on that camp, because the cost can drop during the event.
 
 ## Army: Autofill or Waves {% #army %}
 

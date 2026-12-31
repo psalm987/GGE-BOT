@@ -1,5 +1,5 @@
 {
-  "_label": "DERIVED from HTML5 client Game.bundle.58d319efe36aacf6c6ab.js + items_v789.02.json, NOT captured from a live session; the exile_*Token columns (costGoldToken, costSilverToken, costSamuraiToken) are from the 'alien' rows of rerollCosts in the same items file",
+  "_label": "DERIVED from HTML5 client Game.bundle.58d319efe36aacf6c6ab.js + items_v789.02.json, NOT captured from a live session; the exile_*Token columns (costGoldToken, costSilverToken, costSamuraiToken) are from the 'alien' rows of rerollCosts in the same items file; exile_khanMedal (costKhanMedal) is from items_v791.04.json, whose other columns match",
   "openGate_before_discounts": [
     {
       "openGateCounter_OGC": 0,
@@ -59,7 +59,8 @@
       "fortify_c2": 1200,
       "exile_goldToken": 80,
       "exile_silverToken": 300,
-      "exile_samuraiToken": 100
+      "exile_samuraiToken": 100,
+      "exile_khanMedal": 15
     },
     {
       "rerollCount": 2,
@@ -67,7 +68,8 @@
       "fortify_c2": 1210,
       "exile_goldToken": 160,
       "exile_silverToken": 600,
-      "exile_samuraiToken": 200
+      "exile_samuraiToken": 200,
+      "exile_khanMedal": 30
     },
     {
       "rerollCount": 3,
@@ -75,7 +77,8 @@
       "fortify_c2": 1240,
       "exile_goldToken": 240,
       "exile_silverToken": 900,
-      "exile_samuraiToken": 300
+      "exile_samuraiToken": 300,
+      "exile_khanMedal": 45
     },
     {
       "rerollCount": 4,
@@ -83,7 +86,8 @@
       "fortify_c2": 1270,
       "exile_goldToken": 400,
       "exile_silverToken": 1500,
-      "exile_samuraiToken": 500
+      "exile_samuraiToken": 500,
+      "exile_khanMedal": 75
     },
     {
       "rerollCount": 5,
@@ -91,7 +95,8 @@
       "fortify_c2": 1340,
       "exile_goldToken": 640,
       "exile_silverToken": 2400,
-      "exile_samuraiToken": 800
+      "exile_samuraiToken": 800,
+      "exile_khanMedal": 120
     },
     {
       "rerollCount": 6,
@@ -99,7 +104,8 @@
       "fortify_c2": 1440,
       "exile_goldToken": 1040,
       "exile_silverToken": 3900,
-      "exile_samuraiToken": 1300
+      "exile_samuraiToken": 1300,
+      "exile_khanMedal": 195
     },
     {
       "rerollCount": 7,
@@ -107,7 +113,8 @@
       "fortify_c2": 1630,
       "exile_goldToken": 1680,
       "exile_silverToken": 6300,
-      "exile_samuraiToken": 2100
+      "exile_samuraiToken": 2100,
+      "exile_khanMedal": 315
     },
     {
       "rerollCount": 8,
@@ -115,7 +122,8 @@
       "fortify_c2": 1970,
       "exile_goldToken": 2720,
       "exile_silverToken": 10200,
-      "exile_samuraiToken": 3400
+      "exile_samuraiToken": 3400,
+      "exile_khanMedal": 510
     },
     {
       "rerollCount": 9,
@@ -123,7 +131,8 @@
       "fortify_c2": 2650,
       "exile_goldToken": 4400,
       "exile_silverToken": 16500,
-      "exile_samuraiToken": 5500
+      "exile_samuraiToken": 5500,
+      "exile_khanMedal": 825
     },
     {
       "rerollCount": 10,
@@ -131,7 +140,8 @@
       "fortify_c2": 4100,
       "exile_goldToken": 7120,
       "exile_silverToken": 26700,
-      "exile_samuraiToken": 8900
+      "exile_samuraiToken": 8900,
+      "exile_khanMedal": 1335
     },
     {
       "rerollCount": 11,
@@ -139,7 +149,8 @@
       "fortify_c2": 7750,
       "exile_goldToken": 11520,
       "exile_silverToken": 43200,
-      "exile_samuraiToken": 14400
+      "exile_samuraiToken": 14400,
+      "exile_khanMedal": 2160
     },
     {
       "rerollCount": 12,
@@ -147,7 +158,8 @@
       "fortify_c2": 15500,
       "exile_goldToken": 18640,
       "exile_silverToken": 69900,
-      "exile_samuraiToken": 23300
+      "exile_samuraiToken": 23300,
+      "exile_khanMedal": 3495
     },
     {
       "rerollCount": 13,
@@ -155,7 +167,8 @@
       "fortify_c2": 31000,
       "exile_goldToken": 30160,
       "exile_silverToken": 113100,
-      "exile_samuraiToken": 37700
+      "exile_samuraiToken": 37700,
+      "exile_khanMedal": 5655
     },
     {
       "rerollCount": 14,
@@ -163,7 +176,8 @@
       "fortify_c2": 62000,
       "exile_goldToken": 48800,
       "exile_silverToken": 183000,
-      "exile_samuraiToken": 61000
+      "exile_samuraiToken": 61000,
+      "exile_khanMedal": 9150
     },
     {
       "rerollCount": 15,
@@ -171,7 +185,8 @@
       "fortify_c2": 124000,
       "exile_goldToken": 78960,
       "exile_silverToken": 296100,
-      "exile_samuraiToken": 98700
+      "exile_samuraiToken": 98700,
+      "exile_khanMedal": 14805
     },
     {
       "rerollCount": 16,
@@ -179,7 +194,8 @@
       "fortify_c2": 248010,
       "exile_goldToken": 127760,
       "exile_silverToken": 479100,
-      "exile_samuraiToken": 159700
+      "exile_samuraiToken": 159700,
+      "exile_khanMedal": 23955
     },
     {
       "rerollCount": 17,
@@ -187,7 +203,8 @@
       "fortify_c2": 496020,
       "exile_goldToken": 206720,
       "exile_silverToken": 775200,
-      "exile_samuraiToken": 258400
+      "exile_samuraiToken": 258400,
+      "exile_khanMedal": 38760
     },
     {
       "rerollCount": 18,
@@ -195,7 +212,8 @@
       "fortify_c2": 992030,
       "exile_goldToken": 334480,
       "exile_silverToken": 1254300,
-      "exile_samuraiToken": 418100
+      "exile_samuraiToken": 418100,
+      "exile_khanMedal": 62715
     },
     {
       "rerollCount": 19,
@@ -203,7 +221,8 @@
       "fortify_c2": 1984060,
       "exile_goldToken": 541200,
       "exile_silverToken": 2029500,
-      "exile_samuraiToken": 676500
+      "exile_samuraiToken": 676500,
+      "exile_khanMedal": 101475
     },
     {
       "rerollCount": 20,
@@ -211,7 +230,8 @@
       "fortify_c2": 3968120,
       "exile_goldToken": 875680,
       "exile_silverToken": 3283800,
-      "exile_samuraiToken": 1094600
+      "exile_samuraiToken": 1094600,
+      "exile_khanMedal": 164190
     }
   ],
   "alienDifficulties_sede_EDID": [
