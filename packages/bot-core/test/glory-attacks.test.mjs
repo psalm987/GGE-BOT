@@ -28,7 +28,7 @@ const items = {
     rerollCosts: costTables.dethrone_rerollCosts_alien.map(row => ({
         type: "alien", rerollCount: String(row.rerollCount), c1Cost: String(row.exile_c1), c2Cost: String(row.fortify_c2),
         costGoldToken: String(row.exile_goldToken), costSilverToken: String(row.exile_silverToken), costSamuraiToken: String(row.exile_samuraiToken),
-        costKhanMedal: String(row.exile_khanMedal),
+        costKhanMedal: String(row.exile_khanMedal), costKhanTablet: String(row.exile_khanTablet),
     })),
 }
 
@@ -530,6 +530,7 @@ describe("soldiers", () => {
 })
 
 describe("dethrone", () => {
+    /** The setting as it was stored before the ordered list, so every test on it also shows that an old setting still works. */
     const exile = { dethrone: 1, dethroneMaxEach: 100_000, dethroneMaxTotal: 1_000_000, dethroneKeep: 0 }
     const rae = (XPOS, YPOS, RCK) => ({ XPOS, YPOS, RCK })
 
@@ -603,7 +604,7 @@ describe("dethrone", () => {
 
             expect(sent("rae")).toEqual([])
             expect(sent("cra")).toHaveLength(2)
-            expect(spy.mock.calls.filter(([key, , , reason]) => key == "gloryDethroneRefused" && reason == "gloryDethroneNotOffered")).toHaveLength(1)
+            expect(spy.mock.calls.filter(([key, , , , , reason]) => key == "gloryDethroneRefused" && reason == "gloryDethroneNotOffered")).toHaveLength(1)
         })
 
         test("no dethrone is paid while the castle is locked", async () => {
@@ -656,6 +657,79 @@ describe("dethrone", () => {
         })
     })
 
+    test("a setting stored with a limit of 0, which allowed no dethrone, still pays nothing", async () => {
+        const { sent } = await glory("attackForeign", { options: { ...exile, dethroneMaxEach: 0 }, player: { coin: 1e6 } })
+
+        expect(sent("rae")).toEqual([])
+        expect(sent("cra")).toHaveLength(1)
+    })
+
+    describe("an ordered list of currencies", () => {
+        const COINS = 0, FORTIFY = 1, GOLD = 2, MEDALS = 5, TABLETS = 6
+        const pay = (dethroneWay, limits) => ({ dethroneWay, dethroneMaxEach: 100_000, dethroneMaxTotal: 1_000_000, dethroneKeep: 0, ...limits })
+        const RCKS = ["GTO", "STO", "KM"]
+        const refusals = spy => spy.mock.calls.filter(([key]) => key == "gloryDethroneRefused").map(([, , , currency, , reason]) => [currency, reason])
+
+        test("the first currency that the event offers pays, and the ones after it are left alone", async () => {
+            const { sent, resources } = await glory("attackForeign", {
+                options: { dethrone: [pay(COINS), pay(MEDALS), pay(GOLD)] }, camps: [camp(14, 14)], start: { RCKS }, player: { coin: 1e6 }, resources: { khanMedal: 100, goldToken: 1000 },
+            })
+
+            expect(sent("rae")).toEqual([rae(14, 14, "KM")])
+            expect(resources).toMatchObject({ khanMedal: 85, goldToken: 1000 })
+        })
+
+        test.each([
+            ["costs more than its row allows", { dethroneMaxEach: 14 }, 100],
+            ["would pass its row's total", { dethroneMaxTotal: 14 }, 100],
+            ["would leave less than its row keeps", { dethroneKeep: 86 }, 100],
+            ["is one the player has too little of", {}, 14],
+        ])("a currency that %s passes the dethrone to the next one", async (_, limits, khanMedal) => {
+            const spy = vi.spyOn(console, "log").mockImplementation(() => {})
+            const { sent } = await glory("attackForeign", {
+                options: { dethrone: [pay(MEDALS, limits), pay(GOLD)] }, camps: [camp(14, 14)], start: { RCKS }, resources: { khanMedal, goldToken: 1000 },
+            })
+
+            expect(sent("rae")).toEqual([rae(14, 14, "GTO")])
+            expect(refusals(spy), "a camp that is dethroned is not also said to be refused").toEqual([])
+        })
+
+        test("when none can pay, the log gives each currency's reason and the attack still goes", async () => {
+            const spy = vi.spyOn(console, "log").mockImplementation(() => {})
+            const { sent } = await glory("attackForeign", {
+                options: { dethrone: [pay(TABLETS), pay(MEDALS, { dethroneMaxEach: 1 })] }, camps: [camp(14, 14)], start: { RCKS }, resources: { khanMedal: 100 },
+            })
+
+            expect(sent("rae")).toEqual([])
+            expect(sent("cra")).toHaveLength(1)
+            expect(refusals(spy)).toEqual([["gloryKhanTablets", "gloryDethroneNotOffered"], ["gloryKhanMedals", "gloryDethroneOverEach"]])
+        })
+
+        test("as the first currency's price climbs past its limit, the next one takes over", async () => {
+            const { sent } = await glory("attackForeign", {
+                options: { dethrone: [pay(MEDALS, { dethroneMaxEach: 15 }), pay(FORTIFY)] }, camps: [camp(14, 14), camp(30, 30)], attacks: 2, marches: true,
+                start: { RCKS }, player: { rubies: 5000 }, resources: { khanMedal: 100 },
+            })
+
+            expect(sent("rae")).toEqual([rae(14, 14, "KM"), rae(30, 30, "C2")])
+        })
+
+        test("Khan tablets pay from their own balance where an event offers them", async () => {
+            const { sent, resources } = await glory("attackForeign", {
+                options: { dethrone: [pay(TABLETS)] }, camps: [camp(14, 14)], start: { RCKS: ["KT"] }, resources: { khanTablet: 1000 },
+            })
+
+            expect(sent("rae")).toEqual([rae(14, 14, "KT")])
+            expect(resources.khanTablet).toBe(900)
+        })
+
+        test("an empty list dethrones nothing", async () => {
+            const { sent } = await glory("attackForeign", { options: { dethrone: [] }, player: { coin: 1e9, rubies: 1e9 } })
+
+            expect(sent("rae")).toEqual([])
+        })
+    })
+
     test("a camp already dethroned is left as it is", async () => {
         const { sent } = await glory("attackForeign", { options: exile, camps: [camp(14, 14, { dethroned: 1 })], player: { coin: 1e6 } })
 
@@ -678,7 +752,6 @@ describe("dethrone", () => {
     })
 
     test.each([
-        ["no cap is set", { dethroneMaxEach: 0 }, { coin: 1e6 }, {}],
         ["one dethrone would cost more than the cap", { dethroneMaxEach: 47_999 }, { coin: 1e6 }, { RCSC: 1 }],
         ["the account would drop below the coins to keep", { dethroneKeep: 10_001 }, { coin: 34_000 }, {}],
     ])("refused when %s, and the attack still goes", async (_, caps, player, start) => {

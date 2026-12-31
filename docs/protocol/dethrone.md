@@ -11,7 +11,7 @@ Dethroning replaces the lord of a Foreign Lords or Bloodcrow camp. Exile puts a 
 | `XPOS`, `YPOS` | The camp's coordinates |
 | `RCK` | The currency key. Exile sends the key the player picked from the event's `RCKS` list. Fortify sends `"C2"`, rubies. |
 
-The Exile keys seen so far:
+The Exile keys seen so far, and `KT`, which no known event offers:
 
 | `RCK` | Currency | Balance (`sce` push name) |
 |---|---|---|
@@ -20,6 +20,7 @@ The Exile keys seen so far:
 | `STO` | Silver token (36) | `silverToken` |
 | `ST` | Samurai token (7) | `samuraiToken` |
 | `KM` | Khan medal (10) | `khanMedal` |
+| `KT` | Khan tablet (1) | `khanTablet` |
 
 An event lists the keys it offers in `RCKS`. The Bloodcrow event in the live trace listed `["GTO","STO","ST"]` and no `C1`, so coins were not offered there. A dethrone dialog screenshot of 2026-12-31 showed gold tokens, silver tokens and Khan medals, so the keys differ between events.
 
@@ -45,14 +46,14 @@ Dethroning a camp that was already dethroned shows a warning first.
 
 The cost depends on how many times you have dethroned, not on the camp level or your castle. The table is the `rerollCosts` items section, rows with `type: "alien"`, 20 rows in all. The full table is `cost-tables.json` in the fixtures.
 
-| Count so far (`RCSC` for Exile, `RCHC` for Fortify) | Exile (coins) | Fortify (rubies) | Exile (gold tokens) | Exile (silver tokens) | Exile (samurai tokens) | Exile (Khan medals) |
-|---|---|---|---|---|---|---|
-| 0 | 24,000 | 1,200 | 80 | 300 | 100 | 15 |
-| 1 | 48,000 | 1,210 | 160 | 600 | 200 | 30 |
-| 2 | 72,000 | 1,240 | 240 | 900 | 300 | 45 |
-| 19 | 262,704,000 | 3,968,120 | 875,680 | 3,283,800 | 1,094,600 | 164,190 |
+| Count so far (`RCSC` for Exile, `RCHC` for Fortify) | Exile (coins) | Fortify (rubies) | Exile (gold tokens) | Exile (silver tokens) | Exile (samurai tokens) | Exile (Khan medals) | Exile (Khan tablets) |
+|---|---|---|---|---|---|---|---|
+| 0 | 24,000 | 1,200 | 80 | 300 | 100 | 15 | 100 |
+| 1 | 48,000 | 1,210 | 160 | 600 | 200 | 30 | 200 |
+| 2 | 72,000 | 1,240 | 240 | 900 | 300 | 45 | 300 |
+| 19 | 262,704,000 | 3,968,120 | 875,680 | 3,283,800 | 1,094,600 | 164,190 | 1,094,600 |
 
-The token columns are the `costGoldToken`, `costSilverToken`, `costSamuraiToken` and `costKhanMedal` fields of the same rows. The rows also carry `costKhanTablet`, which no known event offers as an Exile key.
+The token columns are the `costGoldToken`, `costSilverToken`, `costSamuraiToken`, `costKhanMedal` and `costKhanTablet` fields of the same rows.
 
 `CastleAlienRerollData` (G@14765338) reads the row at index `min(RCSC, 19)` for Exile and `min(RCHC, 20)` for Fortify. The Fortify index can reach 20, one past the last row, so the Fortify cost after 20 Fortifies is unknown. Exile with an event currency in place of coins reads that currency's column of the row. Ruby costs can be lower after discounts (`getFinalCostsC2`).
 
@@ -78,4 +79,5 @@ The live trace showed the count change by push alone. After one Exile (`rae` wit
 | An event's `RCKS` gates its Exile keys | high on the client, medium on the server | With `RCKS` `["GTO","STO","ST"]` the dialog showed exactly those three balances and offered no coin price. The server's answer to an unlisted key is untested. |
 | The silver and samurai columns match `STO` and `ST` | low | Not exiled live. |
 | Khan medals are sent as `KM` and cost the `costKhanMedal` column | medium | The dialog showed the balance, and `KM` is the `JSONKey` in `items/currencies.json`. Not exiled live. |
+| Khan tablets are sent as `KT` and cost the `costKhanTablet` column | low | Taken from the two tables alone. No dialog has shown them. |
 | The `rae` reply and the new counts | medium | One Exile, 24,000 coins for the first. |

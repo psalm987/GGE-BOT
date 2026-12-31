@@ -1,6 +1,6 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
-import { Button, Checkbox, Col, ConfigProvider, Form, Input, InputNumber, Select, Slider, Typography } from "antd"
+import { Button, Checkbox, Col, ConfigProvider, Form, Grid, Input, InputNumber, Select, Slider, Typography } from "antd"
 import { createContext, useContext, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { BLADE_COAST_EXCLUDED_KINGDOMS, COLUMN_KINDS, KINGDOM_IDS, LocaleCode, MAIN_CASTLE, MAIN_CASTLE_AREA_TYPES, OVERSEER_SERVICES, SKIP_MINUTES, TOOL_ROLES, type AccountCastle, type BladeCoastSetup, type BladeCoastTool, type BladeCoastUnit, type BuildPlan, type BuildPlanCastle, type BuildPlanRow, type BuildingChoice, type CastleRef, type GameItem, type GameItemKind, type ItemCatalog, type ItemSource, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue, type SkipTypes } from "@gge/contracts"
@@ -235,8 +235,11 @@ function KingdomSelect({ value, onChange, label, exclude = [] }: { value?: numbe
  */
 const MAX_TABLE_COLUMNS = 6
 
-/** A table the player adds rows to: per castle, kingdom, tool or troop, with numbers and choices. */
-function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: RowColumn[]; castles: AccountCastle[]; scope: string; value?: RowValue[]; onChange?: (v: RowValue[]) => void; id?: string }) {
+/**
+ * A table the player adds rows to: per castle, kingdom, tool or troop, with numbers and choices. The rows of an
+ * `ordered` one, which the plugin tries from the top, move with arrow buttons, and a polite live region says where.
+ */
+function Rows({ columns, castles, scope, ordered = false, value = [], onChange, id }: { columns: RowColumn[]; castles: AccountCastle[]; scope: string; ordered?: boolean; value?: RowValue[]; onChange?: (v: RowValue[]) => void; id?: string }) {
     const { t } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
     /** A plugin may name a column in its own words with `<plugin>.<option>.<column>.column`. */
@@ -250,16 +253,37 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
             else next[key] = cell
             return next
         }))
-    const boxed = columns.length > MAX_TABLE_COLUMNS
-    const template = boxed ? "repeat(auto-fill, minmax(150px, 1fr))"
-        : `${columns.map(c => c.type === "number" ? "minmax(96px, 0.6fr)" : "minmax(120px, 1fr)").join(" ")} 44px`
+    const [said, say] = useState("")
+    const body = useRef<HTMLDivElement>(null)
+    /** A row by its first choice, such as the currency it pays with, or else by its number. */
+    const nameOf = (row: RowValue, index: number) => {
+        const column = columns.find(c => c.type === "choice")
+        const choice = column?.selection[row[column.key] as number]
+        return choice === undefined ? String(index + 1) : tb(choice, { defaultValue: choice })
+    }
+    function move(from: number, to: number, focus: "up" | "down") {
+        const next = [...value]
+        const [moved] = next.splice(from, 1)
+        next.splice(to, 0, moved!)
+        onChange?.(next)
+        say(t("plugins.list.moved", { name: nameOf(moved!, from), position: to + 1, count: next.length }))
+        requestAnimationFrame(() => {
+            const row = body.current?.querySelector(`[data-row="${to}"]`)
+            ;(row?.querySelector<HTMLButtonElement>(`[data-move="${focus}"]:not([disabled])`) ?? row?.querySelector<HTMLButtonElement>("[data-move]:not([disabled])"))?.focus()
+        })
+    }
+    // On a phone an ordered table would scroll its arrow buttons out of sight and cut its choices short.
+    const narrow = Grid.useBreakpoint().md === false && ordered
+    const boxed = narrow || columns.length > MAX_TABLE_COLUMNS
+    const template = boxed ? `repeat(auto-fill, minmax(${narrow ? 120 : 150}px, 1fr))`
+        : `${columns.map(c => c.type === "number" ? "minmax(96px, 0.6fr)" : "minmax(120px, 1fr)").join(" ")} ${ordered ? 132 : 44}px`
     const rowStyle: CSSProperties = boxed
         ? { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "end", padding: 12, border: `1px solid ${palette.rule}`, borderRadius: 8 }
         : { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "center" }
     const cellName = { color: palette.muted, fontSize: 13 }
     const words = (name: "empty" | "add") => tb(`${scope}.${name}`, { defaultValue: t(`plugins.rows.${name}`) })
     return (
-        <div id={id}>
+        <div id={id} ref={body}>
             {value.length === 0
                 ? <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{words("empty")}</Typography.Paragraph>
                 : <div style={{ display: "grid", gap: 8, marginBottom: 8, overflowX: boxed ? undefined : "auto" }}>
@@ -268,11 +292,11 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
                         <span />
                     </div>}
                     {value.map((row, index) => (
-                        <div key={index} style={rowStyle}>
+                        <div key={index} data-row={index} style={rowStyle}>
                             {columns.map(c => {
                                 const label = t("plugins.rows.cell", { column: header(c), row: index + 1 })
                                 return (
-                                    <div key={c.key} style={boxed ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 4, minWidth: 0 } : undefined}>
+                                    <div key={c.key} style={boxed ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 4, minWidth: 0, gridColumn: narrow && c.type === "choice" ? "1 / -1" : undefined } : undefined}>
                                         {boxed && <span aria-hidden style={cellName}>{header(c)}</span>}
                                         {c.type === "castle" ? <CastleSelect castles={castles} aria-label={label} style={boxed ? { width: "100%" } : undefined} value={row[c.key] as CastleRef | undefined} onChange={v => set(index, c.key, v)} />
                                             : c.type === "kingdom" ? <KingdomSelect label={label} value={row[c.key] as number | undefined} exclude={c.exclude} onChange={v => set(index, c.key, v)} />
@@ -284,12 +308,21 @@ function Rows({ columns, castles, scope, value = [], onChange, id }: { columns: 
                                     </div>
                                 )
                             })}
-                            <Button type="text" icon={<DeleteOutlined />} aria-label={t("plugins.rows.remove", { row: index + 1 })}
-                                style={{ minWidth: 44, height: 44, justifySelf: boxed ? "end" : undefined }} onClick={() => onChange?.(value.filter((_, i) => i !== index))} />
+                            <div style={{ display: "flex", justifySelf: boxed ? "end" : undefined, gridColumn: narrow ? "1 / -1" : undefined }}>
+                                {ordered && <>
+                                    <Button type="text" data-move="up" icon={<ArrowUpOutlined />} disabled={index === 0} onClick={() => move(index, index - 1, "up")}
+                                        aria-label={t("plugins.list.moveUp", { name: nameOf(row, index) })} style={{ minWidth: 44, height: 44 }} />
+                                    <Button type="text" data-move="down" icon={<ArrowDownOutlined />} disabled={index === value.length - 1} onClick={() => move(index, index + 1, "down")}
+                                        aria-label={t("plugins.list.moveDown", { name: nameOf(row, index) })} style={{ minWidth: 44, height: 44 }} />
+                                </>}
+                                <Button type="text" icon={<DeleteOutlined />} aria-label={t("plugins.rows.remove", { row: index + 1 })}
+                                    style={{ minWidth: 44, height: 44 }} onClick={() => onChange?.(value.filter((_, i) => i !== index))} />
+                            </div>
                         </div>
                     ))}
                 </div>}
             <Button icon={<PlusOutlined />} onClick={() => onChange?.([...value, emptyRow(columns)])}>{words("add")}</Button>
+            {ordered && <span role="status" aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{said}</span>}
         </div>
     )
 }
@@ -538,7 +571,7 @@ export function PluginOptionField({ entry, def, castles, hidden, warned, account
             return (
                 <Col {...full}>
                     <Form.Item name={name} label={def.card ? undefined : label} extra={extraOf(help)} rules={[{ validator: (_, rows?: RowValue[]) => rowsComplete(def.columns, rows) ? Promise.resolve() : Promise.reject(new Error(tc("plugins.rows.incomplete"))) }]}>
-                        <Rows columns={def.columns} castles={castles} scope={`${plugin}.${def.key}`} />
+                        <Rows columns={def.columns} castles={castles} scope={`${plugin}.${def.key}`} ordered={def.ordered} />
                     </Form.Item>
                 </Col>
             )
