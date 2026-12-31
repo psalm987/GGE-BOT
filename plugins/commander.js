@@ -28,6 +28,12 @@ function useCommander(lordID) {
     return lordID
 }
 
+/** The server reports LORD_IS_USED for a commander that is out, so it stays reserved until it returns. */
+function releaseAfterFailedAttack(lordID, error) {
+    if (error != "LORD_IS_USED")
+        freeCommander(lordID)
+}
+
 movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.Movement} */ movement) => {
     if(movement.owner.ownerID != playerInfo.playerID)
         return
@@ -109,5 +115,6 @@ module.exports = {
     movementEvents,
     waitForCommanderAvailable,
     useCommander,
-    freeCommander
+    freeCommander,
+    releaseAfterFailedAttack
 }

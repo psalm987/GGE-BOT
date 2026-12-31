@@ -3,7 +3,7 @@ if (require("node:worker_threads").isMainThread)
 
 const pretty = require("pretty-time")
 
-const { spendSkip, haveEnoughSkips } = require("../skips.js")
+const { skipTargetCooldown, haveEnoughSkips } = require("../skips.js")
 const { castles, ClientCommands, AreaType, KingdomID, movements, movementEvents, resources } = require("../../protocols")
 const {
     waitToAttack,
@@ -13,7 +13,7 @@ const {
     getAmountSoldiersFront,
     getMaxUnitsInReinforcementWave,
     getTotalAmountToolsFlank } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, useCommander } = require("../commander")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require("../commander")
 const { sendXT, waitForResult, botConfig, playerInfo } = require("../../ggeBot.js")
 const err = require("../../err.json")
 const minTroopCount = 80
@@ -44,23 +44,10 @@ async function barronHit(type, kingdomID, options, maxLevel) {
             break
         } catch (e) {
             console.warn(e)
+            await new Promise(r => setTimeout(r, 5000))
         }
     } while (true)
 
-    async function skipTarget(areaInfo) {
-        while (areaInfo.extraData[2] > 0) {
-            let skip = spendSkip(areaInfo.extraData[2])
-
-            if (skip == undefined)
-                throw new Error("couldntFindSkip")
-
-            const { result } = await ClientCommands.skipTarget(type, areaInfo.x, areaInfo.y, kingdomID, skip)
-
-            if (result != 0)
-                break
-        }
-    }
-    
     movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
         if (movement.targetOwner.ownerID != playerInfo.playerID)
             return
@@ -79,7 +66,7 @@ async function barronHit(type, kingdomID, options, maxLevel) {
                 movement2.sourceAttack.type   == type                    && 
                 movement2.sourceAttack.x      == movement.sourceAttack.x && 
                 movement2.sourceAttack.y      == movement.sourceAttack.y))
-                skipTarget(movement.sourceAttack)
+                skipTargetCooldown(movement.sourceAttack, kingdomID)
     })
 
     const sendHit = async () => {
@@ -100,7 +87,7 @@ async function barronHit(type, kingdomID, options, maxLevel) {
 
                     if (enoughSkips && (options.useTimeSkips || shouldUpgradeTower)) {
                         try {
-                            await skipTarget(areaInfo)
+                            await skipTargetCooldown(areaInfo, kingdomID)
                         }
                         catch (e) {
                             console.warn(e)
@@ -275,7 +262,7 @@ async function barronHit(type, kingdomID, options, maxLevel) {
             console.info("hittingTargetAttack", KingdomID[kingdomID], ' ', 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', attackInfo.AAM.M.TA[1], ':', attackInfo.AAM.M.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), "tillImpactAttack")
             return true
         } catch (e) {
-            freeCommander(commander.lordID)
+            releaseAfterFailedAttack(commander.lordID, e)
             switch (e) {
                 case "NO_MORE_TROOPS":
                     try {
@@ -297,7 +284,6 @@ async function barronHit(type, kingdomID, options, maxLevel) {
                     }))
                     return true
                 case "LORD_IS_USED":
-                    useCommander(commander.lordID)
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
@@ -328,6 +314,8 @@ async function barronHit(type, kingdomID, options, maxLevel) {
                 console.info("waitingForNextPossibleHit", Math.round(time / 1000), "waitingForNextPossibleHit2")
             await new Promise(r => setTimeout(r, time).unref())
         }
+        else
+            await new Promise(r => setTimeout(r, 5000).unref())
 
         while (await sendHit());
     }

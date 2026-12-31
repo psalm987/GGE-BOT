@@ -10,9 +10,10 @@ if (require('node:worker_threads').isMainThread)
 
 const pretty = require('pretty-time')
 const { events, botConfig } = require("../../ggeBot.js")
-const { ClientCommands: { preSpyInfo, getAreaInfo }, spiralCoordinates, castles, AreaType } = require("../../protocols")
+const { ClientCommands: { getAreaInfo }, spiralCoordinates, castles, AreaType } = require("../../protocols")
 
 const { client } = require("./discord.js")
+const createRefresher = require("./refreshAreas.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 const type = 11
@@ -23,6 +24,8 @@ events.once("load", async () => {
 
     for (let kingdomID = 1; kingdomID < 4; kingdomID++) {
         const castle = castles.find(e => e.kingdomID == kingdomID && [AreaType.externalKingdom, AreaType.mainCastle].includes(e.areaInfo.type))
+        if (!castle)
+            continue
         done:
         for (let i = 0, j = 0; i < 13 * 13; i++) {
             let rX, rY
@@ -52,7 +55,7 @@ events.once("load", async () => {
             let attemptsLeft = 5
             do {
                 try {
-                    areas.push(...(await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)).filter(e => e.type == type))
+                    areas.push(...(await getAreaInfo(kingdomID, rect.x, rect.y, rect.w, rect.h)).areaInfo.filter(e => e.type == type))
                     break
                 }
                 catch { attemptsLeft-- }
@@ -77,7 +80,10 @@ events.once("load", async () => {
         "\u001b[2;31mFire peaks\u001b[0m        "
     ]
 
+    const refreshAreas = createRefresher(areaInfo => areaInfo.extraData[4])
+
     setInterval(async () => {
+        const expiredAreas = []
         const date = Date.now()
         let msg = "```ansi\nLocation           Coords  Time\n"
         let everwinterGlacier = 0
@@ -90,8 +96,7 @@ events.once("load", async () => {
                 return true
 
             if (deltaTime <= 0)
-                preSpyInfo(areaInfo.x, areaInfo.y, kingdomID).then(({ areaInfo }) =>
-                    areaInfo.extraData[2] > 0 && sortData())
+                expiredAreas.push(areaInfo)
 
             msg += `${KingdomNames[kingdomID]} ${areaInfo.x}\:${areaInfo.y} ${pretty(Math.max(0, Math.round(1000000000 * deltaTime)), 's')}\n`
 
@@ -102,6 +107,8 @@ events.once("load", async () => {
         })
 
         msg += "```"
+
+        refreshAreas(expiredAreas).then(sortData)
 
         const channel = await client.channels.fetch(pluginOptions.channelID)
 

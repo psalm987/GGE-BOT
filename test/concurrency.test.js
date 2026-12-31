@@ -171,3 +171,9 @@ test("the Discord refresher rechecks a few areas per tick and works through all 
     await refresh(areas)
     assert.deepEqual(asked, [0, 1, 2, 3, 4, 5])
 })
+
+test("waiting for the next target never becomes a busy loop", () => {
+    const { pollDelay } = load().require("plugins/attack/attack.js")
+    assert.equal(pollDelay(0), 5000)
+    assert.equal(pollDelay(Infinity), 300_000)
+})

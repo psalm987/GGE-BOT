@@ -5,8 +5,8 @@ if (require('node:worker_threads').isMainThread)
 
 const pretty = require('pretty-time')
 const { movements, movementEvents, castles, ClientCommands, AreaType, KingdomID, spiralCoordinates } = require('../../protocols')
-const { waitToAttack, getAttackInfo, assignUnit, getAmountSoldiersFlank, getMaxUnitsInReinforcementWave } = require("./attack")
-const { waitForCommanderAvailable, freeCommander, useCommander } = require("../commander")
+const { waitToAttack, getAttackInfo, assignUnit, getAmountSoldiersFlank, getMaxUnitsInReinforcementWave, pollDelay } = require("./attack")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require("../commander")
 const { sendXT, waitForResult, playerInfo } = require("../../ggeBot.js")
 
 const err = require('../../err.json')
@@ -43,7 +43,9 @@ async function fortressHit(kingdomID, level, options) {
                     if (((areaInfo.timeSinceRequest + areaInfo.extraData[2] * 1000) - timeSinceEpoch) > -5000)
                         continue
 
-                    await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
+                    const { result } = await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
+                    if (result != 0)
+                        continue
 
                     if (areaInfo.extraData[2] > 0)
                         continue
@@ -131,11 +133,11 @@ async function fortressHit(kingdomID, level, options) {
             console.info("hittingTargetAttack", KingdomID[kingdomID], ' ', 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', attackInfo.AAM.M.TA[1], ':', attackInfo.AAM.M.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), "tillImpactAttack")
             return true
         } catch (e) {
-            freeCommander(commander.lordID)
+            releaseAfterFailedAttack(commander.lordID, e)
             switch (e) {
                 case "NO_MORE_TROOPS":
                     await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").Types.Movement} */ movement) {
-                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.areaInfo.id)
+                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.id)
                             return
 
                         movementEvents.off("return", self)
@@ -143,7 +145,6 @@ async function fortressHit(kingdomID, level, options) {
                     }))
                     return true
                 case "LORD_IS_USED":
-                    useCommander(commander.lordID)
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
@@ -202,7 +203,7 @@ async function fortressHit(kingdomID, level, options) {
                 return
             minimumTimeTillHit = Math.min(minimumTimeTillHit, (areaInfo.timeSinceRequest + areaInfo.extraData[2] * 1000))
         })
-        const time = (Math.max(0, minimumTimeTillHit - Date.now())) + 5000
+        const time = pollDelay(minimumTimeTillHit)
         console.info("waitingForNextPossibleHit", Math.round(time / 1000), "waitingForNextPossibleHit2")
         await new Promise(r => setTimeout(r, time).unref())
 

@@ -44,10 +44,10 @@ if (require('node:worker_threads').isMainThread)
         ]
 
     }
-const { spendSkip } = require("../skips.js")
+const { skipTargetCooldown } = require("../skips.js")
 const { movementEvents, ClassTypes, castles, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, getMaxUnitsInReinforcementWave } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, useCommander } = require('../commander.js')
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require('../commander.js')
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require('../../ggeBot.js')
 
 
@@ -62,19 +62,6 @@ const type = AreaType.beriCamp
 const minTroopCount = 100
 const eventID = 85
 
-const skipTarget = async areaInfo => {
-    while (areaInfo.extraData[2] > 0) {
-        let skip = spendSkip(areaInfo.extraData[2])
-
-        if (skip == undefined)
-            throw new Error("couldntFindSkip")
-
-        const { result } = await ClientCommands.skipTarget(type, areaInfo.x, areaInfo.y, kingdomID, skip)
-
-        if (result != 0)
-            break
-    }
-}
 
 movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
     if (movement.targetOwner.ownerID != playerInfo.playerID)
@@ -83,7 +70,7 @@ movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTyp
     if (movement.sourceAttack.type != type)
         return
 
-    skipTarget(movement.sourceAttack)
+    skipTargetCooldown(movement.sourceAttack, kingdomID)
 })
 
 let quit = false
@@ -118,7 +105,7 @@ events.on("eventStart", async eventInfo => {
 
                 areas.push(areaInfo)
 
-                await skipTarget(areaInfo)
+                await skipTargetCooldown(areaInfo, kingdomID)
                 const level = areaInfo.extraData[1] + areaInfo.extraData[6] == 100 ? 70 : 56
 
                 const attackerMeleeTroops = []
@@ -335,7 +322,7 @@ events.on("eventStart", async eventInfo => {
 
             console.info("hittingTargetAttack", 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', attackInfo.AAM.M.TA[1], ':', attackInfo.AAM.M.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), "tillImpactAttack")
         } catch (e) {
-            freeCommander(commander.lordID)
+            releaseAfterFailedAttack(commander.lordID, e)
             switch (e) {
                 case "NO_MORE_TROOPS":
                     await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) {
@@ -347,7 +334,6 @@ events.on("eventStart", async eventInfo => {
                     }))
                     break
                 case "LORD_IS_USED":
-                    useCommander(commander.lordID)
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":

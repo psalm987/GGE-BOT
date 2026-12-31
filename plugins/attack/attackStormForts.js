@@ -48,8 +48,8 @@ if (require('node:worker_threads').isMainThread) {
 
 
 const { movementEvents, ClientCommands, AreaType, KingdomID, movements, spiralCoordinates, castles } = require("../../protocols.js")
-const { waitToAttack, getAttackInfo, assignUnit, getAmountSoldiersFlank } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, useCommander } = require("../commander.js")
+const { waitToAttack, getAttackInfo, assignUnit, getAmountSoldiersFlank, pollDelay } = require("./attack.js")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack } = require("../commander.js")
 const { sendXT, waitForResult, botConfig, events, xtHandler } = require("../../ggeBot.js")
 
 const err = require("../../err.json")
@@ -176,7 +176,9 @@ events.once("load", async () => {
                     if ((areaInfo.timeSinceRequest + areaInfo.extraData[3] * 1000) - timeSinceEpoch > 0)
                         continue
 
-                    await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
+                    const { result } = await ClientCommands.preSpyInfo(areaInfo.x, areaInfo.y, kingdomID, false)
+                    if (result != 0)
+                        continue
 
                     if (!allowedLevels.includes(areaInfo.extraData[2]))
                         continue
@@ -288,7 +290,7 @@ events.once("load", async () => {
             console.info("hittingTargetAttack", 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', attackInfo.AAM.M.TA[1], ':', attackInfo.AAM.M.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), "tillImpactAttack")
             return true
         } catch (e) {
-            freeCommander(commander.lordID)
+            releaseAfterFailedAttack(commander.lordID, e)
             switch (e) {
                 case "NO_MORE_TROOPS":
                     console.log("Waiting for more troops.")
@@ -301,7 +303,6 @@ events.once("load", async () => {
                     }))
                     return true
                 case "LORD_IS_USED":
-                    useCommander(commander.lordID)
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":
@@ -382,7 +383,7 @@ events.once("load", async () => {
             minimumTimeTillHit = Math.min(minimumTimeTillHit, (areaInfo.timeSinceRequest + areaInfo.extraData[3] * 1000))
         }
 
-        let time = (Math.max(0, minimumTimeTillHit - Date.now()))
+        const time = pollDelay(minimumTimeTillHit)
         console.info("waitingForNextPossibleHit", Math.round(time / 1000), "waitingForNextPossibleHit2")
         await new Promise(r => setTimeout(r, time).unref())
 

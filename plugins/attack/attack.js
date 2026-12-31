@@ -240,57 +240,85 @@ xtHandler.on("gai", obj => {
     attackCount = obj.AC
     attackThreshold = obj.ACTH
 })
-let announced = false
+/** Never 0, and never Infinity, which setTimeout would treat as 1ms. */
+const pollDelay = nextHitAt =>
+    Math.min(Math.max(0, nextHitAt - Date.now()) + 5000, 5 * 60 * 1000)
+
+const defaultDelaySeconds = 4.5
+const maxBackoff = 16
+const secondsOption = (value, fallback) => {
+    const seconds = parseFloat(value)
+    return seconds >= 0 ? seconds : fallback
+}
+let failuresInARow = 0
+
+const attackLimitReached = () =>
+    !botConfig.externalEvent && attackCount >= Number(pluginOptions.attackLimit ?? attackThreshold)
+
+async function waitForAttackLimit() {
+    if (!attackLimitReached())
+        return
+
+    console.log("Max attacks reached")
+    while (attackLimitReached())
+        await new Promise(resolve => xtHandler.once("gai", resolve))
+}
 
 const limiter = new RateLimiter({ tokensPerInterval : 60 / (8 / 60) - 8, interval: "hour"})
 
+/**
+ * Runs attacks from every plugin one at a time.
+ * A callback that returns nothing or throws NO_MORE_TROOPS sent no attack, so it costs no delay.
+ */
 const waitToAttack = callback => new Promise(async (resolve, reject) => {
-    if(!botConfig.externalEvent && attackCount >= Number(pluginOptions.attackLimit ?? attackThreshold)) {
-        if(!announced) {
-            announced = true
-            console.log("Max attacks reached")
-        }
-        return reject("ATTACK_LIMIT_REACHED")
-    }
-
-    attacks.push(() => {
+    attacks.push(async () => {
         try {
-            ret = callback()
-            resolve(ret)
-            return ret
+            const result = await callback()
+            resolve(result)
+            if (!result)
+                return false
+
+            failuresInARow = 0
+            return true
         }
         catch (e) {
             reject(e)
+            if (e == "NO_MORE_TROOPS")
+                return false
+
+            failuresInARow++
             return true
         }
     })
-    
-    if (!alreadyRunning) {
-        alreadyRunning = true
-        while (attacks?.length > 0) {
-            try {
-                const baseDelay = parseInt(pluginOptions.attackDelaySeconds)
-                const variance = parseInt(pluginOptions.attackDelayRandomizationSeconds)
-                const naturalDelay = boxMullerRandom(baseDelay * 1000, (baseDelay + variance) * 1000, 1)
 
-                console.debug("attackDelayAttack", naturalDelay)
+    if (alreadyRunning)
+        return
 
-                if (!await(attacks.shift()()))
-                    continue
+    alreadyRunning = true
+    while (attacks.length > 0) {
+        await waitForAttackLimit()
 
-                await limiter.removeTokens(1)
-                await sleep(naturalDelay)
-            } catch (innerError) {
-            }
-        }
-        alreadyRunning = false
+        if (!await attacks.shift()())
+            continue
+
+        const baseDelay = secondsOption(pluginOptions.attackDelaySeconds, defaultDelaySeconds)
+        const variance = secondsOption(pluginOptions.attackDelayRandomizationSeconds, 0)
+        const backoff = Math.min(2 ** failuresInARow, maxBackoff)
+        const naturalDelay = boxMullerRandom(baseDelay * 1000, (baseDelay + variance) * 1000, 1) * backoff
+
+        console.debug("attackDelayAttack", naturalDelay)
+
+        await limiter.removeTokens(1)
+        await sleep(naturalDelay)
     }
+    alreadyRunning = false
 })
 
 module.exports = {
     getAttackInfo,
     assignUnit,
     waitToAttack,
+    pollDelay,
     getTotalAmountToolsFlank,
     getTotalAmountToolsFront,
     getAmountSoldiersFlank,
