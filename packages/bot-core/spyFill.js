@@ -4,7 +4,8 @@
  * defence the report shows there. Nothing here talks to the game; docs/protocol/attacks.md lists the fields read.
  *
  * Per side, in the game's order: the wall, then the gate (front only), then the defenders' ranged defence unless the
- * player leaves it out. The moat is left alone. For each, a tool kind already in this wave that cancels it alone, else
+ * player leaves it out. The moat is left alone unless the plugin asks for it, and then goes before the ranged defence.
+ * For each, a tool kind already in this wave that cancels it alone, else
  * the best one that does, the highest bonus first and event and elite tools first at the same bonus; when none can,
  * the one kind that cancels the most. Reusing a kind keeps wave 1 to a few tool kinds instead of a new one on every
  * side. A tool that lowers two defences, such as the fortified ram, counts for both.
@@ -12,10 +13,10 @@
 const { toolAllowedAt } = require("./attackTargets.js")
 
 const SIDES = [["L", 0], ["M", 1], ["R", 2]]
-const BONUS = { wall: "wallBonus", gate: "gateBonus", ranged: "defRangeBonus" }
+const BONUS = { wall: "wallBonus", gate: "gateBonus", moat: "moatBonus", ranged: "defRangeBonus" }
 const REDUCTION = { wall: "wallReduction", gate: "gateReduction" }
 /** The target's bonuses on the attack screen (`B.AIE`), by effect id. */
-const TARGET_EFFECT = { wall: 10000, gate: 10001, rangedDefence: 10004, defence: 10007 }
+const TARGET_EFFECT = { wall: 10000, gate: 10001, moat: 10002, rangedDefence: 10004, defence: 10007 }
 /** The defenders' ranged defence before the target's bonuses and spied tools, on every side. */
 const RANGED_DEFENCE_BASE = 100
 /** Tool groups by the items file's `name`: event tools first, then elite tools, at the same bonus. */
@@ -56,12 +57,13 @@ function bestTroop(inventory, effects, needed) {
  * `slots` wave 1's `{ flankTools, frontTools }` slot counts, `target` the `{ kingdom, areaType }` attacked, and
  * `unitInfo` looks a spied defence tool up by wodID. With `ranged` false no tool is spent on the ranged defence.
  * `order(a, b, bonus)` compares two tools' item rows for the defence `bonus` lowers and goes before the game's order.
- * Nothing is taken out of `inventory`.
+ * With `moat` true the moat is cancelled too. `lastResort(info)` marks tools, such as glory banners, that go against
+ * the moat and the ranged defence only when no other tool is left for it. Nothing is taken out of `inventory`.
  *
  * Returns each side's `{ troop, tools, uncancelled }`: `troop` and each tool as `{ unit, amount }` (`troop` undefined
  * when there is none left), and what is left of each defence after the tools.
  */
-function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, room, slots, target, unitInfo, ranged = true, order = () => 0 }) {
+function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, room, slots, target, unitInfo, ranged = true, moat = false, lastResort = () => false, order = () => 0 }) {
     const troop = bestTroop(inventory, effects, 2 * room.flankUnits + room.frontUnits)
     let troopsLeft = troop?.amount ?? 0
     const stock = inventory
@@ -76,6 +78,8 @@ function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, r
             .reduce((sum, [id, amount]) => sum + number(amount) * number(unitInfo(id)?.[BONUS[kind]]), 0)
         const protection = kind => number(structure?.[kind]) + targetValue(targetEffects, TARGET_EFFECT[kind]) + spied(kind) - number(effects[REDUCTION[kind]])
         const needs = side == "M" ? { wall: protection("wall"), gate: protection("gate") } : { wall: protection("wall") }
+        if (moat)
+            needs.moat = protection("moat")
         if (ranged)
             needs.ranged = rangedDefence + spied("ranged")
 
@@ -88,9 +92,11 @@ function planSpyWave({ spy, targetEffects, structure, effects = {}, inventory, r
             const bonus = entry => number(entry.unit.unitInfo[BONUS[kind]])
             const usable = entry => Math.min(entry.left, entry.waveLeft, toolRoom)
             const cancels = entry => usable(entry) * bonus(entry)
-            const options = stock
+            const usableTools = stock
                 .filter(entry => bonus(entry) > 0 && fitsSide(entry.unit.unitInfo, side) && usable(entry) > 0 && (picked.has(entry) || picked.size < kinds))
                 .sort((a, b) => order(a.unit.unitInfo, b.unit.unitInfo, BONUS[kind]) || bonus(b) - bonus(a) || groupRank(a.unit.unitInfo) - groupRank(b.unit.unitInfo))
+            const preferred = kind == "moat" || kind == "ranged" ? usableTools.filter(entry => !lastResort(entry.unit.unitInfo)) : usableTools
+            const options = preferred.length > 0 ? preferred : usableTools
             const alone = options.filter(option => cancels(option) >= needs[kind])
             const entry = alone.find(option => inWave.has(option)) ?? alone[0] ?? [...options].sort((a, b) => cancels(b) - cancels(a))[0]
             if (!entry)

@@ -155,7 +155,7 @@ The other attacks in the queue go on while the spies travel. The attack steps ou
 ### Filling wave 1
 
 1. One troop fills every side: the ranged troop with the most `rangeAttack` times the commander's ranged bonus, among those the castle has enough of for both flanks and the front, else the strongest. A side takes as many as it has room for.
-2. Each side, left, front, right, cancels in order its wall, then its gate (front only), then the defenders' ranged defence. The moat is left alone.
+2. Each side, left, front, right, cancels in order its wall, then its gate (front only), then the defenders' ranged defence. The moat is left alone, except by the invasion events with **Wall, gate and moat**, which cancel it before the ranged defence.
    - Wall or gate: the target's own value, plus its bonus, plus the spied tools' `wallBonus` or `gateBonus`, minus the commander's `wallReduction` or `gateReduction`.
    - Ranged defence: 100, plus 10004 and 10007, plus the spied tools' `defRangeBonus`, the same on every side.
 3. For each, the tool kind with the highest bonus that cancels it alone goes first, event and elite tools ahead at the same bonus. When none can, the one kind that cancels the most fills the room. A tool that lowers two defences counts for both.

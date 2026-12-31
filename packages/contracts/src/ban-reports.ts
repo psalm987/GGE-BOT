@@ -15,6 +15,12 @@ export const BanSnapshot = z.object({
     humanize: z.record(z.string(), z.boolean()),
     /** Each plugin that was on, with its options. */
     plugins: z.record(z.string(), z.record(z.string(), z.unknown())),
+    /** The options stored for each plugin that was off. Reports from before 31 December 2026 lack this and the two below. */
+    offPlugins: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
+    /** The run schedule, or null when the account had none. */
+    schedule: z.unknown().optional(),
+    /** Whether the account played on an event server. */
+    externalEvent: z.boolean().optional(),
     /** Never the proxy's URL, which holds its password. */
     proxy: z.object({ id: z.uuid(), label: z.string(), hostHint: z.string() }).nullable(),
     /** The runs open at any time from 24 hours before the bot last played, oldest first. The one that found the ban has no end. */

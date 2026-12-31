@@ -876,6 +876,16 @@ describe("wave 1 from a spy report", () => {
         expect(cra.A[1].L.T[0][0], "the later waves are autofill's").toBe(LADDER)
     })
 
+    test("wave 1 uses the mantlet Autofill uses in wave 2, not a Glory tower", async () => {
+        const GLORY_TOWER = 266
+        const inventory = [...army(), tool(GLORY_TOWER, 500, { defRangeBonus: "30", fameBonus: "3", amountPerWave: "30" })]
+        const { sent } = await glory("attackForeign", { options: { spyWaveOne: true, waveTemplate: 1 }, inventory, replies: spyReplies() })
+        const [cra] = sent("cra")
+        for (const wave of cra.A.slice(0, 2))
+            for (const side of [wave.L, wave.M, wave.R])
+                expect(side.T.map(([id]) => id).filter(id => id == MANTLET || id == GLORY_TOWER)).toEqual([MANTLET])
+    })
+
     test("with the ranged defence left out, wave 1 takes only the wall and gate tools", async () => {
         const { sent } = await glory("attackForeign", { options: { spyWaveOne: true, spyWaveRanged: false }, replies: spyReplies() })
         const [cra] = sent("cra")

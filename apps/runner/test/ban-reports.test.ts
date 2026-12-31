@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { eq } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest"
 import { BanSnapshot } from "@gge/contracts"
-import { banReports, botLogs, botRuns, createDb, gameAccounts, proxies, servers, users, type Db } from "@gge/db"
+import { banReports, botLogs, botRuns, createDb, gameAccounts, pluginSettings, proxies, servers, users, type Db } from "@gge/db"
 import { createStore, type BanFacts, type Store } from "../src/store.ts"
 
 const HOUR = 60 * 60_000
@@ -64,6 +64,23 @@ test("a ban found hours after the bot last played keeps the time around that pla
     expect(snapshot.runs.map(run => [run.id, run.endedAt])).toEqual([[long, hoursAgo(5).toISOString()], [found, null]])
     expect(snapshot.problems.map(problem => problem.error)).toEqual(["LORD_IS_USED"])
     expect(snapshot.logs, "a line still waiting to be written is included").toMatchObject([{ message: "IS_BANNED", parts: ["[", "bot", "] ", "IS_BANNED"] }])
+})
+
+test("the report keeps every setting, and stays when the account is removed", async () => {
+    const schedule = { timezone: "UTC", windows: [] }
+    await db.update(gameAccounts).set({ schedule }).where(eq(gameAccounts.id, accountId))
+    await db.insert(pluginSettings).values([
+        { accountId, pluginKey: "attackKhan", enabled: true, options: { horse: "2" } }, { accountId, pluginKey: "feast", enabled: false, options: { min: "5" } },
+    ])
+    store.log(accountId, 0, ["last line"], "last line")
+    await store.recordBan(accountId, facts())
+    await db.delete(gameAccounts).where(eq(gameAccounts.id, accountId))
+
+    const [report] = await reports()
+    expect(report).toMatchObject({ ownerId, serverId: 26, accountName: expect.stringMatching(/^ban-/) })
+    expect(BanSnapshot.parse(report!.snapshot)).toMatchObject({
+        plugins: { attackKhan: { horse: "2" } }, offPlugins: { feast: { min: "5" } }, schedule, externalEvent: false, logs: [{ message: "last line" }],
+    })
 })
 
 test("a ban with no known last play still saves the day before it was found", async () => {

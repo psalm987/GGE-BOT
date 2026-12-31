@@ -404,16 +404,23 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
             await flush()
             const lastPlayedAt = await lastPlayed(accountId, runId)
             const since = new Date((lastPlayedAt ?? detectedAt).getTime() - HISTORY_MS)
-            const [runs, problems, lines, [proxy]] = await Promise.all([
+            const [account] = await db.select().from(gameAccounts).where(eq(gameAccounts.id, accountId))
+            if (!account)
+                return
+            const [runs, problems, lines, off, [proxy]] = await Promise.all([
                 db.select().from(botRuns)
                     .where(and(eq(botRuns.accountId, accountId), or(isNull(botRuns.endedAt), gte(botRuns.endedAt, since)))).orderBy(asc(botRuns.id)),
                 db.select().from(problemHours)
                     .where(and(eq(problemHours.accountId, accountId), gte(problemHours.hour, hourOf(since)))).orderBy(asc(problemHours.hour), asc(problemHours.id)),
                 db.select().from(botLogs).where(eq(botLogs.accountId, accountId)).orderBy(desc(botLogs.id)).limit(LOG_RETENTION.perAccount),
+                db.select({ key: pluginSettings.pluginKey, options: pluginSettings.options }).from(pluginSettings)
+                    .where(and(eq(pluginSettings.accountId, accountId), eq(pluginSettings.enabled, false))).orderBy(asc(pluginSettings.pluginKey)),
                 proxyId ? db.select({ id: proxies.id, label: proxies.label, hostHint: proxies.hostHint }).from(proxies).where(eq(proxies.id, proxyId)) : [],
             ])
             const snapshot: BanSnapshot = {
-                version: 1, reason, runnerVersion, humanize, plugins: optionsOnly(plugins), proxy: proxy ?? null,
+                version: 1, reason, runnerVersion, humanize, plugins: optionsOnly(plugins),
+                offPlugins: Object.fromEntries(off.filter(({ key }) => !(key in plugins)).map(({ key, options }) => [key, options as Record<string, unknown>])),
+                schedule: account.schedule ?? null, externalEvent: account.externalEvent, proxy: proxy ?? null,
                 // The run that found the ban may be closed by now or not; it is always saved as open.
                 runs: runs.map(({ id, startedAt, loggedInAt, endedAt, endReason, error }) => ({
                     id, startedAt: startedAt.toISOString(), loggedInAt: iso(loggedInAt),
@@ -422,9 +429,10 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
                 problems: problems.map(({ hour, plugin, command, error, count }) => ({ hour: hour.toISOString(), plugin, command, error, count })),
                 logs: lines.reverse().map(({ ts, level, message, parts, plugin }) => ({ ts: ts.toISOString(), level, message, parts, plugin })),
             }
-            await db.insert(banReports).values({ accountId, runId: runId ?? null, detectedAt, bannedUntil, lastPlayedAt, snapshot })
+            await db.insert(banReports).values({ accountId, ownerId: account.ownerId, accountName: account.name, serverId: account.serverId, runId: runId ?? null, detectedAt, bannedUntil, lastPlayedAt, snapshot })
                 .onConflictDoNothing({ target: banReports.runId })
                 .catch(error => {
+                    // The player is gone, and their reports with them.
                     if (!isMissingParent(error)) throw error
                 })
         },

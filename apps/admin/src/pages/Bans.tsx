@@ -7,7 +7,7 @@ import type { BanRow, BanShares } from "@gge/contracts"
 import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
-import { AttackCount, banLength, when } from "../components/ban-text.tsx"
+import { AttackCount, BannedAccount, banLength, when } from "../components/ban-text.tsx"
 import { PLUGIN, ROW_ID, SERVER, useListParams } from "../components/useListParams.ts"
 
 const FILTERS = { plugin: PLUGIN, server: SERVER, proxy: ROW_ID }
@@ -86,7 +86,7 @@ export function Bans() {
                                 ),
                             },
                             { title: t("bans.lastPlayed"), dataIndex: "lastPlayedAt", render: (at: Date | null) => at ? when(at) : unknown },
-                            { title: t("bans.account"), dataIndex: "account", render: (name: string, b) => <Link to={`/users/${b.ownerId}?tab=accounts&account=${b.accountId}`}>{name}</Link> },
+                            { title: t("bans.account"), dataIndex: "account", render: (_: string, b) => <BannedAccount ban={b} /> },
                             { title: t("accounts.owner"), dataIndex: "owner", render: (owner: string, b) => <Link to={`/users/${b.ownerId}`}>{owner}</Link> },
                             { title: tc("field.server"), dataIndex: "serverLabel", width: 120 },
                             { title: t("bans.length"), key: "length", render: (_, b) => b.bannedUntil ? banLength(i18n.language, b.detectedAt, b.bannedUntil) : unknown },

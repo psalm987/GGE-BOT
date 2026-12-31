@@ -8,7 +8,7 @@ import { BAN_NOTE_MAX, type BanReport } from "@gge/contracts"
 import { CrestEmpty, LogTerminal, ParchmentCard, RunsPanel, messageOf, useLogText } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
-import { AttackCount, banLength, when } from "../components/ban-text.tsx"
+import { AttackCount, BannedAccount, banLength, when } from "../components/ban-text.tsx"
 
 const codeOf = (error: unknown) => (error as { code?: string } | null)?.code
 const unknownBan = (error: unknown) => codeOf(error) === "NOT_FOUND" || codeOf(error) === "BAD_REQUEST"
@@ -39,6 +39,18 @@ function Note({ ban }: { ban: BanReport }) {
     )
 }
 
+function PluginOptions({ plugins }: { plugins: [string, Record<string, unknown>][] }) {
+    const { t } = useTranslation("admin")
+    return (
+        <Collapse items={plugins.map(([key, options]) => ({
+            key, label: key,
+            children: Object.keys(options).length
+                ? <Descriptions size="small" column={1} items={Object.entries(options).map(([name, value]) => ({ key: name, label: name, children: <Typography.Text code style={{ overflowWrap: "anywhere" }}>{JSON.stringify(value)}</Typography.Text> }))} />
+                : t("bans.noOptions"),
+        }))} />
+    )
+}
+
 /** What was kept: the refusals, the plugins with their options, the runs and the log. */
 function Evidence({ ban: { snapshot, accountId, detectedAt } }: { ban: BanReport }) {
     const { t } = useTranslation("admin")
@@ -46,7 +58,8 @@ function Evidence({ ban: { snapshot, accountId, detectedAt } }: { ban: BanReport
     const lines = useMemo(() => snapshot.logs.map((line, id) => ({ ...line, id, accountId, ts: new Date(line.ts), parts: Array.isArray(line.parts) ? line.parts : null })).reverse(), [snapshot, accountId])
     // The run that found the ban was saved before it ended.
     const runs = snapshot.runs.map(run => ({ ...run, startedAt: new Date(run.startedAt), endedAt: run.endedAt ? new Date(run.endedAt) : detectedAt, endReason: run.endedAt ? run.endReason : "banned" })).reverse()
-    const plugins = Object.entries(snapshot.plugins).sort(([a], [b]) => a.localeCompare(b))
+    const byName = (plugins: BanReport["snapshot"]["plugins"]) => Object.entries(plugins).sort(([a], [b]) => a.localeCompare(b))
+    const off = byName(snapshot.offPlugins ?? {})
     return (
         <>
             <ParchmentCard title={t("bans.refusals")}>
@@ -64,13 +77,9 @@ function Evidence({ ban: { snapshot, accountId, detectedAt } }: { ban: BanReport
                 </div>
             </ParchmentCard>
             <ParchmentCard title={t("bans.pluginsTitle")}>
-                <Collapse items={plugins.map(([key, options]) => ({
-                    key, label: key,
-                    children: Object.keys(options).length
-                        ? <Descriptions size="small" column={1} items={Object.entries(options).map(([name, value]) => ({ key: name, label: name, children: <Typography.Text code style={{ overflowWrap: "anywhere" }}>{JSON.stringify(value)}</Typography.Text> }))} />
-                        : t("bans.noOptions"),
-                }))} />
+                <PluginOptions plugins={byName(snapshot.plugins)} />
             </ParchmentCard>
+            {off.length > 0 && <ParchmentCard title={t("bans.offPlugins")}><PluginOptions plugins={off} /></ParchmentCard>}
             <ParchmentCard title={t("userAccounts.runs")}>
                 <RunsPanel runs={runs} loading={false} />
             </ParchmentCard>
@@ -102,9 +111,9 @@ export function BanDetail() {
                     {b.editedAt.length > 0 && <Alert type="warning" showIcon title={t("bans.edited", { when: b.editedAt.map(when).join(", ") })} />}
                     <ParchmentCard title={t("bans.summary")}>
                         <Descriptions column={{ xs: 1, md: 2 }} items={[
-                            { key: "account", label: t("bans.account"), children: <Link to={`/users/${b.ownerId}?tab=accounts&account=${b.accountId}`}>{b.account}</Link> },
+                            { key: "account", label: t("bans.account"), children: <BannedAccount ban={b} /> },
                             { key: "owner", label: t("accounts.owner"), children: <Link to={`/users/${b.ownerId}`}>{b.owner}</Link> },
-                            { key: "server", label: tc("field.server"), children: b.serverLabel },
+                            { key: "server", label: tc("field.server"), children: b.snapshot.externalEvent ? `${b.serverLabel} (${t("bans.eventServer")})` : b.serverLabel },
                             { key: "reason", label: t("bans.reason"), children: <Typography.Text code>{b.snapshot.reason}</Typography.Text> },
                             { key: "played", label: t("bans.lastPlayed"), children: b.lastPlayedAt ? when(b.lastPlayedAt) : t("bans.unknown") },
                             { key: "found", label: t("bans.found"), children: when(b.detectedAt) },
@@ -113,6 +122,7 @@ export function BanDetail() {
                             { key: "proxy", label: t("accounts.proxy"), children: b.snapshot.proxy ? `${b.snapshot.proxy.label} (${b.snapshot.proxy.hostHint})` : tc("value.none") },
                             { key: "version", label: t("bans.version"), children: b.snapshot.runnerVersion },
                             { key: "humanize", label: t("bans.humanize"), children: flags.length ? flags.join(", ") : tc("value.none") },
+                            ...b.snapshot.schedule === undefined ? [] : [{ key: "schedule", label: t("bans.schedule"), children: b.snapshot.schedule ? <Typography.Text code style={{ overflowWrap: "anywhere" }}>{JSON.stringify(b.snapshot.schedule)}</Typography.Text> : tc("value.none") }],
                             ...b.repeatedAt.length ? [{ key: "again", label: t("bans.foundAgain"), children: b.repeatedAt.map(when).join(", ") }] : [],
                         ]} />
                     </ParchmentCard>

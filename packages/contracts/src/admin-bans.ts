@@ -20,6 +20,8 @@ export type BanAttacks = z.infer<typeof BanAttacks>
 const Ban = z.object({
     accountId: z.uuid(),
     account: z.string(),
+    /** The player removed the game account since. Its reports stay. */
+    accountRemoved: z.boolean(),
     ownerId: z.uuid(),
     owner: z.string(),
     serverLabel: z.string(),

@@ -58,8 +58,9 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         db.select({ server: servers.label, eventId: discordEventAlertsSent.eventId, endsAt: discordEventAlertsSent.endsAt, sentAt: discordEventAlertsSent.sentAt })
             .from(discordEventAlertsSent).innerJoin(servers, eq(servers.id, discordEventAlertsSent.serverId))
             .where(eq(discordEventAlertsSent.userId, userId)).orderBy(asc(discordEventAlertsSent.sentAt), asc(discordEventAlertsSent.serverId), asc(discordEventAlertsSent.eventId)),
-        ofAccounts(() => db.select({ accountId: banReports.accountId, detectedAt: banReports.detectedAt, lastPlayedAt: banReports.lastPlayedAt, bannedUntil: banReports.bannedUntil, snapshot: banReports.snapshot })
-            .from(banReports).where(inArray(banReports.accountId, ids)).orderBy(asc(banReports.detectedAt))),
+        // By player, not by account: a report outlives a removed account.
+        db.select({ accountId: banReports.accountId, accountName: banReports.accountName, detectedAt: banReports.detectedAt, lastPlayedAt: banReports.lastPlayedAt, bannedUntil: banReports.bannedUntil, snapshot: banReports.snapshot })
+            .from(banReports).where(eq(banReports.ownerId, userId)).orderBy(asc(banReports.detectedAt)),
         ofAccounts(() => db.select().from(wheelPrizes).where(inArray(wheelPrizes.accountId, ids))
             .orderBy(asc(wheelPrizes.accountId), asc(wheelPrizes.day), asc(wheelPrizes.wheel), asc(wheelPrizes.prize))),
         db.select({ version: legalAcceptances.version, acceptedAt: legalAcceptances.acceptedAt })
@@ -76,8 +77,8 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         pluginMemory: memory,
         problems,
         wheelPrizes: wheel,
-        banReports: bans.map(({ snapshot: { reason, plugins, runs: before, problems: refused, logs: lines }, ...ban }) => ({
-            ...ban, reason, plugins, runs: before, problems: refused, logs: lines.map(({ ts, level, message }) => ({ ts, level, message })),
+        banReports: bans.map(({ snapshot: { reason, plugins, offPlugins, schedule, externalEvent, runs: before, problems: refused, logs: lines }, ...ban }) => ({
+            ...ban, reason, plugins, offPlugins, schedule, externalEvent, runs: before, problems: refused, logs: lines.map(({ ts, level, message }) => ({ ts, level, message })),
         })),
         virtualPresets: presets.map(toVirtualPreset),
         runs,

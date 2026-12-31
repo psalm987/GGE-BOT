@@ -1,7 +1,7 @@
 ---
 title: Terms of Service
 description: "The agreement between you and Neise Solution when you use NeiseBot: what it does, the risk to your game account, payment and cancelling."
-version: "2026-12-31"
+version: "2027-01-01"
 ---
 
 ## 1. About these terms

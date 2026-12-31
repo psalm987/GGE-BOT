@@ -16,7 +16,7 @@ const DAY_MS = 24 * HOUR_MS
  */
 const reports = (of?: SQL) => sql`(
     select *, sum(fresh::int) over (partition by account_id order by detected_at, id) as ban from (
-        select id, account_id, detected_at, banned_until, last_played_at,
+        select id, account_id, owner_id, account_name, server_id, detected_at, banned_until, last_played_at,
             coalesce(last_played_at > lag(detected_at) over w + interval '1 minute', lag(detected_at) over w is null) as fresh
         from ban_reports ${of ? sql`where ${of}` : sql``} window w as (partition by account_id order by detected_at, id)
     ) marked
@@ -27,38 +27,42 @@ const reports = (of?: SQL) => sql`(
  * has no report, such as one from before reports were kept, is a ban of its own.
  */
 const bans = sql`(
-    select distinct on (account_id, ban) id::text as key, id as report_id, account_id, detected_at, banned_until, last_played_at,
+    select distinct on (account_id, ban) id::text as key, id as report_id, account_id, owner_id, account_name, server_id, detected_at, banned_until, last_played_at,
         (count(*) over (partition by account_id, ban) - 1)::int as repeats
     from ${reports()} numbered order by account_id, ban, detected_at, id
 )`
 const unreported = sql`(
-    select 'run-' || id as key, null::uuid as report_id, account_id, coalesce(ended_at, started_at) as detected_at,
+    select 'run-' || bot_runs.id as key, null::uuid as report_id, account_id, a.owner_id, a.name as account_name, a.server_id, coalesce(ended_at, started_at) as detected_at,
         null::timestamptz as banned_until, null::timestamptz as last_played_at, 0 as repeats
-    from bot_runs where end_reason = 'banned' and not exists (select from ban_reports where run_id = bot_runs.id)
+    from bot_runs join game_accounts a on a.id = bot_runs.account_id where end_reason = 'banned' and not exists (select from ban_reports where run_id = bot_runs.id)
 )`
 
 type Found = {
     key: string; report_id: string | null; account_id: string; detected_at: string; banned_until: string | null; last_played_at: string | null; repeats: number
-    account: string; owner_id: string; owner: string; server_id: number; server_label: string
+    account: string; account_removed: boolean; owner_id: string; owner: string; server_id: number; server_label: string
 }
 const date = (value: string | null) => value === null ? null : new Date(value)
+
+/** A removed account keeps the name and server its report was saved with. */
+const nameNow = sql`coalesce(${gameAccounts.name}, b.account_name)`
+const serverNow = sql`coalesce(${gameAccounts.serverId}, b.server_id)`
 
 /** All bans the filters match, newest first. There are few enough to page here rather than in SQL. */
 async function matching(db: Pick<Db, "execute">, { search, serverId, accountId, plugin, proxyId }: Omit<typeof BansInput._output, "limit" | "offset">) {
     const report = (condition: SQL) => sql`exists (select from ban_reports r where r.id = b.report_id and ${condition})`
     const where = and(
-        search ? or(ilike(gameAccounts.name, contains(search)), ilike(users.username, contains(search))) : undefined,
-        serverId === undefined ? undefined : eq(gameAccounts.serverId, serverId),
-        accountId ? eq(gameAccounts.id, accountId) : undefined,
+        search ? or(sql`${nameNow} ilike ${contains(search)}`, ilike(users.username, contains(search))) : undefined,
+        serverId === undefined ? undefined : sql`${serverNow} = ${serverId}`,
+        accountId ? sql`b.account_id = ${accountId}` : undefined,
         plugin ? report(sql`r.snapshot->'plugins' ? ${plugin}`) : undefined,
         proxyId ? report(sql`r.snapshot->'proxy'->>'id' = ${proxyId}`) : undefined,
     )
     const { rows } = await db.execute<Found>(sql`
-        select b.*, ${gameAccounts.name} as account, ${users.id} as owner_id, ${users.username} as owner, ${servers.id} as server_id, ${servers.label} as server_label
+        select b.*, ${nameNow} as account, ${gameAccounts.id} is null as account_removed, ${users.id} as owner_id, ${users.username} as owner, ${servers.id} as server_id, ${servers.label} as server_label
         from (select * from ${bans} reported union all select * from ${unreported} unreported) b
-        join ${gameAccounts} on ${gameAccounts.id} = b.account_id
-        join ${users} on ${users.id} = ${gameAccounts.ownerId}
-        join ${servers} on ${servers.id} = ${gameAccounts.serverId}
+        left join ${gameAccounts} on ${gameAccounts.id} = b.account_id
+        join ${users} on ${users.id} = b.owner_id
+        join ${servers} on ${servers.id} = ${serverNow}
         ${where ? sql`where ${where}` : sql``}
         order by b.detected_at desc, b.key`)
     return rows
@@ -144,7 +148,7 @@ export async function listBans(db: Db, { limit, offset, ...filters }: typeof Ban
             const detail = ban.report_id ? details.get(ban.report_id) : undefined
             const detectedAt = new Date(ban.detected_at), lastPlayedAt = date(ban.last_played_at)
             return {
-                key: ban.key, reportId: ban.report_id, accountId: ban.account_id, account: ban.account, ownerId: ban.owner_id, owner: ban.owner, serverLabel: ban.server_label,
+                key: ban.key, reportId: ban.report_id, accountId: ban.account_id, account: ban.account, accountRemoved: ban.account_removed, ownerId: ban.owner_id, owner: ban.owner, serverLabel: ban.server_label,
                 detectedAt, bannedUntil: date(ban.banned_until), lastPlayedAt, repeats: ban.repeats,
                 proxyLabel: detail?.proxy?.label ?? null,
                 pluginCount: detail ? detail.plugins.filter(key => !forced.has(key)).length : null,
@@ -158,12 +162,13 @@ export async function listBans(db: Db, { limit, offset, ...filters }: typeof Ban
 }
 
 export async function getBan(db: Db, id: string): Promise<BanReport> {
-    const [row] = await db.select({ report: banReports, account: gameAccounts.name, ownerId: users.id, owner: users.username, serverLabel: servers.label }).from(banReports)
-        .innerJoin(gameAccounts, eq(gameAccounts.id, banReports.accountId)).innerJoin(users, eq(users.id, gameAccounts.ownerId)).innerJoin(servers, eq(servers.id, gameAccounts.serverId))
+    const [row] = await db.select({ report: banReports, account: sql<string>`coalesce(${gameAccounts.name}, ${banReports.accountName})`, accountRemoved: sql<boolean>`${gameAccounts.id} is null`, ownerId: users.id, owner: users.username, serverLabel: servers.label }).from(banReports)
+        .leftJoin(gameAccounts, eq(gameAccounts.id, banReports.accountId)).innerJoin(users, eq(users.id, banReports.ownerId))
+        .innerJoin(servers, sql`${servers.id} = coalesce(${gameAccounts.serverId}, ${banReports.serverId})`)
         .where(eq(banReports.id, id))
     if (!row)
         throw fail("NOT_FOUND", "BAN_NOT_FOUND")
-    const { runId: _, ...report } = row.report
+    const { runId: _run, accountName: _name, serverId: _server, ...report } = row.report
     const { accountId, lastPlayedAt, detectedAt } = report
     const ofAccount = reports(sql`account_id = ${accountId}`)
     const [{ rows: repeated }, edits] = await Promise.all([
@@ -177,7 +182,7 @@ export async function getBan(db: Db, id: string): Promise<BanReport> {
             .orderBy(desc(auditLog.ts)) : [],
     ])
     return {
-        ...report, account: row.account, ownerId: row.ownerId, owner: row.owner, serverLabel: row.serverLabel,
+        ...report, account: row.account, accountRemoved: row.accountRemoved, ownerId: row.ownerId, owner: row.owner, serverLabel: row.serverLabel,
         attacks: attacksBefore(report.snapshot.logs, lastPlayedAt, detectedAt),
         repeatedAt: repeated.map(r => new Date(r.at)), editedAt: edits.map(e => e.at),
     }
