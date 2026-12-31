@@ -122,7 +122,7 @@ test("a first start hits the first fortress the scan finds long before the scan 
     expect(log).not.toContain("scan done")
     await vi.advanceTimersByTimeAsync(11 * 60_000)
     expect(log).toContain("scan done")
-    expect(memoryWrites).toContainEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590], [700, 700]] }])
+    expect(memoryWrites).toContainEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590], [700, 700]], savedAt: expect.any(Number) }])
 })
 
 test("a kept spot that no longer holds a fortress is dropped, the list forgotten, and the map scanned again", async () => {
@@ -153,7 +153,7 @@ test("after a first scan stops at an empty ring, the next refresh walks every bl
     marchHome(0)
     await vi.advanceTimersByTimeAsync(31 * 60_000)
     expect(log).toContain("full scan 1300")
-    expect(memoryWrites.findLast(([key]) => key == "fortresses")).toEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590]], fullAt: expect.any(Number) }])
+    expect(memoryWrites.findLast(([key]) => key == "fortresses")).toEqual(["fortresses", { from: "600:600", radius: 1300, spots: [[620, 590]], savedAt: expect.any(Number), fullAt: expect.any(Number) }])
 })
 
 test("a kept list a full scan found within the week is hit from with no scan at all", async () => {
@@ -175,4 +175,58 @@ test("a kept list older than a week is hit from at once while a full scan adds t
     await vi.advanceTimersByTimeAsync(11 * 60_000)
     expect(hitAt(bot), "by the next idle recheck").toEqual(["620:590", "640:640"])
     expect(log).not.toContain("scan done")
+})
+
+const looks = log => log.filter(line => line.startsWith("look")).length
+const lastKept = (memoryWrites, wanted = "fortresses") => memoryWrites.findLast(([key]) => key == wanted)?.[1]
+const manyCooling = (count, wait) => Array.from({ length: count }, (_, i) => ({ x: 610 + i % 40, y: 610 + Math.floor(i / 40), wait }))
+/** The map as just read: each fortress's wait counts from now. */
+const seenNow = ({ map }) => map.forEach(area => { area.timeSinceRequest = Date.now() })
+
+test("a restart looks at no fortress the last run knew to be cooling down, and hits one once it opens", async () => {
+    const fortresses = manyCooling(300, 3600)
+    const first = fortressBot({ fortresses })
+    seenNow(first)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(looks(first.log)).toBe(0)
+
+    const again = fortressBot({ fortresses, memory: { fortresses: { ...lastKept(first.memoryWrites), fullAt: Date.now() } } })
+    await vi.advanceTimersByTimeAsync(50 * 60_000)
+    expect(looks(again.log)).toBe(0)
+    again.map.forEach(area => { area.extraData[2] = 0 })
+    await vi.advanceTimersByTimeAsync(20 * 60_000)
+    expect(looks(again.log)).toBe(1)
+    expect(cras(again.bot)).toHaveLength(1)
+})
+
+test("a kept list without opening times is looked at a few at a time, and keeps the times it learns", async () => {
+    const fortresses = manyCooling(40, 40_000)
+    const { log, memoryWrites } = fortressBot({ fortresses, memory: kept(fortresses.map(({ x, y }) => [x, y]), { fullAt: Date.now() }) })
+    let before = 0
+    for (let second = 0; second < 60; second++) {
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(looks(log) - before).toBeLessThanOrEqual(5)
+        before = looks(log)
+    }
+    expect(before).toBe(40)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(looks(log)).toBe(40)
+    expect(lastKept(memoryWrites).spots.every(([, , seconds]) => seconds > 39_000)).toBe(true)
+})
+
+test("the player's own cooldowns are kept when the list with opening times leaves them no room", async () => {
+    const fortresses = manyCooling(670, 80_000)
+    const list = fortresses.map(({ x, y, wait }) => [x + 390, y + 390, wait])
+    const cooldowns = Array.from({ length: 160 }, (_, i) => [1200 + i % 40, 1200 + Math.floor(i / 40), Date.now() + 4 * DAY])
+    const memory = { ...kept([[620, 590], ...list], { fullAt: Date.now(), savedAt: Date.now() }), cooldowns }
+    // Fill what is left, so the next cooldown can't fit beside the opening times.
+    while (Buffer.byteLength(JSON.stringify(memory)) < 16 * 1024 - 20)
+        cooldowns.push([1300, 1300 + cooldowns.length, Date.now() + 4 * DAY])
+    while (Buffer.byteLength(JSON.stringify(memory)) > 16 * 1024)
+        cooldowns.pop()
+    const { memoryWrites } = fortressBot({ memory, items: { bossdungeons: [{ kID: "1", playerCooldownDelay: String(FIVE_DAYS) }] } })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(lastKept(memoryWrites, "cooldowns")).toContainEqual([620, 590, expect.any(Number)])
+    expect(lastKept(memoryWrites).spots).toHaveLength(671)
+    expect(lastKept(memoryWrites).spots.every(spot => spot.length == 2)).toBe(true)
 })
