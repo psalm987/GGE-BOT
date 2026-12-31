@@ -69,16 +69,15 @@ if (require('node:worker_threads').isMainThread)
 
 const pretty = require('pretty-time')
 const err = require("../../err.json")
-const { spendSkip } = require("../skips.js")
+const { skipTargetCooldown } = require("../skips.js")
 const { movementEvents, AreaType, KingdomID, castles, ClientCommands } = require("../../protocols.js")
 const { waitToAttack, getAttackInfo, assignUnit, getTotalAmountToolsFlank, getTotalAmountToolsFront, getAmountSoldiersFlank, getAmountSoldiersFront, getMaxUnitsInReinforcementWave } = require("./attack.js")
-const { waitForCommanderAvailable, freeCommander, useCommander } = require("../commander.js")
+const { waitForCommanderAvailable, freeCommander, releaseAfterFailedAttack, waitForTroops } = require("../commander.js")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig } = require("../../ggeBot.js")
 
-const eventsDifficulties = require("../../items/eventAutoScalingDifficulties.json")
+const { selectDifficulty } = require("./eventDifficulty.js")
 const eventAutoScalingCamps = require("../../items/eventAutoScalingCamps.json")
 const nomadCampsClassic = require("../../items/nomadCamps.json")
-const ggeConfig = require("../../ggeConfig.json")
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 
 const kingdomID = KingdomID.greatEmpire
@@ -87,19 +86,6 @@ const minTroopCount = 100
 const eventID = 72
 let nomadsPoints = 0
 
-const skipTarget = async areaInfo => {
-    while (areaInfo.extraData[2] > 0) {
-        let skip = spendSkip(areaInfo.extraData[2])
-
-        if (skip == undefined)
-            throw new Error("couldntFindSkip")
-
-        const { result } = await ClientCommands.skipTarget(type, areaInfo.x, areaInfo.y, kingdomID, skip)
-
-        if (result != 0)
-            break
-    }
-}
 
 movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) => {
     if (movement.targetOwner.ownerID != playerInfo.playerID)
@@ -108,7 +94,7 @@ movementEvents.on("returning", (/** @type {import("../../protocols.js").ClassTyp
     if (movement.sourceAttack.type != type)
         return
 
-    skipTarget(movement.sourceAttack)
+    skipTargetCooldown(movement.sourceAttack, kingdomID)
 })
 
 let quit = false
@@ -141,19 +127,9 @@ events.on("eventStart", async eventInfo => {
     if (eventInfo.EID != eventID)
         return
 
-    if (eventInfo.EDID == -1 && !(ggeConfig.classicBug && pluginOptions.eventDifficulty == 0)) {
-        const eventDifficultyID =
-            Number(eventsDifficulties.find(e =>
-                ((pluginOptions.eventDifficulty)) == e.difficultyTypeID &&
-                e.eventID == eventID)
-                .difficultyID)
-
-        await sendXT("sede", JSON.stringify({ EID: eventID, EDID: eventDifficultyID, C2U: 0 }))
-        await waitForResult("sede", 1000 * 10)
-        eventInfo.EDID = eventDifficultyID
-    }
+    const difficultyID = await selectDifficulty(eventInfo, pluginOptions.eventDifficulty)
     let classic = false
-    if ([-1, 0].includes(eventInfo.EDID))
+    if ([-1, 0].includes(difficultyID))
         classic = true
 
     const castle = castles.find(e => e.kingdomID == kingdomID && e.areaInfo.type == AreaType.mainCastle)
@@ -176,7 +152,7 @@ events.on("eventStart", async eventInfo => {
 
                 areas.push(areaInfo)
 
-                await skipTarget(areaInfo)
+                await skipTargetCooldown(areaInfo, kingdomID)
 
                 const campInfo = classic ? nomadCampsClassic.find(obj => areaInfo.extraData[1] == obj.id) :
                     eventAutoScalingCamps.find(obj => areaInfo.extraData[5] == obj.eventAutoScalingCampID)
@@ -394,20 +370,13 @@ events.on("eventStart", async eventInfo => {
 
             console.info("hittingTargetAttack", 'C', attackInfo.AAM.UM.L.VIS + 1, ' ', attackInfo.AAM.M.TA[1], ':', attackInfo.AAM.M.TA[2], " ", pretty(Math.round(1000000000 * Math.abs(Math.max(0, attackInfo.AAM.M.TT - attackInfo.AAM.M.PT))), 's'), "tillImpactAttack")
         } catch (e) {
-            freeCommander(commander.lordID)
+            releaseAfterFailedAttack(commander.lordID, e)
             console.warn(e)
             switch (e) {
                 case "NO_MORE_TROOPS":
-                    await new Promise(resolve => movementEvents.on("return", function self(/** @type {import("../../protocols.js").ClassTypes.Movement} */ movement) {
-                        if (movement.kingdomID != kingdomID || movement.targetAttack.extraData[0] != castle.id)
-                            return
-
-                        movementEvents.off("return", self)
-                        resolve()
-                    }))
+                    await waitForTroops(castle)
                     break
                 case "LORD_IS_USED":
-                    useCommander(commander.lordID)
                 case "COOLING_DOWN":
                 case "TIMED_OUT":
                 case "MISSING_UNITS":

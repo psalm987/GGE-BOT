@@ -10,9 +10,10 @@ if (require('node:worker_threads').isMainThread)
 
 const pretty = require('pretty-time')
 const { events, botConfig } = require("../../ggeBot.js")
-const { ClientCommands: { preSpyInfo }, castles, spiralCoordinates, KingdomID, AreaType, ClientCommands, unlockInfoList } = require("../../protocols.js")
+const { castles, spiralCoordinates, KingdomID, AreaType, ClientCommands, unlockInfoList } = require("../../protocols.js")
 
 const { client } = require("./discord.js")
+const createRefresher = require("./refreshAreas.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 const type = AreaType.stormIsland
@@ -76,7 +77,10 @@ events.once("load", async () => {
 
     sortData()
 
+    const refreshAreas = createRefresher(() => kingdomID)
+
     setInterval(async () => {
+        const expiredAreas = []
         const date = Date.now()
         let msg = "```Coords  Time\n"
 
@@ -89,8 +93,7 @@ events.once("load", async () => {
                 return false
 
             if (deltaTime <= 0)
-                preSpyInfo(areaInfo.x, areaInfo.y, kingdomID).then(({ areaInfo: area }) =>
-                    area.extraData[6] > 0 && sortData())
+                expiredAreas.push(areaInfo)
 
             let hour12 = new Date((deltaTime + 3600) * 1000 + date).toLocaleTimeString()
             if (hour12.length <= 10)
@@ -105,6 +108,8 @@ events.once("load", async () => {
         })
 
         msg += "```"
+
+        refreshAreas(expiredAreas).then(sortData)
 
         const channel = await client.channels.fetch(pluginOptions.channelID)
 

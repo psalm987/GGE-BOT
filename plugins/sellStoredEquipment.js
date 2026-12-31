@@ -1,20 +1,21 @@
 if (require('node:worker_threads').isMainThread)
     return module.exports = {}
 
-const { events, xtHandler, sendXT } = require('../ggeBot')
+const { events, sendXT, waitForResult } = require('../ggeBot')
+const { paced } = require('./pacedActions.js')
 const gems = require("../items/gems.json")
-const sellGems = e => {
+const sellGems = async e => {
     let gemsSold = 0
-    Array.from(e.GEM).forEach(([id, amount]) => {
+    for (const [id, amount] of Array.from(e.GEM)) {
         const gem = gems.find(e => e.gemID == id)
-        if(gem.setID != undefined)
-            return
+        if (!gem || gem.setID != undefined)
+            continue
 
         for (let i = 0; i < amount; i++) {
-            sendXT("sge", JSON.stringify({GID:gem.gemID,RGEM:0,LFID:-1}))
+            await paced(() => sendXT("sge", JSON.stringify({GID:gem.gemID,RGEM:0,LFID:-1})))
             gemsSold++
         }
-    })
+    }
 
     console.log(gemsSold, 'gemsSold')
 }
@@ -48,31 +49,44 @@ class Equipment {
     }
 }
 
-const sellEquipment = e => {
+const sellEquipment = async e => {
     let equipmentSold = 0
-    Array.from(e.I).map(e => new Equipment(e)).forEach(equipment => {
+    for (const equipment of Array.from(e.I).map(e => new Equipment(e))) {
         if([equipmentType.relic, equipmentType.heroRelic, equipmentType.unique, equipmentType.heroUnique]
             .includes(equipment.rarity))
-            return
+            continue
         if(equipment.setID != -1)
-            return
+            continue
 
-        sendXT("seq", JSON.stringify({EID:equipment.id, LID:-1, EX:0, LFID:-1}))
+        await paced(() => sendXT("seq", JSON.stringify({EID:equipment.id, LID:-1, EX:0, LFID:-1})))
         equipmentSold++
-    })
+    }
     console.log("equipmentSold", equipmentSold)
 }
 
+let selling = false
+const sellEverything = async () => {
+    if (selling)
+        return
+
+    selling = true
+    try {
+        for (const [list, sell] of [["ggm", sellGems], ["gei", sellEquipment]]) {
+            await sendXT(list, JSON.stringify({}))
+            const [inventory, result] = await waitForResult(list, 1000 * 10)
+            if (result == 0)
+                await sell(inventory)
+        }
+    }
+    catch (e) {
+        console.warn(e)
+    }
+    finally {
+        selling = false
+    }
+}
+
 events.on("load", () => {
-    sendXT("ggm", JSON.stringify({}))
-    xtHandler.once("ggm", sellGems)
-    sendXT("gei", JSON.stringify({}))
-    xtHandler.once("gei", sellEquipment)
-    
-    setInterval(() => {
-        sendXT("ggm", JSON.stringify({}))
-        xtHandler.once("ggm", sellGems)
-        sendXT("gei", JSON.stringify({}))
-        xtHandler.once("gei", sellEquipment)
-    }, 1000 * 10 * 30)
+    sellEverything()
+    setInterval(sellEverything, 1000 * 60 * 5)
 })

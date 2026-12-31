@@ -28,6 +28,29 @@ function useCommander(lordID) {
     return lordID
 }
 
+const troopRecheckInterval = 10 * 60 * 1000
+
+/** Resolves when an army returns to the castle, or after a while in case troops were recruited. */
+const waitForTroops = castle => new Promise(resolve => {
+    const finish = () => {
+        clearTimeout(timer)
+        movementEvents.off("return", onReturn)
+        resolve()
+    }
+    const onReturn = (/** @type {import("../protocols.js").ClassTypes.Movement} */ movement) => {
+        if (movement.kingdomID == castle.kingdomID && movement.targetAttack.extraData[0] == castle.id)
+            finish()
+    }
+    const timer = setTimeout(finish, troopRecheckInterval)
+    movementEvents.on("return", onReturn)
+})
+
+/** The server reports LORD_IS_USED for a commander that is out, so it stays reserved until it returns. */
+function releaseAfterFailedAttack(lordID, error) {
+    if (error != "LORD_IS_USED")
+        freeCommander(lordID)
+}
+
 movementEvents.on("outgoing", (/** @type {import("../protocols.js").ClassTypes.Movement} */ movement) => {
     if(movement.owner.ownerID != playerInfo.playerID)
         return
@@ -109,5 +132,7 @@ module.exports = {
     movementEvents,
     waitForCommanderAvailable,
     useCommander,
-    freeCommander
+    freeCommander,
+    releaseAfterFailedAttack,
+    waitForTroops
 }

@@ -60,16 +60,34 @@ if (!botConfig.internalWorker) {
     console.trace = _console.trace
 }
 let requestCount = 0
+let halted = false
+const haltMinutes = 15
+
+/** Goes offline, then exits so that main starts a fresh worker. */
+function halt(reason) {
+    if (halted)
+        return
+
+    halted = true
+    console.error("closedReason", reason)
+    webSocket.close()
+    setTimeout(() => process.exit(0), haltMinutes * 60 * 1000)
+}
+
 async function sendXT(cmdName, paramObj) {
     try {
     console.debug(cmdName, JSON.parse(paramObj))
     } catch {}
     await limiter.removeTokens(1)
+    if (halted)
+        return new Promise(() => { })
     requestCount++
     webSocket.send(`%xt%${botConfig.gameServer}%${cmdName}%1%${paramObj}%`)
 }
 
-let importantErrors = 0
+const maxImportantErrors = 8
+const importantErrorWindow = 60 * 60 * 1000
+let importantErrors = []
 let timedOut = 0
 /**
  * 
@@ -88,19 +106,11 @@ const waitForResult = (key, timeout, func) => new Promise((resolve, reject) => {
     let result
     const checkForIssues = () => {
         if (["LORD_IS_USED", "ATTACK_TOO_MANY_UNITS", "ATTACK_TOO_MANY_UNITS", "MISSING_UNITS"].includes(err[result]))
-            importantErrors++
-        if (importantErrors == 8) {
-            console.error("closedReason", "tooManyImportantErrors")
-            return webSocket.pause()
-        }
-        if (err[result] == "MOVEMENT_HAS_NO_UNITS") {
-            console.error("closedReason", "MOVEMENT_HAS_NO_UNITS")
-            return webSocket.pause()
-        }
-        if (err[result] == "CANT_START_NEW_ARMIES") {
-            console.error("closedReason", "CANT_START_NEW_ARMIES")
-            return webSocket.pause()
-        }
+            importantErrors = [...importantErrors.filter(time => Date.now() - time < importantErrorWindow), Date.now()]
+        if (importantErrors.length >= maxImportantErrors)
+            return halt("tooManyImportantErrors")
+        if (["MOVEMENT_HAS_NO_UNITS", "CANT_START_NEW_ARMIES"].includes(err[result]))
+            return halt(err[result])
     }
 
     if (timeout > 0) {
@@ -110,7 +120,7 @@ const waitForResult = (key, timeout, func) => new Promise((resolve, reject) => {
             result = -1
 
             if(msg == "TIMED_OUT") {
-                if(timedOut++ == 5) {
+                if(!halted && timedOut++ == 5) {
                     process.exit(0)
                 }
             }
@@ -226,10 +236,14 @@ webSocket.onmessage = ({data : message}) => {
     }
 }
 webSocket.onerror = () => {
+    if (halted)
+        return
     events.emit("unload")
     process.exit(0)
 }
 webSocket.onclose = () => {
+    if (halted)
+        return
     events.emit("unload")
     process.exit(0)
 }

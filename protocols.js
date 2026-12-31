@@ -211,6 +211,17 @@ class ServerGetAreaInfo {
         this.result = Number(o.result)
     }
 }
+const pendingRequests = {}
+/**
+ * Error replies carry no target, so a request is only matched to its own reply
+ * when no other request of the same command is in flight.
+ */
+function oneAtATime(cmdName, request) {
+    const previous = pendingRequests[cmdName] ?? Promise.resolve()
+    const current = previous.then(request)
+    pendingRequests[cmdName] = current.catch(() => { })
+    return current
+}
 /**
  * 
  * @param {Number} x 
@@ -226,12 +237,14 @@ async function clientPreSpyInfo(x, y, kingdomID, useCache) {
         return {areaInfo: cachedMapData, result: 0}
     }
 
-    await sendXT("ssi", JSON.stringify({ TX: x, TY: y, KID: kingdomID }))
-    const [obj, result] = await waitForResult("ssi", 1000 * 10, (obj, result) =>
-        result != 0 ||
-        obj?.gaa?.KID == kingdomID &&
-        obj?.TX == x &&
-        obj?.TY == y)
+    const [obj, result] = await oneAtATime("ssi", async () => {
+        await sendXT("ssi", JSON.stringify({ TX: x, TY: y, KID: kingdomID }))
+        return waitForResult("ssi", 1000 * 10, (obj, result) =>
+            result != 0 ||
+            obj?.gaa?.KID == kingdomID &&
+            obj?.TX == x &&
+            obj?.TY == y)
+    })
 
     if (result != 0)
         return { result }
@@ -239,9 +252,11 @@ async function clientPreSpyInfo(x, y, kingdomID, useCache) {
     return { areaInfo: new ServerGetAreaInfo(obj.gaa, result).areaInfo[0], result: 0 }
 }
 async function clientSkipTarget(type, x, y, kingdomID, skip) {
-    await sendXT("msd", JSON.stringify({ X: x, Y: y, MID: -1, NID: -1, MST: skip, KID: `${kingdomID}` }))
-    let [obj, result] = await waitForResult("msd", 7000, (obj, result) => result != 0 || 
-        obj.AI[0] == type || obj.AI[1] == x || obj.AI[2] == y)
+    const [obj, result] = await oneAtATime("msd", async () => {
+        await sendXT("msd", JSON.stringify({ X: x, Y: y, MID: -1, NID: -1, MST: skip, KID: `${kingdomID}` }))
+        return waitForResult("msd", 7000, (obj, result) => result != 0 ||
+            obj.AI[0] == type && obj.AI[1] == x && obj.AI[2] == y)
+    })
 
     if (result != 0)
         return { result }
@@ -286,18 +301,22 @@ let currentCastle = undefined
  */
 async function getAreaInfo(kingdomID, fromX, fromY, toX, toY, useCache) {
     useCache ??= true
-    const key = `${kingdomID}_${fromX}_${fromY}_${fromX}_${fromY}`
-    let response = myCache.get(key)
-    
-    if(!response || !useCache) {
-        await limiter.removeTokens(1).then(() => setCastle(undefined, () =>
+    const key = `${kingdomID}_${fromX}_${fromY}_${toX}_${toY}`
+
+    return oneAtATime("gaa", async () => {
+        const cached = useCache ? myCache.get(key) : undefined
+        if (cached)
+            return cached
+
+        await limiter.removeTokens(1)
+        await setCastle(undefined, () =>
             sendXT("gaa", JSON.stringify({
                 KID: Number(kingdomID),
                 AX1: Number(fromX),
                 AY1: Number(fromY),
                 AX2: Number(toX),
                 AY2: Number(toY)
-            }))))
+            })))
         const [o, result] = await waitForResult("gaa", 1000 * 10, (obj, result) => {
             if (Number(result) != 0)
                 return true
@@ -305,31 +324,24 @@ async function getAreaInfo(kingdomID, fromX, fromY, toX, toY, useCache) {
             if (obj.KID != kingdomID)
                 return false
 
-            let ai = obj.AI[0]
+            const ai = obj.AI?.[0]
             if (ai == undefined)
-                return false
+                return true
 
-            let x = ai[1]
-            let y = ai[2]
+            const [, x, y] = ai
 
-            let startX = fromX < toX ? fromX : toX
-            let startY = fromY < toY ? fromY : toY
-            let endX = fromX >= toX ? fromX : toX
-            let endY = fromY >= toY ? fromY : toY
-
-            if (x < startX || x > endX ||
-                y < startY || y > endY)
-                return false
-
-            return true
-
+            return x >= Math.min(fromX, toX) && x <= Math.max(fromX, toX) &&
+                y >= Math.min(fromY, toY) && y <= Math.max(fromY, toY)
         })
+        if (result == 0)
+            o.AI ??= []
         o.result = result
-        response = new ServerGetAreaInfo(o)
-        if(response == 0)
+        const response = new ServerGetAreaInfo(o)
+        if (result == 0)
             myCache.set(key, response, 60)
-    }
-    return response
+
+        return response
+    })
 }
 
 const StormInfo = e => ({
@@ -341,9 +353,10 @@ const StormInfo = e => ({
     result: Number(e.result)
 })
 async function clientGetStormIslandInfo() {
-    await sendXT("ssi", JSON.stringify({}))
-
-    const [obj, result] = await waitForResult("ssi", 1000 * 10)
+    const [obj, result] = await oneAtATime("ssi", async () => {
+        await sendXT("ssi", JSON.stringify({}))
+        return waitForResult("ssi", 1000 * 10)
+    })
 
     return StormInfo({ ...obj, result: result })
 }
@@ -652,6 +665,32 @@ class CastleInfo extends EventEmitter { //JSDOC: HACK
 }
 /** @type {Array<CastleInfo>} */
 const castles = []
+
+/** Copies new data without the EventEmitter fields, which would drop every listener on the castle. */
+function mergeCastle(castle, { _events, _eventsCount, _maxListeners, ...changes }) {
+    return Object.assign(castle, changes)
+}
+
+let castlesRefreshedAt = -Infinity
+/**
+ * Runs while no castle refresh is in flight. An attack spends units locally before the server
+ * confirms it, so a refresh in between would hand those units out twice.
+ */
+const withCastleData = callback => oneAtATime("castleData", callback)
+/** @param {Number} maxAge milliseconds since the last refresh that still count as fresh */
+const refreshCastles = maxAge => withCastleData(async () => {
+    if (Date.now() - castlesRefreshedAt <= maxAge)
+        return
+
+    castlesRefreshedAt = Date.now()
+    try {
+        await sendXT("dcl", JSON.stringify({ CD: 1 }))
+        await waitForResult("dcl", 1000 * 10)
+    }
+    catch (e) {
+        console.warn(e)
+    }
+})
 xtHandler.on("hru", (obj, r) => {
     if(r != 0)
         return
@@ -666,13 +705,15 @@ xtHandler.on("hru", (obj, r) => {
 xtHandler.on("dcl", (obj, result) => {
     if(result != 0)
         return
+
+    castlesRefreshedAt = Date.now()
     
     const resourceCastleList = Array.from(obj.C)
             .map(a => Array.from(a.AI).map(e => new CastleResourceInfo(e, a.KID))).flat()
     resourceCastleList.forEach(castleChanges => {
         const castle = castles.find(e => e.kingdomID == castleChanges.kingdomID && e.id == castleChanges.id)
         if(castle) {
-            Object.assign(castle, castleChanges)
+            mergeCastle(castle, castleChanges)
             castle.emit("resourceUpdate")
             return
         }
@@ -690,7 +731,7 @@ xtHandler.on("gcl", (obj, result) => {
     resourceCastleList.forEach(castleChanges => {
         const castle = castles.find(e => e.id == castleChanges.id)
         if(castle)
-            return Object.assign(castle, castleChanges)
+            return mergeCastle(castle, castleChanges)
 
         castles.push(castleChanges)
     })
@@ -703,7 +744,7 @@ xtHandler.on("fjf", (obj, result) => {
     resourceCastleList.forEach(castleChanges => {
         const castle = castles.find(e => e.id == castleChanges.id)
         if(castle)
-            return Object.assign(castle, castleChanges)
+            return mergeCastle(castle, castleChanges)
 
         castles.push(castleChanges)
     })
@@ -717,7 +758,7 @@ xtHandler.on("gpc", (obj, result) => {
     permanentCastleData.forEach(castleChanges => {
         const castle = castles.find(e => e.id == castleChanges.id)
         if(castle)
-            return Object.assign(castle, castleChanges)
+            return mergeCastle(castle, castleChanges)
 
         Object.assign(castleChanges, new EventEmitter())
         castles.push(castleChanges)
@@ -1020,7 +1061,7 @@ async function clientJoinArea(x, y, kingdomID) {
     if (!castle)
         debugger
 
-    Object.assign(castle, castleChanges)
+    mergeCastle(castle, castleChanges)
 }
 
 async function clientJoinCastle(areaID, kingdomID) {
@@ -1040,7 +1081,7 @@ async function clientJoinCastle(areaID, kingdomID) {
     if (!castle)
         debugger
 
-    Object.assign(castle, castleChanges)
+    mergeCastle(castle, castleChanges)
     return r
 }
 
@@ -1431,6 +1472,8 @@ let setCastle = (castle, callback) => new Promise(async (resolve, reject) => {
 
 module.exports = {
     spiralCoordinates,
+    withCastleData,
+    refreshCastles,
     setCastle,
     movementEvents,
     movements,

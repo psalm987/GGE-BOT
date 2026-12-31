@@ -47,7 +47,7 @@ if (require('node:worker_threads').isMainThread)
     }
 
 const { botConfig } = require("../ggeBot")
-const { resources } = require('../protocols')
+const { resources, ClientCommands } = require('../protocols')
 
 const MinuteSkipType = Object.freeze({
     MS1: 1,
@@ -114,4 +114,33 @@ function spendSkip(time) {
     return skip[0][0]
 }
 
-module.exports = { spendSkip, haveEnoughSkips, MinuteSkipType }
+const skipsInProgress = new Map()
+
+/** Concurrent callers for one target share a single run, so a cooldown is never paid for twice. */
+function skipTargetCooldown(areaInfo, kingdomID) {
+    const key = `${kingdomID}_${areaInfo.x}_${areaInfo.y}`
+    if (!skipsInProgress.has(key))
+        skipsInProgress.set(key, spendSkipsOn(areaInfo, kingdomID).finally(() => skipsInProgress.delete(key)))
+
+    return skipsInProgress.get(key)
+}
+
+async function spendSkipsOn(areaInfo, kingdomID) {
+    const remainingTime = () => areaInfo.extraData[2] - (Date.now() - areaInfo.timeSinceRequest) / 1000
+
+    while (remainingTime() > 0) {
+        const skip = spendSkip(remainingTime())
+
+        if (skip == undefined)
+            throw new Error("couldntFindSkip")
+
+        const { result, areaInfo: updated } = await ClientCommands.skipTarget(areaInfo.type, areaInfo.x, areaInfo.y, kingdomID, skip)
+
+        if (result != 0)
+            break
+
+        Object.assign(areaInfo, updated)
+    }
+}
+
+module.exports = { skipTargetCooldown, spendSkip, haveEnoughSkips, MinuteSkipType }

@@ -9,9 +9,10 @@ if (require('node:worker_threads').isMainThread)
     }
 
 const { events, botConfig } = require("../../ggeBot.js")
-const { ClientCommands: { preSpyInfo }, castles, spiralCoordinates, KingdomID, AreaType, ClientCommands, unlockInfoList } = require("../../protocols.js")
+const { castles, spiralCoordinates, KingdomID, AreaType, ClientCommands, unlockInfoList } = require("../../protocols.js")
 
 const { client } = require("./discord.js")
+const createRefresher = require("./refreshAreas.js")
 
 const pluginOptions = botConfig.plugins[require("path").basename(__filename).slice(0, -3)] ?? {}
 const type = AreaType.stormTower
@@ -83,7 +84,10 @@ events.once("load", async () => {
         14: 80,
     }
 
+    const refreshAreas = createRefresher(() => kingdomID)
+
     setInterval(async () => {
+        const expiredAreas = []
         const date = Date.now()
         let msg = "```Location             Hits left\n"
 
@@ -96,8 +100,7 @@ events.once("load", async () => {
                 return false
 
             if (deltaTime <= 0)
-                preSpyInfo(areaInfo.x, areaInfo.y, kingdomID).then(({ areaInfo: area }) =>
-                    area.extraData[3] > 0 && sortData())
+                expiredAreas.push(areaInfo)
 
             msg += `${areaInfo.x}\:${areaInfo.y} lv ${toLevel[type]} (${[7, 8, 9].includes(type) ? "Easy" : "Hard"}) ${hitsLeft}\n`
 
@@ -108,6 +111,8 @@ events.once("load", async () => {
         })
 
         msg += "```"
+
+        refreshAreas(expiredAreas).then(sortData)
 
         const channel = await client.channels.fetch(pluginOptions.channelID)
 
