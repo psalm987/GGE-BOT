@@ -165,7 +165,7 @@ test("the hourly refusal counts are kept for 15 days", async () => {
 
 test("ban reports are kept for a year", async () => {
     const snapshot: BanSnapshot = { version: 1, reason: "IS_BANNED", runnerVersion: "1", humanize: {}, plugins: {}, proxy: null, runs: [], problems: [], logs: [] }
-    const add = (note: string, days: number) => ({ accountId, note, snapshot, detectedAt: ago("days", days) })
+    const add = (note: string, days: number) => ({ accountId, ownerId, accountName: "Ironhold", serverId: 26, note, snapshot, detectedAt: ago("days", days) })
     await db.insert(banReports).values([add("364d", 364), add("366d", 366)])
     await run()
     expect((await db.select().from(banReports).where(eq(banReports.accountId, accountId))).map(report => report.note)).toEqual(["364d"])

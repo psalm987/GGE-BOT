@@ -212,7 +212,7 @@ describe("downloading your data", () => {
         const { player, account } = await playerWithHistory("bram", "BramKeep")
         const at = "2031-02-03T04:00:00.000Z"
         await api.db.insert(banReports).values({
-            accountId: account.id, detectedAt: new Date(at), bannedUntil: null, lastPlayedAt: null, note: "SECRET-NOTE",
+            accountId: account.id, ownerId: (await player.api.auth.me())!.id, accountName: "BramKeep", serverId: 26, detectedAt: new Date(at), bannedUntil: null, lastPlayedAt: null, note: "SECRET-NOTE",
             snapshot: {
                 version: 1, reason: "IS_BANNED", runnerVersion: "SECRET-VERSION", humanize: { secret_flag: true },
                 plugins: { attackNomads: { horse: "2" } }, proxy: { id: account.id, label: "SECRET-PROXY", hostHint: "http://secret.test:1" },
@@ -225,7 +225,7 @@ describe("downloading your data", () => {
         const data = await player.api.account.exportData()
 
         expect(data.banReports).toEqual([{
-            accountId: account.id, detectedAt: new Date(at), lastPlayedAt: null, bannedUntil: null, reason: "IS_BANNED",
+            accountId: account.id, accountName: "BramKeep", detectedAt: new Date(at), lastPlayedAt: null, bannedUntil: null, reason: "IS_BANNED",
             plugins: { attackNomads: { horse: "2" } },
             runs: [{ id: 1, startedAt: at, loggedInAt: null, endedAt: null, endReason: null, error: null }],
             problems: [{ hour: at, plugin: "attackNomads", command: "cra", error: "LORD_IS_USED", count: 4 }],

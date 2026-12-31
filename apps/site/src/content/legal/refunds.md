@@ -1,7 +1,7 @@
 ---
 title: Refund Policy
 description: "When NeiseBot gives your money back, how to ask for it, and how long it takes."
-version: "2026-12-31"
+version: "2027-01-01"
 ---
 
 Licences are not on sale yet. This policy applies from the day they are.

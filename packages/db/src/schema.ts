@@ -430,10 +430,18 @@ export const botRuns = pgTable("bot_runs", {
 /**
  * What the bot was doing before each ban. Bot logs and refusals are gone within days, so they are copied here. The
  * runner writes one when a login is refused with a ban; the admin's note is the only part that changes.
+ *
+ * A report outlives its game account, so an admin can still study a ban after the player removed the account. It goes
+ * with the player.
  */
 export const banReports = pgTable("ban_reports", {
     id: uuid("id").primaryKey().defaultRandom(),
-    accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
+    /** No foreign key: the account may be gone. */
+    accountId: uuid("account_id").notNull(),
+    ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** The account's name and server when it was banned. */
+    accountName: text("account_name").notNull(),
+    serverId: integer("server_id").notNull().references(() => servers.id),
     /** The run that found the ban. No foreign key: runs are deleted sooner than reports. */
     runId: bigint("run_id", { mode: "number" }).unique(),
     /** When the login was refused, which can be hours after the ban. */

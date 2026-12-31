@@ -58,8 +58,10 @@ export const DataExport = z.object({
         wins: z.number().int(), amount: z.number().int(), tickets: z.number().int(), lastAt: z.date(),
     })),
     /** What each account's bot was doing before a ban. The proxy and the runner's own settings are left out. */
-    banReports: z.array(BanSnapshot.pick({ reason: true, plugins: true, runs: true, problems: true }).extend({
+    banReports: z.array(BanSnapshot.pick({ reason: true, plugins: true, offPlugins: true, schedule: true, externalEvent: true, runs: true, problems: true }).extend({
         accountId: z.uuid(),
+        /** The account's name when it was banned; it may be removed by now. */
+        accountName: z.string(),
         detectedAt: z.date(),
         lastPlayedAt: z.date().nullable(),
         bannedUntil: z.date().nullable(),

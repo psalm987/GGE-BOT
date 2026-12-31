@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest"
 import { eq } from "drizzle-orm"
 import type { BanSnapshot } from "@gge/contracts"
-import { auditLog, banReports, botRuns, gameAccounts, pluginSettings, proxies } from "@gge/db"
+import { auditLog, banReports, botRuns, gameAccounts, pluginSettings, proxies, users } from "@gge/db"
 import { attacksBefore } from "../src/services/bans.ts"
 import { startApi, type Api } from "./harness.ts"
 
@@ -25,7 +25,7 @@ beforeAll(async () => {
     const [proxy] = await api.db.insert(proxies).values({ label: "Paris", urlSealed: Buffer.from("sealed"), hostHint: "http://proxy.test:8080" }).returning()
     proxyId = proxy!.id
 })
-afterEach(async () => { await api.db.delete(gameAccounts); await api.db.delete(auditLog) })
+afterEach(async () => { await api.db.delete(banReports); await api.db.delete(gameAccounts); await api.db.delete(auditLog) })
 afterAll(async () => { await api.db.delete(proxies); await api.close() })
 
 async function account(name: string, more: Partial<typeof gameAccounts.$inferInsert> = {}) {
@@ -38,7 +38,8 @@ const snapshot = (more: Partial<BanSnapshot> = {}): BanSnapshot => ({
     version: 1, reason: "IS_BANNED", runnerVersion: "1.2.3", humanize: {}, plugins: { attack: {}, attackKhan: { horse: "2" } }, proxy: null, runs: [], problems: [], logs: [], ...more,
 })
 async function ban(accountId: string, more: Partial<typeof banReports.$inferInsert> = {}) {
-    const [row] = await api.db.insert(banReports).values({ accountId, detectedAt: ago(HOUR), lastPlayedAt: ago(5 * HOUR), snapshot: snapshot(), ...more }).returning()
+    const [of] = await api.db.select().from(gameAccounts).where(eq(gameAccounts.id, accountId))
+    const [row] = await api.db.insert(banReports).values({ accountId, ownerId: of!.ownerId, accountName: of!.name, serverId: of!.serverId, detectedAt: ago(HOUR), lastPlayedAt: ago(5 * HOUR), snapshot: snapshot(), ...more }).returning()
     return row!.id
 }
 
@@ -163,6 +164,24 @@ describe("one ban", () => {
             id: report, account: "Ironhold", owner: "warlord", note: null, snapshot: snapshot(), repeatedAt: [ago(2 * HOUR)], editedAt: [ago(4.5 * HOUR)],
         })
         expect(await codeOf(admin.api.bans.get({ id: MISSING }))).toBe("NOT_FOUND")
+    })
+
+    test("outlives a removed account, with its settings and log, and goes with the player", async () => {
+        const leaver = await api.player("leaver")
+        const leaverId = (await leaver.api.auth.me())!.id
+        const id = await account("Stonewatch", { ownerId: leaverId })
+        const kept = snapshot({ offPlugins: { feast: { min: "5" } }, schedule: null, externalEvent: false, logs: [attack(ago(5.5 * HOUR))] })
+        const report = await ban(id, { snapshot: kept })
+        expect(await admin.api.bans.get({ id: report })).toMatchObject({ accountRemoved: false })
+
+        await leaver.api.accounts.remove({ ids: [id] })
+
+        expect((await admin.api.bans.list({ search: "stonewatch", serverId: 26 })).items).toMatchObject([{ reportId: report, accountId: id, account: "Stonewatch", accountRemoved: true, owner: "leaver", serverLabel: "India 1", attacks: { count: 1 } }])
+        expect(await admin.api.bans.get({ id: report })).toMatchObject({ account: "Stonewatch", accountRemoved: true, snapshot: kept })
+        expect((await leaver.api.account.exportData()).banReports).toMatchObject([{ accountId: id, accountName: "Stonewatch", offPlugins: { feast: { min: "5" } } }])
+
+        await api.db.delete(users).where(eq(users.id, leaverId))
+        expect(await codeOf(admin.api.bans.get({ id: report }))).toBe("NOT_FOUND")
     })
 
     test("takes a note, which an empty one clears, and the audit entry is the account's and leaves the text out", async () => {
