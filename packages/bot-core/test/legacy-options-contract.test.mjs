@@ -40,8 +40,16 @@ const STORED = [
 
 test("the bot and the contracts round a stored fraction in a row down alike", () => {
     const defs = loadModule("plugins/recruitTools.js", { mainThread: true }).mod.pluginOptions
-    const stored = { troopTargets: [{ castle: { kingdom: 0, id: 1 }, troop: 216, stock: 592.5, batch: 110 }] }
-    expect(readLegacy(defs, stored).troopTargets[0].stock).toBe(592)
+    const stored = { toolStockTargets: [{ castle: { kingdom: 0, id: 1 }, tool: 614, stock: 592.5, batch: 80 }] }
+    expect(readLegacy(defs, stored).toolStockTargets[0].stock).toBe(592)
+    expect(readLegacy(defs, stored)).toEqual(contractsRead(defs, stored))
+})
+
+test("the bot and the contracts leave out the stock a troop row was saved with, which the list no longer has", () => {
+    const defs = loadModule("plugins/recruitTools.js", { mainThread: true }).mod.pluginOptions
+    const castle = { kingdom: 0, id: 1 }
+    const stored = { troopTargets: [{ castle, troop: 216, stock: 592, batch: 110 }, { castle, troop: 227, maxBatch: true }] }
+    expect(readLegacy(defs, stored).troopTargets).toEqual([{ castle, troop: 216, batch: 110 }, { castle, troop: 227, maxBatch: true }])
     expect(readLegacy(defs, stored)).toEqual(contractsRead(defs, stored))
 })
 

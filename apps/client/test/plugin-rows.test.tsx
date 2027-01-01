@@ -10,6 +10,7 @@ import client from "../../../packages/i18n/catalogs/en/client.json"
 import common from "../../../packages/i18n/catalogs/en/common.json"
 import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 import { PluginOptionField } from "../src/components/PluginOptionField.tsx"
+import { rowsComplete } from "../src/panel-model.ts"
 
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } }) })
 const i18n = createServerI18n({ en: { client, common, bot } })
@@ -52,6 +53,31 @@ describe("a Rows table with more columns than a card holds", () => {
     test("shows a row's commander as any of the picked commanders, or the commander's number", () => {
         expect(markup).toContain("Any from the picked commanders")
         expect(markup).toContain('title="2"')
+    })
+})
+
+describe("a tick box that stands in for a number", () => {
+    const columns: RowColumn[] = [{ key: "batch", type: "number", min: 1, max: 1000 }, { key: "maxBatch", type: "checkbox", insteadOf: "batch" }]
+    const inputs = (row: RowValue) => [...html("recruitTools", columns, [row]).matchAll(/<input[^>]*>/g)].map(([tag]) => tag)
+
+    test("ticked, switches the number off and keeps what was typed", () => {
+        const [number, box] = inputs({ batch: 250, maxBatch: true })
+        expect(number).toMatch(/\sdisabled/)
+        expect(number).toContain('value="250"')
+        expect(box).toMatch(/type="checkbox"/)
+        expect(box).toMatch(/\schecked/)
+    })
+
+    test("unticked, leaves the number to type in", () => {
+        const [number, box] = inputs({ batch: 250 })
+        expect(number).not.toMatch(/\sdisabled/)
+        expect(box).not.toMatch(/\schecked/)
+    })
+
+    test("a row needs the number only while the box is not ticked", () => {
+        expect(rowsComplete(columns, [{ maxBatch: true }, { batch: 5 }])).toBe(true)
+        expect(rowsComplete(columns, [{}])).toBe(false)
+        expect(rowsComplete(columns, [{ maxBatch: false }])).toBe(false)
     })
 })
 

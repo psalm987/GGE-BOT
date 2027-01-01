@@ -52,7 +52,7 @@ export type LegacyChoice = z.infer<typeof LegacyChoice>
 export const ItemSource = z.enum(["make", "buy"])
 export type ItemSource = z.infer<typeof ItemSource>
 
-/** A column of a Rows option: a castle, a kingdom, a game item, a bounded number, or one of a few choices. */
+/** A column of a Rows option: a castle, a kingdom, a game item, a bounded number, a tick box, or one of a few choices. */
 export const RowColumn = z.discriminatedUnion("type", [
     /** `legacyKingdom` names the kingdom column this one replaced: a stored row that has only that reads as the kingdom's main castle. */
     z.object({ key, type: z.literal("castle"), legacyKingdom: key.optional() }),
@@ -62,14 +62,20 @@ export const RowColumn = z.discriminatedUnion("type", [
     z.object({ key, type: z.literal("tool"), source: ItemSource.optional() }),
     z.object({ key, type: z.literal("troop"), source: ItemSource.optional() }),
     z.object({ key, type: z.literal("number"), min: z.number(), max: z.number(), default: z.number().optional() }),
+    /** A tick box, off in a row that doesn't hold it. Ticked, it stands in for the number column `insteadOf`, which the row may then leave out. */
+    z.object({ key, type: z.literal("checkbox"), insteadOf: key.optional() }),
     /** Keeps the index of the picked choice, like a Select option. Each choice is a bot-locale key, or a plain number shown as it is. A new row starts on the first. */
     z.object({ key, type: z.literal("choice"), selection: z.array(z.string()).min(1) }),
 ])
 export type RowColumn = z.infer<typeof RowColumn>
 
-/** One row of a Rows option, by column key: a castle, a kingdom id, an item's wodID, a number, or a choice's index. */
-export const RowValue = z.record(z.string(), z.union([z.number(), CastleRef]))
+/** One row of a Rows option, by column key: a castle, a kingdom id, an item's wodID, a number, a tick, or a choice's index. */
+export const RowValue = z.record(z.string(), z.union([z.number(), z.boolean(), CastleRef]))
 export type RowValue = z.infer<typeof RowValue>
+
+/** Whether a row may leave `column` empty: a tick box, and a number that a ticked box of the row stands in for. */
+export const mayBeEmpty = (columns: readonly RowColumn[], column: RowColumn, row: RowValue) =>
+    column.type === "checkbox" || columns.some(other => other.type === "checkbox" && other.insteadOf === column.key && row[other.key] === true)
 
 /**
  * A shared bucket of the commander map: every member plugin may send the bucket's commanders. `first` members are
@@ -188,8 +194,9 @@ export const PluginOptionDef = z.discriminatedUnion("type", [
      * `ordered` says the plugin tries the rows from the top, so the editor lets the player move them. `legacyChoice`
      * names the choice column of a list that was a Select under the same key once, 0 for off, with a Number for each
      * number column stored beside it: a stored choice reads as its one row, or as nothing stored when a number is out of range.
+     * `retiredColumns` names columns the list had before; a stored row reads without them.
      */
-    z.looseObject({ type: z.literal("Rows"), key, columns: z.array(RowColumn).min(1), default: z.array(RowValue), ordered: z.literal(true).optional(), legacyChoice: key.optional(), showWhen, army, card }),
+    z.looseObject({ type: z.literal("Rows"), key, columns: z.array(RowColumn).min(1), default: z.array(RowValue), ordered: z.literal(true).optional(), legacyChoice: key.optional(), retiredColumns: z.array(key).optional(), showWhen, army, card }),
     /** One of the account's castles; null until the player picks one. `kingdom` lists only that kingdom's castles. */
     z.looseObject({ type: z.literal("CastlePicker"), key, kingdom: z.number().int().min(0).optional(), default: z.null().optional(), showWhen }),
     /** The time skips this plugin may spend; null follows the account's Skips settings. */
@@ -298,6 +305,10 @@ function wholeCounts(row: RowValue, counts: string[]): RowValue {
     return parts.length === 0 ? row : { ...row, ...Object.fromEntries(parts.map(key => [key, Math.floor(row[key] as number)])) }
 }
 
+/** `row` without the cells of the `retired` columns. What isn't a row is left for the check that refuses it. */
+const withoutColumns = (row: RowValue, retired: readonly string[]): RowValue =>
+    row && typeof row === "object" && retired.some(key => key in row) ? Object.fromEntries(Object.entries(row).filter(([key]) => !retired.includes(key))) : row
+
 /** The row a list's old Select and its Numbers meant (`legacyChoice`), or undefined when they switched it off. */
 function rowOfChoice({ key, columns, legacyChoice }: Extract<PluginOptionDef, { type: "Rows" }>, stored: Record<string, OptionValue | undefined>): RowValue | undefined {
     const row: RowValue = {}
@@ -318,7 +329,8 @@ function rowOfChoice({ key, columns, legacyChoice }: Extract<PluginOptionDef, { 
  * A plugin's stored options as its options are today: each Select with a `legacy` rule gets its choice from the
  * options it replaced, unless a choice is stored already, and the replaced options are left out. A Select that names
  * its own key in `from` reads its choice again while another option it replaced is stored. A Number that was a Text
- * reads its stored string as a number. A Rows number column counts whole things, so a stored fraction is rounded down.
+ * reads its stored string as a number. A Rows number column counts whole things, so a stored fraction is rounded down,
+ * and a cell of a column the list has retired is left out.
  */
 export function readLegacy<T extends Record<string, OptionValue | undefined>>(defs: PluginOptionDef[], stored: T): T {
     const out: Record<string, OptionValue | undefined> = { ...stored }
@@ -335,7 +347,7 @@ export function readLegacy<T extends Record<string, OptionValue | undefined>>(de
         }
         if (def.type === "Rows" && Array.isArray(stored[def.key])) {
             const counts = def.columns.filter(c => c.type === "number").map(c => c.key)
-            out[def.key] = (stored[def.key] as RowValue[]).map(row => wholeCounts(row, counts))
+            out[def.key] = (stored[def.key] as RowValue[]).map(row => withoutColumns(wholeCounts(row, counts), def.retiredColumns ?? []))
             const column = def.columns.find(c => c.type === "castle" && c.legacyKingdom)
             if (column?.type === "castle" && column.legacyKingdom) {
                 const old = column.legacyKingdom
@@ -427,6 +439,13 @@ function checkRow(columns: RowColumn[], row: unknown, where: string): RowValue {
     for (const column of columns) {
         const cell = parsed.data[column.key]
         const at = `${where}.${column.key}`
+        if (cell === undefined && mayBeEmpty(columns, column, parsed.data))
+            continue
+        if (column.type === "checkbox") {
+            if (typeof cell !== "boolean")
+                throw new PluginSettingsError({ code: "PLUGIN_OPTION_BOOLEAN", params: { where: at } })
+            continue
+        }
         if (column.type === "choice") {
             if (!Number.isInteger(cell) || (cell as number) < 0 || (cell as number) >= column.selection.length)
                 throw new PluginSettingsError({ code: "PLUGIN_OPTION_CHOICE", params: { where: at, last: column.selection.length - 1 } })

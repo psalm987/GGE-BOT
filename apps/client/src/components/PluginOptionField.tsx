@@ -253,6 +253,9 @@ function Rows({ columns, castles, scope, ordered = false, value = [], onChange, 
             else next[key] = cell
             return next
         }))
+    const { componentDisabled: disabled } = ConfigProvider.useConfig()
+    /** A number that a ticked box of its row stands in for. It keeps its value for when the box is unticked. */
+    const replaced = (c: RowColumn, row: RowValue) => columns.some(other => other.type === "checkbox" && other.insteadOf === c.key && row[other.key] === true)
     const [said, say] = useState("")
     const body = useRef<HTMLDivElement>(null)
     /** A row by its first choice, such as the currency it pays with, or else by its number. */
@@ -276,7 +279,7 @@ function Rows({ columns, castles, scope, ordered = false, value = [], onChange, 
     const narrow = Grid.useBreakpoint().md === false && ordered
     const boxed = narrow || columns.length > MAX_TABLE_COLUMNS
     const template = boxed ? `repeat(auto-fill, minmax(${narrow ? 120 : 150}px, 1fr))`
-        : `${columns.map(c => c.type === "number" ? "minmax(96px, 0.6fr)" : "minmax(120px, 1fr)").join(" ")} ${ordered ? 132 : 44}px`
+        : `${columns.map(c => c.type === "checkbox" ? "minmax(56px, auto)" : c.type === "number" ? "minmax(96px, 0.6fr)" : "minmax(120px, 1fr)").join(" ")} ${ordered ? 132 : 44}px`
     const rowStyle: CSSProperties = boxed
         ? { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "end", padding: 12, border: `1px solid ${palette.rule}`, borderRadius: 8 }
         : { display: "grid", gridTemplateColumns: template, gap: 8, alignItems: "center" }
@@ -300,8 +303,9 @@ function Rows({ columns, castles, scope, ordered = false, value = [], onChange, 
                                         {boxed && <span aria-hidden style={cellName}>{header(c)}</span>}
                                         {c.type === "castle" ? <CastleSelect castles={castles} aria-label={label} style={boxed ? { width: "100%" } : undefined} value={row[c.key] as CastleRef | undefined} onChange={v => set(index, c.key, v)} />
                                             : c.type === "kingdom" ? <KingdomSelect label={label} value={row[c.key] as number | undefined} exclude={c.exclude} onChange={v => set(index, c.key, v)} />
-                                            : c.type === "number" ? <InputNumber aria-label={label} min={c.min} max={c.max} precision={0} value={row[c.key] as number | undefined} style={{ width: "100%" }}
+                                            : c.type === "number" ? <InputNumber aria-label={label} min={c.min} max={c.max} precision={0} value={row[c.key] as number | undefined} style={{ width: "100%" }} disabled={disabled || replaced(c, row)}
                                                 onChange={v => set(index, c.key, v ?? undefined)} />
+                                            : c.type === "checkbox" ? <Checkbox aria-label={label} checked={row[c.key] === true} onChange={event => set(index, c.key, event.target.checked || undefined)} style={{ minHeight: 44, alignItems: "center" }} />
                                             : c.type === "choice" ? <Select aria-label={label} value={row[c.key] as number | undefined} style={{ width: "100%" }} onChange={v => set(index, c.key, v)}
                                                 options={c.selection.map((choice, value) => ({ value, label: tb(choice, { defaultValue: choice }) }))} />
                                             : <ItemSelect kinds={COLUMN_KINDS[c.type]} source={c.source} label={label} value={row[c.key] as number | undefined} onChange={v => set(index, c.key, v)} />}

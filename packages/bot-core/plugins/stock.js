@@ -45,7 +45,8 @@ function orderOf(slot) {
 const isBareSlot = slot => Object.keys(slot).every(key => key == "SI") && Object.keys(slot.SI ?? {}).every(key => key == "RUT" || key == "VIP")
 
 /**
- * What an `spl` reply says about a queue: the orders waiting or in production, the slots that are free to fill
+ * What an `spl` reply says about a queue: the orders waiting or in production (`orders` how many of each item, `batches`
+ * how many orders of it), the slots that are free to fill
  * (the rule the old barracks plugin used: no order in it and not locked, `SI.RUT` 0), and the seconds left on the
  * order in production. `PS`, the order in production, counts when it parses. The queue is `unknown` when the reply
  * has no `QS` or an occupied slot's order can't be read, since what it holds can't be counted then.
@@ -55,8 +56,11 @@ const isBareSlot = slot => Object.keys(slot).every(key => key == "SI") && Object
  * A slot with anything more in it is not counted, so a shape nobody has seen never reads as room.
  */
 function parseQueue(reply) {
-    const orders = new Map()
-    const add = order => orders.set(order.wodID, (orders.get(order.wodID) ?? 0) + order.amount)
+    const orders = new Map(), batches = new Map()
+    const add = order => {
+        orders.set(order.wodID, (orders.get(order.wodID) ?? 0) + order.amount)
+        batches.set(order.wodID, (batches.get(order.wodID) ?? 0) + 1)
+    }
     let freeSlots = 0, emptySlots = 0
     let unknown = !Array.isArray(reply.QS)
     for (const slot of Array.isArray(reply.QS) ? reply.QS : []) {
@@ -82,7 +86,7 @@ function parseQueue(reply) {
         add(producing)
     else if (busy)
         unknown = true
-    return { orders, freeSlots, emptySlots, psIdle: !busy, unknown, seconds: Number.isFinite(Number(reply.TCT)) ? Number(reply.TCT) : undefined }
+    return { orders, batches, freeSlots, emptySlots, psIdle: !busy, unknown, seconds: Number.isFinite(Number(reply.TCT)) ? Number(reply.TCT) : undefined }
 }
 
 /** The list as the game sends it for the castle the bot is in, or undefined when it doesn't answer. */
@@ -96,7 +100,7 @@ async function askQueue(list) {
  * Reads `castle`'s production queue for `list` (the tools' by default). The queue belongs to the castle the bot is in,
  * so call this from inside setCastle. The castle's join carries its lists, as Lazy Lord reads them, so the bot asks
  * with `spl` only when the join didn't carry this one or the list changed since. Resolves to
- * `{ freeSlots, emptySlots, psIdle, seconds, unknown }`, or undefined when the game doesn't answer.
+ * `{ batches, freeSlots, emptySlots, psIdle, seconds, unknown }`, or undefined when the game doesn't answer.
  */
 async function readQueue(castle, list = TOOLS_LIST) {
     const joined = castleQueue(castle.kingdomID, castle.id, list)
@@ -104,11 +108,11 @@ async function readQueue(castle, list = TOOLS_LIST) {
     const reply = fresh ? joined.spl : await askQueue(list)
     if (!reply)
         return
-    const { orders, freeSlots, emptySlots, psIdle, seconds, unknown } = parseQueue(reply)
+    const { orders, batches, freeSlots, emptySlots, psIdle, seconds, unknown } = parseQueue(reply)
     if (unknown)
         console.warn("stockQueueUnknown", castleKey(castle), JSON.stringify(reply))
     queues.set(queueKey(castle, list), { readAt: fresh ? joined.at : Date.now(), orders })
-    return { freeSlots, emptySlots, psIdle, seconds, unknown }
+    return { batches, freeSlots, emptySlots, psIdle, seconds, unknown }
 }
 
 /** Counts an order the bot just queued, until the next read of that queue replaces it. */

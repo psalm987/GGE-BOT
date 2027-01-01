@@ -15,6 +15,7 @@ import { LiveCastles, LiveDefence, LiveMarches } from "./pages/LiveView.tsx"
 import { LiveMap } from "./pages/LiveMap.tsx"
 import { Logs } from "./pages/Logs.tsx"
 import { ModuleView } from "./pages/Module.tsx"
+import { RunningPlugins } from "./pages/RunningPlugins.tsx"
 import { AccountSettingsTab, RunHistoryTab, ScheduleTab } from "./pages/SystemSettings.tsx"
 import { StoreShopPage } from "./store/StoreShopPage.tsx"
 import { Trackers } from "./pages/Trackers.tsx"
@@ -30,6 +31,7 @@ export const PAGE_BODIES: Record<string, ComponentType | Record<string, Componen
     live: { castles: LiveCastles, marches: LiveMarches, defence: LiveDefence, map: LiveMap },
     ...Object.fromEntries(COMMAND_PAGES.filter(page => page.moduleGroup).map(page => [page.key, Object.fromEntries(page.tabs!.map(tab => [tab.key, moduleBody(tab.module!)]))])),
     store: Object.fromEntries(StoreShopId.options.map(shop => [shop, storeBody(shop)])),
+    running: RunningPlugins,
     presets: VirtualPresets,
     discord: { attacks: moduleBody("discord-attacks"), events: moduleBody("discord-events") },
     "event-worlds": { "beyond-the-horizon": BeyondTheHorizon, "jade-desert": JadeDesert, "outer-realms": OuterRealms },

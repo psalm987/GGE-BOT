@@ -42,7 +42,7 @@ test("a queue is read into per-tool totals, locked and occupied slots are not fr
         { SI: { RUT: 1 } },
         { SI: { RUT: 0 } },
     ] })
-    expect(queue).toEqual({ orders: new Map([[614, 100]]), freeSlots: 1, emptySlots: 1, psIdle: true, unknown: false, seconds: 120 })
+    expect(queue).toEqual({ orders: new Map([[614, 100]]), batches: new Map([[614, 2]]), freeSlots: 1, emptySlots: 1, psIdle: true, unknown: false, seconds: 120 })
 })
 
 test("queued tools count for half an hour, then drop out so tools that finished aren't counted twice", () => {
@@ -78,7 +78,7 @@ const captured = require("./fixtures/protocol/daily-20261121.json")
 test("a queue as the game sent it: the order in production is WID and TUA, and a bare slot with RUT -1 is room", () => {
     const { mod } = account()
     const queue = mod.parseQueue(captured.bup_2.reply.payload.spl)
-    expect(queue).toEqual({ orders: new Map([[614, 1]]), freeSlots: 2, emptySlots: 2, psIdle: false, unknown: false, seconds: 57 })
+    expect(queue).toEqual({ orders: new Map([[614, 1]]), batches: new Map([[614, 1]]), freeSlots: 2, emptySlots: 2, psIdle: false, unknown: false, seconds: 57 })
 })
 
 test("nothing in production is an empty PS, and a slot with more than its lock state is never counted as room", () => {
@@ -106,7 +106,7 @@ test("a queue the castle's join carried is read from the join, with no spl sent"
     const { bot, mod, dcl } = account()
     dcl([{ KID: 0, AI: [{ AID: 10, AC: [] }] }])
     joinCastle10(bot)
-    expect(await mod.readQueue({ kingdomID: 0, id: 10 }, 1)).toEqual({ freeSlots: 1, emptySlots: 1, psIdle: false, seconds: 40, unknown: false })
+    expect(await mod.readQueue({ kingdomID: 0, id: 10 }, 1)).toEqual({ batches: new Map([[614, 1]]), freeSlots: 1, emptySlots: 1, psIdle: false, seconds: 40, unknown: false })
     expect(spls(bot)).toEqual([])
     expect(mod.toolStock(614).queued).toBe(5)
 })

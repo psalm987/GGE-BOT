@@ -55,6 +55,7 @@ Choose anywhere on a card, or its {% ui key="client:dashboard.card.open" /%} but
 
 - {% ui key="client:nav.accounts" /%}, which takes you back to all your accounts.
 - {% ui key="client:modules.live-view.name" /%}, the page an account opens on.
+- [{% ui key="client:nav.running" /%}](#running), every plugin that is on for the account.
 - A page for each group of {% term id="module" %}modules{% /term %}: {% ui key="client:automation.group.attacks" /%}, {% ui key="client:automation.group.defense" /%}, {% ui key="client:automation.group.pvp" /%}, {% ui key="client:automation.group.shops" /%}, {% ui key="client:automation.group.utility" /%} and {% ui key="client:automation.group.account" /%}.
 - {% ui key="client:modules.virtual-presets.name" /%}, {% ui key="client:nav.discord" /%} and {% ui key="client:nav.eventWorlds" /%}.
 - [{% ui key="client:nav.store" /%}](/war-room/store/), [{% ui key="client:nav.trackers" /%}](/war-room/trackers/) and [{% ui key="client:nav.logs" /%}](/war-room/logs/).
@@ -69,6 +70,15 @@ A few places worth knowing:
 - {% ui key="client:nav.logs" /%}: this account's {% term id="log" %}log{% /term %} lines, live, and its {% ui key="client:drawer.runHistory" /%}: the last 20 runs, with when each started, how long it ran and why it ended. See [the Logs page](/war-room/logs/#account-logs).
 - {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.accountSettings" /%}: the pause between attacks, the **Daily attack limit**, which {% term id="time-skip" %}time skips{% /term %} the bot may use, the **Shutoff timer**, and whether the bot may read [gge-tracker.com timetables](#gge-tracker).
 - {% ui key="common:nav.settings" /%}, tab {% ui key="client:drawer.schedule" /%}: turn on {% ui key="client:schedule.toggle" /%} to let the bot work only inside the windows you set.
+
+## Turn plugins off in one place {% #running %}
+
+{% ui key="client:nav.running" /%} lists every {% term id="plugin" %}plugin{% /term %} that is on for the account, whatever page its settings are on. Each row shows what the plugin is doing now, and {% ui key="common:nav.settings" /%} takes you to its own page.
+
+1. Turn off the switch of each plugin you don't want.
+2. Choose {% ui key="client:panel.save" /%}. Your choices for the plugin stay saved for the next time you turn it on.
+
+A plugin you turned off leaves the list after you save. Turn it on again from its own page.
 
 ## Copy settings to another account {% #settings-file %}
 

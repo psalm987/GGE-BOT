@@ -44,6 +44,7 @@ export const COMMAND_PAGES: readonly PageDef[] = [
             { key: "map", label: client("modules.live-map.name"), module: "live-map" },
         ],
     },
+    { key: "running", label: client("nav.running"), description: client("running.intro"), icon: game("cog") },
     modulePage("offense", "attacks", "attacks", "crossed-axes"),
     modulePage("defense", "defense", "defense", "siren"),
     modulePage("pvp", "pvp", "pvp", "sword-clash"),

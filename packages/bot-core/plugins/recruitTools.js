@@ -1,16 +1,24 @@
-const rowColumns = (item, batch) => [
+/** Troops have no stock to stop at: the barracks are kept full. `maxBatch` ticked orders all that a slot takes. */
+const TROOP_COLUMNS = [
     { key: "castle", type: "castle" },
-    { key: item, type: item, source: "make" },
-    { key: "stock", type: "number", min: 1, max: 2_000_000_000, default: 1000 },
-    { key: "batch", type: "number", min: 1, max: batch, default: Math.min(100, batch) },
+    { key: "troop", type: "troop", source: "make" },
+    { key: "batch", type: "number", min: 1, max: 100_000, default: 100 },
+    { key: "maxBatch", type: "checkbox", insteadOf: "batch" },
 ]
 
 /** One order holds at most this many tools bought with coins or resources (docs/protocol/tools.md). */
 const MAX_TOOLS_PER_ORDER = 80
 
+const TOOL_COLUMNS = [
+    { key: "castle", type: "castle" },
+    { key: "tool", type: "tool", source: "make" },
+    { key: "stock", type: "number", min: 1, max: 2_000_000_000, default: 1000 },
+    { key: "batch", type: "number", min: 1, max: MAX_TOOLS_PER_ORDER, default: MAX_TOOLS_PER_ORDER },
+]
+
 const optionDefs = [
-    { type: "Rows", key: "troopTargets", columns: rowColumns("troop", 100_000), default: [] },
-    { type: "Rows", key: "toolStockTargets", columns: rowColumns("tool", MAX_TOOLS_PER_ORDER), default: [] },
+    { type: "Rows", key: "troopTargets", columns: TROOP_COLUMNS, retiredColumns: ["stock"], default: [] },
+    { type: "Rows", key: "toolStockTargets", columns: TOOL_COLUMNS, default: [] },
     { type: "Number", key: "coinFloor", min: 0, max: 2_147_483_647, step: 1000, unit: "coins", default: 100_000 },
     { type: "Number", key: "resourceFloor", min: 0, max: 100_000_000, step: 1000, default: 0 },
     { type: "Checkbox", key: "supplyTools", default: false },
@@ -34,7 +42,7 @@ const { askAllianceHelp, HELP_RECRUIT } = require("../allianceHelp.js")
 const { gatesPaidFor } = require("../openGate.js")
 const { versionGroups } = require("../gameItems.js")
 const { PRODUCERS, recruitRules } = require("../recruitable.js")
-const { heldBerimondTitles } = require("../berimondTitles.js")
+const { heldTitles } = require("../heldTitles.js")
 const { supply, GOODS } = require("../castleSupply.js")
 const { craftFor } = require("./refineryToolsmith.js")
 const paths = require("../paths.js")
@@ -52,10 +60,15 @@ const units = new Map(loadItem("units").map(unit => [Number(unit.wodID), unit]))
 const asRows = value => Array.isArray(value) ? value : []
 const asNumber = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Number(value) : fallback
 
-/** The rows the player set. A count saved with a fraction is rounded up: the game refuses to make half a unit (INVALID_PARAMETER_VALUE). */
+/**
+ * The rows the player set. A count saved with a fraction is rounded up: the game refuses to make half a unit
+ * (INVALID_PARAMETER_VALUE). A troop row has no stock to reach, and one on Max has no batch of its own.
+ */
 function targetRows() {
     const read = (list, key, item) => asRows(pluginOptions[key]).map(row => ({
-        list, wodID: Number(row[item]), ref: row.castle, stock: Math.ceil(Number(row.stock)), batch: Math.ceil(Number(row.batch)),
+        list, wodID: Number(row[item]), ref: row.castle,
+        stock: list == UNITS_LIST ? Infinity : Math.ceil(Number(row.stock)),
+        batch: row.maxBatch === true ? Infinity : Math.ceil(Number(row.batch)),
     }))
     return [...read(UNITS_LIST, "troopTargets", "troop"), ...read(TOOLS_LIST, "toolStockTargets", "tool")]
         .filter(row => units.has(row.wodID) && row.stock > 0 && row.batch > 0 && Number.isInteger(row.ref?.kingdom) && Number.isInteger(row.ref?.id))
@@ -76,13 +89,23 @@ const titles = loadItem("titles")
 const rules = recruitRules({ buildings: loadItem("buildings"), researches: loadItem("researches"), sceatSkills: loadItem("sceatSkills"), titles })
 /**
  * The account's Sceat skills (`skl` SIDS) and bought research (`rei` BR) as the game last listed them, at login or when
- * asked, and the Berimond titles it holds once the game has sent its Berimond points and rank; undefined before.
+ * asked, and the titles it holds of each type once the game has sent its points and rank there; undefined before.
  */
-const known = { skills: undefined, research: undefined, titles: undefined }
-const berimond = { points: undefined, rank: undefined }
-const readTitles = () => Number.isFinite(berimond.points) && Number.isFinite(berimond.rank) && (known.titles = heldBerimondTitles(titles, berimond))
-xtHandler.on("ufp", reply => reply?.CFP !== undefined && (berimond.points = Number(reply.CFP), readTitles()))
-xtHandler.on("uar", reply => reply?.BTM?.CTXT !== undefined && (berimond.rank = Number(reply.BTM.CTXT), readTitles()))
+const known = { skills: undefined, research: undefined, titles: {} }
+const standing = { FACTION: {}, FAME: {} }
+function readStanding(type, field, value) {
+    if (value === undefined)
+        return
+    standing[type][field] = Number(value)
+    if (Number.isFinite(standing[type].points) && Number.isFinite(standing[type].rank))
+        known.titles[type] = heldTitles(titles, type, standing[type])
+}
+xtHandler.on("ufp", reply => readStanding("FACTION", "points", reply?.CFP))
+xtHandler.on("ufa", reply => readStanding("FAME", "points", reply?.CF))
+xtHandler.on("uar", reply => {
+    readStanding("FACTION", "rank", reply?.BTM?.CTXT)
+    readStanding("FAME", "rank", reply?.FTM?.CTXT)
+})
 xtHandler.on("skl", reply => Array.isArray(reply?.SIDS) && (known.skills = reply.SIDS.map(Number)))
 xtHandler.on("rei", reply => Array.isArray(reply?.BR) && (known.research = reply.BR.map(Number)))
 /** The account as recruitable.js reads it: what the game listed and every castle the bot knows. */
@@ -101,6 +124,15 @@ function withVersionFor(row, castle) {
     const { enabled, disabled } = rules.effectsIn(castle, account())
     const wodID = candidates.findLast((id, i) => i > 0 && enabled.has(id) && !disabled.has(id)) ?? candidates[0]
     return wodID == row.wodID ? row : { ...row, wodID, unit: units.get(wodID) }
+}
+
+/** The highest lower level of a troop that `castle` can make while the account doesn't hold the title that unlocks `row`'s, or undefined. */
+function lowerLevelFor(row, castle) {
+    const level = unit => Number(unit.level) || 0
+    return [...units.values()]
+        .filter(unit => unit.type === row.unit.type && unit.name === row.unit.name && level(unit) < level(row.unit) && orderOf(unit).list === row.list)
+        .sort((a, b) => level(b) - level(a))
+        .find(unit => !rules.whyNot(unit, castle, account()))
 }
 
 const buildingItems = new Map(loadItem("buildings").filter(building => building.name in PRODUCERS).map(building => [Number(building.wodID), building]))
@@ -140,6 +172,24 @@ function capPerOrder(row, list, castle) {
         return cap
     const { buildingSize, withItems, itemsRead } = bestBarracksSlot(castle)
     return itemsRead ? Math.min(cap, withItems) : Math.min(cap, buildingSize)
+}
+
+/** What one order on Max holds in a castle whose barracks the bot can't see: a slot of the smallest barracks. */
+const UNSEEN_SLOT = 80
+
+/** Row -> the count of orders when it last ordered, so that rows with as many batches in the barracks take turns. */
+const lastTurn = new Map()
+let turns = 0
+/**
+ * The row that gets the next free slot. Troops share a castle's barracks: the one with the fewest batches in it, then the
+ * one that has waited longest. Tools are filled in the order of the player's rows, since each stops at its stock.
+ */
+function nextRow(open, rows, list, batches) {
+    if (list == TOOLS_LIST)
+        return open[0]
+    const held = i => batches.get(rows[i].wodID) ?? 0
+    const turn = i => lastTurn.get(rowKey(rows[i])) ?? 0
+    return [...open].sort((a, b) => held(a) - held(b) || turn(a) - turn(b))[0]
 }
 
 /** The reasons already logged for a castle and unit, so a plan that can't be made says so once, not every check. */
@@ -307,12 +357,23 @@ async function cycle(active) {
                         outcomes[i].add(holding)
                         return false
                     }
+                    const key = `${castle.kingdomID}:${castle.id}:${rows[i].wodID}`
                     const verdict = rules.whyNot(rows[i].unit, castle, account())
                     if (!verdict)
                         return true
+                    const lower = verdict.outcome == "researchLocked" && rules.needsTitle(rows[i].unit) && lowerLevelFor(rows[i], castle)
+                    if (lower) {
+                        if (reportedCantMake.get(key) != lower.wodID)
+                            console.log("recruitLowerLevel", rows[i].unit.type, " ", rows[i].unit.level, " → ", lower.level)
+                        reportedCantMake.set(key, lower.wodID)
+                        rows[i] = { ...rows[i], wodID: Number(lower.wodID), unit: lower }
+                        const held = learned.holding(rowKey(rows[i]))
+                        if (held)
+                            outcomes[i].add(held)
+                        return !held
+                    }
                     outcomes[i].add(verdict.outcome)
                     details[i] = verdict
-                    const key = `${castle.kingdomID}:${castle.id}:${rows[i].wodID}`
                     if (reportedCantMake.get(key) != verdict.outcome) {
                         reportedCantMake.set(key, verdict.outcome)
                         console.warn("recruitCantMake", rows[i].unit.type, ...CANT_MAKE_WORDS[verdict.outcome](verdict))
@@ -335,80 +396,89 @@ async function cycle(active) {
                 if (queue.seconds !== undefined && queue.seconds > 0)
                     soonest = Math.min(soonest ?? Infinity, queue.seconds)
                 const room = { idle: queue.psIdle, empty: queue.emptySlots }
-                for (const i of mine) {
+                let batches = queue.batches
+                const open = new Set(mine)
+                while (open.size > 0) {
+                    const i = nextRow([...open], rows, list, batches)
                     const row = rows[i]
+                    /** Ends the row's turn for this check, for `outcome`. */
+                    const close = outcome => {
+                        outcomes[i].add(outcome)
+                        open.delete(i)
+                    }
                     const dryKey = `${castle.id}:${row.wodID}`
-                    const perOrder = capPerOrder(row, list, castle)
-                    for (;;) {
-                        const deficit = row.stock - stock.toolStock(row.wodID, { castle: { kingdom: castle.kingdomID, id: castle.id } }).total - (dryOrdered.get(dryKey) ?? 0)
-                        if (deficit <= 0) {
-                            outcomes[i].add("met")
-                            break
-                        }
-                        if (!room.idle && room.empty == 0) {
-                            outcomes[i].add("queueFull")
-                            break
-                        }
-                        const { count, blocker } = affordable(row.unit, castle)
-                        const amount = Math.min(row.batch, deficit, perOrder, count)
-                        if (!(amount > 0)) {
-                            outcomes[i].add(blocker)
-                            break
-                        }
-                        if (!active())
-                            return
-                        if (list == UNITS_LIST && gatesPaidFor(castle)) {
-                            console.log("gatesOpenNoSoldiers", castle.kingdomID, castle.id)
-                            outcomes[i].add("gatesOpen")
-                            break
-                        }
-                        const order = { LID: list, WID: row.wodID, AMT: amount, PO: -1, PWR: 0, SK: CLIENT_SK, SID: castle.kingdomID, AID: castle.id }
-                        if (dryRun) {
-                            console.log("dryRunBup", JSON.stringify(order))
-                            dryOrdered.set(dryKey, (dryOrdered.get(dryKey) ?? 0) + amount)
-                            if (room.idle)
-                                room.idle = false
-                            else
-                                room.empty--
-                        } else {
-                            const { reply, result } = await ask("bup", order)
-                            if (result !== 0) {
-                                console.warn("recruitToolsRefused", JSON.stringify(order), " ", result === undefined ? "TIMED_OUT" : err[result] ?? result)
-                                const outcome = BUP_REFUSALS[result] ?? "refused"
-                                learned.refused(rowKey(row), outcome, amount)
-                                outcomes[i].add(outcome)
-                                if (outcome == "levelLocked")
-                                    console.warn("recruitToolsLevelLocked", String(row.unit.type))
-                                if (outcome == "queueFull") {
-                                    room.idle = false
-                                    room.empty = 0
-                                }
-                                break
-                            }
-                            learned.accepted(rowKey(row))
-                            if (!took(room, reply, order)) {
-                                console.warn("recruitToolsQueueUnknown", castle.kingdomID, castle.id, list, JSON.stringify(reply.spl))
-                                outcomes[i].add("queueUnknown")
+                    const deficit = row.stock - stock.toolStock(row.wodID, { castle: { kingdom: castle.kingdomID, id: castle.id } }).total - (dryOrdered.get(dryKey) ?? 0)
+                    if (deficit <= 0) {
+                        close("met")
+                        continue
+                    }
+                    if (!room.idle && room.empty == 0) {
+                        close("queueFull")
+                        continue
+                    }
+                    const { count, blocker } = affordable(row.unit, castle)
+                    const perOrder = Math.min(row.batch, capPerOrder(row, list, castle))
+                    const amount = Math.min(perOrder == Infinity ? UNSEEN_SLOT : perOrder, deficit, count)
+                    if (!(amount > 0)) {
+                        close(blocker)
+                        continue
+                    }
+                    if (!active())
+                        return
+                    if (list == UNITS_LIST && gatesPaidFor(castle)) {
+                        console.log("gatesOpenNoSoldiers", castle.kingdomID, castle.id)
+                        close("gatesOpen")
+                        continue
+                    }
+                    const order = { LID: list, WID: row.wodID, AMT: amount, PO: -1, PWR: 0, SK: CLIENT_SK, SID: castle.kingdomID, AID: castle.id }
+                    if (dryRun) {
+                        console.log("dryRunBup", JSON.stringify(order))
+                        dryOrdered.set(dryKey, (dryOrdered.get(dryKey) ?? 0) + amount)
+                        batches = new Map(batches).set(row.wodID, (batches.get(row.wodID) ?? 0) + 1)
+                        if (room.idle)
+                            room.idle = false
+                        else
+                            room.empty--
+                    } else {
+                        const { reply, result } = await ask("bup", order)
+                        if (result !== 0) {
+                            console.warn("recruitToolsRefused", JSON.stringify(order), " ", result === undefined ? "TIMED_OUT" : err[result] ?? result)
+                            const outcome = BUP_REFUSALS[result] ?? "refused"
+                            learned.refused(rowKey(row), outcome, amount)
+                            if (outcome == "levelLocked")
+                                console.warn("recruitToolsLevelLocked", String(row.unit.type))
+                            if (outcome == "queueFull") {
                                 room.idle = false
                                 room.empty = 0
-                                break
                             }
-                            if (list == UNITS_LIST)
-                                barracksSeen.set(`${castle.kingdomID}:${castle.id}`, { spl: reply.spl, at: Date.now() })
-                            const after = stock.parseQueue(reply.spl)
-                            room.idle = after.psIdle
-                            room.empty = after.emptySlots
-                            stock.noteQueued(castle, row.wodID, amount, list)
-                            if (reply.gcu)
-                                xtHandler.emit("gcu", reply.gcu)
+                            close(outcome)
+                            continue
                         }
-                        for (const [holder, resource, price] of priceOf(row.unit))
-                            spend(holder, resource, castle, price * amount)
-                        orders++
-                        items += amount
-                        outcomes[i].add("ordered")
-                        await pause(1500, 4000)
+                        learned.accepted(rowKey(row))
+                        if (!took(room, reply, order)) {
+                            console.warn("recruitToolsQueueUnknown", castle.kingdomID, castle.id, list, JSON.stringify(reply.spl))
+                            room.idle = false
+                            room.empty = 0
+                            close("queueUnknown")
+                            continue
+                        }
+                        if (list == UNITS_LIST)
+                            barracksSeen.set(`${castle.kingdomID}:${castle.id}`, { spl: reply.spl, at: Date.now() })
+                        const after = stock.parseQueue(reply.spl)
+                        room.idle = after.psIdle
+                        room.empty = after.emptySlots
+                        batches = after.batches
+                        stock.noteQueued(castle, row.wodID, amount, list)
+                        if (reply.gcu)
+                            xtHandler.emit("gcu", reply.gcu)
                     }
+                    for (const [holder, resource, price] of priceOf(row.unit))
+                        spend(holder, resource, castle, price * amount)
+                    lastTurn.set(rowKey(row), ++turns)
+                    orders++
+                    items += amount
+                    outcomes[i].add("ordered")
+                    await pause(1500, 4000)
                 }
             }
         })
@@ -445,4 +515,19 @@ async function cycle(active) {
     return (soonest !== undefined ? soonest * 1000 : 15 * 60_000) + fewMinutes()
 }
 
-events.once("load", () => chore("recruitTools", cycle, boxMullerRandom(3 * 60_000, 8 * 60_000)))
+/** After a save the bot looks again this soon, not when the order in production is done. */
+const afterSave = () => boxMullerRandom(5_000, 15_000)
+/** The settings the last check started with. Undefined before the first, which a save doesn't bring forward. */
+let checkedWith
+const saved = () => JSON.stringify(pluginOptions)
+
+events.once("load", () => {
+    const wake = chore("recruitTools", async active => {
+        checkedWith = saved()
+        const next = await cycle(active)
+        return next !== undefined && saved() != checkedWith ? afterSave() : next
+    }, boxMullerRandom(3 * 60_000, 8 * 60_000))
+    const onSave = () => checkedWith !== undefined && saved() != checkedWith && wake(afterSave())
+    events.on("configModified", onSave)
+    events.once("unload", () => events.off("configModified", onSave))
+})

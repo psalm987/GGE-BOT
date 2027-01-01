@@ -1,6 +1,6 @@
 ---
 title: Recruit, tools and heal
-description: Keep each castle's troops and tools at the stock you set. The bot orders from the barracks and workshops with coins and resources, never rubies.
+description: Keep your barracks recruiting the troops you pick, and each castle's tools at the stock you set. The bot pays with coins and resources, never rubies.
 appRoute: /a/:accountId/production
 plugin: recruitTools
 sources:
@@ -12,7 +12,7 @@ sources:
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="healing-shield" size=32 /%}Never run short of troops again. The **Recruit and tools** {% term id="plugin" %}plugin{% /term %} keeps each castle's troops and {% term id="tool" %}tools{% /term %} at the stock you set. When a castle has fewer than your target, the bot orders more from that castle's barracks or workshop.
+{% icon id="healing-shield" size=32 /%}Never run short of troops again. The **Recruit and tools** {% term id="plugin" %}plugin{% /term %} keeps your barracks busy with the troops you pick. It also keeps each castle's {% term id="tool" %}tools{% /term %} at the stock you set, and orders more from the workshop when a castle has fewer.
 
 {% terms_on_page /%}
 
@@ -20,22 +20,38 @@ It pays only with coins and resources, never with {% term id="ruby" %}rubies{% /
 
 ## How it works {% #how-it-works %}
 
-1. A few minutes after your bot signs in, it reads the stock of every castle in your targets.
-2. It counts what each castle holds: troops and tools at home, in production, in the queue, and out on marches.
-3. If a castle holds fewer than your target, the bot orders the difference. Each order holds at most the **Per order** amount.
+1. A few minutes after your bot signs in, it visits every castle in your two lists.
+2. For troops, it fills every free barracks slot, however many troops the castle already holds. It goes on for as long as the plugin is on.
+3. For tools, it counts what the castle holds at home, in production, in the queue and out on marches. If that is fewer than your **Stock**, the bot orders the difference, at most the **Per order** amount at a time.
 4. It orders only when the barracks or workshop has a free queue slot. It never unlocks a slot with rubies.
 5. Before each order, it checks your coin and {% term id="resource-floor" %}resource floors{% /term %}. If an order would take you below a floor, it waits.
-6. When the order in production finishes, the bot checks again. If nothing is in production, it checks again in about 15 minutes.
+6. When the order in production finishes, the bot checks again. If nothing is in production, it checks again in about 15 minutes. When you save new settings, it checks within about 15 seconds.
 
-## Set your targets {% #targets %}
+## Choose your troops {% #targets %}
 
-**Troop targets** and **Tool targets** are tables. Choose **Add row** and fill in every column:
+**Troops to recruit** is a table. Choose **Add row** and fill in the row:
+
+- **Castle** is the castle that recruits.
+- **Troop** is what to recruit. The list shows only troops paid with coins.
+- **Per order** is how many to recruit in one order. An order never holds more than one barracks slot takes, counting the build items fitted in the barracks.
+- **Max** recruits as many as one barracks slot takes, so you don't need a number in **Per order**. Clear the box to use your number again.
+
+Two or more troops in the same castle take turns, so each gets its share of the slots.
+
+There is no stock to reach. To stop recruiting a troop, remove its row or turn the plugin off. Your coin floor still applies.
+
+### Troops that need a title {% #titles %}
+
+A {% term id="berimond" %}Berimond{% /term %} title or a {% term id="glory" %}glory{% /term %} title unlocks some level 11 troops, such as the Scaleshard Marksman. The bot recruits them while your account holds the title. If you lose the title, it recruits the next lower level your castle can make, such as level 10, and writes that to the {% term id="log" %}log{% /term %}. When the title comes back, it returns to level 11.
+
+## Choose your tools {% #tools %}
+
+**Tool targets** is a table too. Fill in every column:
 
 - **Castle** is the castle that keeps the stock.
-- **Troop** or **Tool** is what to keep. The list shows only troops paid with coins, and only tools paid with coins or resources.
-  A troop that a {% term id="berimond" %}Berimond{% /term %} title unlocks, such as the level 11 Scaleshard Marksman, is in the list. The bot orders it only while your account holds that title.
+- **Tool** is what to keep. The list shows only tools paid with coins or resources.
 - **Stock** is how many the castle should hold.
-- **Per order** is the most the bot orders at one time. A tool order holds at most 80. A troop order holds at most what one barracks slot takes, counting the build items fitted in the barracks.
+- **Per order** is the most the bot orders at one time, up to 80.
 
 The castle list is empty until your bot has signed in once. Start the bot, wait for it to sign in, then come back to add rows.
 
@@ -85,7 +101,7 @@ To change these settings, [open the account](/war-room/dashboard/#open-account) 
 
 While the bot is running, the {% ui key="client:module.status" /%} card at the top of the module's tab tells you what the plugin is doing now:
 
-- **Every target is met.** The bot waits until a stock drops below its target.
+- **Every target is met.** The bot waits until a tool's stock drops below its target.
 - **The production queue is full.** The bot waits for a free slot.
 - **Ordering** an item **would take you under your coin floor.** The bot waits until your coins are above the floor again.
 - **Not enough resources to order** an item. The bot waits until the castle has resources above your floor.

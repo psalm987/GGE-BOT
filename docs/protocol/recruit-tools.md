@@ -80,6 +80,7 @@ When an order finishes the game pushes `rue {"AID", "SID", "WID", "NUA", "RUA"}`
 5. It keeps the account's coins above the coin floor and each castle resource above the resource floor. Components and dragon goods have no floor.
 6. It never sends `ups`, which unlocks a slot for rubies.
 7. It never orders a unit that the castle's recruit or produce list would leave out, by the rules in [What Recruit and tools skips](#what-recruit-and-tools-skips).
+8. Troops have no stock target: it fills every free barracks slot. With several troop rows in a castle, the next slot goes to the troop with the fewest orders in the queue, then to the one that ordered longest ago. Tools are ordered row by row up to their stock.
 
 ## How big one troop order is
 
@@ -199,7 +200,7 @@ Whether the game refuses a `bup` for a troop its list does not show is not known
 | `noBuilding`, `buildingLevel` | The castle has the building, at the unit's `buildingLevel` or higher | The castle's `gca.BD` in the join |
 | `researchUnknown` | The game has listed the account's research and Sceat skills, when research decides the unit: a `researchLocked` unit, or one that some research or skill enables or disables | `rei` BR and `skl` SIDS, which `gbd` carries at login |
 | `researchReplaced` | No research, Sceat skill or building of the account disables it (`84&<wodID>`) | Research 41 holds `46&628,84&602`: it enables the Veteran spearman and disables the Spearman |
-| `researchLocked` | A `researchLocked` unit is enabled (`46&<wodID>`) by research, a Sceat skill or a building of the account | Research 331 enables the Veteran halberdier level 1 (2000) |
+| `researchLocked` | A `researchLocked` unit is enabled (`46&<wodID>`) by research, a Sceat skill, a title or a building of the account. A troop whose missing title is the cause is ordered at the highest lower level the castle can make | Research 331 enables the Veteran halberdier level 1 (2000) |
 | `notOffered` | The building at the castle's level lists the unit in `unlockIDs`, or something of the account enables it | A level 6 barracks lists 308 and not 604 |
 | `palaceLocked` | A unit with `palaceLockedByKID` needs a castle of the account in that kingdom with a building whose `palaceUnlockID` lists it, and is made only in that kingdom | The Great Empire palace (224) lists 664, 672, 686 and 687 |
 
