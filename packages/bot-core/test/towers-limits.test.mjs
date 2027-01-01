@@ -149,8 +149,7 @@ describe("what a waiting kingdom says", () => {
         await run(MINUTE)
         expect(game.sent).toEqual([])
         expect(last(game)).toMatchObject({ state: "waiting", reasonKey: "statusCampPlanShort", params: { castle: "Ironhold", items: `#${LADDER}` } })
-        expect(console.warn).toHaveBeenCalledWith("armyPlanShort", `#${LADDER}`)
-        expect(game.lines).toEqual([])
+        expect(game.lines).toEqual([["attackBarronsGreatEmpire", 1, ["armyPlanShort", `#${LADDER} (Ironhold)`]]])
     })
 })
 

@@ -55,9 +55,11 @@
   "commander_conflict.notSkipping": "Het spel blijft de aanvallen van de bot met hen weigeren, en 3 weigeringen in 10 minuten zetten elke aanval 10 minuten op pauze. Zet “Commandanten die buiten de bot worden gebruikt met rust laten” aan in Accountinstellingen, of zet de adviseur uit.",
   "troops_short.title": "{{plugin}} heeft te weinig troepen of gereedschap op {{accountName}}",
   "troops_short.body": "Er is al minstens 30 minuten geen aanval vertrokken uit {{castle}}.",
+  "troops_short.bodyLasting": "Er is al minstens 3 dagen geen aanval vertrokken uit {{castle}}.",
   "troops_short.missing": "Het kasteel heeft hier te weinig van voor het golvenplan: {{list}}.",
   "troops_short.advice": "Hij gaat vanzelf verder zodra het kasteel genoeg heeft.",
   "troops_short.several.title": "Meerdere aanvalsplugins hebben te weinig troepen of gereedschap op {{accountName}}",
   "troops_short.several.body": "Ze hebben al minstens 30 minuten geen aanval verstuurd. Elke plugin, het kasteel en wat er ontbreekt: {{list}}.",
+  "troops_short.several.bodyLasting": "Ze hebben al minstens 3 dagen geen aanval verstuurd. Elke plugin, het kasteel en wat er ontbreekt: {{list}}.",
   "troops_short.several.advice": "Ze gaan vanzelf verder zodra hun kastelen genoeg hebben."
 }

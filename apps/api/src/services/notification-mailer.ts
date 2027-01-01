@@ -1,7 +1,7 @@
 import { and, eq, gt, inArray, sql } from "drizzle-orm"
 import type { FastifyBaseLogger } from "fastify"
 import { serverT } from "@gge/i18n/server"
-import { notificationPrefs, notificationText, type EmailState } from "@gge/contracts"
+import { notificationPrefs, notificationText, type EmailState, type NotificationContent } from "@gge/contracts"
 import { notifications, toNotification, users, type Db } from "@gge/db"
 import { emailLocale, sendEmail } from "./email.ts"
 import type { Mailer } from "./mailer.ts"
@@ -21,6 +21,9 @@ export const MAIL_WORKER = {
 }
 
 type Row = typeof notifications.$inferSelect
+
+/** A shortage of troops comes and goes, so only the notice that it has lasted 3 days is emailed. */
+const staysInBell = ({ kind, data }: NotificationContent) => kind === "troops_short" && !data.lasting
 
 /**
  * Emails players about their new notifications, one digest per player per round.
@@ -58,8 +61,10 @@ export function createNotificationMailer({ db, mailer, log, clientUrl }: { db: D
             return finish(rows, "skipped", "no verified email")
 
         const prefs = notificationPrefs(user.prefs)
-        const wanted = rows.filter(row => prefs[toNotification(row).kind])
-        await finish(rows.filter(row => !wanted.includes(row)), "skipped", "turned off in the user's settings")
+        const { bellOnly = [], emailed = [] } = Object.groupBy(rows, row => staysInBell(toNotification(row)) ? "bellOnly" : "emailed")
+        await finish(bellOnly, "skipped", "the shortage has not lasted 3 days")
+        const wanted = emailed.filter(row => prefs[toNotification(row).kind])
+        await finish(emailed.filter(row => !wanted.includes(row)), "skipped", "turned off in the user's settings")
 
         const [{ sentToday }] = await db.select({ sentToday: sql<number>`count(*)::int` }).from(notifications)
             .where(and(eq(notifications.userId, userId), eq(notifications.emailState, "sent"), gt(notifications.emailedAt, sql`now() - interval '24 hours'`))) as [{ sentToday: number }]

@@ -40,7 +40,7 @@ const { loadItem } = require("../../paths.js")
 const { reportAction } = require("../../pluginStatus.js")
 const { missingFor } = require("../../army.js")
 const { namesOf } = require("../../itemNames.js")
-const { noteShortage, endShortage, shortageIsNews } = require("../../troopShortage.js")
+const { noteShortage, endShortage, shortageIsNews, sayPlanShort } = require("../../troopShortage.js")
 const { castleName } = require("../../towers.js")
 const stables = loadItem("horses")
 /** The items file's units, for the defence tools a spy report names. */
@@ -659,12 +659,13 @@ function waitForTroops(isOurReturn, timeout = TROOPS_RECHECK_MS) {
 
 /**
  * The plugin in `filename` found too few troops in `castle`: waits for an army of that castle to come home, or `timeout`.
- * The log and the plugin's status say so, and what `plan`, the wave plan sent, lacked: fillFromPlan has logged that already.
+ * The log and the plugin's status say so, and what `plan`, the wave plan sent, lacked.
  * A shortage that lasts is told to the owner.
  */
 function waitForCastleTroops(castle, filename, plan, timeout) {
     const missing = missingFor(plan)
     noteShortage(filename, castle, missing)
+    sayPlanShort(filename, castle, missing)
     if (missing.length > 0)
         statusReporter(filename)("waiting", "statusCampPlanShort", { castle: castleName(castle), items: namesOf(missing).join(", ") })
     else {

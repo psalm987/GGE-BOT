@@ -55,9 +55,11 @@
   "commander_conflict.notSkipping": "Spelet fortsätter att neka bottens anfall med dem, och 3 nekanden på 10 minuter pausar alla anfall i 10 minuter. Slå på ”Lämna anförare som används utanför botten ifred” i Kontoinställningar, eller stäng av rådgivaren.",
   "troops_short.title": "{{plugin}} har ont om trupper eller verktyg på {{accountName}}",
   "troops_short.body": "Det har inte skickat någon attack från {{castle}} på minst 30 minuter.",
+  "troops_short.bodyLasting": "Det har inte skickat någon attack från {{castle}} på minst 3 dagar.",
   "troops_short.missing": "Slottet har för få av dessa för vågplanen: {{list}}.",
   "troops_short.advice": "Det fortsätter av sig självt när slottet har tillräckligt.",
   "troops_short.several.title": "Flera attackplugins har ont om trupper eller verktyg på {{accountName}}",
   "troops_short.several.body": "De har inte skickat någon attack på minst 30 minuter. Varje plugin, dess slott och vad som saknas: {{list}}.",
+  "troops_short.several.bodyLasting": "De har inte skickat någon attack på minst 3 dagar. Varje plugin, dess slott och vad som saknas: {{list}}.",
   "troops_short.several.advice": "De fortsätter av sig själva när slotten har tillräckligt."
 }

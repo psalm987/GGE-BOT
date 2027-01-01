@@ -55,9 +55,11 @@
   "commander_conflict.notSkipping": "Spillet vil fortsette å avvise botens angrep med dem, og 3 avvisninger på 10 minutter setter alle angrep på pause i 10 minutter. Slå på «La kommandanter som brukes utenfor boten være i fred» i Kontoinnstillinger, eller slå av rådgiveren.",
   "troops_short.title": "{{plugin}} mangler tropper eller verktøy på {{accountName}}",
   "troops_short.body": "Den har ikke sendt et angrep fra {{castle}} på minst 30 minutter.",
+  "troops_short.bodyLasting": "Den har ikke sendt et angrep fra {{castle}} på minst 3 dager.",
   "troops_short.missing": "Slottet har for få av disse til bølgeplanen: {{list}}.",
   "troops_short.advice": "Den fortsetter av seg selv når slottet har nok.",
   "troops_short.several.title": "Flere angrepsplugins mangler tropper eller verktøy på {{accountName}}",
   "troops_short.several.body": "De har ikke sendt et angrep på minst 30 minutter. Hver plugin, slottet og hva som mangler: {{list}}.",
+  "troops_short.several.bodyLasting": "De har ikke sendt et angrep på minst 3 dager. Hver plugin, slottet og hva som mangler: {{list}}.",
   "troops_short.several.advice": "De fortsetter av seg selv når slottene har nok."
 }

@@ -55,9 +55,11 @@
   "commander_conflict.notSkipping": "Spillet vil blive ved med at afvise bottens angreb med dem, og 3 afvisninger på 10 minutter sætter alle angreb på pause i 10 minutter. Slå »Lad kommandører, der bruges uden for botten, være« til under Kontoindstillinger, eller slå rådgiveren fra.",
   "troops_short.title": "{{plugin}} mangler tropper eller værktøj på {{accountName}}",
   "troops_short.body": "Det har ikke sendt et angreb fra {{castle}} i mindst 30 minutter.",
+  "troops_short.bodyLasting": "Det har ikke sendt et angreb fra {{castle}} i mindst 3 dage.",
   "troops_short.missing": "Borgen har for få af disse til bølgeplanen: {{list}}.",
   "troops_short.advice": "Det fortsætter af sig selv, når borgen har nok.",
   "troops_short.several.title": "Flere angrebsplugins mangler tropper eller værktøj på {{accountName}}",
   "troops_short.several.body": "De har ikke sendt et angreb i mindst 30 minutter. Hvert plugin, dets borg og hvad der mangler: {{list}}.",
+  "troops_short.several.bodyLasting": "De har ikke sendt et angreb i mindst 3 dage. Hvert plugin, dets borg og hvad der mangler: {{list}}.",
   "troops_short.several.advice": "De fortsætter af sig selv, når deres borge har nok."
 }
