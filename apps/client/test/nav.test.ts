@@ -18,7 +18,7 @@ test("the sidebar is one flat list with the way back to the accounts first and n
     const nav = buildNav(A, labels)
     expect(nav.every(item => !item.children)).toBe(true)
     expect(nav.map(item => item.key)).toEqual([
-        "accounts", "live", "offense", "defense", "pvp", "production", "account", "presets", "discord", "event-worlds", "store", "trackers", "logs", "settings",
+        "accounts", "live", "running", "offense", "defense", "pvp", "production", "account", "presets", "discord", "event-worlds", "store", "trackers", "logs", "settings",
     ])
     expect(nav[0]).toMatchObject({ label: "nav.accounts", href: "/" })
     expect(nav.find(item => item.key === "settings")!.label).toBe("common:nav.settings")

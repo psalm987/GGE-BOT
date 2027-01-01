@@ -156,7 +156,9 @@ The client's `CastleTitleData.setupThisUsersTitlesinSystem` (byte 2550073 of `Ga
 - a top-X title is held while `CTXT` is above 0 and no higher than its `topX`;
 - the first title not held ends the walk.
 
-Two titles unlock troops (`46&`): 116 (top 20) unlocks Mead Ranger level 11 (508), and 126 (top 10) unlocks Scaleshard Marksman level 11 (507). A player reported on 2026-12-12 that their Berimond title let them make both, so the effects of every held title count. `berimondTitles.js` follows this walk, and Recruit and tools reads it.
+Two titles unlock troops (`46&`): 116 (top 20) unlocks Mead Ranger level 11 (508), and 126 (top 10) unlocks Scaleshard Marksman level 11 (507). A player reported on 2026-12-12 that their Berimond title let them make both, so the effects of every held title count. `heldTitles.js` follows this walk, and Recruit and tools reads it.
+
+The glory titles (type `FAME`) follow the same walk with other fields: points are `ufa`'s `CF` and the rank is `uar`'s `FTM.CTXT` (`parseUFA` and `parseUAR` in the same bundle). Title 30 (top 100) unlocks Mead Mace level 11 (489) and title 31 (top 50) unlocks 493. Nobody has captured a live `ufa` for this yet. When a title that unlocks a troop is not held, Recruit and tools orders the highest lower level of that troop the castle can make.
 
 ## The Berimond camp: `jaa`, `dcl`, `laa`
 

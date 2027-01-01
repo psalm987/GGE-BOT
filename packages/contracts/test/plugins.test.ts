@@ -322,6 +322,31 @@ describe("a Rows number column", () => {
     })
 })
 
+describe("a Rows tick box that stands in for a number", () => {
+    const catalog = [{ key: "recruit", force: false, hidden: false, options: [{ type: "Rows", key: "targets", default: [], columns: [
+        { key: "batch", type: "number", min: 1, max: 1000 }, { key: "maxBatch", type: "checkbox", insteadOf: "batch" },
+    ], retiredColumns: ["stock"] }] }] as never
+    const save = (row: object) => normalizePluginSettings(catalog, { recruit: { enabled: true, options: { targets: [row] } } } as never).recruit!.options.targets
+
+    test.each([[{ maxBatch: true }], [{ batch: 50, maxBatch: true }], [{ batch: 50, maxBatch: false }], [{ batch: 50 }]])("saves %j as it is", row => {
+        expect(save(row)).toEqual([row])
+    })
+
+    test.each([[{}], [{ maxBatch: false }]])("refuses %j, which has neither", row => {
+        expect(() => save(row)).toThrow()
+    })
+
+    test("refuses a tick that is not a yes or no, and a number out of range even when ticked", () => {
+        expect(() => save({ batch: 50, maxBatch: 1 })).toThrow("PLUGIN_OPTION_BOOLEAN")
+        expect(() => save({ batch: 5000, maxBatch: true })).toThrow("PLUGIN_OPTION_RANGE")
+    })
+
+    test("leaves out a cell of a column the list has retired, and refuses any other it does not know", () => {
+        expect(save({ batch: 50, stock: 592 })).toEqual([{ batch: 50 }])
+        expect(() => save({ batch: 50, nonsense: 1 })).toThrow()
+    })
+})
+
 describe("a Rows castle column that replaced a kingdom column", () => {
     const options: PluginCatalogEntry["options"] = [{
         type: "Rows", key: "targets", default: [],

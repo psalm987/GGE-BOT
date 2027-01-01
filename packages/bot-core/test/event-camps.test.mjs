@@ -709,13 +709,14 @@ describe("Samurai, setting the event difficulty", () => {
 })
 
 describe("the log line of a camp attack", () => {
-    test("names each skip spent, or says none was", () => {
+    test("names each skip spent, or says why none was: the camp was ready, or the attack joins an advisor run", () => {
         expect(campAttackLine("campOfNomads", 3, 610, 600, "4m", { skips: ["MS3", "MS5"], horse: "coin" }).slice(-5)).toEqual([" · ", "horseCoin", " · ", "skipsSpentOnCamp", "10m+1h"])
         expect(campAttackLine("campOfNomads", 3, 610, 600, "4m", { skips: [], horse: "none" }).slice(-4)).toEqual([" · ", "horseNone", " · ", "noSkipsSpentOnCamp"])
+        expect(campAttackLine("campOfSamurai", 3, 610, 600, "4m", { skips: [], horse: "none", joinsRun: true }).at(-1)).toBe("joinsAdvisorRun")
     })
     test("every part a line can hold is in the catalog", () => {
         const en = require("../locales/en.json")
-        const keys = ["campOfNomads", "campOfSamurai", "daimyoCastle", "horseNone", "horseCoin", "horseFeather", "skipsSpentOnCamp", "noSkipsSpentOnCamp"]
+        const keys = ["campOfNomads", "campOfSamurai", "daimyoCastle", "horseNone", "horseCoin", "horseFeather", "skipsSpentOnCamp", "noSkipsSpentOnCamp", "joinsAdvisorRun"]
         expect(keys.filter(key => !(key in en))).toEqual([])
         expect(Object.values(EVENT_PROFILES).map(profile => profile.logName)).toEqual(["campOfNomads", "campOfSamurai", "daimyoCastle"])
     })

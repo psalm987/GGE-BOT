@@ -10,10 +10,11 @@ const idsIn = list => new Set(String(list ?? "").split(",").filter(id => id.trim
  * what the bot knows of the account. A recruit list shows a unit only when all of these hold, checked in this order:
  * - `noBuilding`, `buildingLevel`: the castle has the building, at the unit's `buildingLevel` or higher.
  * - `researchUnknown`: the game has listed the account's research (`rei` BR) and Sceat skills (`skl` SIDS), when
- *   research decides the unit, so the bot never guesses; likewise the account's Berimond titles, when a title decides it.
+ *   research decides the unit, so the bot never guesses; likewise the account's titles of a kind (Berimond or glory), when
+ *   one of that kind decides it.
  * - `researchReplaced`: no research, skill or building the account has disables it (`84&`), as research that turns a
  *   Spearman into a Veteran spearman does.
- * - `researchLocked`: a `researchLocked` unit needs research, a skill or a held Berimond title that enables it (`46&`).
+ * - `researchLocked`: a `researchLocked` unit needs research, a skill or a held title that enables it (`46&`).
  * - `notOffered`: the building's level lists the unit in `unlockIDs`, or something the account has enables it. A level 6
  *   barracks lists the Veteran halberdier where a level 5 one lists the Halberdier.
  * - `palaceLocked`: a unit with `palaceLockedByKID` needs a castle in that kingdom whose palace lists it in
@@ -28,18 +29,23 @@ function recruitRules({ buildings = [], researches = [], sceatSkills = [], title
     const skillEffects = new Map(sceatSkills.map(s => [Number(s.skillID), s.effects]))
     const titleEffects = new Map(titles.map(t => [Number(t.titleID), t.effects]))
     const decidedByResearch = unitEffects([...researchEffects.values(), ...skillEffects.values()])
-    const decidedByTitles = unitEffects([...titleEffects.values()])
+    /** Title type (FACTION, FAME) -> the units its titles turn on and off. */
+    const decidedByTitles = new Map([...Map.groupBy(titles, title => title.type)].map(([type, rows]) => [type, unitEffects(rows.map(title => title.effects))]))
+    const titlesDeciding = id => [...decidedByTitles].filter(([, { enabled, disabled }]) => enabled.has(id) || disabled.has(id)).map(([type]) => type)
 
     /** What the account's skills and research, as far as the game has listed them, and the castle's buildings enable and disable. */
     function effectsIn(castle, account) {
         return unitEffects([
             ...(account.skills ?? []).map(id => skillEffects.get(id)), ...(account.research ?? []).map(id => researchEffects.get(id)),
-            ...(account.titles ?? []).map(id => titleEffects.get(id)),
+            ...Object.values(account.titles ?? {}).flatMap(ids => ids ?? []).map(id => titleEffects.get(id)),
             ...(castle.buildings ?? []).map(building => areaEffects.get(building.wodID)),
         ])
     }
 
-    /** `account` is `{ research, skills, titles, castles }`: the game's lists, undefined until it sends them, and every castle the bot knows. */
+    /**
+     * `account` is `{ research, skills, titles, castles }`: the game's lists, undefined until it sends them, and every castle
+     * the bot knows. `titles` holds the ids of the titles held by title type, `{ FACTION, FAME }`.
+     */
     function whyNot(unit, castle, account) {
         const building = PRODUCERS[unit.name]
         if (!building)
@@ -56,7 +62,7 @@ function recruitRules({ buildings = [], researches = [], sceatSkills = [], title
         const researchKnown = Array.isArray(account.research) && Array.isArray(account.skills)
         if (!researchKnown && (researchLocked || decidedByResearch.enabled.has(id) || decidedByResearch.disabled.has(id)))
             return { outcome: "researchUnknown" }
-        if (!Array.isArray(account.titles) && (decidedByTitles.enabled.has(id) || decidedByTitles.disabled.has(id)))
+        if (titlesDeciding(id).some(type => !Array.isArray(account.titles?.[type])))
             return { outcome: "researchUnknown" }
         const { enabled, disabled } = effectsIn(castle, account)
         if (disabled.has(id))
@@ -84,7 +90,10 @@ function recruitRules({ buildings = [], researches = [], sceatSkills = [], title
      */
     const madeNowhere = unit => Boolean(listed.get(unit.name)?.length) && !everListed.has(Number(unit.wodID)) && !everEnabled.has(Number(unit.wodID))
 
-    return { whyNot, effectsIn, madeNowhere }
+    /** Whether a title unlocks the unit, so that an account can lose it again. */
+    const needsTitle = unit => [...decidedByTitles.values()].some(({ enabled }) => enabled.has(Number(unit.wodID)))
+
+    return { whyNot, effectsIn, madeNowhere, needsTitle }
 }
 
 module.exports = { PRODUCERS, recruitRules }

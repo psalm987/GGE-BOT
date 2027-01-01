@@ -3575,10 +3575,44 @@ async function driveRecruitTools(page) {
     await rpc(page, "account/setLocale", { locale: null })
     try {
         await recruitToolsLane(page, ironhold, account)
+        await rpc(page, "account/setLocale", { locale: null })
+        await runningPluginsLane(page, ironhold, account)
     } finally {
         await rpc(page, "account/setLocale", { locale: null })
         await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
     }
+}
+
+/** The Running plugins page: every plugin that is on and none that is off or always runs, one save for several switches, and the options kept. */
+async function runningPluginsLane(page, ironhold, account) {
+    await rpc(page, "accounts/update", { id: ironhold.id, plugins: { ...(await account()).plugins, attackNomads: { enabled: true, options: {} }, taxCollector: { enabled: true, options: {} }, feast: { enabled: false, options: {} } } })
+    const before = (await account()).plugins
+    const on = Object.keys(before).filter(key => before[key].enabled)
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/live`)
+    await page.getByRole("link", { name: "Running plugins" }).first().click()
+    await page.waitForURL(`**/a/${ironhold.id}/running`)
+    const rows = page.locator(".gge-module-plugin-row[data-plugin]")
+    await rows.first().waitFor()
+    const listed = await rows.evaluateAll(els => els.map(el => el.dataset.plugin))
+    const always = ["attack", "commander", "ggeTracker", "skips", "misc"]
+    assert(listed.slice().sort().join() === on.filter(key => !always.includes(key)).sort().join(), `the sidebar opens a list of just the plugins that are on: ${listed.join(", ")}`)
+    await axe(page, "running plugins 1440")
+    await page.screenshot({ path: `${out}/84-running-plugins-1440.png`, fullPage: true })
+    for (const key of ["attackNomads", "recruitTools"]) await rows.and(page.locator(`[data-plugin=${key}]`)).getByRole("switch").click()
+    assert((await rows.count()) === listed.length, "a plugin switched off stays listed until the save, so it can be switched on again")
+    await page.screenshot({ path: `${out}/84-running-plugins-two-off-1440.png`, fullPage: true })
+    await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
+    await page.getByText("Ironhold saved").first().waitFor()
+    await rows.and(page.locator("[data-plugin=recruitTools]")).waitFor({ state: "detached" })
+    const after = (await account()).plugins
+    assert(require("node:util").isDeepStrictEqual(after, { ...before, attackNomads: { ...before.attackNomads, enabled: false }, recruitTools: { ...before.recruitTools, enabled: false } }), "one save turns both off and keeps every option and every other plugin")
+    await page.setViewportSize(PHONE_VIEW)
+    await page.waitForTimeout(400)
+    assert(await overflowOf(page) <= 0, "no horizontal overflow on Running plugins at 390")
+    await axe(page, "running plugins 390")
+    await page.screenshot({ path: `${out}/84-running-plugins-390.png`, fullPage: true })
+    await page.setViewportSize(WIDE_VIEW)
 }
 
 async function recruitToolsLane(page, ironhold, account) {
@@ -3606,7 +3640,9 @@ async function recruitToolsLane(page, ironhold, account) {
     assert(tabs.length === 2 && tabs[0].startsWith("Recruit and tools") && tabs[1].startsWith("Heal troops"), `a tab each for Recruit and tools and Heal troops: ${tabs.join(", ")}`)
     assert(await page.locator("li[data-soon]").count() === 0, "nothing on the page is listed as still to come")
     assert((await shown(troops, "Castle, row 1")).startsWith("Outpost · Ironhold Watch") && /halberdier/i.test(await shown(troops, "Troop, row 1")), `the stored troop row shows its castle and troop: ${await shown(troops, "Castle, row 1")} / ${await shown(troops, "Troop, row 1")}`)
-    assert(await troops.getByLabel("Stock, row 1").inputValue() === "500" && await troops.getByLabel("Per order, row 1").inputValue() === "50", "and its stock and per-order amount")
+    assert(await troops.getByLabel("Stock, row 1").count() === 0 && await troops.getByLabel("Per order, row 1").inputValue() === "50", "and its per-order amount, with no stock though it was saved with one")
+    const max = row => troops.getByRole("checkbox", { name: `Max, row ${row}` })
+    assert(!await max(1).isChecked() && await troops.getByLabel("Per order, row 1").isEnabled(), "Max starts clear, with the number free to type in")
     assert(await form.getByLabel("Keep at least this many coins").inputValue().then(v => v.replace(/\D/g, "")) === "250000", "the coin floor shows what was stored")
 
     const items = async kinds => rpc(page, "catalog/gameItems", { kinds, locale: "en" })
@@ -3675,14 +3711,21 @@ async function recruitToolsLane(page, ironhold, account) {
     await page.screenshot({ path: `${out}/83-recruit-tools-1440.png`, fullPage: true })
     assert(await form.getByText("Fill in every column", { exact: false }).count() > 0, "an unfinished troop row is refused under its field")
     await troops.getByRole("button", { name: "Remove row 2" }).click()
+    await max(1).click()
+    assert(await troops.getByLabel("Per order, row 1").isDisabled() && await troops.getByLabel("Per order, row 1").inputValue() === "50", "Max switches the number off and keeps it")
+    await page.screenshot({ path: `${out}/83-recruit-tools-max-1440.png`, fullPage: true })
     await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
     await page.getByText("Ironhold saved").first().waitFor()
     const saved = (await account()).plugins.recruitTools.options
-    assert(require("node:util").isDeepStrictEqual(saved.troopTargets, [{ castle: { kingdom: 0, id: 1002 }, troop: 308, stock: 500, batch: 50 }]), `the troop row is read back: ${JSON.stringify(saved.troopTargets)}`)
+    assert(require("node:util").isDeepStrictEqual(saved.troopTargets, [{ castle: { kingdom: 0, id: 1002 }, troop: 308, batch: 50, maxBatch: true }]), `the troop row is read back: ${JSON.stringify(saved.troopTargets)}`)
     assert(require("node:util").isDeepStrictEqual(saved.toolStockTargets, [{ castle: { kingdom: 0, id: 1002 }, tool: 611, stock: 300, batch: 80 }]), `the tool row is read back: ${JSON.stringify(saved.toolStockTargets)}`)
     assert(saved.supplyTools === true && saved.feedKeep === 35000, `the supply switch and its reserve are read back: ${saved.supplyTools}, ${saved.feedKeep}`)
 
     await open()
+    assert(await max(1).isChecked() && await troops.getByLabel("Per order, row 1").isDisabled(), "after a reload Max is still ticked")
+    await max(1).click()
+    assert(await troops.getByLabel("Per order, row 1").isEnabled() && await troops.getByLabel("Per order, row 1").inputValue() === "50", "clearing Max brings the number back")
+    await max(1).click()
     assert((await shown(tools, "Castle, row 1")).includes("Ironhold Watch") && /ram/i.test(await shown(tools, "Tool, row 1")) && await tools.getByLabel("Stock, row 1").inputValue() === "300", "after a reload the tool row shows what was saved")
     assert(await supply.isChecked() && (await reserve.inputValue()).replace(/\D/g, "") === "35000", "and so do the supply switch and its reserve")
 

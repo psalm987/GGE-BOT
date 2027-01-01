@@ -1,4 +1,4 @@
-import { holdsValue, type ArmyMode, type OptionValue, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue } from "@gge/contracts"
+import { holdsValue, mayBeEmpty, type ArmyMode, type OptionValue, type PluginCatalogEntry, type PluginOptionDef, type RowColumn, type RowValue } from "@gge/contracts"
 import type { OptionValues } from "./plugin-values.ts"
 
 /** What an option's visibility depends on: the plugin's army mode and the form's values. */
@@ -45,7 +45,7 @@ export function groupShows(group: OptionGroup, context: ShowContext): boolean {
 /** An option the settings can't be saved with, as the panel names it. */
 export type Invalid = { plugin: string; key: string; def: PluginOptionDef }
 
-export const rowsComplete = (columns: readonly RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(column => row[column.key] !== undefined && row[column.key] !== null))
+export const rowsComplete = (columns: readonly RowColumn[], rows: RowValue[] = []) => rows.every(row => columns.every(column => (row[column.key] !== undefined && row[column.key] !== null) || mayBeEmpty(columns, column, row)))
 
 /** The options of a plugin that block a save: a table with a half-filled row. */
 export function invalidOptions(entry: PluginCatalogEntry, options: OptionValues = {}): Invalid[] {

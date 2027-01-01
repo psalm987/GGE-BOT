@@ -42,3 +42,4 @@
 .gge-preset-field { display: grid; gap: 6px; max-width: 420px; }
 .gge-preset-field label { font-weight: 500; }
 .gge-preset-error { color: var(--gge-crimson); font-size: 14px; }
+.gge-running-reason { flex-basis: 100%; color: var(--gge-muted); font-size: 14px; }
