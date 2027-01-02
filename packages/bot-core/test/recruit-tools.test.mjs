@@ -333,7 +333,8 @@ describe("room in the queue", () => {
         const reads = () => bot.sent.filter(([cmd]) => cmd == "spl").length
         expect(reads()).toBe(1)
         world[0].queues[0].length = 0
-        await vi.advanceTimersByTimeAsync(50 * MINUTE)
+        // The first look comes up to 8 minutes after the start, and the next up to 3 minutes after the hour.
+        await vi.advanceTimersByTimeAsync(53 * MINUTE)
         expect(reads()).toBe(2)
     })
 })

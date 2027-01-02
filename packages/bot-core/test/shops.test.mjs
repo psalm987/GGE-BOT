@@ -161,7 +161,7 @@ describe("reading a shop", () => {
         ])
     })
 
-    test("the King's Market lists its nine services, and the food overseer has no price the game gives", async () => {
+    test("the King's Market lists its nine services, and no price before the game told which run", async () => {
         const { mod } = await game()
         const { tabs, services } = await mod.readShop("kingsMarket")
         expect(tabs).toEqual([])
@@ -303,7 +303,17 @@ describe("buying a package", () => {
 describe("hiring a King's Market service", () => {
     const FOOD_OFFER = new Map([["food", { price: 157, seconds: 7 * DAY, discount: 75 }]])
 
-    test("the food overseer is refused while the game gives no price for it, and nothing is sent", async () => {
+    test("the market shows every service's price once the game listed what runs, and only the food overseer can be hired", async () => {
+        const { mod, bot } = await game()
+        bot.xtHandler.emit("boi", { BO: [] }, 0)
+        const { services } = await mod.readShop("kingsMarket")
+        expect(Object.fromEntries(services.map(s => [s.service, s.price]))).toEqual({
+            marauder: 990, food: 625, stone: 625, wood: 625, mead: 625, beef: 4900, honey: 625, taxCollector: 750, drillInstructor: 990,
+        })
+        expect(services.filter(s => s.canBuy).map(s => s.service)).toEqual(["food"])
+    })
+
+    test("the food overseer is refused while the game has not said what runs, and nothing is sent", async () => {
         const { mod, bot, settle } = await game()
         expect(await settle(mod.hire("food", 157))).toEqual({ ok: false, reason: "priceUnknown" })
         expect(bot.sent).toEqual([])

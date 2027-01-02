@@ -25,10 +25,10 @@ The facts on this page come from the source of Lazy Lord, an MIT-licensed fork o
 | 4 | `rotation` | An odd rotation swaps width and height |
 | 5 | `secondsDone` | Seconds of construction already done, **not** seconds left |
 | 6 | `state` | See [Building states](#building-states) |
-| 7 | `hitPoints` | |
+| 7 | `hitPoints` | 100 when whole. Below 100 the building is damaged (live, 2027-01-02) |
 | 8 | `boost` | The construction boost the work started with, times 100. 100 means no boost |
 | 9 | `efficiency` | |
-| 10 | `damageType` | Above 0 when the building is damaged |
+| 10 | `damageType` | Was 0 on a damaged building, so `hitPoints` tells damage (live, 2027-01-02) |
 | 14 | `districtID` | Above 0 when the building sits inside a district building and takes no tiles on the grid |
 | 15 | `upgradeTargetWodID` | The wodID an upgrade turns the building into (the client's `SERVERINDEX_UPGRADE_TARGET_WOD_ID`) |
 
@@ -43,7 +43,19 @@ The client's `IsoBuildingStateEnum` sorts states as follows.
 | 0, 4, 15 | Built and idle |
 | 2 | New building under way |
 | 13 | Upgrade under way |
-| 6, 10 | Also under way. Their exact meaning is not known |
+| 9 | Repair stopped (client) |
+| 10 | Repair under way (live, 2027-01-02) |
+| 6 | Also under way. Its exact meaning is not known |
+
+## Repairs
+
+`rbu {OID, PO: -1, PWR: 0}` repairs one building for resources (live, 2027-01-02). It takes a slot of the build queue, and the client offers it only on a building in state 4. `repairs.js` holds the client's rule:
+
+- Damage is `(100 - hitPoints) / 100`.
+- The cost in wood, stone and food is `ceil(cost * damage * 0.5)`, each from the building's own row.
+- The time is half the building's `buildDuration` times the damage.
+
+`ira {}` repairs every building at once and has never been sent live. The bot doesn't use it.
 
 ## Time left
 

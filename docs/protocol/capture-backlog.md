@@ -11,6 +11,9 @@ The fields below are the order in which each `C2S*VO` constructor assigns them, 
 | Login bonus | `alb {}`, `clb {ID:-1, I:<reward key>, SP:null}` | `packages/bot-core/test/fixtures/protocol/daily-20261121.json` |
 | Recruiting and tool production | `bup {LID, WID, AMT, PO, PWR, SK, SID, AID}`, `spl {LID}`, `gui {}` | The same fixture, and [recruit-tools.md](recruit-tools.md) |
 | Event wheel spin | `pep {EID}`, `lws {LWET:1}` | The same fixture, and [wheel.md](wheel.md) |
+| Resource carts | `rcc {RT}`: 0 wood, 1 stone, 2 food. The reply's `rci.RC` gives each cart's `RS`, the seconds until it is full | `packages/bot-core/test/fixtures/protocol/free-rewards-20270102.json` |
+| Mercenary post | `mpe {MID}`: -1 reads the list, and a mission's id starts it or claims it. `S` 0 open, 1 running, 2 done, 3 claimed. `Q` 0 is the free kind, `P` its price, `RD` its seconds left, `NM` the seconds until new missions | The same fixture |
+| Repairs | `rbu {OID, PO: -1, PWR: 0}` | The same fixture, and [castle-layout.md](castle-layout.md#repairs) |
 | VIP state | the `vip` push and `gbd.vip`: `VP` points, `VRL` highest level reached, `VRS` seconds of VIP left, `UPG` premium commanders used today | [vip-commanders.md](vip-commanders.md) |
 | Daily tasks | the `dql` push: `RDQ` open tasks with progress `P`, `FDQ` finished task ids, `RS` milestone rewards | This page, under Daily tasks |
 | Spying | `ssi {TX, TY, KID}`, `csm {SID, TX, TY, SC, ST, SE, HBW, KID, PTT, SD}` | `nomad-20261122.json`, and [nomad-khan.md](nomad-khan.md) |
@@ -52,12 +55,6 @@ Each entry names the cheapest safe action that would capture it. Actions marked 
 - **Capture**: heal a few units that heal for coins. Some units heal only for rubies (a veteran composite bowman cost 162 rubies each); a plugin must leave those alone.
 - **Edge case**: the test account's hospital was full (171 of 171), so new casualties were being lost.
 
-### Repairs
-
-- **Commands**: `ira {}` repairs every building (`C2SIsoRepairAllVO`). `rbu {OID, PO, PWR}` repairs one building (`C2SIsoRepairBuildingVO`: `OID` the building object id, `PO` defaults to -1, `PWR` 1 to pay rubies).
-- **Unknown**: which reply marks a building as burning, and the repair cost.
-- **Capture**: repair one burning building for resources, with `PWR` 0.
-
 ### Resource transfers between castles
 
 - **Commands**: `crm {KID, SID, TX, TY, HBW, G, PTT, SD}` (`C2SCreateMarketMovementVO`: `SID` the source castle, `TX`/`TY` the target, `HBW` the horse or -1 with a feather, `G` the goods, `PTT` 1 with a feather, `SD` slow-down). `cmi {S:1, KID:-1}` reads the market in every kingdom. `gctb {}` lists the transport buildings.
@@ -69,23 +66,14 @@ Each entry names the cheapest safe action that would capture it. Actions marked 
 
 - **Commands**: `ovs {T, PO}` starts an overseer (`C2SOverseerStartVO`). `boi {}` reads the boosters (`C2SBoosterInfoVO`).
 - **Prices seen in the King's Market**: production overseers +25% for 7 days at 625 rubies each, marauder 990, drill instructor 347 (on sale at -65%), tax collector bribe 750, maps 50, transport +7 barrows 80.
-- **Capture**: `boi` alone is free and shows what runs. A purchase costs rubies and needs the owner's approval and a ruby budget. The trace of 2026-11-30 saw `boi` idle only, inside `gbd`, with no service running ([kings-market.md](kings-market.md#read-the-running-services)).
+- **Known**: the price rule and every service's id. See [kings-market.md](kings-market.md#prices).
+- **Capture**: one live hire of the marauder, the drill instructor and the tax collector (`bms`, `bis`, `btx`). A purchase costs rubies and needs the owner's approval and a ruby budget. The trace of 2026-11-30 saw `boi` idle only, inside `gbd`, with no service running ([kings-market.md](kings-market.md#read-the-running-services)).
 - **Offline read**: the other King's Market services and their commands are in [kings-market.md](kings-market.md).
 
 ### Offers
 
 - **Commands**: `oop {OID, ODI, C}` (`C2SOfferOfferPayVO`), `bso {OID, AMT, POID}` (`C2SBuyBestsellerOfferVO`), `odc` (offer duration check). Opening the sale popup sent `core_osd {OID: 1002000}` with no reply. The offer list arrives in `core_pol`, about 430 KB at login; each offer's `additionalComponents` holds its cost, such as `{"name":"cost","params":{"AMT":13599,"CID":"C2"}}`.
 - **Edge case**: ruby offers sit beside real-money popups. One "Go to shop" button opened the payment page. A plugin must only consider offers whose cost currency is `C2` (rubies), within a budget, and never open the payment shop.
-
-### Wheelbarrows
-
-- **Command**: `rcc {RT}` (`C2SIsoResourceCartCollectVO`). `RT` is the index of the cart in the client's `CastleResourceCartsData` enum.
-- **Capture**: collect the wheelbarrows in front of the castle. It is free and one of the daily tasks (collect 5 times).
-
-### Mercenary post
-
-- **Commands**: `mpe {MID}` (`C2SMercenaryPackageVO`), `rmm {MID}` refreshes a mission (`C2SRefreshMercenaryMissionVO`, may cost rubies).
-- **Capture**: open the mercenary post and start one free mission. It is one of the daily tasks.
 
 ### Crafting
 
@@ -121,8 +109,8 @@ The `dql` push lists the day's tasks. On 2026-11-21 there were 12, and the miles
 | Defeat a barbarian tower in Everwinter Glacier | `cra` | Towers |
 | Recruit units | `bup` with `LID` 0 | Recruit and tools |
 | Produce tools | `bup` with `LID` 1 | Recruit and tools |
-| Collect the wheelbarrows 5 times | `rcc` | needs a capture |
-| Complete one mission at the mercenary post | `mpe` | needs a capture |
+| Collect the wheelbarrows 5 times | `rcc` | Resource carts |
+| Complete one mission at the mercenary post | `mpe` | Mercenary missions |
 | Spy on 5 targets | `csm` | captured, no plugin yet |
 | Make an equipment item or a gem | `ceq` or `cge` | needs a capture |
 | Perform a successful sabotage | spy movement | not planned: it attacks other players |
@@ -148,11 +136,11 @@ The 2026-11-22 traces hold these game messages, and nothing in the project uses 
 
 Record on the second test account with the recorder, add a marker before each step, and stop after the last one. Every step is free unless marked.
 
-1. Collect the wheelbarrows in front of the main castle.
-2. Open the mercenary post and start one free mission.
+1. Done on 2027-01-02: collect the carts in front of the main castle.
+2. Done on 2027-01-02: open the mercenary post and start one free mission.
 3. Craft one piece of equipment or one gem without rubies.
 4. Heal two units that heal for coins.
-5. Repair one burning building for resources.
+5. Done on 2027-01-02: repair one damaged building for resources.
 6. Send 100 food to another castle in the same kingdom.
 7. Open the equipment auto-sell settings and save them unchanged.
 8. Upgrade one cheap building.

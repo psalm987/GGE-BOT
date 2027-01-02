@@ -10,6 +10,9 @@ export const DISCORD_EVENTS = [
     { id: 103, key: "bloodcrows", name: "Bloodcrow invasion", defaultOn: true },
     { id: 71, key: "foreign", name: "Foreign invasion", defaultOn: true },
     { id: 4, key: "bladeCoast", name: "Blade Coast", defaultOn: true },
+    { id: 60, key: "nobilityContest", name: "Nobility Contest", defaultOn: false },
+    { id: 83, key: "grandNobilityPrize", name: "Grand Nobility Prize", defaultOn: false },
+    { id: 127, key: "enchantedSnowglobe", name: "The Enchanted Snowglobe", defaultOn: false },
 ] as const
 
 export type DiscordEventKey = (typeof DISCORD_EVENTS)[number]["key"]

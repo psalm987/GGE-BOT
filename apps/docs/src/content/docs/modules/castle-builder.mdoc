@@ -7,12 +7,14 @@ sources:
   - packages/bot-core/plugins/build.js
   - packages/bot-core/buildPlan.js
   - packages/bot-core/castleBuilder.js
+  - packages/bot-core/plugins/repairBuildings.js
+  - packages/bot-core/repairs.js
   - packages/bot-core/plugins/buildSupply.js
   - packages/bot-core/stormTransfer.js
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="stone-wall" size=32 /%}Build while you are away. The Castle builder {% term id="module" %}module{% /term %} brings each castle in your plan to the buildings, levels and counts you write. It takes one step at a time and waits for resources and for the build queue. It has two tabs: **Build** and **Build supply**, which sends wood and stone to your {% term id="storm-islands" %}Storm Islands{% /term %} castle when its plan runs short.
+{% icon id="stone-wall" size=32 /%}Build while you are away. The Castle builder {% term id="module" %}module{% /term %} brings each castle in your plan to the buildings, levels and counts you write. It takes one step at a time and waits for resources and for the build queue. It has three tabs: **Build**, **Build supply**, which sends wood and stone to your {% term id="storm-islands" %}Storm Islands{% /term %} castle when its plan runs short, and **Repair buildings**.
 
 {% terms_on_page /%}
 
@@ -112,6 +114,17 @@ Turn on **Log only: write the transfer to the log instead of sending it** to see
 - It never tears down a building, except the marketplace of your Berimond camp when you tick that. It never moves one.
 - It never changes your saved plan.
 
+## Repair buildings {% #repair %}
+
+An attack can leave your buildings damaged. **Repair buildings** is a tab of its own, with its own switch. It repairs the castles you add to **Castles to repair**, and it needs no build plan.
+
+1. A few minutes after your bot signs in, and then about every half hour, the bot enters each castle on your list and looks for damaged buildings.
+2. It repairs them in the order you pick. **Quickest first** starts with the ones that take the least time. **Defence first** starts with the wall, the gate, the moat and the towers.
+3. Each repair costs half of what the damaged part cost to build, in wood, stone and food. The bot never pays with rubies, and it skips a repair that would take the castle under the amount you keep.
+4. A repair takes a slot in the castle's build queue, as an upgrade does. When the queue is full, the bot waits for its next look.
+
+Turn on **Log only** to see what it would repair first.
+
 ## Read the status {% #status %}
 
 The {% ui key="client:module.status" /%} card says what the plugin is doing and how many castles of the plan are done:
@@ -136,6 +149,12 @@ To change these settings, [open the account](/war-room/dashboard/#open-account) 
 
 {% settings plugin="buildSupply" /%}
 
+### Repair buildings {% #settings-repair %}
+
+{% settings plugin="repairBuildings" /%}
+
 ## Not yet checked in the game {% #live-check %}
+
+The repair request and the price of a repair come from a recording of the game's own client. The bot's own first repair has not been seen in a live game yet.
 
 The build requests come from another bot's code, based on its captures of the game client. Run the plan with **Log only** first. Then check one cheap upgrade on a spare account before you rely on it. We have taken down a camp's marketplace once in the game. It cost nothing and used a build slot while it ran. The same holds for a wood and stone transfer to the Storm Islands: send one small transfer with **Build supply** before you rely on it.

@@ -1492,6 +1492,36 @@ async function driveTroopsShort(page) {
     await flip(true)
 }
 
+/** The Castle builder's Repair buildings tab: its options, a castle saved and read back through the API and after a reload, at 1440 and 390. */
+async function driveRepairs(page) {
+    const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    const ironhold = await account()
+    const form = page.locator(".gge-panel")
+    const openRepairs = async () => {
+        await page.goto(`${CLIENT_URL}/m/castle-builder?account=${ironhold.id}`)
+        await page.locator(".gge-panel-foot").waitFor()
+        await page.getByRole("tab", { name: "Repair buildings" }).click()
+        await form.getByLabel("Repair first").waitFor()
+    }
+    try {
+        await page.setViewportSize(WIDE_VIEW)
+        await openRepairs()
+        assert(!await form.getByLabel("Log only", { exact: false }).last().isChecked(), "Log only is off by default on Repair buildings")
+        await page.screenshot({ path: `${out}/repair-buildings-1440.png`, fullPage: true })
+        await form.getByLabel("Repair first").click()
+        await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", { hasText: /^Defence first$/ }).click()
+        await page.locator(DIRTY_FOOTER).getByRole("button", { name: "Save" }).click()
+        await page.getByText("Ironhold saved").first().waitFor()
+        const stored = (await account()).plugins.repairBuildings?.options
+        assert(stored?.repairOrder === 1, `Defence first is stored as choice 1: ${JSON.stringify(stored)}`)
+        await openRepairs()
+        assert(await form.getByText("Defence first", { exact: true }).first().isVisible(), "after a reload it shows Defence first")
+        await atBothWidths(page, "repair-buildings", "repair buildings")
+    } finally {
+        await rpc(page, "accounts/update", { id: ironhold.id, plugins: ironhold.plugins })
+    }
+}
+
 /** The Daily chores page: the login bonus's reward choice, its help, a save read back through the API and after a reload, at 1440, 390 and in Arabic. */
 async function driveDailyChores(page) {
     const account = async () => (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
@@ -1509,6 +1539,8 @@ async function driveDailyChores(page) {
         await openModule(page, "Daily chores")
         const card = form.locator(".ant-card", { hasText: "Daily login bonus" })
         assert(await card.getByLabel("Reward to pick").isVisible(), "the Daily login bonus card shows Reward to pick")
+        for (const [name, text] of [["Resource carts", "from the carts in front of your main castle"], ["Free mercenary missions", "It never starts a mission that costs something"]])
+            assert(await form.locator(".ant-card", { hasText: name }).getByText(text, { exact: false }).first().isVisible(), `the ${name} card says what it does`)
         assert(await shown("Reward to pick") === "VIP time or VIP points", `it starts on VIP time or VIP points: ${await shown("Reward to pick")}`)
         assert(await card.getByText("The game offers three rewards a day, a different three each day.", { exact: false }).isVisible(), "its help says the offer changes each day and names the fallback order")
         await form.getByLabel("Reward to pick").click()
@@ -5288,7 +5320,7 @@ async function driveBuild(page) {
         const plan = form.locator(".ant-form-item").filter({ has: page.locator("label", { hasText: "Build plan" }) }).first()
         assert(await plan.getByText("No castles in the plan yet.").isVisible(), "the plan starts empty")
         assert((await form.getByLabel("Keep at least this many coins").inputValue()).replace(/\D/g, "") === "100000", "the coin floor starts at 100,000")
-        assert((await form.getByLabel("Keep at least this much of each resource").inputValue()).replace(/\D/g, "") === "0", "the resource floor starts at 0")
+        assert((await form.locator("#build_options_resourceFloor").inputValue()).replace(/\D/g, "") === "0", "the resource floor starts at 0")
         assert(!await form.getByLabel("Log only: write the builds to the log instead of sending them").isChecked(), "Log only is off by default")
 
         await add(plan.getByLabel("Add a castle", { exact: true }), "Add a castle", "Ironhold (")
@@ -5963,7 +5995,7 @@ async function driveStore(page) {
 
 ;(async () => {
     const browser = await chromium.launch()
-    if (["build", "berimond"].includes(process.env.DRIVE_ONLY)) {
+    if (["build", "repairs", "berimond"].includes(process.env.DRIVE_ONLY)) {
         const demo = await browser.newPage({ viewport: WIDE_VIEW })
         await demo.goto(`${CLIENT_URL}/login`)
         await demo.getByLabel("Username or email").fill("demo")
@@ -5973,8 +6005,12 @@ async function driveStore(page) {
         if (process.env.DRIVE_ONLY === "build") {
             await driveBuild(demo)
             await driveBuildSupply(demo)
+            await driveRepairs(demo)
         }
-        await driveBerimond(demo)
+        if (process.env.DRIVE_ONLY === "repairs")
+            await driveRepairs(demo)
+        else
+            await driveBerimond(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }
