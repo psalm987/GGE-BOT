@@ -211,11 +211,11 @@ describe("while billing is off", () => {
         const p = await player()
         const { id, licences: [bought] } = await buy(p.id, 5)
         const accountId = await addAccount(p)
-        for (const call of [
+        const refusals = await Promise.all([
             p.api.billing.redeemCode({ code: bought!.code!, accountId }), p.api.billing.useLicence({ licenceId: bought!.id, accountId }),
             p.api.billing.licences(), p.api.billing.myPurchases(),
-        ])
-            expect(await refusal(call)).toBe(`FORBIDDEN ${BILLING_NOT_LIVE}`)
+        ].map(refusal))
+        expect(refusals).toEqual(Array(4).fill(`FORBIDDEN ${BILLING_NOT_LIVE}`))
         expect((await licencesOf(id)).every(l => l.usedAt === null)).toBe(true)
     })
 
