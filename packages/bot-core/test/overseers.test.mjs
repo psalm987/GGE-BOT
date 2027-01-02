@@ -7,6 +7,8 @@ const { loadModule, fakeBot } = require("./harness/load.cjs")
 const { StatusUser, PluginMemory, BotAction } = require("../actions.json")
 const domain = require("../overseers.js")
 const en = require("../locales/en.json")
+const extension = require("./fixtures/protocol/shops-20261209.json").kings_market_extend_food_overseer
+const { sale } = require("./fixtures/protocol/free-rewards-20270102.json")
 
 afterEach(() => vi.useRealTimers())
 
@@ -116,7 +118,7 @@ describe("the day's ledger", () => {
     })
 })
 
-function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result: 0 }), boost = () => ({ result: 0 }), mute = [], rubies = 200_000, memory, protocol = "fake", confirmed = true, items = {} } = {}) {
+function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result: 0 }), boost = () => ({ result: 0 }), mute = [], rubies = 200_000, memory, protocol = "fake", confirmed = true, items = {}, answer } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     const bot = fakeBot()
@@ -132,6 +134,10 @@ function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result
         bot.sent.push([cmd, p])
         if (mute.includes(cmd))
             return
+        if (answer) {
+            const body = answer(cmd, p)
+            return body && reply(cmd, body)
+        }
         if (cmd == "boi") {
             game.reads.push(cmd)
             reply("boi", { running: game.running })
@@ -462,18 +468,15 @@ describe("log only", () => {
 })
 
 describe("the game commands the live trace has not confirmed", () => {
-    test("the shipped protocol has no hire request for any service, so nothing is ever sent for one", () => {
+    test("only the production overseers have a hire request, and the marauder, tax collector and drill instructor have none", () => {
         const { mod } = loadModule("overseersProtocol.js", { mainThread: true })
-        for (const { id } of OVERSEER_SERVICES)
-            expect(mod.hire({ id }, { price: 600 }), id).toBeUndefined()
-    })
-
-    test("with log only off and no confirmed command, it writes what it would buy and sends no command at all", async () => {
-        const { bot, start, said, card } = setup({ ...food, protocol: "real" })
-        await start(240)
-        expect(bot.sent).toEqual([])
-        expect(said("overseersWouldBuyUnconfirmed")).toHaveLength(0)
-        expect(card().history[0]).toMatchObject({ id: "food", outcome: "skipped", reason: "stateUnknown" })
+        const hires = Object.fromEntries(OVERSEER_SERVICES.map(({ id }) => [id, mod.hire({ id })]))
+        const ovs = T => ({ cmd: "ovs", params: { T, PO: -1 } })
+        expect(hires).toEqual({
+            wood: ovs(0), stone: ovs(1), food: ovs(2), honey: ovs(3), mead: ovs(4), beef: ovs(5),
+            marauder: undefined, taxCollector: undefined, drillInstructor: undefined, speedBoost: undefined,
+        })
+        expect(hires.food).toEqual({ cmd: "ovs", params: extension.send.payload })
     })
 
     test("a readable state and offer with no confirmed hire is written down as unconfirmed, never sent", async () => {
@@ -484,6 +487,88 @@ describe("the game commands the live trace has not confirmed", () => {
         expect(said("overseersWouldBuyUnconfirmed")).toEqual([["log", "overseersWouldBuyUnconfirmed", "overseerNameFood", " ", 600]])
         expect(card().history[0]).toMatchObject({ outcome: "wouldBuy", reason: "unconfirmed", price: 600 })
         expect(card().spentToday).toBe(0)
+    })
+})
+
+describe("the King's Market as the game reports it", () => {
+    const market = ({ BO = [], sale, result = 0 } = {}) => {
+        vi.useFakeTimers()
+        vi.setSystemTime(NOW)
+        const bot = fakeBot()
+        const { mod } = loadModule("overseersProtocol.js", { bot })
+        if (sale)
+            bot.xtHandler.emit("sei", { E: [{ RS: 3293, ...sale }] }, 0)
+        const ask = async () => {
+            if (result === 0)
+                bot.xtHandler.emit("boi", { BO }, 0)
+            return { reply: {}, result }
+        }
+        return { bot, mod, ask, read: async () => [await mod.readState(ask), await mod.readOffers()] }
+    }
+
+    test("a service the list leaves out is not running, and a running one counts down", async () => {
+        const { mod, ask, read } = market({ BO: extension.reply.payload.boi.BO })
+        const [state] = await read()
+        expect(state.get("food")).toEqual({ active: true, secondsLeft: 6_635_629 })
+        expect(state.get("wood")).toEqual({ active: false, secondsLeft: 0 })
+        expect((await mod.readState(ask)).size).toBe(9)
+    })
+
+    test("a running service with no time left read is never taken for one that ran out", async () => {
+        const [state] = await market({ BO: [{ ID: 2, PC: 1 }] }).read()
+        expect(state.get("food")).toEqual({ active: true, secondsLeft: null })
+    })
+
+    test("before the game listed the services nothing is known, neither state nor price", async () => {
+        const { read } = market({ result: 1 })
+        expect(await read()).toEqual([undefined, new Map()])
+    })
+
+    test.each([
+        ["a production overseer at its full price, 2026-11-30", "wood", 625, null, {}],
+        ["the marauder at its full price, 2026-11-30", "marauder", 990, null, {}],
+        ["the food overseer on a 65% sale, 2026-11-30", "food", 219, 65, { sale }],
+        ["the drill instructor on a 65% sale, 2026-11-21", "drillInstructor", 347, 65, { sale: { EID: 75, BID: [10], DIS: 65 } }],
+        ["a running food overseer renewed in that sale, 2026-12-09", "food", 157, 75, { sale, BO: [{ ID: 2, RT: 9000, PC: 23 }] }],
+    ])("prices %s as the player saw it", async (_what, id, price, discount, setup) => {
+        const [, offers] = await market(setup).read()
+        expect(offers.get(id)).toEqual({ price, seconds: 7 * 24 * HOUR, discount })
+    })
+
+    test("a sale about to end, or over, is not counted on", async () => {
+        const [, offers] = await market({ sale: { ...sale, RS: 60 } }).read()
+        expect(offers.get("food").price).toBe(625)
+        const open = market({ sale: { ...sale, RS: 600 } })
+        expect((await open.read())[1].get("food").price).toBe(219)
+        await vi.advanceTimersByTimeAsync(600_000)
+        expect((await open.read())[1].get("food").price).toBe(625)
+    })
+
+    test("a service that ran out is hired anew, without the renewal discount", async () => {
+        const [, offers] = await market({ BO: [{ ID: 0, RT: 0, PC: 5 }] }).read()
+        expect(offers.get("wood").price).toBe(625)
+    })
+
+    test("with log only off, the plugin reads the market, hires the food overseer with the captured request and sees it run", async () => {
+        let BO = []
+        const { bot, start, card } = setup({
+            options: { foodAuto: true }, protocol: "real",
+            answer: cmd => {
+                if (cmd == "ovs")
+                    BO = [{ ID: 2, RT: 7 * 24 * HOUR, PC: 1 }]
+                return { boi: { BO }, ovs: { boi: { BO } } }[cmd]
+            },
+        })
+        await start(10)
+        expect(bot.sent.filter(([cmd]) => cmd == "ovs")).toEqual([["ovs", extension.send.payload]])
+        expect(card().history[0]).toMatchObject({ id: "food", outcome: "bought", price: 625 })
+    })
+
+    test("a due marauder is written down as unconfirmed and never sent", async () => {
+        const { bot, start, card } = setup({ options: { marauderAuto: true }, protocol: "real", answer: cmd => cmd == "boi" && { BO: [] } })
+        await start(10)
+        expect(new Set(bot.sent.map(([cmd]) => cmd).filter(cmd => cmd != "dcl"))).toEqual(new Set(["boi"]))
+        expect(card().history[0]).toMatchObject({ id: "marauder", outcome: "wouldBuy", reason: "unconfirmed", price: 990 })
     })
 })
 

@@ -77,7 +77,7 @@ const noteRunning = boi => {
 }
 xtHandler.on("boi", noteRunning)
 
-/** overseersProtocol.js has no price read yet, so this is an empty Map until a capture shows where a price comes from. */
+/** Every service's price, or an empty Map until the game has listed the running services, which the sign-in brings. */
 const readOffers = () => overseersProtocol.readOffers(ask)
 
 function readService(id, offer) {
@@ -183,8 +183,7 @@ async function buy(shopId, currency, pid, quantity, expectedPrice) {
 
 /**
  * Hires or extends King's Market service `id` for the Store, at `expectedPrice` rubies. Resolves to a
- * `StoreBuyResult`. The offer is read again first, and a service with no offer is refused: that is every service
- * today.
+ * `StoreBuyResult`. The offer is read again first, and a service with no offer is refused.
  */
 async function hire(id, expectedPrice) {
     const row = SERVICES[id]

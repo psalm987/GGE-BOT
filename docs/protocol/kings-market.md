@@ -8,10 +8,10 @@ The King's Market is the client's `premiummarket_title`. P13's nine services map
 
 | Service | Request | Client class or reply | Confidence |
 |---|---|---|---|
-| Food, wood, stone, mead, honey and beef overseers | `ovs` | `C2SOverseerStartVO`, `S2C_OVERSEER_START` | confirmed for food, `T` 2 (live, 2026-12-09). The `T` of the other five is not known. |
-| Marauder | `bms` | `C2SMarauderStartVO`, `S2C_MARAUDER_START` | high for the class |
-| Drill instructor | `bis` | `C2SInstructorStartVO`, `S2C_INSTRUCTOR_START` | high for the class |
-| Tax collector bribe | `btx` | `S2C_BRIBE_TAX_COLLECTOR`, no request class | medium. The request may use another code. |
+| Food, wood, stone, mead, honey and beef overseers | `ovs` | `C2SOverseerStartVO`, `S2C_OVERSEER_START` | confirmed for food, `T` 2 (live, 2026-12-09). The other five are wood 0, stone 1, honey 3, mead 4 and beef 5 (client, `BoosterConst`). |
+| Marauder | `bms {PO}` | `C2SMarauderStartVO`, `S2C_MARAUDER_START` | high, from the client. Never sent live. |
+| Drill instructor | `bis {PO}` | `C2SInstructorStartVO`, `S2C_INSTRUCTOR_START` | high, from the client. Never sent live. |
+| Tax collector bribe | `btx {PO}` | `S2C_BRIBE_TAX_COLLECTOR` | medium, from the client. Never sent live. |
 | Read every running service | `boi` | `C2SBoosterInfoVO`, `S2C_BOOSTER_INFO` | high for the class |
 
 The client strings name six production overseers: `overseer_wood_copy_short`, `overseer_food_copy_short`, `overseer_stone_copy_short`, `overseer_mead_copy_short`, `overseer_honey_copy_short` and `overseer_beef_copy_short`. Event 20 (`eventType` "Overseer", `comment2` "Event Overseer") is the veteran overseer, a bonus on top of the normal one (`eventOverseer_title`). The client has other services that P13 does not cover, such as the merchant (`bcs`, `C2SCaravanOverloaderStartVO`) and the return speed booster (`brs`, `C2SReturnSpeedBoosterStartVO`).
@@ -80,7 +80,15 @@ The client sends nothing when the player switches tabs in the King's Market. The
 
 ### Prices
 
-Overseer prices are not in the game data, and P13 must read them from the game. The King's Market showed these on 2026-11-21 ([capture-backlog.md](capture-backlog.md#overseers-boosters)): a production overseer 625 rubies for 7 days, the marauder 990, the drill instructor 347 on a 65% sale and the tax collector bribe 750. The same screen on 2026-11-30 showed every service with one duration (the operator's reading of all pages, with the first page checked against its screenshot), 7 days for the overseers and the marauder, and the transport capacity +7 for 80, the marauder 990, a production overseer 625, the food overseer 219 on a 65% sale and the maps 50 (live, from the screen, not from the wire). `levelBoosters` has a `boosterType` 11 whose level 1 costs 80 rubies for 7, which fits the merchant's "+7 barrows for 80". That match is an inference.
+The game sends no price. The client works it out as `ceil(base * (1 - 0.01 * discount))`:
+
+- `base` is a constant in the client: 625 for the wood, stone, food, honey and mead overseers, 4900 for beef, 990 for the marauder and the drill instructor, 750 for the tax collector.
+- The sale is `sei` event 75, with the service ids on sale in `BID` and the percent in `DIS`. Both sales seen were 65.
+- Renewing a service that still runs, with `PC` 1 or more, takes 10 points more.
+
+This gives every price seen live: 347 for the drill instructor and 219 for the food overseer at 65%, and 157 for the food overseer's extension at 65% and 10%. A private offer, a VIP account or a sale on all rubies can lower the client's price further. The bot reads none of those, so its price is the most the game takes.
+
+The King's Market showed these on 2026-11-21 ([capture-backlog.md](capture-backlog.md#overseers-boosters)): a production overseer 625 rubies for 7 days, the marauder 990, the drill instructor 347 on a 65% sale and the tax collector bribe 750. The same screen on 2026-11-30 showed every service with one duration (the operator's reading of all pages, with the first page checked against its screenshot), 7 days for the overseers and the marauder, and the transport capacity +7 for 80, the marauder 990, a production overseer 625, the food overseer 219 on a 65% sale and the maps 50 (live, from the screen, not from the wire). `levelBoosters` has a `boosterType` 11 whose level 1 costs 80 rubies for 7, which fits the merchant's "+7 barrows for 80". That match is an inference.
 
 `kingsMarkets` lists two King's Market tabs with packages: `VIPPoints` (packages 167, 168 and 169) and `VIPTime` (170, 171 and 172). Neither is an overseer.
 
@@ -97,16 +105,16 @@ Code 440 reads as the server asking for a ruby confirmation before it spends. If
 
 ## What the Overseers module sends
 
-The Overseers module (`plugins/overseers.js`) takes every game shape from `overseersProtocol.js`. That file holds only shapes a live trace has confirmed, and none of the four below is confirmed yet, so each function answers "unknown". The module starts with its master switch off and Log only on. It never sends a purchase while Log only is on, and it never sends one while a hire request is unconfirmed.
+The Overseers module (`plugins/overseers.js`) takes every game shape from `overseersProtocol.js`. The module starts with its master switch off and Log only on. It never sends a purchase while Log only is on, and it never sends one while a hire request is unconfirmed.
 
 | Step | What the module needs | State in code and what the module does |
 |---|---|---|
-| Read the running services | The `boi` reply's `BO` entry for each running service: which `T` is which service, and the time left. | Not confirmed. `readState` returns nothing, so every switched-on service is skipped with "Could not read whether it is running". |
-| Read the price | Where the market's price, duration and sale badge come from. Opening the window sends no read for them. | Not confirmed. `readOffers` returns nothing, so a due service is skipped with "No offer for it in the market". |
-| Hire or renew | The request for each of the nine services: `ovs {T, PO}` for the six overseers, and the marauder, drill instructor and tax collector requests. | Not confirmed. `hire` returns nothing, so with Log only off the module writes "It would buy, but the game's hire command is not confirmed yet" and sends nothing. |
+| Read the running services | The `boi` reply's `BO` entry for each running service. | Done. `readState` reads the `ID`, `RT` and `PC` of each entry. A service the reply leaves out is not running. |
+| Read the price | The client's own price rule. See [Prices](#prices). | Done. `readOffers` works the price out from the running sale and the last `boi`. |
+| Hire or renew | The request for each of the nine services. | Done for the six `ovs` overseers. `hire` returns nothing for the marauder, the drill instructor and the tax collector, so with Log only off the module writes "It would buy, but the game's hire command is not confirmed yet" and sends nothing. |
 | Ruby confirmation | Whether a hire can refuse with code 440 and what the client sends next. | Not confirmed. The module treats any non-zero reply as a refusal, counts nothing as spent, waits and does not retry at once. |
 
-A shape goes into `overseersProtocol.js` only with the capture line it came from. Log only stays on by default after that, so the operator first reads the lines the module writes and then turns it off.
+A request goes into `overseersProtocol.js` only when a live purchase has shown it, here `ovs`. Log only stays on by default after that, so the operator first reads the lines the module writes and then turns it off.
 
 ## Event shops
 
@@ -245,7 +253,7 @@ The client shows this shop as a tab of the Nomad window, and it opens that windo
 
 **What the Store reads.** A shop shows nothing while its event is not open, and the Store calls it closed. While it is open, `shopView.js` lists its packages from the `events` row's `packageIDs` and the `sei` entry's `PIDS`, hides the ones the client hides from the player's level and legend level (`gxp` `LVL` and `LL`), and makes the tabs. A package that is not on a tab can't be bought. The shape of a `gbc` `PL` entry is not known, so the Store shows a package's stock but not how many packs are left. A tab shows the currency's cap when the window does: the `softCap` of its `currencyCaps` row, unless `hideClientCapDisplay` is 1 (99,999 Sceat and 2,000 ducats).
 
-**The King's Market services** are the rows of `SERVICES` in the same file. Only the food overseer is confirmed: `ovs {T: 2, PO: -1}`, and `BO` `ID` 2 (live, 2026-12-09). The Store's hire reads the price first through `overseersProtocol.js`, which has no price read yet, so it refuses every hire with `priceUnknown` until a capture shows where the price comes from.
+**The King's Market services** are the rows of `SERVICES` in the same file. Only the food overseer is confirmed: `ovs {T: 2, PO: -1}`, and `BO` `ID` 2 (live, 2026-12-09). The Store's hire works the price out first through `overseersProtocol.js`.
 
 ### Refusals
 
@@ -274,6 +282,7 @@ The trace of 2026-11-30 answered one of the eight questions and part of another.
 | Is a renew the same request as a hire, and does the reply give the new time left? | Yes. The extension was `ovs {T: 2, PO: -1}`, and the reply's `boi` carried the new `RT` (live, 2026-12-09). |
 | What does the Master Blacksmith send when it opens, and how does it buy? | `gbc {CID, KID: 0}` on opening and on each tab, then `sbp` with `BT` 0 and the shop's event, 116, as `TID` (live, 2026-12-09). See [The Master Blacksmith window](#the-master-blacksmith-window). |
 | Where does an event shop get its list and the balance of each event currency? | The list is the `events` row's `packageIDs` and the `sei` entry's `PIDS`, filtered and sorted as the client does (client). The prices come from `packages`, and each balance from `sce` under the currency's `currencies` row (live, 2026-12-09 and 2026-12-19). See [What a shop window shows](#what-a-shop-window-shows). |
+| Which `T` does `ovs` send for each overseer, and which `BO` `ID` is which service? | They share the ids in the client's `BoosterConst`: wood 0, stone 1, food 2, honey 3, mead 4, beef 5, marauder 6, tax collector 8, drill instructor 10 (client; food confirmed live, 2026-12-09). |
 
 ### Partly answered
 
@@ -285,7 +294,6 @@ The trace of 2026-11-30 answered one of the eight questions and part of another.
 
 | Question | Why it matters |
 |---|---|
-| Which `T` does `ovs` send for the wood, stone, mead, honey and beef overseers? Food is `T` 2 and `PO` was -1 (live, 2026-12-09). Which `BO` `ID` is which service besides food (2)? | P13 identifies each service by its id, never by its position. |
-| What are the requests and fields for the marauder, the drill instructor and the tax collector bribe? | Three of P13's nine rows. |
+| Does the game accept `bms`, `bis` and `btx` with `PO` -1, as the client's code says? | Three of P13's nine rows. The bot doesn't send them until a live purchase shows them. |
 | Does a purchase on the Master Blacksmith's other tabs, and in the Nomad shop and the Samurai shop, go through with `BT` 0 and the event as `TID`, as the client's code says? Only the gold tab and the Armourer's coins have been bought (live, 2026-12-09). | The Store and P15 buy only on a tab a live purchase confirmed. Neither invasion event ran on 2026-12-09. |
 | What does a `gbc` `PL` entry hold? | The Store shows a package's stock but not how many packs are left. |
