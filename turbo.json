@@ -3,7 +3,7 @@
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": { "dependsOn": ["^typecheck"] },
-    "test": { "dependsOn": ["^typecheck"], "outputs": [], "env": ["CENTRIFUGO_BIN"] },
+    "test": { "dependsOn": ["^typecheck"], "outputs": [], "env": ["CENTRIFUGO_BIN", "PG_BIN", "TEST_DATABASE_URL"] },
     "test:formal": { "cache": false },
     "dev": { "cache": false, "persistent": true }
   }

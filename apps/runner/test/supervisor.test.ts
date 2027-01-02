@@ -1623,6 +1623,8 @@ describe("plan limits", () => {
     test("lowering max_bots stops the newest running worker and leaves the oldest running", async () => {
         const oldest = await addAccount("ok-plan-oldest")
         const newest = await addAccount("ok-plan-newest")
+        // Two accounts added within one millisecond have no older one.
+        await db.update(gameAccounts).set({ createdAt: new Date(Date.now() - 60_000) }).where(eq(gameAccounts.id, oldest))
         await reconcile()
         await until(async () => (await status(oldest))?.actualState === "running" && (await status(newest))?.actualState === "running")
 
