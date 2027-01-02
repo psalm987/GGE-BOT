@@ -1636,8 +1636,8 @@ async function driveSidebar(page) {
     assert(previews === others && others > 0, `the sweep opened the ${others} other previews (${previews})`)
     await sidebar(page, "Leveller")
     await page.getByText("Tower level to reach", { exact: true }).waitFor()
-    assert(await page.getByLabel("Tower level to reach").first().inputValue() === "70" && await page.locator(".gge-panel").getByRole("switch").first().isEnabled() && await page.locator(".gge-panel").getByText("Coming soon", { exact: true }).count() === 0,
-        "Leveller is a live module: its own switch, Tower level to reach 70 and no Coming soon")
+    assert(await page.getByLabel("Tower level to reach").first().inputValue() === "70" && await page.locator(".gge-panel").getByRole("switch").first().isEnabled() && await page.locator(".gge-preview").count() === 0,
+        "Leveller is a live module: its own switch, Tower level to reach 70 and no preview")
     console.log(`ok: sweep: ${previews} previews`)
 
     await page.goto(`${CLIENT_URL}/?account=${ironhold.id}&plugin=attackKhan`)
