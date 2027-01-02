@@ -9,7 +9,6 @@ import client from "../../../packages/i18n/catalogs/en/client.json"
 import common from "../../../packages/i18n/catalogs/en/common.json"
 import { createServerI18n } from "../../../packages/i18n/src/server.ts"
 import { ComingSoon } from "../src/pages/ComingSoon.tsx"
-import { LiveViewSoon } from "../src/pages/LiveViewSoon.tsx"
 import { PREVIEWS } from "../src/previews/index.ts"
 import { previewKey } from "../src/previews/keys.ts"
 
@@ -94,21 +93,6 @@ describe.each(Object.keys(PREVIEWS))("the preview of %s", id => {
         })
         expect(unnamed, `${id} in ${locale}`).toEqual([])
         expect(client[`modules.${module.id}.description`], `${id} description in ${locale}`).toBeTruthy()
-    })
-})
-
-describe("the live view's coming-soon panels", () => {
-    const html = renderToStaticMarkup(<I18nextProvider i18n={i18n}><LiveViewSoon /></I18nextProvider>)
-
-    test("are switched off", () => {
-        expect(html).toContain("<fieldset disabled")
-        expect(controls(html).filter(tag => !/\sdisabled(?=[\s=>])/.test(tag))).toEqual([])
-    })
-
-    test("show no figure that could pass for real data", () => {
-        expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\d/)
-        for (const panel of ["inCastle", "travelling", "wounded"])
-            expect(html).toContain(client[`liveView.soon.${panel}` as keyof typeof client])
     })
 })
 

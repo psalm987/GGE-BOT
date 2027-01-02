@@ -14,8 +14,8 @@ import { StartStop } from "../components/StartStop.tsx"
 import {
     SIDE_FILTERS, countdown, forecastTime, isStationed, marchesUnderWay, sessionFigures, sideCounts, storesByKingdom, type CastleStores, type Gain, type SideFilter,
 } from "../live-view-model.ts"
-import { Defence, Rage, UnitChips } from "./LiveViewDefence.tsx"
-import { LiveViewSoon } from "./LiveViewSoon.tsx"
+import { Defence, Rage } from "./LiveViewDefence.tsx"
+import { CastleUnitsCard } from "./LiveViewUnits.tsx"
 import "./module.css"
 import "./live-view.css"
 
@@ -61,9 +61,9 @@ export function LiveCastles() {
                     <ParchmentCard title={t("liveView.castles.title")}>
                         <Stores readBack={readBack} castles={account.status?.castles ?? []} now={now} />
                     </ParchmentCard>
+                    <CastleUnitsCard key={account.id} readBack={readBack} castles={account.status?.castles ?? []} />
                 </>
             )}
-            <LiveViewSoon />
         </div>
     )
 }
@@ -149,7 +149,7 @@ function Stores({ readBack, castles, now }: { readBack: ReadBack; castles: NonNu
     )
 }
 
-/** One castle: its stores, then its public order and the units it holds. */
+/** One castle: its stores, then its public order. */
 function Castle({ stores }: { stores: CastleStores }) {
     const { t, i18n } = useTranslation("client")
     const number = new Intl.NumberFormat(i18n.language)
@@ -174,12 +174,6 @@ function Castle({ stores }: { stores: CastleStores }) {
                     ))}
                 </dl>
             )}
-            {stores.units.map(({ group, units }) => (
-                <div key={group} className="gge-live-units">
-                    <h4 className="gge-live-units-head">{t(`liveView.units.${group}`)}</h4>
-                    <UnitChips units={units} fallback={group.endsWith("Tools") ? "tool" : "unit"} />
-                </div>
-            ))}
         </section>
     )
 }
