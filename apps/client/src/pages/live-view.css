@@ -78,14 +78,14 @@
 .gge-army-castle-size { min-width: 4px; }
 .gge-army-castle .gge-army-bar { height: 8px; }
 .gge-army-places { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.gge-army-place { display: grid; flex: 1 1 280px; gap: 16px; box-sizing: border-box; min-width: 0; padding: 14px; border: 1px solid var(--gge-rule); border-top: 3px solid var(--place); border-radius: 8px; background: var(--gge-raised); }
+.gge-army-place { display: grid; flex: 1 1 280px; gap: 16px; box-sizing: border-box; min-width: 0; padding: 14px; border: 1px solid var(--gge-rule); border-radius: 8px; background: var(--gge-raised); }
 /* What is at home is by far the longest list, so it takes the whole row, its groups flowing into columns. */
 .gge-army-place[data-place="home"] { display: block; flex-basis: 100%; columns: 3 280px; column-gap: 32px; }
 .gge-army-place[data-place="home"] > * { margin-bottom: 16px; }
 .gge-army-place[data-place="home"] > header { column-span: all; }
 .gge-army-units li, .gge-army-group { break-inside: avoid; }
 .gge-army-group { break-after: avoid; }
-.gge-army-place > header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+.gge-army-place > header { padding-bottom: 10px; border-bottom: 2px solid var(--place); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
 .gge-army-place > header h3 { margin: 0; }
 .gge-army-place dl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; }
 .gge-army-place dt { color: var(--gge-muted); font-size: 13px; }
