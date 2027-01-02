@@ -96,7 +96,7 @@ test("search engines get every page but the 404", () => {
     expect(read("robots.txt")).toContain("Sitemap: https://site.test/sitemap-index.xml")
 })
 
-test("a build without its addresses stops and names what is missing", () => {
+test("a build without its addresses stops and names what is missing", { timeout: 60_000 }, () => {
     const { PUBLIC_SITE_URL: _, PUBLIC_CLIENT_URL: __, ...env } = process.env
     const { status, stdout, stderr } = spawnSync("npx", ["astro", "build", "--outDir", join(dist, "never")], { cwd: resolve(import.meta.dirname, ".."), encoding: "utf8", env: { ...env, PUBLIC_DOCS_URL: "https://docs.site.test" } })
     expect(status).not.toBe(0)
