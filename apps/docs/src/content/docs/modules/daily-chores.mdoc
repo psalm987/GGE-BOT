@@ -1,20 +1,24 @@
 ---
 title: Daily chores
-description: Claim the daily login bonus with the reward you prefer, keep the tax collector working, and ask your alliance for help.
+description: Claim the login bonus, collect the resource carts, run free mercenary missions, keep the tax collector working, and ask your alliance for help.
 appRoute: /a/:accountId/production/daily-chores
 plugin: loginBonus
 sources:
   - packages/bot-core/plugins/loginBonus.js
+  - packages/bot-core/plugins/resourceCarts.js
+  - packages/bot-core/plugins/mercenaryMissions.js
   - packages/bot-core/plugins/taxCollector.js
   - packages/bot-core/plugins/helpRequests.js
   - packages/contracts/src/modules.ts
 ---
 
-{% icon id="calendar" size=32 /%}Let the bot handle the small jobs you do every day. Daily chores has three {% term id="plugin" %}plugins{% /term %}, one below another in the settings of the {% term id="module" %}module{% /term %}. Switch on the ones you want.
+{% icon id="calendar" size=32 /%}Let the bot handle the small jobs you do every day. Daily chores has five {% term id="plugin" %}plugins{% /term %}, one below another in the settings of the {% term id="module" %}module{% /term %}. Switch on the ones you want.
 
 {% terms_on_page /%}
 
 - **Daily login bonus** claims your login reward once a day.
+- **Resource carts** collects the wood, stone and food from the carts in front of your {% term id="main-castle" %}main castle{% /term %}.
+- **Free mercenary missions** runs the free missions at your mercenary post and collects their rewards.
 - **Tax collector** sends the tax collector out and collects the taxes, again and again.
 - **Help requests** asks your alliance for help when the game offers it.
 
@@ -43,6 +47,27 @@ The bot does not claim the special alliance or {% term id="vip" %}VIP{% /term %}
 
 {% settings plugin="loginBonus" /%}
 
+## Resource carts {% #resource-carts %}
+
+The carts in front of your main castle fill with wood, stone and food. The bot empties each one when it is full.
+
+1. A few minutes after your bot signs in, it goes to your main castle and collects every cart that is ready.
+2. It comes back when the next cart is full, and at most once an hour. The wood cart fills every 15 minutes, so the bot leaves some of that wood behind rather than keep moving between your castles.
+3. Your log shows **Collected from the resource carts** with the amount.
+
+{% settings plugin="resourceCarts" /%}
+
+## Free mercenary missions {% #mercenary-missions %}
+
+Your mercenary post offers missions. Some are free and some cost something. The bot takes only the free ones.
+
+1. A few minutes after your bot signs in, it reads the missions at your post.
+2. It collects the reward of each finished mission, including one you started yourself.
+3. If no mission is running, it starts a free one. It never starts a mission with a price, or one whose price it can't read.
+4. It comes back when the mission is done, or when the post has new missions.
+
+{% settings plugin="mercenaryMissions" /%}
+
 ## Tax collector {% #tax-collector %}
 
 The tax collector brings in coins from your people. The bot keeps him working all the time.
@@ -67,5 +92,6 @@ Turn on **Ask for help faster** to make the wait only a few seconds.
 ## Tips and limits {% #tips %}
 
 - Each plugin has its own switch, so you can run one chore without the others.
-- The tax collector has no settings. It always uses the free 10-minute run.
+- The tax collector, the resource carts and the mercenary missions have no settings. The tax collector always uses the free 10-minute run.
+- The bot's own first cart and first mission have not been seen in a live game yet. Its requests match a recording of the game's own client. If the game refuses one, the log says so and the bot waits before it tries again.
 - The login bonus counts days in UTC. If the game's day starts at a different hour, the first claim can be refused. After that, the bot still claims one time in every game day.

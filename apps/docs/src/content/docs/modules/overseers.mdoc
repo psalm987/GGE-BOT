@@ -31,9 +31,9 @@ No service is switched on at first. Nothing is bought for a service you did not 
 1. Nothing happens while **Master switch: let the bot read the market and buy** is off. It is a second switch, apart from the Overseers switch in the **Status** card, and both must be on. The master switch is off at first, so turning the module on alone sends no request to the game.
 2. A few minutes after your bot signs in, and then at the time you set under **Check the market every**, the bot reads which of your services are running and how much time each has left.
 3. A service is due when it has run out, or when it has less time left than you set. A time of 0 renews it only after it has run out.
-4. For a due service the bot reads the price and duration the market shows now. It never uses a price it has remembered or one from a screenshot, and it writes down a sale when the market shows one.
-5. It skips the service when the price is above your **Highest price**, when buying would leave you with fewer rubies than **Always keep at least**, or when it would pass **Spend at most per day**.
-6. Just before it buys, it reads the price again. If the price moved, it stops.
+4. For a due service the bot works out the price the way the game's own client does: the fixed price, less the sale running now, less 10% for renewing a service that still runs. It writes the sale down. A private offer can make the real price lower, never higher.
+5. It skips the service when that price is above your **Highest price**, when buying would leave you with fewer rubies than **Always keep at least**, or when it would pass **Spend at most per day**.
+6. Just before it buys, it works the price out again. If the price moved, it stops.
 7. After a purchase it reads the service again, and writes success to the {% term id="log" %}log{% /term %} only when the service is running with more time than before.
 
 ## Accelerated movement {% #accelerated-movement %}
@@ -56,7 +56,7 @@ If the game does not answer a purchase, or the service is not running afterwards
 
 {% term id="log-only" %}**Log only**{% /term %} is on at first. With it on, the bot reads the market and writes what it would buy, with the price, and sends no purchase. It counts each purchase it writes down against the day's limit and your ruby balance, so it never lists more than a live run would buy.
 
-Log only holds back purchases only. It still reads the game: once the requests that read your running services and the market are confirmed, the bot sends them even with Log only on, because the lines it writes come from those reads. Today they are not confirmed, so it sends none.
+Log only holds back purchases only. It still asks the game which services are running, because the lines it writes come from that.
 
 Look through the log first. Turn **Log only** off only when the lines look right.
 
@@ -64,7 +64,9 @@ Look through the log first. Turn **Log only** off only when the lines look right
 
 Accelerated movement is bought with the request the game's own client sends, but no purchase has been seen in a live game yet. The first one is the test. If the game refuses it, the purchase costs nothing and the log names the error.
 
-The game's requests for hiring and renewing the King's Market services have not been captured in a live game yet. Until they are, the bot has no hire request to send, and it will not guess one. With **Log only** off it still sends no purchase: it writes **It would buy, but the game's hire command is not confirmed yet** and goes on. It also skips a service whose state or price it cannot read yet, and says so. The protocol notes list what is missing.
+The six production overseers (food, stone, wood, mead, beef and honey) are hired for real when **Log only** is off. One live purchase showed the request for the food overseer, and the game's own client sends the same request for the other five.
+
+The marauder, the tax collector and the drill instructor use requests no live purchase has shown yet, so the bot never sends them. With **Log only** off it writes **It would buy, but the game's hire command is not confirmed yet** and goes on. It skips a service whose state it cannot read, and says so.
 
 ## Read the page {% #page %}
 
