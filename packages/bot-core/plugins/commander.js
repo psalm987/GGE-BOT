@@ -183,7 +183,7 @@ function handOut(lordID) {
  * - RECLAIM_AFTER_MS after it was marked busy otherwise.
  * A commander stationed with troops is left alone until `commanderStationed`'s time: no march shows it is still away.
  * Unlike Lazy Lord's, a commander a plugin holds is never freed: our attack queue can hold one longer than 10 minutes
- * (the 30-minute CANT_START_NEW_ARMIES pause, the hourly limit), and freeing it would lend it to a second plugin.
+ * (the CANT_START_NEW_ARMIES pause, the shared limits), and freeing it would lend it to a second plugin.
  */
 const SAFETY_NET_EVERY_MS = 15_000
 const REFUSED_BUSY_MS = 3 * 60_000

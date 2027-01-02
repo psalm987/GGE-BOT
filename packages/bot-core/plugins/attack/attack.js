@@ -339,17 +339,15 @@ const limits = (tenMinutes, hour) => [
 ]
 /**
  * Every attack plugin of an account shares these limits on cra sent, refused ones included: at most `most` in any
- * `windowMs`. The one account the game banned (2026-12-19) had sent 80 in its busiest 10 minutes and 296 in its busiest
- * hour; no account that stayed under 44 and 193 was banned. The operator set 90 and 540 on 2026-12-26, more than the
- * banned account sent, on condition that refusals slow the attacks down (`slowDown`).
+ * `windowMs`. The operator set 120 and 720 on 2027-01-02, above the 80 and 296 the banned account of 2026-12-19 sent, so
+ * that 34 commanders leave in one go. Refusals don't lower them: most are about one plugin's target or commander.
  */
-const CRA_LIMITS = limits(90, 540)
+const CRA_LIMITS = limits(120, 720)
 /**
- * The limits for SLOW_MS after the game showed it minds the pace. The operator set 40 and 240 on 2026-12-27 for shorter
- * rests. No account that stayed under 44 in 10 minutes was banned, but 240 an hour is above the 193 known to be safe.
+ * No two cra go out closer than this, whatever the player's delay, a plugin's `soonerMs` or a restart. On 2027-01-02 the
+ * game refused with CANT_START_NEW_ARMIES every cra sent under 3 s after the last one, and took those at 3.3 s and more.
  */
-const SLOW_CRA_LIMITS = limits(40, 240)
-const SLOW_MS = 2 * 60 * 60_000
+const MIN_CRA_GAP_MS = 4000
 const LONGEST_WINDOW_MS = Math.max(...CRA_LIMITS.map(l => l.windowMs))
 const memory = pluginMemory(__filename)
 /** When each cra of the last LONGEST_WINDOW_MS was sent, oldest first. Kept across runs, or a restart would hand out the limits again. */
@@ -357,44 +355,12 @@ const recentCras = keptCras(memory.get("sentAt"))
 function keptCras(sentAt, now = Date.now()) {
     return Array.isArray(sentAt) ? sentAt.filter(t => Number.isFinite(t) && t > now - LONGEST_WINDOW_MS && t <= now) : []
 }
-/** Until when SLOW_CRA_LIMITS hold. Kept across runs, or a restart would end them. */
-let slowUntil = keptSlowUntil(memory.get("slowUntil"))
-function keptSlowUntil(until, now = Date.now()) {
-    return Number.isFinite(until) && until <= now + SLOW_MS ? until : 0
-}
-const craLimits = now => now < slowUntil ? SLOW_CRA_LIMITS : CRA_LIMITS
-/** Holds the attacks to SLOW_CRA_LIMITS for SLOW_MS from now, for `reason`, the refusal that called for it. */
-function slowDown(reason) {
-    slowUntil = Date.now() + SLOW_MS
-    memory.set("slowUntil", slowUntil)
-    metrics.count("bot_attack_slowdowns_total", { reason })
-}
-/** This many cra refused within REFUSAL_WINDOW_MS, whatever the reason, slow the attacks down. */
-const REFUSALS_TO_SLOW = 5
-const REFUSAL_WINDOW_MS = 10 * 60_000
-const refusals = []
-function noteRefusal() {
-    const now = Date.now()
-    refusals.push(now)
-    while (refusals[0] <= now - REFUSAL_WINDOW_MS)
-        refusals.shift()
-    if (refusals.length < REFUSALS_TO_SLOW)
-        return
-    refusals.length = 0
-    slowDown("REPEATED")
-}
-/**
- * How long the next cra must wait so no window of the limits that hold now has more than its `most`. The attacks sent
- * before the last refusal that slowed the pace count only in the shortest window: the faster pace allowed them, and
- * counted against the slower hour they made the bot rest for half an hour.
- */
+/** How long the next cra must wait so no window of the limits has more than its `most`. */
 function craLimitWaitMs(now = Date.now()) {
     while (recentCras.length > 0 && recentCras[0] <= now - LONGEST_WINDOW_MS)
         recentCras.shift()
-    const slowedAt = now < slowUntil ? slowUntil - SLOW_MS : 0
-    return Math.max(0, ...craLimits(now).map(({ most, windowMs }) => {
-        const from = windowMs == MAX_RETRY_MS ? now - windowMs : Math.max(now - windowMs, slowedAt)
-        const inWindow = recentCras.filter(t => t > from)
+    return Math.max(0, ...CRA_LIMITS.map(({ most, windowMs }) => {
+        const inWindow = recentCras.filter(t => t > now - windowMs)
         return inWindow.length < most ? 0 : inWindow[inWindow.length - most] + windowMs - now
     }))
 }
@@ -445,34 +411,11 @@ function noteError(plugin, error) {
 }
 
 /**
- * CANT_START_NEW_ARMIES is the game refusing the account any new army, so every plugin waits this long. Lazy Lord saw
- * it after attacks 1.5 s apart, and the game held the account about 30 minutes. A game that still refuses then gets one
- * attack per pause, at the slower limits.
+ * CANT_START_NEW_ARMIES is the game refusing the account any new army, so every plugin waits this long. On 2027-01-02 the
+ * game took an attack again 57 s after one. A plugin it keeps refusing waits longer by REPEATED_ERROR_WAITS_MS.
  */
-const NEW_ARMIES_PAUSE_MS = MAX_RETRY_MS
+const NEW_ARMIES_PAUSE_MS = 60_000
 let pausedUntil = 0
-/**
- * LORD_IS_USED is the game refusing a commander the bot had as home. The game's attack screen offers only free
- * commanders, so a player never gets it; the banned account had 100 in an hour, every other account none. This many
- * within BUSY_REFUSAL_WINDOW_MS pause every plugin for BUSY_REFUSAL_PAUSE_MS while the marches are read again.
- */
-const BUSY_REFUSALS_TO_PAUSE = 3
-const BUSY_REFUSAL_WINDOW_MS = 10 * 60_000
-const BUSY_REFUSAL_PAUSE_MS = 10 * 60_000
-const busyRefusals = []
-function noteBusyRefusal() {
-    const now = Date.now()
-    busyRefusals.push(now)
-    while (busyRefusals[0] <= now - BUSY_REFUSAL_WINDOW_MS)
-        busyRefusals.shift()
-    if (busyRefusals.length < BUSY_REFUSALS_TO_PAUSE)
-        return
-    busyRefusals.length = 0
-    pausedUntil = Math.max(pausedUntil, now + BUSY_REFUSAL_PAUSE_MS)
-    slowDown("LORD_IS_USED")
-    metrics.count("bot_attack_pauses_total", { reason: "LORD_IS_USED" })
-    console.warn("attacksPaused", BUSY_REFUSAL_PAUSE_MS / 60_000, "attacksPausedMinutes", "LORD_IS_USED")
-}
 
 /**
  * The attack delay runs from one cra to the next, whatever the attacks did in between: sendAttack waits for `nextCraAt`
@@ -480,7 +423,7 @@ function noteBusyRefusal() {
  * counts toward the gap instead of adding to it.
  */
 let nextCraAt = 0
-let lastCraAt = 0
+let lastCraAt = recentCras.at(-1) ?? 0
 /** One gap between two cra, drawn from the player's delay and its randomization. */
 function sampleGapMs() {
     const baseDelay = parseFloat(pluginOptions.attackDelaySeconds)
@@ -488,7 +431,7 @@ function sampleGapMs() {
     return (humanize.lognormal_delays ? lognormalDelay : boxMullerRandom)(baseDelay * 1000, (baseDelay + variance) * 1000)
 }
 async function waitForCraSlot(soonerMs = 0) {
-    const waitLeft = () => Math.max(nextCraAt - soonerMs - Date.now(), craLimitWaitMs())
+    const waitLeft = () => Math.max(nextCraAt - soonerMs - Date.now(), lastCraAt + MIN_CRA_GAP_MS - Date.now(), craLimitWaitMs())
     for (let waitMs = waitLeft(); waitMs > 0; waitMs = waitLeft()) {
         const restMs = craLimitWaitMs()
         if (restMs >= REST_TO_TELL_MS)
@@ -619,11 +562,8 @@ async function runQueue() {
             continue
         if (error !== undefined)
             noteError(job.plugin, error)
-        if (error == "LORD_IS_USED")
-            noteBusyRefusal()
         if (error == "CANT_START_NEW_ARMIES") {
             pausedUntil = Date.now() + NEW_ARMIES_PAUSE_MS
-            slowDown(error)
             metrics.count("bot_attack_pauses_total", { reason: error })
             console.warn("attacksPaused", NEW_ARMIES_PAUSE_MS / 60_000, "attacksPausedMinutes", error)
         }
@@ -1069,9 +1009,6 @@ async function sendAttack(attackInfo, kingdomID, x, y, { dryRun, deleteReports, 
         metrics.count("bot_attack_refusals_total", { reason: error ?? "UNKNOWN" })
         if (error == "LORD_IS_USED")
             console.warn("attackCommanderBusy", attackInfo.LID, " ", kingdom, " ", `${x}:${y}`, " ", require("node:path").basename(caller, ".js"))
-        // An army too big for the target says nothing about the pace.
-        if (!Object.hasOwn(LEARNS_FROM, error))
-            noteRefusal()
         if (Object.hasOwn(LEARNS_FROM, error))
             console.error("attackRejectedDetails", JSON.stringify({
                 error, kingdomID, x, y, lordID: attackInfo.LID, ...context, ...attackShape(attackInfo),

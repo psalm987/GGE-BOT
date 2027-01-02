@@ -131,7 +131,7 @@ describe("the account's limits", () => {
 
 describe("what a waiting kingdom says", () => {
     test("a rest at the account's short limits is the bot's safety limit, not a used-up hour", async () => {
-        const sentAt = Array.from({ length: 27 }, (_, i) => START - (27 - i) * 1000)
+        const sentAt = Array.from({ length: 36 }, (_, i) => START - (36 - i) * 1000)
         const game = startTowers({}, { castles: castles(), map: row(), commanders: 20, travelSeconds: 3000, sentAt })
         await run(MINUTE)
         const { reasonKey, params } = game.statuses.find(status => status.reasonKey?.startsWith("statusTowersLimit"))

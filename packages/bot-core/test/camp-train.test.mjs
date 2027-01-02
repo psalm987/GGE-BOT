@@ -192,7 +192,7 @@ test("faster attacks leave a Nomad camp 2 seconds sooner, up to the limit every 
         const { sentAt, refusals } = await train({ commanders: 60, travelMs: 80_500, runMs: 230_000, delay: EIGHT_SECONDS, options: { campFaster } })
         const gaps = gapsOnceLanding(sentAt, 80_500)
         expect(refusals).toBe(0)
-        expect(sentAt.filter(at => at < sentAt[0] + 180_000).length).toBeLessThanOrEqual(27)
+        expect(sentAt.filter(at => at < sentAt[0] + 180_000).length).toBeLessThanOrEqual(36)
         return { mean: gaps.reduce((a, b) => a + b, 0) / gaps.length, least: Math.min(...gaps) }
     }
     const plain = await pace(false), faster = await pace(true)
