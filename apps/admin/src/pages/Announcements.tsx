@@ -1,6 +1,6 @@
 import { EditOutlined, PlusOutlined, StopOutlined } from "@ant-design/icons"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { App, Button, DatePicker, Drawer, Flex, Form, Grid, Input, Popconfirm, Segmented, Space, Switch, Table, Tag, Typography } from "antd"
+import { App, Button, DatePicker, Drawer, Flex, Form, Grid, Input, Popconfirm, Segmented, Space, Switch, Tag, Typography } from "antd"
 import dayjs, { type Dayjs } from "dayjs"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -8,7 +8,7 @@ import type { AdminAnnouncement, AnnouncementSeverity, AnnouncementState } from 
 import { AlertItem, CrestEmpty, messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
-import "./admin.css"
+import { AdminTable } from "../components/AdminTable.tsx"
 
 type Fields = {
     severity: AnnouncementSeverity
@@ -78,7 +78,7 @@ export function Announcements() {
                     <CrestEmpty title={t("announcements.emptyTitle")} hint={t("announcements.emptyHint")}
                         action={<Button icon={<PlusOutlined />} onClick={() => open()}>{t("announcements.new")}</Button>} />
                 ) : (
-                    <Table<AdminAnnouncement> rowKey="id" loading={list.isPending} dataSource={rows} pagination={rows.length > 20 ? { pageSize: 20 } : false} scroll={{ x: 980 }}
+                    <AdminTable<AdminAnnouncement> rowKey="id" loading={list.isPending} dataSource={rows} pagination={rows.length > 20 ? { pageSize: 20 } : false} scroll={{ x: 980 }}
                         columns={[
                             {
                                 title: t("announcements.col.message"), key: "message",
@@ -100,7 +100,7 @@ export function Announcements() {
                                 render: (n: number, a) => a.dismissible ? t("announcements.closedBy", { count: n }) : <Typography.Text type="secondary">{t("announcements.cantClose")}</Typography.Text>,
                             },
                             {
-                                title: "", key: "actions", align: "right", width: 200,
+                                title: "", key: "actions", fixed: "end", align: "right", width: 200,
                                 render: (_, a) => (
                                     <Flex gap={8} justify="flex-end">
                                         <Button icon={<EditOutlined />} aria-label={t("announcements.editLabel", { title: a.title })} onClick={() => open(a)}>{t("announcements.edit")}</Button>

@@ -8,6 +8,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router"
 import { CampaignProvider, ErrorBoundary, initI18n } from "@gge/ui"
 import { client, queryClient } from "./api.ts"
 import { RequireAuth } from "./auth.tsx"
+import { ScrollToTop } from "./components/ScrollToTop.tsx"
 import { Accounts } from "./pages/Accounts.tsx"
 import { Announcements } from "./pages/Announcements.tsx"
 import { Audit } from "./pages/Audit.tsx"
@@ -22,6 +23,7 @@ import { Proxies } from "./pages/Proxies.tsx"
 import { Settings } from "./pages/Settings.tsx"
 import { UserDetail } from "./pages/UserDetail.tsx"
 import { Users } from "./pages/Users.tsx"
+import "./pages/admin.css"
 
 const guarded = (page: React.ReactNode) => <RequireAuth>{page}</RequireAuth>
 
@@ -37,6 +39,7 @@ createRoot(document.getElementById("root")!, {
             <ErrorBoundary>
                 <QueryClientProvider client={queryClient}>
                     <BrowserRouter>
+                        <ScrollToTop />
                         <Routes>
                             <Route path="/login" element={<Login />} />
                             <Route path="/" element={guarded(<Overview />)} />

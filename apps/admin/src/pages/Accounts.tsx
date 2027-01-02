@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { Flex, Input, Select, Table, Tooltip, Typography } from "antd"
+import { Flex, Input, Select, Tooltip, Typography } from "antd"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import { useEffect } from "react"
@@ -8,6 +8,7 @@ import { Link } from "react-router"
 import { CrestEmpty, ParchmentCard, SigilStatus } from "@gge/ui"
 import { client, orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { AdminTable } from "../components/AdminTable.tsx"
 import { ForceStopButton } from "../components/ForceStopButton.tsx"
 import { ProxySelect } from "../components/ProxySelect.tsx"
 import { useListParams } from "../components/useListParams.ts"
@@ -47,11 +48,11 @@ export function Accounts() {
                 {!accounts.isPending && !accounts.error && total === 0 ? (
                     <CrestEmpty title={t("accounts.emptyTitle")} hint={list.search || state ? t("list.tryDifferent") : t("accounts.emptyHint")} />
                 ) : (
-                    <Table<Account> rowKey="id" loading={accounts.isFetching} dataSource={rows} scroll={{ x: 1100 }}
+                    <AdminTable<Account> rowKey="id" loading={accounts.isFetching} dataSource={rows} scroll={{ x: 1100 }}
                         pagination={{ current: list.page, pageSize: list.size, total, showSizeChanger: true, showTotal: n => t("accounts.total", { count: n }), hideOnSinglePage: total <= Math.min(list.size, 10) }}
                         onChange={({ current, pageSize }) => list.setPage(current ?? 1, pageSize ?? list.size)}
                         columns={[
-                            { title: tc("field.name"), dataIndex: "name", render: (n: string) => <Typography.Text strong>{n}</Typography.Text> },
+                            { title: tc("field.name"), dataIndex: "name", fixed: "start", render: (n: string) => <Typography.Text strong>{n}</Typography.Text> },
                             { title: t("accounts.owner"), dataIndex: "owner", render: (owner: string, a) => <Link to={`/users/${a.ownerId}`}>{owner}</Link> },
                             { title: tc("field.server"), dataIndex: "serverId", width: 90 },
                             { title: t("accounts.desired"), dataIndex: "desiredState", render: (s: Account["desiredState"]) => t(`desired.${s}`) },
@@ -64,7 +65,7 @@ export function Accounts() {
                                     : <Typography.Text type="secondary">{tc("value.never")}</Typography.Text>,
                             },
                             {
-                                title: "", key: "actions", align: "right",
+                                title: "", key: "actions", fixed: "end", align: "right",
                                 render: (_, a) => <ForceStopButton account={a} />,
                             },
                         ]} />

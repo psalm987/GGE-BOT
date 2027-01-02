@@ -7,6 +7,7 @@ import { PROBLEM_ACCOUNTS_MAX, PROBLEM_RANGES, type ProblemGroup, type ProblemRa
 import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { client, orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { AdminTable } from "../components/AdminTable.tsx"
 import { duration } from "../components/ban-text.tsx"
 import { BlockPluginButton, pluginsQuery } from "../components/PluginBlock.tsx"
 import { PLUGIN, SERVER, useListParams } from "../components/useListParams.ts"
@@ -73,7 +74,7 @@ export function Problems() {
                 {data && data.groups.length === 0 ? (
                     <CrestEmpty title={t("problems.emptyTitle")} hint={plugin || server ? t("list.tryDifferent") : t("problems.emptyHint")} />
                 ) : (
-                    <Table<ProblemGroup> rowKey={g => `${g.plugin}|${g.command}|${g.error}`} loading={problems.isPending || problems.isPlaceholderData} dataSource={data?.groups} pagination={false} scroll={{ x: 960 }}
+                    <AdminTable<ProblemGroup> rowKey={g => `${g.plugin}|${g.command}|${g.error}`} loading={problems.isPending || problems.isPlaceholderData} dataSource={data?.groups} pagination={false} scroll={{ x: 960 }}
                         expandable={{ expandedRowRender: group => <AffectedAccounts group={group} range={range} serverId={serverId} /> }}
                         columns={[
                             {
@@ -91,7 +92,7 @@ export function Problems() {
                             },
                             { title: t("problems.lastSeen"), dataIndex: "lastHour", render: hourText },
                             {
-                                title: "", key: "actions", align: "right",
+                                title: "", key: "actions", fixed: "end", align: "right",
                                 render: (_, g) => {
                                     const entry = blockable.get(g.plugin)
                                     if (!entry)

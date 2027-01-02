@@ -1,10 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { Button, Table, Typography } from "antd"
+import { Button, Typography } from "antd"
 import dayjs from "dayjs"
 import { useTranslation } from "react-i18next"
 import { CrestEmpty, messageOf } from "@gge/ui"
 import { client } from "../api.ts"
 import { QueryError } from "./AdminPage.tsx"
+import { AdminTable } from "./AdminTable.tsx"
 
 type Entry = Awaited<ReturnType<typeof client.audit.list>>[number]
 const LIMIT = 100
@@ -27,7 +28,7 @@ export function AuditTable({ actorId, targetId, emptyHint }: { actorId?: string;
                 <CrestEmpty title={t("audit.empty")} hint={emptyHint} />
             ) : (
                 <>
-                    <Table<Entry> rowKey="id" loading={audit.isPending} dataSource={rows} pagination={false} scroll={{ x: 720 }}
+                    <AdminTable<Entry> rowKey="id" loading={audit.isPending} dataSource={rows} pagination={false} scroll={{ x: 720 }}
                         columns={[
                             { title: t("audit.time"), dataIndex: "ts", render: (d: Date) => dayjs(d).format("D MMM YYYY HH:mm:ss") },
                             { title: t("audit.actor"), dataIndex: "actor", render: (a: string | null) => a ?? <Typography.Text type="secondary">{t("audit.system")}</Typography.Text> },

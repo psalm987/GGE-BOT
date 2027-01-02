@@ -1,6 +1,6 @@
 import { CheckCircleOutlined, CrownOutlined, LogoutOutlined, SafetyOutlined, StopOutlined } from "@ant-design/icons"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { App, Button, InputNumber, Popconfirm, Select, Space, Switch, Typography } from "antd"
+import { App, Button, InputNumber, Popconfirm, Select, Space, Switch, Typography, type ButtonProps } from "antd"
 import { useTranslation } from "react-i18next"
 import { messageOf } from "@gge/ui"
 import { client, orpc, queryClient } from "../api.ts"
@@ -84,29 +84,34 @@ export function AttackCapSelect({ user, actions }: Controlled) {
     )
 }
 
-/** Disable or enable, change role, sign out everywhere, and reset 2FA. */
-export function UserActionButtons({ user, actions }: { user: Pick<UserRow, "id" | "username" | "role" | "status" | "totpEnabled">; actions: Actions }) {
+/** Disable or enable, change role, sign out everywhere, and reset 2FA. `compact` keeps them on one line as icons, each with its name as a tooltip. */
+export function UserActionButtons({ user, actions, compact = false }: { user: Pick<UserRow, "id" | "username" | "role" | "status" | "totpEnabled">; actions: Actions; compact?: boolean }) {
     const me = useMe().data
     const { t } = useTranslation("admin")
+    const button = (label: string, props: ButtonProps) => compact
+        ? <Button title={label} aria-label={label} {...props} />
+        : <Button {...props}>{label}</Button>
+    const roleLabel = user.role === "admin" ? t("userControls.makePlayer") : t("userControls.makeAdmin")
     return (
-        <Space wrap>
+        <Space wrap={!compact} size={compact ? 4 : undefined}>
             {user.status === "active" ? (
                 <Popconfirm title={t("userControls.disableConfirm", { username: user.username })} description={t("userControls.disableBody")} okText={t("userControls.disable")}
                     okButtonProps={{ danger: true }} onConfirm={() => actions.setStatus.mutate({ id: user.id, status: "disabled" })}>
-                    <Button danger icon={<StopOutlined />}>{t("userControls.disable")}</Button>
+                    {button(t("userControls.disable"), { danger: true, icon: <StopOutlined /> })}
                 </Popconfirm>
             ) : (
-                <Button icon={<CheckCircleOutlined />} onClick={() => actions.setStatus.mutate({ id: user.id, status: "active" })}>{t("userControls.enable")}</Button>
+                button(t("userControls.enable"), { icon: <CheckCircleOutlined />, onClick: () => actions.setStatus.mutate({ id: user.id, status: "active" }) })
             )}
-            <Button icon={<CrownOutlined />} onClick={() => actions.setRole.mutate({ id: user.id, role: user.role === "admin" ? "user" : "admin" })}>
-                {user.role === "admin" ? t("userControls.makePlayer") : t("userControls.makeAdmin")}
-            </Button>
-            <Button icon={<LogoutOutlined />} aria-label={t("userControls.signOutFor", { username: user.username })} onClick={() => actions.revoke.mutate({ id: user.id })}>{t("userControls.signOutEverywhere")}</Button>
+            <Popconfirm title={roleLabel} description={user.username} okText={roleLabel}
+                onConfirm={() => actions.setRole.mutate({ id: user.id, role: user.role === "admin" ? "user" : "admin" })}>
+                {button(roleLabel, { icon: <CrownOutlined /> })}
+            </Popconfirm>
+            {button(t("userControls.signOutEverywhere"), { icon: <LogoutOutlined />, "aria-label": t("userControls.signOutFor", { username: user.username }), onClick: () => actions.revoke.mutate({ id: user.id }) })}
             {user.totpEnabled && user.id !== me?.id && (
                 <Popconfirm title={t("userControls.reset2faConfirm", { username: user.username })} okText={t("userControls.reset2fa")} okButtonProps={{ danger: true }}
                     description={t("userControls.reset2faBody")}
                     onConfirm={() => actions.resetTotp.mutate({ id: user.id })}>
-                    <Button icon={<SafetyOutlined />} aria-label={t("userControls.reset2faFor", { username: user.username })}>{t("userControls.reset2fa")}</Button>
+                    {button(t("userControls.reset2fa"), { icon: <SafetyOutlined />, "aria-label": t("userControls.reset2faFor", { username: user.username }) })}
                 </Popconfirm>
             )}
         </Space>

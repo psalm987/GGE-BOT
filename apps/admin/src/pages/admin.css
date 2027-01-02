@@ -1,4 +1,14 @@
 /* Admin pages that need more than antd gives. */
 
+/* The header stays on screen, and with it the menu button on a phone. It is above pinned table cells, which antd numbers by column, and below drawers. */
+.ant-layout-header { position: sticky; top: 0; z-index: 100; }
+/* The next page of a table starts under that header. */
+.gge-admin-table { scroll-margin-top: 80px; }
+
 /* The announcement drawer's live preview stays at the top while the form scrolls. */
 .gge-announcement-preview { position: sticky; top: -24px; z-index: 2; margin: 8px -24px 24px; padding: 8px 24px 12px; background: var(--gge-surface); }
+/* The theme's hover and selected colours are see-through, so a pinned cell gets them over the card's own colour to hide what slides under it. */
+.gge-admin-table .ant-table-tbody > .ant-table-row > .ant-table-cell-fix { --tint: 0; background: linear-gradient(rgba(var(--gge-tint), var(--tint)) 0 0), var(--gge-surface); }
+.gge-admin-table .ant-table-tbody > .ant-table-row > .ant-table-cell-fix.ant-table-cell-row-hover { --tint: 0.05; }
+.gge-admin-table .ant-table-tbody > .ant-table-row.ant-table-row-selected > .ant-table-cell-fix { --tint: 0.08; }
+.gge-admin-table .ant-table-tbody > .ant-table-row.ant-table-row-selected > .ant-table-cell-fix.ant-table-cell-row-hover { --tint: 0.12; }

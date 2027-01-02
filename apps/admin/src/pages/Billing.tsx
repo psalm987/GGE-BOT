@@ -1,6 +1,6 @@
 import { CheckCircleFilled, ExclamationCircleFilled, PoweroffOutlined, RocketOutlined } from "@ant-design/icons"
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
-import { Alert, App, Button, Descriptions, Flex, Form, InputNumber, Modal, Popconfirm, Select, Skeleton, Table, Tabs, Tag, Typography } from "antd"
+import { Alert, App, Button, Descriptions, Flex, Form, InputNumber, Modal, Popconfirm, Select, Skeleton, Tabs, Tag, Typography } from "antd"
 import dayjs from "dayjs"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -9,6 +9,7 @@ import { CURRENCIES, LICENCE_DAYS, PURCHASE_STATUSES, type AdminPurchase, type B
 import { CrestEmpty, formatMoney, majorToMinor, messageOf, minorToMajor, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { AdminTable } from "../components/AdminTable.tsx"
 
 const TABS = ["settings", "purchases"] as const
 type Tab = (typeof TABS)[number]
@@ -150,7 +151,7 @@ function PurchasesTab() {
             {!purchases.isPending && rows.length === 0 ? (
                 <CrestEmpty title={t("billing.purchases.emptyTitle")} hint={status ? t("list.tryDifferent") : t("billing.purchases.emptyHint")} />
             ) : (
-                <Table<AdminPurchase> rowKey="id" loading={purchases.isFetching} dataSource={rows} pagination={false} scroll={{ x: 1040 }}
+                <AdminTable<AdminPurchase> rowKey="id" loading={purchases.isFetching} dataSource={rows} pagination={false} scroll={{ x: 1040 }}
                     columns={[
                         { title: t("billing.purchases.col.date"), dataIndex: "createdAt", width: 150, render: (d: Date) => dayjs(d).format("D MMM YYYY HH:mm") },
                         {
@@ -167,7 +168,7 @@ function PurchasesTab() {
                         },
                         { title: tc("field.status"), dataIndex: "status", width: 120, render: (s: PurchaseStatus) => <Tag color={STATUS_COLOR[s]}>{t(`billing.purchases.status.${s}`)}</Tag> },
                         {
-                            title: "", key: "actions", align: "right", width: 150,
+                            title: "", key: "actions", fixed: "end", align: "right", width: 150,
                             render: (_, p) => p.status === "paid" && (
                                 <Popconfirm title={t("billing.purchases.refundConfirm")} description={t("billing.purchases.refundBody", { points: p.points })}
                                     okText={t("billing.purchases.refund")} okButtonProps={{ danger: true }} onConfirm={() => refund.mutate({ purchaseId: p.id })}>

@@ -7,6 +7,7 @@ import { REPORT_KINDS, type BanRow, type BanShares } from "@gge/contracts"
 import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { AdminTable } from "../components/AdminTable.tsx"
 import { AttackCount, BannedAccount, banLength, when } from "../components/ban-text.tsx"
 import { PLUGIN, ROW_ID, SERVER, useListParams } from "../components/useListParams.ts"
 
@@ -17,7 +18,7 @@ function Shares({ shares }: { shares: BanShares }) {
     const { t } = useTranslation("admin")
     const share = (n: number, of: number) => t("bans.share", { share: of ? n / of : 0, n })
     const table = (title: string, rows: { key: string; name: string; bans: number; running: number }[]) => (
-        <Table size="small" pagination={false} dataSource={rows} style={{ flex: "1 1 360px" }} scroll={{ x: 340, y: 260 }}
+        <Table size="small" pagination={{ pageSize: 6, size: "small", hideOnSinglePage: true, showSizeChanger: false }} dataSource={rows} style={{ flex: "1 1 360px" }} scroll={{ x: 340 }}
             columns={[
                 { title, dataIndex: "name" },
                 { title: t("bans.ofBans"), dataIndex: "bans", align: "right", render: (n: number) => share(n, shares.bans) },
@@ -74,7 +75,7 @@ export function Bans() {
                 {bans.data && total === 0 ? (
                     <CrestEmpty title={removed ? t("bans.removedTitle") : t("bans.emptyTitle")} hint={filtered ? t("list.tryDifferent") : removed ? t("bans.removedHint") : t("bans.emptyHint")} />
                 ) : (
-                    <Table<BanRow> rowKey="key" loading={bans.isPending || bans.isPlaceholderData} dataSource={bans.data?.items} scroll={{ x: 1080 }}
+                    <AdminTable<BanRow> rowKey="key" loading={bans.isPending || bans.isPlaceholderData} dataSource={bans.data?.items} scroll={{ x: 1080 }}
                         pagination={{ current: list.page, pageSize: list.size, total, showSizeChanger: true, showTotal: n => removed ? n : t("bans.total", { n }), hideOnSinglePage: total <= Math.min(list.size, 10) }}
                         onChange={({ current, pageSize }) => list.setPage(current ?? 1, pageSize ?? list.size)}
                         columns={[

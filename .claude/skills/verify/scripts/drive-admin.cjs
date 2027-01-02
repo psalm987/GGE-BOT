@@ -321,6 +321,42 @@ async function driveControl(browser) {
     }
 }
 
+/** Long pages: the header and sidebar stay, nothing draws over the header, a new page opens at its top and Back returns to the place left. */
+async function driveScroll(browser) {
+    const page = await adminPage(browser)
+    const y = () => page.evaluate(() => Math.round(window.scrollY))
+    const scrollTo = async top => { await page.evaluate(value => window.scrollTo(0, value), top); await page.waitForTimeout(300) }
+    const rows = page.locator(".ant-table-tbody > tr.ant-table-row")
+    await nav(page, "Users")
+    await rows.first().waitFor()
+    await nav(page, "Control")
+    await page.getByRole("heading", { name: "Control", exact: true }).waitFor()
+    await rows.nth(20).waitFor()
+    for (const width of [1440, 1024, 390]) {
+        await page.setViewportSize({ width, height: 640 })
+        await scrollTo(900)
+        const seen = await page.evaluate(() => {
+            const top = selector => document.querySelector(selector)?.getBoundingClientRect().top
+            const header = document.querySelector(".ant-layout-header"), box = header.getBoundingClientRect()
+            const covered = Array.from({ length: 40 }, (_, i) => box.left + (i + 0.5) * box.width / 40).filter(x => !header.contains(document.elementFromPoint(x, 50)))
+            return { header: box.top, sider: top(".ant-layout-sider") ?? 0, columns: top(".ant-table-header"), covered: covered.length }
+        })
+        assert(seen.header === 0 && seen.sider === 0 && seen.columns === 64 && seen.covered === 0, `at ${width} the header, sidebar and column names stay while Control scrolls, with nothing over the header (${JSON.stringify(seen)})`)
+    }
+    await page.setViewportSize({ width: 1440, height: 640 })
+    await scrollTo(900)
+    await page.screenshot({ path: `${out}/admin-control-scrolled.png` })
+    await nav(page, "Users")
+    await page.getByRole("heading", { name: "Users", exact: true }).waitFor()
+    await page.waitForTimeout(500)
+    assert(await y() === 0, "a page opened from the menu starts at its top")
+    await page.goBack()
+    await rows.nth(20).waitFor()
+    await page.waitForTimeout(500)
+    assert(Math.abs(await y() - 900) < 60, `Back returns to where Control was left (${await y()})`)
+    await page.close()
+}
+
 /** The Bans page and one ban: repeats, what bans share, the evidence, and the admin's note. */
 async function driveBans(browser) {
     const HOUR = 3600_000, now = Date.now(), at = hours => new Date(now - hours * HOUR).toISOString()
@@ -399,7 +435,7 @@ async function driveBans(browser) {
 }
 
 ;(async () => {
-    const only = { problems: driveProblems, bans: driveBans, control: driveControl }[process.env.DRIVE_ONLY]
+    const only = { problems: driveProblems, bans: driveBans, control: driveControl, scroll: driveScroll }[process.env.DRIVE_ONLY]
     if (only) {
         const browser = await chromium.launch()
         await only(browser)
@@ -831,6 +867,7 @@ async function driveBans(browser) {
     await drawer.getByLabel("Message", { exact: true }).fill("Login servers are down. Bots will retry on their own.")
     await drawer.getByRole("switch", { name: "Players can close it" }).click()
     const preview = drawer.locator(".gge-alert")
+    await preview.getByRole("button", { name: "Close this message" }).waitFor({ state: "detached" })
     assert(await preview.getAttribute("data-severity") === "critical" && (await preview.innerText()).includes(title) && await preview.getByRole("button", { name: "Close this message" }).count() === 0,
         "the drawer's preview follows the severity, the title and the close switch as they are set")
     await axe(page, "new announcement drawer")
