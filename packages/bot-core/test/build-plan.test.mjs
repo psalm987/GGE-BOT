@@ -519,6 +519,7 @@ describe("what may leave", () => {
         const allowed = [
             ["jca", { CID: 1, KID: 0 }], ["ebu", { WID: 110, X: 0, Y: 0, R: 0, PWR: 0, PO: -1, DOID: -1 }], ["eup", { OID: 1, PWR: 0, PO: -1 }],
             ["eud", { OID: 1, PWR: 0, PO: -1 }], ["ebe", { X: 0, Y: 0, R: 1, CT: 1 }], ["etc", { OID: 1 }], ["edo", { OID: 1 }], ["msb", { OID: 1, MST: "MS3" }],
+            ["rbu", { OID: 1, PO: -1, PWR: 0 }],
         ]
         for (const [cmd, payload] of allowed)
             expect([cmd, plan.mayLeave(cmd, payload)]).toEqual([cmd, true])
@@ -526,7 +527,7 @@ describe("what may leave", () => {
     })
 
     test.each([
-        ["ebu", { WID: 110, X: 0, Y: 0, R: 0, PWR: 1, PO: -1, DOID: -1 }], ["ebu", { WID: 110 }], ["eup", { OID: 1, PWR: 1 }], ["eud", { OID: 1 }],
+        ["ebu", { WID: 110, X: 0, Y: 0, R: 0, PWR: 1, PO: -1, DOID: -1 }], ["ebu", { WID: 110 }], ["eup", { OID: 1, PWR: 1 }], ["eud", { OID: 1 }], ["rbu", { OID: 1, PWR: 1 }],
         ["ebe", { X: 0, Y: 0, R: 0, CT: 0 }], ["ebe", { X: 0, Y: 0, R: 0 }], ["msb", { OID: 1, MST: "C2" }], ["bup", {}], ["sbp", {}], ["toString", {}],
     ])("%s %j never leaves", (cmd, payload) => {
         expect(plan.mayLeave(cmd, payload)).toBe(false)

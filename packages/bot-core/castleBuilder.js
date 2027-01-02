@@ -11,6 +11,7 @@ const ALLOWED = Object.freeze({
     ebu: p => zero(p.PWR),
     eup: p => zero(p.PWR),
     eud: p => zero(p.PWR),
+    rbu: p => zero(p.PWR),
     ebe: p => p.CT === 1,
     etc: () => true,
     msb: p => SKIP_TYPES.has(p.MST),
@@ -21,6 +22,7 @@ const requests = Object.freeze({
     build: (row, spot) => ["ebu", { WID: Number(row.wodID), X: spot.x, Y: spot.y, R: spot.r, PWR: 0, PO: -1, DOID: -1 }],
     /** `command` is `eud` for the castle wall, which has a request of its own. */
     upgrade: (building, command = "eup") => [command, { OID: building.objectID, PWR: 0, PO: -1 }],
+    repair: building => ["rbu", { OID: building.objectID, PO: -1, PWR: 0 }],
     /** `CT 1` pays with wood and stone. */
     expansion: spot => ["ebe", { X: spot.x, Y: spot.y, R: spot.r, CT: 1 }],
     demolish: building => ["edo", { OID: building.objectID }],
