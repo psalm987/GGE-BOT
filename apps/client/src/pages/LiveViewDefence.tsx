@@ -1,11 +1,14 @@
 import { Progress, Typography } from "antd"
 import dayjs from "dayjs"
+import relativeTime from "dayjs/plugin/relativeTime"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { PublicAccount, ReadBack, UnitCount } from "@gge/contracts"
 import { ParchmentCard } from "@gge/ui"
 import { useGameItems } from "../components/PluginOptionField.tsx"
 import { defencePanel, rageMeter, type SlotCell } from "../live-view-model.ts"
+
+dayjs.extend(relativeTime)
 
 /** A soldier's or tool's name from the game items catalog. One the catalog doesn't list is "Tool 110" or "Unit 271", as `fallback` says. */
 export function useUnitName() {
@@ -49,7 +52,7 @@ export function UnitChips({ units, fallback = "unit" }: { units: UnitCount[]; fa
 }
 
 /** When the game was last read for a card, with the exact time on hover. */
-function ReadAgo({ at }: { at: number }) {
+export function ReadAgo({ at }: { at: number }) {
     const { t } = useTranslation("client")
     const read = new Date(at)
     return <time className="gge-live-read" dateTime={read.toISOString()} title={dayjs(read).format("D MMM YYYY HH:mm:ss")}>{t("liveView.read", { when: dayjs(read).fromNow() })}</time>

@@ -1,10 +1,12 @@
 ---
 title: Live view
-description: See what your bot last read from the game. Castle stores, marches, your main castle's defence, the Khan rage bar and what the session gained.
+description: See what your bot last read from the game. Castle stores, troops and tools, marches, your main castle's defence, the Khan rage bar and what the session gained.
 appRoute: /a/:accountId/live
 sources:
   - apps/client/src/pages/LiveView.tsx
   - apps/client/src/pages/LiveViewDefence.tsx
+  - apps/client/src/pages/LiveViewUnits.tsx
+  - apps/client/src/live-units-model.ts
   - apps/client/src/live-view-model.ts
   - packages/contracts/src/read-back.ts
   - packages/bot-core/readBack.js
@@ -19,7 +21,7 @@ sources:
 
 The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. [Open the account](/war-room/dashboard/#open-account), and its Command Center starts on {% ui key="client:modules.live-view.name" /%}. Choose it in the sidebar to come back. The page has four tabs:
 
-- {% ui key="client:nav.tab.castles" /%}: the account's figures and its {% ui key="client:overview.problems.title" /%}, then [this session](#session) and the [castle stores](#castle-stores).
+- {% ui key="client:nav.tab.castles" /%}: the account's figures and its {% ui key="client:overview.problems.title" /%}, then [this session](#session) the [castle stores](#castle-stores) and your [troops and tools](#troops-and-tools).
 - {% ui key="client:liveView.marches.title" /%}: the [armies on the map](#marches).
 - {% ui key="client:nav.tab.defence" /%}: your [main castle's defence](#defence) and the [Khan rage bar](#khan-rage).
 - {% ui key="client:modules.live-map.name" /%}: the map. It has [its own page](/modules/live-map/).
@@ -95,11 +97,25 @@ The {% ui key="client:liveView.castles.title" /%} card on the {% ui key="client:
 
 A resource the castle neither holds nor makes has no row.
 
-Under each table, the castle's troops and tools show as their game icons with how many there are. Point at an icon to see its name. The defence card's tool slots and storage show the same way.
+## Troops and tools {% #troops-and-tools %}
+
+The {% ui key="client:liveView.army.title" /%} card shows where your units are. It opens on {% ui key="client:liveView.army.allCastles" /%}, which adds up every castle. Choose one castle in the list at the top, or {% term id="click" %}click{% /term %} it under {% ui key="client:liveView.army.byCastle" /%}, to see only that castle.
+
+| Panel | What it counts |
+| --- | --- |
+| {% ui key="client:liveView.army.home" /%} | The troops and tools in the castle, those in its keep included. |
+| {% ui key="client:liveView.army.travelling" /%} | The troops and tools on your own marches, out and home, and troops on their way from another kingdom. |
+| {% ui key="client:liveView.army.wounded" /%} | The soldiers in the castle's hospital. Tools don't get wounded. |
+
+- The bar at the top shows which share of your soldiers is in each place.
+- Each panel sorts its units into {% ui key="client:liveView.units.defenders" /%}, {% ui key="client:liveView.units.attackers" /%}, {% ui key="client:liveView.units.defenceTools" /%} and {% ui key="client:liveView.units.attackTools" /%}, the largest stock first. The thin bar under a unit compares it with the largest in its group.
+- An attack counts for the castle it left. Units coming home, or sent from one of your castles to another, count for the castle they are going to.
+- {% ui key="client:liveView.army.unread" /%} means the game hasn't listed those units since the bot started. It doesn't mean there are none.
 
 ## How fresh the page is {% #freshness %}
 
 - The bot sends a report when the game tells it the account's coins or {% term id="ruby" %}rubies{% /term %} changed. A busy bot reports many times a minute. A quiet bot can go several minutes without one.
 - Castle stores are as old as the bot's last look at its castles, which can be older than the report. The forecasts count from that look.
+- {% ui key="client:liveView.army.home" /%} and {% ui key="client:liveView.army.wounded" /%} are as old as that look too, and the card shows when it was. {% ui key="client:liveView.army.travelling" /%} changes within seconds of a march. Just after a march leaves or lands, the panels can disagree for a few minutes.
 - The defence is as old as the bot's last reading of it, which the defence card shows.
 - The page itself asks the game for nothing. The bot does the reading, so keep the bot started to get a newer picture.

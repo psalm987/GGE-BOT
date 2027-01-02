@@ -1,6 +1,6 @@
 /**
  * What the bot last read from the game, shaped for the screens that show it back to the player: each castle's stores,
- * units and order, the marches on the map, the main castle's defence and the
+ * order and units (at home, travelling and wounded), the marches on the map, the main castle's defence and the
  * Khan rage bar.
  * Pure, so it runs outside the worker.
  * The shape is `ReadBack` in packages/contracts/src/read-back.ts, which also caps its size.
@@ -12,10 +12,11 @@ const MAX_MOVEMENTS = 80
 const MAX_NAME = 64
 const MAX_DEFENCE_SLOTS = 8
 const MAX_DEFENCE_TOOLS = 24
-const MAX_UNIT_KINDS = 24
+const MAX_UNIT_KINDS = 60
 
 const { defendersIn } = require("./khan.js")
 const { GATE_LENGTHS, openGateCost } = require("./openGate.js")
+const { homeOf, unitsOn } = require("./marchUnits.js")
 
 /**
  * `M.T` of a march that fights, as the game client's MapmovementFactory sorts them (Lazy Lord's travelOverview.js): 0 an
@@ -57,12 +58,36 @@ const isDefender = unitInfo => Boolean(unitInfo.role) && unitInfo.fightType == 1
 const groupOf = unitInfo => unitInfo.role ? (isDefender(unitInfo) ? "defenders" : "attackers") : unitInfo.typ == "Defence" ? "defenceTools" : "attackTools"
 const UNIT_GROUPS = ["defenders", "attackers", "defenceTools", "attackTools"]
 
-function unitsOf(castle) {
+function groupUnits(units) {
     const groups = Object.fromEntries(UNIT_GROUPS.map(group => [group, []]))
-    for (const unit of [...castle.unitInventory ?? [], ...castle.strongHoldInventory ?? []])
+    for (const unit of units)
         if (unit.unitInfo)
             groups[groupOf(unit.unitInfo)].push(unit)
     return Object.fromEntries(UNIT_GROUPS.map(group => [group, unitCounts(groups[group], MAX_UNIT_KINDS)]))
+}
+
+const unitsOf = castle => groupUnits([...castle.unitInventory ?? [], ...castle.strongHoldInventory ?? []])
+
+/**
+ * The castle's units on the road: on the account's marches that belong to it, and on a transfer from another kingdom.
+ * The game's own list of them (`TU`) was empty in every capture, so they are counted from the marches. What came home
+ * before the game last listed the castle is in its units already.
+ */
+function travellingOf(castle, movements, playerID) {
+    const countedAtHome = landedAt => castle.unitsSyncedAt >= landedAt
+    const marches = movements.filter(movement => movement.owner.ownerID == playerID && movement.kingdomID == castle.kingdomID && homeOf(movement) == castle.id
+        && !(movement.targetOwner.ownerID == playerID && countedAtHome(movement.arrivesAt)))
+    const transfer = castle.troopTransfer
+    const transferred = transfer && !countedAtHome(transfer.seenAt + transfer.remainingTime * 1000) ? transfer.units : []
+    return groupUnits([...marches.flatMap(unitsOn), ...transferred])
+}
+
+/** The soldiers in the castle's hospital; null until the game has listed it. */
+function woundedOf(castle) {
+    if (!castle.hospitalInventory)
+        return null
+    const { defenders, attackers } = groupUnits(castle.hospitalInventory)
+    return { defenders, attackers }
 }
 
 const figure = value => Number.isFinite(value) ? Math.max(0, value) : null
@@ -85,14 +110,14 @@ const openGateOf = ({ openGateCount: count }) => Number.isInteger(count) && coun
     ? { count, sixHours: openGateCost(GATE_LENGTHS.sixHours, count), twelveHours: openGateCost(GATE_LENGTHS.twelveHours, count) }
     : null
 
-function castleOf(castle, now) {
+function castleOf(castle, { movements, playerID, now }) {
     const stock = stockOf(castle)
     if (!stock)
         return []
     const production = castle.getProductionData
     return {
         kingdom: castle.kingdomID, id: castle.id, readAt: Number.isFinite(castle.unitsSyncedAt) ? castle.unitsSyncedAt : now, stock,
-        units: unitsOf(castle), ...orderOf(production), guards: level(production.guardCount), population: level(production.population),
+        units: unitsOf(castle), travelling: travellingOf(castle, movements, playerID), wounded: woundedOf(castle), ...orderOf(production), guards: level(production.guardCount), population: level(production.population),
         openGate: openGateOf(castle),
     }
 }
@@ -122,10 +147,9 @@ const placeOf = area => ({
 
 /** Soldiers in the march, leaving out tools; null when the game shows no army for it. */
 function troopsOf(movement) {
-    const units = [movement.left, movement.middle, movement.right, movement.courtyard, movement.station].flat()
     if (!movement.canSeeArmy && !movement.station?.length)
         return null
-    return units.reduce((total, unit) => unit.unitInfo?.role ? total + unit.amount : total, 0)
+    return unitsOn(movement).reduce((total, unit) => unit.unitInfo?.role ? total + unit.amount : total, 0)
 }
 
 /** A march home comes from elsewhere; one between the account's own castles moves goods on a cart or troops. */
@@ -254,7 +278,7 @@ function buildReadBack({ castles, movements, playerID, allianceID, seen = [], ma
     const sections = { defence: defenceOf(defence, mainCastle), khanRage: rageOf(khanRage, { khanCamps, khanCampsOnMap, defence }) }
     return {
         at: now,
-        castles: castles.flatMap(castle => castleOf(castle, now)).slice(0, MAX_CASTLES),
+        castles: castles.flatMap(castle => castleOf(castle, { movements, playerID, now })).slice(0, MAX_CASTLES),
         movements: underway.slice(0, MAX_MOVEMENTS),
         movementCount: underway.length,
         seen,

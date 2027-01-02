@@ -1,19 +1,15 @@
 import {
-    DEFENCE_SIDES, FRONT_GATE_SLOTS, STOCK_KEYS, UNIT_GROUPS, hourlyRate, rageProgress, stockForecast,
+    DEFENCE_SIDES, FRONT_GATE_SLOTS, STOCK_KEYS, hourlyRate, rageProgress, stockForecast,
     type AccountCastle, type DefenceSide, type MarchSide, type ReadBack, type ReadBackCastle, type ReadBackDefence, type ReadBackKhanRage, type ReadBackMovement,
-    type SessionGains, type Stock, type StockForecast, type StockKey, type ToolCount, type UnitCount, type UnitGroup,
+    type SessionGains, type Stock, type StockForecast, type StockKey, type ToolCount,
 } from "@gge/contracts"
 
 const HOUR_MS = 3_600_000
 
 export type GoodRow = { key: StockKey; stock: Stock; forecast: StockForecast | null }
 export type CastleOrder = Pick<ReadBackCastle, "publicOrder" | "productivity" | "guards" | "population">
-export type UnitRow = { group: UnitGroup; units: UnitCount[] }
-/** A castle's stores, order and units, with the name and place the settings' castle pickers know it by; null for a castle they don't list. */
-export type CastleStores = { kingdom: number; id: number; castle: AccountCastle | null; goods: GoodRow[]; order: CastleOrder; units: UnitRow[] }
-
-/** A castle's units by what they do, in the order the screens list the groups, leaving out a group it has none of. */
-export const castleUnits = ({ units }: ReadBackCastle): UnitRow[] => UNIT_GROUPS.flatMap(group => units[group].length ? [{ group, units: units[group] }] : [])
+/** A castle's stores and order, with the name and place the settings' castle pickers know it by; null for a castle they don't list. */
+export type CastleStores = { kingdom: number; id: number; castle: AccountCastle | null; goods: GoodRow[]; order: CastleOrder }
 
 /** The castles' stores by kingdom, kingdoms in the game's order. Forecasts are counted on to `now` from when the game listed each castle. */
 export function storesByKingdom(readBack: ReadBack, castles: readonly AccountCastle[], now: number): { kingdom: number; castles: CastleStores[] }[] {
@@ -23,7 +19,7 @@ export function storesByKingdom(readBack: ReadBack, castles: readonly AccountCas
         const hours = Math.max(0, now - readAt) / HOUR_MS
         const goods = STOCK_KEYS.flatMap(key => stock[key] ? [{ key, stock: stock[key], forecast: stockForecast(stock[key], hours) }] : [])
         const castle = castles.find(c => c.kingdom === kingdom && c.id === id) ?? null
-        groups.set(kingdom, [...groups.get(kingdom) ?? [], { kingdom, id, castle, goods, order: { publicOrder, productivity, guards, population }, units: castleUnits(listed) }])
+        groups.set(kingdom, [...groups.get(kingdom) ?? [], { kingdom, id, castle, goods, order: { publicOrder, productivity, guards, population } }])
     }
     return [...groups].sort(([a], [b]) => a - b).map(([kingdom, list]) => ({ kingdom, castles: list }))
 }

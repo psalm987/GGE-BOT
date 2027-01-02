@@ -3592,11 +3592,6 @@ async function driveLiveView(page) {
     assert(/Public order\s+\+2,500/.test(order) && /Productivity\s+200%/.test(order) && /Guards\s+640/.test(order) && /Population\s+1,210/.test(order), `the castle shows its public order, productivity, guards and population: ${order.replace(/\s+/g, " ")}`)
     const watchOrder = await page.locator(".gge-live-castle", { hasText: "Ironhold Watch" }).locator(".gge-live-order").innerText()
     assert(/Public order\s+-400/.test(watchOrder.replace("−", "-")) && /71%/.test(watchOrder) && !/Guards/.test(watchOrder), "negative order shows with its sign, and a figure the game didn't send is left out")
-    const groups = await keepCastle.locator(".gge-live-units-head").allInnerTexts()
-    assert(groups.join("|") === "Defenders|Attackers|Defence tools|Attack tools", `the castle's units are grouped by what they do: ${groups.join(", ")}`)
-    assert(/: 7,416$/.test(await keepCastle.locator(".gge-live-units").first().locator("li").first().innerText()), "the largest defender stock comes first, with its amount")
-    assert(await page.locator(".gge-live-castle", { hasText: "Ironhold Watch" }).locator(".gge-live-units").count() === 0, "a castle with no units lists no empty groups")
-
     const defence = page.locator(".gge-live-stores", { has: page.getByRole("columnheader", { name: "Wall tools" }) })
     const front = defence.getByRole("row", { name: /^Front/ })
     assert(await front.locator(".gge-live-gate").count() === 2, "the front wall's two gate slots are labelled Gate")
@@ -3618,6 +3613,61 @@ async function driveLiveView(page) {
     assert(await overflowOf(page) <= 0, "no horizontal overflow on the Live view at 390")
     await axe(page, "live view 390")
     await page.screenshot({ path: `${out}/live-view-390.png`, fullPage: true })
+    await page.setViewportSize(WIDE_VIEW)
+    await insertResources({ accountName: "Ironhold", resources: { castles } })
+}
+
+/** The Live view's troops and tools card: every castle added up, one castle chosen by click and by the list, and a place the bot hasn't read. */
+async function driveCastleUnits(page) {
+    const now = Date.now()
+    const castles = [{ kingdom: 0, id: 1001, name: "Ironhold", x: 412, y: 288, type: 1 }, { kingdom: 0, id: 1002, name: "Ironhold Watch", x: 430, y: 301, type: 4 }, { kingdom: 4, id: 1003, name: "Storm Hold", x: 300, y: 310, type: 12 }]
+    const list = (...pairs) => pairs.map(([wodID, amount]) => ({ wodID, amount }))
+    const none = { defenders: [], attackers: [], defenceTools: [], attackTools: [] }
+    const castle = (kingdom, id, over) => ({ kingdom, id, readAt: now - 180_000, stock: { wood: { amount: 120_000, max: 175_000, perHour: 1_600 } }, units: none, travelling: none, wounded: { defenders: [], attackers: [] }, ...over })
+    const readBack = { at: now, movements: [], movementCount: 0, castles: [
+        castle(0, 1001, {
+            units: { defenders: list([222, 7416], [220, 959]), attackers: list([271, 4200], [272, 3100], [215, 1800], [216, 900], [10, 420], [11, 300], [12, 120], [13, 40]), defenceTools: list([110, 5000], [112, 1200]), attackTools: list([950, 30]) },
+            travelling: { ...none, attackers: list([271, 2400], [272, 800]), attackTools: list([950, 320]) },
+            wounded: { defenders: list([220, 64]), attackers: list([271, 310], [272, 45]) },
+        }),
+        castle(0, 1002, { units: { ...none, defenders: list([222, 1500]) } }),
+        castle(4, 1003, { units: { ...none, attackers: list([271, 2000]) }, travelling: null, wounded: null }),
+    ] }
+    await insertResources({ accountName: "Ironhold", resources: { castles, readBack } })
+    const ironhold = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/live`)
+    const card = page.locator(".ant-card", { has: page.locator(".gge-army") })
+    await card.waitFor()
+    const place = name => card.locator(`.gge-army-place[data-place=${name}]`)
+    const soldiers = name => place(name).locator("dd").first().innerText()
+    assert(await page.locator(".gge-live-castles .gge-item-chip").count() === 0, "the castle stores no longer list the units too")
+    assert(await soldiers("home") === "22,755" && await soldiers("travelling") === "3,200" && await soldiers("wounded") === "419", "all castles are added up at home, on the road and in the hospital")
+    assert(await card.locator(".gge-army-castle").count() === 3, "each castle has its row")
+    assert(await place("wounded").locator("dd").count() === 1, "the wounded have no tools figure")
+    const attackers = place("home").locator("div", { has: page.getByRole("heading", { name: /^Attackers/ }) }).last()
+    assert(await attackers.locator("li").count() === 6, "a long group shows its six largest kinds")
+    await attackers.getByRole("button", { name: "Show all 8" }).click()
+    assert(await attackers.locator("li").count() === 8, "Show all lists the rest")
+    await place("home").locator("img").first().scrollIntoViewIfNeeded()
+    await page.waitForTimeout(800)
+    await axe(page, "castle units 1440")
+    await card.screenshot({ path: `${out}/castle-units-all-1440.png` })
+
+    await card.getByRole("button", { name: /^Ironhold Watch/ }).click()
+    assert(await soldiers("home") === "1,500" && await place("travelling").getByText("Nothing is on the road.").isVisible() && await place("wounded").getByText("No wounded soldiers.").isVisible(), "a click on a castle shows only that castle, with what it has none of said plainly")
+    await card.getByRole("combobox", { name: "Castle" }).click()
+    await page.locator(".ant-select-item-option", { hasText: "Storm Hold" }).click()
+    assert(await place("wounded").getByText("The bot hasn't read this yet.").isVisible(), "a hospital the bot hasn't read is not shown as empty")
+    await card.screenshot({ path: `${out}/castle-units-unread-1440.png` })
+    await card.getByRole("combobox", { name: "Castle" }).click()
+    await page.locator(".ant-select-item-option", { hasText: "All castles" }).click()
+    await page.locator(".ant-select-dropdown:visible").waitFor({ state: "detached" })
+    await page.setViewportSize(PHONE_VIEW)
+    await page.waitForTimeout(600)
+    assert(await overflowOf(page) <= 0, "no horizontal overflow on the castle units at 390")
+    await axe(page, "castle units 390")
+    await card.screenshot({ path: `${out}/castle-units-390.png` })
     await page.setViewportSize(WIDE_VIEW)
     await insertResources({ accountName: "Ironhold", resources: { castles } })
 }
@@ -6045,6 +6095,17 @@ async function driveStore(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveProblems(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "castle-units") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveCastleUnits(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

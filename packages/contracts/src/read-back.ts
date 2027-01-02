@@ -12,8 +12,8 @@ export const READ_BACK_MAX_SEEN = 30
 /** The most tool slots one wall side or moat side carries, and the most kinds of defence tool listed from storage. */
 export const READ_BACK_MAX_DEFENCE_SLOTS = 8
 export const READ_BACK_MAX_DEFENCE_TOOLS = 24
-/** The most kinds of unit one castle lists in each group of `ReadBackCastle.units`. */
-export const READ_BACK_MAX_UNIT_KINDS = 24
+/** The most kinds of unit one castle lists in each group of `ReadBackCastle.units`, far above what a castle holds, so its totals are whole. */
+export const READ_BACK_MAX_UNIT_KINDS = 60
 
 /** One good in one castle. `perHour` is production less what the castle eats, so it is negative when the stock is running down. */
 export const Stock = z.object({
@@ -35,6 +35,7 @@ const UnitList = z.array(UnitCount).max(READ_BACK_MAX_UNIT_KINDS)
 export const UNIT_GROUPS = ["defenders", "attackers", "defenceTools", "attackTools"] as const
 export type UnitGroup = (typeof UNIT_GROUPS)[number]
 const CastleUnits = z.object({ defenders: UnitList, attackers: UnitList, defenceTools: UnitList, attackTools: UnitList })
+export type CastleUnits = z.infer<typeof CastleUnits>
 const NO_UNITS = { defenders: [], attackers: [], defenceTools: [], attackTools: [] }
 
 /**
@@ -50,6 +51,10 @@ export const ReadBackCastle = z.object({
     stock: z.partialRecord(z.enum(STOCK_KEYS), Stock),
     /** The castle's units, its keep's troops included, the largest stocks first. */
     units: CastleUnits.default(NO_UNITS),
+    /** The castle's units on the road, by the marches that belong to it. As new as the snapshot, not as `readAt`. Null in an older snapshot. */
+    travelling: CastleUnits.nullable().default(null),
+    /** The soldiers in the castle's hospital; tools don't get wounded. Null when the game didn't list it. */
+    wounded: CastleUnits.pick({ defenders: true, attackers: true }).nullable().default(null),
     /** Decoration less riot and sickness. Research and castellan bonuses aren't counted. Null when the game didn't say. */
     publicOrder: z.number().int().nullable().default(null),
     /** What public order does to production, in percent: 100 at none, more above it and less below. */

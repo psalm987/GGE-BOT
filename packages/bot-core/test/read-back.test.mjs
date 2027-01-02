@@ -1,11 +1,11 @@
 import { createRequire } from "node:module"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
-import { KHAN_TAUNT_HOLDS, READ_BACK_MAX_CASTLES, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS, READ_BACK_MAX_MOVEMENTS, READ_BACK_MAX_SEEN, ReadBack } from "@gge/contracts"
+import { KHAN_TAUNT_HOLDS, READ_BACK_MAX_CASTLES, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS, READ_BACK_MAX_MOVEMENTS, READ_BACK_MAX_SEEN, READ_BACK_MAX_UNIT_KINDS, ReadBack } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
 const ActionType = require("../actions.json")
-const { MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS } = require("../readBack.js")
+const { MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_UNIT_KINDS } = require("../readBack.js")
 const { MAX_SEEN } = require("../seenPlaces.js")
 const { TAUNT_HOLDS } = require("../khan.js")
 const castleLists = require("./fixtures/protocol/read-back-castles.json")
@@ -225,8 +225,8 @@ describe("the read-back snapshot in the worker's status report", () => {
     })
 
     test("caps its lists where the app's schema does", () => {
-        expect([MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_SEEN])
-            .toEqual([READ_BACK_MAX_CASTLES, READ_BACK_MAX_MOVEMENTS, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS, READ_BACK_MAX_SEEN])
+        expect([MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_SEEN, MAX_UNIT_KINDS])
+            .toEqual([READ_BACK_MAX_CASTLES, READ_BACK_MAX_MOVEMENTS, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS, READ_BACK_MAX_SEEN, READ_BACK_MAX_UNIT_KINDS])
     })
 })
 
@@ -557,6 +557,73 @@ describe("each castle's troops, tools and order in the snapshot", () => {
 
         expect(ReadBack.safeParse(snapshot).error).toBeUndefined()
         expect(JSON.stringify(snapshot.castles[0]).length * READ_BACK_MAX_CASTLES).toBeLessThan(40_000)
+    })
+})
+
+describe("each castle's travelling and wounded units in the snapshot", () => {
+    const north = [4, 658, 562, 1000002, ME, 8, 8, 7, 7, 2, "North Post"]
+    const none = { defenders: [], attackers: [], defenceTools: [], attackTools: [] }
+    function listed(hospital) {
+        const game = session()
+        const dcl = structuredClone(castleLists.dcl)
+        Object.assign(dcl.C[0].AI[0], hospital && { HI: hospital })
+        game.emit("gcl", castleLists.gcl)
+        game.emit("dcl", dcl)
+        return game
+    }
+
+    test("counts the troops and tools on a castle's own marches, out and home, by what they do", () => {
+        const { emit, report } = listed()
+        emit("gam", { O: owners, M: [
+            march({ id: 1, army: { GA: { L: [[271, 100], [950, 10]], M: [[271, 50]], R: [], RW: [[220, 7]] } } }),
+            march({ id: 2, to: ME, SID: -1, source: [2, 5, 6, 77, -1], target: myKeep, army: { A: [[271, 30], [110, 2]] } }),
+            march({ id: 3, source: north, army: { GA: { L: [[272, 40]] } } }),
+            march({ id: 4, from: 3, to: ME, target: myKeep, army: { GA: { L: [[271, 999]] } } }),
+        ] })
+
+        const [main, post, storm] = report().castles
+
+        expect(main.travelling).toEqual({
+            defenders: [{ wodID: 220, amount: 7 }], attackers: [{ wodID: 271, amount: 180 }],
+            defenceTools: [{ wodID: 110, amount: 2 }], attackTools: [{ wodID: 950, amount: 10 }],
+        })
+        expect(post.travelling).toEqual({ ...none, attackers: [{ wodID: 272, amount: 40 }] })
+        expect(storm.travelling).toEqual(none)
+        expect(ReadBack.safeParse(report()).error).toBeUndefined()
+    })
+
+    test("counts marches the snapshot's own list has no room for", () => {
+        const { emit, report } = listed()
+        emit("gam", { O: owners, M: Array.from({ length: 80 }, (_, i) => march({ id: i + 1, army: { GA: { L: [[271, 10]] } } })) })
+
+        expect(report().castles[0].travelling.attackers).toEqual([{ wodID: 271, amount: 800 }])
+    })
+
+    test("doesn't count a march home twice once the game has listed the castle after it landed", () => {
+        const { emit, report } = listed()
+        emit("gam", { O: owners, M: [march({ id: 2, to: ME, SID: -1, source: [2, 5, 6, 77, -1], target: myKeep, army: { A: [[271, 30]] } })] })
+        vi.setSystemTime(NOW + 502_000)
+        expect(report().castles[0].travelling.attackers, "landed, but not in the castle's units yet").toEqual([{ wodID: 271, amount: 30 }])
+
+        emit("dcl", castleLists.dcl)
+        expect(report().castles[0].travelling).toEqual(none)
+    })
+
+    test("counts troops on their way from another kingdom at the castle that gets them, until the game lists them there", () => {
+        const { emit, report } = listed()
+        emit("kpi", { UL: [], RT: [], UT: [{ KID: 4, RS: 600, I: [[271, 250]] }] })
+        expect(report().castles[2].travelling.attackers).toEqual([{ wodID: 271, amount: 250 }])
+
+        vi.setSystemTime(NOW + 601_000)
+        emit("dcl", castleLists.dcl)
+        expect(report().castles[2].travelling).toEqual(none)
+    })
+
+    test("lists the wounded, none as empty, and says when the game didn't list the hospital", () => {
+        const wounded = hospital => listed(hospital).report().castles[0].wounded
+        expect(wounded([[271, 47], [220, 124]])).toEqual({ defenders: [{ wodID: 220, amount: 124 }], attackers: [{ wodID: 271, amount: 47 }] })
+        expect(wounded([])).toEqual({ defenders: [], attackers: [] })
+        expect(wounded()).toBeNull()
     })
 })
 
