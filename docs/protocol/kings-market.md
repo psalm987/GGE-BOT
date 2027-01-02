@@ -221,7 +221,7 @@ Every shop is one row of `SHOPS` in `packages/bot-core/shopTable.js`, and the ta
 
 A shop is one event, and the bot does not list its tabs. `shopView.js` builds them from the game's data, as the client does (see [What a shop window shows](#what-a-shop-window-shows)). A tab is named by its currency, the key of the balance in the bot's `resources`: `coins`, `rubies`, or the name after `cost` in the price field with its first letter in lower case (`costSceatToken` is `sceatToken`). `gcu` fills coins and rubies, and `sce` fills the rest under the `Name` of the currency's `currencies` row.
 
-`BT` is 0 and `TID` is the event id for every shop here. The client sends that for every `BuyPackagesEventVO` (`getBuyTypeId`, offset 4943075, and the `buyType` getter, offset 820245). Live purchases showed it for the Armourer and for event 116.
+`BT` is 0 and `TID` is the event id for every shop here. The client sends that for every `BuyPackagesEventVO` (`getBuyTypeId`, offset 4943075, and the `buyType` getter, offset 820245). Live purchases showed it for the Armourer, for event 116 and for event 94.
 
 Each tab has one `trust` level in the code: `readOnly`, `store` or `automation`. A shop's row names the currencies it trusts, and every other tab is `readOnly`. The table shows them as two columns:
 
@@ -232,8 +232,12 @@ Each tab has one `trust` level in the code: `readOnly`, `store` or `automation`.
 |---|---|---|---|---|---|---|---|
 | Armourer | 27 | 0 | 27 | `coins` | `coins` | `coins` | none |
 | Master Blacksmith | 116 | 0 | 116 | `sceatToken`, `goldToken`, `silverToken` | `goldToken` | none | `eventShopBlacksmith` on `sceatToken` |
-| Nomad and Khan shop | 94 | 0 | 94 | none | none | none | `eventShopNomadKhan` on `khanTablet` |
+| Nomad and Khan shop | 94 | 0 | 94 | none | `khanTablet` | `khanTablet` | `eventShopNomadKhan` on `khanTablet` |
 | Samurai shop | 80 | 0 | 80 | none | none | none | `eventShopSamurai` on `samuraiToken` |
+
+**The Khan tablet purchase.** On 2027-01-02 one pack of package 3204 (1 Khan tablet for 150 coins) was bought in the client: `sbp {"PID": 3204, "BT": 0, "TID": 94, "AMT": 1, "KID": 0, "AID": -1, "PC2": -1, "BA": 0, "PWR": 0, "_PO": -1}`. The server pushed `gcu` and `sce [["KT", 514632]]`, then replied 0 with the new coins. The frames are in `packages/bot-core/test/fixtures/protocol/shops-20270102.json`. The Khan medal tab of the same shop has no live purchase, so it stays read-only.
+
+The client shows this shop as a tab of the Nomad window, and it opens that window only once the player has chosen a difficulty for event 72 (`sede {EID: 72, EDID: 301, C2U: 0}` for Easy, which can't be changed during the event). No trace shows what the server answers to a purchase before that choice. A refusal is logged and buys nothing.
 
 **Tabs first.** The Master Blacksmith window puts Sceat, gold and silver first (`ApprenticeSmithEventDialog.sortTabs`, offset 4619819). The Armourer's window sorts its packages by kind, not by currency, so the Store puts the coin tab first, as it is the one the bot buys on.
 

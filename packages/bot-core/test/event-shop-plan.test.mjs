@@ -150,10 +150,10 @@ describe("the settings", () => {
 })
 
 describe("the shops", () => {
-    test("each plugin automates one tab of the shop table, and none has a command to send today", () => {
+    test("each plugin automates one tab of the shop table, and only the Khan tablet tab has a command to send", () => {
         expect(Object.fromEntries(Object.entries(plan.SHOPS).map(([id, shop]) => [id, [shop.plugin, shop.events, shop.priceField, shop.currency, shop.command]]))).toEqual({
             blacksmith: ["eventShopBlacksmith", [116], "costSceatToken", "sceatToken", undefined],
-            nomadKhan: ["eventShopNomadKhan", [94], "costKhanTablet", "khanTablet", undefined],
+            nomadKhan: ["eventShopNomadKhan", [94], "costKhanTablet", "khanTablet", { BT: 0, TID: 94, KID: 0 }],
             samurai: ["eventShopSamurai", [80], "costSamuraiToken", "samuraiToken", undefined],
         })
     })

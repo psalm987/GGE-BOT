@@ -22,21 +22,23 @@ const packages = [
     { packageID: "3304", costSamuraiToken: "60" },
     { packageID: "3305", costSamuraiToken: "500" },
     { packageID: "3306", costSamuraiToken: "200", unitID: "215", unitAmount: "100" },
+    { packageID: "3204", costKhanTablet: "1", amountC1: "150" },
 ]
 const units = [{ wodID: 215, type: "Samurai" }]
 const LIST = [3301, 3302, 3303, 3304, 3305].map(p => ({ shopPackage: p, shopMost: 2 }))
 
+const SAMURAI_SHOP = { plugin: "eventShopSamurai", event: SAMURAI, currency: "samuraiToken" }
 const confirmed = () => ({ ...realPlan, SHOPS: { ...realPlan.SHOPS, samurai: { ...realPlan.SHOPS.samurai, command: COMMAND } } })
 
-function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = () => 0, eventDays = 30, plan = realPlan, live, kept, held = {} } = {}) {
+function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = () => 0, eventDays = 30, plan = realPlan, live, kept, held = {}, shop = SAMURAI_SHOP } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(now)
     const bot = fakeBot()
     const ctl = { stopped: false }
     bot.stopping = () => ctl.stopped
-    bot.botConfig.plugins.eventShopSamurai = { state: true, ...options }
+    bot.botConfig.plugins[shop.plugin] = { state: true, ...options }
     if (kept)
-        bot.botConfig.pluginMemory = { eventShopSamurai: kept }
+        bot.botConfig.pluginMemory = { [shop.plugin]: kept }
     const reports = [], logs = [], memory = {}, actions = [], raw = [], owners = []
     const reply = (cmd, body, result = 0) => setTimeout(() => bot.xtHandler.emit(cmd, body, result), 100)
     bot.sendXT = async (cmd, params) => {
@@ -67,14 +69,14 @@ function run({ options = {}, now = MONDAY_10 - HOUR, tokens = 100_000, onBuy = (
     for (const level of ["log", "warn"])
         vi.spyOn(console, level).mockImplementation((...args) => logs.push(args))
     vi.spyOn(console, "debug").mockImplementation(() => {})
-    loadModule("plugins/eventShopSamurai.js", { bot, parentPort, items: { packages, units }, extra: { "./eventShopPlan.js": plan } })
+    loadModule(`plugins/${shop.plugin}.js`, { bot, parentPort, items: { packages, units }, extra: { "./eventShopPlan.js": plan } })
     const protocols = require("../protocols.js")
     bot.events.emit("load")
     bot.xtHandler.emit("gcl", { C: [{ KID: 0, AI: [{ AI: [1, 110, 100, 10, 7, 0, 0, 0, 0, 0, "Keep"] }] }] }, 0)
     bot.xtHandler.emit("sce", [[301, tokens]], 0)
-    protocols.resources.samuraiToken = tokens
+    protocols.resources[shop.currency] = tokens
     const opened = Date.now()
-    const open = () => bot.xtHandler.emit("sei", { E: [{ EID: SAMURAI, RS: Math.round(eventDays * 86_400 - (Date.now() - opened) / 1000), ...live }] }, 0)
+    const open = () => bot.xtHandler.emit("sei", { E: [{ EID: shop.event, RS: Math.round(eventDays * 86_400 - (Date.now() - opened) / 1000), ...live }] }, 0)
     const close = () => bot.xtHandler.emit("sei", { E: [] }, 0)
     open()
     const sentOf = cmd => bot.sent.filter(([c]) => c == cmd).map(([, p]) => p)
@@ -314,6 +316,26 @@ describe("the floor, the cap and a sold-out package", () => {
         const { buys } = run({ options: weekly(), plan: confirmed(), now, onBuy: () => 999 })
         await vi.advanceTimersByTimeAsync(2 * HOUR)
         expect(buys()).toHaveLength(1)
+    })
+})
+
+describe("the Nomad and Khan shop, whose command is confirmed", () => {
+    const buy = require("./fixtures/protocol/shops-20270102.json").nomad_khan_buy_khan_tablet_tab
+    const khan = options => run({
+        options: { shopRule: 0, shopPackages: [{ shopPackage: 3204, shopMost: 1 }], ...options }, shop: { plugin: "eventShopNomadKhan", event: 94, currency: "khanTablet" }, tokens: 514_633,
+    })
+
+    test("with Log only off, the plugin sends the captured purchase, byte for byte", async () => {
+        const { raw } = khan({ shopLogOnly: false })
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(raw.filter(([cmd]) => cmd == "sbp")).toEqual([["sbp", JSON.stringify(buy.send.payload)]])
+    })
+
+    test("with Log only never saved, it still sends nothing", async () => {
+        const { bot, logs } = khan({})
+        await vi.advanceTimersByTimeAsync(HOUR)
+        expect(bot.sent.filter(([cmd]) => ["sbp", "gbc"].includes(cmd))).toEqual([])
+        expect(logs.find(([key]) => key == "eventShopsLogOnly")[1]).toBe(JSON.stringify(buy.send.payload))
     })
 })
 

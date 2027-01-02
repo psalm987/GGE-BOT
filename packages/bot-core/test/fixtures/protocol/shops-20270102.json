@@ -1,0 +1,15 @@
+{
+  "_label": "CAPTURED live on 2027-01-02 from the browser client on a test account (India 1, client build 1174026). Player ids replaced: castle id 1000001; balances and the gui and grc lists trimmed.",
+  "nomad_khan_buy_khan_tablet_tab": {
+    "note": "Khan tablet merchant tab of the Nomad window. Package 3204 (costKhanTablet 1, amountC1 150), one pack. TID is the shop event 94 (NomadInvasionVendor). gcu and sce push before the reply; gcu still holds the coins from before the purchase, and the reply's gcu the coins after it. The client opens the window only once a difficulty is chosen for event 72, so nothing shows what the server answers without one.",
+    "send": { "cmd": "sbp", "payload": { "PID": 3204, "BT": 0, "TID": 94, "AMT": 1, "KID": 0, "AID": -1, "PC2": -1, "BA": 0, "PWR": 0, "_PO": -1 } },
+    "pushes": [
+      { "cmd": "gcu", "result": 0, "payload": { "C1": 1000000, "C2": 200000 } },
+      { "cmd": "sce", "result": 0, "payload": [["KT", 514632]] }
+    ],
+    "reply": {
+      "cmd": "sbp", "result": 0,
+      "payload": { "gcu": { "C1": 1000150, "C2": 200000 }, "cpi": { "APM": 0, "TPM": 0 }, "gui": { "I": [[664, 5]] }, "grc": { "AID": 1000001, "KID": 0 }, "PID": 3204, "AMT": 1 }
+    }
+  }
+}
