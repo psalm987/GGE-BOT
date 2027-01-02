@@ -42,6 +42,12 @@
 .gge-panel-foot-actions .ant-btn { min-height: 44px; }
 .gge-groups { display: grid; gap: 12px; }
 .gge-groups > * { min-width: 0; }
+.gge-module-section > div { container: options / inline-size; }
+@container options (min-width: 1200px) {
+    .gge-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gge-groups > :not([data-paired]) { grid-column: 1 / -1; }
+    .gge-groups > [data-paired]:not([data-open]) { align-self: start; }
+}
 .gge-group .gge-collapse-body { padding-top: 12px; }
 @media (max-width: 767.98px) {
     .gge-panel-head { padding-inline: 12px; }

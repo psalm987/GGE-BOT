@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import type { AccountCastle, ArmyMode, PluginCatalogEntry, PluginOptionDef } from "@gge/contracts"
 import { CollapsiblePanel, ParchmentCard } from "@gge/ui"
 import type { ModuleState } from "../module-values.ts"
-import { formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, summaryOf, warned, type ShowContext } from "../panel-model.ts"
+import { formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, pairedGroups, summaryOf, warned, type ShowContext } from "../panel-model.ts"
 import { cardOf, type OptionValues } from "../plugin-values.ts"
 import { PluginOptionField, useOptionWords } from "./PluginOptionField.tsx"
 
@@ -61,6 +61,7 @@ function PluginFields({ entry, card, castles, accountId, grouped, options }: {
 
     const invalid = new Set(invalidOptions(entry, options).map(field => field.key))
     const groups = optionGroups(defs)
+    const paired = pairedGroups(groups, context)
     return (
         <div className="gge-groups">
             {groups.map((group, i) => {
@@ -69,7 +70,7 @@ function PluginFields({ entry, card, castles, accountId, grouped, options }: {
                 if (!group.defs.length) return shown && <div key={key}>{fields(group.head ? [group.head] : [])}</div>
                 if (!group.head) return <div key={key} hidden={!shown}>{fields(group.defs)}</div>
                 return (
-                    <GroupCard key={key} title={words.label(group.head)} shown={shown}
+                    <GroupCard key={key} title={words.label(group.head)} shown={shown} paired={paired.has(group)}
                         invalid={group.defs.some(def => def.key !== undefined && invalid.has(def.key))}
                         summary={summaryOf(group, options, context, words) || t("panel.summary.default")}>
                         {fields(group.defs)}
@@ -81,11 +82,11 @@ function PluginFields({ entry, card, castles, accountId, grouped, options }: {
 }
 
 /** One group of options as a card that starts open and can be closed: one with an option that can't be saved opens by itself, and a closed card says what it holds. */
-function GroupCard({ title, shown, invalid, summary, children }: { title: string; shown: boolean; invalid: boolean; summary: string; children: ReactNode }) {
+function GroupCard({ title, shown, paired, invalid, summary, children }: { title: string; shown: boolean; paired: boolean; invalid: boolean; summary: string; children: ReactNode }) {
     const [open, setOpen] = useState(true)
     useEffect(() => { if (invalid) setOpen(true) }, [invalid])
     return (
-        <CollapsiblePanel className="gge-group" hidden={!shown} title={<strong className="gge-display">{title}</strong>} summary={summary} open={open} onOpenChange={setOpen}>
+        <CollapsiblePanel className="gge-group" data-paired={paired ? "" : undefined} hidden={!shown} title={<strong className="gge-display">{title}</strong>} summary={summary} open={open} onOpenChange={setOpen}>
             {children}
         </CollapsiblePanel>
     )

@@ -11,7 +11,7 @@
 .gge-gates-figures > div { display: flex; gap: 6px; }
 .gge-gates-figures dt { color: var(--gge-muted); }
 .gge-gates-figures dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.gge-gates-castles { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.gge-gates-castles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 4px 32px; margin: 0; padding: 0; list-style: none; }
 .gge-gates-castles li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 4px 0; border-bottom: 1px solid var(--gge-rule); font-variant-numeric: tabular-nums; }
 .gge-gates-castle { flex: 1 1 100%; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .gge-module-section { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
@@ -42,4 +42,6 @@
 .gge-preset-field { display: grid; gap: 6px; max-width: 420px; }
 .gge-preset-field label { font-weight: 500; }
 .gge-preset-error { color: var(--gge-crimson); font-size: 14px; }
+.gge-running { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 0 32px; }
+.gge-running > * { align-content: flex-start; }
 .gge-running-reason { flex-basis: 100%; color: var(--gge-muted); font-size: 14px; }

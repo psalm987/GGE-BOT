@@ -135,16 +135,24 @@ export function Defence({ readBack, castles }: { readBack: ReadBack; castles: No
                 </tbody>
             </table>
             {anyLocked && <Typography.Paragraph type="secondary" className="gge-overview-note">{t("liveView.defence.lockedHint")}</Typography.Paragraph>}
-            <h3 className="gge-display gge-live-kingdom-name gge-live-subhead">{t("liveView.defence.courtyardTools")}</h3>
-            {slots(courtyard)}
-            <h3 className="gge-display gge-live-kingdom-name gge-live-subhead">{t("liveView.defence.defendersByKind")}</h3>
-            {defence.defenderUnits.length === 0
-                ? <Typography.Text type="secondary">{t("liveView.defence.noDefenders")}</Typography.Text>
-                : <UnitChips units={defence.defenderUnits} />}
-            <h3 className="gge-display gge-live-kingdom-name gge-live-subhead">{t("liveView.defence.stock")}</h3>
-            {defence.tools.length === 0
-                ? <Typography.Text type="secondary">{t("liveView.defence.noStock")}</Typography.Text>
-                : <UnitChips units={defence.tools} fallback="tool" />}
+            <div className="gge-live-stock">
+                <div>
+                    <h3 className="gge-display gge-live-kingdom-name gge-live-subhead">{t("liveView.defence.courtyardTools")}</h3>
+                    {slots(courtyard)}
+                </div>
+                <div>
+                    <h3 className="gge-display gge-live-kingdom-name gge-live-subhead">{t("liveView.defence.defendersByKind")}</h3>
+                    {defence.defenderUnits.length === 0
+                        ? <Typography.Text type="secondary">{t("liveView.defence.noDefenders")}</Typography.Text>
+                        : <UnitChips units={defence.defenderUnits} />}
+                </div>
+                <div>
+                    <h3 className="gge-display gge-live-kingdom-name gge-live-subhead">{t("liveView.defence.stock")}</h3>
+                    {defence.tools.length === 0
+                        ? <Typography.Text type="secondary">{t("liveView.defence.noStock")}</Typography.Text>
+                        : <UnitChips units={defence.tools} fallback="tool" />}
+                </div>
+            </div>
         </ParchmentCard>
     )
 }

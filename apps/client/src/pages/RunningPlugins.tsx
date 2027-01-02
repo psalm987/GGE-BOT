@@ -60,10 +60,12 @@ export function RunningList({ account, running, off, disabled, onSwitch }: {
         <>
             {!botRunning && <Alert type="info" showIcon style={{ marginBottom: 16 }} title={t("running.botStopped")} />}
             <ParchmentCard>
-                {running.map(plugin => (
-                    <RunningRow key={plugin.entry.key} plugin={plugin} account={account} botRunning={botRunning} on={!off.has(plugin.entry.key)} disabled={disabled}
-                        onSwitch={on => onSwitch(plugin.entry.key, on)} />
-                ))}
+                <div className="gge-running">
+                    {running.map(plugin => (
+                        <RunningRow key={plugin.entry.key} plugin={plugin} account={account} botRunning={botRunning} on={!off.has(plugin.entry.key)} disabled={disabled}
+                            onSwitch={on => onSwitch(plugin.entry.key, on)} />
+                    ))}
+                </div>
             </ParchmentCard>
         </>
     )

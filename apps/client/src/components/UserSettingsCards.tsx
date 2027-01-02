@@ -9,8 +9,6 @@ import { messageOf, ParchmentCard } from "@gge/ui"
 import { orpc, queryClient } from "../api.ts"
 import { DiscordChannelInput, useChannelVerified } from "./DiscordChannelInput.tsx"
 
-const card = { maxWidth: 480, marginBottom: 16 }
-
 /** For a player whose email is confirmed. One without a confirmed email is asked for it by the email gate instead. */
 export function ChangeEmailCard({ me }: { me: PublicUser }) {
     const { t } = useTranslation("client")
@@ -24,7 +22,7 @@ export function ChangeEmailCard({ me }: { me: PublicUser }) {
         },
     }))
     return (
-        <ParchmentCard title={t("changeEmail.title")} style={card}>
+        <ParchmentCard title={t("changeEmail.title")}>
             <Typography.Paragraph><Trans t={t} i18nKey="changeEmail.current" values={{ email: me.email }} components={{ strong: <Typography.Text strong /> }} /></Typography.Paragraph>
             {sentTo && <Alert type="success" showIcon role="status" style={{ marginBottom: 16 }} title={t("changeEmail.sentTitle")}
                 description={t("changeEmail.sentBody", { sentTo, current: me.email })} />}
@@ -56,7 +54,7 @@ export function ExportDataCard() {
     const { t } = useTranslation("client")
     const download = useMutation(orpc.account.exportData.mutationOptions({ onSuccess: saveAsFile }))
     return (
-        <ParchmentCard title={t("export.title")} style={card}>
+        <ParchmentCard title={t("export.title")}>
             <Typography.Paragraph>{t("export.body")}</Typography.Paragraph>
             {download.error && <Alert type="error" showIcon title={messageOf(download.error)} style={{ marginBottom: 16 }} role="alert" />}
             {download.isSuccess && <Alert type="success" showIcon title={t("export.started")} style={{ marginBottom: 16 }} role="status" />}
@@ -82,7 +80,7 @@ export function DiscordStatusCard() {
         },
     }))
     return (
-        <ParchmentCard title={t("discordStatus.title")} style={card}>
+        <ParchmentCard title={t("discordStatus.title")}>
             <Typography.Paragraph>{t("discordStatus.intro")}</Typography.Paragraph>
             {save.error && <Alert type="error" showIcon title={messageOf(save.error)} style={{ marginBottom: 16 }} role="alert" />}
             <Form layout="vertical" requiredMark={false} disabled={save.isPending || !saved.data}
@@ -116,7 +114,7 @@ export function DiscordEventAlertsCard() {
         onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
     }))
     return (
-        <ParchmentCard title={t("discordEvents.title")} style={card}>
+        <ParchmentCard title={t("discordEvents.title")}>
             <Typography.Paragraph>{t("discordEvents.intro")}</Typography.Paragraph>
             {channel.data && !channel.data.channelId && <Alert type="info" showIcon role="status" title={t("discordEvents.noChannel")} style={{ marginBottom: 16 }} />}
             <span id="discord-events-title" hidden>{t("discordEvents.label")}</span>
@@ -148,7 +146,7 @@ export function DeleteAccountCard({ me }: { me: PublicUser }) {
         remove.reset()
     }
     return (
-        <ParchmentCard title={t("delete.title")} style={card}>
+        <ParchmentCard title={t("delete.title")}>
             <Typography.Paragraph>{t("delete.body")}</Typography.Paragraph>
             <Button danger icon={<DeleteOutlined />} onClick={() => setOpen(true)}>{t("delete.button")}</Button>
             <Modal open={open} title={t("delete.modalTitle")} onCancel={close} destroyOnHidden okText={t("delete.modalOk")}

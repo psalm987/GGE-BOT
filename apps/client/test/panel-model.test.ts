@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import type { PluginCatalogEntry, PluginOptionDef } from "@gge/contracts"
-import { footerState, formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, summaryOf, warned, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
+import { footerState, formOptions, groupShows, hiddenBy, invalidOptions, optionGroups, pairedGroups, summaryOf, warned, type ShowContext, type SummaryWords } from "../src/panel-model.ts"
 
 const def = (value: unknown) => value as PluginOptionDef
 const fortress = [
@@ -67,6 +67,22 @@ describe("option groups", () => {
             [undefined, ["sourceCastle", "searchRadius"]],
             ["armyMode", ["armyMode", "waves", "unitOrder"]],
         ])
+    })
+
+    test("short groups that follow each other share a row, two by two, and one with no partner keeps its own", () => {
+        const paired = (options: PluginOptionDef[], context = ctx()) => [...pairedGroups(optionGroups(options), context)].map(group => group.title)
+        expect(paired(towers)).toEqual(["targetSettings", "limitSettings", "attackSettings", "armourySettings"])
+        expect(paired(towers, ctx({ armyMode: "waves" }))).toEqual(["targetSettings", "limitSettings"])
+        const service = (name: string) => [def({ type: "Label", key: name }), def({ type: "Checkbox", key: `${name}On`, default: false })]
+        const heading = def({ type: "Label", key: "heading" })
+        expect(paired([...service("a"), heading, ...service("b"), ...service("c"), ...service("d")])).toEqual(["b", "c"])
+    })
+
+    test("a group with a table or many options never shares a row", () => {
+        const label = (key: string) => def({ type: "Label", key })
+        const boxes = (count: number) => Array.from({ length: count }, (_, i) => def({ type: "Checkbox", key: `box${i}`, default: false }))
+        expect(pairedGroups(optionGroups([label("a"), ...boxes(1), label("b"), def({ type: "Rows", key: "rows", columns: [] })]), ctx()).size).toBe(0)
+        expect(pairedGroups(optionGroups([label("a"), ...boxes(1), label("b"), ...boxes(7)]), ctx()).size).toBe(0)
     })
 
     test("a plugin with no Label and no army is one group", () => {
