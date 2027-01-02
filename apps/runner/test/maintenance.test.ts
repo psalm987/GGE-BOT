@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { asc, eq, inArray, like, sql, type SQL } from "drizzle-orm"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test, vi } from "vitest"
 import {
-    auditLog, banReports, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, loginHolds, notifications, problemHours, publish, servers, sessions, users, type Db,
+    auditLog, banReports, botLogs, botRuns, centrifugoOutbox, createDb, emailTokens, gameAccounts, loginChallenges, loginHolds, notifications, problemHours, publish, runnerWarnings, servers, sessions, users, type Db,
 } from "@gge/db"
 import type { BanSnapshot } from "@gge/contracts"
 import { prunes, runPrunes } from "../src/maintenance.ts"
@@ -87,10 +87,18 @@ test("runs are kept 90 days by start, and a run still open is never removed", as
     expect((await db.select().from(botRuns).where(eq(botRuns.accountId, accountId))).map(r => r.error).sort()).toEqual(["89d", "open 200d"])
 })
 
-test("logs go after 7 days, and an account keeps only its newest 500 lines", async () => {
+test("every line of the last 48 hours is kept, however many", async () => {
+    await db.execute(sql`insert into ${botLogs} (account_id, level, message, ts) select ${accountId}, 1, 'busy ' || n, now() - interval '47 hours' from generate_series(1, 700) n`)
+    await db.execute(sql`insert into ${botLogs} (account_id, level, message, ts) select ${accountId}, 1, 'late ' || n, now() from generate_series(1, 600) n`)
+    await run()
+    expect(await db.$count(botLogs, eq(botLogs.accountId, accountId))).toBe(1300)
+})
+
+test("past 48 hours only the newest 500 lines stay, and none past 7 days", async () => {
     await db.insert(botLogs).values([
         { accountId, level: 1, message: "old", ts: ago("days", 8) },
         { accountId, level: 1, message: "recent", ts: ago("days", 6) },
+        { accountId, level: 1, message: "two days", ts: ago("hours", 49) },
     ])
     await db.execute(sql`insert into ${botLogs} (account_id, level, message) select ${accountId}, 1, 'bulk ' || n from generate_series(1, 500) n`)
     await run()
@@ -98,6 +106,7 @@ test("logs go after 7 days, and an account keeps only its newest 500 lines", asy
     expect(rows).toHaveLength(500)
     expect(rows.map(r => r.message)).not.toContain("old")
     expect(rows.map(r => r.message)).not.toContain("recent")
+    expect(rows.map(r => r.message)).not.toContain("two days")
     expect(rows.at(-1)!.message).toBe("bulk 500")
 })
 
@@ -163,10 +172,18 @@ test("the hourly refusal counts are kept for 15 days", async () => {
     expect((await db.select().from(problemHours).where(eq(problemHours.accountId, accountId))).map(row => row.error)).toEqual(["14d"])
 })
 
-test("ban reports are kept for a year", async () => {
+test("ban reports are kept for a year, and those of removed accounts for 14 days", async () => {
     const snapshot: BanSnapshot = { version: 1, reason: "IS_BANNED", runnerVersion: "1", humanize: {}, plugins: {}, proxy: null, runs: [], problems: [], logs: [] }
-    const add = (note: string, days: number) => ({ accountId, ownerId, accountName: "Ironhold", serverId: 26, note, snapshot, detectedAt: ago("days", days) })
-    await db.insert(banReports).values([add("364d", 364), add("366d", 366)])
+    const add = (note: string, days: number, kind: "banned" | "removed" = "banned") => ({ kind, accountId, ownerId, accountName: "Ironhold", serverId: 26, note, snapshot, detectedAt: ago("days", days) })
+    await db.insert(banReports).values([add("364d", 364), add("366d", 366), add("removed 13d", 13, "removed"), add("removed 15d", 15, "removed")])
     await run()
-    expect((await db.select().from(banReports).where(eq(banReports.accountId, accountId))).map(report => report.note)).toEqual(["364d"])
+    expect((await db.select().from(banReports).where(eq(banReports.accountId, accountId))).map(report => report.note).sort()).toEqual(["364d", "removed 13d"])
+})
+
+test("the runner's warnings are kept 14 days", async () => {
+    const add = (days: number) => ({ level: "warn" as const, message: `${tag} ${days}d`, ts: ago("days", days) })
+    await db.insert(runnerWarnings).values([add(13), add(15)])
+    await run()
+    expect((await db.select().from(runnerWarnings).where(like(runnerWarnings.message, `${tag}%`))).map(row => row.message)).toEqual([`${tag} 13d`])
+    await db.delete(runnerWarnings).where(like(runnerWarnings.message, `${tag}%`))
 })

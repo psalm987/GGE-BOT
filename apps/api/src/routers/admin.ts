@@ -226,8 +226,8 @@ export const adminRouter = os.router({
         end: os.announcements.end.use(admin).handler(({ context: { db, user }, input }) => endAnnouncement(db, user.id, input.id)),
     },
     logs: {
-        feed: os.logs.feed.use(admin).handler(({ context: { db }, input: { ownerId, ...input } }) => logFeed(db, ownerId, input)),
-        facets: os.logs.facets.use(admin).handler(({ context: { db }, input }) => logFacets(db, input.ownerId)),
+        feed: os.logs.feed.use(admin).handler(({ context: { db }, input: { ownerId, ...input } }) => logFeed(db, ownerId, input, "admin")),
+        facets: os.logs.facets.use(admin).handler(({ context: { db }, input }) => logFacets(db, input.ownerId, "admin")),
     },
     accounts: {
         list: os.accounts.list.use(admin).handler(async ({ context: { db }, input }) => {

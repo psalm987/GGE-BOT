@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, expect, inject, test } from "vitest"
-import { createDb, type Db } from "@gge/db"
+import { botLogs, createDb, gameAccounts, runnerWarnings, saveAccountReport, servers, users, type Db } from "@gge/db"
 
 type Dashboard = {
     panels: { title: string; targets: { rawSql?: string }[] }[]
@@ -84,5 +86,33 @@ test("the players dashboard counts each player's licences by state, and leaves o
     } finally {
         await client.query("rollback")
         client.release()
+    }
+})
+
+test("the log dashboard's panels run, and show an account's log, a removed account's and the runner's warnings", async () => {
+    const name = `dash-${randomUUID()}`
+    await db.insert(servers).values({ id: 26, label: "India 1", wsHost: "in1.test", zone: "EmpireEx_26" }).onConflictDoNothing()
+    const [owner] = await db.insert(users).values({ username: name, passwordHash: "x" }).returning()
+    const [account] = await db.insert(gameAccounts).values({ ownerId: owner!.id, name, serverId: 26, passwordSealed: Buffer.from("x") }).returning()
+    await db.insert(botLogs).values({ accountId: account!.id, level: 2, message: "gate shut", plugin: "attack" })
+    await db.insert(runnerWarnings).values({ level: "warn", message: name })
+    await saveAccountReport(db, account!, { kind: "removed", reason: "ACCOUNT_REMOVED", bannedUntil: null, detectedAt: new Date(), humanize: {}, runnerVersion: "1" })
+    const { rows: [report] } = await db.$pool.query("select id from ban_reports where account_id = $1", [account!.id])
+    const rowsOf = async (title: string) => {
+        const sql = dashboard("logs").panels.find(panel => panel.title == title)!.targets[0]!.rawSql!
+            .replaceAll(/\$__timeGroupAlias\((\w+), [^)]*\)/g, `date_trunc('hour', $1) as "time"`).replaceAll(/\$__timeFilter\([\w.]+\)/g, "true")
+            .replaceAll("$account", account!.id).replaceAll("$removed", report.id).replaceAll("$level", "'0','1','2','3'")
+        return (await db.$pool.query(sql)).rows
+    }
+    try {
+        expect(await rowsOf("Log of the chosen account")).toMatchObject([{ level: "error", plugin: "attack", message: "gate shut" }])
+        expect(await rowsOf("Log of the chosen removed account")).toMatchObject([{ level: "error", plugin: "attack", message: "gate shut" }])
+        expect((await rowsOf("Accounts removed in the last 14 days")).find(row => row.account === name)).toMatchObject({ lines: 1, owner: name })
+        expect((await rowsOf("Log kept per account")).find(row => row.account === name)).toMatchObject({ lines: "1", errors: "1" })
+        expect((await rowsOf("Runner warnings and errors")).map(row => row.message)).toContain(name)
+        expect((await rowsOf("Runner warnings and errors per hour")).length).toBeGreaterThan(0)
+    } finally {
+        await db.delete(users).where(eq(users.id, owner!.id))
+        await db.delete(runnerWarnings).where(eq(runnerWarnings.message, name))
     }
 })

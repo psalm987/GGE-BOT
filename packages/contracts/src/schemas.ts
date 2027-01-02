@@ -234,10 +234,13 @@ export const FeedFacets = z.object({
     levels: z.array(z.object({ level: z.number().int(), count: z.number().int() })),
 })
 
-/** How long the runner keeps an account's log lines: the newest `perAccount`, and none older than `days`. */
-export const LOG_RETENTION = { perAccount: 500, days: 7 } as const
+/**
+ * How long the runner keeps an account's log lines: those of the last `hours`, and the newest `perAccount` when that is
+ * more, but none older than `days`. A player sees only the newest `perAccount`; admins and Grafana see every kept line.
+ */
+export const LOG_RETENTION = { perAccount: 500, hours: 48, days: 7 } as const
 
-/** The windows `LogActivity` counts over. The error window is the whole retention, so a window can only fall short by the line cap. */
+/** The windows `LogActivity` counts over. The error window is the whole retention, so a window can only fall short by the lines a player sees. */
 export const ACTIVITY_WINDOW = { attackHours: 24, errorDays: LOG_RETENTION.days } as const
 
 /**

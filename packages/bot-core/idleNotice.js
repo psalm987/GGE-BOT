@@ -7,7 +7,7 @@ const SETTLE_MS = 2 * 60_000
 const SAY_AGAIN_MS = 60 * 60_000
 /** Every module has to wait this long before the log says that the whole bot is idle. */
 const QUIET_MS = 10 * 60_000
-/** "waiting" statuses of a module whose armies or carts are out. */
+/** "waiting" statuses that say by themselves that the module's armies or carts are out. */
 const OUT = new Set(["statusTowersAllOut", "statusSendResourcesOnTheWay"])
 /** "running" statuses of a module that only keeps watch. Alone, they don't make a bot busy. */
 const WATCHING = new Set(["statusStationWatching"])
@@ -26,9 +26,10 @@ const isNews = ({ state, reasonKey }) => state != "running" && reasonKey && !rea
 /**
  * Puts in the log why a module does nothing, for every module that reports a status, so that a player never has to
  * guess: `log(plugin, level, parts)` writes one line in the plugin's name. When all of them wait, one more line, in the
- * name of ggeBot, says that the bot is idle, with each module's reason.
+ * name of ggeBot, says that the bot is idle, with each module's reason. It is not idle while `marchesOut()`: a module that
+ * waits for troops in a castle has usually sent them, and goes on when they are back.
  */
-function logIdleReasons(log) {
+function logIdleReasons(log, marchesOut = () => false) {
     /** Plugin -> its last status. */
     const last = new Map()
     /** Plugin -> the timer that will log its status. */
@@ -70,6 +71,10 @@ function logIdleReasons(log) {
             return
         quiet = setTimeout(() => {
             quiet = undefined
+            if (marchesOut()) {
+                watchBot()
+                return
+            }
             told = true
             log("ggeBot", 0, ["botIdle", ...waiting().flatMap(([plugin, status]) => [" ", plugin, ": ", ...status.reasonKey ? [reasonOf(status)] : ["-"]])])
         }, QUIET_MS)

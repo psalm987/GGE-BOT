@@ -32,7 +32,7 @@ dc exec backup pg_dump -h postgres -U gge -d gge --format=custom --file=/backups
 dc logs -f api runner      # service logs (JSON from the API)
 ```
 
-A player's bot log is in the player app (account, Logs tab) and in the `bot_logs` table. The runner keeps the last 500 lines per account and nothing older than 7 days.
+A player's bot log is in the player app (account, Logs tab) and in the `bot_logs` table. The runner keeps every line of the last 48 hours and at least the newest 500 per account, and nothing older than 7 days. The player app shows the newest 500 of each account. The admin app and Grafana (the Logs and warnings dashboard) show every kept line.
 
 ## Health
 
@@ -102,10 +102,12 @@ Postgres, Prometheus (15 days) and the backups volume grow. `docker system df -v
 
 | Data | Kept |
 |---|---|
-| Bot logs | 7 days, and at most the newest 500 lines per account |
+| Bot logs | The last 48 hours or the newest 500 lines per account, whichever is more, and at most 7 days |
 | Run history | 90 days from start. A run that is still open is never deleted. |
 | Refusals by hour | 15 days |
-| Ban reports | 365 days. Each holds up to 500 log lines, about 100 KB. |
+| Ban reports | 365 days. Each holds every log line the account still had, about 200 bytes a line. |
+| Reports of removed accounts | 14 days. The API saves one in the transaction that removes the account: 14 days of runs and refusals, the settings, and every log line still kept. Deleting the NeiseBot account deletes them at once. |
+| Runner warnings | 14 days |
 | Audit log | `AUDIT_RETENTION_DAYS` days (default 365) |
 | Notifications | Read: 30 days. Any: 180 days. |
 | Sessions, sign-in challenges | Until they expire |

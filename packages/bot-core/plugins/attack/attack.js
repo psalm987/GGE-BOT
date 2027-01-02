@@ -339,8 +339,9 @@ const limits = (tenMinutes, hour) => [
 ]
 /**
  * Every attack plugin of an account shares these limits on cra sent, refused ones included: at most `most` in any
- * `windowMs`. The operator set 120 and 720 on 2027-01-02, above the 80 and 296 the banned account of 2026-12-19 sent, so
- * that 34 commanders leave in one go. Refusals don't lower them: most are about one plugin's target or commander.
+ * `windowMs`. The operator set 120 and 720 on 2027-01-02, so that 34 commanders leave in one go. The pace is not what
+ * got Venom banned on 2026-12-19: the operator has checked that several times (docs/protocol/attacks.md). Refusals
+ * don't lower them: most are about one plugin's target or commander.
  */
 const CRA_LIMITS = limits(120, 720)
 /**

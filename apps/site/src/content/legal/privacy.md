@@ -1,7 +1,7 @@
 ---
 title: Privacy Policy
 description: "What NeiseBot stores about you, why, how long we keep it, who else receives it, and how to download or delete it."
-version: "2027-01-01"
+version: "2027-01-02"
 ---
 
 Neise Solution, 69 Asari Eso Layout, Off MCC Rd, Calabar, Nigeria, decides how your data is used in NeiseBot. For any question or request, email neisesolutions@gmail.com.
@@ -18,9 +18,10 @@ The short version: we store what the bot needs to run and what keeps your accoun
 | Bot settings, schedule and status | To do the jobs you chose | Until you remove the game account |
 | Saved attack presets | So you can use them on any of your game accounts | Until you delete them or your NeiseBot account |
 | Discord channels you connect, and which event alerts we sent there | To post what you asked for, once | Until you delete your account |
-| Bot activity logs. These can include names of other players and alliances. | To show you what the bot did and to fix faults | 7 days, up to 500 lines per game account |
+| Bot activity logs. These can include names of other players and alliances. | To show you what the bot did and to fix faults | Up to 7 days. We keep the last 48 hours, or the newest 500 lines per game account if that is more. The app shows you the newest 500. |
 | Record of bot runs | To show your history and fix faults | 90 days |
-| Ban reports: the game account's name and server, its bot settings and schedule, and up to 500 log lines from before the ban | To learn why a ban happened | 1 year, even if you remove the game account. Deleting your NeiseBot account deletes them at once. |
+| Ban reports: the game account's name and server, its bot settings and schedule, its runs, and the log lines from before the ban | To learn why a ban happened | 1 year, even if you remove the game account. Deleting your NeiseBot account deletes them at once. |
+| Reports of removed game accounts: the game account's name and server, its bot settings and schedule, its runs, and the log lines we still had | To look into faults after you remove a game account | 14 days after you remove it. Deleting your NeiseBot account deletes them at once. |
 | Sign-in sessions, with IP address and browser type | To keep you signed in and spot misuse | Until you sign out, or 30 days after you last used it |
 | Technical server logs, with IP address and the address of the page or action requested | To fix faults and spot misuse | Until newer entries replace them. We cap their size, so old entries are always being removed. |
 | Security record of important actions, with the IP address and email used at sign-up | To prevent abuse and look into problems | 1 year |
@@ -72,7 +73,7 @@ We use one cookie, to keep you signed in. Your browser also remembers choices su
 ## Your rights
 
 - **See and take your data:** Settings, then Download my data. For your sign-in sessions and anything else the file leaves out, email us.
-- **Delete it:** Settings, then Delete account. This deletes your game accounts, settings, logs and ban reports at once. The table above says what is left and for how long.
+- **Delete it:** Settings, then Delete account. This deletes your game accounts, settings, logs and reports at once. The table above says what is left and for how long.
 - **Correct it:** change your details in Settings, or email us.
 - **Object, limit or withdraw consent:** email us.
 

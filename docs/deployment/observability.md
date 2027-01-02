@@ -17,6 +17,7 @@ Sign in to Grafana as `admin` with `GRAFANA_ADMIN_PASSWORD`. Dashboards live in 
 | Run history | Runs and failures per day by end reason, fleet uptime and restarts over the range, run length by end reason, failures by server, accounts by state | Find which servers or reasons cause failures over days |
 | Host | CPU, load, memory, disk used and free, disk I/O, network | Size the host; catch a filling disk before it stops Postgres |
 | Bans | Accounts banned now, bans per day and by server, days since each account's last ban, bans in the last 7 days | Watch the number humanization is meant to lower; spot a server where bans cluster |
+| Logs and warnings | Log lines and errors per account, the bot log of one account, the runner's own warnings and errors, accounts removed in the last 14 days and their log | Read more of a log than the player sees; find a fault the runner only printed; look into an account its player removed |
 | Humanization trial | Bans, auth failures and crashes per 100 running accounts, and runs per account, for trial accounts against the rest | Judge a `BOT_HUMANIZE_ACCOUNTS` trial; paste the same ids into the `trial_accounts` box |
 | Proxies | Accounts per proxy against its limit, accounts with no proxy, the pool's health and last errors, proxy failures per hour by reason | Catch a dead or full proxy before bots fall back or stop |
 | Notifications and email | Notifications per day by kind, each day's email outcome, why emails were skipped or failed, emails stuck pending | Notice a broken mail sender or players hitting the daily cap |
@@ -46,6 +47,10 @@ Every dashboard links to the others from its top bar. The Postgres panels read t
 No metric carries an account id or name. Per-account detail (status, logs, run history) lives in Postgres and the apps.
 
 Run history is product data, not a metric: every bot start is a `bot_runs` row with `started_at`, `ended_at` and `end_reason` (`stopped`, `restart`, `crash`, `error`, `stale`, `banned`, `auth_failed`, `shutoff`, `deploy`, `runner_lost`, `schedule`). `schedule` means that the account's run window closed, which is a normal stop and not a failure. Players see their last runs in the account drawer; the admin overview and the Fleet dashboard aggregate them.
+
+## Runner warnings
+
+The runner prints its warnings and errors to its container's output, and also saves each one in `runner_warnings` (`apps/runner/src/warnings.ts`), which the Logs and warnings dashboard shows. Equal messages within 5 seconds are one row with a count. Rows are kept 14 days. A failed query is saved without the values it was sent, and an address without its password. What is printed before the database answers, or while it is down, is only in the container's output.
 
 ## Liveness
 

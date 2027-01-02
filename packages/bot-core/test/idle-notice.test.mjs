@@ -13,10 +13,10 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 /** The log, and a status reporter for any plugin, as they share one worker. */
-function watch() {
+function watch({ marchesOut } = {}) {
     const lines = []
     const { mod } = loadModule("idleNotice.js")
-    mod.logIdleReasons((plugin, level, parts) => lines.push({ plugin, level, parts }))
+    mod.logIdleReasons((plugin, level, parts) => lines.push({ plugin, level, parts }), marchesOut)
     const { statusReporter } = require("../pluginStatus.js")
     const report = (plugin, ...status) => statusReporter(`/bot/plugins/${plugin}.js`)(...status)
     return { report, reasons: () => lines.filter(line => line.plugin != "ggeBot"), idle: () => lines.filter(line => line.plugin == "ggeBot") }
@@ -104,6 +104,17 @@ describe("a bot with nothing left to do", () => {
         report("attackBarronsFirePeaks", "waiting", reasonKey)
         await vi.advanceTimersByTimeAsync(60 * MINUTE)
         expect(idle()).toEqual([])
+    })
+
+    test.each(["statusTowersNoTroops", "statusCampNoTroops", "statusCampPlanShort"])("is not one that waits for the armies it sent (%s), until they are back", async reasonKey => {
+        let out = true
+        const { report, idle } = watch({ marchesOut: () => out })
+        report("attackBarronsFirePeaks", "waiting", reasonKey, { castle: "Home" })
+        await vi.advanceTimersByTimeAsync(3 * 60 * MINUTE)
+        expect(idle()).toEqual([])
+        out = false
+        await vi.advanceTimersByTimeAsync(10 * MINUTE)
+        expect(idle()).toMatchObject([{ parts: ["botIdle", " ", "attackBarronsFirePeaks", ": ", { key: reasonKey }] }])
     })
 })
 

@@ -8,6 +8,17 @@ import { Notification, NotificationPrefs } from "./notifications.ts"
 import { AccountProblem, BotStatus, DesiredState, LocaleCode, Role, Run } from "./schemas.ts"
 import { Wheel, WheelPrizeKind } from "./worker-messages.ts"
 
+/** What a report tells its player. The proxy and the runner's own settings are left out. */
+const AccountReport = BanSnapshot.pick({ reason: true, plugins: true, offPlugins: true, schedule: true, externalEvent: true, runs: true, problems: true }).extend({
+    accountId: z.uuid(),
+    /** The account's name when the report was saved; it may be removed by now. */
+    accountName: z.string(),
+    detectedAt: z.date(),
+    lastPlayedAt: z.date().nullable(),
+    bannedUntil: z.date().nullable(),
+    logs: z.array(BanSnapshot.shape.logs.element.pick({ ts: true, level: true, message: true })),
+})
+
 /**
  * Everything the app holds about one player, for them to download. Game passwords, the panel password hash,
  * admins' notes and payment provider references are not part of it; the schema strips any field it doesn't name.
@@ -46,7 +57,7 @@ export const DataExport = z.object({
     /** The last run of each event, on each server, the player was alerted to in Discord. */
     eventAlertsSent: z.array(z.object({ server: z.string(), eventId: z.number().int(), endsAt: z.date(), sentAt: z.date() })),
     runs: z.array(Run.extend({ accountId: z.uuid() })),
-    /** Whatever the log retention still holds. */
+    /** The newest lines of each account, as many as the app shows. */
     logs: z.array(z.object({ accountId: z.uuid(), ts: z.date(), level: z.number().int(), message: z.string() })),
     /** What the accounts' plugins keep across runs, such as the event levels they have finished. */
     pluginMemory: z.array(z.object({ accountId: z.uuid(), plugin: z.string(), data: z.unknown(), updatedAt: z.date() })),
@@ -57,16 +68,10 @@ export const DataExport = z.object({
         accountId: z.uuid(), wheel: Wheel, day: z.string(), prize: z.string(), kind: WheelPrizeKind, name: z.string(),
         wins: z.number().int(), amount: z.number().int(), tickets: z.number().int(), lastAt: z.date(),
     })),
-    /** What each account's bot was doing before a ban. The proxy and the runner's own settings are left out. */
-    banReports: z.array(BanSnapshot.pick({ reason: true, plugins: true, offPlugins: true, schedule: true, externalEvent: true, runs: true, problems: true }).extend({
-        accountId: z.uuid(),
-        /** The account's name when it was banned; it may be removed by now. */
-        accountName: z.string(),
-        detectedAt: z.date(),
-        lastPlayedAt: z.date().nullable(),
-        bannedUntil: z.date().nullable(),
-        logs: z.array(BanSnapshot.shape.logs.element.pick({ ts: true, level: true, message: true })),
-    })),
+    /** What each account's bot was doing before a ban. */
+    banReports: z.array(AccountReport),
+    /** The same of the accounts the player removed in the last 14 days. */
+    removedAccounts: z.array(AccountReport),
     /** The wave plans every account above can send. */
     virtualPresets: z.array(VirtualPreset),
     notifications: z.array(Notification),

@@ -6,6 +6,7 @@ import * as schema from "./schema.ts"
 
 export * from "./schema.ts"
 export * from "./bot-status.ts"
+export * from "./account-reports.ts"
 export * from "./notifications.ts"
 export * from "./outbox.ts"
 export * from "./licences.ts"

@@ -1,11 +1,11 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
 import {
-    appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, gameLoginHash, latestItemVersions, loadStanding, ownerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, servers, users, virtualPresets,
+    appSettings, botProblems, botRuns, botStatus, gameAccounts, gameItems, gameLoginHash, latestItemVersions, loadStanding, ownerColumns, pluginCatalog, pluginSettings, publicStatus, publishMany, runnerHeartbeat, saveAccountReport, servers, users, virtualPresets,
     type Db,
 } from "@gge/db"
 import { sealFor } from "@gge/crypto"
 import {
-    ACCOUNT_LIMIT, MAX_ACCOUNTS, NO_LICENCE, PLAN_LIMIT, PluginSettingsError, attackPluginLimit, channelChoices, countedAccounts, normalizePluginSettings, orderedItems, planRunsMessage, scheduleState,
+    ACCOUNT_LIMIT, MAX_ACCOUNTS, NO_LICENCE, PLAN_LIMIT, PluginSettingsError, REMOVED_REASON, attackPluginLimit, channelChoices, countedAccounts, normalizePluginSettings, orderedItems, planRunsMessage, scheduleState,
     storedSchedule, userChannel, withLatestItems,
     type GameItem, type GameItemKind, type LocaleCode, type PluginCatalogEntry, type PluginSettings, type PublicAccount, type Schedule, type UserEvent,
 } from "@gge/contracts"
@@ -274,6 +274,13 @@ export async function updateAccount(db: Db, sealKey: string, ownerId: string,
 export async function removeAccounts(db: Db, ownerId: string, ids: string[]) {
     return db.transaction(async tx => {
         const { needsLicences } = await lockOwner(tx, ownerId)
+        const leaving = await tx.select().from(gameAccounts).where(ownedBy(ownerId, ids)).for("update")
+        const [runner] = await tx.select({ version: runnerHeartbeat.version }).from(runnerHeartbeat)
+        // The delete takes the runs, settings and log lines with it, so what a fault is looked into with is saved first.
+        for (const account of leaving)
+            await saveAccountReport(tx, account, {
+                kind: "removed", reason: REMOVED_REASON, bannedUntil: null, detectedAt: new Date(), proxyId: account.proxyId, humanize: {}, runnerVersion: runner?.version ?? "unknown",
+            })
         const removed = await tx.delete(gameAccounts).where(ownedBy(ownerId, ids)).returning({ id: gameAccounts.id, serverId: gameAccounts.serverId, name: gameAccounts.name })
         let licenceReturned = false
         for (const account of removed)

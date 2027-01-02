@@ -1,16 +1,16 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { Flex, Input, Select, Table, Tag, Typography } from "antd"
+import { Flex, Input, Segmented, Select, Table, Tag, Typography } from "antd"
 import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import type { BanRow, BanShares } from "@gge/contracts"
+import { REPORT_KINDS, type BanRow, type BanShares } from "@gge/contracts"
 import { CrestEmpty, ParchmentCard } from "@gge/ui"
 import { orpc } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
 import { AttackCount, BannedAccount, banLength, when } from "../components/ban-text.tsx"
 import { PLUGIN, ROW_ID, SERVER, useListParams } from "../components/useListParams.ts"
 
-const FILTERS = { plugin: PLUGIN, server: SERVER, proxy: ROW_ID }
+const FILTERS = { kind: REPORT_KINDS, plugin: PLUGIN, server: SERVER, proxy: ROW_ID }
 
 /** Each plugin's and proxy's share of the bans beside its share of the accounts running now, so a plugin everyone uses doesn't stand out. */
 function Shares({ shares }: { shares: BanShares }) {
@@ -40,9 +40,10 @@ export function Bans() {
     const { t: tc } = useTranslation("common")
     const list = useListParams(FILTERS)
     const { plugin, server, proxy } = list.values
+    const kind = list.values.kind ?? "banned", removed = kind === "removed"
     const serverId = server ? Number(server) : undefined
     const bans = useQuery(orpc.bans.list.queryOptions({
-        input: { search: list.search || undefined, serverId, plugin, proxyId: proxy, limit: list.size, offset: list.offset },
+        input: { kind, search: list.search || undefined, serverId, plugin, proxyId: proxy, limit: list.size, offset: list.offset },
         placeholderData: keepPreviousData,
     }))
     const servers = useQuery(orpc.servers.list.queryOptions({ staleTime: Infinity }))
@@ -57,7 +58,9 @@ export function Bans() {
         <AdminPage title={t("nav.bans")}>
             {bans.error && <QueryError error={bans.error} onRetry={() => void bans.refetch()} />}
             {bans.data?.shares && <div style={{ marginBottom: 16 }}><Shares shares={bans.data.shares} /></div>}
-            <ParchmentCard title={t("nav.bans")} extra={
+            <Segmented aria-label={t("nav.bans")} style={{ marginBottom: 16 }} value={kind} onChange={value => list.setFilter("kind", value === "banned" ? undefined : value)}
+                options={[{ value: "banned", label: t("nav.bans") }, { value: "removed", label: t("bans.removedTitle") }]} />
+            <ParchmentCard title={removed ? t("bans.removedTitle") : t("nav.bans")} extra={
                 <Flex wrap gap={8}>
                     <Input allowClear placeholder={t("accounts.search")} aria-label={t("accounts.search")} style={{ width: 220, maxWidth: "100%" }} value={list.draft} onChange={e => list.setDraft(e.target.value)} />
                     <Select allowClear showSearch={{ optionFilterProp: "label" }} placeholder={tc("field.server")} aria-label={tc("field.server")} style={{ width: 150 }} value={serverId}
@@ -69,14 +72,14 @@ export function Bans() {
                 </Flex>
             }>
                 {bans.data && total === 0 ? (
-                    <CrestEmpty title={t("bans.emptyTitle")} hint={filtered ? t("list.tryDifferent") : t("bans.emptyHint")} />
+                    <CrestEmpty title={removed ? t("bans.removedTitle") : t("bans.emptyTitle")} hint={filtered ? t("list.tryDifferent") : removed ? t("bans.removedHint") : t("bans.emptyHint")} />
                 ) : (
                     <Table<BanRow> rowKey="key" loading={bans.isPending || bans.isPlaceholderData} dataSource={bans.data?.items} scroll={{ x: 1080 }}
-                        pagination={{ current: list.page, pageSize: list.size, total, showSizeChanger: true, showTotal: n => t("bans.total", { n }), hideOnSinglePage: total <= Math.min(list.size, 10) }}
+                        pagination={{ current: list.page, pageSize: list.size, total, showSizeChanger: true, showTotal: n => removed ? n : t("bans.total", { n }), hideOnSinglePage: total <= Math.min(list.size, 10) }}
                         onChange={({ current, pageSize }) => list.setPage(current ?? 1, pageSize ?? list.size)}
                         columns={[
                             {
-                                title: t("bans.found"), dataIndex: "detectedAt",
+                                title: removed ? t("bans.removedAt") : t("bans.found"), dataIndex: "detectedAt",
                                 render: (at: Date, b) => (
                                     <Flex gap={8} align="center" wrap>
                                         {b.reportId ? <Link to={`/bans/${b.reportId}`}>{when(at)}</Link> : when(at)}
@@ -89,7 +92,7 @@ export function Bans() {
                             { title: t("bans.account"), dataIndex: "account", render: (_: string, b) => <BannedAccount ban={b} /> },
                             { title: t("accounts.owner"), dataIndex: "owner", render: (owner: string, b) => <Link to={`/users/${b.ownerId}`}>{owner}</Link> },
                             { title: tc("field.server"), dataIndex: "serverLabel", width: 120 },
-                            { title: t("bans.length"), key: "length", render: (_, b) => b.bannedUntil ? banLength(i18n.language, b.detectedAt, b.bannedUntil) : unknown },
+                            ...removed ? [] : [{ title: t("bans.length"), key: "length", render: (_: unknown, b: BanRow) => b.bannedUntil ? banLength(i18n.language, b.detectedAt, b.bannedUntil) : unknown }],
                             { title: t("accounts.proxy"), dataIndex: "proxyLabel", render: (label: string | null, b) => b.reportId ? label ?? tc("value.none") : unknown },
                             { title: t("bans.plugins"), dataIndex: "pluginCount", align: "right", render: (n: number | null) => n ?? unknown },
                             { title: t("bans.attacks"), dataIndex: "attacks", align: "right", width: 130, render: (_, b) => <AttackCount attacks={b.attacks} /> },

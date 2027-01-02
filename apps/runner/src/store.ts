@@ -1,16 +1,15 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm"
+import { and, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm"
 import {
-    LOG_RETENTION, PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
-    type BanSnapshot, type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent, type WheelSpun,
+    PLUGIN_MEMORY_MAX_BYTES, PROBLEMS_KEPT, PROXY_MAX_FAILURES, botChannel, userChannel,
+    type BotChannelEvent, type FeedAction, type BotNotice, type GameRefusal, type NotificationContent, type PluginFinishReason, type PluginMemory, type PluginMemoryWrite, type PluginState, type UserEvent, type WheelSpun,
 } from "@gge/contracts"
 import {
-    banReports, botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, recordSignIn, runnerHeartbeat, servers, wheelPrizes, type Db, type GameLogin,
+    botLogs, botProblems, botRuns, botStatus, gameAccounts, insertNotification, loginHolds, pluginMemory, pluginSettings, problemHours, proxies, publicStatus, publish, publishMany, recordSignIn, runnerHeartbeat, saveAccountReport, servers, wheelPrizes, type Db, type GameLogin,
 } from "@gge/db"
 import type { QueuedLine } from "./action-feed.ts"
 import type { StoredSession } from "./farm-session.ts"
 import { logTag } from "./log-render.ts"
 
-const HISTORY_MS = 24 * 60 * 60_000
 const HOUR_MS = 60 * 60_000
 const hourOf = (at: Date) => new Date(Math.floor(at.getTime() / HOUR_MS) * HOUR_MS)
 
@@ -60,7 +59,6 @@ export type BanFacts = {
 const WORKER_FIELDS = new Set(["state", "filename", "eventOnly"])
 const optionsOnly = (plugins: BanFacts["plugins"]) => Object.fromEntries(Object.entries(plugins)
     .map(([key, config]) => [key, Object.fromEntries(Object.entries(config).filter(([field]) => !WORKER_FIELDS.has(field)))]))
-const iso = (at: Date | null) => at?.toISOString() ?? null
 
 const isMissingParent = (error: unknown) =>
     ((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code) === "23503"
@@ -192,22 +190,6 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         v: 1, kind: "status", accountId: status.accountId,
         status: publicStatus(status),
     })
-
-    /**
-     * When the bot last played: the end of its latest run that got past login, leaving out the one that found the ban.
-     * A run the runner lost was closed only when the runner came back, so its last log line stands for its end.
-     */
-    async function lastPlayed(accountId: string, foundBy: number | undefined) {
-        const [run] = await db.select().from(botRuns)
-            .where(and(eq(botRuns.accountId, accountId), isNotNull(botRuns.loggedInAt), foundBy === undefined ? undefined : ne(botRuns.id, foundBy)))
-            .orderBy(desc(botRuns.id)).limit(1)
-        if (!run?.endedAt || run.endReason !== "runner_lost")
-            return run?.endedAt ?? null
-        const [line] = await db.select({ ts: botLogs.ts }).from(botLogs)
-            .where(and(eq(botLogs.accountId, accountId), gte(botLogs.ts, run.startedAt), lt(botLogs.ts, run.endedAt)))
-            .orderBy(desc(botLogs.ts)).limit(1)
-        return line?.ts ?? run.endedAt
-    }
 
     return {
         async openRun(accountId: string) {
@@ -402,35 +384,10 @@ export function createStore(db: Db, { flushMs = 500 } = {}) {
         async recordBan(accountId: string, { runId, reason, bannedUntil, detectedAt, plugins, proxyId, humanize, runnerVersion }: BanFacts) {
             // The lines and refusals that led here may still be waiting to be written.
             await flush()
-            const lastPlayedAt = await lastPlayed(accountId, runId)
-            const since = new Date((lastPlayedAt ?? detectedAt).getTime() - HISTORY_MS)
             const [account] = await db.select().from(gameAccounts).where(eq(gameAccounts.id, accountId))
             if (!account)
                 return
-            const [runs, problems, lines, off, [proxy]] = await Promise.all([
-                db.select().from(botRuns)
-                    .where(and(eq(botRuns.accountId, accountId), or(isNull(botRuns.endedAt), gte(botRuns.endedAt, since)))).orderBy(asc(botRuns.id)),
-                db.select().from(problemHours)
-                    .where(and(eq(problemHours.accountId, accountId), gte(problemHours.hour, hourOf(since)))).orderBy(asc(problemHours.hour), asc(problemHours.id)),
-                db.select().from(botLogs).where(eq(botLogs.accountId, accountId)).orderBy(desc(botLogs.id)).limit(LOG_RETENTION.perAccount),
-                db.select({ key: pluginSettings.pluginKey, options: pluginSettings.options }).from(pluginSettings)
-                    .where(and(eq(pluginSettings.accountId, accountId), eq(pluginSettings.enabled, false))).orderBy(asc(pluginSettings.pluginKey)),
-                proxyId ? db.select({ id: proxies.id, label: proxies.label, hostHint: proxies.hostHint }).from(proxies).where(eq(proxies.id, proxyId)) : [],
-            ])
-            const snapshot: BanSnapshot = {
-                version: 1, reason, runnerVersion, humanize, plugins: optionsOnly(plugins),
-                offPlugins: Object.fromEntries(off.filter(({ key }) => !(key in plugins)).map(({ key, options }) => [key, options as Record<string, unknown>])),
-                schedule: account.schedule ?? null, externalEvent: account.externalEvent, proxy: proxy ?? null,
-                // The run that found the ban may be closed by now or not; it is always saved as open.
-                runs: runs.map(({ id, startedAt, loggedInAt, endedAt, endReason, error }) => ({
-                    id, startedAt: startedAt.toISOString(), loggedInAt: iso(loggedInAt),
-                    ...(id === runId ? { endedAt: null, endReason: null, error: null } : { endedAt: iso(endedAt), endReason, error }),
-                })),
-                problems: problems.map(({ hour, plugin, command, error, count }) => ({ hour: hour.toISOString(), plugin, command, error, count })),
-                logs: lines.reverse().map(({ ts, level, message, parts, plugin }) => ({ ts: ts.toISOString(), level, message, parts, plugin })),
-            }
-            await db.insert(banReports).values({ accountId, ownerId: account.ownerId, accountName: account.name, serverId: account.serverId, runId: runId ?? null, detectedAt, bannedUntil, lastPlayedAt, snapshot })
-                .onConflictDoNothing({ target: banReports.runId })
+            await saveAccountReport(db, account, { kind: "banned", runId, reason, bannedUntil, detectedAt, plugins: optionsOnly(plugins), proxyId, humanize, runnerVersion })
                 .catch(error => {
                     // The player is gone, and their reports with them.
                     if (!isMissingParent(error)) throw error

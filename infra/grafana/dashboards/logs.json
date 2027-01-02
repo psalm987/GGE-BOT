@@ -1,0 +1,294 @@
+{
+  "uid": "gge-logs",
+  "title": "GGE \u00b7 Logs and warnings",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-48h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "tags": [
+    "gge"
+  ],
+  "links": [
+    {
+      "title": "GGE dashboards",
+      "type": "dashboards",
+      "tags": [
+        "gge"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "account",
+        "label": "Account",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "gge-postgres"
+        },
+        "query": "select a.name || ' (' || s.label || ')' as __text, a.id::text as __value from game_accounts a join servers s on s.id = a.server_id order by 1",
+        "definition": "select a.name || ' (' || s.label || ')' as __text, a.id::text as __value from game_accounts a join servers s on s.id = a.server_id order by 1",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "level",
+        "label": "Level",
+        "type": "custom",
+        "multi": true,
+        "includeAll": true,
+        "query": "info : 0, warning : 1, error : 2, not now : 3",
+        "options": [
+          {
+            "text": "info",
+            "value": "0",
+            "selected": false
+          },
+          {
+            "text": "warning",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "error",
+            "value": "2",
+            "selected": false
+          },
+          {
+            "text": "not now",
+            "value": "3",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "removed",
+        "label": "Removed account",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "gge-postgres"
+        },
+        "query": "select r.account_name || ' (' || to_char(r.detected_at, 'DD Mon HH24:MI') || ')' as __text, r.id::text as __value from ban_reports r where r.kind = 'removed' order by r.detected_at desc",
+        "definition": "select r.account_name || ' (' || to_char(r.detected_at, 'DD Mon HH24:MI') || ')' as __text, r.id::text as __value from ban_reports r where r.kind = 'removed' order by r.detected_at desc",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Runner warnings and errors per hour",
+      "description": "What the runner printed itself, counting repeats. Kept 14 days.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gge-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "select $__timeGroupAlias(ts, '1h', 0), sum(count) filter (where level = 'warn') as warnings, sum(count) filter (where level = 'error') as errors from runner_warnings where $__timeFilter(ts) group by 1 order by 1"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Runner warnings and errors",
+      "description": "Newest first, at most 1000.",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gge-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select ts as time, level, count, message from runner_warnings where $__timeFilter(ts) order by id desc limit 1000"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Log kept per account",
+      "description": "Every line of the last 48 hours, or the newest 500 if that is more. Players see only the newest 500.",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gge-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select a.name as account, s.label as server, u.username as owner, count(*) as lines, count(*) filter (where l.level = 2) as errors, count(*) filter (where l.level = 1) as warnings, min(l.ts) as oldest, max(l.ts) as newest from bot_logs l join game_accounts a on a.id = l.account_id join servers s on s.id = a.server_id join users u on u.id = a.owner_id group by a.id, a.name, s.label, u.username order by lines desc"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Log of the chosen account",
+      "description": "Newest first, at most 5000 lines in the time range. Choose the account and levels at the top.",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 14
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gge-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select l.ts as time, case l.level when 0 then 'info' when 1 then 'warning' when 2 then 'error' else 'not now' end as level, l.plugin, l.message from bot_logs l where l.account_id::text = '$account' and l.level in ($level) and $__timeFilter(l.ts) order by l.id desc limit 5000"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Accounts removed in the last 14 days",
+      "description": "What was saved when a player removed a game account.",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gge-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select r.detected_at as removed, r.account_name as account, s.label as server, u.username as owner, r.last_played_at as \"last played\", jsonb_array_length(r.snapshot->'logs') as lines, jsonb_array_length(r.snapshot->'runs') as runs, (select string_agg(key, ', ' order by key) from jsonb_object_keys(r.snapshot->'plugins') key) as \"plugins on\" from ban_reports r join servers s on s.id = r.server_id join users u on u.id = r.owner_id where r.kind = 'removed' order by r.detected_at desc"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Log of the chosen removed account",
+      "description": "Newest first, at most 5000 lines, whatever the time range. Choose the account at the top.",
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 14
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gge-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select (l.line->>'ts')::timestamptz as time, case (l.line->>'level')::int when 0 then 'info' when 1 then 'warning' when 2 then 'error' else 'not now' end as level, l.line->>'plugin' as plugin, l.line->>'message' as message from ban_reports r cross join lateral jsonb_array_elements(r.snapshot->'logs') with ordinality l(line, n) where r.id::text = '$removed' and r.kind = 'removed' order by l.n desc limit 5000"
+        }
+      ]
+    }
+  ]
+}

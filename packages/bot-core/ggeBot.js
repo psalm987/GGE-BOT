@@ -709,7 +709,11 @@ require("./gamePresets.js")
 require("./storeDesk.js")
 const logInNameOf = (plugin, level, parts) => mngLog(level, parts, plugin)
 require("./pluginStatus.js").statusReports.on("log", logInNameOf)
-require("./idleNotice.js").logIdleReasons(logInNameOf)
+// Read when asked: protocols.js needs this file first.
+require("./idleNotice.js").logIdleReasons(logInNameOf, () => {
+    const { movements } = require("./protocols.js")
+    return movements.some(movement => movement.owner?.ownerID == playerInfo.playerID)
+})
 
 try {
     require("./plugins/misc.js")
