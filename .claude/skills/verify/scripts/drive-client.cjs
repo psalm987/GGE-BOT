@@ -1437,7 +1437,7 @@ async function driveStationSettings(page) {
     await page.setViewportSize({ width: 1280, height: 860 })
 }
 
-/** A castle short of troops: the bell's words and its View logs link, and the email switch, off until the player asks, at 1440 and 390. */
+/** A castle short of troops: the bell's words and its View logs link, the notice that it has lasted 3 days, and the email switch, on until the player turns it off, at 1440 and 390. */
 async function driveTroopsShort(page) {
     for (const [viewport, width] of [[WIDE_VIEW, 1440], [PHONE_VIEW, 390]]) {
         await page.setViewportSize(viewport)
@@ -1454,6 +1454,13 @@ async function driveTroopsShort(page) {
         await page.screenshot({ path: `${out}/bell-troops-short-${width}.png` })
         await page.keyboard.press("Escape")
         await page.goto(CLIENT_URL)
+        await insertNotification({ accountName: "Ironhold", kind: "troops_short_lasting" })
+        await page.getByRole("button", { name: /^Notifications, [1-9]\d* unread$/ }).click()
+        await page.getByText("It hasn't sent an attack from Ironhold Keep for at least 3 days.", { exact: false }).first().waitFor()
+        assert(true, `the bell says a lasting shortage has gone on for 3 days at ${width}`)
+        await page.screenshot({ path: `${out}/bell-troops-short-lasting-${width}.png` })
+        await page.keyboard.press("Escape")
+        await page.goto(CLIENT_URL)
         await insertNotification({ accountName: "Ironhold", kind: "troops_short_several" })
         await page.getByRole("button", { name: /^Notifications, [1-9]\d* unread$/ }).click()
         await page.getByText("Several attack plugins are short of troops or tools on Ironhold").first().waitFor()
@@ -1465,7 +1472,7 @@ async function driveTroopsShort(page) {
         await page.keyboard.press("Escape")
     }
     await page.setViewportSize(WIDE_VIEW)
-    const mailSwitch = page.getByRole("switch", { name: "Email me when an attack plugin has been short of troops or tools for 30 minutes" })
+    const mailSwitch = page.getByRole("switch", { name: "Email me when an attack plugin has been short of troops or tools for 3 days" })
     const openSettings = async () => {
         await page.goto(`${CLIENT_URL}/settings`)
         await mailSwitch.and(page.locator(":not([disabled])")).waitFor()
@@ -1478,11 +1485,11 @@ async function driveTroopsShort(page) {
         assert(await mailSwitch.getAttribute("aria-checked") === String(on), `the email switch is ${on ? "on" : "off"} after a reload`)
     }
     await openSettings()
-    assert(await mailSwitch.getAttribute("aria-checked") === "false", "the email for a shortage starts off")
-    await flip(true)
+    assert(await mailSwitch.getAttribute("aria-checked") === "true", "the email for a lasting shortage starts on")
+    await flip(false)
     await axe(page, "settings troops short 1440")
     await page.screenshot({ path: `${out}/settings-troops-short-1440.png` })
-    await flip(false)
+    await flip(true)
 }
 
 /** The Daily chores page: the login bonus's reward choice, its help, a save read back through the API and after a reload, at 1440, 390 and in Arabic. */

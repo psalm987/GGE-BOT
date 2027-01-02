@@ -63,9 +63,10 @@ const botNoticeData = {
     /**
      * An attack plugin has sent nothing from a castle for 30 minutes for want of troops or tools. `missing` is in the
      * game's English, and empty for a plugin that fills its own waves. `more` are the others short at the same time;
-     * rows from before it existed read without it.
+     * rows from before it existed read without it. `lasting` marks the notice of a shortage that has gone on for 3 days,
+     * the only one that is emailed.
      */
-    troops_short: { ...troopShortage, more: z.array(z.object(troopShortage)).max(50).nullish() },
+    troops_short: { ...troopShortage, more: z.array(z.object(troopShortage)).max(50).nullish(), lasting: z.boolean().nullish() },
 }
 
 const AccountEnds = z.array(z.object({ name: z.string(), endsAt: z.iso.datetime() })).optional()
@@ -139,7 +140,9 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
     trial_started: true, plan_expiring: true, plan_expired: true, purchase_completed: true,
     // Attacks can come many times a day, so these stay under the bell unless the player asks.
     incoming_attack: false, station_result: false,
-    plugin_finished: false, commander_conflict: false, troops_short: false,
+    plugin_finished: false, commander_conflict: false,
+    // Emailed only once a shortage has lasted 3 days.
+    troops_short: true,
 }
 
 /** The stored preferences with the default for every kind the player never chose. */
@@ -198,13 +201,13 @@ export function notificationText(translate: Translate, { kind, data }: Notificat
                     `${nameOf(plugin)} (${castle})${missing.length ? `: ${missing.join(", ")}` : ""}`).join("; ")
                 return {
                     title: t("troops_short.several.title", { accountName: data.accountName }),
-                    body: `${t("troops_short.several.body", { list })} ${t("troops_short.several.advice")}`,
+                    body: `${t(data.lasting ? "troops_short.several.bodyLasting" : "troops_short.several.body", { list })} ${t("troops_short.several.advice")}`,
                 }
             }
             return {
                 title: t("troops_short.title", { plugin: nameOf(data.plugin), accountName: data.accountName }),
                 body: [
-                    t("troops_short.body", { castle: data.castle }),
+                    t(data.lasting ? "troops_short.bodyLasting" : "troops_short.body", { castle: data.castle }),
                     data.missing.length ? t("troops_short.missing", { list: data.missing.join(", ") }) : "",
                     t("troops_short.advice"),
                 ].filter(Boolean).join(" "),

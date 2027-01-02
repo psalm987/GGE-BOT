@@ -12,7 +12,7 @@ afterAll(() => api.close())
 const codeOf = async (promise: Promise<unknown>) => promise.then(() => "ok", (e: { code: string }) => e.code)
 
 const PLAN_PREFS = { trial_started: true, plan_expiring: true, plan_expired: true, purchase_completed: true }
-const DEFAULT_PREFS = { banned: true, auth_failed: true, crash_loop: true, shutoff: false, ...PLAN_PREFS, incoming_attack: false, station_result: false, plugin_finished: false, commander_conflict: false, troops_short: false }
+const DEFAULT_PREFS = { banned: true, auth_failed: true, crash_loop: true, shutoff: false, ...PLAN_PREFS, incoming_attack: false, station_result: false, plugin_finished: false, commander_conflict: false, troops_short: true }
 
 const banned = (accountName: string): NotificationContent => ({ kind: "banned", data: { accountName, serverLabel: "India 1", bannedUntil: null } })
 const shutoff = (accountName: string): NotificationContent => ({ kind: "shutoff", data: { accountName, serverLabel: "India 1" } })
@@ -200,6 +200,25 @@ describe("emailing notifications", () => {
         await api.mailTick()
         expect(await row(asked)).toMatchObject({ emailState: "sent" })
         expect(digestsTo(alice.email)[0]!.text).toContain("Raider is attacking Keep on Ironhold")
+    })
+
+    test("a shortage of troops is emailed once it has lasted 3 days, not each time, unless the player turned it off", async () => {
+        const alice = await player()
+        const shortage = { accountName: "Ironhold", serverLabel: "India 1", plugin: "attackKhan", castle: "Keep", missing: ["Ladder"] }
+        const passing = await notify(alice.id, { kind: "troops_short", data: shortage })
+        await api.mailTick()
+        expect(await row(passing)).toMatchObject({ emailState: "skipped", emailError: "the shortage has not lasted 3 days" })
+        expect(digestsTo(alice.email)).toEqual([])
+
+        const lasting = await notify(alice.id, { kind: "troops_short", data: { ...shortage, lasting: true } })
+        await api.mailTick()
+        expect(await row(lasting)).toMatchObject({ emailState: "sent" })
+        expect(digestsTo(alice.email)[0]!.text).toContain("It hasn't sent an attack from Keep for at least 3 days.")
+
+        await alice.api.account.setNotificationPrefs({ ...DEFAULT_PREFS, troops_short: false })
+        const unwanted = await notify(alice.id, { kind: "troops_short", data: { ...shortage, lasting: true } })
+        await api.mailTick()
+        expect(await row(unwanted)).toMatchObject({ emailState: "skipped", emailError: "turned off in the user's settings" })
     })
 
     test("a notice about licences, which has no server, is emailed under its own title", async () => {

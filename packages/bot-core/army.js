@@ -238,11 +238,13 @@ function standInFor(item, amount, inventory, left) {
     const strongerFirst = orderUnits(able, "strongest")
     return strongerFirst.findLast(unit => strength(unit.unitInfo) >= strength(wanted)) ?? strongerFirst[0]
 }
+/** A troop that stands in for another is logged again this long after. */
+const SAY_STAND_IN_AGAIN_MS = 60 * 60_000
 /** "planned > sent" -> when the log last said so. */
 const saidStandIn = new Map()
 function tellStandIn(item, sent) {
     const swap = `${item} > ${sent}`
-    if (Date.now() - saidStandIn.get(swap) < SAY_SHORT_AGAIN_MS)
+    if (Date.now() - saidStandIn.get(swap) < SAY_STAND_IN_AGAIN_MS)
         return
     saidStandIn.set(swap, Date.now())
     console.log("armyStandIn", namesOf([item, sent]).join(" > "))
@@ -256,19 +258,6 @@ const madeFrom = new WeakMap()
 const planFrom = (plan, source) => (madeFrom.set(plan, source), plan)
 /** The wodIDs `plan` came up short of the last time fillFromPlan filled it; empty when it was filled. */
 const missingFor = plan => shortItems.get(plan) ?? []
-
-/** A plan's shortage is logged again this long after while it lasts, or at once when it lacks something else. */
-const SAY_SHORT_AGAIN_MS = 60 * 60_000
-/** Target and wave plan as JSON -> `{ lacks, at }`, what the shortage was last logged as. By content, as some plugins read their plan anew each time. */
-const saidShort = new Map()
-const shortKey = (plan, target) => JSON.stringify([target, plan])
-function sayShort(plan, target, missing) {
-    const key = shortKey(plan, target), lacks = missing.join(), said = saidShort.get(key)
-    if (said?.lacks === lacks && Date.now() - said.at < SAY_SHORT_AGAIN_MS)
-        return
-    saidShort.set(key, { lacks, at: Date.now() })
-    console.warn("armyPlanShort", namesOf(missing).join(", "))
-}
 
 /**
  * Fills the empty `cra` that `getAttackInfo` built from a wave plan, taking what it sends out of `inventory`.
@@ -361,11 +350,8 @@ function fillFromPlan(attackInfo, plan, inventory, room, target) {
     const missing = [...new Set(short)]
     const source = madeFrom.get(plan) ?? plan
     shortItems.set(source, missing)
-    if (short.length || (soldiers == 0 && !plan.spyWave)) {
-        sayShort(source, target, missing)
+    if (short.length || (soldiers == 0 && !plan.spyWave))
         throw "NO_MORE_TROOPS"
-    }
-    saidShort.delete(shortKey(source, target))
     for (const [item, sent] of swaps)
         tellStandIn(item, sent)
 

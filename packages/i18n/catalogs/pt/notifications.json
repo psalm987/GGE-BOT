@@ -59,9 +59,11 @@
   "commander_conflict.notSkipping": "O jogo continuará recusando os ataques do bot com eles, e 3 recusas em 10 minutos pausam todos os ataques por 10 minutos. Ligue “Deixar em paz os comandantes usados fora do bot” em Configurações da conta ou desligue o conselheiro.",
   "troops_short.title": "Faltam tropas ou ferramentas para {{plugin}} em {{accountName}}",
   "troops_short.body": "Nenhum ataque saiu de {{castle}} há pelo menos 30 minutos.",
+  "troops_short.bodyLasting": "Nenhum ataque saiu de {{castle}} há pelo menos 3 dias.",
   "troops_short.missing": "O castelo tem poucas unidades disto para o plano de ondas: {{list}}.",
   "troops_short.advice": "Ele continua sozinho quando o castelo tiver o suficiente.",
   "troops_short.several.title": "Faltam tropas ou ferramentas para vários plugins de ataque em {{accountName}}",
   "troops_short.several.body": "Eles não enviam um ataque há pelo menos 30 minutos. Cada plugin, seu castelo e o que falta: {{list}}.",
+  "troops_short.several.bodyLasting": "Eles não enviam um ataque há pelo menos 3 dias. Cada plugin, seu castelo e o que falta: {{list}}.",
   "troops_short.several.advice": "Eles continuam sozinhos quando os castelos tiverem o suficiente."
 }

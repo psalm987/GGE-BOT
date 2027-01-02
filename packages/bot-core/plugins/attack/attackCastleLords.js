@@ -23,8 +23,9 @@ const { castles, ClientCommands } = require("../../protocols.js")
 const { waitToAttack, waitOutDailyLimit, getAttackInfo, courtyardRoom, sendAttack, openAttackScreen, getAmountSoldiersFlank, getAmountSoldiersFront,
     getTotalAmountToolsFlank, getTotalAmountToolsFront } = require("./attack.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused, parseWhitelist } = require("../commander.js")
-const { parseArmy, fillFromPlan, choice, HORSES, knownPresets, ArmyProblem } = require("../../army.js")
+const { parseArmy, fillFromPlan, missingFor, choice, HORSES, knownPresets, ArmyProblem } = require("../../army.js")
 const { readPresets } = require("../../gamePresets.js")
+const { sayPlanShort } = require("../../troopShortage.js")
 const { ask, chore } = require("../../chores.js")
 const { boxMullerRandom, pause } = require("../../pacing.js")
 const { statusReporter } = require("../../pluginStatus.js")
@@ -273,8 +274,10 @@ async function send(profile, facts, keys) {
         console.warn("playerAttackRefused", spot(profile), ", ", String(error))
         if (error == "ATTACK_LIMIT_REACHED")
             await waitOutDailyLimit(reportStatus)
-        if (error == "NO_MORE_TROOPS")
+        if (error == "NO_MORE_TROOPS") {
+            sayPlanShort(__filename, facts.source.castle, missingFor(army.waves))
             shortOfTroops.set(profile.key, { until: Date.now() + SHORT_HOLD_MS, troops: troopsOf(facts.source.castle) })
+        }
         heldUntil.set(profile.key, Date.now() + HOLD_MS)
         return "held"
     }

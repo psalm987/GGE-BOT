@@ -17,8 +17,9 @@ const { waitToAttack, getAttackInfo, assignUnit, getAmountSoldiersFlank, getAmou
     courtyardRoom, sendAttack, openAttackScreen, accountLimits } = require("./attack/attack.js")
 const { accountProtected } = require("./attack/sharedGloryLogic.js")
 const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("./commander.js")
-const { readArmy, fillFromPlan, parseAutofill, orderUnits, eats, choice, HORSES } = require("../army.js")
+const { readArmy, fillFromPlan, missingFor, parseAutofill, orderUnits, eats, choice, HORSES } = require("../army.js")
 const { presetsListed } = require("../gamePresets.js")
+const { sayPlanShort } = require("../troopShortage.js")
 const { chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
 const { statusReporter } = require("../pluginStatus.js")
@@ -185,8 +186,10 @@ async function handleCaptured(entry) {
         console.error("assetGaveUp", ...plan.assetParts(entry))
         return ["error", "statusAssetGaveUp", { asset, tries: plan.MAX_TRIES }]
     }
-    if (outcome.error == "NO_MORE_TROOPS")
+    if (outcome.error == "NO_MORE_TROOPS") {
+        sayPlanShort(__filename, source, missingFor(army.waves))
         return ["waiting", "statusAssetWaitingTroops", { asset }]
+    }
     if (["PLAYER_HAS_PEACE", "TARGET_HAS_PEACE"].includes(outcome.error))
         return ["waiting", "statusAssetWaitingPeace", { asset }]
     return ["waiting", "statusAssetWaitingRetry", { asset }]

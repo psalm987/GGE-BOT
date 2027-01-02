@@ -77,6 +77,8 @@ const DETAILS = {
     crash_loop: () => ({ failures: 8, lastError: "The bot stopped responding" }),
     incoming_attack: account => ({ attacker: "Raider", castle: `${account.name} Keep`, arrival: new Date(Date.now() + 10 * 60_000).toISOString() }),
     troops_short: account => ({ plugin: "attackSamurai", castle: `${account.name} Keep`, missing: ["Elite demon (level 10)", "Ladder"] }),
+    /** Written as kind troops_short too: a shortage that has gone on for 3 days. */
+    troops_short_lasting: account => ({ plugin: "attackKhan", castle: `${account.name} Keep`, missing: ["Ladder"], lasting: true }),
     /** Written as kind troops_short too: several plugins short at once, as five were in the first live notices. */
     troops_short_several: account => ({
         plugin: "attackNomads", castle: `${account.name} Keep`, missing: ["Crown of Khan chest"],
@@ -86,7 +88,7 @@ const DETAILS = {
 }
 
 function insertNotification({ accountName, kind: detail = "crash_loop" }) {
-    const kind = detail.replace(/_several$/, "")
+    const kind = detail.replace(/_(several|lasting)$/, "")
     return withAccount(accountName, async (db, account) => {
         const data = { accountName: account.name, serverLabel: account.label, ...DETAILS[detail](account) }
         const { rows: [row] } = await db.query(

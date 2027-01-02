@@ -55,9 +55,11 @@
   "commander_conflict.notSkipping": "Peli hylkää botin hyökkäykset heillä edelleen, ja 3 hylkäystä 10 minuutissa keskeyttää kaikki hyökkäykset 10 minuutiksi. Kytke Tilin asetuksissa päälle ”Jätä botin ulkopuolella käytetyt komentajat rauhaan” tai sammuta neuvoja.",
   "troops_short.title": "{{plugin}}: joukot tai työkalut eivät riitä tilillä {{accountName}}",
   "troops_short.body": "Se ei ole lähettänyt hyökkäystä linnasta {{castle}} vähintään 30 minuuttiin.",
+  "troops_short.bodyLasting": "Se ei ole lähettänyt hyökkäystä linnasta {{castle}} vähintään 3 päivään.",
   "troops_short.missing": "Linnassa on aaltosuunnitelmaan liian vähän näitä: {{list}}.",
   "troops_short.advice": "Se jatkaa itsestään, kun linnassa on niitä tarpeeksi.",
   "troops_short.several.title": "Usealta hyökkäyslisäosalta puuttuu joukkoja tai työkaluja tilillä {{accountName}}",
   "troops_short.several.body": "Ne eivät ole lähettäneet hyökkäystä vähintään 30 minuuttiin. Lisäosa, sen linna ja mitä puuttuu: {{list}}.",
+  "troops_short.several.bodyLasting": "Ne eivät ole lähettäneet hyökkäystä vähintään 3 päivään. Lisäosa, sen linna ja mitä puuttuu: {{list}}.",
   "troops_short.several.advice": "Ne jatkavat itsestään, kun linnoissa on tarpeeksi."
 }

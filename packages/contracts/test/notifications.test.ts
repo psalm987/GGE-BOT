@@ -205,6 +205,13 @@ describe("notificationText", () => {
         })
     })
 
+    test("a shortage that lasts says 3 days, alone or with others", () => {
+        const { data } = everyKind.troops_short as Extract<typeof everyKind.troops_short, { kind: "troops_short" }>
+        expect(notificationText(en, { kind: "troops_short", data: { ...data, lasting: true } }).body).toMatch(/^It hasn't sent an attack from Alpha Keep for at least 3 days\. /)
+        expect(notificationText(en, { kind: "troops_short", data: { ...data, lasting: true, more: [{ plugin: "attackKhan", castle: "Beta Keep", missing: [] }] } }).body)
+            .toMatch(/^They haven't sent an attack for at least 3 days\. /)
+    })
+
     test("reads in the player's language, with dates in its own format and English where a text is missing", () => {
         const i18n = createServerI18n({
             en: { notifications: { "shutoff.title": "{{accountName}} was stopped", "shutoff.body": "Start it again.", "trial_started.title": "Your free trial has started", "trial_started.body": "Your bot can run until {{endsAt, when}}." } },
