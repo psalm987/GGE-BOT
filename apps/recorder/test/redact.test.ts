@@ -25,6 +25,15 @@ describe("redact", () => {
     for (const frame of [out, later]) expect(JSON.stringify(frame)).not.toMatch(/FakeLoginTok|0cFakeCaptcha1/)
   })
 
+  it("masks the new login token the server hands out after login, and scrubs it from later frames", async () => {
+    const redact = redactWith()
+    const token = "1234567890:FakeNextLoginTok_9x"
+    const handed = await redact("rx", `%xt%slt%1%0%${JSON.stringify({ LT: token })}%`)
+    expect(handed).toMatchObject({ cmd: "slt", payload: { LT: "<redacted>" }, raw: `%xt%slt%1%0%{"LT":"<redacted>"}%` })
+    const later = await redact("tx", `%xt%EmpireEx_9%abc%1%{"echo":"${token}"}%`)
+    for (const frame of [handed, later]) expect(JSON.stringify(frame)).not.toContain("FakeNextLoginTok")
+  })
+
   it("scrubs the login password out of every later frame, in any position", async () => {
     const redact = redactWith()
     await redact("tx", lli)

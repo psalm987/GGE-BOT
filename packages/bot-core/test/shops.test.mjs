@@ -5,6 +5,7 @@ import { StoreBuyResult, StoreShop } from "@gge/contracts"
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
 const capture = require("./fixtures/protocol/shops-20261209.json")
+const khanBuy = require("./fixtures/protocol/shops-20270102.json").nomad_khan_buy_khan_tablet_tab
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -12,7 +13,7 @@ const NOW = Date.parse("2026-12-09T08:00:00Z")
 const DAY = 86_400
 const CASTLE = capture.blacksmith_open.send.payload.CID
 const GOLD_TO_SILVER = 3021, LADDER = 28, RAM = 32, BREW = 2031, SAMURAI_TOKEN = 3307, SAMURAI_HORN = 3308, GOLD_DECO = 2471
-const SCEAT_BOX = 4001, CHARMS = 4002, DUCAT_BOX = 4003, RUBY_BOX = 4004, SILVER_CAT = 4005, GOLD_STOCKED = 4006, KHAN_TABLET = 3195, RUBY_OR_GOLD = 4007
+const SCEAT_BOX = 4001, CHARMS = 4002, DUCAT_BOX = 4003, RUBY_BOX = 4004, SILVER_CAT = 4005, GOLD_STOCKED = 4006, KHAN_TABLET = 3195, KHAN_COINS = 3204, KHAN_MEDAL = 3298, RUBY_OR_GOLD = 4007
 
 const packages = [
     { packageID: "3021", packageType: "currency", costGoldToken: "1", addSilverToken: "2", minLevel: 20, maxLevel: "99", sortOrder: "5" },
@@ -29,10 +30,12 @@ const packages = [
     { packageID: String(SAMURAI_TOKEN), costSamuraiToken: "100", addResourceVillageToken: "1", stock: "15" },
     { packageID: String(SAMURAI_HORN), costSamuraiToken: "250" },
     { packageID: String(KHAN_TABLET), costKhanTablet: "40" },
+    { packageID: String(KHAN_COINS), costKhanTablet: "1", amountC1: "150", maxBuyPerClick: "100000" },
+    { packageID: String(KHAN_MEDAL), costKhanMedal: "7", addKhanTablet: "1" },
     { packageID: String(RUBY_OR_GOLD), packagePriceC2: "500", costGoldToken: "10", sortOrder: "9" },
 ]
 const events = [{ eventID: "80", packageIDs: `${SAMURAI_TOKEN}+${SAMURAI_HORN}+` }, { eventID: "116" }, { eventID: "94" }]
-const currencies = [["35", "GTO", "GoldToken"], ["36", "STO", "SilverToken"], ["15", "STP", "SceatToken"], ["51", "XST", "XmasLTPEToken"], ["7", "ST", "SamuraiToken"], ["64", "IDCT", "ImperialDucat"], ["1", "KT", "KhanTablet"]]
+const currencies = [["35", "GTO", "GoldToken"], ["36", "STO", "SilverToken"], ["15", "STP", "SceatToken"], ["51", "XST", "XmasLTPEToken"], ["7", "ST", "SamuraiToken"], ["64", "IDCT", "ImperialDucat"], ["1", "KT", "KhanTablet"], ["10", "KM", "KhanMedal"]]
     .map(([currencyID, JSONKey, Name]) => ({ currencyID, JSONKey, Name }))
 const currencyCaps = [{ currencyID: "15", softCap: "99999", hardCap: "125000" }, { currencyID: "64", softCap: "2000", hardCap: "5000" }, { currencyID: "1", softCap: "500", hideClientCapDisplay: "1" }]
 
@@ -40,7 +43,7 @@ const ARMOURER = { EID: 27, RS: 3 * DAY, PIDS: [LADDER, RAM, BREW] }
 const BLACKSMITH = { EID: 116, RS: 6 * DAY, PIDS: [GOLD_TO_SILVER, GOLD_DECO, GOLD_STOCKED, DUCAT_BOX, CHARMS, SILVER_CAT, SCEAT_BOX, RUBY_BOX].join(",") }
 const BALANCES = [["GTO", 132_188], ["STO", 89_507], ["STP", 6279], ["XST", 200], ["IDCT", 0]]
 
-async function game({ sei = [BLACKSMITH], balances = BALANCES, coins = 50_000, rubies = 203_255, castle = true, onBuy = () => 0, onHire = () => 0, join = 0, offers, level } = {}) {
+async function game({ sei = [BLACKSMITH], balances = BALANCES, coins = 50_000, rubies = 203_255, castle = true, onBuy = () => 0, onHire = () => 0, join = 0, offers, level, bought = capture.blacksmith_buy_gold_tab } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     vi.spyOn(console, "debug").mockImplementation(() => {})
@@ -57,9 +60,9 @@ async function game({ sei = [BLACKSMITH], balances = BALANCES, coins = 50_000, r
         if (cmd == "gbc")
             reply("gbc", capture.blacksmith_open.reply.payload)
         if (cmd == "sbp" && onBuy(p) === 0) {
-            for (const push of capture.blacksmith_buy_gold_tab.pushes)
+            for (const push of bought.pushes)
                 reply(push.cmd, push.payload)
-            reply("sbp", capture.blacksmith_buy_gold_tab.reply.payload)
+            reply("sbp", bought.reply.payload)
         } else if (cmd == "sbp" && onBuy(p) !== undefined)
             reply("sbp", {}, onBuy(p))
         if (cmd == "ovs" && onHire() !== undefined)
@@ -154,7 +157,7 @@ describe("reading a shop", () => {
     test("the Nomad and Khan shop lists its event's packages by currency, and shows no cap the game hides", async () => {
         const { mod } = await game({ sei: [{ EID: 94, RS: DAY, PIDS: [KHAN_TABLET] }], balances: [["KT", 70]] })
         expect((await mod.readShop("nomadKhan")).tabs).toEqual([
-            { id: "khanTablet", balance: 70, canBuy: false, reason: "unconfirmed", items: [{ pid: KHAN_TABLET, amount: 1, price: 40, maxPerClick: 1000 }] },
+            { id: "khanTablet", balance: 70, canBuy: true, items: [{ pid: KHAN_TABLET, amount: 1, price: 40, maxPerClick: 1000 }] },
         ])
     })
 
@@ -202,6 +205,14 @@ describe("buying a package", () => {
         expect([protocols.resources.goldToken, protocols.resources.silverToken, protocols.resources.coins, protocols.resources.rubies]).toEqual([132_187, 89_509, 1_000_000, 200_000])
     })
 
+    test("one pack on the Khan tablet tab sends the captured purchase, byte for byte, and takes the balances of the reply", async () => {
+        const { mod, raw, protocols, settle } = await game({ sei: [{ EID: 94, RS: DAY, PIDS: String(KHAN_COINS) }], balances: [["KT", 514_633]], bought: khanBuy })
+        const result = await settle(mod.buy("nomadKhan", "khanTablet", KHAN_COINS, 1, 1))
+        expect(raw.filter(([cmd]) => cmd == "sbp")).toEqual([["sbp", JSON.stringify(khanBuy.send.payload)]])
+        expect(result).toEqual({ ok: true, balanceAfter: 514_632 })
+        expect(protocols.resources.coins).toBe(1_000_150)
+    })
+
     test("the Armourer's coin tab buys through the Store with the Armourer's event", async () => {
         const { mod, sentOf, settle } = await game({ sei: [ARMOURER] })
         expect((await settle(mod.buy("armourer", "coins", LADDER, 3, 220))).ok).toBe(true)
@@ -215,6 +226,7 @@ describe("buying a package", () => {
         ["unconfirmed", "a tab the shop doesn't have", {}, mod => mod.buy("blacksmith", "bronzeToken", GOLD_TO_SILVER, 1, 1)],
         ["unconfirmed", "the Wintertide charm tab while its event runs", {}, mod => mod.buy("blacksmith", "xmasLTPEToken", CHARMS, 1, 20)],
         ["unconfirmed", "the Armourer's ruby tab", { sei: [ARMOURER] }, mod => mod.buy("armourer", "rubies", BREW, 1, 8000)],
+        ["unconfirmed", "the Khan medal tab of the shop whose tablet tab is confirmed", { sei: [{ EID: 94, RS: DAY, PIDS: [KHAN_MEDAL] }], balances: [["KM", 70]] }, mod => mod.buy("nomadKhan", "khanMedal", KHAN_MEDAL, 1, 7)],
         ["unconfirmed", "the Samurai shop", { sei: [{ EID: 80, RS: DAY }], balances: [["ST", 900]] }, mod => mod.buy("samurai", "main", SAMURAI_HORN, 1, 250)],
         ["closed", "the Armourer with its event over", { sei: [] }, mod => mod.buy("armourer", "coins", LADDER, 1, 220)],
         ["closed", "the Master Blacksmith with its event over", { sei: [] }, mod => gold(mod)],

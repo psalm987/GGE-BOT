@@ -21,7 +21,7 @@ const SHOPS = {
         label: "Master Blacksmith", event: 116, BT: 0, TID: 116, firstTabs: ["sceatToken", "goldToken", "silverToken"], trust: { goldToken: "store" },
         automation: { plugin: "eventShopBlacksmith", tab: "sceatToken" },
     },
-    nomadKhan: { label: "Nomad and Khan shop", event: 94, BT: 0, TID: 94, trust: {}, automation: { plugin: "eventShopNomadKhan", tab: "khanTablet" } },
+    nomadKhan: { label: "Nomad and Khan shop", event: 94, BT: 0, TID: 94, trust: { khanTablet: "automation" }, automation: { plugin: "eventShopNomadKhan", tab: "khanTablet" } },
     samurai: { label: "Samurai shop", event: 80, BT: 0, TID: 80, trust: {}, automation: { plugin: "eventShopSamurai", tab: "samuraiToken" } },
     kingsMarket: { label: "King's Market" },
 }

@@ -39,7 +39,7 @@ To buy something yourself, right now, buy it in the Store instead.
 
 Spend your event currency without sitting at the shop. There is one plugin for each shop: the Master Blacksmith, the {% term id="nomad" %}Nomad{% /term %} and Khan shop and the {% term id="samurai" %}Samurai{% /term %} shop. Each has its own switch, and each switch starts off. None of them counts toward your {% term id="attack-cap" %}attack cap{% /term %}.
 
-{% term id="log-only" %}**Log only**{% /term %} is on by default and the bot buys nothing yet. The game's purchase request for these shops has not been confirmed on a live account. Until it is, a shop never sends a purchase, even with **Log only** switched off. It writes what it would buy to the {% term id="log" %}log{% /term %} and says in the log that the command is not confirmed. See [What is not confirmed yet](#event-shops-unconfirmed).
+{% term id="log-only" %}**Log only**{% /term %} is on by default. With it switched off, the {% term id="nomad" %}Nomad{% /term %} and Khan shop buys for real with Khan {% term id="tablet" %}tablets{% /term %}. The purchase requests of the Master Blacksmith's Sceat tab and the {% term id="samurai" %}Samurai{% /term %} shop have not been confirmed on a live account. Until they are, those two never send a purchase, even with **Log only** switched off. They write what they would buy to the {% term id="log" %}log{% /term %} and say there that the command is not confirmed. See [What is not confirmed yet](#event-shops-unconfirmed).
 
 {% term id="kingdom" %}Kingdom{% /term %} villages are not here. The [Native village](/modules/native-village/) {% term id="module" %}module{% /term %} covers them.
 
@@ -93,7 +93,9 @@ Log only is on until you switch it off. While it is on, nothing is bought and no
 
 ### What is not confirmed yet {% #event-shops-unconfirmed %}
 
-The game's purchase request is the same `sbp` the Armourer and the Native village send, but its values for the event shops are not known. A shop sends a real purchase only when the protocol notes list its currency under **Plugins buy on**, and none does today. This is checked in the tests, so switching **Log only** off cannot make the bot guess. A shop whose balance is unknown skips its packages.
+The game's purchase request is the same `sbp` the Armourer and the Native village send, but each shop's currency needs its own live purchase as proof. A shop sends a real purchase only when the protocol notes list its currency under **Plugins buy on**. Today that is Khan tablets in the Nomad and Khan shop. Sceat and Samurai tokens are not confirmed yet. This is checked in the tests, so switching **Log only** off cannot make the bot guess. A shop whose balance is unknown skips its packages.
+
+In the game, the Nomad and Khan shop opens only after you choose a difficulty for the Nomad event. Choose it before you switch **Log only** off. Whether the game accepts a purchase without it is not known.
 
 ### What it never does {% #event-shops-never %}
 

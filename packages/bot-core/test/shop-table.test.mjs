@@ -21,10 +21,10 @@ test("the docs table of shops is the shop table, row for row", () => {
     ]))
 })
 
-test("only the tabs a live purchase showed may be bought from: the Armourer's coins, the Master Blacksmith's gold for the Store, and the food overseer", () => {
+test("only the tabs a live purchase showed may be bought from: the Armourer's coins, the Khan tablets, the Master Blacksmith's gold for the Store, and the food overseer", () => {
     const trusted = buyer => eventShops.flatMap(([id]) => trustedFor(id, buyer).map(currency => `${id}.${currency}`))
-    expect(trusted("store")).toEqual(["armourer.coins", "blacksmith.goldToken"])
-    expect(trusted("automation")).toEqual(["armourer.coins"])
+    expect(trusted("store")).toEqual(["armourer.coins", "blacksmith.goldToken", "nomadKhan.khanTablet"])
+    expect(trusted("automation")).toEqual(["armourer.coins", "nomadKhan.khanTablet"])
     expect(Object.keys(SERVICES).filter(id => trusts(SERVICES[id], "store"))).toEqual(["food"])
     expect(Object.keys(SERVICES).filter(id => trusts(SERVICES[id], "automation"))).toEqual([])
 })
