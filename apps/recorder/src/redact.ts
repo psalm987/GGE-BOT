@@ -28,6 +28,8 @@ export const RULES: Record<Dir, Record<string, Rule>> = {
   },
   rx: {
     glt: { mask: ["TLT"] },
+    // After a login the server hands out the token for the next one.
+    slt: { mask: ["LT"], secrets: ["LT"] },
     gpi: GPI,
     // Castle and commander names are typed by the player and often repeat parts of the login name the scrub misses.
     gbd: { mask: ["N"], inner: { gpi: GPI } },
