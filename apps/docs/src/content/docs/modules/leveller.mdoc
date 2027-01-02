@@ -22,7 +22,7 @@ The Leveller is an attack {% term id="plugin" %}plugin{% /term %}, so it counts 
 
 1. The bot takes the first tower in **Towers to attack, in order** that is below **Tower level to reach**.
 2. It sends one attack and waits until it lands. Only then does it look at the tower again, so it always knows the tower's level before the next attack.
-3. When the tower can't be attacked yet, it waits. With **Use time skips** on, it spends {% term id="time-skip" %}time skips{% /term %} instead, but only when you have enough to skip the whole wait.
+3. When the tower can't be attacked yet, it waits. With **Use time skips** on, it spends {% term id="time-skip" %}time skips{% /term %} instead, but only when you have enough to skip the whole wait and a {% term id="commander-game" %}commander{% /term %} is free.
 4. When the tower reaches the level, the bot starts on the next one.
 5. When every tower is done, the status says so. Add a tower or raise the level, and the bot goes on by itself.
 

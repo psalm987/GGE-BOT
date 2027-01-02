@@ -12,6 +12,7 @@ const { targetLevel, listedTowers, levellerHas } = require("../levellerQueue.js"
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE
 const MAIN = 1, OUTPOST = 12
 const MARCH = 60
+const INVALID_POSITION = 6, GENERAL_ERROR = 1
 const run = ms => vi.advanceTimersByTimeAsync(ms)
 const inventory = () => [melee(601, 50_000), ranged(603, 50_000), tool(614, 50_000, { wallBonus: "10" })]
 const row = (targetX, targetY) => ({ targetX, targetY })
@@ -27,7 +28,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
  * `wins()` is true, and waits `cooldown` seconds either way. `refuse(cra)` may name the error a send fails with,
  * `skips` are the lengths in seconds of the time skips held, and `memory` is what an earlier run kept.
  */
-function startLeveller(options, { map, castles = [castleAt(0, 1, 100, 100, { inventory: inventory() })], wins = () => true, refuse = () => undefined, cooldown = 0, skips = [], memory = {} }) {
+function startLeveller(options, { map, castles = [castleAt(0, 1, 100, 100, { inventory: inventory() })], wins = () => true, refuse = () => undefined, cooldown = 0, countedAfter = 0, skips = [], memory = {}, lookResult = () => 0, used = 0, freeCommanders = 1 }) {
     const bot = fakeBot()
     const settings = { state: true, targetLevel: 3, ...options }
     Object.assign(bot.botConfig, { ggeConfig: { humanize: {} }, plugins: { attackLeveller: settings, attack: { attackLimit: "3500" }, skips: {} }, pluginMemory: { attackLeveller: memory } })
@@ -45,8 +46,11 @@ function startLeveller(options, { map, castles = [castleAt(0, 1, 100, 100, { inv
         ClientCommands: {
             preSpyInfo: async (x, y) => {
                 looks.push([x, y])
+                const refused = lookResult(x, y)
+                if (refused)
+                    return { result: refused }
                 const area = map.find(area => area.x == x && area.y == y)
-                return area ? { areaInfo: seen(area), result: 0 } : { result: 0 }
+                return area ? { areaInfo: seen(area), result: 0 } : { result: INVALID_POSITION }
             },
             skipTarget: async (type, x, y, kingdomID, skip) => {
                 spent.push(skip)
@@ -60,7 +64,7 @@ function startLeveller(options, { map, castles = [castleAt(0, 1, 100, 100, { inv
     const engine = loadModule("plugins/attack/attack.js", { bot, items: { horses }, extra: { protocols } }).mod
     const attack = {
         ...engine,
-        accountLimits: () => ({ used: 0, limit: 3500, resting: false }),
+        accountLimits: () => ({ used, limit: 3500, resting: false }),
         refuseLockedCastle() {}, waitForCastleUnlock: async () => {}, waitForCastleTroops: () => new Promise(resolve => setTimeout(resolve, MINUTE)),
         waitToAttack: job => job(),
         openAttackScreen: async (castle, areaInfo, kingdomID, commander) => commander,
@@ -75,14 +79,14 @@ function startLeveller(options, { map, castles = [castleAt(0, 1, 100, 100, { inv
             setTimeout(() => {
                 movements.splice(movements.indexOf(march), 1)
                 const area = map.find(area => area.x == x && area.y == y)
-                area.extraData[1] += won ? 1 : 0
+                setTimeout(() => { area.extraData[1] += won ? 1 : 0 }, countedAfter * SECOND)
                 area.readyAt = Date.now() + cooldown * SECOND
             }, MARCH * SECOND)
             return { AAM: { UM: { L: { VIS: 0 } }, M: { KID: kingdomID, TA: [0, x, y], TT: MARCH, PT: 0 } } }
         },
     }
     const commander = {
-        waitForCommanderAvailable: async () => ({ lordID: 9, getEffects: () => ({}) }), freeCommander() {}, commanderRefused() {},
+        waitForCommanderAvailable: async () => ({ lordID: 9, getEffects: () => ({}) }), freeCommander() {}, commanderRefused() {}, freeCommanderCount: () => freeCommanders,
     }
     const pouch = [...skips]
     const skipModule = {
@@ -189,6 +193,23 @@ describe("the Leveller", () => {
     })
 })
 
+describe("a look at a tower", () => {
+    test("the game refused is asked again, and says nothing about the tower", async () => {
+        let refusals = 1
+        const game = startLeveller({ levelTowers: [row(101, 100), row(120, 100)] }, { map: [tower(101, 100), tower(120, 100)], lookResult: () => refusals-- > 0 ? GENERAL_ERROR : 0 })
+        await run(3 * MINUTE)
+        expect(targets(game)[0]).toEqual([101, 100])
+        expect(console.warn).not.toHaveBeenCalledWith("levellerNoTower", 101, ":", 100)
+    })
+
+    test("right after a won attack may not show the win yet", async () => {
+        const game = startLeveller({ levelTowers: [row(101, 100)], targetLevel: 20 }, { map: [tower(101, 100)], countedAfter: 6 })
+        await run(20 * MINUTE)
+        expect(game.sent.length).toBeGreaterThan(5)
+        expect(console.warn).not.toHaveBeenCalledWith("levellerLost", 101, ":", 100)
+    })
+})
+
 describe("time skips", () => {
     const map = () => [tower(101, 100, { wait: 3600 })]
 
@@ -208,6 +229,12 @@ describe("time skips", () => {
     })
 })
 
+test.each([["the account's daily cap is reached", { used: 3500 }], ["no commander is free", { freeCommanders: 0 }]])("no time skip is spent while %s", async (_, state) => {
+    const game = startLeveller({ levelTowers: [row(101, 100)], useTimeSkips: true }, { map: [tower(101, 100, { wait: 3600 })], skips: [1800, 1800], ...state })
+    await run(10 * MINUTE)
+    expect(game.spent).toEqual([])
+})
+
 describe("the Leveller stops itself", () => {
     const options = { levelTowers: [row(101, 100), row(120, 100)] }
     const map = () => [tower(101, 100), tower(120, 100)]
@@ -219,6 +246,15 @@ describe("the Leveller stops itself", () => {
         expect(game.last()).toMatchObject({ state: "stopped", reasonKey: "statusLevellerBeaten", params: { x: 101, y: 100, losses: 3, level: 1 } })
         await run(2 * HOUR)
         expect(game.sent.length).toBe(6)
+    })
+
+    test("but losses from before a settings change don't count", async () => {
+        const game = startLeveller(options, { map: map(), wins: () => false })
+        await run(2.5 * MINUTE)
+        expect(game.kept.losses.count).toBe(2)
+        applyPluginOptions(game.settings, { ...game.settings, minTroops: 500 })
+        await run(1.5 * MINUTE)
+        expect(game.kept.losses.count).toBe(1)
     })
 
     test("but not when a won attack comes between the lost ones", async () => {

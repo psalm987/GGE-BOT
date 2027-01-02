@@ -31,11 +31,12 @@ if (require("node:worker_threads").isMainThread) {
 
 const { createHash } = require("node:crypto")
 const pretty = require("pretty-time")
+const err = require("../../err.json")
 const { castles, movements, ClientCommands, AreaType, KingdomID } = require("../../protocols.js")
 const { botConfig, events } = require("../../ggeBot.js")
 const { waitToAttack, sendAttack, openAttackScreen, waitForCastleTroops, waitForCastleUnlock, refuseLockedCastle, accountLimits } = require("./attack.js")
 const { buildTowerAttack } = require("./sharedBarronAttackLogic.js")
-const { waitForCommanderAvailable, freeCommander, commanderRefused } = require("../commander.js")
+const { waitForCommanderAvailable, freeCommander, freeCommanderCount, commanderRefused } = require("../commander.js")
 const { spendSkip, skipRefused, haveEnoughSkips } = require("../skips.js")
 const { towerAttackLine } = require("../../attackLog.js")
 const { HORSES, choice } = require("../../army.js")
@@ -61,6 +62,8 @@ const LOOK_AGAIN_AFTER_MS = 2 * MINUTE
 const NO_TOWER_RECHECK_MS = 30 * MINUTE
 /** The result of an attack is read this long after it lands, when the game has counted it. */
 const LANDED_AFTER_MS = 3 * SECOND
+/** An attack that looks lost is looked at once more after this long, in case the game counted it late. */
+const LOSS_RECHECK_MS = 10 * SECOND
 /** A tower is left alone this long after the game refused an attack or a skip on it. */
 const REFUSED_HOLD_MS = 5 * MINUTE
 const COINS_WAIT_MS = 10 * MINUTE
@@ -107,13 +110,18 @@ const heldUntil = new Map()
 const told = new Set()
 const keyOf = (kingdomID, { x, y }) => `${kingdomID}:${x}:${y}`
 
-/** The tower's map entry, read from the game when the last look is older than `maxAge`. Undefined when there is no tower. */
+/**
+ * The tower's map entry, read from the game when the last look is older than `maxAge`. Undefined when there is no tower.
+ * Throws the game's error when it refused the look, which says nothing about the tower.
+ */
 async function lookAt(kingdomID, tower, maxAge = LOOK_AGAIN_AFTER_MS) {
     const key = keyOf(kingdomID, tower)
     const known = looks.get(key)
     if (known && Date.now() - known.at <= (known.areaInfo ? maxAge : NO_TOWER_RECHECK_MS))
         return known.areaInfo
-    const { areaInfo } = await ClientCommands.preSpyInfo(tower.x, tower.y, kingdomID, false) ?? {}
+    const { areaInfo, result } = await ClientCommands.preSpyInfo(tower.x, tower.y, kingdomID, false)
+    if (result != 0 && err[result] != "INVALID_POSITION")
+        throw err[result] ?? result
     const found = areaInfo?.type == AreaType.barron && areaInfo.extraData ? areaInfo : undefined
     looks.set(key, { areaInfo: found, at: Date.now() })
     return found
@@ -128,7 +136,11 @@ const inFlight = (kingdomID, { x, y }) => movements.some(movement =>
 
 /** Reads how the attack that landed ended: a won one raised the tower's victories. */
 async function judge({ kingdomID, x, y, victories }) {
-    const areaInfo = await lookAt(kingdomID, { x, y }, 0)
+    let areaInfo = await lookAt(kingdomID, { x, y }, 0)
+    if (areaInfo && victoriesOf(areaInfo) <= victories) {
+        await sleep(LOSS_RECHECK_MS)
+        areaInfo = await lookAt(kingdomID, { x, y }, 0)
+    }
     memory.set("attack", null)
     if (!areaInfo)
         return
@@ -136,8 +148,10 @@ async function judge({ kingdomID, x, y, victories }) {
         return void memory.set("losses", null)
     const key = keyOf(kingdomID, { x, y })
     const before = memory.get("losses")
-    const count = (before?.key == key ? before.count : 0) + 1
-    memory.set("losses", { key, count })
+    // Losses with other settings, such as a weaker army, don't count against these.
+    const mark = settingsMark()
+    const count = (before?.key == key && before.settings == mark ? before.count : 0) + 1
+    memory.set("losses", { key, count, settings: mark })
     console.warn("levellerLost", x, ":", y)
     if (count >= LOSSES_TO_STOP)
         stopWith("statusLevellerBeaten", { x, y, level: towerLevel(victoriesOf(areaInfo), kingdomID), losses: count })
@@ -301,21 +315,24 @@ async function step() {
         reportStatus("running", "statusLevellerLevelling", progress)
         return 10 * SECOND
     }
-    const ready = readyAt(kingdomID, tower)
-    if (ready > Date.now()) {
-        const held = heldUntil.get(keyOf(kingdomID, tower)) > Date.now()
-        if (options.useTimeSkips && !held && await skipWait(kingdomID, castle, tower))
-            return 0
-        reportStatus("waiting", "statusLevellerCooling", { ...progress, minutes: minutesTo(ready) })
-        return Math.min(ready - Date.now(), IDLE_MS)
-    }
     const { used, limit, resting } = accountLimits()
     if (resting || used >= limit) {
         reportStatus("waiting", resting ? "statusTowersLimitShared" : "statusTowersLimitAccount", resting ? { minutes: 1 } : { cap: limit, minutes: IDLE_MS / MINUTE })
         return IDLE_MS
     }
     const army = await usableArmy(options, reportStatus)
-    return army ? attack({ kingdomID, castle, tower, target, army, progress }) : IDLE_MS
+    if (!army)
+        return IDLE_MS
+    const ready = readyAt(kingdomID, tower)
+    if (ready > Date.now()) {
+        const held = heldUntil.get(keyOf(kingdomID, tower)) > Date.now()
+        // A skip spent while every commander is out buys nothing: the wait runs down by itself meanwhile.
+        if (options.useTimeSkips && !held && freeCommanderCount(options.commanderWhiteList, __filename) > 0 && await skipWait(kingdomID, castle, tower))
+            return 0
+        reportStatus("waiting", "statusLevellerCooling", { ...progress, minutes: minutesTo(ready) })
+        return Math.min(ready - Date.now(), IDLE_MS)
+    }
+    return attack({ kingdomID, castle, tower, target, army, progress })
 }
 
 async function run() {
