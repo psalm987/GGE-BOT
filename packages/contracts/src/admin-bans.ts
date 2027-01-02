@@ -1,12 +1,14 @@
 import * as z from "zod"
 import { PluginName, ServerId } from "./admin-problems.ts"
-import { BanSnapshot } from "./ban-reports.ts"
+import { BanSnapshot, ReportKind } from "./ban-reports.ts"
 import { Page, Search } from "./schemas.ts"
 
 /** Fewer reports than this say nothing about what bans share. */
 export const BAN_SHARE_MIN = 5
 
 export const BansInput = Page.extend({
+    /** Bans, or the accounts players removed in the last 14 days. */
+    kind: ReportKind.default("banned"),
     /** Matches an account name or its owner's username. */
     search: Search, serverId: ServerId.optional(), accountId: z.uuid().optional(),
     /** These two match only bans that have a report. */
@@ -58,7 +60,7 @@ export type BanShares = z.infer<typeof BanShares>
 export const BansPage = z.object({
     items: z.array(BanRow),
     total: z.number().int(),
-    /** For the bans the filters match; null below BAN_SHARE_MIN of them. */
+    /** For the bans the filters match; null below BAN_SHARE_MIN of them, and for removed accounts. */
     shares: BanShares.nullable(),
     /** Every plugin in any report, for the filter. */
     plugins: z.array(z.string()),
@@ -67,6 +69,7 @@ export const BansPage = z.object({
 export const BAN_NOTE_MAX = 2000
 export const BanReport = Ban.extend({
     id: z.uuid(),
+    kind: ReportKind,
     note: z.string().nullable(),
     attacks: BanAttacks.nullable(),
     snapshot: BanSnapshot,

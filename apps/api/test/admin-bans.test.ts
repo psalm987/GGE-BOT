@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest"
 import { eq } from "drizzle-orm"
 import type { BanSnapshot } from "@gge/contracts"
-import { auditLog, banReports, botRuns, gameAccounts, pluginSettings, proxies, users } from "@gge/db"
+import { auditLog, banReports, botLogs, botRuns, gameAccounts, pluginSettings, proxies, users } from "@gge/db"
 import { attacksBefore } from "../src/services/bans.ts"
 import { startApi, type Api } from "./harness.ts"
 
@@ -182,6 +182,32 @@ describe("one ban", () => {
 
         await api.db.delete(users).where(eq(users.id, leaverId))
         expect(await codeOf(admin.api.bans.get({ id: report }))).toBe("NOT_FOUND")
+    })
+
+    test("removing an account saves what its bot was doing, apart from the bans", async () => {
+        const leaver = await api.player("mover")
+        const leaverId = (await leaver.api.auth.me())!.id
+        const id = await account("Ravenmoor", { ownerId: leaverId })
+        await api.db.insert(botRuns).values({ accountId: id, startedAt: ago(10 * DAY), loggedInAt: ago(10 * DAY), endedAt: ago(9 * DAY), endReason: "stopped" })
+        await api.db.insert(botLogs).values(Array.from({ length: 620 }, (_, i) => ({ accountId: id, level: 2, message: `line ${i}`, plugin: "attack", parts: null })))
+        const before = await admin.api.bans.list({})
+
+        await leaver.api.accounts.remove({ ids: [id] })
+
+        expect((await admin.api.bans.list({})).total, "it is no ban").toBe(before.total)
+        const { items, shares } = await admin.api.bans.list({ kind: "removed", search: "ravenmoor" })
+        expect(items).toMatchObject([{ accountId: id, account: "Ravenmoor", accountRemoved: true, owner: "mover" }])
+        expect(shares).toBeNull()
+        const report = await admin.api.bans.get({ id: items[0]!.reportId! })
+        expect(report).toMatchObject({ kind: "removed", bannedUntil: null, snapshot: { reason: "ACCOUNT_REMOVED", runs: [{ endReason: "stopped" }] } })
+        expect(report.snapshot.logs).toHaveLength(620)
+        const exported = await leaver.api.account.exportData()
+        expect(exported.banReports).toEqual([])
+        expect(exported.removedAccounts).toMatchObject([{ accountId: id, accountName: "Ravenmoor" }])
+        expect(exported.removedAccounts[0]!.logs).toHaveLength(500)
+
+        await api.db.delete(users).where(eq(users.id, leaverId))
+        expect(await codeOf(admin.api.bans.get({ id: report.id }))).toBe("NOT_FOUND")
     })
 
     test("takes a note, which an empty one clears, and the audit entry is the account's and leaves the text out", async () => {

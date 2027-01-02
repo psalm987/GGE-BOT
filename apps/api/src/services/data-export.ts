@@ -1,11 +1,12 @@
 import { asc, eq, inArray } from "drizzle-orm"
-import { discordEventAlerts, notificationPrefs, type DataExport } from "@gge/contracts"
+import { LOG_RETENTION, discordEventAlerts, notificationPrefs, type DataExport, type ReportKind } from "@gge/contracts"
 import {
-    auditLog, banReports, botLogs, botProblems, botRuns, botStatus, discordEventAlertsSent, discordVerifiedChannels, gameAccounts, legalAcceptances, notifications, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
+    auditLog, banReports, botProblems, botRuns, botStatus, discordEventAlertsSent, discordVerifiedChannels, gameAccounts, legalAcceptances, notifications, pluginMemory, pluginSettings, pointsLedger, publicStatus, purchases, servers,
     toNotification, users, virtualPresets, wheelPrizes,
 } from "@gge/db"
 import type { Ctx } from "../context.ts"
 import { listLicences } from "./licences.ts"
+import { playerLines } from "./logs.ts"
 import { toVirtualPreset } from "./virtual-presets.ts"
 import { purchaseColumns } from "./purchases.ts"
 import { fail } from "../errors.ts"
@@ -43,8 +44,7 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         db.select().from(virtualPresets).where(eq(virtualPresets.ownerId, userId)).orderBy(asc(virtualPresets.createdAt), asc(virtualPresets.id)),
         ofAccounts(() => db.select({ id: botRuns.id, accountId: botRuns.accountId, startedAt: botRuns.startedAt, endedAt: botRuns.endedAt, endReason: botRuns.endReason, error: botRuns.error })
             .from(botRuns).where(inArray(botRuns.accountId, ids)).orderBy(asc(botRuns.id))),
-        ofAccounts(() => db.select({ accountId: botLogs.accountId, ts: botLogs.ts, level: botLogs.level, message: botLogs.message })
-            .from(botLogs).where(inArray(botLogs.accountId, ids)).orderBy(asc(botLogs.id))),
+        playerLines(db, userId),
         db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(asc(notifications.id)),
         db.select({ action: auditLog.action, targetType: auditLog.targetType, targetId: auditLog.targetId, meta: auditLog.meta, ts: auditLog.ts })
             .from(auditLog).where(eq(auditLog.actorId, userId)).orderBy(asc(auditLog.id)),
@@ -59,13 +59,19 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
             .from(discordEventAlertsSent).innerJoin(servers, eq(servers.id, discordEventAlertsSent.serverId))
             .where(eq(discordEventAlertsSent.userId, userId)).orderBy(asc(discordEventAlertsSent.sentAt), asc(discordEventAlertsSent.serverId), asc(discordEventAlertsSent.eventId)),
         // By player, not by account: a report outlives a removed account.
-        db.select({ accountId: banReports.accountId, accountName: banReports.accountName, detectedAt: banReports.detectedAt, lastPlayedAt: banReports.lastPlayedAt, bannedUntil: banReports.bannedUntil, snapshot: banReports.snapshot })
+        db.select({ kind: banReports.kind, accountId: banReports.accountId, accountName: banReports.accountName, detectedAt: banReports.detectedAt, lastPlayedAt: banReports.lastPlayedAt, bannedUntil: banReports.bannedUntil, snapshot: banReports.snapshot })
             .from(banReports).where(eq(banReports.ownerId, userId)).orderBy(asc(banReports.detectedAt)),
         ofAccounts(() => db.select().from(wheelPrizes).where(inArray(wheelPrizes.accountId, ids))
             .orderBy(asc(wheelPrizes.accountId), asc(wheelPrizes.day), asc(wheelPrizes.wheel), asc(wheelPrizes.prize))),
         db.select({ version: legalAcceptances.version, acceptedAt: legalAcceptances.acceptedAt })
             .from(legalAcceptances).where(eq(legalAcceptances.userId, userId)).orderBy(asc(legalAcceptances.acceptedAt)),
     ])
+    // As in the app, at most the newest lines of each report.
+    const reported = (wanted: ReportKind) => bans.filter(({ kind }) => kind === wanted)
+        .map(({ kind: _, snapshot: { reason, plugins, offPlugins, schedule, externalEvent, runs: before, problems: refused, logs: lines }, ...report }) => ({
+            ...report, reason, plugins, offPlugins, schedule, externalEvent, runs: before, problems: refused,
+            logs: lines.slice(-LOG_RETENTION.perAccount).map(({ ts, level, message }) => ({ ts, level, message })),
+        }))
     return {
         exportedAt: new Date(),
         profile: { ...profile, emailVerified: profile.emailVerifiedAt !== null, notificationPrefs: notificationPrefs(profile.notificationPrefs), discordEventAlerts: discordEventAlerts(profile.discordEventAlerts) },
@@ -77,9 +83,8 @@ export async function exportData(ctx: Pick<Ctx, "db" | "limits">, userId: string
         pluginMemory: memory,
         problems,
         wheelPrizes: wheel,
-        banReports: bans.map(({ snapshot: { reason, plugins, offPlugins, schedule, externalEvent, runs: before, problems: refused, logs: lines }, ...ban }) => ({
-            ...ban, reason, plugins, offPlugins, schedule, externalEvent, runs: before, problems: refused, logs: lines.map(({ ts, level, message }) => ({ ts, level, message })),
-        })),
+        banReports: reported("banned"),
+        removedAccounts: reported("removed"),
         virtualPresets: presets.map(toVirtualPreset),
         runs,
         logs,

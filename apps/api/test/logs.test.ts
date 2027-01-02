@@ -8,7 +8,11 @@ const codeOf = async (promise: Promise<unknown>) => promise.then(() => "ok", (e:
 const parts = (tag: string) => ["[12:00] ", "[", tag, "] ", "hello"]
 
 let api: Api
-beforeAll(async () => { api = await startApi() })
+let boss: Awaited<ReturnType<Api["signedInAdmin"]>>
+beforeAll(async () => {
+    api = await startApi()
+    boss = await api.signedInAdmin()
+})
 afterAll(() => api.close())
 
 /** A confirmed player allowed enough bots for a test. */
@@ -131,7 +135,6 @@ describe("the global log feed", () => {
     test("an admin reads a chosen player's feed and facets; a player cannot", async () => {
         const { alice, bob } = await setup()
         const aliceId = (await alice.api.auth.me())!.id
-        const boss = await api.signedInAdmin()
 
         expect(messages(await boss.api.logs.feed({ ownerId: aliceId, levels: [2] }))).toEqual(["a1 nomads error"])
         expect((await boss.api.logs.facets({ ownerId: aliceId })).total).toBe(5)
@@ -200,6 +203,26 @@ describe("what the dashboard counts", () => {
         const { accounts } = await p.api.logs.activity()
         expect(accounts.find(a => a.accountId === capped.id)).toMatchObject({ attacks: 500, attacksComplete: false, errorsComplete: false })
         expect(accounts.find(a => a.accountId === roomy.id)).toMatchObject({ attacks: 499, attacksComplete: true, errorsComplete: true })
+    })
+
+    test("a player sees the newest 500 lines of each account, and an admin every kept one", async () => {
+        const p = await playerWithBots()
+        const busy = await p.api.accounts.create(newAccount("busy"))
+        const calm = await p.api.accounts.create(newAccount("calm", 27))
+        const line = (accountId: string, message: string) => ({ accountId, level: 0, message, plugin: "attack", parts: null })
+        await api.db.insert(botLogs).values([...Array.from({ length: 620 }, (_, i) => line(busy.id, `busy ${i}`)), line(calm.id, "calm")])
+        const ownerId = (await p.api.auth.me())!.id
+
+        const first = await p.api.logs.feed({ accountIds: [busy.id], limit: 500 })
+        expect(first).toHaveLength(500)
+        expect(first.at(-1)!.message).toBe("busy 120")
+        expect(await p.api.logs.feed({ accountIds: [busy.id], before: first.at(-1)!.id })).toEqual([])
+        expect((await p.api.logs.facets()).total).toBe(501)
+        expect((await p.api.logs.activity()).accounts.find(a => a.accountId === busy.id)).toMatchObject({ errorsComplete: false })
+        expect((await p.api.account.exportData()).logs).toHaveLength(501)
+
+        expect(await boss.api.logs.feed({ ownerId, accountIds: [busy.id], before: first.at(-1)!.id, limit: 500 })).toHaveLength(120)
+        expect((await boss.api.logs.facets({ ownerId })).total).toBe(621)
     })
 
     test("a signed-out caller is refused", async () => {

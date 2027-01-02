@@ -1,6 +1,6 @@
 import { and, count, desc, eq, gt, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm"
 import { auditLog, banReports, gameAccounts, pluginCatalog, pluginSettings, servers, users, type Db } from "@gge/db"
-import { BAN_SHARE_MIN, LOG_RETENTION, type BanAttacks, type BanReport, type BansInput, type BansPage, type BanShares } from "@gge/contracts"
+import { BAN_SHARE_MIN, LOG_RETENTION, type BanAttacks, type BanReport, type BansInput, type BansPage, type BanShares, type ReportKind } from "@gge/contracts"
 import { fail } from "../errors.ts"
 import { ATTACK_KEY } from "./logs.ts"
 import { contains } from "./search.ts"
@@ -14,11 +14,11 @@ const DAY_MS = 24 * HOUR_MS
  * last_played_at between reports wouldn't do: it can change once the log lines or runs it came from are deleted. The
  * minute allows for a run that was playing when it met the ban and closed just after.
  */
-const reports = (of?: SQL) => sql`(
+const reports = (kind: ReportKind, of?: SQL) => sql`(
     select *, sum(fresh::int) over (partition by account_id order by detected_at, id) as ban from (
         select id, account_id, owner_id, account_name, server_id, detected_at, banned_until, last_played_at,
             coalesce(last_played_at > lag(detected_at) over w + interval '1 minute', lag(detected_at) over w is null) as fresh
-        from ban_reports ${of ? sql`where ${of}` : sql``} window w as (partition by account_id order by detected_at, id)
+        from ban_reports where kind = ${kind} ${of ? sql`and ${of}` : sql``} window w as (partition by account_id order by detected_at, id)
     ) marked
 )`
 
@@ -26,10 +26,10 @@ const reports = (of?: SQL) => sql`(
  * Every ban, once. Its first report stands for them all, being nearest to the play. A run that ended as banned and
  * has no report, such as one from before reports were kept, is a ban of its own.
  */
-const bans = sql`(
+const bans = (kind: ReportKind) => sql`(
     select distinct on (account_id, ban) id::text as key, id as report_id, account_id, owner_id, account_name, server_id, detected_at, banned_until, last_played_at,
         (count(*) over (partition by account_id, ban) - 1)::int as repeats
-    from ${reports()} numbered order by account_id, ban, detected_at, id
+    from ${reports(kind)} numbered order by account_id, ban, detected_at, id
 )`
 const unreported = sql`(
     select 'run-' || bot_runs.id as key, null::uuid as report_id, account_id, a.owner_id, a.name as account_name, a.server_id, coalesce(ended_at, started_at) as detected_at,
@@ -47,8 +47,8 @@ const date = (value: string | null) => value === null ? null : new Date(value)
 const nameNow = sql`coalesce(${gameAccounts.name}, b.account_name)`
 const serverNow = sql`coalesce(${gameAccounts.serverId}, b.server_id)`
 
-/** All bans the filters match, newest first. There are few enough to page here rather than in SQL. */
-async function matching(db: Pick<Db, "execute">, { search, serverId, accountId, plugin, proxyId }: Omit<typeof BansInput._output, "limit" | "offset">) {
+/** All bans, or removed accounts, the filters match, newest first. There are few enough to page here rather than in SQL. */
+async function matching(db: Pick<Db, "execute">, { kind, search, serverId, accountId, plugin, proxyId }: Omit<typeof BansInput._output, "limit" | "offset">) {
     const report = (condition: SQL) => sql`exists (select from ban_reports r where r.id = b.report_id and ${condition})`
     const where = and(
         search ? or(sql`${nameNow} ilike ${contains(search)}`, ilike(users.username, contains(search))) : undefined,
@@ -59,7 +59,7 @@ async function matching(db: Pick<Db, "execute">, { search, serverId, accountId, 
     )
     const { rows } = await db.execute<Found>(sql`
         select b.*, ${nameNow} as account, ${gameAccounts.id} is null as account_removed, ${users.id} as owner_id, ${users.username} as owner, ${servers.id} as server_id, ${servers.label} as server_label
-        from (select * from ${bans} reported union all select * from ${unreported} unreported) b
+        from (select * from ${bans(kind)} reported ${kind === "banned" ? sql`union all select * from ${unreported} unreported` : sql``}) b
         left join ${gameAccounts} on ${gameAccounts.id} = b.account_id
         join ${users} on ${users.id} = b.owner_id
         join ${servers} on ${servers.id} = ${serverNow}
@@ -124,7 +124,7 @@ export async function listBans(db: Db, { limit, offset, ...filters }: typeof Ban
     const [found, catalog, { rows: seen }] = await Promise.all([
         matching(db, filters),
         db.select({ key: pluginCatalog.key }).from(pluginCatalog).where(or(eq(pluginCatalog.force, true), eq(pluginCatalog.hidden, true))),
-        db.execute<{ key: string }>(sql`select distinct jsonb_object_keys(snapshot->'plugins') as key from ban_reports order by key`),
+        db.execute<{ key: string }>(sql`select distinct jsonb_object_keys(snapshot->'plugins') as key from ban_reports where kind = ${filters.kind} order by key`),
     ])
     const forced = new Set(catalog.map(entry => entry.key))
     const page = found.slice(offset, offset + limit)
@@ -156,7 +156,7 @@ export async function listBans(db: Db, { limit, offset, ...filters }: typeof Ban
             }
         }),
         total: found.length,
-        shares: await banShares(db, found, details, forced),
+        shares: filters.kind === "banned" ? await banShares(db, found, details, forced) : null,
         plugins: seen.map(row => row.key).filter(key => !forced.has(key)),
     }
 }
@@ -169,8 +169,8 @@ export async function getBan(db: Db, id: string): Promise<BanReport> {
     if (!row)
         throw fail("NOT_FOUND", "BAN_NOT_FOUND")
     const { runId: _run, accountName: _name, serverId: _server, ...report } = row.report
-    const { accountId, lastPlayedAt, detectedAt } = report
-    const ofAccount = reports(sql`account_id = ${accountId}`)
+    const { kind, accountId, lastPlayedAt, detectedAt } = report
+    const ofAccount = reports(kind, sql`account_id = ${accountId}`)
     const [{ rows: repeated }, edits] = await Promise.all([
         db.execute<{ at: string }>(sql`
             select later.detected_at as at from ${ofAccount} later join ${ofAccount} this on this.ban = later.ban

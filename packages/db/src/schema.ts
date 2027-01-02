@@ -19,7 +19,7 @@ import {
     uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core"
-import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, LICENCE_SOURCES, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type BanSnapshot, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest, type Wheel, type WheelPrizeKind } from "@gge/contracts"
+import { ANNOUNCEMENT_SEVERITIES, CURRENCIES, LICENCE_SOURCES, POINTS_REASONS, PURCHASE_PROVIDERS, PURCHASE_STATUSES, type BanSnapshot, type ReportKind, type GameItemVariant, type ItemBlocks, type ShopEntry, type StoreOutcome, type StoreRequest, type Wheel, type WheelPrizeKind } from "@gge/contracts"
 import { LOCALE_CODES, type Locale } from "@gge/i18n"
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
@@ -415,6 +415,17 @@ export const botLogs = pgTable("bot_logs", {
     plugin: text("plugin"),
 }, t => [index("bot_logs_account").on(t.accountId, t.id), index("bot_logs_account_plugin").on(t.accountId, t.plugin, t.id)])
 
+/** The runner's own warnings and errors, which otherwise only reach its container's output, for Grafana. */
+export const runnerWarnings = pgTable("runner_warnings", {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    ts: timestamp("ts", { withTimezone: true }).notNull().defaultNow(),
+    /** "warn" or "error". */
+    level: text("level").$type<"warn" | "error">().notNull(),
+    message: text("message").notNull(),
+    /** How often the same message came within one write. */
+    count: integer("count").notNull().default(1),
+}, t => [index("runner_warnings_ts").on(t.ts)])
+
 export const botRuns = pgTable("bot_runs", {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     accountId: uuid("account_id").notNull().references(() => gameAccounts.id, { onDelete: "cascade" }),
@@ -434,8 +445,11 @@ export const botRuns = pgTable("bot_runs", {
  * A report outlives its game account, so an admin can still study a ban after the player removed the account. It goes
  * with the player.
  */
+/** What a bot was doing before its account was banned, or before the player removed it (`kind`). */
 export const banReports = pgTable("ban_reports", {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** A "removed" report is kept for a shorter time than a ban's (maintenance.ts), and is never counted as a ban. */
+    kind: text("kind").$type<ReportKind>().notNull().default("banned"),
     /** No foreign key: the account may be gone. */
     accountId: uuid("account_id").notNull(),
     ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -444,7 +458,7 @@ export const banReports = pgTable("ban_reports", {
     serverId: integer("server_id").notNull().references(() => servers.id),
     /** The run that found the ban. No foreign key: runs are deleted sooner than reports. */
     runId: bigint("run_id", { mode: "number" }).unique(),
-    /** When the login was refused, which can be hours after the ban. */
+    /** When the login was refused, which can be hours after the ban; or when the player removed the account. */
     detectedAt: timestamp("detected_at", { withTimezone: true }).notNull(),
     bannedUntil: timestamp("banned_until", { withTimezone: true }),
     /** When the last run that got past login ended; null when none is known. */

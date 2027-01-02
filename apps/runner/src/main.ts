@@ -29,6 +29,7 @@ import { publishStoreNames, readStoreNames } from "./store-names.ts"
 import { createActionFeed } from "./action-feed.ts"
 import { LIVENESS, Supervisor } from "./supervisor.ts"
 import { loadVerifiedChannels, VerifiedChannels } from "./verified-channels.ts"
+import { keepWarnings } from "./warnings.ts"
 
 const require = createRequire(import.meta.url)
 const paths = require("@gge/bot-core/paths.js") as { data: string }
@@ -37,6 +38,7 @@ const VERSION = process.env.GGE_VERSION ?? "dev"
 
 const env = parseEnv()
 const db = createDb(env.DATABASE_URL)
+const warnings = keepWarnings(db)
 const store = createStore(db)
 const actionFeed = createActionFeed({ write: (accountId, actions) => store.setActions(accountId, actions), beforeWrite: () => store.flush() })
 const ggeConfig = workerConfig(env)
@@ -94,7 +96,7 @@ const lock = await acquireRunnerLock(db.$pool, {
         // Postgres has already freed the lock and another runner may log these accounts in, so stop ours first.
         console.error("Lost the runner lock's connection; stopping every bot and exiting.", error)
         await Promise.race([
-            supervisor.stopAll("runner_lost").then(() => actionFeed.flush()).then(() => store.flush()).catch(e => console.error("stopping the bots failed", e)),
+            supervisor.stopAll("runner_lost").then(() => actionFeed.flush()).then(() => store.flush()).catch(e => console.error("stopping the bots failed", e)).then(() => warnings.flush()),
             new Promise(resolve => setTimeout(resolve, 20_000)),
         ])
         process.exit(1)
@@ -102,6 +104,7 @@ const lock = await acquireRunnerLock(db.$pool, {
 })
 if (!lock) {
     console.error("Another runner holds the lock; exiting so no account logs in twice.")
+    await warnings.flush()
     await db.$pool.end()
     process.exit(1)
 }
@@ -198,6 +201,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const)
         await status.flush()
         status.stop()
         await discord.stop().catch(error => console.error("stopping Discord failed", error))
+        await warnings.flush()
         await db.$pool.end()
         process.exit(0)
     })

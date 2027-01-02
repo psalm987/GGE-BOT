@@ -91,8 +91,8 @@ export const clientRouter = os.router({
         dismiss: os.alerts.dismiss.use(verified).handler(({ context: { db, user }, input }) => dismissAlert(db, user.id, input.id)),
     },
     logs: {
-        feed: os.logs.feed.use(verified).handler(({ context: { db, user }, input }) => logFeed(db, user.id, input)),
-        facets: os.logs.facets.use(verified).handler(({ context: { db, user } }) => logFacets(db, user.id)),
+        feed: os.logs.feed.use(verified).handler(({ context: { db, user }, input }) => logFeed(db, user.id, input, "player")),
+        facets: os.logs.facets.use(verified).handler(({ context: { db, user } }) => logFacets(db, user.id, "player")),
         activity: os.logs.activity.use(verified).handler(({ context: { db, user } }) => logActivity(db, user.id)),
     },
     accounts: {

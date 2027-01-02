@@ -3,7 +3,18 @@ import * as z from "zod"
 const At = z.iso.datetime()
 
 /**
- * What the bot was doing before a ban, as the runner saved it when a login was refused. Times are ISO strings, as the
+ * Why a report was saved: the game banned the account, or the player removed it. A removed account's report lets a fault
+ * be looked into after its runs, settings and log lines are gone.
+ */
+export const REPORT_KINDS = ["banned", "removed"] as const
+export const ReportKind = z.enum(REPORT_KINDS)
+export type ReportKind = z.infer<typeof ReportKind>
+/** The `reason` of a removed account's report, where a ban's is the game's. */
+export const REMOVED_REASON = "ACCOUNT_REMOVED"
+
+/**
+ * What the bot was doing before a ban, as the runner saved it when a login was refused, or before its player removed the
+ * account, as the API saved it then. Times are ISO strings, as the
  * column is jsonb. Raise `version` when a field changes meaning.
  */
 export const BanSnapshot = z.object({
@@ -23,7 +34,7 @@ export const BanSnapshot = z.object({
     externalEvent: z.boolean().optional(),
     /** Never the proxy's URL, which holds its password. */
     proxy: z.object({ id: z.uuid(), label: z.string(), hostHint: z.string() }).nullable(),
-    /** The runs open at any time from 24 hours before the bot last played, oldest first. The one that found the ban has no end. */
+    /** The runs open at any time from 24 hours before the bot last played (14 days for a removed account), oldest first. The one that found the ban has no end. */
     runs: z.array(z.object({ id: z.number().int(), startedAt: At, loggedInAt: At.nullable(), endedAt: At.nullable(), endReason: z.string().nullable(), error: z.string().nullable() })),
     /** The game's refusals by hour over the same time. */
     problems: z.array(z.object({ hour: At, plugin: z.string(), command: z.string(), error: z.string(), count: z.number().int() })),
