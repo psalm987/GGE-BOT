@@ -55,14 +55,49 @@
 .gge-live-rage-state[data-state="eventOver"] { color: var(--gge-muted); }
 .gge-live-castle { display: grid; gap: 10px; min-width: 0; }
 .gge-live-order { margin: 0; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-.gge-live-units-head { margin: 0 0 4px; color: var(--gge-muted); font-size: 13px; font-weight: 500; }
 .gge-live-gate { margin-inline-end: 6px; padding: 0 4px; border-radius: 4px; background: var(--gge-heading); color: var(--gge-raised); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .gge-live-slots li[data-locked] { font-style: italic; }
 
-.gge-live-soon { display: grid; gap: 16px; }
-.gge-live-soon-panels { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.gge-live-soon-panels legend { padding: 0; margin-bottom: 4px; }
-.gge-live-soon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
-.gge-live-soon-panel { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--gge-rule); border-radius: 8px; background: var(--gge-raised); }
-.gge-live-soon-panel h3 { margin: 0; }
-.gge-live-soon-empty { margin: 0; color: var(--gge-muted); font-size: 14px; }
+/* Where the units are: one colour a place, always beside its name and figure. */
+[data-place="home"] { --place: var(--gge-emerald); }
+[data-place="travelling"] { --place: var(--gge-azure); }
+[data-place="wounded"] { --place: var(--gge-crimson); }
+.gge-army { display: grid; gap: 20px; min-width: 0; }
+.gge-army-picker { width: 100%; max-width: 360px; }
+.gge-army-split { display: grid; gap: 8px; }
+.gge-army-split-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin: 0; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.gge-army-bar { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 7px; background: var(--gge-rule); }
+.gge-army-bar > span { flex: 0 1 0; min-width: 4px; background: var(--place); }
+.gge-army-legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gge-army-legend > *::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; background: var(--place); }
+.gge-army-castles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.gge-army-castle { display: grid; gap: 8px; align-content: start; width: 100%; height: 100%; padding: 12px; border: 1px solid var(--gge-rule); border-radius: 8px; background: var(--gge-raised); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.gge-army-castle:hover { border-color: var(--gge-accent); }
+.gge-army-castle:focus-visible { outline: 2px solid var(--gge-accent); outline-offset: 2px; }
+.gge-army-castle-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.gge-army-castle-size { min-width: 4px; }
+.gge-army-castle .gge-army-bar { height: 8px; }
+.gge-army-places { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.gge-army-place { display: grid; flex: 1 1 280px; gap: 16px; box-sizing: border-box; min-width: 0; padding: 14px; border: 1px solid var(--gge-rule); border-radius: 8px; background: var(--gge-raised); }
+/* What is at home is by far the longest list, so it takes the whole row, its groups flowing into columns. */
+.gge-army-place[data-place="home"] { display: block; flex-basis: 100%; columns: 3 280px; column-gap: 32px; }
+.gge-army-place[data-place="home"] > * { margin-bottom: 16px; }
+.gge-army-place[data-place="home"] > header { column-span: all; }
+.gge-army-units li, .gge-army-group { break-inside: avoid; }
+.gge-army-group { break-after: avoid; }
+.gge-army-place > header { padding-bottom: 10px; border-bottom: 2px solid var(--place); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+.gge-army-place > header h3 { margin: 0; }
+.gge-army-place dl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; }
+.gge-army-place dt { color: var(--gge-muted); font-size: 13px; }
+.gge-army-place dd { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.gge-army-none { margin: 0; color: var(--gge-muted); }
+.gge-army-group { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gge-army-group strong { margin-inline-start: auto; }
+.gge-army-units { margin: 0; padding: 0; list-style: none; }
+.gge-army-units li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; padding: 6px 0; border-top: 1px solid var(--gge-rule); }
+.gge-army-units strong { font-variant-numeric: tabular-nums; }
+.gge-army-art { grid-row: span 2; display: block; width: 44px; height: 44px; }
+.gge-army-art img { display: block; object-fit: contain; }
+.gge-army-name { overflow-wrap: anywhere; }
+.gge-army-level { grid-column: 2 / -1; height: 4px; border-radius: 2px; background: var(--gge-rule); overflow: hidden; }
+.gge-army-level > span { display: block; min-width: 2px; height: 100%; border-radius: 2px; background: var(--place); }

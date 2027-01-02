@@ -4,6 +4,7 @@ if (require('node:worker_threads').isMainThread)
 const { castles, movements, castleQueue } = require("../protocols.js")
 const { playerInfo, xtHandler } = require("../ggeBot.js")
 const { ask } = require("../chores.js")
+const { homeOf, unitsOn } = require("../marchUnits.js")
 
 const { UNITS_LIST, TOOLS_LIST } = require("../orderable.js")
 const LISTS = [UNITS_LIST, TOOLS_LIST]
@@ -133,9 +134,6 @@ const inScope = (kingdomID, castleID, { kingdom, castle } = {}) =>
 
 const isOurs = movement => movement.owner?.ownerID == playerInfo.playerID
 
-/** The castle a movement of ours belongs to: where it comes home to, or where it left from. */
-const homeOf = movement => (movement.targetOwner?.ownerID == movement.owner?.ownerID ? movement.targetAttack : movement.sourceAttack)?.extraData?.[0]
-
 /**
  * How many of tool or troop `wodID` the account holds: `home` in castles, `queued` in the workshops and `travelling` with its
  * marches. `scope` narrows it to a `kingdom` or to one `castle` ({ kingdom, id }).
@@ -157,8 +155,8 @@ function toolStock(wodID, scope = {}) {
     for (const movement of movements) {
         if (!isOurs(movement) || !inScope(movement.kingdomID, homeOf(movement), scope))
             continue
-        for (const unit of [movement.left, movement.middle, movement.right, movement.courtyard, movement.station].flat())
-            if (unit?.unitInfo?.wodID == wodID)
+        for (const unit of unitsOn(movement))
+            if (unit.unitInfo?.wodID == wodID)
                 travelling += unit.amount
     }
     return { home, queued, travelling, total: home + queued + travelling }

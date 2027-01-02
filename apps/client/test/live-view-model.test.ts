@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import type { ReadBack, ReadBackCastle, ReadBackDefence, ReadBackKhanRage, ReadBackMovement } from "@gge/contracts"
-import { castleUnits, countdown, defencePanel, forecastTime, isStationed, marchesUnderWay, rageMeter, sessionFigures, sideCounts, storesByKingdom } from "../src/live-view-model.ts"
+import { countdown, defencePanel, forecastTime, isStationed, marchesUnderWay, rageMeter, sessionFigures, sideCounts, storesByKingdom } from "../src/live-view-model.ts"
 
 const AT = 1_800_000_000_000
 const HOUR = 3_600_000
@@ -12,7 +12,7 @@ const march = (id: number, side: ReadBackMovement["side"], arrivesIn: number): R
 
 const NO_UNITS = { defenders: [], attackers: [], defenceTools: [], attackTools: [] }
 const castle = (kingdom: number, id: number, stock: ReadBackCastle["stock"], over: Partial<ReadBackCastle> = {}): ReadBackCastle =>
-    ({ kingdom, id, readAt: AT, stock, units: NO_UNITS, publicOrder: null, productivity: null, guards: null, population: null, openGate: null, ...over })
+    ({ kingdom, id, readAt: AT, stock, units: NO_UNITS, travelling: null, wounded: null, publicOrder: null, productivity: null, guards: null, population: null, openGate: null, ...over })
 
 const readBack = (over: Partial<ReadBack> = {}): ReadBack => ({
     at: AT, castles: [], movements: [], movementCount: 0, ...over,
@@ -48,18 +48,6 @@ describe("castle stores", () => {
         const [, storm] = storesByKingdom(snapshot, castles, AT + 4 * HOUR)
         expect(storm!.castles[0]!.goods[1]!.forecast).toEqual({ state: "emptiesIn", hours: 6 })
         expect(storesByKingdom(snapshot, castles, AT + 11 * HOUR)[1]!.castles[0]!.goods[1]!.forecast).toEqual({ state: "empty" })
-    })
-})
-
-describe("a castle's units", () => {
-    test("are listed by what they do, leaving out a group the castle has none of", () => {
-        const units = { ...NO_UNITS, attackers: [{ wodID: 271, amount: 120 }], defenders: [{ wodID: 222, amount: 7416 }], attackTools: [{ wodID: 950, amount: 30 }] }
-        expect(castleUnits(castle(0, 1, {}, { units }))).toEqual([
-            { group: "defenders", units: [{ wodID: 222, amount: 7416 }] },
-            { group: "attackers", units: [{ wodID: 271, amount: 120 }] },
-            { group: "attackTools", units: [{ wodID: 950, amount: 30 }] },
-        ])
-        expect(castleUnits(castle(0, 2, {}))).toEqual([])
     })
 })
 
