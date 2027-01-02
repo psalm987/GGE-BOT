@@ -16,6 +16,7 @@ const PLACES: Record<number, PlaceKind | ((kingdom: number) => PlaceKind | undef
     4: { art: "outpost", name: "outpost" },
     11: kingdom => kingdom >= 1 && kingdom <= 3 ? { art: `fortress-${kingdom}`, name: `fortress${kingdom}` } : undefined,
     12: castle,
+    15: { art: null, name: "camp" },
     17: { art: null, name: "watchtower" },
     21: { art: "foreign-castle", name: "foreignCastle" },
     22: { art: "metropolis", name: "metropolis" },

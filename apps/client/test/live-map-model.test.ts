@@ -113,6 +113,19 @@ describe("one kingdom's map", () => {
         expect(frame.w / frame.h).toBeCloseTo(4 / 3)
     })
 
+    test("opens on the castles and marches, and can be moved to every place the bot has seen", () => {
+        const camp = { kingdom: 0, type: 27, x: KEEP.x + 55, y: KEEP.y - 50 }
+        const { frame, bounds } = kingdomMap(0, [KEEP], [], [camp])
+        expect(frame).toEqual(kingdomMap(0, [KEEP], []).frame)
+        const moved = panView(frame, 1000, -1000, bounds)
+        expect(moved.x).toBeLessThan(camp.x)
+        expect(moved.x + moved.w).toBeGreaterThan(camp.x)
+        expect(moved.y).toBeLessThan(camp.y)
+        expect(moved.y + moved.h).toBeGreaterThan(camp.y)
+        expect(bounds.w / bounds.h).toBeCloseTo(4 / 3)
+        expect(panView(frame, 0, 0, bounds), "the opening view lies inside the bounds").toEqual(frame)
+    })
+
     test("frames a lone castle with room to see around it", () => {
         const { frame } = kingdomMap(0, [KEEP], [])
         expect(frame.w).toBeGreaterThanOrEqual(80)

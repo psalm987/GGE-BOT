@@ -49,7 +49,7 @@ export type MapMarch = ReadBackMovement & { style: MarchStyle }
 /** `name` is a player's castle's, when a march told it. */
 export type MapPlace = SeenPlace & { name: string | null }
 /** `places` are the targets on the map: those the bot has seen and those a march is heading for or coming from. */
-export type KingdomMap = { castles: MapCastle[]; marches: MapMarch[]; places: MapPlace[]; frame: View }
+export type KingdomMap = { castles: MapCastle[]; marches: MapMarch[]; places: MapPlace[]; frame: View; bounds: View }
 
 /** The map's width to its height. */
 export const MAP_ASPECT = 4 / 3
@@ -73,7 +73,17 @@ function frameAround(points: readonly Point[]): View {
     return { x: (minX + maxX - w) / 2, y: (minY + maxY - h) / 2, w, h }
 }
 
-/** One kingdom's castles and marches, attacks on the account drawn last, and the view that frames them all. */
+/** The smallest view in the map's shape that holds all of `frame` and every one of `places` with a margin. */
+function boundsAround(frame: View, places: readonly Point[]): View {
+    if (!places.length) return frame
+    const around = frameAround(places)
+    const [left, top] = [Math.min(frame.x, around.x), Math.min(frame.y, around.y)]
+    const [right, bottom] = [Math.max(frame.x + frame.w, around.x + around.w), Math.max(frame.y + frame.h, around.y + around.h)]
+    const w = Math.max(right - left, (bottom - top) * MAP_ASPECT)
+    return { x: (left + right - w) / 2, y: (top + bottom - w / MAP_ASPECT) / 2, w, h: w / MAP_ASPECT }
+}
+
+/** One kingdom's castles and marches, attacks on the account drawn last, the view that frames them all, and the bounds a player can move it in, which also hold the places the bot has seen. */
 export function kingdomMap(kingdom: number, castles: readonly AccountCastle[], marches: readonly ReadBackMovement[], seen: readonly SeenPlace[] = []): KingdomMap {
     const here = marches.filter(m => m.kingdom === kingdom).map(m => ({ ...m, style: marchStyle(m) }))
         .sort((a, b) => MARCH_LAYERS.indexOf(a.style) - MARCH_LAYERS.indexOf(b.style))
@@ -83,10 +93,11 @@ export function kingdomMap(kingdom: number, castles: readonly AccountCastle[], m
     for (const { type, x, y, name } of [...seen.filter(place => place.kingdom === kingdom).map(place => ({ ...place, name: null })), ...here.flatMap(m => [m.from, m.to])])
         places.set(placeKey(kingdom, { x, y }), { kingdom, type, x, y, name })
     for (const castle of mine) places.delete(placeKey(kingdom, castle))
-    return { castles: mine, marches: here, places: [...places.values()].sort((a, b) => a.y - b.y), frame: frameAround([...mine, ...here.flatMap(m => [m.from, m.to])]) }
+    const frame = frameAround([...mine, ...here.flatMap(m => [m.from, m.to])])
+    return { castles: mine, marches: here, places: [...places.values()].sort((a, b) => a.y - b.y), frame, bounds: boundsAround(frame, [...places.values()]) }
 }
 
-/** At most this deep a zoom, as a share of the kingdom's frame. */
+/** At most this deep a zoom, as a share of the kingdom's bounds. */
 const MAX_ZOOM = 16
 
 const clampView = (view: View, frame: View): View => ({
@@ -95,7 +106,7 @@ const clampView = (view: View, frame: View): View => ({
     y: Math.min(Math.max(view.y, frame.y), frame.y + frame.h - view.h),
 })
 
-/** The view zoomed by `factor` (above 1 is closer) with `focus` kept where it is, between the whole frame and a sixteenth of it. */
+/** The view zoomed by `factor` (above 1 is closer) with `focus` kept where it is, between the whole of `frame` and a sixteenth of it. */
 export function zoomView(view: View, factor: number, focus: Point, frame: View): View {
     const w = Math.min(frame.w, Math.max(frame.w / MAX_ZOOM, view.w / factor))
     const scale = w / view.w

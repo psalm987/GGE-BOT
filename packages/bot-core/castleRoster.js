@@ -1,3 +1,6 @@
+/** How long the same difference between the two lists waits before it is asked about again. */
+const ASK_AGAIN_MS = 30 * 60_000
+
 const idsIn = lists => Array.from(lists ?? []).flatMap(({ AI }) => Array.from(AI ?? []))
 
 /**
@@ -5,11 +8,12 @@ const idsIn = lists => Array.from(lists ?? []).flatMap(({ AI }) => Array.from(AI
  * `onChange` with them at once and whenever one is won or lost. `castles` is protocols.js's list, which keeps a lost
  * castle, so the ids come from the game's own list (`gcl`). The game sends that one at sign-in. The detailed list (`dcl`),
  * read every few minutes, names castles by id alone, so when its ids differ `askForList` asks for the other, once for
- * each difference.
+ * each difference and again after ASK_AGAIN_MS while it lasts.
  */
 function watchCastleRoster({ xtHandler, castles, askForList, onChange }) {
     let owned = new Set(castles.filter(castle => castle.areaInfo).map(castle => castle.id))
-    const asked = new Set()
+    /** The last difference asked about, or nothing once the lists agree. */
+    let asked
     let sent
     function report() {
         const roster = castles.filter(castle => castle.areaInfo && owned.has(castle.id)).map(({ kingdomID, id, areaInfo }) => ({
@@ -43,12 +47,16 @@ function watchCastleRoster({ xtHandler, castles, askForList, onChange }) {
             return
         const ids = idsIn(list.C).map(castle => Number(castle.AID)).sort((a, b) => a - b)
         const difference = ids.join()
-        if (ids.length == owned.size && ids.every(id => owned.has(id)) || asked.has(difference))
+        if (ids.length == owned.size && ids.every(id => owned.has(id))) {
+            asked = undefined
             return
-        asked.add(difference)
+        }
+        if (asked?.difference == difference && Date.now() - asked.at < ASK_AGAIN_MS)
+            return
+        asked = { difference, at: Date.now() }
         askForList().catch(error => console.debug("castleRoster", error))
     })
     report()
 }
 
-module.exports = { watchCastleRoster }
+module.exports = { watchCastleRoster, ASK_AGAIN_MS }

@@ -3518,6 +3518,12 @@ async function driveLiveMap(page) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing overflows at 390")
     await axe(page, "live map, 390")
     await page.screenshot({ path: path.join(out, "96-live-map-390.png") })
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/live/marches`)
+    const marches = page.locator(".gge-live-marches")
+    await marches.waitFor()
+    const words = await marches.innerText()
+    assert(words.includes("Samurai camp (400:322)") && words.includes("Spies") && words.includes("On allies"), "the Marches tab names targets, spies and an attack on an ally too")
     assert(failed.length === 0, `every map picture is served${failed.length ? `: ${failed.join(", ")}` : ""}`)
     await page.setViewportSize(WIDE_VIEW)
 }

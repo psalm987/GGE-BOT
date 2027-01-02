@@ -6,7 +6,7 @@ const AT = 1_800_000_000_000
 const HOUR = 3_600_000
 
 const march = (id: number, side: ReadBackMovement["side"], arrivesIn: number): ReadBackMovement => ({
-    id, side, kind: "attack", kingdom: 0, from: { type: 1, x: 1, y: 2, name: "Keep" }, to: { type: 2, x: 3, y: 4, name: null },
+    id, side, kind: "attack", byGame: false, kingdom: 0, from: { type: 1, x: 1, y: 2, name: "Keep" }, to: { type: 2, x: 3, y: 4, name: null },
     sender: null, troops: null, totalSeconds: 600, arrivesAt: AT + arrivesIn, stationedUntil: null,
 })
 
@@ -15,7 +15,7 @@ const castle = (kingdom: number, id: number, stock: ReadBackCastle["stock"], ove
     ({ kingdom, id, readAt: AT, stock, units: NO_UNITS, publicOrder: null, productivity: null, guards: null, population: null, openGate: null, ...over })
 
 const readBack = (over: Partial<ReadBack> = {}): ReadBack => ({
-    at: AT, castles: [], movements: [], movementCount: 0, ...over,
+    at: AT, castles: [], movements: [], movementCount: 0, seen: [], ...over,
 })
 
 describe("castle stores", () => {

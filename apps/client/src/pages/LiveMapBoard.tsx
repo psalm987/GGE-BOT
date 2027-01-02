@@ -95,8 +95,8 @@ export function MapBoard({ map, kingdom, now, live, label }: { map: KingdomMap; 
     const dots = useRef(new Map<number, SVGGElement>())
     const pointers = useRef(new Map<number, Point>())
     const [zoomed, setZoomed] = useState<View | null>(null)
-    const { frame } = map
-    const view = zoomed ? panView({ ...zoomed, w: Math.min(zoomed.w, frame.w), h: Math.min(zoomed.h, frame.h) }, 0, 0, frame) : frame
+    const { frame, bounds } = map
+    const view = zoomed ? panView({ ...zoomed, w: Math.min(zoomed.w, bounds.w), h: Math.min(zoomed.h, bounds.h) }, 0, 0, bounds) : frame
     const viewRef = useRef(view)
     viewRef.current = view
     const { width, height } = useSize(svg)
@@ -114,8 +114,8 @@ export function MapBoard({ map, kingdom, now, live, label }: { map: KingdomMap; 
         return { x: current.x + current.w / 2 + (clientX - box.left - box.width / 2) * scale, y: current.y + current.h / 2 + (clientY - box.top - box.height / 2) * scale }
     }
     const zoomBy = (factor: number, focus: Point = { x: view.x + view.w / 2, y: view.y + view.h / 2 }) =>
-        setZoomed(current => zoomView(current ?? frame, factor, focus, frame))
-    const panBy = (dx: number, dy: number) => setZoomed(current => panView(current ?? frame, dx, dy, frame))
+        setZoomed(current => zoomView(current ?? frame, factor, focus, bounds))
+    const panBy = (dx: number, dy: number) => setZoomed(current => panView(current ?? frame, dx, dy, bounds))
 
     useEffect(() => {
         const element = svg.current
@@ -124,7 +124,7 @@ export function MapBoard({ map, kingdom, now, live, label }: { map: KingdomMap; 
             if (!event.ctrlKey && !event.metaKey && document.activeElement !== element) return
             event.preventDefault()
             const focus = toMap(event.clientX, event.clientY)
-            setZoomed(current => zoomView(current ?? frame, Math.exp(-event.deltaY * WHEEL_ZOOM), focus, frame))
+            setZoomed(current => zoomView(current ?? frame, Math.exp(-event.deltaY * WHEEL_ZOOM), focus, bounds))
         }
         element.addEventListener("wheel", onWheel, { passive: false })
         return () => element.removeEventListener("wheel", onWheel)
