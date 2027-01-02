@@ -48,7 +48,7 @@ describe("the troops and tools card", () => {
     const card = (castles: ReadBackCastle[]) => renderToStaticMarkup(
         <I18nextProvider i18n={i18n}>
             <QueryClientProvider client={new QueryClient()}>
-                <CastleUnitsCard readBack={{ at: AT, castles, movements: [], movementCount: 0 }} castles={names} />
+                <CastleUnitsCard readBack={{ at: AT, castles, movements: [], movementCount: 0, seen: [] }} castles={names} />
             </QueryClientProvider>
         </I18nextProvider>,
     )
