@@ -136,21 +136,16 @@ function Stores({ readBack, castles, now }: { readBack: ReadBack; castles: NonNu
     const groups = storesByKingdom(readBack, castles, now)
     if (!groups.length) return <Typography.Text type="secondary">{t("liveView.castles.none")}</Typography.Text>
     return (
-        <div className="gge-live-kingdoms">
-            {groups.map(group => (
-                <section key={group.kingdom} className="gge-live-kingdom">
-                    <h3 className="gge-display gge-live-kingdom-name">{t(`plugins.kingdom.${group.kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: group.kingdom }) })}</h3>
-                    <div className="gge-live-castles">
-                        {group.castles.map(stores => <Castle key={stores.id} stores={stores} />)}
-                    </div>
-                </section>
-            ))}
-        </div>
+        <ul className="gge-live-castles">
+            {groups.flatMap(({ kingdom, castles }) => castles.map(stores => (
+                <Castle key={`${kingdom}-${stores.id}`} stores={stores} kingdom={t(`plugins.kingdom.${kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: kingdom }) })} />
+            )))}
+        </ul>
     )
 }
 
 /** One castle: its stores, then its public order. */
-function Castle({ stores }: { stores: CastleStores }) {
+function Castle({ stores, kingdom }: { stores: CastleStores; kingdom: string }) {
     const { t, i18n } = useTranslation("client")
     const number = new Intl.NumberFormat(i18n.language)
     const signed = new Intl.NumberFormat(i18n.language, { signDisplay: "exceptZero" })
@@ -162,8 +157,8 @@ function Castle({ stores }: { stores: CastleStores }) {
         population !== null && { key: "population", value: number.format(population) },
     ].filter(figure => figure !== false)
     return (
-        <section className="gge-live-castle">
-            <CastleTable stores={stores} />
+        <li className="gge-live-castle">
+            <CastleTable stores={stores} kingdom={kingdom} />
             {figures.length > 0 && (
                 <dl className="gge-live-works gge-live-order">
                     {figures.map(({ key, value }) => (
@@ -174,11 +169,11 @@ function Castle({ stores }: { stores: CastleStores }) {
                     ))}
                 </dl>
             )}
-        </section>
+        </li>
     )
 }
 
-function CastleTable({ stores }: { stores: CastleStores }) {
+function CastleTable({ stores, kingdom }: { stores: CastleStores; kingdom: string }) {
     const { t, i18n } = useTranslation("client")
     const number = new Intl.NumberFormat(i18n.language)
     const signed = new Intl.NumberFormat(i18n.language, { signDisplay: "exceptZero" })
@@ -191,8 +186,13 @@ function CastleTable({ stores }: { stores: CastleStores }) {
     return (
         <table className="gge-live-stores">
             <caption>
-                <span className="gge-live-castle-name">{name}</span>
-                {stores.castle && <span className="gge-live-place">{stores.castle.x}:{stores.castle.y}</span>}
+                <span className="gge-live-castle-head">
+                    <span>
+                        <span className="gge-live-castle-name">{name}</span>
+                        {stores.castle && <span className="gge-live-place">{stores.castle.x}:{stores.castle.y}</span>}
+                    </span>
+                    <span className="gge-live-kingdom-tag">{kingdom}</span>
+                </span>
             </caption>
             <thead>
                 <tr>

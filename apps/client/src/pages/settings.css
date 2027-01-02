@@ -1,0 +1,4 @@
+/* Two fixed columns rather than balanced ones, so a message appearing in a card never moves another card across the page. */
+.gge-user-settings, .gge-user-settings > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.gge-user-settings { max-width: 640px; }
+@media (min-width: 992px) { .gge-user-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; } }

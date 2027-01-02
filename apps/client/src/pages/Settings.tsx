@@ -9,6 +9,7 @@ import { useMe, useSaveLocale } from "../auth.tsx"
 import { ChangeEmailCard, DeleteAccountCard, DiscordEventAlertsCard, DiscordStatusCard, ExportDataCard } from "../components/UserSettingsCards.tsx"
 import { PasswordFields } from "../components/PasswordFields.tsx"
 import { useNeedsLicences } from "../use-billing.ts"
+import "./settings.css"
 
 /** About the player's plan, so only worth a switch once plans restrict anyone. */
 const PLAN_KINDS = new Set<NotificationKind>(["trial_started", "plan_expiring", "plan_expired", "purchase_completed"])
@@ -35,7 +36,7 @@ function EmailPrefs() {
         onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
     }))
     return (
-        <ParchmentCard title={t("emailWhen.title")} style={{ maxWidth: 480, marginBottom: 16 }}>
+        <ParchmentCard title={t("emailWhen.title")}>
             {NOTIFICATION_KINDS.filter(kind => needsLicences || !PLAN_KINDS.has(kind)).map(kind => (
                 <div key={kind} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, minHeight: 44 }}>
                     <span id={`email-when-${kind}`}>{t(`emailWhen.${kind}`)}</span>
@@ -67,27 +68,31 @@ export function Settings() {
         },
     }))
     return (
-        <>
-            <ParchmentCard title={t("language.label")} style={{ maxWidth: 480, marginBottom: 16 }}>
-                <LanguagePicker variant="inline" onChange={saveLocale} />
-                <Typography.Paragraph type="secondary" style={{ margin: "12px 0 0" }}>{t("language.geoipAttribution")}</Typography.Paragraph>
-            </ParchmentCard>
-            <EmailPrefs />
-            <DiscordStatusCard />
-            <DiscordEventAlertsCard />
-            {me?.email && me.emailVerified && <ChangeEmailCard me={me} />}
-            <ParchmentCard title={tp("settings.password.title")} style={{ maxWidth: 480, marginBottom: 16 }}>
-                {change.error && <Alert type="error" showIcon title={messageOf(change.error)} style={{ marginBottom: 16 }} role="alert" />}
-                <Form form={form} layout="vertical" requiredMark={false} onFinish={({ current, next }) => change.mutate({ current, next })} disabled={change.isPending}>
-                    <Form.Item label={tp("settings.password.current")} name="current" rules={[{ required: true, message: tp("settings.password.currentRequired") }]}>
-                        <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
-                    </Form.Item>
-                    <PasswordFields name="next" isNew />
-                    <Button type="primary" htmlType="submit" loading={change.isPending} className="gge-press">{tp("settings.password.submit")}</Button>
-                </Form>
-            </ParchmentCard>
-            <ExportDataCard />
-            {me && <DeleteAccountCard me={me} />}
-        </>
+        <div className="gge-user-settings">
+            <div>
+                <EmailPrefs />
+                <DiscordStatusCard />
+                <DiscordEventAlertsCard />
+            </div>
+            <div>
+                <ParchmentCard title={t("language.label")}>
+                    <LanguagePicker variant="inline" onChange={saveLocale} />
+                    <Typography.Paragraph type="secondary" style={{ margin: "12px 0 0" }}>{t("language.geoipAttribution")}</Typography.Paragraph>
+                </ParchmentCard>
+                {me?.email && me.emailVerified && <ChangeEmailCard me={me} />}
+                <ParchmentCard title={tp("settings.password.title")}>
+                    {change.error && <Alert type="error" showIcon title={messageOf(change.error)} style={{ marginBottom: 16 }} role="alert" />}
+                    <Form form={form} layout="vertical" requiredMark={false} onFinish={({ current, next }) => change.mutate({ current, next })} disabled={change.isPending}>
+                        <Form.Item label={tp("settings.password.current")} name="current" rules={[{ required: true, message: tp("settings.password.currentRequired") }]}>
+                            <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
+                        </Form.Item>
+                        <PasswordFields name="next" isNew />
+                        <Button type="primary" htmlType="submit" loading={change.isPending} className="gge-press">{tp("settings.password.submit")}</Button>
+                    </Form>
+                </ParchmentCard>
+                <ExportDataCard />
+                {me && <DeleteAccountCard me={me} />}
+            </div>
+        </div>
     )
 }

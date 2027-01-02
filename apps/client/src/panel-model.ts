@@ -42,6 +42,28 @@ export function groupShows(group: OptionGroup, context: ShowContext): boolean {
     return group.defs.some(def => holdsValue(def) && !hiddenBy(def, context))
 }
 
+/** The option types that take half a row. The others, such as a table or the wave editor, need the page's full width. */
+const HALF_ROW: ReadonlySet<PluginOptionDef["type"]> = new Set(["", "Text", "Checkbox", "Select", "Channel", "Number", "CastlePicker"])
+const SHORT_GROUP = 6
+
+const isShort = (group: OptionGroup) =>
+    group.head?.type === "Label" && group.defs.length > 0 && group.defs.every(def => HALF_ROW.has(def.type)) && group.defs.filter(holdsValue).length <= SHORT_GROUP
+
+/** The groups a wide page draws side by side: short ones that follow each other, two by two. One left without a partner keeps the full row. */
+export function pairedGroups(groups: readonly OptionGroup[], context: ShowContext): ReadonlySet<OptionGroup> {
+    const paired = new Set<OptionGroup>()
+    let waiting: OptionGroup | undefined
+    for (const group of groups.filter(group => groupShows(group, context))) {
+        if (!isShort(group)) waiting = undefined
+        else if (!waiting) waiting = group
+        else {
+            paired.add(waiting).add(group)
+            waiting = undefined
+        }
+    }
+    return paired
+}
+
 /** An option the settings can't be saved with, as the panel names it. */
 export type Invalid = { plugin: string; key: string; def: PluginOptionDef }
 
