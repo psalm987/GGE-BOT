@@ -35,7 +35,7 @@ export function forecastTime(hours: number): { value: number; unit: "minute" | "
     return { value: Math.round(hours / 24), unit: "day" }
 }
 
-export const SIDE_FILTERS = ["all", "own", "incoming", "support", "other"] as const
+export const SIDE_FILTERS = ["all", "own", "incoming", "support", "allyAttacked", "other"] as const
 export type SideFilter = (typeof SIDE_FILTERS)[number]
 
 /** The marches still on the map at `now`: on their way, or an army that stays at its target until its stay ends. */
@@ -45,7 +45,7 @@ export const marchesUnderWay = (readBack: ReadBack, now: number) => readBack.mov
 export const isStationed = (march: ReadBackMovement, now: number) => march.arrivesAt <= now && (march.stationedUntil ?? 0) > now
 
 export function sideCounts(marches: readonly ReadBackMovement[]): Record<SideFilter, number> {
-    const counts: Record<SideFilter, number> = { all: marches.length, own: 0, incoming: 0, support: 0, other: 0 }
+    const counts: Record<SideFilter, number> = { all: marches.length, own: 0, incoming: 0, support: 0, allyAttacked: 0, other: 0 }
     for (const march of marches) counts[march.side satisfies MarchSide]++
     return counts
 }

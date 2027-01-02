@@ -6,6 +6,9 @@ sources:
   - apps/client/src/pages/LiveMap.tsx
   - apps/client/src/pages/LiveMapBoard.tsx
   - apps/client/src/live-map-model.ts
+  - apps/client/src/map-art.ts
+  - packages/bot-core/seenPlaces.js
+  - packages/bot-core/castleRoster.js
   - apps/client/src/action-feed.ts
   - packages/contracts/src/action-feed.ts
   - apps/runner/src/action-feed.ts
@@ -18,30 +21,37 @@ sources:
 
 {% terms_on_page /%}
 
-The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. [Open the account](/war-room/dashboard/#open-account), choose {% ui key="client:modules.live-view.name" /%} in its sidebar, then the {% ui key="client:modules.live-map.name" /%} tab. The map is the bot's own drawing from what the game tells it, not a picture of the game.
+The page has no {% term id="plugin" %}plugin{% /term %} of its own and no settings. [Open the account](/war-room/dashboard/#open-account), choose {% ui key="client:modules.live-view.name" /%} in its sidebar, then the {% ui key="client:modules.live-map.name" /%} tab. The map uses the game's own pictures, placed by what the game tells the bot. Rivers and forests aren't drawn.
 
 ## The map {% #map %}
 
-The first card shows one {% term id="kingdom" %}kingdom{% /term %} at a time. The buttons above the map switch between the kingdoms where you have a castle or a march. A red dot on a button means a player is attacking you in that kingdom. The map opens on the kingdom where the next attack lands.
+The first card shows one {% term id="kingdom" %}kingdom{% /term %} at a time. The buttons above the map switch between the kingdoms where you have a castle or a march. A red dot on a button means an attack is on its way to you in that kingdom. The map opens on the kingdom where the next attack lands.
 
-- Each of your castles is a small keep at its place, with its name under it. A red keep is under attack.
-- Each march is a line from where it left to where it goes. A dot moves along the line as the march gets closer.
+- Each of your castles stands at its place, with its name under it. An outpost, a capital and a trading metropolis each have their own picture. A red ring means the castle is under attack.
+- Towers, camps and other players' castles show where the bot has come across them near your castles. Point at one to see what it is. The bot doesn't search for them for this page, so the map only has those its plugins looked at in the last 12 hours, at most 30 in each kingdom.
+- Each march is a line from where it left to where it goes. A small army, cart or spy moves along the line as the march gets closer.
 - An attack on you is a red arrow that points at your castle.
 - An army that stays at its target, such as troops you sent to {% term id="station" %}station{% /term %}, waits at the end of its line until its stay ends.
 
-{% ui key="client:liveMap.legend.title" /%}, under the map, says what each line means. Each kind of march has its own colour and its own dashes, so you can tell them apart without colour too.
+{% ui key="client:liveMap.legend.title" /%}, under the map, says what each line on the map now means. Each kind of march has its own colour and its own dashes, so you can tell them apart without colour too.
 
 | Line | What it is |
 | --- | --- |
 | {% ui key="client:liveMap.legend.incoming" /%} | Another player's attack on one of your castles. |
+| {% ui key="client:liveMap.legend.raid" /%} | An attack the game itself sends at you, such as the Khan's answer to a taunt. |
 | {% ui key="client:liveMap.legend.attack" /%} | An attack you or your bot sent. |
 | {% ui key="client:liveMap.legend.station" /%} | Your troops on their way to stand in another castle. |
 | {% ui key="client:liveMap.legend.return" /%} | An army on its way home, also one called back early. |
 | {% ui key="client:liveMap.legend.transfer" /%} | Troops or goods moved between castles. |
 | {% ui key="client:liveMap.legend.support" /%} | Friendly troops on their way to you. |
-| {% ui key="client:liveMap.legend.other" /%} | A march of another member of your alliance. |
+| {% ui key="client:liveMap.legend.ownOther" /%} | A march of yours of a kind the bot doesn't know. |
+| {% ui key="client:liveMap.legend.spy" /%} | Spies, yours or another player's. |
+| {% ui key="client:liveMap.legend.allyAttacked" /%} | An attack on a member of your alliance, from outside it. |
+| {% ui key="client:liveMap.legend.other" /%} | Any other march the game shows you, mostly of members of your alliance. |
 
-Under the legend, every march in the kingdom is listed in words, the next to land first, with a countdown.
+Under the legend, every march in the kingdom is listed in words, the next to land first, with a countdown. It says what the target is, and how many soldiers march when the game shows it.
+
+Blade Coast island attacks aren't on the map, because the game gives them no place on it.
 
 ### Move and zoom {% #move-and-zoom %}
 
@@ -50,7 +60,7 @@ Under the legend, every march in the kingdom is listed in words, the next to lan
 - The {% ui key="client:liveMap.map.zoomIn" /%} and {% ui key="client:liveMap.map.zoomOut" /%} buttons zoom too. {% ui key="client:liveMap.map.fit" /%} frames all your castles and marches again.
 - With the map selected, the arrow keys move it, + and - zoom, and 0 frames everything again.
 
-If your device asks for less motion, the dots move once a second instead of smoothly.
+If your device asks for less motion, the figures move once a second instead of smoothly.
 
 ## Attacks on your castles {% #attacks %}
 
@@ -78,7 +88,7 @@ The third card lists what the bot did lately, newest first, in plain words. It s
 
 Each entry says how long ago it happened. Select {% ui key="client:liveMap.feed.log" /%} to open the {% term id="log" %}logs{% /term %} on the line that tells of it, among the account's other lines from the same part of the bot. An entry without its own line has {% ui key="client:liveMap.feed.logs" /%} instead, which opens those lines.
 
-When **Log only** is on, an entry says what the bot would have done, and nothing happened in the game. The card keeps the last 50 entries, also after the bot stops. When the bot is stopped, the card says that this is what it did last.
+When **Log only** is on, an entry says what the bot would have done, and nothing happened in the game. The card keeps the last 50 entries, also after the bot stops. At most 30 of them are attacks, so a busy bot's attacks don't push out the rest. When the card holds both, the buttons above it show only {% ui key="client:liveMap.feed.attacks" /%} or {% ui key="client:liveMap.feed.rest" /%}. When the bot is stopped, the card says that this is what it did last.
 
 ## What each module is doing {% #modules %}
 
@@ -91,5 +101,6 @@ A plugin shows here only while it is on and the bot is running. When the bot is 
 - The page updates by itself. It takes the newest report from the bot at most once a second.
 - The bot sends what it just did at most once a second, so a new entry can take a second to show.
 - Marches move and count down between reports, from the times the game gave for them.
-- A report carries at most 50 marches, the ones worth showing first. The same marches show on [Live view](/modules/live-view/#marches).
+- A report carries at most 80 marches, the ones worth showing first. The page says so when there are more.
+- A castle you win or lose shows within about 10 minutes. The same marches show on [Live view](/modules/live-view/#marches).
 - The page asks the game for nothing. The bot does the reading, so keep the bot started to see it move.

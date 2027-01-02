@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
-import { ACTIONS_KEPT, type BotActionReport, type FeedAction } from "@gge/contracts"
+import { ACTIONS_KEPT, ATTACKS_KEPT, type BotActionReport, type FeedAction } from "@gge/contracts"
 import { createActionFeed, type QueuedLine } from "../src/action-feed.ts"
 
 const T0 = 1_800_000_000_000
@@ -73,14 +73,25 @@ describe("an action the bot reports", () => {
         expect(latest()[0]!.log).toBeNull()
     })
 
+    test("outlives any number of attacks after it, which only push out older attacks", async () => {
+        const actions = feed()
+        actions.report(ACCOUNT, recalled("Keep"))
+        for (let x = 0; x < ACTIONS_KEPT * 2; x++)
+            actions.report(ACCOUNT, attack(x))
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(latest().filter(action => action.kind === "attackSent")).toHaveLength(ATTACKS_KEPT)
+        expect(latest()[0]).toMatchObject({ x: ACTIONS_KEPT * 2 - 1 })
+        expect(latest().at(-1)).toMatchObject({ kind: "recalled", castle: "Keep" })
+    })
+
     test(`keeps the ${ACTIONS_KEPT} newest`, async () => {
         const actions = feed()
         for (let x = 0; x < ACTIONS_KEPT + 5; x++)
-            actions.report(ACCOUNT, attack(x))
+            actions.report(ACCOUNT, recalled(`Keep ${x}`))
         await vi.advanceTimersByTimeAsync(1000)
         expect(latest()).toHaveLength(ACTIONS_KEPT)
-        expect(latest()[0]).toMatchObject({ x: ACTIONS_KEPT + 4 })
-        expect(latest().at(-1)).toMatchObject({ x: 5 })
+        expect(latest()[0]).toMatchObject({ castle: `Keep ${ACTIONS_KEPT + 4}` })
+        expect(latest().at(-1)).toMatchObject({ castle: "Keep 5" })
     })
 
     test("is added to what an earlier run left", async () => {

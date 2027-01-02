@@ -255,7 +255,7 @@ function Marches({ readBack, now }: { readBack: ReadBack; now: number }) {
                                         {march.side !== "own" && <Tag style={{ marginInlineEnd: 0 }}>{t(`liveView.side.${march.side}`)}</Tag>}
                                         <span className="gge-live-kingdom-tag">{t(`plugins.kingdom.${march.kingdom}`, { defaultValue: t("plugins.kingdom.other", { id: march.kingdom }) })}</span>
                                     </span>
-                                    <MarchRoute className="gge-live-route" from={march.from} to={march.to} />
+                                    <MarchRoute className="gge-live-route" from={march.from} to={march.to} kingdom={march.kingdom} />
                                     <span className="gge-live-march-facts">
                                         {march.sender && <span>{t("liveView.marches.sender", { sender: march.sender })}</span>}
                                         {march.troops !== null && <span>{t("liveView.marches.troops", { formatted: number.format(march.troops) })}</span>}

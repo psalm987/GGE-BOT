@@ -1,11 +1,12 @@
 import { createRequire } from "node:module"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
-import { KHAN_TAUNT_HOLDS, READ_BACK_MAX_CASTLES, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS, READ_BACK_MAX_MOVEMENTS, ReadBack } from "@gge/contracts"
+import { KHAN_TAUNT_HOLDS, READ_BACK_MAX_CASTLES, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS, READ_BACK_MAX_MOVEMENTS, READ_BACK_MAX_SEEN, ReadBack } from "@gge/contracts"
 
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
 const ActionType = require("../actions.json")
 const { MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS } = require("../readBack.js")
+const { MAX_SEEN } = require("../seenPlaces.js")
 const { TAUNT_HOLDS } = require("../khan.js")
 const castleLists = require("./fixtures/protocol/read-back-castles.json")
 const khan = require("./fixtures/protocol/khan-20261122.json")
@@ -86,7 +87,7 @@ describe("the read-back snapshot in the worker's status report", () => {
 
         expect(movementCount).toBe(1)
         expect(movements).toEqual([{
-            id: 436025526, side: "incoming", kind: "attack", kingdom: 0,
+            id: 436025526, side: "incoming", kind: "attack", byGame: true, kingdom: 0,
             from: { type: 35, x: 114, y: 320, name: null },
             to: { type: 1, x: 293, y: 226, name: "<redacted>" },
             sender: null,
@@ -139,6 +140,35 @@ describe("the read-back snapshot in the worker's status report", () => {
         expect(byType[32]).toEqual(["support", "other"])
     })
 
+    test("never calls a march at the account friendly unless it is known to help", () => {
+        const { emit, report } = session()
+        emit("gam", { O: owners, M: [3, 99].map(type => march({ id: 100 + type, type, from: 6, to: ME, target: myKeep })) })
+
+        expect(Object.fromEntries(report().movements.map(m => [m.id - 100, [m.side, m.kind]]))).toEqual({ 3: ["other", "spy"], 99: ["other", "other"] })
+    })
+
+    test("tells an attack on an ally from an ally's own attack", () => {
+        const { emit, report, bot } = session()
+        bot.playerInfo.alliance = { id: 9 }
+        emit("gam", { O: owners, M: [march({ id: 1, from: 6, to: 3 }), march({ id: 2, from: 3, to: 6 })] })
+
+        expect(Object.fromEntries(report().movements.map(m => [m.id, m.side]))).toEqual({ 1: "allyAttacked", 2: "other" })
+    })
+
+    test("names the targets and neighbours near the account's castles, from map replies the bot got anyway", () => {
+        const { emit, report, bot } = session()
+        emit("gcl", castleLists.gcl)
+        emit("gaa", { KID: 0, AI: [[2, 700, 530, 77, -1], [1, 690, 520, 55, 6], myKeep, [0, 701, 531], [2, 900, 900, 78, -1]] })
+
+        expect(report().seen).toEqual([{ kingdom: 0, type: 1, x: 690, y: 520 }, { kingdom: 0, type: 2, x: 700, y: 530 }])
+        expect(bot.sent).toEqual([])
+
+        emit("gaa", { KID: 0, AI: [[0, 700, 530]] })
+        expect(report().seen, "a tile that now stands empty").toEqual([{ kingdom: 0, type: 1, x: 690, y: 520 }])
+        vi.setSystemTime(NOW + 13 * 60 * 60_000)
+        expect(report().seen, "nothing has shown it for 13 hours").toEqual([])
+    })
+
     test("tells market carts and troops moved between the account's castles from marches home", () => {
         const { emit, report } = session()
         const goods = { G: [["W", 500], ["F", 0]] }
@@ -186,17 +216,17 @@ describe("the read-back snapshot in the worker's status report", () => {
         const { emit, report } = session()
         emit("gcl", castleLists.gcl)
         emit("dcl", castleLists.dcl)
-        emit("gam", { O: owners, M: Array.from({ length: 80 }, (_, i) => march({ id: i + 1, from: 6, to: ME, target: myKeep, source: [1, 1, 1, 30, 6, 0, 0, 0, 0, 0, "A castle with a long name"], army: { GA: { L: [[271, 4200]] } } })) })
+        emit("gam", { O: owners, M: Array.from({ length: 100 }, (_, i) => march({ id: i + 1, from: 6, to: ME, target: myKeep, source: [1, 1, 1, 30, 6, 0, 0, 0, 0, 0, "A castle with a long name"], army: { GA: { L: [[271, 4200]] } } })) })
 
         const snapshot = report()
 
         expect(ReadBack.safeParse(snapshot).error).toBeUndefined()
-        expect(JSON.stringify(snapshot).length).toBeLessThan(16_000)
+        expect(JSON.stringify(snapshot).length).toBeLessThan(26_000)
     })
 
     test("caps its lists where the app's schema does", () => {
-        expect([MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS])
-            .toEqual([READ_BACK_MAX_CASTLES, READ_BACK_MAX_MOVEMENTS, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS])
+        expect([MAX_CASTLES, MAX_MOVEMENTS, MAX_DEFENCE_SLOTS, MAX_DEFENCE_TOOLS, MAX_SEEN])
+            .toEqual([READ_BACK_MAX_CASTLES, READ_BACK_MAX_MOVEMENTS, READ_BACK_MAX_DEFENCE_SLOTS, READ_BACK_MAX_DEFENCE_TOOLS, READ_BACK_MAX_SEEN])
     })
 })
 

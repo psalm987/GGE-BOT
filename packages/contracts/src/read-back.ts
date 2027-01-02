@@ -6,7 +6,9 @@ export type StockKey = (typeof STOCK_KEYS)[number]
 
 /** The most castles and marches one snapshot carries, which bounds its size. */
 export const READ_BACK_MAX_CASTLES = 40
-export const READ_BACK_MAX_MOVEMENTS = 50
+export const READ_BACK_MAX_MOVEMENTS = 80
+/** How many places near the account's castles the snapshot names in each kingdom, the nearest first. */
+export const READ_BACK_MAX_SEEN = 30
 /** The most tool slots one wall side or moat side carries, and the most kinds of defence tool listed from storage. */
 export const READ_BACK_MAX_DEFENCE_SLOTS = 8
 export const READ_BACK_MAX_DEFENCE_TOOLS = 24
@@ -72,13 +74,13 @@ export const MarchPlace = z.object({
 export type MarchPlace = z.infer<typeof MarchPlace>
 
 /**
- * Whose march it is, seen from the account: its own, an attack on it, friendly troops coming to it, or anyone else's
- * that the game lists (alliance members' marches).
+ * Whose march it is, seen from the account: its own, an attack on it, friendly troops coming to it, an attack on a member
+ * of its alliance from outside it, or anyone else's that the game lists.
  */
-export const MarchSide = z.enum(["own", "incoming", "support", "other"])
+export const MarchSide = z.enum(["own", "incoming", "support", "allyAttacked", "other"])
 export type MarchSide = z.infer<typeof MarchSide>
-/** What a march is: a fight, troops sent to stand in a castle, an army coming home, goods on a market cart, troops moved between the account's castles, or anything else. */
-export const MarchKind = z.enum(["attack", "station", "return", "market", "transfer", "other"])
+/** What a march is: a fight, troops sent to stand in a castle, an army coming home, goods on a market cart, troops moved between the account's castles, spies, or anything else. */
+export const MarchKind = z.enum(["attack", "station", "return", "market", "transfer", "spy", "other"])
 export type MarchKind = z.infer<typeof MarchKind>
 
 /** A march on the map. How far along it is follows from `arrivesAt` and `totalSeconds`, so a screen can move the bar without a new report. */
@@ -86,6 +88,8 @@ export const ReadBackMovement = z.object({
     id: z.number().int(),
     side: MarchSide,
     kind: MarchKind,
+    /** The game sent it, not a player, such as the Khan's answer to a taunt. */
+    byGame: z.boolean().default(false),
     kingdom: z.number().int(),
     from: MarchPlace,
     to: MarchPlace,
@@ -187,6 +191,10 @@ export const ReadBackKhanRage = z.object({
 })
 export type ReadBackKhanRage = z.infer<typeof ReadBackKhanRage>
 
+/** A place on the map the bot came across while it looked for targets. `type` is the game's area type. */
+export const SeenPlace = z.object({ kingdom: z.number().int(), type: z.number().int(), x: z.number().int(), y: z.number().int() })
+export type SeenPlace = z.infer<typeof SeenPlace>
+
 /** What the bot last read from the game, for the screens that show it back to the player. Rides in the worker's status report. */
 export const ReadBack = z.object({
     /** When the worker put this together, epoch milliseconds. */
@@ -196,6 +204,8 @@ export const ReadBack = z.object({
     movements: z.array(ReadBackMovement).max(READ_BACK_MAX_MOVEMENTS),
     /** How many marches the game listed, which can be more than `movements` holds. */
     movementCount: z.number().int().min(0),
+    /** Targets and other players' castles near the account's own, at most READ_BACK_MAX_SEEN in each kingdom. */
+    seen: z.array(SeenPlace).default([]),
     /** Absent until the game has listed the main castle's defence this session. */
     defence: ReadBackDefence.optional(),
     /** Absent while the Khan plugin is off, or on with no Khan event seen this session. */

@@ -51,7 +51,8 @@ export function LiveMap() {
 
 /** The map, the attacks on the account, the feed and the module cards, for an account the bot has read from the game. */
 export function LiveMapView({ account, readBack: latest }: { account: PublicAccount; readBack: ReadBack }) {
-    const { t } = useTranslation("client")
+    const { t, i18n } = useTranslation("client")
+    const number = new Intl.NumberFormat(i18n.language)
     const kingdomName = useKingdomName()
     const readBack = useThrottled(latest, REDRAW_MS)
     const castles = account.status?.castles ?? []
@@ -66,7 +67,7 @@ export function LiveMapView({ account, readBack: latest }: { account: PublicAcco
     const station: StationMode = !running ? "stopped" : account.plugins.autoStation?.enabled ? "on" : "off"
     const plans = threatPlans(readBack.movements, account.status?.autoStation ?? null, station, castles, now)
     const attacked = new Set(marches.filter(m => m.side === "incoming").map(m => m.kingdom))
-    const map = useMemo(() => kingdom === undefined ? null : kingdomMap(kingdom, castles, marches), [kingdom, castles, marches])
+    const map = useMemo(() => kingdom === undefined ? null : kingdomMap(kingdom, castles, marches, readBack.seen), [kingdom, castles, marches, readBack.seen])
     const mapCard = useRef<HTMLDivElement>(null)
     return (
         <>
@@ -85,10 +86,15 @@ export function LiveMapView({ account, readBack: latest }: { account: PublicAcco
                                     label: <span className="gge-map-kingdom">{kingdomName(value)}{attacked.has(value) && <span className="gge-map-alert" role="img" aria-label={t("liveMap.map.underAttack")} />}</span>,
                                 }))} />
                         )}
-                        <MapBoard key={kingdom} map={map} now={now} live={running}
+                        <MapBoard key={kingdom} map={map} kingdom={kingdom} now={now} live={running}
                             label={t("liveMap.map.label", { kingdom: kingdomName(kingdom) })} />
-                        <MapLegend />
+                        <MapLegend map={map} />
                         <MarchList marches={map.marches} now={now} />
+                        {readBack.movementCount > readBack.movements.length && (
+                            <Typography.Paragraph type="secondary" className="gge-map-none">
+                                {t("liveView.marches.shown", { shown: number.format(readBack.movements.length), count: number.format(readBack.movementCount) })}
+                            </Typography.Paragraph>
+                        )}
                     </div>
                 )}
             </ParchmentCard>
@@ -108,7 +114,8 @@ export function LiveMapView({ account, readBack: latest }: { account: PublicAcco
 
 /** The kingdom's marches in words, soonest first, with each one's clock. */
 function MarchList({ marches, now }: { marches: MapMarch[]; now: number }) {
-    const { t } = useTranslation("client")
+    const { t, i18n } = useTranslation("client")
+    const number = new Intl.NumberFormat(i18n.language)
     if (!marches.length) return <Typography.Paragraph type="secondary" className="gge-map-none">{t("liveMap.map.noMarches")}</Typography.Paragraph>
     const soonest = [...marches].sort((a, b) => a.arrivesAt - b.arrivesAt)
     return (
@@ -118,7 +125,11 @@ function MarchList({ marches, now }: { marches: MapMarch[]; now: number }) {
                 return (
                     <li key={march.id} data-style={march.style}>
                         <span className="gge-map-march-kind"><MarchSwatch style={march.style} />{t(`liveMap.legend.${march.style}`)}</span>
-                        <MarchRoute className="gge-map-route" from={march.from} to={march.to} />
+                        <span className="gge-map-route">
+                            <MarchRoute from={march.from} to={march.to} kingdom={march.kingdom} />
+                            {march.sender && <span>{t("liveView.marches.sender", { sender: march.sender })}</span>}
+                            {march.troops !== null && <span>{t("liveView.marches.troops", { formatted: number.format(march.troops) })}</span>}
+                        </span>
                         <span className="gge-map-clock">{t(`liveView.marches.${until}`, { time })}</span>
                     </li>
                 )
@@ -184,12 +195,19 @@ function Threats({ accountId, plans, now, dryRun, onShow }: { accountId: string;
     )
 }
 
+type FeedPart = "all" | "attacks" | "rest"
+
 /** What the bot just did, newest first and in plain words, each entry linked to the log line that tells of it. A stopped bot's are its last. */
 function ActionFeed({ accountId, actions, running }: { accountId: string; actions: readonly FeedAction[]; running: boolean }) {
     const { t, i18n } = useTranslation("client")
     const { t: tb } = useTranslation("bot")
     const kingdomName = useKingdomName()
     const now = useNow(FEED_TICK_MS, true)
+    const [chosen, setChosen] = useState<FeedPart>("all")
+    const attacks = actions.filter(action => action.kind === "attackSent")
+    const mixed = attacks.length > 0 && attacks.length < actions.length
+    const part = mixed ? chosen : "all"
+    const shown = part === "all" ? actions : part === "attacks" ? attacks : actions.filter(action => action.kind !== "attackSent")
     if (!actions.length) return <Typography.Text type="secondary">{t("liveMap.feed.empty")}</Typography.Text>
     const words = {
         t: (key: string, params?: Record<string, unknown>) => t(key, params ?? {}),
@@ -200,8 +218,12 @@ function ActionFeed({ accountId, actions, running }: { accountId: string; action
     return (
         <>
             {!running && <Typography.Paragraph type="secondary" className="gge-map-feed-note">{t("liveMap.feed.stopped")}</Typography.Paragraph>}
+            {mixed && (
+                <Segmented<FeedPart> aria-label={t("liveMap.feed.filter")} value={part} onChange={setChosen} className="gge-map-feed-parts"
+                    options={[{ value: "all", label: t("liveView.side.all") }, { value: "attacks", label: t("liveMap.feed.attacks") }, { value: "rest", label: t("liveMap.feed.rest") }]} />
+            )}
             <ol className="gge-map-feed">
-                {actions.map((action, i) => (
+                {shown.map((action, i) => (
                     <li key={`${action.at}:${action.kind}:${i}`} data-kind={action.kind} data-dry={action.kind !== "refused" && action.dryRun ? "" : undefined}>
                         <span className="gge-map-feed-text">{feedSentence(action, words)}</span>
                         <span className="gge-map-feed-meta">

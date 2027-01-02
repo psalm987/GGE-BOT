@@ -1,7 +1,7 @@
 import {
     MODULES, marchProgress,
     type AccountCastle, type AutoStationStatus, type MarchKind, type ModuleDef, type PluginSettings, type PluginState, type PluginStates, type ReadBackMovement,
-    type StationPhase, type StationThreat,
+    type SeenPlace, type StationPhase, type StationThreat,
 } from "@gge/contracts"
 import { countdown, isStationed } from "./live-view-model.ts"
 
@@ -10,12 +10,16 @@ export type Point = { x: number; y: number }
 export type View = { x: number; y: number; w: number; h: number }
 
 /** How a march is drawn, from the bottom layer up: attacks on the account sit on top of everything else. */
-export const MARCH_LAYERS = ["other", "support", "transfer", "return", "station", "attack", "incoming"] as const
+export const MARCH_LAYERS = ["other", "allyAttacked", "spy", "support", "ownOther", "transfer", "return", "station", "attack", "raid", "incoming"] as const
 export type MarchStyle = (typeof MARCH_LAYERS)[number]
-const OWN_STYLE: Record<MarchKind, MarchStyle> = { attack: "attack", station: "station", return: "return", market: "transfer", transfer: "transfer", other: "other" }
+const OWN_STYLE: Record<MarchKind, MarchStyle> = { attack: "attack", station: "station", return: "return", market: "transfer", transfer: "transfer", spy: "spy", other: "ownOther" }
 
-/** The account's own marches by what they are; anyone else's by whose they are. */
-export const marchStyle = ({ side, kind }: ReadBackMovement): MarchStyle => side === "own" ? OWN_STYLE[kind] : side
+/** The account's own marches by what they are; anyone else's by whose they are, with spies and the game's own attacks apart. */
+export function marchStyle({ side, kind, byGame }: ReadBackMovement): MarchStyle {
+    if (side === "own") return OWN_STYLE[kind]
+    if (side === "incoming") return byGame ? "raid" : "incoming"
+    return kind === "spy" ? "spy" : side
+}
 
 /** Where a march is at `now`: along its line by the share of the way behind it, at its target once it arrived. */
 export function marchAt(march: ReadBackMovement, now: number): Point {
@@ -42,7 +46,10 @@ export function firstKingdom(kingdoms: readonly number[], marches: readonly Read
 
 export type MapCastle = AccountCastle & { attacked: boolean }
 export type MapMarch = ReadBackMovement & { style: MarchStyle }
-export type KingdomMap = { castles: MapCastle[]; marches: MapMarch[]; frame: View }
+/** `name` is a player's castle's, when a march told it. */
+export type MapPlace = SeenPlace & { name: string | null }
+/** `places` are the targets on the map: those the bot has seen and those a march is heading for or coming from. */
+export type KingdomMap = { castles: MapCastle[]; marches: MapMarch[]; places: MapPlace[]; frame: View }
 
 /** The map's width to its height. */
 export const MAP_ASPECT = 4 / 3
@@ -67,12 +74,16 @@ function frameAround(points: readonly Point[]): View {
 }
 
 /** One kingdom's castles and marches, attacks on the account drawn last, and the view that frames them all. */
-export function kingdomMap(kingdom: number, castles: readonly AccountCastle[], marches: readonly ReadBackMovement[]): KingdomMap {
+export function kingdomMap(kingdom: number, castles: readonly AccountCastle[], marches: readonly ReadBackMovement[], seen: readonly SeenPlace[] = []): KingdomMap {
     const here = marches.filter(m => m.kingdom === kingdom).map(m => ({ ...m, style: marchStyle(m) }))
         .sort((a, b) => MARCH_LAYERS.indexOf(a.style) - MARCH_LAYERS.indexOf(b.style))
-    const attacked = new Set(here.filter(m => m.style === "incoming").map(m => placeKey(kingdom, m.to)))
+    const attacked = new Set(here.filter(m => m.side === "incoming").map(m => placeKey(kingdom, m.to)))
     const mine = castles.filter(c => c.kingdom === kingdom).map(c => ({ ...c, attacked: attacked.has(placeKey(kingdom, c)) }))
-    return { castles: mine, marches: here, frame: frameAround([...mine, ...here.flatMap(m => [m.from, m.to])]) }
+    const places = new Map<string, MapPlace>()
+    for (const { type, x, y, name } of [...seen.filter(place => place.kingdom === kingdom).map(place => ({ ...place, name: null })), ...here.flatMap(m => [m.from, m.to])])
+        places.set(placeKey(kingdom, { x, y }), { kingdom, type, x, y, name })
+    for (const castle of mine) places.delete(placeKey(kingdom, castle))
+    return { castles: mine, marches: here, places: [...places.values()].sort((a, b) => a.y - b.y), frame: frameAround([...mine, ...here.flatMap(m => [m.from, m.to])]) }
 }
 
 /** At most this deep a zoom, as a share of the kingdom's frame. */
@@ -94,23 +105,23 @@ export function zoomView(view: View, factor: number, focus: Point, frame: View):
 /** The view moved by `dx`, `dy` map units, stopping at the frame's edge. */
 export const panView = (view: View, dx: number, dy: number, frame: View): View => clampView({ ...view, x: view.x + dx, y: view.y + dy }, frame)
 
-/** Where a castle's name sits below its keep, and the other slot above it, as screen-pixel baselines. */
-const LABEL_SLOTS = [20, -18]
+/** Where a castle's name sits below its picture, and the other slot above it, as screen-pixel baselines past the picture's edge. */
+const LABEL_SLOTS = { below: 12, above: -4 }
 const LABEL_HEIGHT = 14
 const LABEL_CHAR_WIDTH = 7
 
 /**
- * The baseline offset in screen pixels for each castle's name, by castle id. A castle whose name fits nowhere is left out. Attacked castles
+ * The baseline offset in screen pixels for each castle's name, by castle id, with each castle's picture reaching `reach` pixels from its place. A castle whose name fits nowhere is left out. Attacked castles
  * choose first, then the rest in order. A name takes the first slot that overlaps no name already placed, so close
  * castles keep their names where they fit and the rest show as the map zooms in.
  */
-export function castleLabels(castles: readonly MapCastle[], unitsPerPixel: number): Map<number, number> {
+export function castleLabels(castles: readonly MapCastle[], unitsPerPixel: number, reach: number): Map<number, number> {
     const placed: { left: number; right: number; top: number; bottom: number }[] = []
     const offsets = new Map<number, number>()
     for (const castle of [...castles].sort((a, b) => Number(b.attacked) - Number(a.attacked))) {
         const half = castle.name.length * LABEL_CHAR_WIDTH / 2
         const [cx, cy] = [castle.x / unitsPerPixel, castle.y / unitsPerPixel]
-        const slot = LABEL_SLOTS.find(dy => {
+        const slot = [reach + LABEL_SLOTS.below, LABEL_SLOTS.above - reach].find(dy => {
             const box = { left: cx - half, right: cx + half, top: cy + dy - LABEL_HEIGHT + 3, bottom: cy + dy + 3 }
             return placed.every(other => box.left >= other.right || other.left >= box.right || box.top >= other.bottom || other.top >= box.bottom)
         })
@@ -131,12 +142,12 @@ export type StationMode = "on" | "off" | "stopped"
 
 /**
  * Each castle under attack, or with troops Auto Station moved away, with the attacks on it soonest first and what
- * happens to its troops. The castle attacked first comes first; castles with no attack on their way come last.
+ * happens to its troops. The game's own attacks are left out, as Auto Station moves no troops for them. The castle attacked first comes first; castles with no attack on their way come last.
  */
 export function threatPlans(marches: readonly ReadBackMovement[], status: AutoStationStatus | null, station: StationMode,
     castles: readonly AccountCastle[], now: number): ThreatPlan[] {
     const attacks = new Map<string, ReadBackMovement[]>()
-    for (const march of marches.filter(m => m.side === "incoming" && m.arrivesAt > now).sort((a, b) => a.arrivesAt - b.arrivesAt)) {
+    for (const march of marches.filter(m => m.side === "incoming" && !m.byGame && m.arrivesAt > now).sort((a, b) => a.arrivesAt - b.arrivesAt)) {
         const key = placeKey(march.kingdom, march.to)
         attacks.set(key, [...attacks.get(key) ?? [], march])
     }

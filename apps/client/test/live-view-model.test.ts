@@ -90,7 +90,7 @@ describe("marches", () => {
     })
 
     test("are counted for each filter", () => {
-        expect(sideCounts(marchesUnderWay(snapshot, AT))).toEqual({ all: 4, own: 2, incoming: 1, support: 0, other: 1 })
+        expect(sideCounts(marchesUnderWay(snapshot, AT))).toEqual({ all: 4, own: 2, incoming: 1, support: 0, allyAttacked: 0, other: 1 })
     })
 
     test("count down as a clock", () => {

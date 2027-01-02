@@ -29,6 +29,7 @@ let generals = []
 xtHandler.on("gie", obj => generals = obj.G ?? generals)
 
 const { AreaType } = require("./areaTypes.js")
+const seenPlaces = require("./seenPlaces.js").createSeenPlaces()
 const HighscoreType = Object.freeze({
     honour: 5
 })
@@ -1544,7 +1545,9 @@ xtHandler.on("gaa", (obj, result) => {
 
     obj.KID ??= getKingdomID(new GAAAreaInfo(obj?.AI[0]))
 
-    return new ServerGetAreaInfo(obj)
+    const read = new ServerGetAreaInfo(obj)
+    seenPlaces.note(read.kingdomID, read.areaInfo ?? [], castles)
+    return read
 })
 xtHandler.on("ssi", (obj, r) => r == 0 ? new ServerGetAreaInfo(obj.gaa) : undefined)
 xtHandler.on("msd", (obj, r) => {
@@ -1579,7 +1582,7 @@ function updateStatus() {
     const rage = khanRage()
     status.resources = resources
     status.readBack = buildReadBack({
-        castles, movements, playerID: playerInfo.playerID,
+        castles, movements, playerID: playerInfo.playerID, allianceID: playerInfo.alliance?.id, seen: seenPlaces.near(),
         mainCastle: mainCastle(), defence: lastDefence(), khanRage: rage, khanCamps, khanCampsOnMap: rage ? khanCampsOnMap() : [],
     })
     parentPort.postMessage([ActionType.StatusUser, status])
