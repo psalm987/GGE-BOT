@@ -8,7 +8,7 @@
 
 const STOCK_KEYS = ["wood", "stone", "food", "coal", "oil", "glass", "iron", "honey", "mead", "aqua"]
 const MAX_CASTLES = 40
-const MAX_MOVEMENTS = 50
+const MAX_MOVEMENTS = 80
 const MAX_NAME = 64
 const MAX_DEFENCE_SLOTS = 8
 const MAX_DEFENCE_TOOLS = 24
@@ -22,11 +22,15 @@ const { homeOf, unitsOn } = require("./marchUnits.js")
  * `M.T` of a march that fights, as the game client's MapmovementFactory sorts them (Lazy Lord's travelOverview.js): 0 an
  * attack, 11 NPC, 17 alien, 18 Berimond, 19 alliance city, 20 the Khan's taunt and 21 an attack on his camp, 23-25
  * collector, 27 and 28 Daimyo, 29 alliance battle ground, 30 and 31 temporary-server charges, 33 alliance tower, 34 Wolf
- * King taunt. Support (1, 26, 32), spies, carts and the like don't fight.
+ * King taunt.
  */
 const ATTACK_TYPES = new Set([0, 11, 17, 18, 19, 20, 21, 23, 24, 25, 27, 28, 29, 30, 31, 33, 34])
 /** `MOVEMENTTYPE_DEFENCE`: troops sent to stand in a castle (docs/protocol/stationing.md). */
 const STATION_TYPE = 1
+/** Troops sent to help, by the same factory: to a castle, an alliance city and an alliance tower. */
+const SUPPORT_TYPES = new Set([STATION_TYPE, 26, 32])
+/** A spy trip (docs/protocol/berimond-kingdom.md, `csm`). */
+const SPY_TYPE = 3
 
 const capitalize = key => key[0].toUpperCase() + key.slice(1)
 const whole = value => Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0
@@ -155,6 +159,8 @@ function kindOf(movement, playerID) {
         return "return"
     if (movement.type == STATION_TYPE)
         return "station"
+    if (movement.type == SPY_TYPE)
+        return "spy"
     if (ATTACK_TYPES.has(movement.type))
         return "attack"
     if (Object.values(movement.resources ?? {}).some(amount => amount > 0))
@@ -162,22 +168,26 @@ function kindOf(movement, playerID) {
     return home ? "transfer" : "other"
 }
 
-function sideOf(movement, kind, playerID) {
-    if (movement.owner.ownerID == playerID)
+/** Anything coming at the account that isn't known to help it is "other", never "support". */
+function sideOf({ type, owner, targetOwner }, kind, { playerID, allianceID }) {
+    if (owner.ownerID == playerID)
         return "own"
-    if (movement.targetOwner.ownerID != playerID)
-        return "other"
-    return kind == "attack" ? "incoming" : "support"
+    if (targetOwner.ownerID == playerID) {
+        if (kind == "attack")
+            return "incoming"
+        return SUPPORT_TYPES.has(type) || kind == "market" ? "support" : "other"
+    }
+    return kind == "attack" && allianceID > 0 && targetOwner.allianceID == allianceID && owner.allianceID != allianceID ? "allyAttacked" : "other"
 }
 
 /** A player wants to see what is coming at them first, then what they sent; other players' marches fill what room is left. */
-const SIDE_ORDER = { incoming: 0, support: 1, own: 2, other: 3 }
+const SIDE_ORDER = { incoming: 0, support: 1, own: 2, allyAttacked: 3, other: 4 }
 
-function marchOf(movement, playerID) {
-    const kind = kindOf(movement, playerID)
-    const side = sideOf(movement, kind, playerID)
+function marchOf(movement, account) {
+    const kind = kindOf(movement, account.playerID)
+    const side = sideOf(movement, kind, account)
     return {
-        id: movement.id, side, kind, kingdom: movement.kingdomID,
+        id: movement.id, side, kind, byGame: movement.owner.ownerID < 0, kingdom: movement.kingdomID,
         from: placeOf(movement.sourceAttack), to: placeOf(movement.targetAttack),
         sender: side != "own" && typeof movement.owner.name == "string" && movement.owner.name ? movement.owner.name.slice(0, MAX_NAME) : null,
         troops: troopsOf(movement),
@@ -251,6 +261,8 @@ function rageOf(state, { khanCamps, khanCampsOnMap, defence }) {
  * @param {Array} read.castles the castles as protocols.js keeps them
  * @param {Array} read.movements the marches as protocols.js keeps them
  * @param {Number} read.playerID
+ * @param {Number} [read.allianceID] the account's alliance
+ * @param {Array} [read.seen] the places near its castles, from seenPlaces.js
  * @param {Object} [read.mainCastle] the castle `read.defence` is of
  * @param {Object} [read.defence] the last defence read, from defenceRead.js
  * @param {Object} [read.khanRage] the rage bar, from khanRage.js
@@ -258,10 +270,10 @@ function rageOf(state, { khanCamps, khanCampsOnMap, defence }) {
  * @param {Number[]} [read.khanCampsOnMap] the ids of the Khan camps on the bot's map
  * @param {Number} [read.now] epoch milliseconds
  */
-function buildReadBack({ castles, movements, playerID, mainCastle, defence, khanRage, khanCamps = [], khanCampsOnMap = [], now = Date.now() }) {
+function buildReadBack({ castles, movements, playerID, allianceID, seen = [], mainCastle, defence, khanRage, khanCamps = [], khanCampsOnMap = [], now = Date.now() }) {
     // A stationed army stays on the list until its stay is over, as the game's own overview keeps it.
     const underway = movements.filter(movement => Number.isFinite(movement.arrivesAt) && Math.max(movement.arrivesAt, movement.endsAt || 0) > now)
-        .map(movement => marchOf(movement, playerID))
+        .map(movement => marchOf(movement, { playerID, allianceID }))
         .sort((a, b) => SIDE_ORDER[a.side] - SIDE_ORDER[b.side] || a.arrivesAt - b.arrivesAt)
     const sections = { defence: defenceOf(defence, mainCastle), khanRage: rageOf(khanRage, { khanCamps, khanCampsOnMap, defence }) }
     return {
@@ -269,6 +281,7 @@ function buildReadBack({ castles, movements, playerID, mainCastle, defence, khan
         castles: castles.flatMap(castle => castleOf(castle, { movements, playerID, now })).slice(0, MAX_CASTLES),
         movements: underway.slice(0, MAX_MOVEMENTS),
         movementCount: underway.length,
+        seen,
         ...Object.fromEntries(Object.entries(sections).filter(([, section]) => section)),
     }
 }

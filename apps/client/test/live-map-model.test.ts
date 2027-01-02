@@ -9,7 +9,7 @@ const AT = 1_800_000_000_000
 const S = 1000
 
 const march = (id: number, over: Partial<ReadBackMovement> = {}): ReadBackMovement => ({
-    id, side: "own", kind: "attack", kingdom: 0, from: { type: 1, x: 100, y: 200, name: "Keep" }, to: { type: 2, x: 300, y: 400, name: null },
+    id, side: "own", kind: "attack", byGame: false, kingdom: 0, from: { type: 1, x: 100, y: 200, name: "Keep" }, to: { type: 2, x: 300, y: 400, name: null },
     sender: null, troops: null, totalSeconds: 600, arrivesAt: AT + 300 * S, stationedUntil: null, ...over,
 })
 const incoming = (id: number, to: AccountCastle, arrivesIn: number) =>
@@ -33,7 +33,12 @@ describe("a march on the map", () => {
         ["a market cart", march(5, { kind: "market" }), "transfer"],
         ["an attack on the account", march(6, { side: "incoming" }), "incoming"],
         ["friendly troops coming", march(7, { side: "support", kind: "station" }), "support"],
-        ["an alliance member's march", march(8, { side: "other" }), "other"],
+        ["another player's march", march(8, { side: "other" }), "other"],
+        ["an attack the game sent", march(9, { side: "incoming", byGame: true }), "raid"],
+        ["a march of the account's own of a kind the bot doesn't know", march(10, { kind: "other" }), "ownOther"],
+        ["the account's spies", march(11, { kind: "spy" }), "spy"],
+        ["spies coming at the account", march(12, { side: "other", kind: "spy" }), "spy"],
+        ["an attack on an ally", march(13, { side: "allyAttacked" }), "allyAttacked"],
     ])("is drawn as %s", (_, shown, style) => expect(marchStyle(shown)).toBe(style))
 
     test("draws attacks on the account above every other march", () => {
@@ -92,6 +97,11 @@ describe("one kingdom's map", () => {
         expect(kingdomMap(0, castles, [incoming(2, OUTPOST, 60 * S), march(1)]).marches.map(m => m.style)).toEqual(["attack", "incoming"])
     })
 
+    test("has each target once, whether a march or the bot's own search found it, and never a castle of the account", () => {
+        const seen = [{ kingdom: 0, type: 2, x: 300, y: 400 }, { kingdom: 0, type: 27, x: 310, y: 405 }, { kingdom: 1, type: 2, x: 9, y: 9 }]
+        expect(kingdomMap(0, castles, marches, seen).places.map(p => [p.type, p.x, p.y])).toEqual([[2, 300, 400], [27, 310, 405], [1, 900, 900]])
+    })
+
     test("frames every castle and both ends of every march, with room around them, in the map's shape", () => {
         const { frame } = kingdomMap(0, castles, marches)
         for (const { x, y } of [KEEP, OUTPOST, { x: 300, y: 400 }, { x: 900, y: 900 }]) {
@@ -101,6 +111,19 @@ describe("one kingdom's map", () => {
             expect(y).toBeLessThan(frame.y + frame.h)
         }
         expect(frame.w / frame.h).toBeCloseTo(4 / 3)
+    })
+
+    test("opens on the castles and marches, and can be moved to every place the bot has seen", () => {
+        const camp = { kingdom: 0, type: 27, x: KEEP.x + 55, y: KEEP.y - 50 }
+        const { frame, bounds } = kingdomMap(0, [KEEP], [], [camp])
+        expect(frame).toEqual(kingdomMap(0, [KEEP], []).frame)
+        const moved = panView(frame, 1000, -1000, bounds)
+        expect(moved.x).toBeLessThan(camp.x)
+        expect(moved.x + moved.w).toBeGreaterThan(camp.x)
+        expect(moved.y).toBeLessThan(camp.y)
+        expect(moved.y + moved.h).toBeGreaterThan(camp.y)
+        expect(bounds.w / bounds.h).toBeCloseTo(4 / 3)
+        expect(panView(frame, 0, 0, bounds), "the opening view lies inside the bounds").toEqual(frame)
     })
 
     test("frames a lone castle with room to see around it", () => {
@@ -232,7 +255,7 @@ describe("what each module is doing now", () => {
 describe("where each castle's name goes", () => {
     const at = (id: number, x: number, y: number, over: Partial<MapCastle> = {}): MapCastle => ({ ...KEEP, id, name: `Castle ${id}`, x, y, attacked: false, ...over })
     const boxes = (castles: MapCastle[], upp: number) => {
-        const placed = castleLabels(castles, upp)
+        const placed = castleLabels(castles, upp, 8)
         return castles.flatMap(c => {
             const dy = placed.get(c.id)
             if (dy === undefined) return []
@@ -244,7 +267,7 @@ describe("where each castle's name goes", () => {
         a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
     test("keeps every name when the castles are far apart", () => {
-        const placed = castleLabels([at(1, 0, 0), at(2, 1000, 1000)], 1)
+        const placed = castleLabels([at(1, 0, 0), at(2, 1000, 1000)], 1, 8)
         expect([...placed.values()]).toEqual([20, 20])
     })
 
@@ -257,14 +280,14 @@ describe("where each castle's name goes", () => {
 
     test("hides the lower-priority name, keeping the attacked castle's", () => {
         const castles = [at(1, 100, 100), at(2, 100, 100), at(3, 100, 100), at(4, 100, 100, { attacked: true })]
-        const placed = castleLabels(castles, 1)
+        const placed = castleLabels(castles, 1, 8)
         expect(placed.has(4)).toBe(true)
         expect(placed.size).toBeLessThan(castles.length)
     })
 
     test("shows more names as the map zooms in and the castles move apart on screen", () => {
         const castles = [at(1, 100, 100), at(2, 105, 100), at(3, 110, 100), at(4, 115, 100)]
-        const hidden = (upp: number) => castles.length - castleLabels(castles, upp).size
+        const hidden = (upp: number) => castles.length - castleLabels(castles, upp, 8).size
         expect(hidden(1)).toBeGreaterThan(0)
         expect(hidden(0.05)).toBe(0)
     })

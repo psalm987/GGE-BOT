@@ -3430,6 +3430,112 @@ async function driveUxArmourer(page) {
     await rpc(page, "accounts/update", { id: ironhold.id, plugins: before })
 }
 
+/** The Live map on a busy account: the game's pictures, named targets, every kind of march told apart, more marches than a report carries, and a feed of attacks and the rest. */
+async function driveLiveMap(page) {
+    const now = Date.now()
+    const castles = [
+        { kingdom: 0, id: 1001, name: "Ironhold", x: 412, y: 288, type: 1 }, { kingdom: 0, id: 1002, name: "Ironhold Watch", x: 436, y: 301, type: 4 },
+        { kingdom: 0, id: 1003, name: "High Seat", x: 395, y: 310, type: 3 }, { kingdom: 0, id: 1004, name: "Market Cross", x: 440, y: 268, type: 22 },
+        ...[1, 2, 3, 4].map(kingdom => ({ kingdom, id: 2000 + kingdom, name: `Keep ${kingdom}`, x: 300, y: 300, type: 12 })),
+    ]
+    const at = ({ type, x, y, name }) => ({ type, x, y, name: name ?? null })
+    const [keep, watch] = castles
+    const spot = (i, reach = 26) => ({ x: Math.round(Math.cos(i * 2.4) * (6 + i % reach)), y: Math.round(Math.sin(i * 2.4) * (5 + i % reach)) })
+    const march = (id, over) => ({ id, side: "own", kind: "attack", byGame: false, kingdom: 0, from: at(keep), to: { type: 2, x: 420, y: 295, name: null }, sender: null, troops: 1240, totalSeconds: 900, arrivesAt: now + 200_000 + id * 7000, stationedUntil: null, ...over })
+    const raider = { type: 1, x: 380, y: 262, name: "Raider's Hold" }, friend = { type: 1, x: 455, y: 320, name: "Friend Hall" }
+    const kinds = [
+        march(1, { side: "incoming", from: raider, to: at(watch), sender: "Raider", troops: null }),
+        march(2, { side: "incoming", byGame: true, from: { type: 35, x: 372, y: 300, name: null }, to: at(keep), troops: null }),
+        march(3, { kind: "return", from: { type: 27, x: 404, y: 275, name: null }, to: at(keep) }),
+        march(4, { kind: "market", from: at(keep), to: at(watch), troops: 0 }),
+        march(5, { side: "other", kind: "spy", from: raider, to: at(keep), sender: "Raider", troops: null }),
+        march(6, { side: "allyAttacked", from: raider, to: friend, sender: "Raider", troops: null }),
+        march(7, { kind: "other", to: { type: 38, x: 428, y: 262, name: null } }),
+        march(8, { side: "support", kind: "station", from: friend, to: at(keep), sender: "Friend" }),
+        march(9, { to: { type: 29, x: 400, y: 322, name: null } }),
+    ]
+    const towers = Array.from({ length: 12 }, (_, i) => march(20 + i, { to: { type: 2, x: keep.x + spot(i).x, y: keep.y + spot(i).y, name: null } }))
+    const away = [1, 2, 3, 4].flatMap(kingdom => [0, 1, 2].map(i => march(100 + kingdom * 10 + i, { kingdom, from: at(castles[3 + kingdom]), to: { type: kingdom === 4 ? 25 : i ? 2 : 11, x: 300 + spot(i + kingdom).x, y: 300 + spot(i + kingdom).y, name: null } })))
+    const seen = [0, 1, 2, 3, 4].flatMap(kingdom => Array.from({ length: 24 }, (_, i) => {
+        const home = kingdom ? { x: 300, y: 300 } : keep
+        return { kingdom, type: [kingdom === 4 ? 25 : 2, kingdom === 4 ? 24 : 2, 1, kingdom ? 2 : 27][i % 4], x: home.x + spot(i + 30, 31).x, y: home.y + spot(i + 30, 31).y }
+    }))
+    const movements = [...kinds, ...towers, ...away]
+    const readBack = { at: now, movementCount: 94, movements, seen, castles: [] }
+    const ironhold = await withAccountActions(page, [
+        ...Array.from({ length: 30 }, (_, i) => ({ kind: "attackSent", tag: "attackNomads", at: now - i * 60_000, dryRun: false, kingdom: 0, x: 400 + i, y: 300, troops: 1240, tools: 60, log: null })),
+        { kind: "gatesBought", tag: "autoStation", at: now - 7_200_000, dryRun: false, castle: "Ironhold Watch", rubies: 1500, log: null },
+    ], { castles, readBack })
+    const failed = []
+    page.on("response", response => { if (response.url().includes("/map-art/") && response.status() >= 400) failed.push(`${response.status()} ${response.url()}`) })
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/live/map`)
+    const map = page.locator("svg.gge-map")
+    await map.waitFor()
+    const loaded = () => page.waitForFunction(async () => {
+        const hrefs = [...new Set([...document.querySelectorAll("svg.gge-map image")].map(image => image.href.baseVal))]
+        const ok = await Promise.all(hrefs.map(src => new Promise(done => { const image = new Image(); image.onload = () => done(image.naturalWidth > 0); image.onerror = () => done(false); image.src = src })))
+        return hrefs.length > 1 && ok.every(Boolean)
+    }, null, { timeout: 10_000 })
+    await loaded()
+    const styles = await map.locator(".gge-map-march").evaluateAll(groups => [...new Set(groups.map(g => g.dataset.style))].sort())
+    assert(["allyAttacked", "attack", "incoming", "ownOther", "raid", "return", "spy", "support", "transfer"].every(style => styles.includes(style)), `every kind of march is told apart: ${styles.join(", ")}`)
+    const pictures = await map.evaluate(svg => {
+        const box = svg.getBoundingClientRect(), ground = svg.querySelector(".gge-map-ground").getBoundingClientRect()
+        return { gap: Math.max(ground.left - box.left, box.right - ground.right), castle: svg.querySelector(".gge-map-castle image").getBoundingClientRect().width }
+    })
+    assert(pictures.gap <= 2 && pictures.castle >= 29, `the ground fills the map's box and a castle is at least 30 pixels wide: ${JSON.stringify(pictures)}`)
+    assert(await map.locator(".gge-map-place title", { hasText: "Raider's Hold (380:262)" }).count() === 1, "a player's castle a march comes from has its name")
+    const list = await page.locator(".gge-map-marches").innerText()
+    assert(/Robber baron castle \(\d+:\d+\)/.test(list) && list.includes("Samurai camp (400:322)") && list.includes("Khan camp (372:300)"), "the march list names its targets")
+    assert(list.includes("Soldiers: 1,240") && list.includes("Spies") && list.includes("Attack on an ally"), "the march list says how many soldiers march, and names spies and an attack on an ally")
+    assert(await page.getByText(`Showing the first ${movements.length} of 94 marches.`, { exact: false }).isVisible(), "the page says when a report couldn't carry every march")
+    assert(await page.locator(".gge-map-threat").count() === 1, "only the player's attack is on the list of attacks, not the Khan's")
+    assert(await map.locator(".gge-map-place title", { hasText: "Nomad camp" }).count() > 0, "a target the bot has seen is on the map by name")
+    await axe(page, "live map, 1440")
+    await map.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: path.join(out, "96-live-map-1440.png") })
+    await map.screenshot({ path: path.join(out, "96-live-map-green.png") })
+    for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Zoom in" }).click()
+    await map.screenshot({ path: path.join(out, "96-live-map-green-zoomed.png") })
+    for (const [name, file] of [["Burning Sands", "sands"], ["Everwinter Glacier", "ice"], ["Fire Peaks", "fire"], ["Storm Islands", "storm"]]) {
+        await page.locator(".gge-map-kingdoms").getByText(name, { exact: true }).click()
+        await loaded()
+        await map.screenshot({ path: path.join(out, `96-live-map-${file}.png`) })
+    }
+    const feed = page.locator(".gge-map-feed")
+    assert(await feed.locator("li").count() === 31, "the feed lists attacks and the rest together at first")
+    await page.locator(".gge-map-feed-parts").getByText("Everything else", { exact: true }).click()
+    assert(await feed.locator("li").count() === 1 && (await feed.innerText()).includes("Opened the gates of Ironhold Watch"), "Everything else leaves the attacks out")
+    await page.locator(".gge-map-feed-parts").screenshot({ path: path.join(out, "96-live-map-feed.png") })
+    await page.evaluate(() => { document.documentElement.dataset.theme = "dark" })
+    await page.locator(".gge-map-kingdoms").getByText("Great Empire", { exact: true }).click()
+    await map.screenshot({ path: path.join(out, "96-live-map-dark.png") })
+    await page.reload()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await map.waitFor()
+    await loaded()
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing overflows at 390")
+    await axe(page, "live map, 390")
+    await page.screenshot({ path: path.join(out, "96-live-map-390.png") })
+    await page.setViewportSize(WIDE_VIEW)
+    await page.goto(`${CLIENT_URL}/a/${ironhold.id}/live/marches`)
+    const marches = page.locator(".gge-live-marches")
+    await marches.waitFor()
+    const words = await marches.innerText()
+    assert(words.includes("Samurai camp (400:322)") && words.includes("Spies") && words.includes("On allies"), "the Marches tab names targets, spies and an attack on an ally too")
+    assert(failed.length === 0, `every map picture is served${failed.length ? `: ${failed.join(", ")}` : ""}`)
+    await page.setViewportSize(WIDE_VIEW)
+}
+
+/** Puts Ironhold's status in the table, running, with these latest actions, and returns the account as the API lists it. */
+async function withAccountActions(page, actions, resources) {
+    await insertResources({ accountName: "Ironhold", resources })
+    const { id } = (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+    await withDatabase(db => db.query("update bot_status set actions = $2, actual_state = 'running' where account_id = $1", [id, JSON.stringify(actions)]))
+    return (await rpc(page, "accounts/list")).find(a => a.name === "Ironhold")
+}
+
 /**
  * The Live view of what the bot last read, as the seeded demo player. A snapshot written into Ironhold's last report
  * carries every kind of march, a stationed army, a castle's order and units, the defence's gate, locked and courtyard
@@ -6011,6 +6117,17 @@ async function driveStore(page) {
         await demo.getByRole("button", { name: "Sign in" }).click()
         await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
         await driveLiveView(demo)
+        await browser.close()
+        return console.log(`evidence: ${out}`)
+    }
+    if (process.env.DRIVE_ONLY === "live-map") {
+        const demo = await browser.newPage({ viewport: WIDE_VIEW })
+        await demo.goto(`${CLIENT_URL}/login`)
+        await demo.getByLabel("Username or email").fill("demo")
+        await demo.getByLabel("Password").fill("demo-password")
+        await demo.getByRole("button", { name: "Sign in" }).click()
+        await demo.getByRole("link", { name: "Open Ironhold", exact: true }).first().waitFor()
+        await driveLiveMap(demo)
         await browser.close()
         return console.log(`evidence: ${out}`)
     }

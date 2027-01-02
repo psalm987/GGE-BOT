@@ -20,7 +20,7 @@ afterEach(() => vi.useRealTimers())
 const KEEP = { kingdom: 0, id: 1001, name: "Ada's Keep", x: 100, y: 200, type: 1 }
 const SANDS = { kingdom: 1, id: 3001, name: "Sand Keep", x: 40, y: 60, type: 12 }
 const raid: ReadBackMovement = {
-    id: 7, side: "incoming", kind: "attack", kingdom: 0, from: { type: 1, x: 300, y: 320, name: "Raider's Hold" }, to: { type: 1, x: 100, y: 200, name: "Ada's Keep" },
+    id: 7, side: "incoming", kind: "attack", byGame: false, kingdom: 0, from: { type: 1, x: 300, y: 320, name: "Raider's Hold" }, to: { type: 1, x: 100, y: 200, name: "Ada's Keep" },
     sender: "Raider", troops: null, totalSeconds: 900, arrivesAt: AT + 600 * S, stationedUntil: null,
 }
 const sent: ReadBackMovement = { ...raid, id: 8, side: "own", from: raid.to, to: { type: 2, x: 160, y: 240, name: null }, sender: null, arrivesAt: AT + 120 * S }
@@ -40,14 +40,14 @@ const account = (over: Partial<NonNullable<PublicAccount["status"]>> = {}, autoS
         ...over,
     },
 })
-const readBack: ReadBack = { at: AT, castles: [], movements: [raid, sent], movementCount: 2 }
+const readBack: ReadBack = { at: AT, castles: [], movements: [raid, sent], movementCount: 2, seen: [] }
 
-const page = (shown: PublicAccount, wallClock = AT) => {
+const page = (shown: PublicAccount, wallClock = AT, reading = readBack) => {
     vi.useFakeTimers()
     vi.setSystemTime(wallClock)
     return renderToStaticMarkup(
         <I18nextProvider i18n={i18n}>
-            <MemoryRouter><LiveMapView account={shown} readBack={readBack} /></MemoryRouter>
+            <MemoryRouter><LiveMapView account={shown} readBack={reading} /></MemoryRouter>
         </I18nextProvider>,
     )
 }
@@ -120,7 +120,38 @@ describe("the Live map page", () => {
     })
 })
 
+describe("what the map says about a march", () => {
+    test("names a target by what it is, with the soldiers on their way to it", () => {
+        const html = page(account(), AT, { ...readBack, movements: [{ ...sent, troops: 1200 }], movementCount: 1 })
+        expect(html).toContain(`${client["liveMap.place.tower0"]} (160:240)`)
+        expect(html).toContain("Soldiers: 1,200")
+    })
+
+    test("says how many marches there are when the report couldn't carry them all", () => {
+        expect(page(account(), AT, { ...readBack, movementCount: 64 })).toContain("Showing the first 2 of 64 marches.")
+        expect(page(account())).not.toContain("Showing the first")
+    })
+
+    test("keeps the game's own attack out of the list of players' attacks", () => {
+        const html = page(account({ autoStation: null }), AT, { ...readBack, movements: [{ ...raid, byGame: true, sender: null }], movementCount: 1 })
+        expect(html).toContain(client["liveMap.legend.raid"])
+        expect(html).toContain(client["liveMap.threats.none"])
+    })
+
+    test("draws a target the bot has seen, named, though no march is heading for it", () => {
+        const html = page(account(), AT, { ...readBack, seen: [{ kingdom: 0, type: 27, x: 120, y: 210 }, { kingdom: 1, type: 27, x: 50, y: 50 }] })
+        expect(html).toContain(`<title>${client["liveMap.place.nomadCamp"]} (120:210)</title>`)
+        expect(html).not.toContain("(50:50)")
+    })
+})
+
 describe("the feed of what the bot did", () => {
+    test("offers attacks and everything else apart only when it holds both", () => {
+        const attack: FeedAction = { kind: "attackSent", tag: "attackNomads", at: AT, dryRun: false, kingdom: 0, x: 1, y: 2, troops: 5, tools: 0, log: null }
+        expect(page(account({ actions: [attack, gates] }))).toContain(client["liveMap.feed.rest"])
+        expect(page(account({ actions: [attack] }))).not.toContain(client["liveMap.feed.rest"])
+    })
+
     const gates: FeedAction = { kind: "gatesBought", tag: "autoStation", at: AT - 120 * S, dryRun: false, castle: "Ada's Keep", rubies: 1500, log: { id: 42, tag: "autoStation" } }
     const refused: FeedAction = { kind: "refused", tag: "attackKhan", at: AT - 3 * 3600 * S, command: "cra", error: "LORD_IS_USED", count: 1, log: null }
     const shown = account({ actions: [gates, refused] })
@@ -165,7 +196,7 @@ describe("a march's route", () => {
     const route = async (lng: string) => {
         await i18n.changeLanguage(lng)
         try {
-            return renderToStaticMarkup(<I18nextProvider i18n={i18n}><MarchRoute from={from} to={to} /></I18nextProvider>)
+            return renderToStaticMarkup(<I18nextProvider i18n={i18n}><MarchRoute from={from} to={to} kingdom={0} /></I18nextProvider>)
         } finally { await i18n.changeLanguage("en") }
     }
 

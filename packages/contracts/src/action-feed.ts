@@ -2,6 +2,8 @@ import * as z from "zod"
 
 /** How many of an account's latest actions the live map's feed keeps. */
 export const ACTIONS_KEPT = 50
+/** How many of those may be attacks. A busy bot sends dozens an hour, which would push everything else out. */
+export const ATTACKS_KEPT = 30
 
 const name = z.string().min(1).max(64)
 const amount = z.number().int().min(0)

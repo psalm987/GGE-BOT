@@ -419,11 +419,14 @@ xtHandler.on("gli", (obj, result) => {
 /** The account's castles as the settings' castle pickers list them. */
 events.once("load", () => {
     const { castles } = require("./protocols.js")
-    status.castles = castles.filter(castle => castle.areaInfo).map(({ kingdomID, id, areaInfo }) => ({
-        kingdom: kingdomID, id, x: areaInfo.x, y: areaInfo.y, type: areaInfo.type,
-        name: String(areaInfo.extraData[7] || `${areaInfo.x}:${areaInfo.y}`),
-    }))
-    parentPort.postMessage([ActionType.StatusUser, status])
+    const { ask } = require("./chores.js")
+    require("./castleRoster.js").watchCastleRoster({
+        xtHandler, castles, askForList: () => ask("gcl", {}),
+        onChange: roster => {
+            status.castles = roster
+            parentPort.postMessage([ActionType.StatusUser, status])
+        },
+    })
 })
 
 events.once("load", async () => {

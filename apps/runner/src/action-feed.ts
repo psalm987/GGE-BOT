@@ -1,4 +1,4 @@
-import { ACTIONS_KEPT, type BotActionReport, type FeedAction, type GameRefusal } from "@gge/contracts"
+import { ACTIONS_KEPT, ATTACKS_KEPT, type BotActionReport, type FeedAction, type GameRefusal } from "@gge/contracts"
 
 /** A log line the store has queued: the script that wrote it, and its id once written. */
 export type QueuedLine = { tag: string | null; id?: number }
@@ -25,7 +25,7 @@ const feedAction = ({ action, line }: Entry) =>
     ({ ...action, log: line?.id !== undefined && line.tag ? { id: line.id, tag: line.tag } : null }) as FeedAction
 
 /**
- * Each account's latest actions for the live map's feed, the ACTIONS_KEPT newest, each linked to the log line that tells
+ * Each account's latest actions for the live map's feed, the ACTIONS_KEPT newest with at most ATTACKS_KEPT attacks, each linked to the log line that tells
  * of it. Each account has at most one write in flight, and the next starts `intervalMs` (one second by default) after
  * it finished, so a slow database never lets writes queue up and publish back to back.
  */
@@ -64,8 +64,8 @@ export function createActionFeed({ write, beforeWrite, intervalMs = 1000, settle
     }
 
     function changed(accountId: string, feed: AccountFeed) {
-        if (feed.entries.length > ACTIONS_KEPT)
-            feed.entries.length = ACTIONS_KEPT
+        let attacks = 0
+        feed.entries = feed.entries.filter(({ action }) => action.kind !== "attackSent" || ++attacks <= ATTACKS_KEPT).slice(0, ACTIONS_KEPT)
         schedule(accountId, feed)
     }
 
