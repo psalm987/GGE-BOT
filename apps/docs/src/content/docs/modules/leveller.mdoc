@@ -1,0 +1,83 @@
+---
+title: Leveller
+description: List Robber Baron towers and the bot levels them up, one after another, until each reaches the tower level you set.
+appRoute: /a/:accountId/offense/leveller
+plugin: attackLeveller
+sources:
+  - packages/bot-core/plugins/attack/attackLeveller.js
+  - packages/bot-core/levellerQueue.js
+  - packages/bot-core/towers.js
+  - packages/contracts/src/modules.ts
+---
+
+{% icon id="stone-tower" size=32 /%}Want a few strong towers near your castle? The Leveller {% term id="module" %}module{% /term %} takes the {% term id="robber-baron" %}Robber Baron{% /term %} towers you list and attacks them, one tower after another, until each reaches the level you set.
+
+{% terms_on_page /%}
+
+A tower gains levels when you beat it. The higher the level, the more wins the next level needs.
+
+The Leveller is an attack {% term id="plugin" %}plugin{% /term %}, so it counts toward your {% term id="attack-cap" %}attack cap{% /term %}.
+
+## How it works {% #how-it-works %}
+
+1. The bot takes the first tower in **Towers to attack, in order** that is below **Tower level to reach**.
+2. It sends one attack and waits until it lands. Only then does it look at the tower again, so it always knows the tower's level before the next attack.
+3. When the tower can't be attacked yet, it waits. With **Use time skips** on, it spends {% term id="time-skip" %}time skips{% /term %} instead, but only when you have enough to skip the whole wait.
+4. When the tower reaches the level, the bot starts on the next one.
+5. When every tower is done, the status says so. Add a tower or raise the level, and the bot goes on by itself.
+
+Only one attack is on its way at a time. The status shows the tower, its level, and how many more wins it needs.
+
+## List the towers {% #towers %}
+
+Add a row for each tower with its X and Y position on the map. The order of the rows is the order of the work. Move a row to change it.
+
+All the towers must be in one {% term id="kingdom" %}kingdom{% /term %}, the one your **Castle to attack from** is in. Left empty, that is your {% term id="main-castle" %}main castle{% /term %} in the {% term id="great-empire" %}Great Empire{% /term %}. {% term id="storm-islands" %}Storm Islands{% /term %} has no Robber Baron towers.
+
+If a row has no tower at its position, the [logs](/war-room/logs/) say so and the bot goes on with the next row. It looks again every 30 minutes.
+
+## How high a tower goes {% #levels %}
+
+Each kingdom has its own top level. If you set a higher level, the bot stops at the top level.
+
+| Kingdom | First level | Top level | Wins from the first to the top level |
+| --- | --- | --- | --- |
+| Great Empire | 1 | 81 | 845 |
+| Burning Sands | 35 | 61 | 112 |
+| Everwinter Glacier | 20 | 51 | 154 |
+| Fire Peaks | 45 | 71 | 112 |
+
+Level 70 in the Great Empire needs 648 wins from the first level.
+
+## When it stops by itself {% #stops %}
+
+- **Your army loses 3 attacks in a row on one tower.** The army is too weak for that level. Make it stronger before you go on. An attack you call back in the game counts as lost.
+- **The game refuses 10 attacks in 24 hours.** The bot stops to protect your account. After each refusal it leaves the tower alone for 5 minutes.
+
+The bot goes on when you change a setting of the Leveller, or after 24 hours. Stopping and starting the bot does not end the stop.
+
+## With Towers on too {% #with-towers %}
+
+[Towers](/modules/towers/) leaves the towers on the Leveller's list alone while they are below the level you set. When a tower reaches that level, Towers may attack it again.
+
+## Settings {% #settings %}
+
+To change these settings, [open the account](/war-room/dashboard/#open-account) and choose {% ui key="client:automation.group.attacks" /%} in its sidebar, then the {% ui key="client:modules.leveller.name" /%} tab. See [how a module's settings work](/modules/#open-settings).
+
+{% settings plugin="attackLeveller" /%}
+
+## Tips {% #tips %}
+
+{% aside type="tip" id="leveller-start-near" %}
+Start with one tower near your castle. Short marches mean more wins a day.
+{% /aside %}
+
+- The army must win at the level you want to reach, not only at the tower's level now. Write your own {% term id="wave" %}waves{% /term %} for high levels.
+- The Leveller does not buy {% term id="tool" %}tools{% /term %}. Keep the {% term id="source-castle" %}source castle{% /term %} stocked with [Recruit, tools and heal](/modules/recruit-tools-heal/).
+
+## Related errors {% #errors %}
+
+- [PLUGIN_ATTACK_CAP](/errors/#plugin-attack-cap): the settings do not save because too many attack plugins are on.
+- [PLUGIN_OPTION_CASTLE](/errors/#plugin-option-castle): **Castle to attack from** names a castle the account no longer has.
+- [PLUGIN_OPTION_ARMY](/errors/#plugin-option-army): the army setting can't be read.
+- [CASTLE_LOCKED](/errors/#castle-locked): Alert and autostation is moving the castle's troops, so no attack leaves it for now.

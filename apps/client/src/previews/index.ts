@@ -4,7 +4,6 @@ import { coinFarmer } from "./coinFarmer.ts"
 import { equipmentManager } from "./equipmentManager.ts"
 import type { Preview } from "./fields.ts"
 import { influenceFarming } from "./influenceFarming.ts"
-import { leveller } from "./leveller.ts"
 import { mpBuilder } from "./mpBuilder.ts"
 import { outerRealms } from "./outerRealms.ts"
 import { recruiter } from "./recruiter.ts"
@@ -15,7 +14,6 @@ import { recruiter } from "./recruiter.ts"
  */
 export const PREVIEWS: Readonly<Record<string, Preview>> = {
     "castle-manager": castleManager,
-    "leveller": leveller,
     "coin-farmer": coinFarmer,
     "bth-blacksmith": bthBlacksmith,
     "influence-farming": influenceFarming,

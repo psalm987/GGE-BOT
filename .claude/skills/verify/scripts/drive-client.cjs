@@ -1582,7 +1582,7 @@ async function driveSidebar(page) {
     await axe(page, "sidebar and module page 1440")
     await page.screenshot({ path: `${out}/60-sidebar-1440.png` })
 
-    await sidebar(page, "Leveller")
+    await sidebar(page, "Castle manager")
     await page.getByRole("link", { name: "Ask for it" }).waitFor()
     await page.getByText("Coming soon", { exact: true }).first().waitFor()
     assert(await page.getByRole("switch").count() === 0, "a coming-soon page has no switches")
@@ -1593,14 +1593,14 @@ async function driveSidebar(page) {
     const calls = []
     const onRequest = request => { if (request.url().includes("/rpc/")) calls.push(new URL(request.url()).pathname) }
     page.on("request", onRequest)
-    await sidebar(page, "Leveller")
-    await page.getByText("Tower level to reach", { exact: true }).waitFor()
+    await sidebar(page, "Castle manager")
+    await page.getByText("Repairs", { exact: true }).waitFor()
     assert(await page.locator(".gge-panel").getByText("Coming soon", { exact: true }).count() === 1 && await page.locator(".gge-panel form").count() === 1, "a coming-soon page with a preview shows its Coming soon banner and a form")
     const controls = page.locator(".gge-panel form").locator("input, button, textarea, select")
     const enabled = await controls.evaluateAll(list => list.filter(el => !el.disabled).map(el => el.getAttribute("aria-label") ?? el.id ?? el.tagName))
     assert((await controls.count()) >= 5 && enabled.length === 0, `every control of the preview is disabled (${await controls.count()} controls, enabled: ${enabled.join(", ") || "none"})`)
     assert(await page.getByRole("switch").count() === 0 && await page.locator(DIRTY_FOOTER).count() === 0, "the preview has no switch and no save bar")
-    const interval = page.getByLabel("Tower level to reach")
+    const interval = page.getByLabel("Wall level", { exact: true })
     const intervalBefore = await interval.inputValue()
     await interval.click({ force: true })
     await page.keyboard.type("9")
@@ -1609,12 +1609,12 @@ async function driveSidebar(page) {
     page.off("request", onRequest)
     assert(calls.every(path => !path.includes("/plugins/") && !/virtualPresets\/(create|update|remove)/.test(path) && !path.includes("accounts/update")), `the preview page calls no plugin endpoint and writes no preset or setting (it may read the preset list for its disabled army fields) (${[...new Set(calls)].join(", ") || "none"})`)
     await axe(page, "coming soon preview 1440")
-    await page.screenshot({ path: `${out}/62-leveller-preview-1440.png` })
+    await page.screenshot({ path: `${out}/62-castle-manager-preview-1440.png` })
     const { PREVIEWS } = await import(path.join(__dirname, "../../../../apps/client/src/previews/index.ts"))
     const english = require("../../../../packages/i18n/catalogs/en/client.json")
     let previews = 0
     const eventWorlds = ["coin-farmer", "bth-blacksmith", "influence-farming", "recruiter", "equipment-manager", "or-storms", "mp-builder"]
-    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => id !== "leveller" && !eventWorlds.includes(id))) {
+    for (const [id, preview] of Object.entries(PREVIEWS).filter(([id]) => !eventWorlds.includes(id))) {
         const name = english[`modules.${id}.name`]
         await sidebar(page, name)
         // The page before also has a form, so only this module's own text says the new page is up.
@@ -1632,14 +1632,12 @@ async function driveSidebar(page) {
         await page.screenshot({ path: `${out}/63-preview-${label.toLowerCase().replace(/[^a-z]+/g, "-")}-1440.png` })
         previews += 1
     }
-    const others = Object.keys(PREVIEWS).filter(id => id !== "leveller" && !eventWorlds.includes(id)).length
+    const others = Object.keys(PREVIEWS).filter(id => !eventWorlds.includes(id)).length
     assert(previews === others && others > 0, `the sweep opened the ${others} other previews (${previews})`)
-    await sidebar(page, "Castle manager")
-    await page.getByText("Repairs", { exact: true }).waitFor()
     await sidebar(page, "Leveller")
     await page.getByText("Tower level to reach", { exact: true }).waitFor()
-    assert(await page.getByLabel("Tower level to reach").inputValue() === "70" && await page.getByLabel(/^Stop if the game keeps refusing/).isChecked(),
-        "moving from one preview to another shows the new form's own defaults: Tower level to reach 70 and the refusal stop checked")
+    assert(await page.getByLabel("Tower level to reach").first().inputValue() === "70" && await page.locator(".gge-panel").getByRole("switch").first().isEnabled() && await page.locator(".gge-panel").getByText("Coming soon", { exact: true }).count() === 0,
+        "Leveller is a live module: its own switch, Tower level to reach 70 and no Coming soon")
     console.log(`ok: sweep: ${previews} previews`)
 
     await page.goto(`${CLIENT_URL}/?account=${ironhold.id}&plugin=attackKhan`)
@@ -2520,7 +2518,7 @@ async function driveGroupPages(page) {
         await page.getByRole("heading", { name: "Offense", level: 1 }).waitFor()
         assert(await tabNamed(page, "Berimond", true).count() === 1 && pathOf() === `${base}/offense`, "Offense opens on its first tab, Berimond")
         const names = await tabs().getByRole("tab").allInnerTexts()
-        assert(names.at(-1)?.startsWith("Leveller") && /Soon/.test(names.at(-1)) && !/Soon/.test(names.at(-2)), `the module still to come is the last tab, tagged Soon (${names.slice(-2).join(", ")})`)
+        assert(names.some(name => name.startsWith("Leveller")) && !names.some(name => /Soon/.test(name)), `every Offense module is live, Leveller too (${names.join(", ")})`)
 
         await tabNamed(page, "Khan").click()
         await page.waitForURL(url => url.pathname === `${base}/offense/khan`)
@@ -2528,8 +2526,9 @@ async function driveGroupPages(page) {
         assert(await page.locator(".gge-panel-name").count() === 1, "Khan's tab shows Khan's settings in the page")
         assert(await page.locator(".gge-panel-head .ant-segmented").count() === 0, "Khan has no Simple and Advanced toggle")
 
-        await tabNamed(page, "Leveller").click()
-        await page.waitForURL(url => url.pathname === `${base}/offense/leveller`)
+        await page.goto(`${CLIENT_URL}${base}/account`)
+        await tabNamed(page, "Castle manager").click()
+        await page.waitForURL(url => url.pathname === `${base}/account/castle-manager`)
         await page.getByText("Coming soon", { exact: true }).first().waitFor()
         const soonSwitches = page.locator(".gge-preview").getByRole("switch")
         assert(await soonSwitches.count() === await page.locator(".gge-preview").locator("[role=switch]:disabled, [role=switch][aria-disabled=true]").count() && await page.locator(DIRTY_FOOTER).count() === 0,

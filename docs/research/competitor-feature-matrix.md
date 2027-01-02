@@ -63,7 +63,7 @@ Nobody has a self-serve checkout. Payment and a free trial are an open opportuni
 | Feature | C | S | B | E | GGE-BOT | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|---|
 | Robber-baron / kingdom tower attacks | ● | ◑ | ● | ● | ✅ | `plugins/attack/attackBarrons*.js`, 4 kingdoms. Missing: scan radius with a preview of towers in range (C: up to 1,820 tiles; E: ±X/Y), waves up to 30 (C), "maiden-supported only" (C). |
-| Force-level towers | ● | ◑ | | ● | 🟡 | `upgradeTowers` option in the baron plugins (E has the same option). No separate levelling mode. S Leveller: an X,Y tower queue, a target level, and the victories needed. |
+| Force-level towers | ● | ◑ | | ● | ✅ | `attackLeveller.js`: an ordered X,Y tower list and a target level. `upgradeTowers` in the baron plugins spends skips on towers below their top level (E has the same option). S Leveller: an X,Y tower queue, a target level, and the victories needed. |
 | Kingdom fortresses (Glacier / Sands / Peaks) | ● | ● | ● | ● | 🟡 | `attackFortresses*.js` exposes only `commanderWhiteList`. Missing: per-kingdom hit limits (S), per-kingdom presets (S, B), distance (B), automatic Direwolf buying (C), picking the fastest commander per fort (C). There is no Great Empire fortress plugin. |
 | Reserve commander for a fort that is about to free up | | ● | ● | | ❌ | The commander pool (`plugins/commander.js`) has no reservation. |
 | Nomad / Samurai camps | ● | ● | | ● | ✅ | `attackNomads.js`, `attackSamurai.js`: difficulty, score shutoff, chests. Missing: advisor attacks (C "Auto Advisor", S Berimond-style seeding), skip mode on one camp at fixed coordinates (S), camp levelling (C). |

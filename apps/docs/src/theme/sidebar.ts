@@ -13,6 +13,7 @@ export const sidebar: Group[] = [
             { slug: "modules/berimond" },
             { slug: "modules/rift-raid" },
             { slug: "modules/towers" },
+            { slug: "modules/leveller" },
             { slug: "modules/nom-sam-daimyo" },
             { slug: "modules/storms" },
             { slug: "modules/fortress" },
