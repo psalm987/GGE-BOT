@@ -1,12 +1,13 @@
 import { ReloadOutlined } from "@ant-design/icons"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
-import { Button, Flex, Table, Typography } from "antd"
+import { Button, Flex, Typography } from "antd"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { CrestEmpty, LogTerminal, RunsPanel, SigilStatus, messageOf, useLogText } from "@gge/ui"
 import { client, orpc } from "../api.ts"
 import { QueryError } from "./AdminPage.tsx"
+import { AdminTable } from "./AdminTable.tsx"
 import { ForceStopButton } from "./ForceStopButton.tsx"
 import { ProxySelect } from "./ProxySelect.tsx"
 
@@ -66,7 +67,7 @@ export function UserAccounts({ userId }: { userId: string }) {
             {!accounts.isPending && !accounts.error && rows.length === 0 ? (
                 <CrestEmpty title={t("userAccounts.emptyTitle")} hint={t("userAccounts.emptyHint")} />
             ) : (
-                <Table<Account> rowKey="id" loading={accounts.isPending} dataSource={rows} pagination={false} scroll={{ x: 860 }}
+                <AdminTable<Account> rowKey="id" loading={accounts.isPending} dataSource={rows} pagination={false} scroll={{ x: 860 }}
                     rowClassName={a => a.id === selected?.id ? "ant-table-row-selected" : ""}
                     columns={[
                         { title: tc("field.name"), dataIndex: "name", render: (n: string) => <Typography.Text strong>{n}</Typography.Text> },
@@ -75,7 +76,7 @@ export function UserAccounts({ userId }: { userId: string }) {
                         { title: tc("field.status"), key: "status", render: (_, a) => <SigilStatus state={a.status?.actualState} detail={a.status?.lastError} sleepingUntil={a.sleepingUntil} /> },
                         { title: t("userAccounts.proxy"), key: "proxy", width: 210, render: (_, a) => <ProxySelect account={a} /> },
                         {
-                            title: "", key: "actions", align: "right",
+                            title: "", key: "actions", fixed: "end", align: "right",
                             render: (_, a) => (
                                 <Flex gap={8} justify="flex-end" wrap>
                                     <Button aria-pressed={a.id === selected?.id} aria-label={t("userAccounts.showHistory", { name: a.name })} onClick={() => select(a.id)}>{t("userAccounts.runsAndLogs")}</Button>

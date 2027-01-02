@@ -1,6 +1,6 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { App, Button, Flex, Form, Input, InputNumber, Modal, Popconfirm, Switch, Table, Tag, Tooltip, Typography } from "antd"
+import { App, Button, Flex, Form, Input, InputNumber, Modal, Popconfirm, Switch, Tag, Tooltip, Typography } from "antd"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import { useState } from "react"
@@ -9,6 +9,7 @@ import { parseProxyUrl } from "@gge/contracts"
 import { CrestEmpty, messageOf, ParchmentCard } from "@gge/ui"
 import { client, orpc, queryClient } from "../api.ts"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { AdminTable } from "../components/AdminTable.tsx"
 
 dayjs.extend(relativeTime)
 
@@ -71,7 +72,7 @@ export function Proxies() {
                 {!proxies.isPending && !proxies.error && rows.length === 0 ? (
                     <CrestEmpty title={t("proxies.emptyTitle")} hint={t("proxies.emptyHint")} />
                 ) : (
-                    <Table<Proxy> rowKey="id" loading={proxies.isPending} dataSource={rows} pagination={false} scroll={{ x: 980 }}
+                    <AdminTable<Proxy> rowKey="id" loading={proxies.isPending} dataSource={rows} pagination={false} scroll={{ x: 980 }}
                         columns={[
                             { title: t("proxies.col.label"), dataIndex: "label", render: (label: string) => <Typography.Text strong>{label}</Typography.Text> },
                             { title: t("proxies.col.host"), dataIndex: "hostHint", render: (hint: string) => <Typography.Text code>{hint}</Typography.Text> },
@@ -94,7 +95,7 @@ export function Proxies() {
                                     : <Typography.Text type="secondary">{tc("value.none")}</Typography.Text>,
                             },
                             {
-                                title: "", key: "actions", align: "right",
+                                title: "", key: "actions", fixed: "end", align: "right",
                                 render: (_, p) => (
                                     <Flex gap={8} justify="flex-end">
                                         <Button icon={<EditOutlined />} aria-label={t("proxies.editLabel", { label: p.label })}

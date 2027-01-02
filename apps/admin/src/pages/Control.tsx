@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
-import { Flex, Input, Table, Tag, Typography } from "antd"
+import { Flex, Input, Tag, Typography } from "antd"
 import dayjs from "dayjs"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { AdminPlugin } from "@gge/contracts"
 import { ParchmentCard } from "@gge/ui"
 import { AdminPage, QueryError } from "../components/AdminPage.tsx"
+import { AdminTable } from "../components/AdminTable.tsx"
 import { BlockPluginButton, pluginsQuery, UnblockPluginButton, usePluginName } from "../components/PluginBlock.tsx"
 import { RunnerWarning } from "../components/RunnerWarning.tsx"
 
@@ -28,7 +29,7 @@ export function Control() {
                 <Input.Search allowClear placeholder={t("control.search")} aria-label={t("control.search")} style={{ width: 220 }} value={search} onChange={e => setSearch(e.target.value)} />
             }>
                 <Typography.Paragraph type="secondary">{t("control.intro")}</Typography.Paragraph>
-                <Table<AdminPlugin> rowKey="key" loading={plugins.isPending} dataSource={rows} pagination={false} scroll={{ x: 900 }}
+                <AdminTable<AdminPlugin> rowKey="key" loading={plugins.isPending} dataSource={rows} pagination={false} scroll={{ x: 900 }}
                     columns={[
                         {
                             title: t("problems.plugin"), key: "plugin",
@@ -47,7 +48,7 @@ export function Control() {
                             ),
                         },
                         {
-                            title: "", key: "actions", align: "right",
+                            title: "", key: "actions", fixed: "end", align: "right",
                             render: (_, p) => <Flex gap={8} justify="end">{p.blockable && <BlockPluginButton plugin={p} />}{p.block && <UnblockPluginButton plugin={p} />}</Flex>,
                         },
                     ]} />

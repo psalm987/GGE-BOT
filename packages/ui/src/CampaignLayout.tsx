@@ -75,7 +75,7 @@ export function CampaignLayout({ product, tagline, nav, activeKey, onNavigate, t
         <Layout style={{ minHeight: "100dvh" }}>
 {sidebar && !phone && (
                 <Layout.Sider breakpoint="lg" collapsedWidth={64} collapsed={collapsed} onCollapse={setCollapsed} width={232}
-                    className={grouped ? "gge-sider-grouped" : undefined}>
+                    className="gge-sider">
                     <div style={{ display: "flex", alignItems: "center", gap: 10, padding: collapsed && !phone ? "16px 12px" : "16px 20px", height: 64, flex: "none" }}>
                         <Crest size={28} title={product} />
                         {!collapsed && <Brand product={product} tagline={tagline} />}
