@@ -21,7 +21,7 @@ const SHOPS = {
         label: "Master Blacksmith", event: 116, BT: 0, TID: 116, firstTabs: ["sceatToken", "goldToken", "silverToken"], trust: { goldToken: "store" },
         automation: { plugin: "eventShopBlacksmith", tab: "sceatToken" },
     },
-    nomadKhan: { label: "Nomad and Khan shop", event: 94, BT: 0, TID: 94, trust: { khanTablet: "automation" }, automation: { plugin: "eventShopNomadKhan", tab: "khanTablet" } },
+    nomadKhan: { label: "Nomad and Khan shop", event: 94, BT: 0, TID: 94, trust: { khanTablet: "automation", khanMedal: "store" }, automation: { plugin: "eventShopNomadKhan", tab: "khanTablet" } },
     samurai: { label: "Samurai shop", event: 80, BT: 0, TID: 80, trust: {}, automation: { plugin: "eventShopSamurai", tab: "samuraiToken" } },
     kingsMarket: { label: "King's Market" },
 }
@@ -35,21 +35,23 @@ function tabOf(shopId, currency) {
 }
 
 /**
- * A service is hired or extended with `cmd` and `params`. `running` is its `ID` in the `BO` list of `boi`. Both are
- * undefined until a live hire shows them. `trust` is as on a tab.
+ * A service is hired or extended with `cmd` and `params`. `running` is its `ID` in the `BO` list of `boi`. `trust` is
+ * as on a tab. Live hires showed the food overseer, the marauder, the tax collector and the drill instructor. The
+ * other overseers send the food overseer's request with their own `T`, as the client does.
  */
-const service = (cmd, row) => ({ cmd, params: undefined, running: undefined, trust: "readOnly", ...row })
+const overseer = id => ({ cmd: "ovs", params: { T: id, PO: -1 }, running: id, trust: "store" })
+const specialist = (cmd, id) => ({ cmd, params: { PO: -1 }, running: id, trust: "store" })
 
 const SERVICES = {
-    marauder: service("bms"),
-    food: service("ovs", { params: { T: 2, PO: -1 }, running: 2, trust: "store" }),
-    stone: service("ovs"),
-    wood: service("ovs"),
-    mead: service("ovs"),
-    beef: service("ovs"),
-    honey: service("ovs"),
-    taxCollector: service("btx"),
-    drillInstructor: service("bis"),
+    marauder: specialist("bms", 6),
+    food: overseer(2),
+    stone: overseer(1),
+    wood: overseer(0),
+    mead: overseer(4),
+    beef: overseer(5),
+    honey: overseer(3),
+    taxCollector: specialist("btx", 8),
+    drillInstructor: specialist("bis", 10),
 }
 
 module.exports = { TRUST, trusts, SHOPS, SERVICES, tabOf }

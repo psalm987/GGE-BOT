@@ -11,5 +11,37 @@
       "cmd": "sbp", "result": 0,
       "payload": { "gcu": { "C1": 1000150, "C2": 200000 }, "cpi": { "APM": 0, "TPM": 0 }, "gui": { "I": [[664, 5]] }, "grc": { "AID": 1000001, "KID": 0 }, "PID": 3204, "AMT": 1 }
     }
+  },
+  "nomad_khan_buy_khan_medal_tab": {
+    "note": "Khan medal merchant tab of the Nomad window. Package 3298 (costKhanMedal 7, addKhanTablet 1), one pack. Both new balances are pushed before the reply.",
+    "send": { "cmd": "sbp", "payload": { "PID": 3298, "BT": 0, "TID": 94, "AMT": 1, "KID": 0, "AID": -1, "PC2": -1, "BA": 0, "PWR": 0, "_PO": -1 } },
+    "pushes": [
+      { "cmd": "gcu", "result": 0, "payload": { "C1": 1000000, "C2": 200000 } },
+      { "cmd": "sce", "result": 0, "payload": [["KM", 4287]] },
+      { "cmd": "sce", "result": 0, "payload": [["KT", 514633]] }
+    ],
+    "reply": {
+      "cmd": "sbp", "result": 0,
+      "payload": { "gcu": { "C1": 1000000, "C2": 200000 }, "cpi": { "APM": 0, "TPM": 0 }, "gui": { "I": [[664, 1]] }, "grc": { "AID": 1000001, "KID": 0 }, "PID": 3298, "AMT": 1 }
+    }
+  },
+  "hire_note": "First hires in the King's Market, in this order, on an account that asks for a confirmation above 50 rubies. Each first request is answered 440 and buys nothing; the client sends it again with the price once the player confirms. The drill instructor was on the 65% sale of event 75. Its reply also carried a gpa block, left out here.",
+  "hire_drill_instructor": {
+    "ask": { "cmd": "bis", "payload": { "PO": -1 } },
+    "confirm": { "cmd": "bis", "result": 440, "payload": { "PO": -1, "CC2T": 347 } },
+    "send": { "cmd": "bis", "payload": { "cmdID": "bis", "PO": -1, "CC2T": 347 } },
+    "reply": { "cmd": "bis", "result": 0, "payload": { "boi": { "BO": [{ "PC": 0, "ID": 10, "RT": 604800 }], "PA": 0, "PT": -1, "SU": [-1, -1, 0, 0, 0], "ST": [-1, -1, 0, 0, 0], "bfs": { "T": -1, "RT": 0 } } } }
+  },
+  "hire_tax_collector": {
+    "ask": { "cmd": "btx", "payload": { "PO": -1 } },
+    "confirm": { "cmd": "btx", "result": 440, "payload": { "PO": -1, "CC2T": 750 } },
+    "send": { "cmd": "btx", "payload": { "cmdID": "btx", "PO": -1, "CC2T": 750 } },
+    "reply": { "cmd": "btx", "result": 0, "payload": { "txi": { "TX": { "TT": 0, "RT": -3892602, "EM": 15, "IB": 1, "PO": 30, "VB": 0 } }, "boi": { "BO": [{ "PC": 0, "ID": 8, "RT": 604800 }, { "PC": 0, "ID": 10, "RT": 604757 }], "PA": 0, "PT": -1, "SU": [-1, -1, 0, 0, 0], "ST": [-1, -1, 0, 0, 0], "bfs": { "T": -1, "RT": 0 } } } }
+  },
+  "hire_marauder": {
+    "ask": { "cmd": "bms", "payload": { "PO": -1 } },
+    "confirm": { "cmd": "bms", "result": 440, "payload": { "PO": -1, "CC2T": 990 } },
+    "send": { "cmd": "bms", "payload": { "cmdID": "bms", "PO": -1, "CC2T": 990 } },
+    "reply": { "cmd": "bms", "result": 0, "payload": { "boi": { "BO": [{ "PC": 0, "ID": 6, "RT": 604800 }, { "PC": 0, "ID": 8, "RT": 604716 }, { "PC": 0, "ID": 10, "RT": 604673 }], "PA": 0, "PT": -1, "SU": [-1, -1, 0, 0, 0], "ST": [-1, -1, 0, 0, 0], "bfs": { "T": -1, "RT": 0 } } } }
   }
 }

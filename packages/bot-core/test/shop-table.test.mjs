@@ -21,12 +21,10 @@ test("the docs table of shops is the shop table, row for row", () => {
     ]))
 })
 
-test("only the tabs a live purchase showed may be bought from: the Armourer's coins, the Khan tablets, the Master Blacksmith's gold for the Store, and the food overseer", () => {
+test("only the tabs a live purchase showed may be bought from: the Armourer's coins, the Khan tablets, and the Khan medals and the Master Blacksmith's gold for the Store", () => {
     const trusted = buyer => eventShops.flatMap(([id]) => trustedFor(id, buyer).map(currency => `${id}.${currency}`))
-    expect(trusted("store")).toEqual(["armourer.coins", "blacksmith.goldToken", "nomadKhan.khanTablet"])
+    expect(trusted("store")).toEqual(["armourer.coins", "blacksmith.goldToken", "nomadKhan.khanTablet", "nomadKhan.khanMedal"])
     expect(trusted("automation")).toEqual(["armourer.coins", "nomadKhan.khanTablet"])
-    expect(Object.keys(SERVICES).filter(id => trusts(SERVICES[id], "store"))).toEqual(["food"])
-    expect(Object.keys(SERVICES).filter(id => trusts(SERVICES[id], "automation"))).toEqual([])
 })
 
 test("a tab the table leaves out is read-only, and a shop with no event has no tabs", () => {

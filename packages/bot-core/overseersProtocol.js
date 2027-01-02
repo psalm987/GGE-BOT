@@ -9,8 +9,8 @@
  * - A private offer, a VIP account or a sale on all rubies can make the client's price lower. The bot reads none of
  *   those, so its price is the most the game takes.
  * - `ovs {T, PO}` hires a production overseer. A live purchase showed it for the food overseer, and the client sends
- *   the same for the other five. The marauder, the drill instructor and the tax collector have requests of their own
- *   that no live purchase has shown, so `hire` answers undefined for them.
+ *   the same for the other five. The marauder, the tax collector and the drill instructor have requests of their own,
+ *   `{PO}` alone, each shown by a live hire.
  *
  * `readState(ask)` resolves to a Map of service id to `{ active, secondsLeft }`, or undefined when the game's answer
  * can't be read. `readOffers()` resolves to a Map of service id to `{ price, seconds, discount }`.
@@ -22,17 +22,17 @@ const SALE_EVENT = 75
 const RENEWAL_DISCOUNT = 10
 /** A sale this close to its end counts as over, so a hire never lands just after it at the full price. */
 const SALE_MARGIN_MS = 2 * 60_000
-/** Each service's id in the client's BoosterConst, which `BO`, `BID` and `ovs` share, and its full price in rubies. */
+/** Each service's id in the client's BoosterConst, which `BO`, `BID` and `ovs` share, its full price in rubies, and its own hire command if it has one. */
 const SERVICES = {
-    wood: { id: 0, price: 625, overseer: true },
-    stone: { id: 1, price: 625, overseer: true },
-    food: { id: 2, price: 625, overseer: true },
-    honey: { id: 3, price: 625, overseer: true },
-    mead: { id: 4, price: 625, overseer: true },
-    beef: { id: 5, price: 4900, overseer: true },
-    marauder: { id: 6, price: 990 },
-    taxCollector: { id: 8, price: 750 },
-    drillInstructor: { id: 10, price: 990 },
+    wood: { id: 0, price: 625 },
+    stone: { id: 1, price: 625 },
+    food: { id: 2, price: 625 },
+    honey: { id: 3, price: 625 },
+    mead: { id: 4, price: 625 },
+    beef: { id: 5, price: 4900 },
+    marauder: { id: 6, price: 990, cmd: "bms" },
+    taxCollector: { id: 8, price: 750, cmd: "btx" },
+    drillInstructor: { id: 10, price: 990, cmd: "bis" },
 }
 
 let seen
@@ -85,6 +85,8 @@ module.exports = {
     },
     hire({ id }) {
         const service = SERVICES[id]
-        return service?.overseer ? { cmd: "ovs", params: { T: service.id, PO: -1 } } : undefined
+        if (!service)
+            return undefined
+        return service.cmd ? { cmd: service.cmd, params: { PO: -1 } } : { cmd: "ovs", params: { T: service.id, PO: -1 } }
     },
 }

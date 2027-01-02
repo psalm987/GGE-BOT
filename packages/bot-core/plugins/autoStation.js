@@ -57,6 +57,8 @@ const ActionType = require("../actions.json")
 const { sendXT, waitForResult, xtHandler, events, playerInfo, botConfig, status } = require("../ggeBot.js")
 const { statusReporter, notifyOwner, reportAction } = require("../pluginStatus.js")
 const { lognormalDelay } = require("../timing.js")
+const { pause } = require("../pacing.js")
+const { confirmationOf } = require("../rubySpend.js")
 const { armyGap, ARMY_GAP_MAX_MS } = require("../armyGap.js")
 const { GATE_LENGTHS, openGateCost, setGatesPaidFor } = require("../openGate.js")
 const { HELP_HEAL, HELP_RECRUIT, inAlliance, mayStillBeHelped } = require("../allianceHelp.js")
@@ -1268,10 +1270,18 @@ async function pay(/** @type {Threat} */ threat, gate) {
         console.log("dryRunMos", JSON.stringify(request), " ", cost)
         return { outcome: "gates_opened", rubies: cost, loggedOnly: true }
     }
-    const reply = waitForResult("mos", REPLY_MS, (obj, result) => result != 0 || obj.CID == castle.id)
+    const answer = () => waitForResult("mos", REPLY_MS, (obj, result) => result != 0 || obj.CID == castle.id)
+    const reply = answer()
     await sendXT("mos", JSON.stringify(request))
     try {
-        const [obj, result] = await reply
+        let [obj, result] = await reply
+        const confirmation = confirmationOf("mos", request, cost, obj, result)
+        if (confirmation) {
+            await pause(800, 2000)
+            const confirmed = answer()
+            await sendXT("mos", JSON.stringify(confirmation))
+            ;[obj, result] = await confirmed
+        }
         if (result != 0) {
             console.warn("stationGateRefused", err[result] ?? result)
             return

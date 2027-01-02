@@ -27,6 +27,7 @@ const ActionType = require("../actions.json")
 const err = require("../err.json")
 const { ask, chore } = require("../chores.js")
 const { boxMullerRandom, pause } = require("../pacing.js")
+const { askSpend } = require("../rubySpend.js")
 const { statusReporter, reportAction } = require("../pluginStatus.js")
 const { pluginMemory } = require("../pluginMemory.js")
 const kingsMarket = require("../overseersProtocol.js")
@@ -186,7 +187,7 @@ async function buy(setting, offer, state, request, active) {
 
     ledger = addSpend(ledger, Date.now(), offer.price)
     memory.set("ledger", ledger)
-    const { result } = await ask(request.cmd, request.params)
+    const { result } = await askSpend(request.cmd, request.params, offer.price)
     if (result === undefined) {
         record(setting.id, "notVerified", "noReply", offer.price, offer.discount)
         console.warn("overseersNotVerified", nameKey(setting.id))
