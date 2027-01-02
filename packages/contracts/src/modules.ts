@@ -142,7 +142,7 @@ export const MODULES: readonly ModuleDef[] = [
         kingdoms: [0, 1, 2, 3],
         global: { accountCap: true as const, each: "kingdoms" as const, dailyCapOption: "maxPerDay", soon: ["lootPriority", "stopAfterDefeat", "speedBonus"] },
     },
-    soon("leveller", "attacks", "rank-3"),
+    live("leveller", "attacks", "rank-3", ["attackLeveller"]),
     {
         ...live("nom-sam-daimyo", "attacks", "cloaked-figure-on-horseback", ["attackNomads", "attackSamurai", "attackDaimyo"], "per-plugin"),
         global: { accountCap: true as const, each: "events" as const, soon: ["stopAfterDefeat"] },

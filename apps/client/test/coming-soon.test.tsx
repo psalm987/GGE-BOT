@@ -29,14 +29,14 @@ const settings = (options: { type: string }[]) => options.filter(def => def.type
 
 describe("a coming-soon module with a preview", () => {
     test("says it is coming soon before it shows the form", () => {
-        const html = page("leveller")
+        const html = page("castle-manager")
         expect(html).toContain(client["module.soon.tag"])
         expect(html).toContain(client["module.soon.preview"])
         expect(html.indexOf(client["module.soon.preview"])).toBeLessThan(html.indexOf("<form"))
     })
 
     test("renders every control disabled, with no save bar", () => {
-        const html = page("leveller")
+        const html = page("castle-manager")
         const all = controls(html)
         expect(all.length).toBeGreaterThan(4)
         expect(all.filter(tag => !/\sdisabled(?=[\s=>])/.test(tag))).toEqual([])
@@ -44,14 +44,14 @@ describe("a coming-soon module with a preview", () => {
     })
 
     test("labels its options in words, never as a raw key", () => {
-        const html = page("leveller")
-        for (const key of ["previews.leveller.targetLevel", "previews.leveller.stopOnRefusals"])
+        const html = page("castle-manager")
+        for (const key of ["previews.castleManager.wallLevel", "previews.castleManager.repairFirst"])
             expect(html).toContain(client[key as keyof typeof client])
-        expect(html).not.toMatch(/previews\.leveller|>dryRun<|>sourceCastle</)
+        expect(html).not.toMatch(/previews\.castleManager|>wallLevel<|>repairFirst</)
     })
 
     test("does not ask for a bot start to list castles, as there is no account", () => {
-        expect(page("leveller")).not.toContain(client["plugins.castle.none"])
+        expect(page("castle-manager")).not.toContain(client["plugins.castle.none"])
     })
 
     test("stays a module with no plugins, so the runner has nothing to run", () => {

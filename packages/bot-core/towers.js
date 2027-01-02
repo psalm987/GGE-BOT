@@ -12,6 +12,14 @@ const TOWER_FILTERS = ["all", "maxed", "notMaxed"]
 /** A tower's level from how often it has been beaten, which is all the map says about it. */
 const towerLevel = (victories, kingdomID) => Math.floor(1.9 * Math.pow(victories, .555)) + (BASE_LEVELS[kingdomID] ?? 0)
 
+/** The fewest victories that bring a kingdom's tower to `level`. */
+function victoriesFor(level, kingdomID) {
+    let victories = 0
+    while (towerLevel(victories, kingdomID) < level)
+        victories++
+    return victories
+}
+
 const FILTERS = {
     all: () => true,
     maxed: (level, top) => level >= top,
@@ -105,4 +113,4 @@ function horseByDistance(distance, threshold, feathers) {
 }
 
 module.exports = {
-    RollingWindow, readHistory, addToHistory, DAY, HOUR, GAME_DAILY_ATTACKS, toolsIn, horseByDistance, TOP_LEVELS, BASE_LEVELS, TOWER_FILTERS, towerLevel, matchesFilter, tilesApart, marchDistance, pickSourceCastle, castleName }
+    RollingWindow, readHistory, addToHistory, DAY, HOUR, GAME_DAILY_ATTACKS, toolsIn, horseByDistance, TOP_LEVELS, BASE_LEVELS, TOWER_FILTERS, towerLevel, victoriesFor, matchesFilter, tilesApart, marchDistance, pickSourceCastle, castleName }

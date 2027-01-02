@@ -28,6 +28,28 @@ const AUTO_BUY_RECHECK_MS = 5 * 60_000
 const WIDEN_STEP = 10
 const WAVE_COUNTS = ["All waves", "1 wave", "2 waves", "3 waves", "4 waves"]
 
+/** The options that say which army a tower attack sends, as `buildTowerAttack` reads them. */
+const towerArmyOptions = attackWaves => [
+    ...armyOptions(AUTOFILL),
+    { type: "Label", key: "attackSettings", army: "autofill" },
+    {
+        type: "Select", key: "tools", selection: ["No tools", "Ladders only", "Ladders, rams and mantlets"], default: 1, army: "autofill",
+        legacy: { from: { useWallTools: true, useShields: false }, cases: [[{ useWallTools: false }, 0], [{ useShields: true }, 2]], otherwise: 1 },
+    },
+    {
+        type: "Select", key: "attackWaves", selection: WAVE_COUNTS, default: attackWaves, army: "autofill",
+        legacy: { from: { attackWaves: "" }, cases: [1, 2, 3, 4].map(waves => [{ attackWaves: String(waves) }, waves]), otherwise: 0 },
+    },
+    { type: "Number", key: "minTroops", min: 0, max: 5000, unit: "troops", default: 0, army: "autofill" },
+    { type: "Checkbox", key: "useDogs", default: false, army: "autofill" },
+    { type: "Checkbox", key: "attackLeft", default: false, army: "autofill" },
+    { type: "Checkbox", key: "attackMiddle", default: false, army: "autofill" },
+    { type: "Checkbox", key: "attackRight", default: false, army: "autofill" },
+    { type: "Checkbox", key: "attackCourtyard", default: false, army: "autofill" },
+    unitOrderOption(),
+    supplyOption(SUPPLY_SWITCHES),
+]
+
 /**
  * The options of every robber baron plugin, for the kingdom `kingdom`. `attackWaves` is the kingdom's default wave
  * count; 0 sends every wave. The `legacy` rules read what the horse, tool and wave options held before they were Selects.
@@ -52,24 +74,7 @@ const baronOptions = ({ kingdom, attackWaves = 0 }) => [
     { type: "Checkbox", key: "deleteReports", default: false },
     ...require("../../commanderOptions.js").commanderOptions(),
     { type: "SkipTypes", key: "skipTypes", default: null },
-    ...armyOptions(AUTOFILL),
-    { type: "Label", key: "attackSettings", army: "autofill" },
-    {
-        type: "Select", key: "tools", selection: ["No tools", "Ladders only", "Ladders, rams and mantlets"], default: 1, army: "autofill",
-        legacy: { from: { useWallTools: true, useShields: false }, cases: [[{ useWallTools: false }, 0], [{ useShields: true }, 2]], otherwise: 1 },
-    },
-    {
-        type: "Select", key: "attackWaves", selection: WAVE_COUNTS, default: attackWaves, army: "autofill",
-        legacy: { from: { attackWaves: "" }, cases: [1, 2, 3, 4].map(waves => [{ attackWaves: String(waves) }, waves]), otherwise: 0 },
-    },
-    { type: "Number", key: "minTroops", min: 0, max: 5000, unit: "troops", default: 0, army: "autofill" },
-    { type: "Checkbox", key: "useDogs", default: false, army: "autofill" },
-    { type: "Checkbox", key: "attackLeft", default: false, army: "autofill" },
-    { type: "Checkbox", key: "attackMiddle", default: false, army: "autofill" },
-    { type: "Checkbox", key: "attackRight", default: false, army: "autofill" },
-    { type: "Checkbox", key: "attackCourtyard", default: false, army: "autofill" },
-    unitOrderOption(),
-    supplyOption(SUPPLY_SWITCHES),
+    ...towerArmyOptions(attackWaves),
     { type: "Label", key: "armourySettings", army: "autofill" },
     { type: "Checkbox", key: "autoBuy", default: false, army: "autofill" },
     { type: "Number", key: "autoBuyMin", min: 0, max: 100_000, step: 100, unit: "tools", default: 1000, army: "autofill", showWhen: { key: "autoBuy", in: [1] } },
@@ -78,7 +83,7 @@ const baronOptions = ({ kingdom, attackWaves = 0 }) => [
 const baronChecks = require("../../commanderOptions.js").commanderChecks
 
 if (require("node:worker_threads").isMainThread)
-    return module.exports = { hidden: true, baronOptions, baronChecks }
+    return module.exports = { hidden: true, baronOptions, baronChecks, towerArmyOptions }
 
 const pretty = require("pretty-time")
 
@@ -106,6 +111,7 @@ const { TOWER_FILTERS, towerLevel, matchesFilter, marchDistance, tilesApart, pic
 const { boxMullerRandom, sleep } = require("../../pacing.js")
 const { topUp } = require("../../armourer.js")
 const { pluginMemory } = require("../../pluginMemory.js")
+const { levellerHas } = require("../../levellerQueue.js")
 const err = require("../../err.json")
 const minTroopCount = 80
 const troopBlackList = [277]
@@ -141,6 +147,172 @@ const COINS_WAIT_MS = 10 * 60_000
 /** After handing a commander to a kingdom with a clearly shorter trip, the plugin waits this long, or until it is handed one itself. */
 const HANDED_OVER_WAIT_MS = 5_000
 
+/**
+ * The `cra` frame of one attack on a tower of `level`, filled from the castle's stock as `options` ask: the waves of
+ * `army`, or autofill. Throws NO_MORE_TROOPS when autofill finds too few troops.
+ */
+function buildTowerAttack({ kingdomID, castle, areaInfo, lord, level, army, options, horse }) {
+    const toolSet = choice(TOOL_SETS, options.tools, "ladders")
+    const useWallTools = toolSet != "none"
+    const useShields = toolSet == "all"
+    const autofill = parseAutofill(options)
+    const troopFloor = Math.max(minTroopCount, Number(options.minTroops) || 0)
+    const commanderStats = lord.getEffects(areaInfo.type)
+    const hasShieldMadiens = commanderStats.AttackSupportUnits
+    if (army.mode == "waves") {
+        const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, horse, commanderStats.additionalWaves)
+        fillFromPlan(attackInfo, army.waves, castle.unitInventory, {
+            flankUnits: getAmountSoldiersFlank(level, commanderStats.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, commanderStats.attackUnitAmountFront),
+            flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
+            courtyard: hasShieldMadiens ? 0 : courtyardRoom(level, commanderStats),
+        }, { kingdom: kingdomID, areaType: areaInfo.type })
+        return attackInfo
+    }
+
+    const attackerMeleeTroops = []
+    const attackerRangeTroops = []
+    const attackerShieldTools = []
+    const attackerWallTools = []
+    const attackerGateTools = []
+
+    for (let i = 0; i < castle.unitInventory.length; i++) {
+        const unit = castle.unitInventory[i]
+        if (unit.amount <= 0)
+            continue
+
+        if (unit.unitInfo.toolCategory &&
+            unit.unitInfo.usageEventID == undefined &&
+            unit.unitInfo.allowedToAttack == undefined &&
+            unit.unitInfo.typ == 'Attack' &&
+            unit.unitInfo.amountPerWave == undefined) {
+            if (unit.unitInfo.wallBonus)
+                attackerWallTools.push(unit)
+            else if (unit.unitInfo.gateBonus)
+                attackerGateTools.push(unit)
+            else if (unit.unitInfo.defRangeBonus)
+                attackerShieldTools.push(unit)
+        }
+        else if (unit.unitInfo.fightType == 0 &&
+            unit.unitInfo.beefSupply == undefined) {
+            if (!eats(autofill.supply, unit.unitInfo))
+                continue
+            if (!options.useDogs && unit.unitInfo.wodID == 277)
+                continue
+            if (options.useDogs && unit.unitInfo.wodID != 277)
+                continue
+            if (unit.unitInfo.role == "melee")
+                attackerMeleeTroops.push(unit)
+            else if (unit.unitInfo.role == "ranged")
+                attackerRangeTroops.push(unit)
+        }
+    }
+
+    orderUnits(attackerMeleeTroops, autofill.unitOrder)
+    orderUnits(attackerRangeTroops, autofill.unitOrder)
+
+    let allTroopCount = 0
+
+    attackerRangeTroops.forEach(e => allTroopCount += e.amount)
+    attackerMeleeTroops.forEach(e => allTroopCount += e.amount)
+
+    if (allTroopCount < troopFloor)
+        throw "NO_MORE_TROOPS"
+
+    attackerWallTools.sort((a, b) =>
+        Number(a.unitInfo.wallBonus) - Number(b.unitInfo.wallBonus))
+
+    attackerShieldTools.sort((a, b) =>
+        Number(a.unitInfo.defRangeBonus) - Number(b.unitInfo.defRangeBonus))
+
+    attackerGateTools.sort((a, b) =>
+        Number(a.unitInfo.gateBonus) - Number(b.unitInfo.gateBonus))
+    // The front's second slot takes rams once the tools setting asks for them, and shields while the castle has none.
+    const sendRams = useShields && attackerGateTools.some(unit => unit.amount > 0)
+    const frontTools = i => i == 0 ? attackerWallTools : i == 1 && sendRams ? attackerGateTools : attackerShieldTools
+
+    const autoConfigure = !(options.attackLeft || options.attackRight || options.attackMiddle)
+    const attackLeft = autoConfigure || options.attackLeft
+    const attackRight = autoConfigure || options.attackRight
+    const attackMiddle = autoConfigure || options.attackMiddle
+    const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, Number(options.attackWaves), horse, commanderStats.additionalWaves)
+    const maxTroopFront = getAmountSoldiersFront(level, commanderStats.attackUnitAmountFront)
+    const maxTroopFlank = getAmountSoldiersFlank(level, commanderStats.attackUnitAmountFlank)
+    const maxToolsFlank = useShields ? getTotalAmountToolsFlank(level, 0) : 10
+    // The front always took the flank's room. With rams it takes its own, which is never less, so the shields still fit.
+    const maxToolsFront = sendRams ? getTotalAmountToolsFront(level) : maxToolsFlank
+
+    attackInfo.A.forEach((wave, index) => {
+        let maxTroops = maxTroopFlank
+
+        if (index == 0 && useWallTools) {
+            const desiredToolCount = 10
+            let maxTools = maxToolsFlank
+            if (attackLeft) {
+                wave.L.T.forEach((unitSlot, i) =>
+                    maxTools -= assignUnit(unitSlot, i == 0 ?
+                        attackerWallTools : attackerShieldTools, Math.min(maxTools, desiredToolCount)))
+
+                wave.L.U.forEach(unitSlot =>
+                    maxTroops -= assignUnit(unitSlot, attackerRangeTroops.length <= 0 ?
+                        attackerMeleeTroops : attackerRangeTroops, maxTroops))
+            }
+            maxTools = maxToolsFlank
+            if (attackRight) {
+                wave.R.T.forEach((unitSlot, i) =>
+                    maxTools -= assignUnit(unitSlot, i == 0 ?
+                        attackerWallTools : attackerShieldTools, Math.min(maxTools, desiredToolCount)))
+
+                maxTroops = maxTroopFlank
+                wave.R.U.forEach(unitSlot =>
+                    maxTroops -= assignUnit(unitSlot, attackerRangeTroops.length <= 0 ?
+                        attackerMeleeTroops : attackerRangeTroops, maxTroops))
+            }
+            maxTools = maxToolsFront
+            if (attackMiddle) {
+                wave.M.T.forEach((unitSlot, i) =>
+                    maxTools -= assignUnit(unitSlot, frontTools(i), Math.min(maxTools, desiredToolCount)))
+
+                maxTroops = maxTroopFront
+                wave.M.U.forEach(unitSlot =>
+                    maxTroops -= assignUnit(unitSlot, attackerRangeTroops.length <= 0 ?
+                        attackerMeleeTroops : attackerRangeTroops, maxTroops))
+            }
+            return
+        }
+
+        if (attackLeft) {
+            wave.L.U.forEach(unitSlot =>
+                maxTroops -= assignUnit(unitSlot, attackerMeleeTroops.length <= 0 ?
+                    attackerRangeTroops : attackerMeleeTroops, maxTroops))
+        }
+        if (attackRight) {
+            maxTroops = maxTroopFlank
+            wave.R.U.forEach(unitSlot =>
+                maxTroops -= assignUnit(unitSlot, attackerMeleeTroops.length <= 0 ?
+                    attackerRangeTroops : attackerMeleeTroops, maxTroops))
+        }
+        if (attackMiddle) {
+            maxTroops = maxTroopFront
+            wave.M.U.forEach(unitSlot =>
+                maxTroops -= assignUnit(unitSlot, attackerMeleeTroops.length <= 0 ?
+                    attackerRangeTroops : attackerMeleeTroops, maxTroops))
+        }
+    })
+
+    if (autoConfigure ? (hasShieldMadiens ? false : true) : options.attackCourtyard) {
+        let maxTroops = courtyardRoom(level, commanderStats)
+        attackInfo.RW.forEach((unitSlot, i) => {
+            let attacker = i & 1 ?
+                (attackerRangeTroops.length > 0 ? attackerRangeTroops : attackerMeleeTroops) :
+                (attackerMeleeTroops.length > 0 ? attackerMeleeTroops : attackerRangeTroops)
+
+            maxTroops -= assignUnit(unitSlot, attacker,
+                Math.floor(maxTroops / 2) - 1)
+        })
+    }
+    return attackInfo
+}
+
 /** `filename` is the plugin's file, which its status goes by. */
 async function barronHit(type, kingdomID, maxLevel, filename) {
     const pluginKey = require("node:path").basename(filename, ".js")
@@ -152,9 +324,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
             toolSet: choice(TOOL_SETS, options.tools, "ladders"),
             horseChoice: choice(BARON_HORSES, options.horse, "coin"),
             horseDistance: Number(options.horseDistance) || 15,
-            troopFloor: Math.max(minTroopCount, Number(options.minTroops) || 0),
             caps: { day: Number(options.maxPerDay) || 0, hour: Number(options.attacksPerHour) || 0 },
-            autofill: parseAutofill(options),
             filter: choice(TOWER_FILTERS, options.towerFilter, "all"),
             searchRadius: Math.min(Number(options.searchRadius) || 50, MAX_RADIUS),
         }
@@ -217,7 +387,8 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
     /** The narrowest the search goes back to: the radius the settings name, or wider after the coordinator widened it. */
     let floorRadius = baseRadius
     const getLevel = victorys => towerLevel(victorys, kingdomID)
-    const wanted = (areaInfo, filter) => areaInfo.type == type && matchesFilter(filter, getLevel(areaInfo.extraData[1]), maxLevel)
+    const wanted = (areaInfo, filter) => areaInfo.type == type && matchesFilter(filter, getLevel(areaInfo.extraData[1]), maxLevel) &&
+        !levellerHas(botConfig.plugins, kingdomID, areaInfo)
 
     const source = pickSourceCastle(castles, kingdomID, settings().options.sourceCastle, [AreaType.externalKingdom, AreaType.mainCastle])
     const castle = source.castle
@@ -314,6 +485,9 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
             heldUntil.set(keyOf(hit), (movement.sourceAttack.timeSinceRequest ?? Date.now()) + (Number(movement.sourceAttack.extraData[2]) || 0) * 1000)
         }
 
+        if (levellerHas(botConfig.plugins, kingdomID, movement.sourceAttack))
+            return
+
         const { options } = settings()
         const shouldUpgradeTower = options.upgradeTowers && getLevel(movement.sourceAttack.extraData[1]) != maxLevel
 
@@ -387,9 +561,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
             const attackInfo = await waitToAttack(async () => {
                 refuseLockedCastle(castle)
                 const now = settings()
-                const { options, toolSet, troopFloor, autofill, filter } = now
-                const useWallTools = toolSet != "none"
-                const useShields = toolSet == "all"
+                const { options, filter } = now
                 let index = -1
                 const timeSinceEpoch = Date.now()
                 for (let i = 0; i < areas.length; i++) {
@@ -421,8 +593,6 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
 
                 const areaInfo = target = areas[index]
                 const lord = await openAttackScreen(castle, areaInfo, kingdomID, commander, { dryRun: options.dryRun })
-                const commanderStats = lord.getEffects(type)
-                const hasShieldMadiens = commanderStats.AttackSupportUnits
                 const level = getLevel(areaInfo.extraData[1])
                 const horse = horseFor(areaInfo, now)
                 /** Sends the frame and counts the attack against the kingdom's limits. */
@@ -437,159 +607,7 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
                     return { ...sent, tools: toolsIn(attackInfo) }
                 }
 
-                if (army.mode == "waves") {
-                    const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, undefined, horse, commanderStats.additionalWaves)
-                    fillFromPlan(attackInfo, army.waves, castle.unitInventory, {
-                        flankUnits: getAmountSoldiersFlank(level, commanderStats.attackUnitAmountFlank), frontUnits: getAmountSoldiersFront(level, commanderStats.attackUnitAmountFront),
-                        flankTools: getTotalAmountToolsFlank(level, 0), frontTools: getTotalAmountToolsFront(level),
-                        courtyard: hasShieldMadiens ? 0 : courtyardRoom(level, commanderStats),
-                    }, { kingdom: kingdomID, areaType: areaInfo.type })
-                    return await sendFrame(attackInfo)
-                }
-
-                const attackerMeleeTroops = []
-                const attackerRangeTroops = []
-                const attackerShieldTools = []
-                const attackerWallTools = []
-                const attackerGateTools = []
-
-                for (let i = 0; i < castle.unitInventory.length; i++) {
-                    const unit = castle.unitInventory[i]
-                    if (unit.amount <= 0)
-                        continue
-
-                    if (unit.unitInfo.toolCategory &&
-                        unit.unitInfo.usageEventID == undefined &&
-                        unit.unitInfo.allowedToAttack == undefined &&
-                        unit.unitInfo.typ == 'Attack' &&
-                        unit.unitInfo.amountPerWave == undefined) {
-                        if (unit.unitInfo.wallBonus)
-                            attackerWallTools.push(unit)
-                        else if (unit.unitInfo.gateBonus)
-                            attackerGateTools.push(unit)
-                        else if (unit.unitInfo.defRangeBonus)
-                            attackerShieldTools.push(unit)
-                    }
-                    else if (unit.unitInfo.fightType == 0 &&
-                        unit.unitInfo.beefSupply == undefined) {
-                        if (!eats(autofill.supply, unit.unitInfo))
-                            continue
-                        if (!options.useDogs && unit.unitInfo.wodID == 277)
-                            continue
-                        if (options.useDogs && unit.unitInfo.wodID != 277)
-                            continue
-                        if (unit.unitInfo.role == "melee")
-                            attackerMeleeTroops.push(unit)
-                        else if (unit.unitInfo.role == "ranged")
-                            attackerRangeTroops.push(unit)
-                    }
-                }
-
-                orderUnits(attackerMeleeTroops, autofill.unitOrder)
-                orderUnits(attackerRangeTroops, autofill.unitOrder)
-
-                let allTroopCount = 0
-
-                attackerRangeTroops.forEach(e => allTroopCount += e.amount)
-                attackerMeleeTroops.forEach(e => allTroopCount += e.amount)
-
-                if (allTroopCount < troopFloor)
-                    throw "NO_MORE_TROOPS"
-
-                attackerWallTools.sort((a, b) =>
-                    Number(a.unitInfo.wallBonus) - Number(b.unitInfo.wallBonus))
-
-                attackerShieldTools.sort((a, b) =>
-                    Number(a.unitInfo.defRangeBonus) - Number(b.unitInfo.defRangeBonus))
-
-                attackerGateTools.sort((a, b) =>
-                    Number(a.unitInfo.gateBonus) - Number(b.unitInfo.gateBonus))
-                // The front's second slot takes rams once the tools setting asks for them, and shields while the castle has none.
-                const sendRams = useShields && attackerGateTools.some(unit => unit.amount > 0)
-                const frontTools = i => i == 0 ? attackerWallTools : i == 1 && sendRams ? attackerGateTools : attackerShieldTools
-
-                const autoConfigure = !(options.attackLeft || options.attackRight || options.attackMiddle)
-                const attackLeft = autoConfigure || options.attackLeft
-                const attackRight = autoConfigure || options.attackRight
-                const attackMiddle = autoConfigure || options.attackMiddle
-                const attackInfo = getAttackInfo(kingdomID, castle, areaInfo, lord, level, Number(options.attackWaves), horse, commanderStats.additionalWaves)
-                const maxTroopFront = getAmountSoldiersFront(level, commanderStats.attackUnitAmountFront)
-                const maxTroopFlank = getAmountSoldiersFlank(level, commanderStats.attackUnitAmountFlank)
-                const maxToolsFlank = useShields ? getTotalAmountToolsFlank(level, 0) : 10
-                // The front always took the flank's room. With rams it takes its own, which is never less, so the shields still fit.
-                const maxToolsFront = sendRams ? getTotalAmountToolsFront(level) : maxToolsFlank
-
-                attackInfo.A.forEach((wave, index) => {
-                    let maxTroops = maxTroopFlank
-
-                    if (index == 0 && useWallTools) {
-                        const desiredToolCount = 10
-                        let maxTools = maxToolsFlank
-                        if (attackLeft) {
-                            wave.L.T.forEach((unitSlot, i) =>
-                                maxTools -= assignUnit(unitSlot, i == 0 ?
-                                    attackerWallTools : attackerShieldTools, Math.min(maxTools, desiredToolCount)))
-
-                            wave.L.U.forEach(unitSlot =>
-                                maxTroops -= assignUnit(unitSlot, attackerRangeTroops.length <= 0 ?
-                                    attackerMeleeTroops : attackerRangeTroops, maxTroops))
-                        }
-                        maxTools = maxToolsFlank
-                        if (attackRight) {
-                            wave.R.T.forEach((unitSlot, i) =>
-                                maxTools -= assignUnit(unitSlot, i == 0 ?
-                                    attackerWallTools : attackerShieldTools, Math.min(maxTools, desiredToolCount)))
-
-                            maxTroops = maxTroopFlank
-                            wave.R.U.forEach(unitSlot =>
-                                maxTroops -= assignUnit(unitSlot, attackerRangeTroops.length <= 0 ?
-                                    attackerMeleeTroops : attackerRangeTroops, maxTroops))
-                        }
-                        maxTools = maxToolsFront
-                        if (attackMiddle) {
-                            wave.M.T.forEach((unitSlot, i) =>
-                                maxTools -= assignUnit(unitSlot, frontTools(i), Math.min(maxTools, desiredToolCount)))
-
-                            maxTroops = maxTroopFront
-                            wave.M.U.forEach(unitSlot =>
-                                maxTroops -= assignUnit(unitSlot, attackerRangeTroops.length <= 0 ?
-                                    attackerMeleeTroops : attackerRangeTroops, maxTroops))
-                        }
-                        return
-                    }
-
-                    if (attackLeft) {
-                        wave.L.U.forEach(unitSlot =>
-                            maxTroops -= assignUnit(unitSlot, attackerMeleeTroops.length <= 0 ?
-                                attackerRangeTroops : attackerMeleeTroops, maxTroops))
-                    }
-                    if (attackRight) {
-                        maxTroops = maxTroopFlank
-                        wave.R.U.forEach(unitSlot =>
-                            maxTroops -= assignUnit(unitSlot, attackerMeleeTroops.length <= 0 ?
-                                attackerRangeTroops : attackerMeleeTroops, maxTroops))
-                    }
-                    if (attackMiddle) {
-                        maxTroops = maxTroopFront
-                        wave.M.U.forEach(unitSlot =>
-                            maxTroops -= assignUnit(unitSlot, attackerMeleeTroops.length <= 0 ?
-                                attackerRangeTroops : attackerMeleeTroops, maxTroops))
-                    }
-                })
-
-                if (autoConfigure ? (hasShieldMadiens ? false : true) : options.attackCourtyard) {
-                    let maxTroops = courtyardRoom(level, commanderStats)
-                    attackInfo.RW.forEach((unitSlot, i) => {
-                        let attacker = i & 1 ?
-                            (attackerRangeTroops.length > 0 ? attackerRangeTroops : attackerMeleeTroops) :
-                            (attackerMeleeTroops.length > 0 ? attackerMeleeTroops : attackerRangeTroops)
-
-                        maxTroops -= assignUnit(unitSlot, attacker,
-                            Math.floor(maxTroops / 2) - 1)
-                    })
-                }
-
-                return await sendFrame(attackInfo)
+                return await sendFrame(buildTowerAttack({ kingdomID, castle, areaInfo, lord, level, army, options, horse }))
             }, filename)
 
             if (!attackInfo) {
@@ -688,3 +706,4 @@ async function barronHit(type, kingdomID, maxLevel, filename) {
 /** A kingdom that stops no longer takes part in the coordination between kingdoms. */
 module.exports = (type, kingdomID, maxLevel, filename) => runAs(filename, () => barronHit(type, kingdomID, maxLevel, filename))
     .finally(() => coordinator.unregister(require("node:path").basename(filename, ".js")))
+module.exports.buildTowerAttack = buildTowerAttack
