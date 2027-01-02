@@ -233,6 +233,8 @@ async function boot() {
   await chrome.debugger.attach({ tabId: saved.tabId }, "1.3").catch(noop)
   try {
     await observe({ tabId: saved.tabId })
+    // The old screencast runs on too, and Chrome refuses to start a second one.
+    await stopScreencast(saved.tabId)
     if (saved.phase === "recording") await startScreencast(saved.tabId)
   } catch {
     return dispatch({ type: "stop" })
