@@ -10,6 +10,7 @@ const { pause } = require("./pacing.js")
 const loadItem = require("./paths.js").loadItem
 const overseersProtocol = require("./overseersProtocol.js")
 const { SHOPS, SERVICES, trusts, tabOf } = require("./shopTable.js")
+const { CONFIRMATION_REQUIRED, askSpend } = require("./rubySpend.js")
 const { shopView, idList, costsOf } = require("./shopView.js")
 const { capsOf, storeTab } = require("./storeShop.js")
 
@@ -204,11 +205,13 @@ async function hire(id, expectedPrice) {
     await pause(1500, 4000)
     let answer
     try {
-        answer = await ask(row.cmd, row.params)
+        answer = await askSpend(row.cmd, row.params, offer.price)
     } catch (error) {
         return refused("failed", error?.message ?? error)
     }
     console.debug("storeHireReply", id, answer.result)
+    if (answer.result === CONFIRMATION_REQUIRED)
+        return refused("priceMoved")
     const refusedByGame = answerRefusal(answer)
     if (refusedByGame)
         return refusedByGame

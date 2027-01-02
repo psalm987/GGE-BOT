@@ -153,6 +153,8 @@ After the join, a list counts as unknown, and keeps the gates shut, when the joi
 
 Once Auto Station has paid, or may have paid, for a castle's gates, Recruit and tools orders no soldiers there, Heal troops heals none there, neither asks the alliance for help there, and Troop transfer sends nothing into it, until the attack is over (`gatesPaidFor` in `openGate.js`). Each says so in its status, and the log names the castle. Tools are still ordered.
 
+An account that asks before it spends rubies gets 440 with the price first. Auto Station confirms it once, if it is no higher than the cost it worked out ([kings-market.md](kings-market.md#the-ruby-confirmation)).
+
 When the game accepts a `mos` but its reply has no `RPT`, or never answers it, the gates may or may not be open, and the rubies may be spent. Auto Station tells the owner the gates may be open (`gates_unsure`) and pays for that castle's gates no more until the chosen length, 6 or 12 hours, has passed. When the gates are needed but one opening costs more than the limit (`gates_over_cap`) or more rubies than the account has (`gates_no_rubies`), it tells the owner the price instead.
 
 ## Protection fields

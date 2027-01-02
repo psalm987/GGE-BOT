@@ -64,9 +64,11 @@ Look through the log first. Turn **Log only** off only when the lines look right
 
 Accelerated movement is bought with the request the game's own client sends, but no purchase has been seen in a live game yet. The first one is the test. If the game refuses it, the purchase costs nothing and the log names the error.
 
-The six production overseers (food, stone, wood, mead, beef and honey) are hired for real when **Log only** is off. One live purchase showed the request for the food overseer, and the game's own client sends the same request for the other five.
+The six production overseers (food, stone, wood, mead, beef and honey), the marauder, the tax collector and the drill instructor are hired for real when **Log only** is off. Live purchases showed the requests for the food overseer, the marauder, the tax collector and the drill instructor. The game's own client sends the food overseer's request for the other five.
 
-The marauder, the tax collector and the drill instructor use requests no live purchase has shown yet, so the bot never sends them. With **Log only** off it writes **It would buy, but the game's hire command is not confirmed yet** and goes on. It skips a service whose state it cannot read, and says so.
+In the game you can pick an amount of rubies above which it asks you to confirm before it spends. The bot confirms for you, but only when the game asks for no more than the price the bot checked against your limits.
+
+The bot skips a service whose state it cannot read, and says so.
 
 ## Read the page {% #page %}
 

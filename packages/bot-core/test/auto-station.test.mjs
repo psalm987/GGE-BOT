@@ -3083,6 +3083,26 @@ describe("the gates", () => {
         expect(run.notices.filter(n => n.kind == "station_result").map(n => n.data.outcome)).toEqual(["gates_opened"])
     })
 
+    test("a game that asks to confirm the rubies gets the price back, and the gates open for it", async () => {
+        let asked = 0
+        const run = strandedRun({ options: sixHours, replies: {
+            get mos() { return asked++ == 0 ? 440 : 0 },
+            mosBody: body => asked == 1 ? { CID: KEEP, KID: 0, CD: 0, CC2T: 450 } : body,
+        } })
+        await vi.advanceTimersByTimeAsync(600 * S)
+        const [first, second, ...more] = run.sent("mos")
+        expect(second).toEqual({ cmdID: "mos", ...first, CC2T: 450 })
+        expect(more).toEqual([])
+        expect(run.keys()).toContain("stationGateOpened")
+    })
+
+    test("a price above the one the bot worked out is not confirmed, and the gates stay shut", async () => {
+        const run = strandedRun({ options: sixHours, replies: { mos: 440, mosBody: () => ({ CID: KEEP, KID: 0, CD: 0, CC2T: 460 }) } })
+        await vi.advanceTimersByTimeAsync(600 * S)
+        expect(run.sent("mos")).toHaveLength(1)
+        expect(run.logs).toContainEqual(["stationGateRefused", "C2_CONFIRMATION_REQUIRED"])
+    })
+
     test("only another castle's troops being away opens nothing here", async () => {
         const run = autoStation({ ...onlyRamsHome, options: sixHours })
         run.ownMarch({ castle: 1, lands: 900 })

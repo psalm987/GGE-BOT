@@ -9,6 +9,8 @@ const domain = require("../overseers.js")
 const en = require("../locales/en.json")
 const extension = require("./fixtures/protocol/shops-20261209.json").kings_market_extend_food_overseer
 const { sale } = require("./fixtures/protocol/free-rewards-20270102.json")
+const { hire_marauder: marauder } = require("./fixtures/protocol/shops-20270102.json")
+const { SERVICES } = require("../shopTable.js")
 
 afterEach(() => vi.useRealTimers())
 
@@ -135,8 +137,8 @@ function setup({ options = {}, running = {}, offers = {}, hire = () => ({ result
         if (mute.includes(cmd))
             return
         if (answer) {
-            const body = answer(cmd, p)
-            return body && reply(cmd, body)
+            const [body, result] = [answer(cmd, p)].flat()
+            return body && reply(cmd, body, result)
         }
         if (cmd == "boi") {
             game.reads.push(cmd)
@@ -467,16 +469,18 @@ describe("log only", () => {
     })
 })
 
-describe("the game commands the live trace has not confirmed", () => {
-    test("only the production overseers have a hire request, and the marauder, tax collector and drill instructor have none", () => {
+describe("the hire commands", () => {
+    test("every service of the King's Market has the hire request the Store sends, and an event boost has none", () => {
         const { mod } = loadModule("overseersProtocol.js", { mainThread: true })
         const hires = Object.fromEntries(OVERSEER_SERVICES.map(({ id }) => [id, mod.hire({ id })]))
         const ovs = T => ({ cmd: "ovs", params: { T, PO: -1 } })
         expect(hires).toEqual({
             wood: ovs(0), stone: ovs(1), food: ovs(2), honey: ovs(3), mead: ovs(4), beef: ovs(5),
-            marauder: undefined, taxCollector: undefined, drillInstructor: undefined, speedBoost: undefined,
+            marauder: { cmd: "bms", params: { PO: -1 } }, taxCollector: { cmd: "btx", params: { PO: -1 } }, drillInstructor: { cmd: "bis", params: { PO: -1 } }, speedBoost: undefined,
         })
         expect(hires.food).toEqual({ cmd: "ovs", params: extension.send.payload })
+        for (const [id, { cmd, params }] of Object.entries(SERVICES))
+            expect(hires[id], id).toEqual({ cmd, params })
     })
 
     test("a readable state and offer with no confirmed hire is written down as unconfirmed, never sent", async () => {
@@ -564,11 +568,36 @@ describe("the King's Market as the game reports it", () => {
         expect(card().history[0]).toMatchObject({ id: "food", outcome: "bought", price: 625 })
     })
 
-    test("a due marauder is written down as unconfirmed and never sent", async () => {
-        const { bot, start, card } = setup({ options: { marauderAuto: true }, protocol: "real", answer: cmd => cmd == "boi" && { BO: [] } })
+    /** A game that asks to confirm `asks` rubies before it hires the marauder. */
+    const confirming = asks => {
+        let BO = []
+        const run = setup({
+            options: { marauderAuto: true }, protocol: "real",
+            answer: (cmd, p) => {
+                if (cmd == "bms" && p.CC2T !== asks)
+                    return [{ ...p, CC2T: asks }, 440]
+                if (cmd == "bms")
+                    BO = marauder.reply.payload.boi.BO
+                return { boi: [{ BO }], bms: [{ boi: { BO } }] }[cmd]
+            },
+        })
+        return { ...run, sent: () => run.bot.sent.filter(([cmd]) => cmd == "bms").map(([, p]) => p) }
+    }
+
+    test("a due marauder is hired once its price is confirmed, and counted once", async () => {
+        const { start, card, sent } = confirming(990)
         await start(10)
-        expect(new Set(bot.sent.map(([cmd]) => cmd).filter(cmd => cmd != "dcl"))).toEqual(new Set(["boi"]))
-        expect(card().history[0]).toMatchObject({ id: "marauder", outcome: "wouldBuy", reason: "unconfirmed", price: 990 })
+        expect(sent()).toEqual([marauder.ask.payload, marauder.send.payload])
+        expect(card().history).toMatchObject([{ id: "marauder", outcome: "bought", price: 990 }])
+        expect(card().spentToday).toBe(990)
+    })
+
+    test("a price above the one the bot worked out is not confirmed, and nothing counts as spent", async () => {
+        const { start, card, sent } = confirming(1200)
+        await start(10)
+        expect(sent()).toEqual([marauder.ask.payload])
+        expect(card().history).toMatchObject([{ id: "marauder", outcome: "refused", price: 990 }])
+        expect(card().spentToday).toBe(0)
     })
 })
 

@@ -67,8 +67,13 @@ Each entry names the cheapest safe action that would capture it. Actions marked 
 - **Commands**: `ovs {T, PO}` starts an overseer (`C2SOverseerStartVO`). `boi {}` reads the boosters (`C2SBoosterInfoVO`).
 - **Prices seen in the King's Market**: production overseers +25% for 7 days at 625 rubies each, marauder 990, drill instructor 347 (on sale at -65%), tax collector bribe 750, maps 50, transport +7 barrows 80.
 - **Known**: the price rule and every service's id. See [kings-market.md](kings-market.md#prices).
-- **Capture**: one live hire of the marauder, the drill instructor and the tax collector (`bms`, `bis`, `btx`). A purchase costs rubies and needs the owner's approval and a ruby budget. The trace of 2026-11-30 saw `boi` idle only, inside `gbd`, with no service running ([kings-market.md](kings-market.md#read-the-running-services)).
+- **Captured** (2027-01-02): one live hire each of the marauder, the drill instructor and the tax collector, with the ruby confirmation ([kings-market.md](kings-market.md#the-ruby-confirmation)).
 - **Offline read**: the other King's Market services and their commands are in [kings-market.md](kings-market.md).
+
+### Gacha spins
+
+- **Known**: `gachaEvents` prices a pull in the event's own currency. Event 126 (2x2 decorations) takes 20 `SoldierBiscuit`, and event 127 (Christmas) 100 `FrozenCarrot`. Both ran on 2027-01-02, but the test account had neither currency.
+- **Capture**: one pull in any gacha event, on an account that holds its currency.
 
 ### Offers
 

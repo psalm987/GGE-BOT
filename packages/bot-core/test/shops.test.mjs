@@ -5,7 +5,8 @@ import { StoreBuyResult, StoreShop } from "@gge/contracts"
 const require = createRequire(import.meta.url)
 const { loadModule, fakeBot } = require("./harness/load.cjs")
 const capture = require("./fixtures/protocol/shops-20261209.json")
-const khanBuy = require("./fixtures/protocol/shops-20270102.json").nomad_khan_buy_khan_tablet_tab
+const live = require("./fixtures/protocol/shops-20270102.json")
+const { nomad_khan_buy_khan_tablet_tab: khanBuy, nomad_khan_buy_khan_medal_tab: medalBuy } = live
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -43,7 +44,7 @@ const ARMOURER = { EID: 27, RS: 3 * DAY, PIDS: [LADDER, RAM, BREW] }
 const BLACKSMITH = { EID: 116, RS: 6 * DAY, PIDS: [GOLD_TO_SILVER, GOLD_DECO, GOLD_STOCKED, DUCAT_BOX, CHARMS, SILVER_CAT, SCEAT_BOX, RUBY_BOX].join(",") }
 const BALANCES = [["GTO", 132_188], ["STO", 89_507], ["STP", 6279], ["XST", 200], ["IDCT", 0]]
 
-async function game({ sei = [BLACKSMITH], balances = BALANCES, coins = 50_000, rubies = 203_255, castle = true, onBuy = () => 0, onHire = () => 0, join = 0, offers, level, bought = capture.blacksmith_buy_gold_tab } = {}) {
+async function game({ sei = [BLACKSMITH], balances = BALANCES, coins = 50_000, rubies = 203_255, castle = true, onBuy = () => 0, onHire = () => 0, join = 0, offers, asks, level, bought = capture.blacksmith_buy_gold_tab } = {}) {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     vi.spyOn(console, "debug").mockImplementation(() => {})
@@ -67,6 +68,9 @@ async function game({ sei = [BLACKSMITH], balances = BALANCES, coins = 50_000, r
             reply("sbp", {}, onBuy(p))
         if (cmd == "ovs" && onHire() !== undefined)
             reply("ovs", onHire() === 0 ? capture.kings_market_extend_food_overseer.reply.payload : {}, onHire())
+        const hired = Object.values(live).find(frames => frames.ask?.cmd == cmd)
+        if (hired)
+            p.CC2T === asks ? reply(cmd, hired.reply.payload) : reply(cmd, { ...p, CC2T: asks }, 440)
     }
     const extra = { ...(offers && { "./overseersProtocol.js": { readOffers: async () => offers } }) }
     const { mod } = loadModule("shops.js", { bot, items: { packages, events, currencies, currencyCaps }, extra })
@@ -167,7 +171,7 @@ describe("reading a shop", () => {
         expect(tabs).toEqual([])
         expect(services.map(s => s.service)).toEqual(["marauder", "food", "stone", "wood", "mead", "beef", "honey", "taxCollector", "drillInstructor"])
         expect(services.find(s => s.service == "food")).toEqual({ service: "food", canBuy: false, reason: "priceUnknown" })
-        expect(services.filter(s => s.service != "food").every(s => !s.canBuy && s.reason == "unconfirmed")).toBe(true)
+        expect(services.every(s => !s.canBuy && s.reason == "priceUnknown")).toBe(true)
     })
 
     test("a running food overseer shows its time left, counted down from the game's last list", async () => {
@@ -213,6 +217,12 @@ describe("buying a package", () => {
         expect(protocols.resources.coins).toBe(1_000_150)
     })
 
+    test("one Khan tablet for 7 Khan medals sends the captured purchase and answers with the medals left", async () => {
+        const { mod, raw, settle } = await game({ sei: [{ EID: 94, RS: DAY, PIDS: String(KHAN_MEDAL) }], balances: [["KM", 4294]], bought: medalBuy })
+        expect(await settle(mod.buy("nomadKhan", "khanMedal", KHAN_MEDAL, 1, 7))).toEqual({ ok: true, balanceAfter: 4287 })
+        expect(raw.filter(([cmd]) => cmd == "sbp")).toEqual([["sbp", JSON.stringify(medalBuy.send.payload)]])
+    })
+
     test("the Armourer's coin tab buys through the Store with the Armourer's event", async () => {
         const { mod, sentOf, settle } = await game({ sei: [ARMOURER] })
         expect((await settle(mod.buy("armourer", "coins", LADDER, 3, 220))).ok).toBe(true)
@@ -226,7 +236,6 @@ describe("buying a package", () => {
         ["unconfirmed", "a tab the shop doesn't have", {}, mod => mod.buy("blacksmith", "bronzeToken", GOLD_TO_SILVER, 1, 1)],
         ["unconfirmed", "the Wintertide charm tab while its event runs", {}, mod => mod.buy("blacksmith", "xmasLTPEToken", CHARMS, 1, 20)],
         ["unconfirmed", "the Armourer's ruby tab", { sei: [ARMOURER] }, mod => mod.buy("armourer", "rubies", BREW, 1, 8000)],
-        ["unconfirmed", "the Khan medal tab of the shop whose tablet tab is confirmed", { sei: [{ EID: 94, RS: DAY, PIDS: [KHAN_MEDAL] }], balances: [["KM", 70]] }, mod => mod.buy("nomadKhan", "khanMedal", KHAN_MEDAL, 1, 7)],
         ["unconfirmed", "the Samurai shop", { sei: [{ EID: 80, RS: DAY }], balances: [["ST", 900]] }, mod => mod.buy("samurai", "main", SAMURAI_HORN, 1, 250)],
         ["closed", "the Armourer with its event over", { sei: [] }, mod => mod.buy("armourer", "coins", LADDER, 1, 220)],
         ["closed", "the Master Blacksmith with its event over", { sei: [] }, mod => gold(mod)],
@@ -303,14 +312,14 @@ describe("buying a package", () => {
 describe("hiring a King's Market service", () => {
     const FOOD_OFFER = new Map([["food", { price: 157, seconds: 7 * DAY, discount: 75 }]])
 
-    test("the market shows every service's price once the game listed what runs, and only the food overseer can be hired", async () => {
+    test("the market shows every service's price once the game listed what runs, and every one of them can be hired", async () => {
         const { mod, bot } = await game()
         bot.xtHandler.emit("boi", { BO: [] }, 0)
         const { services } = await mod.readShop("kingsMarket")
         expect(Object.fromEntries(services.map(s => [s.service, s.price]))).toEqual({
             marauder: 990, food: 625, stone: 625, wood: 625, mead: 625, beef: 4900, honey: 625, taxCollector: 750, drillInstructor: 990,
         })
-        expect(services.filter(s => s.canBuy).map(s => s.service)).toEqual(["food"])
+        expect(services.every(s => s.canBuy)).toBe(true)
     })
 
     test("the food overseer is refused while the game has not said what runs, and nothing is sent", async () => {
@@ -331,7 +340,6 @@ describe("hiring a King's Market service", () => {
 
     test.each([
         ["unknown", "a service the table does not have", "cook", 157, {}],
-        ["unconfirmed", "the wood overseer, whose request is not known", "wood", 625, { offers: new Map([["wood", { price: 625, seconds: 7 * DAY }]]) }],
         ["priceMoved", "a price that is not the market's price now", "food", 219, { offers: FOOD_OFFER }],
         ["balanceUnknown", "a ruby count the game has not sent", "food", 157, { offers: FOOD_OFFER, coins: null }],
         ["balanceShort", "a price above the rubies", "food", 157, { offers: FOOD_OFFER, rubies: 156 }],
@@ -339,6 +347,22 @@ describe("hiring a King's Market service", () => {
         const { mod, bot, settle } = await game(setup)
         expect(await settle(mod.hire(service, price))).toEqual({ ok: false, reason })
         expect(bot.sent).toEqual([])
+    })
+
+    test.each([
+        ["marauder", live.hire_marauder], ["taxCollector", live.hire_tax_collector], ["drillInstructor", live.hire_drill_instructor],
+    ])("hiring the %s accepts the price the game asks to confirm, with the two captured requests byte for byte", async (id, frames) => {
+        const price = frames.confirm.payload.CC2T
+        const { mod, raw, settle } = await game({ offers: new Map([[id, { price, seconds: 7 * DAY }]]), asks: price })
+        expect(await settle(mod.hire(id, price))).toMatchObject({ ok: true })
+        expect(raw).toEqual([frames.ask, frames.send].map(({ cmd, payload }) => [cmd, JSON.stringify(payload)]))
+        expect((await mod.readShop("kingsMarket")).services.find(s => s.service == id).runningSeconds).toBeGreaterThan(604_700)
+    })
+
+    test("a price above the one the player agreed to is never confirmed", async () => {
+        const { mod, raw, settle } = await game({ offers: new Map([["marauder", { price: 347, seconds: 7 * DAY }]]), asks: 990 })
+        expect(await settle(mod.hire("marauder", 347))).toEqual({ ok: false, reason: "priceMoved" })
+        expect(raw).toEqual([["bms", JSON.stringify(live.hire_marauder.ask.payload)]])
     })
 
     test("the game's refusal and its silence are told apart", async () => {
