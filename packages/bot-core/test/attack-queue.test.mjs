@@ -106,7 +106,7 @@ test("troops counted before anything is sent (NO_MORE_TROOPS) add no wait", asyn
     expect(ran.at(-1)[1] - ran[0][1]).toBeLessThan(5_000)
 })
 
-test("only CANT_START_NEW_ARMIES pauses every plugin, for 3 minutes", async () => {
+test("only CANT_START_NEW_ARMIES pauses every plugin, for a minute", async () => {
     vi.useFakeTimers()
     vi.spyOn(console, "warn").mockImplementation(() => {})
     vi.spyOn(console, "log").mockImplementation(() => {})
@@ -120,8 +120,8 @@ test("only CANT_START_NEW_ARMIES pauses every plugin, for 3 minutes", async () =
     const second = waitToAttack(async () => (ran.push(["camps", Date.now()]), true), "camps")
     await vi.advanceTimersByTimeAsync(40 * 60_000)
     await Promise.all([first, second])
-    expect(ran[1][1] - ran[0][1]).toBeGreaterThanOrEqual(3 * 60_000)
-    expect(ran[1][1] - ran[0][1]).toBeLessThan(4 * 60_000)
+    expect(ran[1][1] - ran[0][1]).toBeGreaterThanOrEqual(60_000)
+    expect(ran[1][1] - ran[0][1]).toBeLessThan(2 * 60_000)
 })
 
 test("a refusal of another kind no longer pauses every plugin", async () => {
@@ -323,7 +323,7 @@ test("an attack waiting outside the queue lets the others run, carries on ahead 
     const ran = []
     const stepping = waitToAttack(async turn => {
         ran.push("spy sent")
-        await turn.outsideQueue(() => new Promise(resolve => setTimeout(resolve, 10_000)))
+        await turn.outsideQueue(() => new Promise(resolve => setTimeout(resolve, 12_000)))
         ran.push("spy read")
         throw "NO_SPY_REPORT"
     }, "khan").catch(e => e)
@@ -335,8 +335,8 @@ test("an attack waiting outside the queue lets the others run, carries on ahead 
     await vi.advanceTimersByTimeAsync(60_000)
     expect(await stepping).toBe("NO_SPY_REPORT")
     await Promise.all(others)
-    // The queue waits 3 s after the spy steps out and each attack then holds a 3 s gap to the next cra, so attacks 0 to 2 send while
-    // the spies travel 10 s. Attack 3 is already at the front, waiting for its slot at 12 s, when the spy comes back to take the next turn.
+    // The queue waits 3 s after the spy steps out and each attack then holds the shortest gap, 4 s, to the next cra, so attacks 0 to 2 send while
+    // the spies travel 12 s. Attack 3 is already at the front, waiting for its slot at 15 s, when the spy comes back to take the next turn.
     expect(ran).toEqual(["spy sent", "attack 0", "attack 1", "attack 2", "attack 3", "spy read", "attack 4"])
 })
 

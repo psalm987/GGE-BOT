@@ -205,7 +205,7 @@ function checkForIssues(key, result, quietErrors) {
         return fatal("tooManyImportantErrors")
     if (err[result] == "MOVEMENT_HAS_NO_UNITS" && !quietErrors.includes("MOVEMENT_HAS_NO_UNITS"))
         return fatal("MOVEMENT_HAS_NO_UNITS")
-    // An attack's refusal pauses every attack for half an hour (attack.js) while the rest of the bot goes on. Nothing holds back the other marches.
+    // An attack's refusal pauses every attack for a minute (attack.js) while the rest of the bot goes on. Nothing holds back the other marches.
     if (err[result] == "CANT_START_NEW_ARMIES" && key != "cra")
         return fatal("CANT_START_NEW_ARMIES")
 }

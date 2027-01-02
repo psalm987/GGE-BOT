@@ -30,7 +30,6 @@ export function createMetrics({ db, heapSizes, log = console }: { db: Db; heapSi
         bot_attack_screen_refusals_total: new client.Counter({ name: "bot_attack_screen_refusals_total", help: "Attack screens the game would not open before an attack, by error name", labelNames: ["reason"], registers }),
         bot_commanders_reclaimed_total: new client.Counter({ name: "bot_commanders_reclaimed_total", help: "Commanders freed after the bot missed their march home", registers }),
         bot_attack_pauses_total: new client.Counter({ name: "bot_attack_pauses_total", help: "Times the attack queue stopped to re-read the castles after refusals, by trigger", labelNames: ["reason"], registers }),
-        bot_attack_slowdowns_total: new client.Counter({ name: "bot_attack_slowdowns_total", help: "Times refusals held an account to the slower shared attack limits, by trigger", labelNames: ["reason"], registers }),
         bot_attack_idle_seconds_total: new client.Counter({ name: "bot_attack_idle_seconds_total", help: "Seconds attacking waited, by cause (no_free_commander, daily_cap, refusal_pause, shared_limit)", labelNames: ["cause"], registers }),
     }
     const histograms: Record<string, client.Histogram> = {

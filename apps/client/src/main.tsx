@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client"
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router"
 import { CampaignProvider, ErrorBoundary, initI18n } from "@gge/ui"
 import { client, queryClient } from "./api.ts"
-import { RequireAuth } from "./auth.tsx"
+import { RequireAuth, RequireSignedOut } from "./auth.tsx"
 import { AccountCenterLayout } from "./components/AccountCenterLayout.tsx"
 import { CommandCenterLayout } from "./components/CommandCenterLayout.tsx"
 import { RequireVerified, SendUnverifiedToCenter } from "./components/EmailGate.tsx"
@@ -42,8 +42,8 @@ function Root() {
                         {/* Outside <Routes>, so moving between pages keeps the one live connection. */}
                         <LiveUpdates />
                         <Routes>
-                            <Route path="/login" element={<Login />} />
-                            <Route path="/signup" element={<Signup />} />
+                            <Route path="/login" element={<RequireSignedOut><Login /></RequireSignedOut>} />
+                            <Route path="/signup" element={<RequireSignedOut><Signup /></RequireSignedOut>} />
                             <Route path="/forgot-password" element={<ForgotPassword />} />
                             <Route path="/reset-password" element={<ResetPassword />} />
                             <Route path="/verify-email" element={<VerifyEmail />} />

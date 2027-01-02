@@ -50,3 +50,14 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         return <Navigate to="/login" replace state={{ from: location.pathname }} />
     return children
 }
+
+/** Renders a sign-in or sign-up page; someone already signed in goes on to the page they came for instead. */
+export function RequireSignedOut({ children }: { children: ReactNode }) {
+    const me = useMe()
+    const from = (useLocation().state as { from?: string } | null)?.from ?? "/"
+    if (me.isPending)
+        return <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh" }}><Spin size="large" /></div>
+    if (me.data)
+        return <Navigate to={from} replace />
+    return children
+}
